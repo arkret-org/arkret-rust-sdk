@@ -1229,7 +1229,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
             authorization_ref: authorization,
             governance_generation: 0,
         },
-        accepted_at: at,
+        accepted_at: at - chrono::Duration::hours(1),
     };
     assert_ne!(
         fact.key.public_key_base64url.as_str(),

@@ -446,24 +446,9 @@ fn independently_signed_recovery_source() -> (
             },
             governance_generation: 0,
         },
-        accepted_at: committed_at,
+        accepted_at: source.attestation.attested_at - chrono::Duration::hours(1),
     });
     (source, event, fact, committed_at)
-}
-
-fn verify_independent_recovery_source_signature(
-    source: &arkret_models_collaboration::content_history::ContentRecoverySource,
-) -> Result<()> {
-    let a = &source.attestation;
-    verify_signature(
-        &source.origin_resolution,
-        &a.replacement.actor_id.as_account_id().unwrap().station_id,
-        a.attested_at,
-        &a.verification_method,
-        &a.signature,
-        &source.signing_payload_bytes().unwrap(),
-    )?;
-    Ok(())
 }
 
 #[test]
@@ -502,7 +487,7 @@ fn origin_station_source_and_original_device_use_independent_methods_and_keys() 
     source
         .validate_original_binding(&event, committed_at, &fact)
         .unwrap();
-    verify_independent_recovery_source_signature(&source).unwrap();
+    super::verify_mls_recovery_source(&source).unwrap();
     crate::account_device_signer_evidence::verify_historical_producer_event_signature(
         &event,
         &fact,
@@ -520,9 +505,9 @@ fn neither_native_producer_nor_origin_service_can_substitute_its_key_for_the_oth
         &source.signing_payload_bytes().unwrap(),
     )
     .unwrap();
-    assert!(verify_independent_recovery_source_signature(&source).is_err());
+    assert!(super::verify_mls_recovery_source(&source).is_err());
     let (source, ..) = independently_signed_recovery_source();
-    verify_independent_recovery_source_signature(&source).unwrap();
+    super::verify_mls_recovery_source(&source).unwrap();
     let arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact::AccountDevice(
         device,
     ) = &mut fact
@@ -563,7 +548,10 @@ fn independent_methods_preserve_original_fact_endpoint_authorization_time_and_pr
                     arkret_wire::DeviceId::new("ak:device:019a0000-0000-7000-8000-000000000099")
                         .unwrap()
             }
-            3 => device.accepted_at += chrono::Duration::milliseconds(1),
+            3 => {
+                device.accepted_at =
+                    source.attestation.attested_at + chrono::Duration::milliseconds(1)
+            }
             _ => {
                 device.actor = arkret_wire::ActorId::account(arkret_wire::AccountId::new(
                     source.origin_resolution.service_id.clone(),
@@ -655,7 +643,7 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
     source
         .validate_original_binding(&event, committed_at, &fact)
         .unwrap();
-    verify_independent_recovery_source_signature(&source).unwrap();
+    super::verify_mls_recovery_source(&source).unwrap();
     crate::account_device_signer_evidence::verify_historical_producer_event_signature(
         &event,
         &fact,

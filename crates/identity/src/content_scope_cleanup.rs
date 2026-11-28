@@ -22,6 +22,27 @@ fn invalid(detail: impl std::fmt::Display) -> IdentityError {
     .into()
 }
 
+/// Verify the original owning Station signature independently of the Event producer.
+pub fn verify_mls_recovery_source(
+    source: &arkret_models_collaboration::content_history::ContentRecoverySource,
+) -> Result<()> {
+    let attestation = &source.attestation;
+    let account = attestation
+        .replacement
+        .actor_id
+        .as_account_id()
+        .ok_or_else(|| invalid("recovery source has no Account"))?;
+    verify_signature(
+        &source.origin_resolution,
+        &account.station_id,
+        attestation.attested_at,
+        &attestation.verification_method,
+        &attestation.signature,
+        &source.signing_payload_bytes().map_err(invalid)?,
+    )?;
+    Ok(())
+}
+
 fn verify_signature(
     resolution: &AuthenticatedServiceResolution,
     owner: &DidCoreId,

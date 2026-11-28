@@ -2512,6 +2512,43 @@ pub fn validate_new_account_device_admission_fact_for_purpose(
             validate_new_producer_admission_fact(event, fact, suite)
         }
         crate::events_payloads::RealmPurpose::PrincipalControl
+            if event.kind == EventKind::MlsCommit
+                && event.payload.contains_key("recovery_binding") =>
+        {
+            // Byte binding only. Native acceptance independently proves the
+            // current holder, the completed recovery unit and prepared inventory.
+            let payload: arkret_models_crypto::MlsCommitPayload =
+                serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+            payload.validate()?;
+            let replacement = &payload
+                .recovery_binding()
+                .ok_or_else(|| WireError::Protocol("missing recovery binding".into()))?
+                .replacement;
+            let Some(HistoricalProducerSignerFact::AccountDevice(device)) = fact else {
+                return Err(WireError::Protocol(
+                    "PCR recovery requires its original Human Device fact".into(),
+                ));
+            };
+            if event.executed_by.is_some()
+                || event.actor_id != replacement.actor_id
+                || event.scope_ref != arkret_wire::ScopeRef::realm(event.realm_id.clone())
+                || replacement.endpoint
+                    != (arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+                        device_id: device.device_id.clone(),
+                    })
+                || replacement.authorization_event_ref != device.key.authorization_ref.event_id
+                || device.key.authorization_ref.stream_ref
+                    != (CommitStreamRef::Realm {
+                        realm_id: event.realm_id.clone(),
+                    })
+            {
+                return Err(WireError::Protocol(
+                    "PCR recovery differs from its native replacement".into(),
+                ));
+            }
+            device.validate_event_binding(event, suite)
+        }
+        crate::events_payloads::RealmPurpose::PrincipalControl
         | crate::events_payloads::RealmPurpose::AgentControl => {
             if fact.is_some() {
                 return Err(WireError::Protocol(
