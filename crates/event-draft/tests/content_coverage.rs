@@ -12,11 +12,14 @@ fn chain(n: usize) -> Vec<CommittedEventFullView> {
     let genesis: Event = serde_json::from_value(pair[0].clone()).unwrap();
     let successor = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.device.authorize",
-        ScopeRef::Realm { realm_id: genesis.realm_id.clone() },
+        ScopeRef::Realm {
+            realm_id: genesis.realm_id.clone(),
+        },
         genesis.actor_id.clone(),
         pair[1]["payload"].clone(),
         genesis.created_at + chrono::TimeDelta::seconds(1),
-    ).unwrap();
+    )
+    .unwrap();
     let mut previous = None;
     (0..n)
         .map(|i| {
@@ -57,6 +60,49 @@ fn cut(row: &CommittedEventFullView) -> CommittedEventRef {
         stream_ref: row.commit.stream_ref.clone(),
         stream_position: row.commit.stream_position,
     }
+}
+
+#[test]
+fn encrypted_profile_preserves_its_public_avatar_in_the_same_entry() {
+    let genesis = chain(1).pop().unwrap();
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/content-history-fixture.json")
+            .unwrap();
+    let avatar = arkret_wire::BlobRef::from_bytes(b"public avatar");
+    let event = arkret_wire::test_support::raw_event_for_actor_at(
+        "ak.profile.create",
+        ScopeRef::Realm {
+            realm_id: genesis.event.realm_id.clone(),
+        },
+        genesis.event.actor_id.clone(),
+        serde_json::json!({"object":{
+            "principal_id":genesis.event.actor_id.as_account_id().unwrap().principal_id,
+            "actor_kind":"user","display_name":"Recovered","avatar_blob_ref":avatar,
+            "encrypted_private_fields":fixture["kat"]["envelope"],
+        }}),
+        genesis.event.created_at + chrono::TimeDelta::seconds(1),
+    )
+    .unwrap();
+    let mut commit = arkret_wire::test_support::structural_realm_commit_at(
+        &event,
+        genesis.event.realm_id.clone(),
+        1,
+        arkret_wire::DidUrl::new("did:web:station.example#notary").unwrap(),
+        event.created_at,
+    );
+    commit.previous_commit_ref = Some(genesis.commit.commit_id.clone());
+    commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+        &commit.canonical_id_bytes().unwrap(),
+    ));
+    let profile = CommittedEventFullView { event, commit };
+    let mut coverage =
+        PcrContentCoverage::new(genesis.event.event_id.clone(), cut(&profile)).unwrap();
+    coverage.append(&genesis).unwrap();
+    coverage.append(&profile).unwrap();
+    let page = coverage.finish().unwrap().pop().unwrap();
+    assert!(page.entries[1].blob_refs.contains(&avatar));
+    assert!(!page.entries[1].root_refs.is_empty());
+    assert!(!page.backup_refs.is_empty());
 }
 
 #[test]

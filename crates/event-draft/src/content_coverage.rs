@@ -13,7 +13,7 @@ use arkret_wire::{
 
 use crate::{EventContentEnvelopesExt as _, EventPayloadExt as _};
 
-/// Public material referred to by a clear PCR control original. A patch may
+/// Public material referred to by a PCR control original. A patch may
 /// name an avatar only at its registered object path.
 pub fn pcr_public_blob_dependencies(event: &Event) -> Result<BTreeSet<BlobRef>> {
     let mut blobs = BTreeSet::new();
@@ -129,11 +129,7 @@ impl PcrContentCoverage {
             return Err(invalid("last original differs from the trusted cut"));
         }
         let carriers = event.event_content_envelopes()?;
-        let mut blobs = if carriers.is_empty() {
-            pcr_public_blob_dependencies(event)?
-        } else {
-            BTreeSet::new()
-        };
+        let mut blobs = pcr_public_blob_dependencies(event)?;
         let mut roots = BTreeSet::new();
         let mut backups = BTreeSet::new();
         for carrier in carriers {
