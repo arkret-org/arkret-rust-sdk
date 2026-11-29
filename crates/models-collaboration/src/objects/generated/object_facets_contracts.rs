@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/strand.schema.json
-// sha256=6730b70c528b57a0f7340fc42882d080ae2ff51e6c1b2140fb952f64fa6afd27
+// sha256=d7c03abe38b57bc92946b453ef484b1d9522f0f3edf6d78185d2f7af9c29c418
 //
 // Input: schemas/morph.schema.json
 // sha256=3b7a02e62782f7e5c3ccad7e3321d0df3f2d54026c76fe81b22159f6572a0ca3

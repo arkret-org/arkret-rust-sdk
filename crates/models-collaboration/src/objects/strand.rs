@@ -51,6 +51,22 @@ fn deserialize_topic_rank<'de, D: serde::Deserializer<'de>>(
     Ok(rank)
 }
 
+fn deserialize_chat_rank<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<String>, D::Error> {
+    let rank = String::deserialize(deserializer)?;
+    validate_chat_rank(&rank).map_err(serde::de::Error::custom)?;
+    Ok(Some(rank))
+}
+
+/// Canonical rank encoding shared with Space and Topic ordering.
+pub fn validate_chat_rank(rank: &str) -> Result<()> {
+    if rank.is_empty() || rank.len() > 128 || !rank.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(WireError::Protocol("invalid Chat rank".into()));
+    }
+    Ok(())
+}
+
 const STRAND_METADATA_FORBIDDEN_KEYS: &[&str] = &[
     "id",
     "schema",
@@ -69,6 +85,7 @@ const STRAND_METADATA_FORBIDDEN_KEYS: &[&str] = &[
     "encrypted_content",
     "encrypted_payload",
     "topic",
+    "chat_rank",
 ];
 
 /// Extensible user-readable Strand metadata.
@@ -94,6 +111,11 @@ impl Serialize for StrandMetadata {
     where
         S: serde::Serializer,
     {
+        if self.fields.contains_key("chat_rank") {
+            return Err(serde::ser::Error::custom(
+                "Strand metadata.fields forbids chat_rank",
+            ));
+        }
         for key in self.extra.keys() {
             if matches!(key.as_str(), "title" | "summary" | "fields")
                 || STRAND_METADATA_FORBIDDEN_KEYS.contains(&key.as_str())
@@ -144,12 +166,17 @@ impl<'de> Deserialize<'de> for StrandMetadata {
             .map(serde_json::from_value)
             .transpose()
             .map_err(serde::de::Error::custom)?;
-        let fields = raw
+        let fields: BTreeMap<String, Value> = raw
             .remove("fields")
             .map(serde_json::from_value)
             .transpose()
             .map_err(serde::de::Error::custom)?
             .unwrap_or_default();
+        if fields.contains_key("chat_rank") {
+            return Err(serde::de::Error::custom(
+                "Strand metadata.fields forbids chat_rank",
+            ));
+        }
         Ok(Self {
             title,
             summary,
@@ -217,6 +244,13 @@ pub struct Strand {
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub topic: Option<StrandTopic>,
+    /// Shared Realm-wide flat Chat default order, independent of Topic/Board rank.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_chat_rank"
+    )]
+    pub chat_rank: Option<String>,
     /// Strand base body, rendered as Description. This field is independent
     /// of every track and uses the canonical wire name `content` directly.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -279,6 +313,7 @@ impl Strand {
             metadata: Some(StrandMetadata::with_title(title)),
             encrypted_metadata: None,
             topic: None,
+            chat_rank: None,
             content: None,
             encrypted_content: None,
             tracks,
@@ -365,6 +400,34 @@ impl Strand {
         self.metadata
             .as_ref()
             .and_then(|metadata| metadata.title.as_deref())
+    }
+
+    /// The authoritative eligibility for Realm flat Chat navigation.
+    pub fn is_active_chat(&self) -> bool {
+        self.state == Some(ObjectState::Active)
+            && self.validate_content_surfaces().is_ok()
+            && resolve_primary_track(&self.tracks, None)
+                .ok()
+                .flatten()
+                .is_some_and(|(name, _)| name == STRAND_TRACK_NAME_DISCUSSION)
+    }
+
+    /// Shared default key; callers filter visibility and eligibility first.
+    pub fn chat_order_key(&self) -> Result<String> {
+        if let Some(rank) = &self.chat_rank {
+            validate_chat_rank(rank)?;
+            return Ok(rank.clone());
+        }
+        let id = self
+            .id
+            .as_ref()
+            .ok_or_else(|| WireError::Protocol("Chat has no materialized id".into()))?;
+        Ok(id
+            .as_str()
+            .trim_start_matches("ak:strand:")
+            .bytes()
+            .map(|byte| format!("{byte:02X}"))
+            .collect())
     }
 
     pub fn metadata_summary(&self) -> Option<&str> {

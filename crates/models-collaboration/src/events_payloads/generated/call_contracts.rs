@@ -8,7 +8,7 @@
 // sha256=22ea9fba9b25f14681d440a87a556beed4b74611057513e66a5178d01fdfa094
 //
 // Input: schemas/event-payload.schema.json
-// sha256=76586dbd63c31634c1c11814aebb2a6cf5390a8ac2f89bbaf7d619252aaa1e23
+// sha256=b1a6b5adcb15f5be0be1f316a65eeed79c656182c667774a66b4dca53fdd5bb0
 //
 // Input: schemas/account-operations.schema.json
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
@@ -17,7 +17,7 @@
 // sha256=303069f3b12147816e080f5948d4877f5444a1ff82f532785c8244cc0a173e34
 //
 // Input: schemas/../registry/contract-registry.json
-// sha256=544ebd0cd0934706364f6ef882e72ba68a5544afac1786cd4eeb3f700fece8b6
+// sha256=4373d1c58304c4879ba355ac82ebe741f1c8c1864be978c9737347880d691e62
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=b4e6ef8619a8ab13fb2b01f284145948f8c4b76ec554079ef024afb647993bac

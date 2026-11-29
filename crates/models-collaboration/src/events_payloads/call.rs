@@ -1535,9 +1535,10 @@ pub fn call_current_source_commits(rows: &[CurrentState]) -> Result<Vec<RealmCom
 
 #[cfg(test)]
 mod answer_invitation_tests {
+    use serde_json::json;
+
     use super::*;
     use crate::call_invitation::CallInvitationEnvelope;
-    use serde_json::json;
 
     #[test]
     fn exact_inviter_proof_and_holder_are_bound_by_the_answering_event() {
@@ -1554,7 +1555,10 @@ mod answer_invitation_tests {
         let mut invitation: CallInvitationEnvelope = serde_json::from_value(wire).unwrap();
         let binding = CallAnswerInvitation::from_invitation(&invitation).unwrap();
         assert_eq!(binding.expires_at, invitation.expires_at);
-        assert_eq!(binding.invitation_digest, "sha256:d793960363a8d34164cbb08e631cff55e17c800a405c374c8c3138fe86ec245d");
+        assert_eq!(
+            binding.invitation_digest,
+            "sha256:d793960363a8d34164cbb08e631cff55e17c800a405c374c8c3138fe86ec245d"
+        );
         assert_ne!(binding.invitation_digest, invitation.envelope_digest);
         invitation.proof.jws.push('2');
         assert_ne!(

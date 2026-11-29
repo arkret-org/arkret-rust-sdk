@@ -56,6 +56,81 @@ pub struct StrandPatchPayload {
 }
 
 impl StrandPatchPayload {
+    /// Set or clear only the flat Chat default rank using a complete current CAS.
+    pub fn for_chat_rank(
+        strand_id: StrandId,
+        rank: Option<String>,
+        expected_state_digest: Hash,
+    ) -> Result<Self> {
+        let mut patch = Patch::new();
+        let op = match rank {
+            Some(rank) => {
+                crate::objects::strand::validate_chat_rank(&rank)?;
+                PatchOp::set(Value::String(rank))
+            }
+            None => PatchOp::unset(),
+        };
+        patch.insert_op("chat_rank", op)?;
+        let payload = Self {
+            strand_id,
+            patch,
+            expected_state_digest: Some(expected_state_digest),
+        };
+        payload.validate()?;
+        Ok(payload)
+    }
+
+    /// Pure target/CAS check for the Realm authority cut and verified replicas.
+    /// Authorization is independently evaluated by the accepting Station.
+    pub fn validate_chat_rank_update(&self, current_value: &Value) -> Result<()> {
+        self.validate()?;
+        let Some((_, op)) = self
+            .patch
+            .iter()
+            .find(|(path, _)| path.as_str() == "chat_rank")
+        else {
+            return Ok(());
+        };
+        let current: Strand = serde_json::from_value(current_value.clone())
+            .map_err(|error| WireError::Protocol(error.to_string()))?;
+        if current.id.as_ref() != Some(&self.strand_id)
+            || current.state != Some(arkret_wire::ObjectState::Active)
+        {
+            return Err(WireError::Protocol(
+                "Chat order target is absent or inactive".into(),
+            ));
+        }
+        let digest =
+            arkret_canonical::sha256_digest(arkret_canonical::canonical_json_bytes(current_value)?);
+        if self
+            .expected_state_digest
+            .as_ref()
+            .map(|value| value.as_str())
+            != Some(digest.as_str())
+        {
+            return Err(WireError::Protocol(
+                "Chat order expected_state_digest differs from current".into(),
+            ));
+        }
+        if op.op() == PatchOpKind::Set {
+            let post = self
+                .patch
+                .apply_for_typed_target(current_value, self.strand_id.as_str())?;
+            let next: Strand = serde_json::from_value(post)
+                .map_err(|error| WireError::Protocol(error.to_string()))?;
+            if !current.is_active_chat() || !next.is_active_chat() {
+                return Err(WireError::Protocol(
+                    "Chat order set requires discussion-primary Chat".into(),
+                ));
+            }
+        } else if current.chat_rank.is_none() {
+            return Err(WireError::Protocol(
+                "Chat order unset requires an existing rank".into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Classify, reorder, or unclassify a Chat using the exact observed current digest.
     pub fn for_topic(
         strand_id: StrandId,
@@ -81,6 +156,32 @@ impl StrandPatchPayload {
 
     pub fn validate(&self) -> Result<()> {
         self.patch.validate()?;
+        for (path, op) in self
+            .patch
+            .iter()
+            .filter(|(path, _)| path.as_str() == "chat_rank" || path.starts_with("chat_rank."))
+        {
+            if path != "chat_rank" || self.expected_state_digest.is_none() {
+                return Err(WireError::Protocol(
+                    "Chat rank requires whole-field CAS".into(),
+                ));
+            }
+            match op {
+                PatchOp::Explicit {
+                    op: PatchOpKind::Set,
+                    value: Some(Value::String(rank)),
+                } => crate::objects::strand::validate_chat_rank(rank)?,
+                PatchOp::Explicit {
+                    op: PatchOpKind::Unset,
+                    value: None,
+                } => {}
+                _ => {
+                    return Err(WireError::Protocol(
+                        "Chat rank requires explicit set or unset".into(),
+                    ));
+                }
+            }
+        }
         for (path, op) in self
             .patch
             .iter()

@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: profiles/conformance-profiles.json;
-//! sha256=0d3bd8d75d4deb0ae8b7282af7894846f9788b0fe3e6d7a71300393c620b8326 Entries: profile_ids=76
+//! sha256=614fdad3265e56d8faad7f28c8e697ad56daf5b53c6406a7b494ee626698dc8b Entries: profile_ids=76
 
 use serde::{Deserialize, Serialize};
 

@@ -115,8 +115,14 @@ pub fn direct_conversation_structure_admits(
                 && current.state == Some(ObjectState::Active)
                 && serde_json::from_value::<StrandPatchPayload>(payload.clone()).is_ok_and(|body| {
                     !body.patch.is_empty()
+                        && body
+                            .validate_chat_rank_update(
+                                &serde_json::to_value(current).unwrap_or_default(),
+                            )
+                            .is_ok()
                         && body.patch.iter().all(|(path, op)| match path.as_str() {
                             "encrypted_metadata" => metadata_op(op),
+                            "chat_rank" => true,
                             "topic" if body.expected_state_digest.is_some() => match op {
                                 arkret_wire::patch::PatchOp::Explicit {
                                     op: PatchOpKind::Set,

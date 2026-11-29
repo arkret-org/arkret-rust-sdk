@@ -33,6 +33,8 @@ pub struct StrandCreateObject {
     pub metadata: Option<StrandMetadata>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encrypted_metadata: Option<EncryptedEnvelope>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat_rank: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content: Option<ContentBlock>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -64,6 +66,7 @@ impl StrandCreateObject {
             agent_participation: None,
             metadata: None,
             encrypted_metadata: None,
+            chat_rank: None,
             content: None,
             encrypted_content: None,
             tracks: BTreeMap::new(),

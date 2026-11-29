@@ -5,7 +5,7 @@
 // sha256=71cdaed7ab1120c47141d0440db22ad399d93355a193bbfde6ec95f9a10cee54
 //
 // Input: schemas/event-payload.schema.json
-// sha256=76586dbd63c31634c1c11814aebb2a6cf5390a8ac2f89bbaf7d619252aaa1e23
+// sha256=b1a6b5adcb15f5be0be1f316a65eeed79c656182c667774a66b4dca53fdd5bb0
 //
 // Input: schemas/common-ids.schema.json
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713

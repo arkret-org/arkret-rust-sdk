@@ -259,6 +259,9 @@ pub struct StrandView {
     /// Canonical flat Direct Conversation classification, independent of Board placement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub topic: Option<crate::objects::strand::StrandTopic>,
+    /// Shared flat Chat default order; never the derived Board position rank.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat_rank: Option<String>,
     /// Derived board Space id from `strand_position`; not canonical Strand
     /// object state.
     #[serde(default, skip_serializing_if = "Option::is_none")]
