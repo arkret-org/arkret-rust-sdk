@@ -592,6 +592,8 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
     let seed = [198; 32];
     let key = ed25519_dalek::SigningKey::from_bytes(&seed);
     source.attestation.replacement.actor_id = actor.clone();
+    source.attestation.replacement.signature_key_base64url =
+        arkret_canonical::base64url_encode(key.verifying_key().to_bytes());
     source.attestation.replacement.endpoint =
         arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
             verification_method: vm.clone(),
@@ -650,6 +652,20 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
         arkret_canonical::DigestSuite::Sha256,
     )
     .unwrap();
+    let mut different_key = fact.clone();
+    let HistoricalProducerSignerFact::AgentRuntime(changed) = &mut different_key else {
+        unreachable!()
+    };
+    changed.public_key_base64url = arkret_canonical::base64url_encode(
+        ed25519_dalek::SigningKey::from_bytes(&[199; 32])
+            .verifying_key()
+            .to_bytes(),
+    );
+    assert!(
+        source
+            .validate_original_binding(&event, committed_at, &different_key)
+            .is_err()
+    );
     let mut wrong = fact;
     let HistoricalProducerSignerFact::AgentRuntime(changed) = &mut wrong else {
         unreachable!()

@@ -245,9 +245,10 @@ impl ContentRecoverySource {
                     != (arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
                         verification_method: f.verification_method.clone(),
                     })
+                    || f.public_key_base64url != source.replacement.signature_key_base64url
                 {
                     return Err(WireError::Protocol(
-                        "Agent recovery source cannot use a Device endpoint".to_owned(),
+                        "Agent recovery source differs from its original runtime endpoint or signing key".to_owned(),
                     ));
                 }
                 (
