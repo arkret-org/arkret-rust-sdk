@@ -222,8 +222,12 @@ pub struct CallMediaTokenExchangeRequestBody {
     pub device_id: DeviceId,
     #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
     pub focus_id: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub capability_refs: Vec<GrantId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub capability_refs: Option<Vec<GrantId>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -231,6 +235,15 @@ pub struct CallMediaTokenExchangeRequestBody {
     )]
     pub desired_media: Option<CallMediaDesiredMedia>,
     pub join_context: crate::call_invitation::CallMediaJoinContext,
+}
+
+/// Authenticated home Station attestation for a single SFU credential exchange.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerCallMediaTokenRequestBody {
+    pub nonce: String,
+    pub device_signing_key_did: arkret_wire::DidKey,
+    pub request: CallMediaTokenExchangeRequestBody,
 }
 
 pub use crate::events_payloads::call::ParticipantBinding as CallMediaParticipantBinding;

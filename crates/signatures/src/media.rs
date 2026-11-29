@@ -66,7 +66,7 @@ pub fn call_media_token_exchange(
         actor_id,
         device_id,
         focus_id: focus_id.into(),
-        capability_refs: Vec::new(),
+        capability_refs: None,
         desired_media: None,
         join_context,
     }

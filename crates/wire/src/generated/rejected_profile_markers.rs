@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Rejection markers only; these are never active or claimable profiles.
 //! Input: registry/contract-registry.json
-//! sha256=098bd9ff458e91e6a041f13c2b8a14a0399ae6dfef198321b69ac7dd92483a41
+//! sha256=544ebd0cd0934706364f6ef882e72ba68a5544afac1786cd4eeb3f700fece8b6
 
 pub struct RejectedProfileId;
 

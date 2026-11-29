@@ -1,4 +1,4 @@
-//! Fail-closed verification for media-service ICE configuration.
+//! Verification of ICE configurations signed by the account’s home Station.
 
 use arkret_canonical::base64url::base64url_decode;
 use arkret_models_collaboration::objects::media::{
@@ -20,6 +20,8 @@ pub struct IceConfig {
     pub actor_id: ActorId,
     /// STUN / TURN servers offered for this call leg.
     pub ice_servers: Vec<MediaIceServer>,
+    /// Signed issuance time, including time spent ringing before connection.
+    pub issued_at: chrono::DateTime<chrono::Utc>,
     /// Credential lifetime in seconds.
     pub ttl_seconds: u32,
     /// Refresh lead — clients SHOULD re-fetch once remaining ≤ this (always
@@ -27,7 +29,7 @@ pub struct IceConfig {
     pub refresh_lead_seconds: u32,
     /// `true` when the caller MUST relay through TURN (no host/srflx).
     pub turn_required: bool,
-    /// The media-service DID that signed the config (from `signature.kid`).
+    /// The home Station DID that signed the config (from `signature.kid`).
     pub issuer_did: Did,
 }
 
@@ -110,7 +112,7 @@ fn verify_ice_config_signature(
 /// [`IceConfig`] (`webrtc-signaling.md` §4 client rules).
 ///
 /// Checks (fail closed):
-/// - the top-level `signature.kid` resolves to an anchored media-service DID;
+/// - the top-level `signature.kid` resolves to the anchored home Station DID;
 /// - `refresh_lead_seconds < ttl_seconds` and `ttl_seconds > 0`;
 /// - `signature.signature` verifies as Ed25519(ed25519) over the canonical transcript;
 /// - every TURN credential passes the pairwise-pseudonym privacy guard.
@@ -127,7 +129,7 @@ pub fn verify_ice_config_outcome(
     let issuer_did = kid.split('#').next().unwrap_or(&kid).to_owned();
     if anchors.is_empty() || !anchors.contains(&issuer_did) {
         return Err(Error::Protocol(format!(
-            "ice_config_denied: signature issuer {issuer_did} not in realm media_service anchors"
+            "ice_config_denied: signature issuer {issuer_did} is outside the trusted home Station keys"
         )));
     }
     if outcome.ttl_seconds == 0 || outcome.refresh_lead_seconds >= outcome.ttl_seconds {
@@ -144,6 +146,21 @@ pub fn verify_ice_config_outcome(
         ))
     })?;
 
+    if outcome.turn_required
+        && (outcome.ice_servers.is_empty()
+            || outcome.ice_servers.iter().any(|server| {
+                server
+                    .urls
+                    .iter()
+                    .any(|url| !url.starts_with("turn:") && !url.starts_with("turns:"))
+                    || server.username.as_deref().is_none_or(str::is_empty)
+                    || server.credential.as_deref().is_none_or(str::is_empty)
+            }))
+    {
+        return Err(Error::Protocol(
+            "ice_config_denied: relay-only requires authenticated TURN servers".to_owned(),
+        ));
+    }
     for server in &outcome.ice_servers {
         if server.urls.is_empty() {
             return Err(Error::Protocol(
@@ -158,6 +175,7 @@ pub fn verify_ice_config_outcome(
         call_id: outcome.call_id.clone(),
         actor_id: outcome.actor_id.clone(),
         ice_servers: outcome.ice_servers.clone(),
+        issued_at: outcome.issued_at,
         ttl_seconds: outcome.ttl_seconds,
         refresh_lead_seconds: outcome.refresh_lead_seconds,
         turn_required: outcome.turn_required,
@@ -264,6 +282,34 @@ mod tests {
         assert_eq!(config.ttl_seconds, 300);
         assert_eq!(config.turn_servers().count(), 1);
         assert!(!config.turn_required);
+    }
+
+    #[test]
+    fn relay_only_rejects_signed_mixed_or_empty_servers() {
+        let key = issuer_key();
+        let anchors = anchors_with_issuer_key(&key);
+        let mut outcome = ice_outcome(MEDIA_KID);
+        outcome.turn_required = true;
+        assert!(
+            verify_ice_config_outcome(
+                &sign_ice_outcome(outcome.clone(), MEDIA_KID, &key),
+                &anchors
+            )
+            .is_err()
+        );
+        outcome.ice_servers.retain(MediaIceServer::is_turn);
+        assert!(
+            verify_ice_config_outcome(
+                &sign_ice_outcome(outcome.clone(), MEDIA_KID, &key),
+                &anchors
+            )
+            .is_ok()
+        );
+        outcome.ice_servers.clear();
+        assert!(
+            verify_ice_config_outcome(&sign_ice_outcome(outcome, MEDIA_KID, &key), &anchors)
+                .is_err()
+        );
     }
 
     #[test]

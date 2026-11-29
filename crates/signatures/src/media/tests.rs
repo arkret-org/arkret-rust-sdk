@@ -51,6 +51,28 @@ fn token_request() -> CallMediaTokenExchangeRequestBody {
     )
 }
 
+#[test]
+fn home_relay_preserves_the_voluntary_signature_input() {
+    use arkret_models_collaboration::call_invitation::voluntary_join_signing_input_from_value;
+    use arkret_models_collaboration::objects::media::PeerCallMediaTokenRequestBody;
+    let absent = serde_json::to_value(token_request()).unwrap();
+    let mut empty = absent.clone();
+    empty["capability_refs"] = serde_json::json!([]);
+    assert_ne!(
+        voluntary_join_signing_input_from_value(&absent).unwrap(),
+        voluntary_join_signing_input_from_value(&empty).unwrap()
+    );
+    for request in [absent, empty] {
+        let relay = serde_json::json!({
+            "nonce": arkret_canonical::base64url_encode([2; 32]),
+            "device_signing_key_did": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
+            "request": request,
+        });
+        let dto: PeerCallMediaTokenRequestBody = serde_json::from_value(relay.clone()).unwrap();
+        assert_eq!(serde_json::to_value(dto).unwrap(), relay);
+    }
+}
+
 /// Build an unsigned outcome (placeholder signatures); callers sign it via
 /// [`sign_outcome`] after any field tampering.
 fn token_outcome(

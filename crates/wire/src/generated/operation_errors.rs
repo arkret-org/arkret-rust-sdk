@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=7629530b9fc6f22a6e3a9e1d17e7c1f988225a9cf124843e0bab1f3be97c066b Input: registry/
-//! contract-registry.json; sha256=098bd9ff458e91e6a041f13c2b8a14a0399ae6dfef198321b69ac7dd92483a41
+//! sha256=e49dda9c44f3f4ad4557b18f6d82bc52488ecd5325ed69fb989c007c0815e167 Input: registry/
+//! contract-registry.json; sha256=544ebd0cd0934706364f6ef882e72ba68a5544afac1786cd4eeb3f700fece8b6
 //! Input: registry/error-code-registry.json;
-//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=215
+//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=216
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -279,6 +279,14 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[],
     &[],
+    &[
+        OperationSpecificError::Reason(ReasonCode::FocusMismatch),
+        OperationSpecificError::Reason(ReasonCode::UnknownFocusType),
+        OperationSpecificError::Reason(ReasonCode::TokenIssuerUnauthorised),
+        OperationSpecificError::Reason(ReasonCode::MlsGovernanceBindingStale),
+        OperationSpecificError::Reason(ReasonCode::MediaPlaintextServiceNotAuthorised),
+        OperationSpecificError::Reason(ReasonCode::MediaServiceFociRequired),
+    ],
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],

@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=098bd9ff458e91e6a041f13c2b8a14a0399ae6dfef198321b69ac7dd92483a41 Entries: registered=215
+//! sha256=544ebd0cd0934706364f6ef882e72ba68a5544afac1786cd4eeb3f700fece8b6 Entries: registered=216
 
 use serde::{Deserialize, Serialize};
 
@@ -65,6 +65,7 @@ pub enum ServiceOperationId {
     PeerAppletConfigurationCommandSubmitV1,
     PeerCallInvitationCommandRelayV1,
     PeerCallInvitationReadAdmissionV1,
+    PeerCallMediaExchangeIssueTokenV1,
     PeerCommittedEventReadScanV1,
     PeerConsentCommandProxyV1,
     PeerConsentCommandPublishEffectsV1,
@@ -283,6 +284,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
     ServiceOperationId::PEER_CALL_INVITATION_COMMAND_RELAY_V1,
     ServiceOperationId::PEER_CALL_INVITATION_READ_ADMISSION_V1,
+    ServiceOperationId::PEER_CALL_MEDIA_EXCHANGE_ISSUE_TOKEN_V1,
     ServiceOperationId::PEER_COMMITTED_EVENT_READ_SCAN_V1,
     ServiceOperationId::PEER_CONSENT_COMMAND_PROXY_V1,
     ServiceOperationId::PEER_CONSENT_COMMAND_PUBLISH_EFFECTS_V1,
@@ -543,6 +545,7 @@ impl ServiceOperationId {
         Self::PeerAppletConfigurationCommandSubmitV1,
         Self::PeerCallInvitationCommandRelayV1,
         Self::PeerCallInvitationReadAdmissionV1,
+        Self::PeerCallMediaExchangeIssueTokenV1,
         Self::PeerCommittedEventReadScanV1,
         Self::PeerConsentCommandProxyV1,
         Self::PeerConsentCommandPublishEffectsV1,
@@ -808,6 +811,8 @@ impl ServiceOperationId {
         "ak.peer.call.invitation.command.relay.v1";
     pub const PEER_CALL_INVITATION_READ_ADMISSION_V1: &'static str =
         "ak.peer.call.invitation.read.admission.v1";
+    pub const PEER_CALL_MEDIA_EXCHANGE_ISSUE_TOKEN_V1: &'static str =
+        "ak.peer.call.media.exchange.issue_token.v1";
     pub const PEER_COMMITTED_EVENT_READ_SCAN_V1: &'static str =
         "ak.peer.committed_event.read.scan.v1";
     pub const PEER_CONSENT_COMMAND_PROXY_V1: &'static str = "ak.peer.consent.command.proxy.v1";
@@ -1166,6 +1171,9 @@ impl ServiceOperationId {
             }
             Self::PeerCallInvitationCommandRelayV1 => Self::PEER_CALL_INVITATION_COMMAND_RELAY_V1,
             Self::PeerCallInvitationReadAdmissionV1 => Self::PEER_CALL_INVITATION_READ_ADMISSION_V1,
+            Self::PeerCallMediaExchangeIssueTokenV1 => {
+                Self::PEER_CALL_MEDIA_EXCHANGE_ISSUE_TOKEN_V1
+            }
             Self::PeerCommittedEventReadScanV1 => Self::PEER_COMMITTED_EVENT_READ_SCAN_V1,
             Self::PeerConsentCommandProxyV1 => Self::PEER_CONSENT_COMMAND_PROXY_V1,
             Self::PeerConsentCommandPublishEffectsV1 => {
@@ -1533,6 +1541,9 @@ impl ServiceOperationId {
             }
             Self::PEER_CALL_INVITATION_READ_ADMISSION_V1 => {
                 Some(Self::PeerCallInvitationReadAdmissionV1)
+            }
+            Self::PEER_CALL_MEDIA_EXCHANGE_ISSUE_TOKEN_V1 => {
+                Some(Self::PeerCallMediaExchangeIssueTokenV1)
             }
             Self::PEER_COMMITTED_EVENT_READ_SCAN_V1 => Some(Self::PeerCommittedEventReadScanV1),
             Self::PEER_CONSENT_COMMAND_PROXY_V1 => Some(Self::PeerConsentCommandProxyV1),
@@ -3253,6 +3264,33 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_invitation_is_not_a_consent_ledger_or_durable_participant"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerCallMediaExchangeIssueTokenV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/rtc/token",
+        grpc: Some("PeerCallMedia/TokenExchange"),
+        mq: Some("peer.call.media.exchange.issue_token"),
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("none"),
+        retry_safe: Some(false),
+        request_schema_ref: Some(
+            "schemas/media-operations.schema.json#/$defs/peer_call_media_token_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/service-operation-dtos.schema.json#/$defs/CallMediaTokenExchangeResponseBody",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.peer.call.media.exchange.issue_token.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
             branch_contract_json: None,
         }),
     },
