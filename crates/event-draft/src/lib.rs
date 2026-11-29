@@ -14,6 +14,7 @@ mod accountability;
 mod agent;
 mod applet;
 mod calendar;
+mod content_coverage;
 mod content_envelopes;
 mod content_history;
 mod event_admission;
@@ -37,6 +38,7 @@ pub use agent::{
 };
 pub use applet::AppletBridgeErrorBuilder;
 pub use calendar::{RsvpAuthoring, RsvpResponseBranch};
+pub use content_coverage::{PcrContentCoverage, pcr_public_blob_dependencies};
 pub use content_envelopes::{
     EventContentEnvelope, EventContentEnvelopesExt, content_block_plaintext,
     validate_cross_station_content_backup_sources,
