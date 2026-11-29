@@ -11,7 +11,7 @@
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/event-payload.schema.json
-// sha256=e0be2f1fb17026ba287817056b18f05dfad07ad78d0eaccde983f0860be8db95
+// sha256=76586dbd63c31634c1c11814aebb2a6cf5390a8ac2f89bbaf7d619252aaa1e23
 //
 // Input: schemas/public-key.schema.json
 // sha256=5eeab77475a955f40077ebca872da1800d5159f072b38e40b72c2dddc9013c87

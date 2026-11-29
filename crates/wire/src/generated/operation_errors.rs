@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=be1c60c4478a6bbe02edef2f6d38b2b1fff412f118ef0a651c37577a4468da61 Input: registry/
-//! contract-registry.json; sha256=dde1e7a2a93f9a059a07141fcd458e7d4b2a168306a4af6f59aa7190b0f5d94e
+//! sha256=7629530b9fc6f22a6e3a9e1d17e7c1f988225a9cf124843e0bab1f3be97c066b Input: registry/
+//! contract-registry.json; sha256=098bd9ff458e91e6a041f13c2b8a14a0399ae6dfef198321b69ac7dd92483a41
 //! Input: registry/error-code-registry.json;
-//! sha256=c73eadfe884d33501ba1ad155f6a43c013cb849c4d777c8a38ad5d77e3b5c5d4 Entries: operations=215
+//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=215
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -319,6 +319,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DigestMismatch),
         OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
         OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::CallAlreadyAnswered),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -749,6 +750,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
         OperationSpecificError::Reason(ReasonCode::IdentityMethodEvidenceInvalid),
         OperationSpecificError::Code(ErrorCode::DependencyMissing),
+        OperationSpecificError::Code(ErrorCode::CallAlreadyAnswered),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[

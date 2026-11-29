@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=c73eadfe884d33501ba1ad155f6a43c013cb849c4d777c8a38ad5d77e3b5c5d4
-//! Entries: error_codes=157, reserved_not_emitted=92
+//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90
+//! Entries: error_codes=158, reserved_not_emitted=91
 
 use serde::{Deserialize, Serialize};
 
@@ -55,6 +55,7 @@ pub enum ErrorCode {
     BlobExpired,
     BlobPresignInvalid,
     BlobQuotaExceeded,
+    CallAlreadyAnswered,
     CapabilityDenied,
     CasConflict,
     ClaimFailed,
@@ -228,6 +229,7 @@ impl ErrorCode {
         Self::BlobExpired,
         Self::BlobPresignInvalid,
         Self::BlobQuotaExceeded,
+        Self::CallAlreadyAnswered,
         Self::CapabilityDenied,
         Self::CasConflict,
         Self::ClaimFailed,
@@ -388,6 +390,7 @@ impl ErrorCode {
     pub const BLOB_EXPIRED: &'static str = "blob_expired";
     pub const BLOB_PRESIGN_INVALID: &'static str = "blob_presign_invalid";
     pub const BLOB_QUOTA_EXCEEDED: &'static str = "blob_quota_exceeded";
+    pub const CALL_ALREADY_ANSWERED: &'static str = "call_already_answered";
     pub const CAPABILITY_DENIED: &'static str = "capability_denied";
     pub const CAS_CONFLICT: &'static str = "cas_conflict";
     pub const CLAIM_FAILED: &'static str = "claim_failed";
@@ -559,6 +562,7 @@ impl ErrorCode {
             Self::BlobExpired => "blob_expired",
             Self::BlobPresignInvalid => "blob_presign_invalid",
             Self::BlobQuotaExceeded => "blob_quota_exceeded",
+            Self::CallAlreadyAnswered => "call_already_answered",
             Self::CapabilityDenied => "capability_denied",
             Self::CasConflict => "cas_conflict",
             Self::ClaimFailed => "claim_failed",
@@ -733,6 +737,7 @@ impl ErrorCode {
             "blob_expired" => Some(Self::BlobExpired),
             "blob_presign_invalid" => Some(Self::BlobPresignInvalid),
             "blob_quota_exceeded" => Some(Self::BlobQuotaExceeded),
+            "call_already_answered" => Some(Self::CallAlreadyAnswered),
             "capability_denied" => Some(Self::CapabilityDenied),
             "cas_conflict" => Some(Self::CasConflict),
             "claim_failed" => Some(Self::ClaimFailed),
@@ -1139,6 +1144,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The blob operation exceeds actor, Realm, organization, or deployment storage/bandwidth quota.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::CallAlreadyAnswered,
+        type_uri: "https://arkret.org/problems/call_already_answered",
+        title: "Call already answered",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "service_call",
+        applies_to: &["service_call"],
+        description: "Call answer was already accepted and the operation is not idempotent for this participant.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CapabilityDenied,

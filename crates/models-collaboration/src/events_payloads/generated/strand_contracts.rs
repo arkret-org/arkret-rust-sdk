@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/event-payload.schema.json
-// sha256=e0be2f1fb17026ba287817056b18f05dfad07ad78d0eaccde983f0860be8db95
+// sha256=76586dbd63c31634c1c11814aebb2a6cf5390a8ac2f89bbaf7d619252aaa1e23
 //
 // Input: schemas/event-envelope.schema.json
 // sha256=63e18909fb55d3e68142f95c276b58ef538eea7902b9158312c89f8e8aef2365

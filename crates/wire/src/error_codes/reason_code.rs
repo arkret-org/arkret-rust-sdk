@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=c73eadfe884d33501ba1ad155f6a43c013cb849c4d777c8a38ad5d77e3b5c5d4
+//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90
 //! Entries: reason_codes=280, reserved_not_emitted=62
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -1766,7 +1766,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::EPOCH_UPDATE_REQUIRED,
         applies_to: &["crypto", "service_call", "state_resolution"],
-        description: "A membership change on the scope's own stream advanced key_access_revision and the current MLS epoch does not yet have a winning ak.mls.commit whose governance_binding covers that revision. Clients MUST pause new application messages for the scope until the effective epoch catches up. Endpoint authorization and policy changes never produce this reason. See zh/crypto-media/encryption-and-audit.md §2.4.1.",
+        description: "The governor has a qualified scope-local key exclusion. An exposed leaf or an unfenced old admission remains, or the current winning epoch does not yet cover the membership exclusion revision. Pause this scope's new ciphertext until safe repair. A pure join or a pending personal backup cannot produce this reason. Endpoint authorization alone does not advance the revision. See zh/crypto-media/encryption-and-audit.md §2.4.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_PENDING_IS_TERMINAL,

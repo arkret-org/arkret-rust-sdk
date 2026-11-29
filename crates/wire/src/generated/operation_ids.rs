@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=dde1e7a2a93f9a059a07141fcd458e7d4b2a168306a4af6f59aa7190b0f5d94e Entries: registered=215
+//! sha256=098bd9ff458e91e6a041f13c2b8a14a0399ae6dfef198321b69ac7dd92483a41 Entries: registered=215
 
 use serde::{Deserialize, Serialize};
 

@@ -35,9 +35,30 @@ pub struct CallParticipantMedia {
     pub screen: Option<bool>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallAnswerInvitation {
+    pub invitation_digest: String,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: DateTime<Utc>,
+}
+
+impl CallAnswerInvitation {
+    pub fn from_invitation(
+        invitation: &crate::call_invitation::CallInvitationEnvelope,
+    ) -> Result<Self> {
+        Ok(Self {
+            invitation_digest: crate::call_invitation::canonical_request_digest(invitation)?,
+            expires_at: invitation.expires_at,
+        })
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(try_from = "CallParticipantWire")]
 pub struct CallParticipant {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer_invitation: Option<CallAnswerInvitation>,
     pub actor_id: ActorId,
     pub device_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -59,6 +80,11 @@ pub struct CallParticipant {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CallParticipantWire {
+    #[serde(
+        default,
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    answer_invitation: Option<CallAnswerInvitation>,
     actor_id: ActorId,
     device_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -90,6 +116,7 @@ impl TryFrom<CallParticipantWire> for CallParticipant {
 
     fn try_from(value: CallParticipantWire) -> std::result::Result<Self, Self::Error> {
         let participant = Self {
+            answer_invitation: value.answer_invitation,
             actor_id: value.actor_id,
             device_id: value.device_id,
             joined_at: value.joined_at,
@@ -106,6 +133,21 @@ impl TryFrom<CallParticipantWire> for CallParticipant {
 
 impl CallParticipant {
     pub fn validate_binding_carrier(&self) -> std::result::Result<(), &'static str> {
+        if let Some(binding) = &self.answer_invitation {
+            let digest = binding
+                .invitation_digest
+                .strip_prefix("sha256:")
+                .unwrap_or("");
+            if self.participant_binding.is_some()
+                || digest.len() != 64
+                || !digest
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                || !self.signed_media().is_ok_and(|m| m.is_nonempty())
+            {
+                return Err("invalid P2P answer invitation binding or media range");
+            }
+        }
         if let Some(focus) = &self.focus_id {
             validate_bounded_non_typed_identifier(focus, 64)?;
         }
@@ -1489,4 +1531,41 @@ pub fn call_current_source_commits(rows: &[CurrentState]) -> Result<Vec<RealmCom
         }
     }
     Ok(commits.into_values().collect())
+}
+
+#[cfg(test)]
+mod answer_invitation_tests {
+    use super::*;
+    use crate::call_invitation::CallInvitationEnvelope;
+    use serde_json::json;
+
+    #[test]
+    fn exact_inviter_proof_and_holder_are_bound_by_the_answering_event() {
+        let account = json!({"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:home.example"});
+        let wire = json!({
+            "inviter_actor_id": {"kind":"account","account_id":account},
+            "holder_account_id": {"principal_id":"ak:did_core:web:bob.example","station_id":"ak:did_core:web:away.example"},
+            "scope_ref":{"kind":"realm","realm_id":"ak:realm:AXhKITzz2LgqYwjEx7_O3gNJ1DFsB6563X_fKZ-Lqk1X"},
+            "call_id":"ak:call:Ab5NM2EJKVnWjstBk6Hh6Q97zhPVFnxnEPiW4EnnDZji",
+            "media":{"audio":true,"video":true,"screen":false},
+            "envelope_digest":format!("sha256:{}", "1".repeat(64)), "expires_at":"2026-11-29T00:01:00.000Z",
+            "proof":{"verification_method":"did:web:alice.example#device","jws":"fixture-inviter-signature"}
+        });
+        let mut invitation: CallInvitationEnvelope = serde_json::from_value(wire).unwrap();
+        let binding = CallAnswerInvitation::from_invitation(&invitation).unwrap();
+        assert_eq!(binding.expires_at, invitation.expires_at);
+        assert_eq!(binding.invitation_digest, "sha256:d793960363a8d34164cbb08e631cff55e17c800a405c374c8c3138fe86ec245d");
+        assert_ne!(binding.invitation_digest, invitation.envelope_digest);
+        invitation.proof.jws.push('2');
+        assert_ne!(
+            binding,
+            CallAnswerInvitation::from_invitation(&invitation).unwrap()
+        );
+        invitation.proof.jws.pop();
+        invitation.holder_account_id = serde_json::from_value(account).unwrap();
+        assert_ne!(
+            binding,
+            CallAnswerInvitation::from_invitation(&invitation).unwrap()
+        );
+    }
 }
