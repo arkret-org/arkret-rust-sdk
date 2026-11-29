@@ -373,6 +373,79 @@ fn public_epoch_opens_the_original_without_any_private_mls_state() {
 }
 
 #[test]
+fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
+    use arkret_models_crypto::{
+        ContentRecoveryInventoryEntry, ContentRecoveryOldLeaf, MlsEndpointIdentity,
+    };
+    let input = fixture();
+    let before = verify_mls_self_historical_content_roster(input.input()).unwrap();
+    let old = &before.bindings[0];
+    let MlsEndpointIdentity::HumanDevice {
+        principal_id,
+        device_id,
+    } = &old.endpoint
+    else {
+        panic!("expected the original Device leaf");
+    };
+    let entry = ContentRecoveryInventoryEntry {
+        effective_scope: before.root_context.effective_scope.clone(),
+        genesis_event_ref: before.root_context.genesis_event_ref.clone(),
+        base_group_state_ref: before.root_context.group_state_ref.clone(),
+        epoch: before.root_context.epoch,
+        old_leaves: vec![ContentRecoveryOldLeaf {
+            leaf_index: old.leaf_index,
+            endpoint: before
+                .content_endpoint_for_device(&old.actor_id, device_id)
+                .unwrap(),
+        }],
+    };
+    let new_device =
+        arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-000000000099").unwrap();
+    let mut new = old.clone();
+    new.leaf_index += 1;
+    new.endpoint = MlsEndpointIdentity::human_device(principal_id.clone(), new_device.clone());
+    new.signature_key =
+        Base64UrlString::new(arkret_canonical::base64url_encode(input.native_public)).unwrap();
+    new.device_authorize_event_id = Some(input.original.event_id.clone());
+    let mut joined = VerifiedMlsHistoricalContentRoster {
+        root_context: before.root_context.clone(),
+        bindings: vec![old.clone(), new.clone()],
+    };
+    joined.root_context.epoch += 1;
+    let mut cleaned = VerifiedMlsHistoricalContentRoster {
+        root_context: joined.root_context.clone(),
+        bindings: vec![new.clone()],
+    };
+    cleaned.root_context.epoch += 1;
+    let replacement = joined
+        .content_endpoint_for_device(&new.actor_id, &new_device)
+        .unwrap();
+    before
+        .verify_human_recovery_leaves(&joined, &cleaned, &entry, &replacement)
+        .unwrap();
+    let mut wrong = entry.clone();
+    wrong.old_leaves[0].leaf_index = new.leaf_index;
+    assert!(
+        before
+            .verify_human_recovery_leaves(&joined, &cleaned, &wrong, &replacement)
+            .is_err()
+    );
+    wrong = entry.clone();
+    wrong.base_group_state_ref = input.original.event_id.clone();
+    assert!(
+        before
+            .verify_human_recovery_leaves(&joined, &cleaned, &wrong, &replacement)
+            .is_err()
+    );
+    cleaned.bindings.push(old.clone());
+    assert!(
+        before
+            .verify_human_recovery_leaves(&joined, &cleaned, &entry, &replacement)
+            .is_err()
+    );
+}
+
+#[test]
 fn historical_public_material_rejects_wrong_epoch_root_basis_and_signed_leaf_substitution() {
     let mut input = fixture();
     input.material.epoch = 1;

@@ -53,6 +53,88 @@ pub struct VerifiedMlsHistoricalContentRoster {
 }
 
 impl VerifiedMlsHistoricalContentRoster {
+    /// Verify the occupied RFC leaves on both sides of a Human replacement's
+    /// External and Remove. The caller binds the three epoch references to the
+    /// two accepted Commit originals and verifies the winning root publication.
+    pub fn verify_human_recovery_leaves(
+        &self,
+        joined: &Self,
+        cleaned: &Self,
+        entry: &arkret_models_crypto::ContentRecoveryInventoryEntry,
+        replacement: &ContentEndpoint,
+    ) -> Result<(), String> {
+        let arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } = &replacement.endpoint
+        else {
+            return Err("Human recovery requires a replacement Device".into());
+        };
+        if [
+            &self.root_context,
+            &joined.root_context,
+            &cleaned.root_context,
+        ]
+        .iter()
+        .any(|ctx| {
+            ctx.effective_scope != entry.effective_scope
+                || ctx.genesis_event_ref != entry.genesis_event_ref
+        }) || self.root_context.epoch != entry.epoch
+            || self.root_context.group_state_ref != entry.base_group_state_ref
+            || self.root_context.epoch.checked_add(1) != Some(joined.root_context.epoch)
+            || joined.root_context.epoch.checked_add(1) != Some(cleaned.root_context.epoch)
+        {
+            return Err(
+                "recovery rosters differ from the frozen group and consecutive epochs".into(),
+            );
+        }
+        joined.validate_content_endpoint_for_device(
+            &replacement.actor_id,
+            device_id,
+            replacement,
+        )?;
+        cleaned.validate_content_endpoint_for_device(
+            &replacement.actor_id,
+            device_id,
+            replacement,
+        )?;
+        if self
+            .bindings
+            .iter()
+            .any(|b| b.signature_key.as_str() == replacement.signature_key_base64url)
+            || joined.bindings.len() != self.bindings.len() + 1
+            || !self.bindings.iter().all(|b| joined.bindings.contains(b))
+        {
+            return Err("recovery External changed the original leaves".into());
+        }
+        let mut retained = joined.bindings.clone();
+        for old in &entry.old_leaves {
+            let arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+                device_id: old_device,
+            } = &old.endpoint.endpoint
+            else {
+                return Err("Human inventory contains another endpoint type".into());
+            };
+            self.validate_content_endpoint_for_device(
+                &replacement.actor_id,
+                old_device,
+                &old.endpoint,
+            )?;
+            let index = retained
+                .iter()
+                .position(|b| {
+                    b.leaf_index == old.leaf_index
+                        && b.actor_id == old.endpoint.actor_id
+                        && b.signature_key.as_str() == old.endpoint.signature_key_base64url
+                })
+                .ok_or("old leaf differs from the original inventory")?;
+            retained.remove(index);
+        }
+        if retained.len() != cleaned.bindings.len()
+            || !retained.iter().all(|b| cleaned.bindings.contains(b))
+        {
+            return Err("recovery Remove differs from the exact surviving leaves".into());
+        }
+        Ok(())
+    }
+
     pub fn root_context(&self) -> &ContentRootContext {
         &self.root_context
     }
