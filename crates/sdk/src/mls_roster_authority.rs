@@ -32,7 +32,8 @@ pub fn verify_mls_roster_recovery_record(
         covering_commit,
         producer_signer_fact,
         recovery_source,
-        ..
+        base_group_info_ref,
+        base_ratchet_tree_ref,
     } = record
     else {
         return Err(roster_error(
@@ -64,28 +65,42 @@ pub fn verify_mls_roster_recovery_record(
     authority
         .verify_committed_item(accepted_base, keys)
         .map_err(roster_error)?;
-    let MlsRosterRecord::Recovery {
-        base_group_info_ref,
-        base_ratchet_tree_ref,
-        ..
-    } = record
-    else {
-        unreachable!()
-    };
     let payload: arkret_models_crypto::MlsCommitPayload =
         serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
             .map_err(roster_error)?;
+    let base_payload = serde_json::to_value(&accepted_base.event.payload)?;
+    let (base_group, base_epoch, base_info, base_tree) = match accepted_base.event.kind {
+        arkret_wire::EventKind::MlsGenesis => {
+            let genesis: arkret_models_collaboration::events_payloads::MlsGenesisPayload =
+                serde_json::from_value(base_payload)?;
+            (
+                genesis.mls_group_id()?,
+                0,
+                genesis.group_info_ref,
+                genesis.ratchet_tree_ref,
+            )
+        }
+        arkret_wire::EventKind::MlsCommit => {
+            let previous: arkret_models_crypto::MlsCommitPayload =
+                serde_json::from_value(base_payload)?;
+            (
+                previous.mls_group_id()?,
+                previous.next_epoch(),
+                previous.group_info_ref().clone(),
+                previous.ratchet_tree_ref().clone(),
+            )
+        }
+        _ => return Err(roster_error("recovery base is not an MLS state Event")),
+    };
     if accepted_base.event.event_id != *payload.base_group_state_ref()
         || accepted_base.event.scope_ref != commit_event.scope_ref
         || accepted_base.event.realm_id != commit_event.realm_id
-        || !matches!(
-            accepted_base.event.kind,
-            arkret_wire::EventKind::MlsGenesis | arkret_wire::EventKind::MlsCommit
-        )
-        || accepted_base.event.payload.get("group_info_ref")
-            != Some(&serde_json::to_value(base_group_info_ref).map_err(roster_error)?)
-        || accepted_base.event.payload.get("ratchet_tree_ref")
-            != Some(&serde_json::to_value(base_ratchet_tree_ref).map_err(roster_error)?)
+        || accepted_base.commit.stream_ref != covering_commit.stream_ref
+        || accepted_base.commit.stream_position >= covering_commit.stream_position
+        || base_epoch != payload.base_epoch()
+        || base_group != payload.mls_group_id()?
+        || &base_info != base_group_info_ref
+        || &base_tree != base_ratchet_tree_ref
     {
         return Err(roster_error(
             "recovery base references differ from the original accepted Event",
@@ -98,11 +113,7 @@ pub fn verify_mls_roster_recovery_record(
         )
         .map_err(roster_error)?,
         public_key_base64url: arkret_wire::Base64UrlString::new(
-            recovery_source
-                .attestation
-                .replacement
-                .signature_key_base64url
-                .clone(),
+            record.recovery_producer_key()?.to_owned(),
         )
         .map_err(roster_error)?,
     })

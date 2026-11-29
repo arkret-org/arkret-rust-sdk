@@ -353,6 +353,41 @@ pub enum MlsRosterRecord {
 }
 
 impl MlsRosterRecord {
+    /// The projected key is the original producer key committed by the winning RealmCommit.
+    pub fn recovery_producer_key(&self) -> Result<&str> {
+        use crate::authority_commit::HistoricalProducerSignerFact as Fact;
+        let Self::Recovery {
+            producer_signer_fact,
+            recovery_source,
+            ..
+        } = self
+        else {
+            return Err(WireError::Protocol(
+                "expected a recovery roster record".into(),
+            ));
+        };
+        let key = match producer_signer_fact {
+            Fact::AccountDevice(fact) => fact.key.public_key_base64url.as_str(),
+            Fact::AgentRuntime(fact) => fact.public_key_base64url.as_str(),
+            _ => {
+                return Err(WireError::Protocol(
+                    "unsupported recovery roster producer".into(),
+                ));
+            }
+        };
+        if key
+            != recovery_source
+                .attestation
+                .replacement
+                .signature_key_base64url
+        {
+            return Err(WireError::Protocol(
+                "historical producer key differs from recovery leaf key".into(),
+            ));
+        }
+        Ok(key)
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
         if let Self::Recovery {
             commit_event,
@@ -391,6 +426,7 @@ impl MlsRosterRecord {
                 covering_commit.committed_at,
                 producer_signer_fact,
             )?;
+            self.recovery_producer_key()?;
         }
         if let Self::Add {
             proposal_wire_base64url,
