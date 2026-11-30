@@ -20,7 +20,7 @@
 // sha256=1d20ca9f28d0e6645ae574e62ea57ebb53243a90d43e2b7f1b535abfbd89026a
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=b4e6ef8619a8ab13fb2b01f284145948f8c4b76ec554079ef024afb647993bac
+// sha256=3904e65a4a3ff17ba8449f9567e09c3acef770ac5f4288ba49165323ca9b6d50
 
 /// Counterpart: `call-recording-artifact.schema.json`.
 /// Counterpart for `spec/v1/artifacts/schemas/call-recording-artifact.schema.json`.

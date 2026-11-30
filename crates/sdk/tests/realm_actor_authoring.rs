@@ -968,10 +968,7 @@ fn private_current_writer_accepts_only_the_exact_native_series_writer() {
     let wrong_scope = CurrentSelector::RealmActorKeyBackupActiveSeries {
         actor_id: actor_id.clone(),
         effective_scope: ScopeRef::Realm {
-            realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
-                DigestSuite::Sha256,
-                [92; 32],
-            )),
+            realm_id: RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [92; 32])),
         },
         backup_kind: *backup_kind,
     };

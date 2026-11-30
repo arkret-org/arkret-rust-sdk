@@ -14,14 +14,10 @@
 // sha256=19af437d848970cd43d417f1f576d79aa72567101450846406e1333472e0074c
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=b4e6ef8619a8ab13fb2b01f284145948f8c4b76ec554079ef024afb647993bac
+// sha256=3904e65a4a3ff17ba8449f9567e09c3acef770ac5f4288ba49165323ca9b6d50
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_response_body`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 #[serde(untagged)]
 pub enum KeysBackupsListResponseBody {
     Account(arkret_models_crypto::KeysBackupsPage),

@@ -32,7 +32,7 @@
 // sha256=ea8fa14649e43570aecac018e53834b1f5d73e1b18ad01eafb9e514d09646b95
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=b4e6ef8619a8ab13fb2b01f284145948f8c4b76ec554079ef024afb647993bac
+// sha256=3904e65a4a3ff17ba8449f9567e09c3acef770ac5f4288ba49165323ca9b6d50
 
 /// Counterpart: `realm-actor.schema.json#/$defs/content_backup_recipient/properties/hpke_suite`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -79,10 +79,6 @@ pub struct RealmActorBackupAuthorizationBinding {
 /// `keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 #[serde(untagged)]
 pub enum KeysBackupsIssueUnlockChallengeResponseBody {
     Account(crate::KeysBackupsUnlockChallenge),

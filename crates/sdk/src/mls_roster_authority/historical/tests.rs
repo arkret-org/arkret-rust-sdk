@@ -431,7 +431,7 @@ fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
             .is_err()
     );
     wrong = entry.clone();
-    wrong.base_group_state_ref = input.original.event_id.clone();
+    wrong.base_group_state_ref = input.original.event_id;
     assert!(
         before
             .verify_human_recovery_leaves(&joined, &cleaned, &wrong, &replacement)

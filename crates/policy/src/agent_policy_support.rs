@@ -47,7 +47,7 @@ pub enum AgentPolicySupportError {
 pub fn validate_agent_policy_support(
     document: &Policy,
     scope: &ScopeRef,
-    support: &AgentPolicyBackendSupport,
+    _support: &AgentPolicyBackendSupport,
 ) -> Result<(), AgentPolicySupportError> {
     use AgentPolicySupportError as Error;
     if document.policy_kind != PolicyKind::Agent {

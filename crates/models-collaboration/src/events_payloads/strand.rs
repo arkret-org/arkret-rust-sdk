@@ -65,7 +65,7 @@ impl StrandPatchPayload {
         let mut patch = Patch::new();
         let op = match rank {
             Some(rank) => {
-                crate::objects::strand::validate_chat_rank(&rank)?;
+                validate_chat_rank(&rank)?;
                 PatchOp::set(Value::String(rank))
             }
             None => PatchOp::unset(),
@@ -94,7 +94,7 @@ impl StrandPatchPayload {
         let current: Strand = serde_json::from_value(current_value.clone())
             .map_err(|error| WireError::Protocol(error.to_string()))?;
         if current.id.as_ref() != Some(&self.strand_id)
-            || current.state != Some(arkret_wire::ObjectState::Active)
+            || current.state != Some(ObjectState::Active)
         {
             return Err(WireError::Protocol(
                 "Chat order target is absent or inactive".into(),
@@ -170,7 +170,7 @@ impl StrandPatchPayload {
                 PatchOp::Explicit {
                     op: PatchOpKind::Set,
                     value: Some(Value::String(rank)),
-                } => crate::objects::strand::validate_chat_rank(rank)?,
+                } => validate_chat_rank(rank)?,
                 PatchOp::Explicit {
                     op: PatchOpKind::Unset,
                     value: None,

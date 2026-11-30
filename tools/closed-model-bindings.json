@@ -18723,8 +18723,7 @@
             "Native": "RealmActorBackupUnlockChallenge"
           },
           "partial_eq": false,
-          "openapi": true,
-          "expect_large_enum_variant": true
+          "openapi": true
         },
         {
           "name": "KeysBackupsListQueryOneOf1Purpose",
@@ -20243,8 +20242,7 @@
             "Sidecar": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupPrepareResponseBody"
           },
           "partial_eq": false,
-          "openapi": false,
-          "expect_large_enum_variant": true
+          "openapi": false
         },
         {
           "name": "KeysBackupsUnlockResponseBody",
