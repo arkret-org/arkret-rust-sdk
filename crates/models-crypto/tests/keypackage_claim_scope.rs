@@ -231,3 +231,33 @@ fn realm_actor_target_and_requester_keep_their_realm_scope_ceiling() {
         }
     }
 }
+
+#[test]
+fn portable_claim_uses_the_original_destination_signature_and_exact_membership() {
+    let f = fixture();
+    let value = &f["outcome"]["claim_outcome"]["claims"][0]["claim_attestation"];
+    let proof: arkret_models_crypto::KeyPackageClaimAttestation =
+        serde_json::from_value(value.clone()).unwrap();
+    proof.validate_shape().unwrap();
+    assert_eq!(serde_json::to_value(&proof).unwrap(), *value);
+    let public =
+        arkret_canonical::base64url_decode(f["destination_public_key"].as_str().unwrap()).unwrap();
+    let key = VerifyingKey::from_bytes(&public.try_into().unwrap()).unwrap();
+    let raw = arkret_canonical::base64url_decode(proof.signature.signature.as_str()).unwrap();
+    let signature = Signature::from_slice(&raw).unwrap();
+    key.verify_strict(&proof.signing_bytes().unwrap(), &signature)
+        .unwrap();
+    let mut changed = proof.clone();
+    changed.source_station_id = changed.issuer_station_id.clone();
+    assert!(changed.validate_shape().is_err());
+    assert!(
+        key.verify_strict(&changed.signing_bytes().unwrap(), &signature)
+            .is_err()
+    );
+    let mut explicit_null = value.clone();
+    explicit_null["target_membership_commit_id"] = Value::Null;
+    assert!(
+        serde_json::from_value::<arkret_models_crypto::KeyPackageClaimAttestation>(explicit_null)
+            .is_err()
+    );
+}

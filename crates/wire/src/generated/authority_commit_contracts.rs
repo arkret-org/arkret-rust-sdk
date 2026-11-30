@@ -11,7 +11,7 @@
 // sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
 //
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=d0f5ee2a3552aa881adfd433cd8b22508e4f4392f9af1a747dc7c4ed2f0ba452
+// sha256=d95e644fb535babcfbdf4c327b87d38d490eb9ace1a5657fb2ecd3315fa0a88b
 //
 // Input: schemas/current-state.schema.json
 // sha256=303069f3b12147816e080f5948d4877f5444a1ff82f532785c8244cc0a173e34

@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/realm-join-intake.schema.json
-// sha256=017876ee53d49e4e03cbb894250e78f79c548210d691e88103ae4db35df2d7de
+// sha256=69a278535fc5d72264cce60111b918e9f1710368898b0eb06a919c08ac8f6886
 //
 // Input: schemas/realm-commit.schema.json
 // sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19

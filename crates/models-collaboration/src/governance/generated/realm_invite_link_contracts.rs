@@ -11,7 +11,7 @@
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
 //
 // Input: schemas/realm-join-intake.schema.json
-// sha256=017876ee53d49e4e03cbb894250e78f79c548210d691e88103ae4db35df2d7de
+// sha256=69a278535fc5d72264cce60111b918e9f1710368898b0eb06a919c08ac8f6886
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399

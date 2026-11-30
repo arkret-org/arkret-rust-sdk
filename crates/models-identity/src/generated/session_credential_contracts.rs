@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=d0f5ee2a3552aa881adfd433cd8b22508e4f4392f9af1a747dc7c4ed2f0ba452
+// sha256=d95e644fb535babcfbdf4c327b87d38d490eb9ace1a5657fb2ecd3315fa0a88b
 //
 // Input: schemas/grant-constraint.schema.json
 // sha256=07f2984156af2b412eaea2816cc46e73d8b27af4311ee5718c03f899ac31fc6f

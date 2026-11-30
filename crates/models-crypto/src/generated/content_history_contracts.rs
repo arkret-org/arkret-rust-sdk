@@ -26,7 +26,7 @@
 // sha256=d7efe393feafd41785b281ecaca6dcc1ad3f2430de42e37f8a8804d61a01bdf0
 //
 // Input: schemas/keypackage-operations.schema.json
-// sha256=9172b43f82af1779c9bddfc79c6ffac4f94bae1dc00c9d0cef9bc50d83868960
+// sha256=54ca9674bcc9d123f6932bde82a404f761ec7349111b1c01e2824b84aac306df
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399

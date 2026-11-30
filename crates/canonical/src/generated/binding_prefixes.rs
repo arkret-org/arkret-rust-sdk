@@ -1,6 +1,6 @@
 //! @generated; do not edit by hand.
 //! Input: registry/proof-context-registry.json
-//! sha256=f0a57d0269cfc941dcccda39b47b3040d080dd151a945c3dbf8203f7f84f6bfc
+//! sha256=80f1ddf0d4572e4918e992835f0275645cf88dbaff2a3c0d1c36ed48378ac1d4
 
 pub struct DomainPrefix;
 
@@ -151,5 +151,9 @@ impl DomainPrefix {
     pub const AK_MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static [u8] = &[
         97, 107, 46, 109, 108, 115, 95, 114, 111, 115, 116, 101, 114, 95, 97, 117, 116, 104, 111,
         114, 105, 116, 121, 95, 109, 97, 110, 105, 102, 101, 115, 116, 46, 118, 49, 10,
+    ];
+    pub const AK_MLS_JOIN_DEVICE_CHECK_V1: &'static [u8] = &[
+        97, 107, 46, 109, 108, 115, 95, 106, 111, 105, 110, 95, 100, 101, 118, 105, 99, 101, 95,
+        99, 104, 101, 99, 107, 46, 118, 49, 10,
     ];
 }

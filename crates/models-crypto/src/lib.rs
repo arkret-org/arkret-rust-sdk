@@ -8,6 +8,8 @@
 //! type-local invariants only.
 
 pub mod artifacts_keys;
+mod claim_attestation;
+pub use claim_attestation::KeyPackageClaimAttestation;
 pub mod authority_set_policy;
 pub mod content_history;
 pub mod current_key_derivations;
