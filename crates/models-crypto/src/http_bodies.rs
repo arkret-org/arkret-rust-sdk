@@ -451,6 +451,12 @@ pub struct PeerKeyPackagesClaimFields {
     pub intended_realm_id: RealmId,
     pub effective_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub target_membership_commit_id: Option<arkret_wire::RealmCommitId>,
     pub claim_purpose: PeerKeyPackageClaimPurpose,
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
@@ -552,6 +558,12 @@ pub struct KeyPackagesClaimRequestBody {
     pub intended_realm_id: RealmId,
     pub effective_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub target_membership_commit_id: Option<arkret_wire::RealmCommitId>,
     pub claim_purpose: PeerKeyPackageClaimPurpose,
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
@@ -626,6 +638,7 @@ impl KeyPackagesClaimRequestBody {
             intended_realm_id: self.intended_realm_id.clone(),
             effective_scope: self.effective_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
+            target_membership_commit_id: self.target_membership_commit_id.clone(),
             claim_purpose: self.claim_purpose,
             required_capabilities: self.required_capabilities.clone(),
             expires_at: self.expires_at,

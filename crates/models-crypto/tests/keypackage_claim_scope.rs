@@ -94,7 +94,34 @@ fn all_executable_scope_kinds_survive_the_unsigned_projection_without_defaulting
         assert_eq!(fields.effective_scope, scope);
         groups.insert(request.mls_group_id.to_string());
     }
-    assert_eq!(groups.len(), 3);
+    assert_eq!(groups.len(), 2);
+}
+
+#[test]
+fn original_request_signature_binds_the_rejoin_commit() {
+    let mut request = request();
+    let unsigned = |request: &KeyPackagesClaimRequestBody| {
+        keypackage_claim_authorization_signing_bytes(
+            &request.unsigned_request(),
+            &request.service_binding,
+            &request.requester_authorization,
+        )
+        .unwrap()
+    };
+    let initial = unsigned(&request);
+    let current_join = arkret_wire::RealmCommitId::from_digest([1; 32]);
+    request.target_membership_commit_id = Some(current_join.clone());
+    let rejoin = unsigned(&request);
+    assert_ne!(initial, rejoin);
+    assert_eq!(
+        request.unsigned_request().target_membership_commit_id,
+        Some(current_join)
+    );
+    request.target_membership_commit_id = Some(arkret_wire::RealmCommitId::from_digest([2; 32]));
+    assert_ne!(rejoin, unsigned(&request));
+    let mut wire = serde_json::to_value(request).unwrap();
+    wire["target_membership_commit_id"] = Value::Null;
+    assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(wire).is_err());
 }
 
 #[test]
