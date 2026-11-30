@@ -2,13 +2,13 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/event-payload.schema.json
-// sha256=1ea91169d097826dcab09ca31df146974dc1a16985edcb6c5908e4b47d279676
+// sha256=2ae672e697953f49ccda508aea75e42d129bd4649954e7629fc6bebc39c65f59
 //
 // Input: schemas/current-state.schema.json
 // sha256=303069f3b12147816e080f5948d4877f5444a1ff82f532785c8244cc0a173e34
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
+// sha256=a24aff3c54738ead889e2070bd1a6353cf39d202a75370ac7d7832f90ea74c9b
 
 /// Counterpart: `event-payload.schema.json#/$defs/read_receipt_policy_payload`.
 /// Counterpart for

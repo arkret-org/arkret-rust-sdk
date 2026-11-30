@@ -217,11 +217,13 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
     assert!(own.check_snapshot_scope(&realm, &snapshot).is_err());
     snapshot.current_state_entries.clear();
     snapshot.current_state_entries.push(CurrentState::Value {
-        selector: arkret_wire::CurrentSelector::Strand {
-            strand_id: arkret_wire::StrandId::from_event_id(&EventId::from_digest(
-                arkret_canonical::DigestSuite::Sha256,
-                [131; 32],
-            )),
+        selector: arkret_wire::CurrentSelector::MlsGroup {
+            scope_ref: ScopeRef::Realm {
+                realm_id: RealmId::from_event_id(&EventId::from_digest(
+                    arkret_canonical::DigestSuite::Sha256,
+                    [131; 32],
+                )),
+            },
         },
         source_stream_ref: snapshot.visible_stream_heads[0].stream_ref.clone(),
         revision: arkret_wire::CurrentRevision {

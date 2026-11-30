@@ -17,10 +17,10 @@
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=d95e644fb535babcfbdf4c327b87d38d490eb9ace1a5657fb2ecd3315fa0a88b
+// sha256=46cd81dd278da2279accff3b54d0314ff29940eed872377ecfc95edb70dfc664
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
+// sha256=a24aff3c54738ead889e2070bd1a6353cf39d202a75370ac7d7832f90ea74c9b
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_request_body`.
 /// Counterpart for

@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=aa748316ccf3bf915c4ec1080397fb5dd806920ca4a6a2d723acbd3c19c9c726 Entries: registered=219
+//! sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf Entries: registered=218
 
 use serde::{Deserialize, Serialize};
 
@@ -80,7 +80,6 @@ pub enum ServiceOperationId {
     PeerKeysReadLookupV1,
     PeerMlsCommandReconcileRecoveryScopeV1,
     PeerMlsReadClaimFinalityV1,
-    PeerMlsReadFirstJoinClaimV1,
     PeerMlsReadGroupStateMaterialV1,
     PeerMlsReadRosterAuthorityV1,
     PeerRealmActorReadMaterialV1,
@@ -302,7 +301,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_KEYS_READ_LOOKUP_V1,
     ServiceOperationId::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
     ServiceOperationId::PEER_MLS_READ_CLAIM_FINALITY_V1,
-    ServiceOperationId::PEER_MLS_READ_FIRST_JOIN_CLAIM_V1,
     ServiceOperationId::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1,
     ServiceOperationId::PEER_MLS_READ_ROSTER_AUTHORITY_V1,
     ServiceOperationId::PEER_REALM_ACTOR_READ_MATERIAL_V1,
@@ -566,7 +564,6 @@ impl ServiceOperationId {
         Self::PeerKeysReadLookupV1,
         Self::PeerMlsCommandReconcileRecoveryScopeV1,
         Self::PeerMlsReadClaimFinalityV1,
-        Self::PeerMlsReadFirstJoinClaimV1,
         Self::PeerMlsReadGroupStateMaterialV1,
         Self::PeerMlsReadRosterAuthorityV1,
         Self::PeerRealmActorReadMaterialV1,
@@ -843,8 +840,6 @@ impl ServiceOperationId {
     pub const PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1: &'static str =
         "ak.peer.mls.command.reconcile_recovery_scope.v1";
     pub const PEER_MLS_READ_CLAIM_FINALITY_V1: &'static str = "ak.peer.mls.read.claim_finality.v1";
-    pub const PEER_MLS_READ_FIRST_JOIN_CLAIM_V1: &'static str =
-        "ak.peer.mls.read.first_join_claim.v1";
     pub const PEER_MLS_READ_GROUP_STATE_MATERIAL_V1: &'static str =
         "ak.peer.mls.read.group_state_material.v1";
     pub const PEER_MLS_READ_ROSTER_AUTHORITY_V1: &'static str =
@@ -1207,7 +1202,6 @@ impl ServiceOperationId {
                 Self::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1
             }
             Self::PeerMlsReadClaimFinalityV1 => Self::PEER_MLS_READ_CLAIM_FINALITY_V1,
-            Self::PeerMlsReadFirstJoinClaimV1 => Self::PEER_MLS_READ_FIRST_JOIN_CLAIM_V1,
             Self::PeerMlsReadGroupStateMaterialV1 => Self::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1,
             Self::PeerMlsReadRosterAuthorityV1 => Self::PEER_MLS_READ_ROSTER_AUTHORITY_V1,
             Self::PeerRealmActorReadMaterialV1 => Self::PEER_REALM_ACTOR_READ_MATERIAL_V1,
@@ -1587,7 +1581,6 @@ impl ServiceOperationId {
                 Some(Self::PeerMlsCommandReconcileRecoveryScopeV1)
             }
             Self::PEER_MLS_READ_CLAIM_FINALITY_V1 => Some(Self::PeerMlsReadClaimFinalityV1),
-            Self::PEER_MLS_READ_FIRST_JOIN_CLAIM_V1 => Some(Self::PeerMlsReadFirstJoinClaimV1),
             Self::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1 => {
                 Some(Self::PeerMlsReadGroupStateMaterialV1)
             }
@@ -3648,26 +3641,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/mls_claim_finality_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::PeerMlsReadFirstJoinClaimV1,
-        http_method: "POST",
-        http_path: "/_arkret/peer/mls/first-join-claim/query",
-        grpc: Some("PeerMls/FirstJoinClaim"),
-        mq: Some("peer.mls.query.first_join_claim"),
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/keypackage-operations.schema.json#/$defs/mls_first_join_claim_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/keypackage-operations.schema.json#/$defs/mls_first_join_claim_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,

@@ -1114,8 +1114,18 @@ pub struct EventAdmissionSubmission {
         deserialize_with = "deserialize_present_approval_signatures"
     )]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub mls_join_admission_receipt: Option<Box<crate::MlsJoinAdmissionReceipt>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub membership_compensation_delegation: Option<Box<crate::MembershipCompensationDelegation>>,
 }
 
 // The registered carrier permits absence or an array, never explicit null.
@@ -1136,6 +1146,7 @@ impl EventAdmissionSubmission {
             event,
             approval_signatures: None,
             mls_join_admission_receipt: None,
+            membership_compensation_delegation: None,
         }
     }
 
@@ -1146,8 +1157,48 @@ impl EventAdmissionSubmission {
                 "approval_signatures must be omitted or non-empty".to_owned(),
             ));
         }
+        if self
+            .mls_join_admission_receipt
+            .as_ref()
+            .is_some_and(|r| r.commitment.reservation.post_join_claim_limit.is_some())
+            != self.membership_compensation_delegation.is_some()
+        {
+            return Err(WireError::Protocol(
+                "one-use membership reservation requires the original conditional delegation"
+                    .into(),
+            ));
+        }
         if let Some(receipt) = &self.mls_join_admission_receipt {
-            receipt.commitment.reservation.verify_member_event(&self.event)?;
+            let r = &receipt.commitment.reservation;
+            r.verify_member_event(&self.event)?;
+            if let Some(d) = &self.membership_compensation_delegation {
+                d.validate_content_address()?;
+                let expected_action = if r.target.actor_id == self.event.actor_id {
+                    crate::MembershipCompensationAction::Leave
+                } else {
+                    crate::MembershipCompensationAction::Remove
+                };
+                if self
+                    .event
+                    .producer_proof
+                    .as_ref()
+                    .is_none_or(|proof| proof.verification_method != d.proof.verification_method)
+                    || receipt.commitment.claim_attestation.is_some()
+                    || r.post_join_claim_limit != Some(1)
+                    || d.core.action != expected_action
+                    || d.core.join_event_ref != self.event.event_id
+                    || d.core.subject_id != r.target.actor_id
+                    || d.core.resource_realm_id != r.realm_id
+                    || d.core.expires_at != r.expires_at
+                    || d.core.admission_id.to_string() != r.admission_id
+                    || d.core.reservation_digest.as_ref().map(Hash::as_str)
+                        != Some(arkret_canonical::canonical_sha256(r)?.as_str())
+                {
+                    return Err(WireError::Protocol(
+                        "conditional delegation differs from the winning reservation".into(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -1546,17 +1597,23 @@ impl<Source> MlsCommitSubmission<Source> {
             ));
         }
         if let Some(votes) = &self.approval_signatures {
-            if votes.is_empty() || self.recovery_source.is_some()
+            if votes.is_empty()
+                || self.recovery_source.is_some()
                 || self.commit_event.payload.contains_key("recovery_binding")
             {
-                return Err(WireError::Protocol("invalid approval array for MLS submission".into()));
+                return Err(WireError::Protocol(
+                    "invalid approval array for MLS submission".into(),
+                ));
             }
             for vote in votes {
                 vote.validate()?;
                 if !matches!(&vote.input.approval_target, ApprovalTarget::Event { .. })
-                    || vote.input.operation != crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1
+                    || vote.input.operation
+                        != crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1
                 {
-                    return Err(WireError::Protocol("MLS approval must target the original Event submit".into()));
+                    return Err(WireError::Protocol(
+                        "MLS approval must target the original Event submit".into(),
+                    ));
                 }
             }
         }

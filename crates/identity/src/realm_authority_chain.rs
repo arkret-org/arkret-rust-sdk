@@ -423,6 +423,27 @@ impl VerifiedRealmAuthority {
         })
     }
 
+    /// Verify the original and signing Stations belong to one continuous chain, in order.
+    pub fn authorizes_successor_at(
+        &self,
+        original: &DidCoreId,
+        signer: &DidCoreId,
+        at: DateTime<Utc>,
+    ) -> bool {
+        let mut original_seen = false;
+        for tenure in self.generations.values() {
+            original_seen |= &tenure.service_id == original;
+            if original_seen
+                && &tenure.service_id == signer
+                && at >= tenure.effective_from
+                && tenure.frozen_at.is_none_or(|end| at <= end)
+            {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Match an artifact's explicit generation and its own issuing window.
     /// A Station returning in a later generation cannot lend that new window
     /// to a proof which still names an earlier generation.

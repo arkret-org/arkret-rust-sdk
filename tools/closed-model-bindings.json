@@ -13003,6 +13003,14 @@
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"crate::serde_absence::deserialize_non_null_optional\"\n    )]"
                 ]
+              },
+              "join_admission_receipt_digest": {
+                "name": "join_admission_receipt_digest",
+                "visibility": "pub",
+                "type": "Option<Hash>",
+                "attributes": [
+                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"crate::serde_absence::deserialize_non_null_optional\"\n    )]"
+                ]
               }
             }
           }

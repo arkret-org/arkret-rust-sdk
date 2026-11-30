@@ -246,8 +246,8 @@ pub use arkret_models_collaboration::sync_frames::websocket::*;
 pub use arkret_models_collaboration::{
     contact_operations, direct_conversation, exact_current_state,
 };
-pub use arkret_models_crypto::artifacts_keys::*;
 pub use arkret_models_crypto::KeyPackageClaimAttestation;
+pub use arkret_models_crypto::artifacts_keys::*;
 pub use arkret_models_crypto::authority_set_policy::*;
 pub use arkret_models_crypto::encrypted_attachment::*;
 pub use arkret_models_crypto::encrypted_envelope::{
@@ -463,8 +463,9 @@ pub use arkret_wire::{
 };
 pub use content_backup_source::verify_content_backup_source_signature;
 pub use keypackage_claim_receipt::{
-    verify_first_join_claim_grant, verify_keypackage_claim_attestation, verify_keypackage_claim_outcome,
-    verify_peer_keypackage_claim_receipt_signature,
+    verify_keypackage_claim_attestation, verify_keypackage_claim_outcome,
+    verify_keypackage_disposal, verify_mls_claim_finality, verify_mls_join_device_check,
+    verify_mls_join_receipt_signature, verify_peer_keypackage_claim_receipt_signature,
     verify_peer_keypackage_consume_receipt_signature,
     verify_peer_keypackage_terminal_receipt_signature,
 };
@@ -480,10 +481,10 @@ pub use mls_roster_authority::{
 pub use mls_roster_authority::{
     VerifiedMlsRosterRecoveryRecord, mls_self_roster_authority_page_encoded_size,
     project_mls_self_roster_authority_page, project_mls_self_roster_authority_page_with_recovery,
-    verified_sidecar_root_context, verify_mls_add_authority_attestation_signature,
-    verify_mls_attest_add_request, verify_mls_member_roster_authority_pages,
-    verify_mls_roster_authority_manifest_signature, verify_mls_roster_authority_pages,
-    verify_mls_roster_authority_pages_with_recovery, verify_mls_self_roster_authority_pages,
+    verified_sidecar_root_context, verify_mls_claim_add_proposal,
+    verify_mls_member_roster_authority_pages, verify_mls_roster_authority_manifest_signature,
+    verify_mls_roster_authority_pages, verify_mls_roster_authority_pages_with_recovery,
+    verify_mls_self_roster_authority_pages,
 };
 pub use push_registration_receipt::verify_push_registration_installation_receipt;
 pub use sdk_error::{Error, Result};

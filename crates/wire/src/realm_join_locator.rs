@@ -1,6 +1,7 @@
 //! Untrusted station locators shared by Realm bootstrap and MLS admission.
-use crate::{DidCoreId, Result, WireError};
 use serde::{Deserialize, Serialize};
+
+use crate::{DidCoreId, Result, WireError};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -92,4 +93,3 @@ impl RealmJoinCandidate {
         Ok(())
     }
 }
-

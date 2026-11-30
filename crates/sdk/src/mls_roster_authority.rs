@@ -1,14 +1,10 @@
 use arkret_models_collaboration::mls_roster_authority::{
-    MlsAddAuthorityAttestation, MlsAttestAddRequestBody, MlsRosterAddSigningKeys,
-    MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody,
+    MlsRosterAddSigningKeys, MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody, MlsRosterRecord, MlsRosterSigningKey,
     MlsSelfRosterAuthorityReadResponseBody,
 };
-use arkret_models_crypto::peer_keypackage_claim_receipt_signing_bytes;
 use arkret_models_identity::{AuthenticatedServiceResolution, DidDocument};
 use arkret_wire::{ActorId, DidCoreId, DidUrl, EventId, WireError};
-
-use crate::verify_peer_keypackage_claim_receipt_signature;
 
 /// Original native authority, source signature and RFC path verified together.
 /// This is a local effect, never a portable wire proof or caller boolean.
@@ -235,38 +231,6 @@ fn verify_station_signature_in_document(
     .map_err(|error| WireError::Protocol(error.to_string()))
 }
 
-/// Verify the signed recipient-Station Add fact using that Station's key at
-/// the historical replica cut. Accepted Proposal and MLS bytes are checked by
-/// the governance/client caller against its own accepted stream material.
-pub fn verify_mls_add_authority_attestation_signature(
-    attestation: &MlsAddAuthorityAttestation,
-    resolution: &AuthenticatedServiceResolution,
-) -> Result<(), WireError> {
-    attestation.validate_shape()?;
-    verify_station_signature(
-        &attestation.attestor_station_id,
-        attestation.attested_at,
-        &attestation.signature,
-        &attestation.signing_bytes()?,
-        resolution,
-    )
-}
-
-/// Verify both Station signatures and the original full claim outcome before
-/// governance retains the signed minimal attestation.
-pub fn verify_mls_attest_add_request(
-    request: &MlsAttestAddRequestBody,
-    claim_issuer_resolution: &AuthenticatedServiceResolution,
-    attestor_resolution: &AuthenticatedServiceResolution,
-) -> Result<(), WireError> {
-    request.validate_claim_binding()?;
-    verify_peer_keypackage_claim_receipt_signature(
-        &request.claim_outcome.claim_receipt,
-        claim_issuer_resolution,
-    )?;
-    verify_mls_add_authority_attestation_signature(&request.attestation, attestor_resolution)
-}
-
 /// Verify the governance Station's signature and exact selector binding for
 /// one roster manifest. Page completeness and RFC public-tree matching remain
 /// mandatory after all pages are fetched.
@@ -343,23 +307,16 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
             )?;
         }
         if let MlsRosterRecord::Add {
-            attestation,
+            claim_attestation,
             claim_issuer_resolution,
-            attestor_resolution,
             ..
         } = record
         {
-            verify_station_signature(
-                &attestation.claim_receipt.destination_id,
-                attestation.claim_receipt.claimed_at,
-                &attestation.claim_receipt.signature,
-                &peer_keypackage_claim_receipt_signing_bytes(&attestation.claim_receipt)
-                    .map_err(|error| WireError::Protocol(error.to_string()))?,
-                claim_issuer_resolution
-                    .as_ref()
-                    .unwrap_or(attestor_resolution),
+            crate::verify_keypackage_claim_attestation(
+                claim_attestation,
+                &claim_attestation.issuer_station_id,
+                claim_issuer_resolution,
             )?;
-            verify_mls_add_authority_attestation_signature(attestation, attestor_resolution)?;
         }
         Ok(())
     })?;
@@ -414,6 +371,7 @@ fn verify_roster_page_set(
             "MLS roster record digest mismatch".to_owned(),
         ));
     }
+    let mut seen_claims = std::collections::BTreeSet::new();
     let mut previous_add: Option<(u64, u64, EventId, u64, ActorId)> = None;
     for (index, record) in records.iter().enumerate() {
         record.validate_shape()?;
@@ -431,36 +389,42 @@ fn verify_roster_page_set(
                 commit_event_ref,
                 consumed_proposal_ordinal,
                 sender_actor_id,
-                attestation,
+                claim_attestation,
+                commit_stream_position,
+                epoch: record_epoch,
+                proposal_wire_base64url,
                 ..
             } if index > 0 => {
-                if commit_event_ref != &attestation.commit_event_ref
-                    || attestation.realm_id != first.manifest.realm_id
-                    || attestation.effective_scope != first.manifest.effective_scope
-                    || attestation.mls_group_id != first.manifest.mls_group_id
-                    || attestation.genesis_event_ref != first.manifest.genesis_event_ref
-                    || attestation.epoch > first.manifest.target_epoch
+                if !seen_claims.insert(claim_attestation.claim_id.as_str())
+                    || sender_actor_id != &claim_attestation.requester_actor_id
+                    || claim_attestation.intended_realm_id != first.manifest.realm_id
+                    || claim_attestation.effective_scope != first.manifest.effective_scope
+                    || claim_attestation.mls_group_id != first.manifest.mls_group_id
+                    || *record_epoch > first.manifest.target_epoch
                 {
                     return Err(WireError::Protocol(
                         "MLS roster Add does not belong to signed group cut".to_owned(),
                     ));
                 }
                 if let Some((position, epoch, commit, ordinal, sender)) = &previous_add
-                    && (attestation.commit_stream_position < *position
-                        || attestation.epoch < *epoch
-                        || (attestation.commit_stream_position == *position
+                    && (commit_stream_position < position
+                        || (commit_stream_position == position
                             && (commit_event_ref != commit
+                                || record_epoch != epoch
                                 || consumed_proposal_ordinal <= ordinal
-                                || sender_actor_id != sender)))
+                                || sender_actor_id != sender))
+                        || (commit_stream_position > position
+                            && (record_epoch <= epoch || commit_event_ref == commit)))
                 {
-                    return Err(WireError::Protocol(
-                        "MLS roster Add chronology conflicts with signed order".to_owned(),
+                    return Err(roster_error(
+                        "MLS roster Add chronology conflicts with signed order",
                     ));
                 }
+                verify_mls_claim_add_proposal(proposal_wire_base64url, claim_attestation)?;
                 verify_add(record)?;
                 previous_add = Some((
-                    attestation.commit_stream_position,
-                    attestation.epoch,
+                    *commit_stream_position,
+                    *record_epoch,
                     commit_event_ref.clone(),
                     *consumed_proposal_ordinal,
                     sender_actor_id.clone(),
@@ -501,6 +465,32 @@ fn verify_roster_page_set(
                     "MLS roster Genesis is missing or duplicated".to_owned(),
                 ));
             }
+        }
+    }
+    Ok(())
+}
+
+/// Bind an RFC Add body to the exact package, Actor and leaf key H signed.
+pub fn verify_mls_claim_add_proposal(
+    proposal_wire_base64url: &arkret_wire::Base64UrlString,
+    claim_attestation: &arkret_wire::KeyPackageClaimAttestation,
+) -> Result<(), WireError> {
+    let wire = arkret_canonical::base64url_decode(proposal_wire_base64url.as_str())
+        .map_err(roster_error)?;
+    // RFC 9420 ProposalType::add is a uint16 followed directly by its KeyPackage.
+    let package = wire
+        .strip_prefix(&[0, 1])
+        .ok_or_else(|| roster_error("expected an RFC Add proposal"))?;
+    if arkret_canonical::sha256_digest(package) != claim_attestation.keypackage_ref.as_str() {
+        return Err(roster_error("RFC Add differs from the claimed KeyPackage"));
+    }
+    #[cfg(feature = "mls")]
+    {
+        let leaf = arkret_mls::verify_add_proposal_leaf(&wire).map_err(roster_error)?;
+        if leaf.actor_id != claim_attestation.actor_id
+            || leaf.leaf_signature_key != claim_attestation.leaf_signature_key_base64url
+        {
+            return Err(roster_error("RFC leaf differs from the claimed endpoint"));
         }
     }
     Ok(())
@@ -629,34 +619,22 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
             )?);
         }
         if let MlsRosterRecord::Add {
-            attestation,
+            claim_attestation: attestation,
             claim_issuer_resolution,
-            attestor_resolution,
             ..
         } = record
         {
-            let station = &attestation.attestor_station_id;
-            let receipt = &attestation.claim_receipt;
             add_signing_keys.push(MlsRosterAddSigningKeys {
                 record_digest: arkret_wire::Hash::new(
                     arkret_canonical::canonical_sha256(record).map_err(roster_error)?,
                 )
                 .map_err(roster_error)?,
-                claim_receipt_signing_key: station_signing_key(
-                    &receipt.destination_id,
-                    receipt.claimed_at,
-                    &receipt.signature,
-                    &peer_keypackage_claim_receipt_signing_bytes(receipt).map_err(roster_error)?,
-                    claim_issuer_resolution
-                        .as_ref()
-                        .unwrap_or(attestor_resolution),
-                )?,
-                attestation_signing_key: station_signing_key(
-                    station,
-                    attestation.attested_at,
+                claim_attestation_signing_key: station_signing_key(
+                    &attestation.issuer_station_id,
+                    attestation.claimed_at,
                     &attestation.signature,
                     &attestation.signing_bytes()?,
-                    attestor_resolution,
+                    claim_issuer_resolution,
                 )?,
             });
         }
@@ -861,7 +839,11 @@ pub fn verify_mls_self_roster_authority_pages(
                 }
                 arkret_identity::account_device_signer_evidence::verify_historical_producer_event_signature(commit_event, producer_signer_fact, arkret_canonical::DigestSuite::Sha256).map_err(roster_error)?;
             }
-            if let MlsRosterRecord::Add { attestation, .. } = record {
+            if let MlsRosterRecord::Add {
+                claim_attestation: attestation,
+                ..
+            } = record
+            {
                 let key = keys
                     .next()
                     .ok_or_else(|| roster_error("self MLS Add key is missing"))?;
@@ -870,18 +852,11 @@ pub fn verify_mls_self_roster_authority_pages(
                 {
                     return Err(roster_error("self MLS Add key binds another record"));
                 }
-                let receipt = &attestation.claim_receipt;
                 verify_self_station_signature(
-                    &receipt.destination_id,
-                    &receipt.signature,
-                    &peer_keypackage_claim_receipt_signing_bytes(receipt).map_err(roster_error)?,
-                    &key.claim_receipt_signing_key,
-                )?;
-                verify_self_station_signature(
-                    &attestation.attestor_station_id,
+                    &attestation.issuer_station_id,
                     &attestation.signature,
                     &attestation.signing_bytes()?,
-                    &key.attestation_signing_key,
+                    &key.claim_attestation_signing_key,
                 )?;
             }
         }
@@ -914,7 +889,11 @@ pub fn mls_self_roster_authority_page_encoded_size(
         .records
         .iter()
         .filter_map(|record| {
-            if let MlsRosterRecord::Add { attestation, .. } = record {
+            if let MlsRosterRecord::Add {
+                claim_attestation: attestation,
+                ..
+            } = record
+            {
                 Some((record, attestation))
             } else {
                 None
@@ -926,8 +905,7 @@ pub fn mls_self_roster_authority_page_encoded_size(
                     arkret_canonical::canonical_sha256(record).map_err(roster_error)?,
                 )
                 .map_err(roster_error)?,
-                claim_receipt_signing_key: key(&attestation.claim_receipt.signature)?,
-                attestation_signing_key: key(&attestation.signature)?,
+                claim_attestation_signing_key: key(&attestation.signature)?,
             })
         })
         .collect::<Result<Vec<_>, WireError>>()?;
@@ -1220,7 +1198,7 @@ mod roster_bindings {
             // The complete signed transcript was verified at the authorized
             // read cut. Future authorizations cannot attribute an older leaf.
             let epoch = match record {
-                MlsRosterRecord::Add { attestation, .. } => attestation.epoch,
+                MlsRosterRecord::Add { epoch, .. } => *epoch,
                 MlsRosterRecord::Recovery { commit_event, .. } => {
                     let payload: arkret_models_crypto::MlsCommitPayload = serde_json::from_value(
                         serde_json::to_value(&commit_event.payload)
@@ -1263,7 +1241,7 @@ mod roster_bindings {
             }
             let MlsRosterRecord::Add {
                 proposal_wire_base64url,
-                attestation,
+                claim_attestation: attestation,
                 ..
             } = record
             else {

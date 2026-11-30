@@ -6,6 +6,8 @@
 //! branches without inventing a generic federation envelope.
 
 mod audit_atomic;
+mod compensation;
+pub use compensation::*;
 mod organization_genesis;
 use arkret_models_identity::{
     AgentProducerEvidence, ForwardAccountDeviceSignerEvidence, ResolvedSignerKey,
@@ -16,9 +18,9 @@ use arkret_schema::{
 use arkret_wire::{
     AccountDeviceProducer, ActorId, CommitStreamHead, CommitStreamRef, DetachedSignatureContext,
     DidCoreId, DidUrl, ErrorCode, Event, EventAdmissionSubmission, EventId, EventKind, Hash,
-    MembershipCompensationAction, MembershipCompensationDelegationRef, MlsCommitSubmission,
-    MlsWelcomeDelivery, RealmAuthorityBundle, RealmAuthorityHandoff, RealmCommit, RealmCommitId,
-    RealmId, RealmStateSnapshot, Result, UuidV7, WireError, detached_signature_service_id,
+    MembershipCompensationDelegationRef, MlsCommitSubmission, MlsWelcomeDelivery,
+    RealmAuthorityBundle, RealmAuthorityHandoff, RealmCommit, RealmCommitId, RealmId,
+    RealmStateSnapshot, Result, UuidV7, WireError, detached_signature_service_id,
 };
 pub use audit_atomic::*;
 use chrono::{DateTime, Utc};
@@ -100,14 +102,9 @@ crate::string_marker!(
     "Dependency missing"
 );
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct OperationSignature {
-    pub verification_method: DidUrl,
-    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
-    pub jws: String,
-}
+pub use arkret_wire::{
+    MembershipCompensationDelegation, MembershipCompensationDelegationCore, OperationSignature,
+};
 
 fn deserialize_signing_account_actor<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
@@ -336,6 +333,7 @@ pub enum HistoricalProducerSignerFact {
     RealmRecoveryService(RealmRecoveryServiceHistoricalSignerFact),
     AgentRuntime(AgentRuntimeHistoricalSignerFact),
     OrganizationGenesis(OrganizationGenesisSignerFact),
+    MembershipCompensation(MembershipCompensationSignerFact),
 }
 impl From<AccountDeviceHistoricalSignerFact> for HistoricalProducerSignerFact {
     fn from(fact: AccountDeviceHistoricalSignerFact) -> Self {
@@ -362,6 +360,7 @@ impl HistoricalProducerSignerFact {
             Self::RealmRecoveryService(f) => &f.event_id,
             Self::AgentRuntime(f) => &f.event_ref,
             Self::OrganizationGenesis(f) => &f.event_id,
+            Self::MembershipCompensation(f) => f.event_id(),
         }
     }
     pub fn as_account_device(&self) -> Option<&AccountDeviceHistoricalSignerFact> {
@@ -379,7 +378,8 @@ impl HistoricalProducerSignerFact {
             | Self::RealmControl(_)
             | Self::RealmRecoveryService(_)
             | Self::AgentRuntime(_)
-            | Self::OrganizationGenesis(_) => None,
+            | Self::OrganizationGenesis(_)
+            | Self::MembershipCompensation(_) => None,
         }
     }
     pub fn digest(&self) -> Result<Hash> {
@@ -391,6 +391,7 @@ impl HistoricalProducerSignerFact {
             Self::RealmRecoveryService(f) => f.digest(),
             Self::AgentRuntime(f) => f.digest(),
             Self::OrganizationGenesis(f) => f.digest(),
+            Self::MembershipCompensation(f) => f.digest(),
         }
     }
     pub fn validate_event_binding(
@@ -406,6 +407,7 @@ impl HistoricalProducerSignerFact {
             Self::RealmRecoveryService(f) => f.validate_event_binding(event, suite),
             Self::AgentRuntime(f) => f.validate_event_binding(event, suite),
             Self::OrganizationGenesis(f) => f.validate_event_binding(event, suite),
+            Self::MembershipCompensation(f) => f.validate_event_binding(event, suite),
         }
     }
     pub fn validate_commit_binding(
@@ -413,6 +415,13 @@ impl HistoricalProducerSignerFact {
         full: &arkret_wire::CommittedEventFullView,
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
+        if uses_compensation_delegation(&full.event)
+            != matches!(self, Self::MembershipCompensation(_))
+        {
+            return Err(WireError::Protocol(
+                "source compensation requires its original wrapped fact".into(),
+            ));
+        }
         match self {
             Self::AccountDevice(f) => f.validate_commit_binding(full, suite),
             Self::Service(f) => f.validate_commit_binding(full, suite),
@@ -421,6 +430,7 @@ impl HistoricalProducerSignerFact {
             Self::RealmRecoveryService(f) => f.validate_commit_binding(full, suite),
             Self::AgentRuntime(f) => f.validate_commit_binding(full, suite),
             Self::OrganizationGenesis(f) => f.validate_commit_binding(full, suite),
+            Self::MembershipCompensation(f) => f.validate_commit_binding(full, suite),
         }
     }
 }
@@ -558,6 +568,7 @@ impl CommittedEventSubmission {
         Self {
             event_submission: EventAdmissionSubmission::new(source.event.clone()),
             source_commit,
+            join_admission_receipt_digest: None,
             producer_signer_fact,
             genesis_event_ref,
             welcomes,
@@ -579,11 +590,40 @@ impl CommittedEventSubmission {
             });
         }
         self.event_submission.validate()?;
-        if self.event_submission.approval_signatures.is_some() {
+        if self.event_submission.approval_signatures.is_some()
+            || self.event_submission.mls_join_admission_receipt.is_some()
+            || self
+                .event_submission
+                .membership_compensation_delegation
+                .is_some()
+        {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
                 message: "committed replication must omit private approval_signatures".to_owned(),
             });
+        }
+        if self.join_admission_receipt_digest.is_some()
+            && !(event.kind == EventKind::MemberState
+                && event.payload.get("membership").and_then(|v| v.as_str()) == Some("join")
+                || matches!(
+                    event.kind,
+                    EventKind::InviteAccept | EventKind::RealmInviteLinkAccept
+                ))
+        {
+            return Err(WireError::Protocol(
+                "winning receipt digest requires a membership admission".into(),
+            ));
+        }
+        if uses_compensation_delegation(event)
+            != matches!(
+                self.producer_signer_fact,
+                Some(HistoricalProducerSignerFact::MembershipCompensation(_))
+            )
+        {
+            return Err(WireError::Protocol(
+                "delegated reduction and its original compensation fact must appear together"
+                    .into(),
+            ));
         }
         self.source_commit.validate_shape()?;
         match (
@@ -805,46 +845,6 @@ impl DirectConversationFoundingFederationSubmission {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationDelegationCore {
-    pub admission_id: Uuid,
-    pub join_event_ref: EventId,
-    pub join_commit_ref: RealmCommitId,
-    pub subject_id: ActorId,
-    pub executor_id: ActorId,
-    pub executor_service_id: DidCoreId,
-    pub verification_method: DidUrl,
-    pub resource_realm_id: RealmId,
-    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    pub action: MembershipCompensationAction,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationDelegation {
-    pub delegation_id: MembershipCompensationDelegationRef,
-    pub core: MembershipCompensationDelegationCore,
-    pub proof: OperationSignature,
-}
-
-impl MembershipCompensationDelegation {
-    pub fn validate_content_address(&self) -> Result<()> {
-        let bytes = arkret_wire::canonical::canonical_json_bytes(&self.core)?;
-        let digest = arkret_wire::canonical::sha256_digest(bytes);
-        let suffix = digest.strip_prefix("sha256:").unwrap_or_default();
-        if self.delegation_id.as_str()
-            != format!("ak:membership_compensation_delegation:sha256:{suffix}")
-        {
-            return Err(WireError::Protocol(
-                "membership compensation delegation_id does not address core".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MembershipCompensationTerminalStatus {
     #[serde(rename = "join_terminal_failed")]
@@ -855,6 +855,12 @@ pub enum MembershipCompensationTerminalStatus {
 #[serde(deny_unknown_fields)]
 pub struct MembershipCompensationTerminalCertificate {
     pub admission_id: Uuid,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub join_commit_ref: Option<RealmCommitId>,
     pub delegation_id: MembershipCompensationDelegationRef,
     pub status: MembershipCompensationTerminalStatus,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
@@ -883,7 +889,16 @@ impl MembershipCompensationEvidence {
         self.delegation.validate_content_address()?;
         let admission_id = self.delegation.core.admission_id;
         let delegation_id = &self.delegation.delegation_id;
-        if self.terminal_certificate.admission_id != admission_id
+        if self.delegation.core.reservation_digest.is_some()
+            && self.terminal_certificate.join_commit_ref.is_none()
+            || self
+                .delegation
+                .core
+                .join_commit_ref
+                .as_ref()
+                .zip(self.terminal_certificate.join_commit_ref.as_ref())
+                .is_some_and(|(a, b)| a != b)
+            || self.terminal_certificate.admission_id != admission_id
             || &self.terminal_certificate.delegation_id != delegation_id
             || self.single_use_binding.admission_id != admission_id
             || &self.single_use_binding.delegation_id != delegation_id
@@ -919,16 +934,98 @@ impl MembershipCompensationUnitSubmission {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct PeerAuthorityForwardCompensationRequestBody {
+    pub branch: AuthorityForwardBranch,
+    pub atomic_submission: MembershipCompensationUnitSubmission,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
+}
+
+impl PeerAuthorityForwardCompensationRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        self.atomic_submission.validate()?;
+        let evidence = &self.atomic_submission.membership_compensation_evidence;
+        let core = &evidence.delegation.core;
+        let event = &self.atomic_submission.event_submission.event;
+        let expected_action = if event.actor_id == core.subject_id {
+            arkret_wire::MembershipCompensationAction::Leave
+        } else {
+            arkret_wire::MembershipCompensationAction::Remove
+        };
+        if expected_action != core.action
+            || core.reservation_digest.is_none()
+            || event.kind != EventKind::MemberState
+            || event.executed_by.as_ref() != Some(&core.executor_id)
+            || event.authorization_ref.as_ref().map(|r| r.as_str())
+                != Some(evidence.delegation.delegation_id.as_str())
+            || event
+                .producer_proof
+                .as_ref()
+                .is_none_or(|p| p.verification_method != core.verification_method)
+            || event.realm_id != core.resource_realm_id
+            || event.payload.get("member_id") != Some(&serde_json::to_value(&core.subject_id)?)
+            || event
+                .payload
+                .get("membership")
+                .and_then(|value| value.as_str())
+                != Some("leave")
+        {
+            return Err(WireError::Protocol(
+                "compensation must execute the activated author delegation".into(),
+            ));
+        }
+        let actual_device = validate_producer_device_evidence_presence(
+            event,
+            self.producer_device_evidence.as_ref(),
+        )?;
+        match &core.executor_id {
+            ActorId::Account { account_id }
+                if actual_device.is_some() && account_id.station_id == core.executor_service_id => {
+            }
+            ActorId::Service { service_id } if service_id == &core.executor_service_id => {}
+            _ => {
+                return Err(WireError::Protocol(
+                    "compensation requires its designated native executor".into(),
+                ));
+            }
+        }
+        if let Some(device) = &self.producer_device_evidence {
+            let source = &device
+                .device_projection_attestation
+                .attestation
+                .event_authorization;
+            if source.event_id != event.event_id
+                || source.forward_body_digest != authority_forward_body_digest(self)?
+            {
+                return Err(WireError::Protocol(
+                    "executor evidence differs from the signed unit".into(),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MembershipCompensationFederationSubmission {
     pub unit_kind: MembershipCompensationUnitKind,
     pub committed_event: CommittedEventSubmission,
-    pub membership_compensation_evidence: MembershipCompensationEvidence,
 }
 
 impl MembershipCompensationFederationSubmission {
     pub fn validate(&self) -> Result<()> {
         self.committed_event.validate()?;
-        self.membership_compensation_evidence.validate()
+        if !uses_compensation_delegation(&self.committed_event.event_submission.event) {
+            return Err(WireError::Protocol(
+                "compensation replication requires the original delegated reduction".into(),
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -1339,6 +1436,20 @@ impl PeerAuthorityForwardEventRequestBody {
     }
 }
 
+/// Original H evidence for one Add. No batch or sibling claims are disclosed.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MlsAddClaimSource {
+    pub claim_attestation: arkret_wire::KeyPackageClaimAttestation,
+    pub claim_issuer_resolution: arkret_models_identity::AuthenticatedServiceResolution,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
+}
+
 // Field order is byte-for-byte the authority_forward branch order of
 // authority-commit-operations.schema.json#/$defs/peer_submit_request_body.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1347,6 +1458,12 @@ pub struct PeerAuthorityForwardMlsRequestBody {
     pub branch: AuthorityForwardBranch,
     pub mls_submission: crate::content_history::PeerMlsCommitSubmission,
     pub mls_group_state_material: MlsGroupStateMaterial,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_add_claim_sources: Option<Vec<MlsAddClaimSource>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1378,6 +1495,7 @@ impl PeerAuthorityForwardMlsRequestBody {
             branch: AuthorityForwardBranch::AuthorityForward,
             mls_submission,
             mls_group_state_material,
+            mls_add_claim_sources: None,
             content_backup_sources,
             producer_device_evidence: None,
             producer_agent_evidence: Some(producer_agent_evidence),
@@ -1397,6 +1515,7 @@ impl PeerAuthorityForwardMlsRequestBody {
             branch: AuthorityForwardBranch::AuthorityForward,
             mls_submission,
             mls_group_state_material,
+            mls_add_claim_sources: None,
             content_backup_sources,
             producer_device_evidence,
             producer_agent_evidence: None,
@@ -1418,6 +1537,23 @@ impl PeerAuthorityForwardMlsRequestBody {
             });
         }
         self.mls_submission.validate()?;
+        if let Some(sources) = &self.mls_add_claim_sources {
+            if !(1..=64).contains(&sources.len()) || self.mls_submission.welcomes.is_empty() {
+                return Err(WireError::ProtocolCode {
+                    code: ErrorCode::SchemaViolation,
+                    message: "an MLS claim source list requires Welcomes and 1 to 64 items".into(),
+                });
+            }
+            let mut originals = std::collections::BTreeSet::new();
+            for source in sources {
+                if !originals.insert(arkret_canonical::canonical_json_bytes(source)?) {
+                    return Err(WireError::ProtocolCode {
+                        code: ErrorCode::SchemaViolation,
+                        message: "identical MLS claim sources occur more than once".into(),
+                    });
+                }
+            }
+        }
         crate::content_history::validate_backup_source_candidates(
             &[&self.mls_submission.commit_event],
             self.content_backup_sources.as_deref(),
@@ -1497,6 +1633,7 @@ pub enum PeerAuthoritySubmitRequestBody {
     AuthorityForwardEvent(PeerAuthorityForwardEventRequestBody),
     AuthorityForwardMls(PeerAuthorityForwardMlsRequestBody),
     AuthorityForwardAtomic(PeerAuthorityForwardAtomicRequestBody),
+    AuthorityForwardCompensation(PeerAuthorityForwardCompensationRequestBody),
     CommittedReplication(PeerCommittedReplicationRequestBody),
     RegisteredAtomicUnit(PeerRegisteredAtomicUnitRequestBody),
 }
@@ -1507,6 +1644,7 @@ impl PeerAuthoritySubmitRequestBody {
             Self::AuthorityForwardEvent(value) => value.validate(),
             Self::AuthorityForwardMls(value) => value.validate(),
             Self::AuthorityForwardAtomic(value) => value.validate(),
+            Self::AuthorityForwardCompensation(value) => value.validate(),
             Self::CommittedReplication(value) => {
                 if value.replications.is_empty() || value.replications.len() > 100 {
                     return Err(WireError::Protocol(
@@ -1515,6 +1653,11 @@ impl PeerAuthoritySubmitRequestBody {
                 }
                 for replication in &value.replications {
                     replication.validate()?;
+                    if uses_compensation_delegation(&replication.event_submission.event) {
+                        return Err(WireError::Protocol(
+                            "compensation requires registered atomic replication".into(),
+                        ));
+                    }
                     if is_audit_paired_event_slot(&replication.event_submission.event)? {
                         return Err(WireError::ProtocolCode {
                             code: ErrorCode::FailedPrecondition,
@@ -1871,6 +2014,17 @@ impl PeerAuthoritySubmitResponseBody {
                     ..
                 }),
             ) => Ok(()),
+            (
+                PeerAuthoritySubmitRequestBody::AuthorityForwardCompensation(request),
+                Self::AuthorityForward(PeerAuthorityForwardResponseBody {
+                    response_body: ForwardedAuthorityResponseBody::MembershipCompensation(outcome),
+                    ..
+                }),
+            ) if outcome.commit.event_ref
+                == request.atomic_submission.event_submission.event.event_id =>
+            {
+                Ok(())
+            }
             (
                 PeerAuthoritySubmitRequestBody::AuthorityForwardAtomic(request),
                 Self::AuthorityForward(PeerAuthorityForwardResponseBody {

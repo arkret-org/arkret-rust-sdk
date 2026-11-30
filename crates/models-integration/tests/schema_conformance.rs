@@ -97,7 +97,7 @@ fn realm_device_original_expiry_round_trips_through_generated_current() {
             "algorithms":["Ed25519"], "device_key_algorithm":"Ed25519",
             "authorized_by":actor.signing_principal_id(), "authorization_binding_kind":"realm_managed_delegation",
             "authorized_generation_ref":1, "not_before":"2026-10-16T00:00:00.000Z", "expires_at":expiry,
-            "scopes":fixture["cases"][0]["scopes"], "applet_id":applet, "device_signature":"AA",
+            "scopes":[fixture["cases"][0]["scopes"][0]], "applet_id":applet, "device_signature":"AA",
             "expected_control_commit_id":arkret_wire::RealmCommitId::from_digest([42;32]),
             "expected_device_commit_id":null
         });

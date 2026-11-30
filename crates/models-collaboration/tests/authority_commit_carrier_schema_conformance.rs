@@ -1395,3 +1395,82 @@ fn organization_bootstrap_reuses_the_existing_forward_without_a_human_descriptor
     assert!(!parsed.is_organization_pcr_genesis_candidate());
     assert!(parsed.validate().is_err());
 }
+
+#[test]
+fn remote_membership_compensation_uses_the_original_conditional_delegation() {
+    use arkret_models_collaboration::authority_commit::PeerAuthoritySubmitRequestBody;
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
+            .unwrap();
+    let original = &fixture["post_join_allocation"]["compensation_forward"];
+    let body: PeerAuthoritySubmitRequestBody = serde_json::from_value(original.clone()).unwrap();
+    body.validate().unwrap();
+    assert_eq!(serde_json::to_value(body).unwrap(), *original);
+    let mut changed = original.clone();
+    changed["atomic_submission"]["event_submission"]["event"]["executed_by"] =
+        fixture["reserved_member_event"]["actor_id"].clone();
+    let other: PeerAuthoritySubmitRequestBody = serde_json::from_value(changed).unwrap();
+    assert!(other.validate().is_err());
+}
+
+#[test]
+fn compensated_replication_requires_original_public_fact_and_hides_the_opening() {
+    use arkret_models_collaboration::authority_commit::{
+        MembershipCompensationFederationSubmission, PeerAuthoritySubmitRequestBody,
+    };
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
+            .unwrap();
+    let original = fixture["compensation_replica"]["replica"].clone();
+    let replica: MembershipCompensationFederationSubmission =
+        serde_json::from_value(original.clone()).unwrap();
+    replica.validate().unwrap();
+    assert_eq!(serde_json::to_value(&replica).unwrap(), original);
+    let mut changed = original.clone();
+    changed["membership_compensation_evidence"] = fixture["post_join_allocation"]["compensation_forward"]["atomic_submission"]["membership_compensation_evidence"].clone();
+    assert!(serde_json::from_value::<MembershipCompensationFederationSubmission>(changed).is_err());
+    let mut changed = original.clone();
+    changed["committed_event"]["producer_signer_fact"]["compensation_basis_digest"] =
+        json!(format!("sha256:{}", "00".repeat(32)));
+    assert!(
+        serde_json::from_value::<MembershipCompensationFederationSubmission>(changed)
+            .unwrap()
+            .validate()
+            .is_err()
+    );
+    let ordinary: PeerAuthoritySubmitRequestBody = serde_json::from_value(json!({
+        "branch": "committed_replication", "replications": [original["committed_event"]]
+    }))
+    .unwrap();
+    assert!(ordinary.validate().is_err());
+}
+
+#[test]
+fn private_compensation_opening_matches_governor_commitment() {
+    use arkret_models_collaboration::authority_commit::MembershipCompensationOpening;
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
+            .unwrap();
+    let joined = &fixture["post_join_allocation"];
+    let case = &fixture["compensation_replica"];
+    let mut opening: MembershipCompensationOpening = serde_json::from_value(json!({
+        "nonce": case["private_nonce"],
+        "join_commit_ref": joined["accepted_join_ref"],
+        "member_event": fixture["reserved_member_event"],
+        "mls_join_admission_receipt": joined["claim"]["mls_join_admission_receipt"],
+        "compensation_submission": joined["compensation_forward"]["atomic_submission"],
+    }))
+    .unwrap();
+    assert_eq!(
+        opening.basis_digest().unwrap().as_str(),
+        case["replica"]["committed_event"]["producer_signer_fact"]["compensation_basis_digest"]
+            .as_str()
+            .unwrap()
+    );
+    opening
+        .compensation_submission
+        .membership_compensation_evidence
+        .terminal_certificate
+        .certified_at = opening.mls_join_admission_receipt.issued_at;
+    assert!(opening.basis_digest().is_err());
+}

@@ -4,15 +4,18 @@
 //! only by validating the returned nonce-bound [`RealmAuthorityBundle`] from
 //! Realm genesis through every authority handoff.
 
+pub use arkret_wire::{
+    AUTHORITY_LOCATOR_HINTS_MAX, AuthorityLocatorSource, RealmJoinCandidate,
+    RealmJoinCandidateServiceKind, canonicalize_authority_locator_hints,
+    validate_authority_locator_hints,
+};
 use arkret_wire::{
-    AccountId, CommitStreamHead, CommitStreamRef, DidCoreId, HistoryAccess, InviteId, JoinRule,
+    AccountId, CommitStreamHead, CommitStreamRef, HistoryAccess, InviteId, JoinRule,
     RealmAuthorityBundle, RealmCommitId, RealmId, RealmStateSnapshot, RequestId, Result, WireError,
 };
 use serde::{Deserialize, Serialize};
 
 use super::realm_invite_link::RealmInviteLinkProof;
-
-pub use arkret_wire::{AuthorityLocatorSource, RealmJoinCandidateServiceKind, RealmJoinCandidate, AUTHORITY_LOCATOR_HINTS_MAX, validate_authority_locator_hints, canonicalize_authority_locator_hints};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

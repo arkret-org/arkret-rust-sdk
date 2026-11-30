@@ -3,12 +3,7 @@ use arkret_models_crypto::http_bodies::{
     KeyPackageConsumeReceipt, KeyPackagesClaimRequestBody, KeyPackagesClaimResponseBody,
     KeyPackagesConsumeFields, KeyPackagesConsumeResponseBody, PeerKeyPackagesClaimFields,
 };
-use arkret_wire::DidCoreId;
 use serde_json::json;
-
-fn core_id(_name: &str) -> DidCoreId {
-    DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap()
-}
 
 #[test]
 fn keypackage_family_arrays_and_retry_minima_match_schema() {
@@ -118,18 +113,11 @@ fn human_claim_account_station_is_bound() {
 
 #[test]
 fn keypackage_claim_record_rejects_schema_invalid_scalars_and_mixed_authority() {
-    let valid = json!({
-        "claim_id": "ak:keypackage_claim:0199cccc-cccc-7ccc-8ccc-cccccccccccc",
-        "keypackage_ref": "ak:mls:keypackage:test-01",
-        "actor_id": {"kind":"account","account_id":{"principal_id":"ak:did_core:webvh:z6mkfixture","station_id":"ak:did_core:webvh:z6mkfixtureservice"}},
-        "principal_id": "ak:did_core:webvh:z6mkfixture",
-        "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
-        "keypackage": "AQID",
-        "capabilities": ["ak.mls.profile.full"],
-        "device_authorize_event_id": "ak:event:ARELvWOpF6BRrks3DlbQy-9XIE6aAQQumDQp7fA4ApeM",
-        "expires_at": "2100-01-01T00:00:00.000Z",
-        "revocation_status": "active"
-    });
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/mimi-key-material-claim-fixture.json",
+    )
+    .unwrap();
+    let valid = fixture["outcome"]["claim_outcome"]["claims"][0].clone();
     assert!(serde_json::from_value::<KeyPackageClaimRecord>(valid.clone()).is_ok());
 
     for (field, invalid) in [
@@ -159,65 +147,21 @@ fn keypackage_claim_record_rejects_schema_invalid_scalars_and_mixed_authority() 
 
 #[test]
 fn keypackages_claim_outcome_uses_typed_records_and_failures() {
-    let scope = arkret_wire::ScopeRef::Realm {
-        realm_id: arkret_wire::RealmId::new(
-            "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
-        )
-        .unwrap(),
-    };
-    let outcome = json!({
-        "claim_request_id": "Y2xhaW0tbm9uY2U",
-        "claims": [{
-            "claim_id": "ak:keypackage_claim:0199cccc-cccc-7ccc-8ccc-cccccccccccc",
-            "keypackage_ref": "ak:mls:keypackage:test-01",
-            "actor_id": {"kind":"account","account_id":{"principal_id":"ak:did_core:webvh:z6mkfixture","station_id":"ak:did_core:webvh:z6mkfixtureservice"}},
-            "principal_id": "ak:did_core:webvh:z6mkfixture",
-            "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
-            "keypackage": "AQID",
-            "capabilities": ["ak.mls.profile.full"],
-            "device_authorize_event_id": "ak:event:ARELvWOpF6BRrks3DlbQy-9XIE6aAQQumDQp7fA4ApeM",
-            "expires_at": "2100-01-01T00:00:00.000Z",
-            "revocation_status": "active"
-        }],
-        "claim_receipt": {
-            "claim_request_id": "Y2xhaW0tbm9uY2U",
-            "request_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-            "claims_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-            "source_id": "ak:did_core:webvh:z6mkfixtureservice",
-            "destination_id": "ak:did_core:webvh:z6mkfixtureservice",
-            "request": {
-                "claim_request_id": "Y2xhaW0tbm9uY2U",
-                "target_account_id": {
-                    "principal_id": "ak:did_core:webvh:z6mkfixture",
-                    "station_id": "ak:did_core:webvh:z6mkfixtureservice"
-                },
-                "intended_realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
-                "effective_scope": scope,
-                "requester_account_id": {
-                    "principal_id": "ak:did_core:webvh:z6mkfixture",
-                    "station_id": "ak:did_core:webvh:z6mkfixtureservice"
-                },
-                "mls_group_id": scope.canonical_mls_group_id().unwrap(),
-                "claim_purpose": "realm_membership",
-                "required_capabilities": ["ak.mls.profile.full"],
-                "target_device_ids": ["ak:device:01904100-0000-7000-8000-000000000001"],
-                "expires_at": "2099-01-01T00:00:00.000Z"
-            },
-            "claimed_at": "2098-12-31T23:59:30.000Z",
-            "expires_at": "2099-01-01T00:00:00.000Z",
-            "signature": {
-                "kid": "did:webvh:z6mkfixtureservice:service.example#key-1",
-                "signature_algorithm": "Ed25519",
-                "signature": "c2ln"
-            }
-        }
-    });
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/mimi-key-material-claim-fixture.json",
+    )
+    .unwrap();
+    let outcome = fixture["outcome"]["claim_outcome"].clone();
+    let principal = outcome["claims"][0]["principal_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let mut empty = outcome.clone();
     empty["claims"] = json!([]);
     assert!(serde_json::from_value::<KeyPackagesClaimResponseBody>(empty.clone()).is_err());
     assert!(serde_json::from_value::<KeyPackagesClaimResponseBody>(empty).is_err());
     let parsed: KeyPackagesClaimResponseBody = serde_json::from_value(outcome).unwrap();
-    assert_eq!(parsed.claims[0].principal_id, core_id("alice"));
+    assert_eq!(parsed.claims[0].principal_id.as_str(), principal);
     assert!(parsed.claims[0].device_authorize_event_id.is_some());
 
     let malformed_claim = json!({

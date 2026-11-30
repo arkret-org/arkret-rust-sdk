@@ -549,6 +549,9 @@ pub enum PeerKeysQueryPurpose {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PeerKeysRelationshipBasis {
+    MlsJoinReservation {
+        reservation: Box<arkret_wire::MlsJoinReservation>,
+    },
     RealmMembership {
         realm_id: arkret_wire::RealmId,
     },
@@ -601,6 +604,31 @@ pub struct PeerKeysQueryRequestBody {
 impl PeerKeysQueryRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         let requester = self.requester()?;
+        if let PeerKeysRelationshipBasis::MlsJoinReservation { reservation } =
+            &self.relationship_basis
+        {
+            let arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } =
+                &reservation.target.endpoint
+            else {
+                return Err(arkret_wire::WireError::Protocol(
+                    "reservation target needs a device".into(),
+                ));
+            };
+            if self.purpose != PeerKeysQueryPurpose::MlsGroupAdmission
+                || self.requester_account_id.is_none()
+                || requester != reservation.committer.actor_id
+                || self.requester_account_id.as_ref().map(|a| &a.station_id)
+                    != Some(&reservation.issuer_station_id)
+                || self.device_keys.len() != 1
+                || self.device_keys[0].device_ids.as_slice() != std::slice::from_ref(device_id)
+                || reservation.target.actor_id.as_account_id()
+                    != Some(&self.device_keys[0].account_id)
+            {
+                return Err(arkret_wire::WireError::Protocol(
+                    "lookup differs from the signed reservation".into(),
+                ));
+            }
+        }
         if let Some(actor) = requester.as_realm_actor_id()
             && (self.purpose != PeerKeysQueryPurpose::MlsGroupAdmission
                 || !matches!(&self.relationship_basis,
@@ -681,6 +709,12 @@ impl PeerKeysQueryRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeysQueryResponseBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub reservation_check: Option<arkret_wire::MlsJoinDeviceCheck>,
     pub request_id: arkret_wire::RequestId,
     #[serde(
         default,
@@ -734,6 +768,27 @@ impl PeerKeysQueryResponseBody {
                 message: "peer keys query result answers a different request or requester"
                     .to_owned(),
             });
+        }
+        if let PeerKeysRelationshipBasis::MlsJoinReservation { .. } = &request.relationship_basis {
+            let check = self.reservation_check.as_ref().ok_or_else(|| {
+                arkret_wire::WireError::Protocol("reservation check is missing".into())
+            })?;
+            if !self.device_keys.is_empty()
+                || !self.device_generations.is_empty()
+                || !self.failures.is_empty()
+                || &check.issuer_station_id != request.destination_station_id()?
+                || arkret_canonical::canonical_sha256(request)? != check.request_digest.as_str()
+            {
+                return Err(arkret_wire::WireError::Protocol(
+                    "reservation check differs from requested device".into(),
+                ));
+            }
+            return Ok(());
+        }
+        if self.reservation_check.is_some() {
+            return Err(arkret_wire::WireError::Protocol(
+                "unexpected reservation check".into(),
+            ));
         }
         let selected: std::collections::BTreeSet<_> = request
             .device_keys
@@ -1371,6 +1426,7 @@ mod peer_keys_query_tests {
         )));
         assert!(wrong.validate().is_err());
         let mut outcome = PeerKeysQueryResponseBody {
+            reservation_check: None,
             request_id: request.request_id.clone(),
             requester_account_id: None,
             requester_actor_id: request.requester_actor_id.clone(),
@@ -1498,6 +1554,7 @@ mod peer_keys_query_tests {
     fn peer_outcome_must_answer_the_exact_request_and_selected_accounts() {
         let request = request();
         let outcome = PeerKeysQueryResponseBody {
+            reservation_check: None,
             request_id: request.request_id.clone(),
             requester_account_id: request.requester_account_id.clone(),
             requester_actor_id: request.requester_actor_id.clone(),
@@ -1529,6 +1586,7 @@ mod peer_keys_query_tests {
     fn peer_outcome_rejects_an_unselected_account_row() {
         let request = request();
         let outcome = PeerKeysQueryResponseBody {
+            reservation_check: None,
             request_id: request.request_id.clone(),
             requester_account_id: request.requester_account_id.clone(),
             requester_actor_id: request.requester_actor_id.clone(),

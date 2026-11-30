@@ -5,7 +5,7 @@
 // sha256=71cdaed7ab1120c47141d0440db22ad399d93355a193bbfde6ec95f9a10cee54
 //
 // Input: schemas/event-payload.schema.json
-// sha256=1ea91169d097826dcab09ca31df146974dc1a16985edcb6c5908e4b47d279676
+// sha256=2ae672e697953f49ccda508aea75e42d129bd4649954e7629fc6bebc39c65f59
 //
 // Input: schemas/common-ids.schema.json
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
@@ -17,7 +17,7 @@
 // sha256=734acbd160b1f7cf05a971cfc53a81a83990704c8e3d144c8fd7796767b57394
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=ad1f8025b63ff70ddba1b24f85aa88416666e335abcfb8a370ed32ab21ddfc82
+// sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
 //
 // Input: schemas/time.schema.json
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
@@ -26,10 +26,10 @@
 // sha256=d7efe393feafd41785b281ecaca6dcc1ad3f2430de42e37f8a8804d61a01bdf0
 //
 // Input: schemas/keypackage-operations.schema.json
-// sha256=06e1c20e28e636c7b5573b883b536783825f90e917f018749f05200cc041b10d
+// sha256=76d5b61f27c3258a160c5a1ad068c15e38d840881d0be0f01f255e6bda301f6e
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
+// sha256=a24aff3c54738ead889e2070bd1a6353cf39d202a75370ac7d7832f90ea74c9b
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

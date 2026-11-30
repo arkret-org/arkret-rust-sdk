@@ -548,6 +548,18 @@ enum QueryKeyWireRef<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum SignerKeyResolution {
+    CompensationStationResolved {
+        selector: SignerKeyQuerySelector,
+        key: CurrentDeviceSigningKey,
+        accepted_at: DateTime<Utc>,
+        compensation_basis_digest: arkret_wire::Hash,
+    },
+    CompensationDeviceResolved {
+        selector: SignerKeyQuerySelector,
+        key: ResolvedSignerKey,
+        accepted_at: DateTime<Utc>,
+        compensation_basis_digest: arkret_wire::Hash,
+    },
     HistoricalRealmDeviceResolved {
         selector: SignerKeyQuerySelector,
         key: CurrentDeviceSigningKey,
@@ -587,6 +599,8 @@ impl SignerKeyResolution {
             | Self::CurrentResolved { selector, .. }
             | Self::HistoricalResolved { selector, .. }
             | Self::HistoricalServiceResolved { selector, .. }
+            | Self::CompensationDeviceResolved { selector, .. }
+            | Self::CompensationStationResolved { selector, .. }
             | Self::Unavailable { selector } => selector,
         }
     }
@@ -597,6 +611,8 @@ impl SignerKeyResolution {
             Self::HistoricalRealmDeviceResolved { .. }
             | Self::CurrentDeviceResolved { .. }
             | Self::HistoricalServiceResolved { .. }
+            | Self::CompensationDeviceResolved { .. }
+            | Self::CompensationStationResolved { .. }
             | Self::Unavailable { .. } => None,
         }
     }
@@ -613,7 +629,9 @@ impl SignerKeyResolution {
     pub fn accepted_at(&self) -> Option<DateTime<Utc>> {
         match self {
             Self::HistoricalResolved { accepted_at, .. }
-            | Self::HistoricalServiceResolved { accepted_at, .. } => Some(*accepted_at),
+            | Self::HistoricalServiceResolved { accepted_at, .. }
+            | Self::CompensationDeviceResolved { accepted_at, .. }
+            | Self::CompensationStationResolved { accepted_at, .. } => Some(*accepted_at),
             Self::HistoricalRealmDeviceResolved { .. }
             | Self::CurrentDeviceResolved { .. }
             | Self::CurrentResolved { .. }
@@ -689,6 +707,10 @@ impl SignerKeyResolution {
             Self::HistoricalServiceResolved { selector, key, .. } => {
                 key.validate_for_selector(selector, realm_id)
             }
+            Self::CompensationDeviceResolved { selector, key, .. } => {
+                key.validate_for_selector(selector, realm_id)
+            }
+            Self::CompensationStationResolved { key, .. } => key.validate(),
             Self::Unavailable { .. } => Ok(()),
         }
     }
@@ -710,6 +732,8 @@ struct SignerKeyQueryResultWire {
     key: WireField<QueryKeyWire>,
     #[serde(default)]
     accepted_at: WireField<CanonicalAcceptedAt>,
+    #[serde(default)]
+    compensation_basis_digest: WireField<arkret_wire::Hash>,
 }
 
 /// Distinguish an absent member from an explicit JSON `null`. Every optional
@@ -750,6 +774,8 @@ struct SignerKeyQueryResultWireRef<'a> {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
     accepted_at: Option<DateTime<Utc>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    compensation_basis_digest: Option<&'a arkret_wire::Hash>,
 }
 
 impl Serialize for SignerKeyResolution {
@@ -776,6 +802,7 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
                     accepted_at: Some(*accepted_at),
+                    compensation_basis_digest: None,
                 }
             }
 
@@ -795,6 +822,7 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
                     accepted_at: None,
+                    compensation_basis_digest: None,
                 }
             }
             Self::CurrentResolved { selector, key } => {
@@ -813,6 +841,7 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
                     accepted_at: None,
+                    compensation_basis_digest: None,
                 }
             }
             Self::HistoricalResolved {
@@ -841,6 +870,7 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
                     accepted_at: Some(*accepted_at),
+                    compensation_basis_digest: None,
                 }
             }
             Self::HistoricalServiceResolved {
@@ -863,6 +893,55 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Service(key)),
                     accepted_at: Some(*accepted_at),
+                    compensation_basis_digest: None,
+                }
+            }
+            Self::CompensationStationResolved {
+                selector,
+                key,
+                accepted_at,
+                compensation_basis_digest,
+            } => {
+                if !matches!(
+                    selector,
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::Service { .. }
+                    }
+                ) {
+                    return Err(serde::ser::Error::custom(
+                        "compensation executor selector differs",
+                    ));
+                }
+                SignerKeyQueryResultWireRef {
+                    selector,
+                    status: SignerKeyQueryStatus::Resolved,
+                    key: Some(QueryKeyWireRef::Device(key)),
+                    accepted_at: Some(*accepted_at),
+                    compensation_basis_digest: Some(compensation_basis_digest),
+                }
+            }
+            Self::CompensationDeviceResolved {
+                selector,
+                key,
+                accepted_at,
+                compensation_basis_digest,
+            } => {
+                if !matches!(
+                    selector,
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::AccountDevice { .. }
+                    }
+                ) {
+                    return Err(serde::ser::Error::custom(
+                        "compensation executor selector differs",
+                    ));
+                }
+                SignerKeyQueryResultWireRef {
+                    selector,
+                    status: SignerKeyQueryStatus::Resolved,
+                    key: Some(QueryKeyWireRef::Committed(key)),
+                    accepted_at: Some(*accepted_at),
+                    compensation_basis_digest: Some(compensation_basis_digest),
                 }
             }
             Self::Unavailable { selector } => SignerKeyQueryResultWireRef {
@@ -870,6 +949,7 @@ impl Serialize for SignerKeyResolution {
                 status: SignerKeyQueryStatus::Unavailable,
                 key: None,
                 accepted_at: None,
+                compensation_basis_digest: None,
             },
         };
         wire.serialize(serializer)
@@ -882,6 +962,42 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
         D: serde::Deserializer<'de>,
     {
         let wire = SignerKeyQueryResultWire::deserialize(deserializer)?;
+        if let WireField::Present(compensation_basis_digest) = wire.compensation_basis_digest {
+            let WireField::Present(CanonicalAcceptedAt(accepted_at)) = wire.accepted_at else {
+                return Err(serde::de::Error::custom(
+                    "compensation result needs its historical time",
+                ));
+            };
+            return match (wire.status, wire.key, &wire.selector) {
+                (
+                    SignerKeyQueryStatus::Resolved,
+                    WireField::Present(QueryKeyWire::Committed(key)),
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::AccountDevice { .. },
+                    },
+                ) => Ok(Self::CompensationDeviceResolved {
+                    selector: wire.selector,
+                    key,
+                    accepted_at,
+                    compensation_basis_digest,
+                }),
+                (
+                    SignerKeyQueryStatus::Resolved,
+                    WireField::Present(QueryKeyWire::Device(key)),
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::Service { .. },
+                    },
+                ) => Ok(Self::CompensationStationResolved {
+                    selector: wire.selector,
+                    key,
+                    accepted_at,
+                    compensation_basis_digest,
+                }),
+                _ => Err(serde::de::Error::custom(
+                    "invalid historical compensation selector or result",
+                )),
+            };
+        }
         match (wire.status, wire.key, wire.accepted_at) {
             (
                 SignerKeyQueryStatus::Resolved,

@@ -220,8 +220,36 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
     else {
         panic!("device endpoint")
     };
+    let claim_id = arkret_wire::KeypackageClaimId::new(
+        "ak:keypackage_claim:0199cccc-cccc-7ccc-8ccc-cccccccccccc",
+    )
+    .unwrap();
+    let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [98; 32]);
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/mimi-key-material-claim-fixture.json",
+    )
+    .unwrap();
+    let mut proof: arkret_wire::KeyPackageClaimAttestation = serde_json::from_value(
+        fixture["outcome"]["claim_outcome"]["claims"][0]["claim_attestation"].clone(),
+    )
+    .unwrap();
+    proof.issuer_station_id = record.actor_id.as_account_id().unwrap().station_id.clone();
+    proof.actor_id = record.actor_id.clone();
+    proof.claim_authority_ref = None;
+    proof.claim_id = claim_id.clone();
+    proof.authorization_event_ref = authorization.clone();
+    proof.endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+        device_id: device_id.clone(),
+    };
+    proof.keypackage_ref =
+        arkret_wire::NonEmptyString::new(record.keypackage_ref.as_str()).unwrap();
+    let public = ed25519_dalek::SigningKey::from_bytes(&[98; 32]).verifying_key();
+    proof.leaf_signature_key_base64url =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(public.as_bytes()))
+            .unwrap();
     let mut claim = arkret_models_crypto::KeyPackageClaimRecord {
-        claim_id: "ak:keypackage_claim:0199cccc-cccc-7ccc-8ccc-cccccccccccc".to_owned(),
+        claim_attestation: proof,
+        claim_id: claim_id.to_string(),
         keypackage_ref: record.keypackage_ref.to_string(),
         actor_id: record.actor_id.clone(),
         principal_id,
@@ -230,10 +258,7 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
         agent_verification_method: None,
         keypackage: record.keypackage.clone(),
         capabilities: record.capabilities.clone(),
-        device_authorize_event_id: Some(EventId::from_digest(
-            arkret_canonical::DigestSuite::Sha256,
-            [98; 32],
-        )),
+        device_authorize_event_id: Some(authorization),
         agent_key_authorize_event_id: None,
         expires_at: record.expires_at.unwrap(),
         revocation_status: Some("active".to_owned()),

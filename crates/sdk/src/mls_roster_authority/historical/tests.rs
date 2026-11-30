@@ -479,7 +479,11 @@ fn later_reader_fixture() -> Fixture {
     let (mut input, mut group) = fixture_with_group();
     let (_, template, _) = super::super::tests::signed_two_page_roster();
     let mut record = template[1].records[0].clone();
-    let MlsRosterRecord::Add { attestation, .. } = &record else {
+    let MlsRosterRecord::Add {
+        claim_attestation: attestation,
+        ..
+    } = &record
+    else {
         unreachable!()
     };
     let actor = attestation.actor_id.clone();
@@ -577,7 +581,7 @@ fn later_reader_fixture() -> Fixture {
         commit_event_ref,
         sender_actor_id,
         proposal_wire_base64url,
-        attestation,
+        claim_attestation: attestation,
         ..
     } = &mut record
     else {
@@ -587,26 +591,20 @@ fn later_reader_fixture() -> Fixture {
     *sender_actor_id = input.original.actor_id.clone();
     *proposal_wire_base64url =
         Base64UrlString::new(arkret_canonical::base64url_encode(&proposal.proposal_wire)).unwrap();
-    attestation.realm_id = input.request.realm_id.clone();
+    attestation.intended_realm_id = input.request.realm_id.clone();
     attestation.effective_scope = input.request.effective_scope.clone();
     attestation.mls_group_id = input.request.mls_group_id.clone();
-    attestation.genesis_event_ref = input.genesis.event.event_id.clone();
-    attestation.commit_event_ref = commit.event_id.clone();
+    attestation.requester_actor_id = input.original.actor_id.clone();
+    attestation.source_station_id = input
+        .original
+        .actor_id
+        .as_account_id()
+        .unwrap()
+        .station_id
+        .clone();
     attestation.leaf_signature_key_base64url = parsed.leaf_signature_key;
-    attestation.claim_record_digest =
-        arkret_wire::Hash::new(canonical_sha256(&package).unwrap()).unwrap();
-    let receipt = &mut attestation.claim_receipt;
-    receipt.request.intended_realm_id = input.request.realm_id.clone();
-    receipt.request.effective_scope = input.request.effective_scope.clone();
-    receipt.request.mls_group_id = input.request.mls_group_id.clone();
-    receipt.request_digest =
-        arkret_wire::Hash::new(canonical_sha256(&receipt.request).unwrap()).unwrap();
-    receipt.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
-        &[41; 32],
-        receipt.signature.kid.as_str(),
-        &super::super::peer_keypackage_claim_receipt_signing_bytes(receipt).unwrap(),
-    )
-    .unwrap();
+    attestation.keypackage_ref =
+        arkret_wire::NonEmptyString::new(package.keypackage_ref.as_str()).unwrap();
     attestation.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &[41; 32],
         attestation.signature.kid.as_str(),
@@ -624,8 +622,7 @@ fn later_reader_fixture() -> Fixture {
     };
     let signing_keys = MlsRosterAddSigningKeys {
         record_digest: arkret_wire::Hash::new(canonical_sha256(&record).unwrap()).unwrap(),
-        claim_receipt_signing_key: key.clone(),
-        attestation_signing_key: key,
+        claim_attestation_signing_key: key,
     };
     input.request.caller_actor_id = actor;
     input.request.target_epoch = 1;

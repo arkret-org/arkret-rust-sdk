@@ -109,6 +109,7 @@ fn sidecar_value() -> serde_json::Value {
         "id": sidecar_id(),
         "schema": "ak.schema.agent_sidecar.v1",
         "realm_id": realm_id(),
+        "source_realm_id": RealmId::from_event_id(&event_id(44)),
         "controller_account_id": account_id(),
         "state": "active",
         "created_at": "2026-08-01T00:00:00.000Z"

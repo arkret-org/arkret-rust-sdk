@@ -336,6 +336,9 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
         match self {
             Self::AuthorityForwardEvent(value) => vec![&value.event_submission.event],
             Self::AuthorityForwardMls(value) => vec![&value.mls_submission.commit_event],
+            Self::AuthorityForwardCompensation(value) => {
+                vec![&value.atomic_submission.event_submission.event]
+            }
             Self::AuthorityForwardAtomic(value) => value
                 .atomic_submission
                 .events
@@ -369,7 +372,7 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
         match self {
             Self::AuthorityForwardEvent(_) => Vec::new(),
             Self::AuthorityForwardMls(_) => Vec::new(),
-            Self::AuthorityForwardAtomic(_) => Vec::new(),
+            Self::AuthorityForwardAtomic(_) | Self::AuthorityForwardCompensation(_) => Vec::new(),
             Self::CommittedReplication(value) => value
                 .replications
                 .iter()

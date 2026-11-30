@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=22a2339e70cf0345def9f20ba7a881525dc13cfe62300411651f99aa755a008e Input: registry/
-//! contract-registry.json; sha256=aa748316ccf3bf915c4ec1080397fb5dd806920ca4a6a2d723acbd3c19c9c726
+//! sha256=8e1de1837168ce43bca54b339c5b2a944182a18211df0783ab7706c36cb4598a Input: registry/
+//! contract-registry.json; sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf
 //! Input: registry/error-code-registry.json;
-//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=219
+//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=218
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -356,7 +356,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[],
-    &[OperationSpecificError::Code(ErrorCode::ClaimFailed)],
     &[
         OperationSpecificError::Code(ErrorCode::DependencyMissing),
         OperationSpecificError::Code(ErrorCode::DigestMismatch),

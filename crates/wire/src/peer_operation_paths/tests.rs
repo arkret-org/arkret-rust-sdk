@@ -22,10 +22,10 @@ fn paths_match_generated_operation_registry() {
         PATH_PEER_KEYS_QUERY
     );
     assert_eq!(
-        ServiceOperationId::PeerMlsCommandAttestAddV1
+        ServiceOperationId::PeerMlsReadClaimFinalityV1
             .descriptor()
             .http_path,
-        PATH_PEER_MLS_ATTEST_ADD
+        PATH_PEER_MLS_CLAIM_FINALITY
     );
     assert_eq!(
         ServiceOperationId::PeerMlsReadRosterAuthorityV1

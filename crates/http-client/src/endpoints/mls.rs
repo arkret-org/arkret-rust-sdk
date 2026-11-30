@@ -5,17 +5,28 @@ use arkret_models_collaboration::mls_group_state_material::{
     MlsMemberGroupStateMaterialReadRequestBody,
 };
 use arkret_models_collaboration::mls_roster_authority::{
-    MlsAttestAddRequestBody, MlsAttestAddResponseBody, MlsMemberRosterAuthorityReadRequestBody,
-    MlsRosterAuthorityReadRequestBody, MlsRosterAuthorityReadResponseBody,
+    MlsMemberRosterAuthorityReadRequestBody, MlsRosterAuthorityReadRequestBody,
+    MlsRosterAuthorityReadResponseBody,
 };
 use arkret_wire::{
-    PATH_PEER_MLS_ATTEST_ADD, PATH_PEER_MLS_GROUP_STATE_MATERIAL, PATH_PEER_MLS_ROSTER_AUTHORITY,
-    PATH_SELF_MLS_GROUP_STATE_MATERIAL, PATH_SELF_MLS_ROSTER_AUTHORITY,
+    PATH_PEER_MLS_CLAIM_FINALITY, PATH_PEER_MLS_GROUP_STATE_MATERIAL,
+    PATH_PEER_MLS_ROSTER_AUTHORITY, PATH_SELF_MLS_GROUP_STATE_MATERIAL,
+    PATH_SELF_MLS_ROSTER_AUTHORITY,
 };
 
 use crate::{Client, Result, reject_path_segment};
 
 impl Client {
+    /// Recover H's authority to retire the original package private key.
+    /// Operation: `ak.self.keys.keypackages.read.disposal.v1`.
+    pub async fn self_keypackage_disposal(
+        &self,
+        request: &arkret_wire::KeyPackageDisposalRequestBody,
+    ) -> Result<arkret_wire::KeyPackageDisposalResponseBody> {
+        self.post(arkret_wire::PATH_SELF_KEYPACKAGE_DISPOSAL, request)
+            .await
+    }
+
     /// Observe a prepared episode's narrow cleanup result. The host verifies
     /// both signatures, native qualification and first acceptance separately.
     /// Operation: `ak.self.mls.command.reconcile_recovery_scope.v1`.
@@ -89,14 +100,13 @@ impl Client {
         Ok(outcome)
     }
 
-    /// Submit a recipient Station's signed Add authority after its existing
-    /// committed-replication claim check.
-    pub async fn peer_mls_attest_add(
+    /// Query the current governing Station about one claim H originally signed.
+    pub async fn peer_mls_claim_finality(
         &self,
-        request: &MlsAttestAddRequestBody,
-    ) -> Result<MlsAttestAddResponseBody> {
-        request.validate_claim_binding()?;
-        self.post(PATH_PEER_MLS_ATTEST_ADD, request).await
+        request: &arkret_wire::MlsClaimFinalityRequestBody,
+    ) -> Result<arkret_wire::MlsClaimFinalityResponseBody> {
+        request.claim_attestation.validate_shape()?;
+        self.post(PATH_PEER_MLS_CLAIM_FINALITY, request).await
     }
 
     /// Fetch one signed page from the current governance Station.

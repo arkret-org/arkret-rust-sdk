@@ -259,7 +259,8 @@ fn realm_material_binds_governance_and_exact_resources() {
     } = &mut wrong_source.current_states[0]
     {
         let stream =
-            arkret_wire::CommitStreamRef::from_scope(&request.effective_scope, None).unwrap();
+            arkret_wire::CommitStreamRef::from_scope(&different_scope.effective_scope, None)
+                .unwrap();
         row.source_stream_ref = stream.clone();
         effective_stream_head.stream_ref = stream;
     }

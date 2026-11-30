@@ -287,7 +287,7 @@ fn creator_cut_cannot_mix_generations_heads_realms_or_duplicate_coverage() {
     let (scope, head, cut) = current_cut(true);
     assert!(cut.validate_absence_binding(&scope, 4, &head).is_err());
     let mut altered = cut.clone();
-    altered.current.stream_heads[1].stream_position += 1;
+    altered.current.stream_heads[0].stream_position += 1;
     assert!(altered.validate_absence_binding(&scope, 3, &head).is_err());
     altered = cut.clone();
     altered.baseline.coverage.stream_heads.push(head.clone());
@@ -319,9 +319,9 @@ fn an_exact_scope_mls_current_entry_is_a_winner_even_if_its_value_is_empty() {
         selector: arkret_wire::CurrentSelector::MlsGroup {
             scope_ref: scope.clone(),
         },
-        source_stream_ref: cut.current.stream_heads[1].stream_ref.clone(),
+        source_stream_ref: cut.current.stream_heads[0].stream_ref.clone(),
         revision: arkret_wire::CurrentRevision {
-            commit_id: cut.current.stream_heads[1].commit_id.clone(),
+            commit_id: cut.current.stream_heads[0].commit_id.clone(),
             stream_position: 2,
         },
         value: json!({}),
@@ -2018,7 +2018,8 @@ fn accepted_creation_cannot_rebind_proof_commit_scope_or_digest_suite() {
     assert!(altered.validate_binding(&intent).is_err());
     altered = accepted.clone();
     altered.covering_commit.stream_ref =
-        arkret_wire::CommitStreamRef::from_scope(intent.effective_scope(), None).unwrap();
+        arkret_wire::CommitStreamRef::from_scope(fixture_intent(false).effective_scope(), None)
+            .unwrap();
     assert!(altered.validate_binding(&intent).is_err());
     altered = accepted.clone();
     altered.digest_suite = arkret_canonical::DigestSuite::Blake3;

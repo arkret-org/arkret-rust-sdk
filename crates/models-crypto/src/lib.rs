@@ -9,9 +9,11 @@
 
 pub mod artifacts_keys;
 mod claim_attestation;
-mod first_join_claim;
-pub use first_join_claim::*;
-pub use arkret_wire::{KeyPackageClaimAttestation, MlsJoinReservation, MlsJoinSigner, MlsJoinCommitment, MlsJoinAdmissionReceipt};
+mod post_join_claim;
+pub use arkret_wire::{
+    KeyPackageClaimAttestation, MlsJoinAdmissionReceipt, MlsJoinCommitment, MlsJoinReservation,
+    MlsJoinSigner,
+};
 pub mod authority_set_policy;
 pub mod content_history;
 pub mod current_key_derivations;

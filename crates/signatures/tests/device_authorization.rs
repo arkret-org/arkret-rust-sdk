@@ -36,7 +36,7 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
             let managed = branch == "realm_managed_delegation";
             if managed {
                 value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
-                value["scopes"] = scopes["cases"][0]["scopes"].clone();
+                value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
                 value["expected_control_commit_id"] =
                     json!(arkret_wire::RealmCommitId::from_digest([42; 32]));
                 value["expected_device_commit_id"] = Value::Null;

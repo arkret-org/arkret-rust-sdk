@@ -842,3 +842,29 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
     assert_ne!(replaced_digest, actual_body_digest);
     assert!(verify(&actual_evidence, &destination(), &replaced_digest).is_err());
 }
+
+#[test]
+fn compensated_membership_uses_the_executor_key_frozen_by_governance() {
+    use arkret_identity::account_device_signer_evidence::verify_historical_producer_event_signature;
+    use arkret_models_collaboration::authority_commit::MembershipCompensationFederationSubmission;
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
+            .unwrap();
+    let original = fixture["compensation_replica"]["replica"].clone();
+    let verify = |value| {
+        let replica: MembershipCompensationFederationSubmission =
+            serde_json::from_value(value).unwrap();
+        let item = replica.committed_event;
+        let event = &item.event_submission.event;
+        verify_historical_producer_event_signature(
+            event,
+            item.producer_signer_fact.as_ref().unwrap(),
+            event.event_id.digest_suite_code().digest_suite(),
+        )
+    };
+    verify(original.clone()).unwrap();
+    let mut wrong = original;
+    wrong["committed_event"]["producer_signer_fact"]["executor_signer_fact"]["public_key_base64url"] =
+        fixture["compensation_replica"]["source_governor_public_key"].clone();
+    assert!(verify(wrong).is_err());
+}

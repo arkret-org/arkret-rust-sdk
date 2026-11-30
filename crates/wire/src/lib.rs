@@ -112,7 +112,6 @@ pub use operation_types::*;
 pub use patch::*;
 pub use payload_signer::{PayloadSignature, PayloadSigner};
 mod realm_join_locator;
-pub use realm_join_locator::*;
 pub use peer_operation_paths::*;
 pub use plaintext::PlaintextDataClassKind;
 pub use platform::{WasmHttpRequest, WasmHttpResponse};
@@ -125,6 +124,7 @@ pub use realm_authority_signer::{
     RealmAuthorityJoseAlgorithm, RealmAuthoritySignerDescriptor, RealmAuthoritySignerKeyKind,
     RealmAuthoritySignerValue,
 };
+pub use realm_join_locator::*;
 pub use receive_policy::*;
 pub use recovery_authority::{
     CanonicalEncoding, CanonicalPublicMaterial, RecoveryCompletionAttestation,

@@ -244,7 +244,11 @@ struct KeyPackageClaimRecordWire {
     claim_id: String,
     keypackage_ref: String,
     actor_id: ActorId,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     principal_id: Option<DidCoreId>,
     #[serde(
         default,
@@ -326,7 +330,11 @@ impl<'de> Deserialize<'de> for KeyPackageClaimRecord {
         let principal_id = match (&wire.actor_id, wire.principal_id) {
             (ActorId::Account { .. }, Some(id)) => id,
             (ActorId::Realm { .. }, None) => wire.actor_id.signing_principal_id().clone(),
-            _ => return Err(serde::de::Error::custom("claim principal_id is required exclusively for Account actors")),
+            _ => {
+                return Err(serde::de::Error::custom(
+                    "claim principal_id is required exclusively for Account actors",
+                ));
+            }
         };
         let record = Self {
             claim_attestation: wire.claim_attestation,
@@ -591,22 +599,40 @@ mod realm_claim_record_tests {
             )),
             principal_id: DidCoreId::new("ak:did_core:webvh:zRealmClaimRecipient").unwrap(),
         });
+        let realm = actor.as_realm_actor_id().unwrap().realm_id.clone();
+        let scope = arkret_wire::ScopeRef::Realm {
+            realm_id: realm.clone(),
+        };
+        let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [82; 32]);
+        let device = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
+        let claim = "ak:keypackage_claim:0196419b-0000-7000-8000-000000000050";
+        let proof = serde_json::from_value(serde_json::json!({
+            "source_station_id":"ak:did_core:web:station.example",
+            "issuer_station_id":"ak:did_core:web:station.example",
+            "claim_request_id": arkret_canonical::base64url_encode([1; 16]),
+            "request_digest": format!("sha256:{}", "21".repeat(32)),
+            "claim_id":claim, "intended_realm_id":realm, "effective_scope":scope,
+            "mls_group_id":scope.canonical_mls_group_id().unwrap(),
+            "requester_actor_id":actor,"actor_id":actor,
+            "endpoint":arkret_wire::MlsWelcomeRecipientEndpoint::Device {device_id:device.clone()},
+            "authorization_event_ref":authorization, "keypackage_ref":"sha256:claimed-package",
+            "leaf_signature_key_base64url":arkret_canonical::base64url_encode([19;32]),
+            "claim_authority_ref":arkret_wire::RealmCommitAuthorityRef::GenesisOrChangeEvent(authorization.clone()),
+            "claimed_at":"2026-06-01T00:00:00.000Z","expires_at":"2026-06-01T00:05:00.000Z",
+            "signature":{"kid":"did:web:station.example#notary-key","signature_algorithm":"Ed25519","signature":arkret_canonical::base64url_encode([0;64])}
+        })).unwrap();
         let record = KeyPackageClaimRecord {
-            claim_id: "ak:keypackage_claim:0196419b-0000-7000-8000-000000000050".into(),
+            claim_attestation: proof,
+            claim_id: claim.into(),
             keypackage_ref: "sha256:claimed-package".into(),
             actor_id: actor.clone(),
             principal_id: actor.signing_principal_id().clone(),
-            device_id: Some(
-                DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap(),
-            ),
+            device_id: Some(device),
             agent_id: None,
             agent_verification_method: None,
             keypackage: "AQID".into(),
             capabilities: vec!["ak.content.v1".into()],
-            device_authorize_event_id: Some(EventId::from_digest(
-                arkret_canonical::DigestSuite::Sha256,
-                [82; 32],
-            )),
+            device_authorize_event_id: Some(authorization),
             agent_key_authorize_event_id: None,
             expires_at: "2026-10-20T00:00:00Z".parse().unwrap(),
             revocation_status: None,

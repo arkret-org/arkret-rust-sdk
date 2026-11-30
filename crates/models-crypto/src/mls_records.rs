@@ -205,6 +205,9 @@ pub struct LocalMlsKeyPackageInventory {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalMlsKeyPackageInventoryEntry {
+    /// Original publication authority for verifying H's durable disposal decision.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publication_owner: Option<arkret_wire::MlsJoinSigner>,
     pub keypackage_id: String,
     pub keypackage_ref: Hash,
     pub state: MlsKeyPackageState,

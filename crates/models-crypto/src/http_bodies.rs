@@ -423,8 +423,12 @@ pub enum PeerKeyPackageRequesterAuthorization {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackagesClaimFields {
-    #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub first_join_evidence_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub join_admission_receipt_digest: Option<Hash>,
     pub claim_request_id: Base64UrlString,
     #[serde(
         default,
@@ -518,6 +522,12 @@ pub struct PeerKeyPackagesClaimFields {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub last_resort_allowed: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub leaf_allocation_digest: Option<Hash>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -532,10 +542,18 @@ pub struct KeyPackagesClaimServiceBinding {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimRequestBody {
-    #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub first_join_evidence_digest: Option<Hash>,
-    #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub first_join_evidence: Option<Box<crate::MlsFirstJoinClaimEvidence>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub join_admission_receipt_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
     pub claim_request_id: Base64UrlString,
     #[serde(
         default,
@@ -631,6 +649,18 @@ pub struct KeyPackagesClaimRequestBody {
     pub last_resort_allowed: Option<bool>,
     pub service_binding: KeyPackagesClaimServiceBinding,
     pub requester_authorization: PeerKeyPackageRequesterAuthorization,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub leaf_allocation_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
 }
 
 impl KeyPackagesClaimRequestBody {
@@ -644,7 +674,8 @@ impl KeyPackagesClaimRequestBody {
             intended_realm_id: self.intended_realm_id.clone(),
             effective_scope: self.effective_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
-            first_join_evidence_digest: self.first_join_evidence_digest.clone(),
+            leaf_allocation_digest: self.leaf_allocation_digest.clone(),
+            join_admission_receipt_digest: self.join_admission_receipt_digest.clone(),
             target_membership_commit_id: self.target_membership_commit_id.clone(),
             claim_purpose: self.claim_purpose,
             required_capabilities: self.required_capabilities.clone(),
@@ -662,9 +693,18 @@ impl KeyPackagesClaimRequestBody {
     }
 
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
-        match (&self.first_join_evidence_digest, &self.first_join_evidence) {
+        match (
+            &self.join_admission_receipt_digest,
+            &self.mls_join_admission_receipt,
+        ) {
             (None, None) => {}
-            (Some(_), Some(evidence)) => evidence.validate_binding(self).map_err(|_| PeerKeyPackageClaimShapeError::InvalidAuthorizationModel)?,
+            (Some(digest), Some(receipt)) if self.matches_join_receipt(receipt, digest) => {}
+            _ => return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel),
+        }
+        match (&self.leaf_allocation_digest, &self.leaf_allocation) {
+            (None, None) => {}
+            (Some(digest), Some(allocation))
+                if self.matches_leaf_allocation(allocation, digest) => {}
             _ => return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel),
         }
         validate_key_packages_claim_request_shape(
@@ -786,7 +826,9 @@ fn validate_key_packages_claim_outcome_shape(
     if claims.is_empty()
         || claim_request_id != &receipt.claim_request_id
         || receipt.claim_request_id != receipt.request.claim_request_id
-        || receipt.request.expires_at != receipt.expires_at
+        || receipt.expires_at > receipt.request.expires_at
+        || (receipt.request.leaf_allocation_digest.is_none()
+            && receipt.expires_at != receipt.request.expires_at)
         || receipt.claimed_at >= receipt.expires_at
         || claims
             .iter()
@@ -852,6 +894,10 @@ pub enum PeerKeyPackagesClaimQueryState {
     ClaimFailed,
     Expired,
     Revoked,
+    UnacceptedExpired,
+    ClosedConsumed,
+    ClosedInvalidated,
+    ClosedMixed,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -861,6 +907,10 @@ pub enum KeyPackageClaimTerminalState {
     NeverClaimed,
     Expired,
     Revoked,
+    UnacceptedExpired,
+    ClosedConsumed,
+    ClosedInvalidated,
+    ClosedMixed,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -884,6 +934,22 @@ pub struct KeyPackageClaimTerminalReceipt {
     pub signature: KeyOperationSignature,
 }
 
+impl PeerKeyPackagesClaimQueryState {
+    pub fn terminal_state(self) -> Option<KeyPackageClaimTerminalState> {
+        use KeyPackageClaimTerminalState as Terminal;
+        match self {
+            Self::ClaimFailed => Some(Terminal::NeverClaimed),
+            Self::UnacceptedExpired => Some(Terminal::UnacceptedExpired),
+            Self::Expired => Some(Terminal::Expired),
+            Self::Revoked => Some(Terminal::Revoked),
+            Self::ClosedConsumed => Some(Terminal::ClosedConsumed),
+            Self::ClosedInvalidated => Some(Terminal::ClosedInvalidated),
+            Self::ClosedMixed => Some(Terminal::ClosedMixed),
+            _ => None,
+        }
+    }
+}
+
 impl KeyPackageClaimTerminalReceipt {
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
         if self.domain.as_str() != DomainSeparationId::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1
@@ -897,7 +963,14 @@ impl KeyPackageClaimTerminalReceipt {
             return Err(PeerKeyPackageClaimShapeError::InvalidQueryOutcome);
         }
         match (self.terminal_state, self.keypackage_refs.as_ref()) {
-            (KeyPackageClaimTerminalState::NeverClaimed, None) => Ok(()),
+            (
+                KeyPackageClaimTerminalState::NeverClaimed
+                | KeyPackageClaimTerminalState::UnacceptedExpired
+                | KeyPackageClaimTerminalState::ClosedConsumed
+                | KeyPackageClaimTerminalState::ClosedInvalidated
+                | KeyPackageClaimTerminalState::ClosedMixed,
+                None,
+            ) => Ok(()),
             (
                 KeyPackageClaimTerminalState::Expired | KeyPackageClaimTerminalState::Revoked,
                 Some(references),
@@ -978,18 +1051,7 @@ impl PeerKeyPackagesClaimQueryResponseBody {
             return Err(PeerKeyPackageClaimShapeError::InvalidQueryOutcome);
         }
         if let Some(receipt) = &self.terminal_receipt {
-            let expected = match self.state {
-                PeerKeyPackagesClaimQueryState::Expired => {
-                    Some(KeyPackageClaimTerminalState::Expired)
-                }
-                PeerKeyPackagesClaimQueryState::Revoked => {
-                    Some(KeyPackageClaimTerminalState::Revoked)
-                }
-                PeerKeyPackagesClaimQueryState::ClaimFailed => {
-                    Some(KeyPackageClaimTerminalState::NeverClaimed)
-                }
-                _ => None,
-            };
+            let expected = self.state.terminal_state();
             if receipt.validate_shape().is_err()
                 || receipt.claim_request_id != self.claim_request_id
                 || expected != Some(receipt.terminal_state)
@@ -1040,6 +1102,18 @@ impl PeerKeyPackagesClaimQueryResponseBody {
                     && self.terminal_receipt.is_some()
                     && self.retry_after_ms.is_none()
                     && self.error_code == Some(PeerKeyPackageClaimErrorCode::ClaimFailed) =>
+            {
+                Ok(())
+            }
+            PeerKeyPackagesClaimQueryState::UnacceptedExpired
+            | PeerKeyPackagesClaimQueryState::ClosedConsumed
+            | PeerKeyPackagesClaimQueryState::ClosedInvalidated
+            | PeerKeyPackagesClaimQueryState::ClosedMixed
+                if self.claim_outcome.is_none()
+                    && self.consume_receipt.is_none()
+                    && self.terminal_receipt.is_some()
+                    && self.retry_after_ms.is_none()
+                    && self.error_code.is_none() =>
             {
                 Ok(())
             }
@@ -1184,11 +1258,24 @@ pub fn validate_target_claim_evidence(
 fn validate_peer_claim_fields(
     request: &PeerKeyPackagesClaimFields,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
-    if request.first_join_evidence_digest.is_some()
+    if request.leaf_allocation_digest.is_some()
+        && (request.join_admission_receipt_digest.is_some()
+            || request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
+            || !matches!(request.effective_scope, ScopeRef::Realm { .. })
+            || request.target_account_id.is_none()
+            || request.target_device_ids.len() != 1
+            || request.target_membership_commit_id.is_none()
+            || request.last_resort_allowed == Some(true))
+    {
+        return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
+    }
+    if request.join_admission_receipt_digest.is_some()
         && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
-            || !matches!(request.effective_scope, ScopeRef::Realm{..})
-            || request.target_account_id.is_none() || request.requester_account_id.is_none()
-            || request.target_device_ids.len() != 1 || request.target_membership_commit_id.is_some()
+            || !matches!(request.effective_scope, ScopeRef::Realm { .. })
+            || request.target_account_id.is_none()
+            || request.requester_account_id.is_none()
+            || request.target_device_ids.len() != 1
+            || request.target_membership_commit_id.is_none()
             || request.last_resort_allowed == Some(true))
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);

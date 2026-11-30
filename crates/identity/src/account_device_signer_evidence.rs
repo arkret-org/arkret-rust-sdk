@@ -542,6 +542,32 @@ pub fn verify_historical_producer_event_signature(
         F::AccountDevice(fact) => {
             verify_historical_account_device_event_signature(event, fact, suite)
         }
+        F::MembershipCompensation(f) => {
+            use arkret_models_collaboration::authority_commit::CompensationExecutorSignerFact;
+            f.validate_event_binding(event, suite)?;
+            match &f.executor_signer_fact {
+                CompensationExecutorSignerFact::AccountDevice(device) => {
+                    verify_historical_account_device_event_signature(event, device, suite)
+                }
+                CompensationExecutorSignerFact::Station(station) => {
+                    let raw =
+                        arkret_canonical::base64url_decode(station.public_key_base64url.as_str())
+                            .map_err(|e| signature_invalid(e.to_string()))?;
+                    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+                        event.producer_proof.as_ref().ok_or_else(|| {
+                            signature_invalid("compensation lacks executor proof")
+                        })?,
+                        &EventProofBuilder::new()
+                            .envelope_bytes(event)
+                            .map_err(|e| signature_invalid(e.to_string()))?,
+                        &event.actor_id,
+                        &PublicKeyMaterial::Ed25519Raw { bytes: raw },
+                        suite,
+                    )
+                    .map_err(|e| signature_invalid(e.to_string()))
+                }
+            }
+        }
         F::RealmDevice(_)
         | F::RealmControl(_)
         | F::RealmRecoveryService(_)

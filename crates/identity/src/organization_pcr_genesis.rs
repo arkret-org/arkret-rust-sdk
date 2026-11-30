@@ -402,6 +402,7 @@ pub fn verify_organization_genesis_signer_fact(
     // Neither branch may use G's own Commit to invent Org intent or an S key.
     let submission = EventAdmissionSubmission {
         mls_join_admission_receipt: None,
+        membership_compensation_delegation: None,
         event: full.event.clone(),
         approval_signatures: fact.approval_signatures.clone(),
     };

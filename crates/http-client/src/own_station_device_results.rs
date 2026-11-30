@@ -47,8 +47,10 @@ pub fn validate_device_snapshot_scope(
         || snapshot.retention_and_history_floor.stream_floors[0].stream_ref != expected
         || snapshot.current_state_entries.iter().any(|row| match row {
             CurrentState::Value {
-                source_stream_ref, ..
-            } => source_stream_ref != &expected,
+                selector, source_stream_ref, ..
+            } => source_stream_ref != &expected || matches!(
+                selector, arkret_wire::CurrentSelector::MlsGroup { scope_ref } if scope_ref != scope
+            ),
         })
     {
         return Err(protocol(

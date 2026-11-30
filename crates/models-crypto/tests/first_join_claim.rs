@@ -1,22 +1,29 @@
-use arkret_models_crypto::{KeyPackagesClaimResponseBody, MlsFirstJoinClaimRequestBody};
+use arkret_models_crypto::{KeyPackagesClaimRequestBody, KeyPackagesClaimResponseBody};
 use arkret_schema_conformance::spec_json_artifact;
 use serde_json::Value;
 
 #[test]
 fn original_signed_first_join_request_and_issued_batch_round_trip() {
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
-    let allocation = &fixture["first_join_allocation"];
-    let query: MlsFirstJoinClaimRequestBody = serde_json::from_value(allocation["governor_query"].clone()).unwrap();
-    let original = serde_json::to_value(&query).unwrap();
-    assert_eq!(original, allocation["governor_query"]);
-    query.claim.validate_shape().unwrap();
-    let outcome: KeyPackagesClaimResponseBody = serde_json::from_value(allocation["claim_outcome"].clone()).unwrap();
+    let allocation = &fixture["post_join_allocation"];
+    let query: KeyPackagesClaimRequestBody =
+        serde_json::from_value(allocation["claim"].clone()).unwrap();
+    assert_eq!(serde_json::to_value(&query).unwrap(), allocation["claim"]);
+    query.validate_shape().unwrap();
+    let outcome: KeyPackagesClaimResponseBody =
+        serde_json::from_value(allocation["claim_outcome"].clone()).unwrap();
     outcome.validate_shape().unwrap();
-    assert_eq!(serde_json::to_value(outcome).unwrap(), allocation["claim_outcome"]);
-    let mut changed = original;
-    changed["claim"]["first_join_evidence"]["authority_locator_hints"][0]["source"] = Value::String("cache".into());
-    let changed: MlsFirstJoinClaimRequestBody = serde_json::from_value(changed).unwrap();
-    assert!(changed.claim.validate_shape().is_err());
+    assert_eq!(
+        serde_json::to_value(outcome).unwrap(),
+        allocation["claim_outcome"]
+    );
+    let mut changed = allocation["claim"].clone();
+    changed["mls_join_admission_receipt"]["commitment"]["reservation"]["post_join_claim_limit"] =
+        Value::from(2);
+    assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(changed).is_err());
+    let mut changed = query;
+    changed.target_membership_commit_id = None;
+    assert!(changed.validate_shape().is_err());
 }
 
 #[test]
@@ -27,16 +34,130 @@ fn reservation_distinguishes_a_new_device_signature_on_the_same_event() {
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
     let case = &fixture["resigned_member_events"]["cases"][0];
     let mut event = fixture["reserved_member_event"].clone();
-    let original = fixture["schema_validation_cases"].as_array().unwrap().iter()
-        .find(|v| v["name"] == "rejoin_join_signed_receipt").unwrap();
-    let reservation: MlsJoinReservation = serde_json::from_value(
-        original["instance"]["commitment"]["reservation"].clone()).unwrap();
-    reservation.verify_member_event(&serde_json::from_value(event.clone()).unwrap()).unwrap();
+    let original = fixture["schema_validation_cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["name"] == "rejoin_join_signed_receipt")
+        .unwrap();
+    let reservation: MlsJoinReservation =
+        serde_json::from_value(original["instance"]["commitment"]["reservation"].clone()).unwrap();
+    reservation
+        .verify_member_event(&serde_json::from_value(event.clone()).unwrap())
+        .unwrap();
     event["producer_proof"] = case["producer_proof"].clone();
     let resigned: Event = serde_json::from_value(event).unwrap();
     assert_eq!(resigned.event_id, reservation.join_event_ref);
     assert!(reservation.verify_member_event(&resigned).is_err());
-    let replacement: MlsJoinReservation = serde_json::from_value(case["new_reservation"].clone()).unwrap();
+    let replacement: MlsJoinReservation =
+        serde_json::from_value(case["new_reservation"].clone()).unwrap();
     replacement.verify_member_event(&resigned).unwrap();
     assert_ne!(replacement.admission_id, reservation.admission_id);
+}
+
+#[test]
+fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let case = &fixture["existing_member_leaf_allocation"];
+    let mut request: KeyPackagesClaimRequestBody =
+        serde_json::from_value(case["first_claim"].clone()).unwrap();
+    request.validate_shape().unwrap();
+    assert_eq!(serde_json::to_value(&request).unwrap(), case["first_claim"]);
+    let outcome: KeyPackagesClaimResponseBody =
+        serde_json::from_value(case["first_outcome"].clone()).unwrap();
+    outcome.validate_shape().unwrap();
+    assert_eq!(request.unsigned_request(), outcome.claim_receipt.request);
+    let mut clipped = outcome;
+    clipped.claim_receipt.expires_at -= chrono::Duration::seconds(1);
+    for record in &mut clipped.claims {
+        record.claim_attestation.expires_at =
+            record.expires_at.min(clipped.claim_receipt.expires_at);
+    }
+    clipped.claim_receipt.claims_digest =
+        arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&clipped.claims).unwrap())
+            .unwrap();
+    clipped.validate_shape().unwrap();
+    clipped.claim_receipt.expires_at = request.expires_at + chrono::Duration::seconds(1);
+    assert!(clipped.validate_shape().is_err());
+    request.leaf_allocation.as_mut().unwrap().committer =
+        request.leaf_allocation.as_ref().unwrap().target.clone();
+    assert!(request.validate_shape().is_err());
+}
+
+#[test]
+fn restored_negative_finality_uses_the_original_request_without_the_allocated_batch() {
+    use arkret_models_crypto::PeerKeyPackagesClaimQueryResponseBody;
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let original = &fixture["existing_member_leaf_allocation"];
+    let wire = &original["unaccepted_recovery"]["peer_response"];
+    let response: PeerKeyPackagesClaimQueryResponseBody =
+        serde_json::from_value(wire.clone()).unwrap();
+    response.validate_command_shape().unwrap();
+    assert_eq!(serde_json::to_value(&response).unwrap(), *wire);
+    let receipt = response.terminal_receipt.unwrap();
+    assert_eq!(
+        receipt.request_digest.as_str(),
+        arkret_canonical::canonical_sha256(&original["first_claim"]).unwrap()
+    );
+    let mut mismatch = wire.clone();
+    mismatch["terminal_receipt"]["terminal_state"] = Value::from("never_claimed");
+    let mismatch: PeerKeyPackagesClaimQueryResponseBody = serde_json::from_value(mismatch).unwrap();
+    assert!(mismatch.validate_shape().is_err());
+}
+
+#[test]
+fn finality_query_distinguishes_pending_from_the_governance_proof() {
+    use arkret_wire::MlsClaimFinalityResponseBody;
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let original = &fixture["existing_member_leaf_allocation"];
+    let proof = &original["unaccepted_recovery"]["governance_proof"];
+    let wire = serde_json::json!({"proof": proof});
+    let response: MlsClaimFinalityResponseBody = serde_json::from_value(wire.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&response).unwrap(), wire);
+    let MlsClaimFinalityResponseBody::Proof { proof } = response else {
+        panic!("missing proof")
+    };
+    assert_eq!(
+        serde_json::to_value(&proof.claim_attestation).unwrap(),
+        original["first_outcome"]["claims"][0]["claim_attestation"]
+    );
+    assert!(
+        proof
+            .signing_bytes()
+            .unwrap()
+            .starts_with(b"ak.mls_claim_finality.v1\n")
+    );
+    assert!(
+        serde_json::from_value::<MlsClaimFinalityResponseBody>(
+            serde_json::json!({"pending": true})
+        )
+        .is_ok()
+    );
+    for bad in [
+        serde_json::json!({"pending": false}),
+        serde_json::json!({"pending":true,"proof":proof}),
+    ] {
+        assert!(serde_json::from_value::<MlsClaimFinalityResponseBody>(bad).is_err());
+    }
+}
+
+#[test]
+fn closed_batch_receipts_round_trip_without_reopening_an_allocation() {
+    use arkret_models_crypto::PeerKeyPackagesClaimQueryResponseBody;
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let responses = fixture["closed_batch_recovery"]["signed_responses"]
+        .as_array()
+        .unwrap();
+    assert_eq!(responses.len(), 3);
+    for wire in responses {
+        let response: PeerKeyPackagesClaimQueryResponseBody =
+            serde_json::from_value(wire.clone()).unwrap();
+        response.validate_command_shape().unwrap();
+        assert_eq!(serde_json::to_value(&response).unwrap(), *wire);
+        let mut mismatch = wire.clone();
+        mismatch["terminal_receipt"]["terminal_state"] = Value::from("unaccepted_expired");
+        let invalid: PeerKeyPackagesClaimQueryResponseBody =
+            serde_json::from_value(mismatch).unwrap();
+        assert!(invalid.validate_shape().is_err());
+    }
 }

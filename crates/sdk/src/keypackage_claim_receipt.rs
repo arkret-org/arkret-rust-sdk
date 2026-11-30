@@ -60,9 +60,83 @@ pub fn verify_peer_keypackage_claim_receipt_signature(
     authenticated_resolution: &AuthenticatedServiceResolution,
 ) -> Result<(), WireError> {
     verify_claim_station_signature(
-        authenticated_resolution, &receipt.destination_id, receipt.claimed_at,
-        &receipt.signature, &peer_keypackage_claim_receipt_signing_bytes(receipt)?,
+        authenticated_resolution,
+        &receipt.destination_id,
+        receipt.claimed_at,
+        &receipt.signature,
+        &peer_keypackage_claim_receipt_signing_bytes(receipt)?,
     )
+}
+
+/// Verify C's signature on the original admission receipt using its authenticated history.
+pub fn verify_mls_join_receipt_signature(
+    receipt: &arkret_wire::MlsJoinAdmissionReceipt,
+    authenticated_resolution: &AuthenticatedServiceResolution,
+) -> Result<(), WireError> {
+    let r = &receipt.commitment.reservation;
+    if receipt.issued_at < r.issued_at
+        || receipt.issued_at >= r.expires_at
+        || r.committer
+            .actor_id
+            .as_account_id()
+            .is_none_or(|a| a.station_id != r.issuer_station_id)
+    {
+        return Err(WireError::Protocol(
+            "receipt differs from its committer or reservation window".into(),
+        ));
+    }
+    verify_claim_station_signature(
+        authenticated_resolution,
+        &r.issuer_station_id,
+        receipt.issued_at,
+        &receipt.signature,
+        &receipt.signing_bytes()?,
+    )
+}
+
+/// Authenticate the response to one still-live reservation check and the target's original
+/// signature.
+pub fn verify_mls_join_device_check(
+    request: &arkret_models_crypto::PeerKeysQueryRequestBody,
+    response: &arkret_models_crypto::PeerKeysQueryResponseBody,
+    history: &AuthenticatedServiceResolution,
+    received_at: chrono::DateTime<chrono::Utc>,
+) -> Result<(), WireError> {
+    response.validate_for_request(request)?;
+    let arkret_models_crypto::PeerKeysRelationshipBasis::MlsJoinReservation { reservation } =
+        &request.relationship_basis
+    else {
+        return Err(WireError::Protocol(
+            "expected reservation-scoped key lookup".into(),
+        ));
+    };
+    let check = response
+        .reservation_check
+        .as_ref()
+        .ok_or_else(|| WireError::Protocol("missing device check".into()))?;
+    if check.checked_at < reservation.issued_at
+        || check.checked_at >= reservation.expires_at
+        || received_at >= reservation.expires_at
+    {
+        return Err(WireError::Protocol("reservation check expired".into()));
+    }
+    verify_claim_station_signature(
+        history,
+        request.destination_station_id()?,
+        check.checked_at,
+        &check.signature,
+        &check.signing_bytes()?,
+    )?;
+    let key: [u8; 32] = arkret_canonical::base64url_decode(check.public_key_base64url.as_str())?
+        .try_into()
+        .map_err(|_| WireError::Protocol("invalid target public key".into()))?;
+    arkret_signatures::keypackages::verify_keypackage_signing_input(
+        &key,
+        reservation.target.verification_method.as_str(),
+        &reservation.signing_bytes()?,
+        &reservation.signature,
+    )
+    .map_err(|e| WireError::Protocol(e.to_string()))
 }
 
 /// Verify H's original per-package proof against an independently selected issuer
@@ -74,10 +148,17 @@ pub fn verify_keypackage_claim_attestation(
 ) -> Result<(), WireError> {
     proof.validate_shape()?;
     if &proof.issuer_station_id != expected_issuer {
-        return Err(WireError::Protocol("claim proof differs from the recipient authority".into()));
+        return Err(WireError::Protocol(
+            "claim proof differs from the recipient authority".into(),
+        ));
     }
-    verify_claim_station_signature(resolution, expected_issuer, proof.claimed_at,
-        &proof.signature, &proof.signing_bytes()?)
+    verify_claim_station_signature(
+        resolution,
+        expected_issuer,
+        proof.claimed_at,
+        &proof.signature,
+        &proof.signing_bytes()?,
+    )
 }
 
 /// Verify the batch signature and every independent issuer signature before saving an outcome.
@@ -85,54 +166,89 @@ pub fn verify_keypackage_claim_outcome(
     outcome: &arkret_models_crypto::KeyPackagesClaimResponseBody,
     resolution: &AuthenticatedServiceResolution,
 ) -> Result<(), WireError> {
-    outcome.validate_shape().map_err(|e| WireError::Protocol(e.to_string()))?;
+    outcome
+        .validate_shape()
+        .map_err(|e| WireError::Protocol(e.to_string()))?;
     verify_peer_keypackage_claim_receipt_signature(&outcome.claim_receipt, resolution)?;
     for record in &outcome.claims {
-        verify_keypackage_claim_attestation(&record.claim_attestation, &outcome.claim_receipt.destination_id, resolution)?;
+        verify_keypackage_claim_attestation(
+            &record.claim_attestation,
+            &outcome.claim_receipt.destination_id,
+            resolution,
+        )?;
     }
     Ok(())
 }
 
-/// Authenticate the grant against the fresh local discovery result for this in-flight query.
-pub fn verify_first_join_claim_grant(
-    query: &arkret_models_crypto::MlsFirstJoinClaimRequestBody,
-    grant: &arkret_models_crypto::MlsFirstJoinClaimGrant,
-    authority: &arkret_identity::VerifiedRealmAuthority,
-    resolution: &AuthenticatedServiceResolution,
-) -> Result<chrono::DateTime<chrono::Utc>, WireError> {
-    query.claim.validate_shape().map_err(|error| WireError::Protocol(error.to_string()))?;
-    let evidence = query.claim.first_join_evidence.as_ref()
-        .ok_or_else(|| WireError::Protocol("grant has no first-join intent".into()))?;
-    let asserted_until = authority.current_assertion_expires_at()
-        .ok_or_else(|| WireError::Protocol("grant requires fresh verified governance discovery".into()))?;
-    let limit = arkret_models_crypto::MlsFirstJoinClaimGrant::issuance_deadline(
-        grant.checked_at, &query.claim, None)?;
-    if grant.request_id != query.request_id
-        || grant.request_digest.as_str() != arkret_canonical::canonical_sha256(&query.claim)?
-        || authority.realm_id() != &evidence.reservation.realm_id
-        || authority.current_generation() != evidence.reservation.governance_generation
-        || authority.current_service_id() != &grant.issuer_station_id
-        || grant.expires_at > limit || grant.expires_at <= grant.checked_at
+/// Authenticate H at issuance and compare with this endpoint's exact retained publication.
+pub fn verify_keypackage_disposal(
+    proof: &arkret_wire::KeyPackageDisposalProof,
+    issuer: &arkret_wire::DidCoreId,
+    owner: &arkret_wire::MlsJoinSigner,
+    keypackage_ref: &arkret_wire::NonEmptyString,
+    history: &AuthenticatedServiceResolution,
+) -> Result<(), WireError> {
+    if &proof.issuer_station_id != issuer
+        || &proof.owner != owner
+        || &proof.keypackage_ref != keypackage_ref
     {
-        return Err(WireError::Protocol("grant differs from the current governance and first-join request".into()));
+        return Err(WireError::Protocol(
+            "disposal proof differs from the original publication".into(),
+        ));
     }
-    verify_claim_station_signature(resolution, authority.current_service_id(), grant.checked_at,
-        &grant.signature, &grant.signing_bytes()?)?;
-    Ok(grant.expires_at.min(asserted_until))
+    verify_claim_station_signature(
+        history,
+        issuer,
+        proof.issued_at,
+        &proof.signature,
+        &proof.signing_bytes()?,
+    )
+}
+
+/// Verify a GC result against the retained H original and an independently verified Realm chain.
+pub fn verify_mls_claim_finality(
+    proof: &arkret_wire::MlsClaimFinalityProof,
+    original: &arkret_wire::KeyPackageClaimAttestation,
+    authority: &arkret_identity::VerifiedRealmAuthority,
+    history: &AuthenticatedServiceResolution,
+) -> Result<(), WireError> {
+    original.validate_shape()?;
+    if proof.claim_attestation != *original
+        || authority.realm_id() != &original.intended_realm_id
+        || !authority.authorizes_generation_issuer_at(
+            &proof.governance_station_id,
+            proof.governance_generation,
+            proof.checked_at,
+        )
+        || (proof.commit_event_ref.is_none() && proof.checked_at < original.expires_at)
+    {
+        return Err(WireError::Protocol(
+            "claim finality differs from the retained claim, cutoff or governance tenure".into(),
+        ));
+    }
+    verify_claim_station_signature(
+        history,
+        &proof.governance_station_id,
+        proof.checked_at,
+        &proof.signature,
+        &proof.signing_bytes()?,
+    )
 }
 
 fn verify_claim_station_signature(
-    resolution: &AuthenticatedServiceResolution, issuer: &arkret_wire::DidCoreId,
-    at: chrono::DateTime<chrono::Utc>, signature: &arkret_models_crypto::KeyOperationSignature,
+    resolution: &AuthenticatedServiceResolution,
+    issuer: &arkret_wire::DidCoreId,
+    at: chrono::DateTime<chrono::Utc>,
+    signature: &arkret_models_crypto::KeyOperationSignature,
     signing_bytes: &[u8],
 ) -> Result<(), WireError> {
     if resolution.service_kind != "station" || &resolution.service_id != issuer {
-        return Err(WireError::Protocol("claim signature lacks its issuer Station history".into()));
+        return Err(WireError::Protocol(
+            "claim signature lacks its issuer Station history".into(),
+        ));
     }
-    let document = arkret_identity::authenticated_service_document_at(
-        resolution, issuer, at,
-    )
-    .map_err(|error| WireError::Protocol(error.to_string()))?;
+    let document = arkret_identity::authenticated_service_document_at(resolution, issuer, at)
+        .map_err(|error| WireError::Protocol(error.to_string()))?;
     let verification_method = arkret_wire::DidUrl::new(signature.kid.as_str().to_owned())
         .map_err(|error| WireError::Protocol(error.to_owned()))?;
     arkret_identity::validate_verification_method_relationship(

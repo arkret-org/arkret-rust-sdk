@@ -80,6 +80,7 @@ thiserror = { workspace = true }
 url = { workspace = true, features = ["serde"], optional = true }
 
 [dev-dependencies]
+arkret-mls.workspace = true
 arkret-schema-conformance = { workspace = true }
 arkret-test-kit = { workspace = true }
 getrandom = { workspace = true }

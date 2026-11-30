@@ -355,12 +355,14 @@ impl AuditPairedEventFederationSubmission {
 pub enum ForwardedAuthorityResponseBody {
     Ordinary(arkret_wire::AuthoritySubmitResponseBody),
     AuditPairedEvent(AuditPairedEventAcceptanceOutcome),
+    MembershipCompensation(MembershipCompensationAcceptanceOutcome),
 }
 
 impl ForwardedAuthorityResponseBody {
     pub fn validate_shape(&self) -> Result<()> {
         match self {
             Self::Ordinary(value) => value.validate_shape(),
+            Self::MembershipCompensation(value) => value.validate(),
             Self::AuditPairedEvent(value) => value.validate(),
         }
     }

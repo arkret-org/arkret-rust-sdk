@@ -247,7 +247,7 @@ fn portable_claim_uses_the_original_destination_signature_and_exact_membership()
     let signature = Signature::from_slice(&raw).unwrap();
     key.verify_strict(&proof.signing_bytes().unwrap(), &signature)
         .unwrap();
-    let mut changed = proof.clone();
+    let mut changed = proof;
     changed.source_station_id = changed.issuer_station_id.clone();
     assert!(changed.validate_shape().is_err());
     assert!(

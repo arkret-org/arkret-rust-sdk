@@ -920,7 +920,7 @@ mod device_authorize_tests {
                 if managed {
                     value["authorization_binding_kind"] = json!("realm_managed_delegation");
                     value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
-                    value["scopes"] = scopes["cases"][0]["scopes"].clone();
+                    value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
                     value["expected_control_commit_id"] =
                         json!(arkret_wire::RealmCommitId::from_digest([42; 32]));
                     value["expected_device_commit_id"] = Value::Null;
