@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/mls-roster-authority.schema.json
-// sha256=dee63e65a130d3197a1eae05184a89637332e74a32b63bdad23c9e44f3f37981
+// sha256=b175e4781a8880c076d938c62a34da09ad6d98c5c9d0b746999e9ff3c360deb9
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=3904e65a4a3ff17ba8449f9567e09c3acef770ac5f4288ba49165323ca9b6d50

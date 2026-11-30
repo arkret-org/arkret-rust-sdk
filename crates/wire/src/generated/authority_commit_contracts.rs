@@ -5,7 +5,7 @@
 // sha256=42278e7c05317c7629724c1cbbe5ab019e87da08d73d014d915898fce20012ab
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=19af437d848970cd43d417f1f576d79aa72567101450846406e1333472e0074c
+// sha256=da80a6542f66bace257fa9180044a24a28be10ce748fb8e1df56ef61233b2ca9
 //
 // Input: schemas/authorization-operations.schema.json
 // sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b

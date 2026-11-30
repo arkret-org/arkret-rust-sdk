@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=1d20ca9f28d0e6645ae574e62ea57ebb53243a90d43e2b7f1b535abfbd89026a Entries: registered=216
+//! sha256=b245250e9af40ad4fcc0ab8dc32d99d7ee18863e9fefeb5a391b7db0bcc1de87 Entries: registered=215
 
 use serde::{Deserialize, Serialize};
 
@@ -78,7 +78,6 @@ pub enum ServiceOperationId {
     PeerKeysKeypackagesCommandClaimV1,
     PeerKeysKeypackagesReadClaimV1,
     PeerKeysReadLookupV1,
-    PeerMlsCommandAttestAddV1,
     PeerMlsCommandReconcileRecoveryScopeV1,
     PeerMlsReadGroupStateMaterialV1,
     PeerMlsReadRosterAuthorityV1,
@@ -297,7 +296,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1,
     ServiceOperationId::PEER_KEYS_KEYPACKAGES_READ_CLAIM_V1,
     ServiceOperationId::PEER_KEYS_READ_LOOKUP_V1,
-    ServiceOperationId::PEER_MLS_COMMAND_ATTEST_ADD_V1,
     ServiceOperationId::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
     ServiceOperationId::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1,
     ServiceOperationId::PEER_MLS_READ_ROSTER_AUTHORITY_V1,
@@ -558,7 +556,6 @@ impl ServiceOperationId {
         Self::PeerKeysKeypackagesCommandClaimV1,
         Self::PeerKeysKeypackagesReadClaimV1,
         Self::PeerKeysReadLookupV1,
-        Self::PeerMlsCommandAttestAddV1,
         Self::PeerMlsCommandReconcileRecoveryScopeV1,
         Self::PeerMlsReadGroupStateMaterialV1,
         Self::PeerMlsReadRosterAuthorityV1,
@@ -831,7 +828,6 @@ impl ServiceOperationId {
     pub const PEER_KEYS_KEYPACKAGES_READ_CLAIM_V1: &'static str =
         "ak.peer.keys.keypackages.read.claim.v1";
     pub const PEER_KEYS_READ_LOOKUP_V1: &'static str = "ak.peer.keys.read.lookup.v1";
-    pub const PEER_MLS_COMMAND_ATTEST_ADD_V1: &'static str = "ak.peer.mls.command.attest_add.v1";
     pub const PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1: &'static str =
         "ak.peer.mls.command.reconcile_recovery_scope.v1";
     pub const PEER_MLS_READ_GROUP_STATE_MATERIAL_V1: &'static str =
@@ -1188,7 +1184,6 @@ impl ServiceOperationId {
             Self::PeerKeysKeypackagesCommandClaimV1 => Self::PEER_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1,
             Self::PeerKeysKeypackagesReadClaimV1 => Self::PEER_KEYS_KEYPACKAGES_READ_CLAIM_V1,
             Self::PeerKeysReadLookupV1 => Self::PEER_KEYS_READ_LOOKUP_V1,
-            Self::PeerMlsCommandAttestAddV1 => Self::PEER_MLS_COMMAND_ATTEST_ADD_V1,
             Self::PeerMlsCommandReconcileRecoveryScopeV1 => {
                 Self::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1
             }
@@ -1565,7 +1560,6 @@ impl ServiceOperationId {
             }
             Self::PEER_KEYS_KEYPACKAGES_READ_CLAIM_V1 => Some(Self::PeerKeysKeypackagesReadClaimV1),
             Self::PEER_KEYS_READ_LOOKUP_V1 => Some(Self::PeerKeysReadLookupV1),
-            Self::PEER_MLS_COMMAND_ATTEST_ADD_V1 => Some(Self::PeerMlsCommandAttestAddV1),
             Self::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1 => {
                 Some(Self::PeerMlsCommandReconcileRecoveryScopeV1)
             }
@@ -3579,33 +3573,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::PeerMlsCommandAttestAddV1,
-        http_method: "POST",
-        http_path: "/_arkret/peer/mls/add-authority-attestations",
-        grpc: Some("PeerMls/AttestAdd"),
-        mq: Some("peer.mls.command.attest_add"),
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/mls-roster-authority.schema.json#/$defs/mls_add_authority_attest_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/mls-roster-authority.schema.json#/$defs/attest_add_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.mls.command.attest_add.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_verified_historical_mls_provenance_only"),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::PeerMlsCommandReconcileRecoveryScopeV1,

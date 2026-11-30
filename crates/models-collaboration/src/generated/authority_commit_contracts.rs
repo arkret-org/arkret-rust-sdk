@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=19af437d848970cd43d417f1f576d79aa72567101450846406e1333472e0074c
+// sha256=da80a6542f66bace257fa9180044a24a28be10ce748fb8e1df56ef61233b2ca9
 //
 // Input: schemas/common-ids.schema.json
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713

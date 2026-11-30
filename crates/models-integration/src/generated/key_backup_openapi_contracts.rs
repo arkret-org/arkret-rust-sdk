@@ -27,7 +27,7 @@
 //! Input: schemas/approval-signature.schema.json
 //! sha256=77133a188e56f1f9e021a41239d0f5c362276a840c78ea052b0cc85cdb8c04e1
 //! Input: schemas/authority-commit-operations.schema.json
-//! sha256=19af437d848970cd43d417f1f576d79aa72567101450846406e1333472e0074c
+//! sha256=da80a6542f66bace257fa9180044a24a28be10ce748fb8e1df56ef61233b2ca9
 //! Input: schemas/authorization-operations.schema.json
 //! sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
 //! Input: schemas/blob-operations.schema.json

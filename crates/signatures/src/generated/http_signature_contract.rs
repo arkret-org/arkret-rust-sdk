@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=1d20ca9f28d0e6645ae574e62ea57ebb53243a90d43e2b7f1b535abfbd89026a
+//! sha256=b245250e9af40ad4fcc0ab8dc32d99d7ee18863e9fefeb5a391b7db0bcc1de87
 //! Entries: http_signature_scenarios=9, freshness_profile=ak.http_signature.freshness.v1
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -154,7 +154,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.peer.consent.command.proxy.v1",
             "ak.peer.consent.command.publish_effects.v1",
             "ak.peer.keys.read.lookup.v1",
-            "ak.peer.mls.command.attest_add.v1",
             "ak.peer.mls.read.roster_authority.v1",
             "ak.peer.strand.watch.command.audit_read.v1",
             "ak.peer.strand.watch.read.current.v1",
