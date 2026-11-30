@@ -11,7 +11,7 @@
 // sha256=6c54f96fef6152f72c4f69985d7e35acaaba6677e45fee5172c3e8a96138ffc7
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=3904e65a4a3ff17ba8449f9567e09c3acef770ac5f4288ba49165323ca9b6d50
+// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
 
 /// Counterpart: `event-payload.schema.json#/$defs/realm_join_rule_payload`.
 /// Strong payload for `ak.realm.join_rule`, whose wire schema is

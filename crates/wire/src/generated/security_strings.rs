@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/proof-context-registry.json;
-//! sha256=eb896e62be9423756c4ce62c4dcbb068306a897dd9e2771e453b98ac1599b893 Input: registry/
+//! sha256=f0a57d0269cfc941dcccda39b47b3040d080dd151a945c3dbf8203f7f84f6bfc Input: registry/
 //! exporter-label-registry.json;
 //! sha256=99383803ea8d87be955f9d8785d46c20bd98348e59739c73af31505ab76f3391 Input: registry/
 //! digest-suite-registry.json;
@@ -17,7 +17,7 @@
 //! aead-profile-registry.json;
 //! sha256=273e1225d568d3d4c39fe2f19c2397b96dfc3e256b6ec1b5b852b43c16550343
 //! Entries: proof_contexts=35, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-//! hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=49, aead_profiles=2
+//! hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=56, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -321,7 +321,14 @@ pub enum DomainSeparationId {
     IdentityLinkV1,
     KeypackageClaimTerminalReceiptV1,
     KeypackageConsumeReceiptV1,
+    KeypackageClaimAttestationV1,
+    KeypackageDisposalV1,
     MlsRecipientDurableReceiptV1,
+    MlsClaimFinalityV1,
+    MlsJoinAdmissionReceiptV1,
+    MlsJoinCommitmentV1,
+    MlsJoinReservationV1,
+    MlsRosterAuthorityManifestV1,
     MlsWelcomeDeliverySignatureV1,
     PeerContactControlReceiptV1,
     PeerContactMirrorReceiptV1,
@@ -374,7 +381,14 @@ impl DomainSeparationId {
         Self::IdentityLinkV1,
         Self::KeypackageClaimTerminalReceiptV1,
         Self::KeypackageConsumeReceiptV1,
+        Self::KeypackageClaimAttestationV1,
+        Self::KeypackageDisposalV1,
         Self::MlsRecipientDurableReceiptV1,
+        Self::MlsClaimFinalityV1,
+        Self::MlsJoinAdmissionReceiptV1,
+        Self::MlsJoinCommitmentV1,
+        Self::MlsJoinReservationV1,
+        Self::MlsRosterAuthorityManifestV1,
         Self::MlsWelcomeDeliverySignatureV1,
         Self::PeerContactControlReceiptV1,
         Self::PeerContactMirrorReceiptV1,
@@ -440,8 +454,16 @@ impl DomainSeparationId {
     pub const KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
         "ak.keypackage.claim_terminal_receipt.v1";
     pub const KEYPACKAGE_CONSUME_RECEIPT_V1: &'static str = "ak.keypackage.consume_receipt.v1";
+    pub const KEYPACKAGE_CLAIM_ATTESTATION_V1: &'static str = "ak.keypackage_claim_attestation.v1";
+    pub const KEYPACKAGE_DISPOSAL_V1: &'static str = "ak.keypackage_disposal.v1";
     pub const MLS_RECIPIENT_DURABLE_RECEIPT_V1: &'static str =
         "ak.mls.recipient_durable_receipt.v1";
+    pub const MLS_CLAIM_FINALITY_V1: &'static str = "ak.mls_claim_finality.v1";
+    pub const MLS_JOIN_ADMISSION_RECEIPT_V1: &'static str = "ak.mls_join_admission_receipt.v1";
+    pub const MLS_JOIN_COMMITMENT_V1: &'static str = "ak.mls_join_commitment.v1";
+    pub const MLS_JOIN_RESERVATION_V1: &'static str = "ak.mls_join_reservation.v1";
+    pub const MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static str =
+        "ak.mls_roster_authority_manifest.v1";
     pub const MLS_WELCOME_DELIVERY_SIGNATURE_V1: &'static str =
         "ak.mls_welcome_delivery_signature.v1";
     pub const PEER_CONTACT_CONTROL_RECEIPT_V1: &'static str = "ak.peer_contact.control_receipt.v1";
@@ -518,7 +540,14 @@ impl DomainSeparationId {
             Self::IdentityLinkV1 => Self::IDENTITY_LINK_V1,
             Self::KeypackageClaimTerminalReceiptV1 => Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
             Self::KeypackageConsumeReceiptV1 => Self::KEYPACKAGE_CONSUME_RECEIPT_V1,
+            Self::KeypackageClaimAttestationV1 => Self::KEYPACKAGE_CLAIM_ATTESTATION_V1,
+            Self::KeypackageDisposalV1 => Self::KEYPACKAGE_DISPOSAL_V1,
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
+            Self::MlsClaimFinalityV1 => Self::MLS_CLAIM_FINALITY_V1,
+            Self::MlsJoinAdmissionReceiptV1 => Self::MLS_JOIN_ADMISSION_RECEIPT_V1,
+            Self::MlsJoinCommitmentV1 => Self::MLS_JOIN_COMMITMENT_V1,
+            Self::MlsJoinReservationV1 => Self::MLS_JOIN_RESERVATION_V1,
+            Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
             Self::MlsWelcomeDeliverySignatureV1 => Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1,
             Self::PeerContactControlReceiptV1 => Self::PEER_CONTACT_CONTROL_RECEIPT_V1,
             Self::PeerContactMirrorReceiptV1 => Self::PEER_CONTACT_MIRROR_RECEIPT_V1,
@@ -614,7 +643,14 @@ impl DomainSeparationId {
                 Some(Self::KeypackageClaimTerminalReceiptV1)
             }
             Self::KEYPACKAGE_CONSUME_RECEIPT_V1 => Some(Self::KeypackageConsumeReceiptV1),
+            Self::KEYPACKAGE_CLAIM_ATTESTATION_V1 => Some(Self::KeypackageClaimAttestationV1),
+            Self::KEYPACKAGE_DISPOSAL_V1 => Some(Self::KeypackageDisposalV1),
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
+            Self::MLS_CLAIM_FINALITY_V1 => Some(Self::MlsClaimFinalityV1),
+            Self::MLS_JOIN_ADMISSION_RECEIPT_V1 => Some(Self::MlsJoinAdmissionReceiptV1),
+            Self::MLS_JOIN_COMMITMENT_V1 => Some(Self::MlsJoinCommitmentV1),
+            Self::MLS_JOIN_RESERVATION_V1 => Some(Self::MlsJoinReservationV1),
+            Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
             Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1 => Some(Self::MlsWelcomeDeliverySignatureV1),
             Self::PEER_CONTACT_CONTROL_RECEIPT_V1 => Some(Self::PeerContactControlReceiptV1),
             Self::PEER_CONTACT_MIRROR_RECEIPT_V1 => Some(Self::PeerContactMirrorReceiptV1),

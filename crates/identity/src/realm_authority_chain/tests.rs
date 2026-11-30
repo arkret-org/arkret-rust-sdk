@@ -403,6 +403,7 @@ fn chain_with_station_sources(
     let handoff = seal_handoff_for_stations(
         RealmAuthorityHandoff {
             management_private_state_digest: None,
+            mls_admission_floor_at: None,
             handoff_id: RealmAuthorityHandoffId::from_digest([0x21; 32]),
             realm_id: realm.clone(),
             from_generation: 0,
@@ -1597,6 +1598,33 @@ fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
     assert!(verify(&chain).is_err());
     chain.bundle.authority_transitions[0].handoff = original;
     verify(&chain).unwrap();
+}
+
+#[test]
+fn signed_handoff_preserves_the_mls_admission_floor() {
+    let mut chain = chain();
+    let transition = &mut chain.bundle.authority_transitions[0];
+    transition.handoff.mls_admission_floor_at = Some(issued_at());
+    transition.handoff = seal_handoff(
+        transition.handoff.clone(),
+        DetachedSignatureContext::RealmAuthorityHandoffOld,
+        DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance,
+        &signing_key(0xA1),
+        &signing_key(0xB2),
+    );
+    verify(&chain).unwrap();
+    let original = &chain.bundle.authority_transitions[0].handoff;
+    let mut wire = serde_json::to_value(original).unwrap();
+    assert_eq!(
+        original,
+        &serde_json::from_value::<RealmAuthorityHandoff>(wire.clone()).unwrap()
+    );
+    wire["mls_admission_floor_at"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<RealmAuthorityHandoff>(wire).is_err());
+    chain.bundle.authority_transitions[0]
+        .handoff
+        .mls_admission_floor_at = None;
+    assert!(verify(&chain).is_err());
 }
 
 #[test]

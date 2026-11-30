@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b245250e9af40ad4fcc0ab8dc32d99d7ee18863e9fefeb5a391b7db0bcc1de87 Entries: registered=215
+//! sha256=7f4c88dd4254411ba47ad2a64a9a3f557ed16e23e25e6f7c9fc5366335c52029 Entries: registered=218
 
 use serde::{Deserialize, Serialize};
 
@@ -79,6 +79,7 @@ pub enum ServiceOperationId {
     PeerKeysKeypackagesReadClaimV1,
     PeerKeysReadLookupV1,
     PeerMlsCommandReconcileRecoveryScopeV1,
+    PeerMlsReadClaimFinalityV1,
     PeerMlsReadGroupStateMaterialV1,
     PeerMlsReadRosterAuthorityV1,
     PeerRealmActorReadMaterialV1,
@@ -186,6 +187,7 @@ pub enum ServiceOperationId {
     SelfKeysKeypackagesCommandConsumeV1,
     SelfKeysKeypackagesCommandRevokeV1,
     SelfKeysKeypackagesReadClaimV1,
+    SelfKeysKeypackagesReadDisposalV1,
     SelfKeysKeypackagesUploadCreateV1,
     SelfKeysReadLookupV1,
     SelfKeysUploadCreateV1,
@@ -194,6 +196,7 @@ pub enum ServiceOperationId {
     SelfManagementReviewReadStatusV1,
     SelfMediaReadIceConfigV1,
     SelfMediaServiceBindingReadResolveV1,
+    SelfMlsCommandIssueJoinReceiptV1,
     SelfMlsCommandReconcileRecoveryScopeV1,
     SelfMlsContentRecoveryResourceGetV1,
     SelfMlsReadGroupStateMaterialV1,
@@ -297,6 +300,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_KEYS_KEYPACKAGES_READ_CLAIM_V1,
     ServiceOperationId::PEER_KEYS_READ_LOOKUP_V1,
     ServiceOperationId::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
+    ServiceOperationId::PEER_MLS_READ_CLAIM_FINALITY_V1,
     ServiceOperationId::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1,
     ServiceOperationId::PEER_MLS_READ_ROSTER_AUTHORITY_V1,
     ServiceOperationId::PEER_REALM_ACTOR_READ_MATERIAL_V1,
@@ -404,6 +408,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_CONSUME_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_REVOKE_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_READ_CLAIM_V1,
+    ServiceOperationId::SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1,
     ServiceOperationId::SELF_KEYS_READ_LOOKUP_V1,
     ServiceOperationId::SELF_KEYS_UPLOAD_CREATE_V1,
@@ -412,6 +417,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MANAGEMENT_REVIEW_READ_STATUS_V1,
     ServiceOperationId::SELF_MEDIA_READ_ICE_CONFIG_V1,
     ServiceOperationId::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1,
+    ServiceOperationId::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1,
     ServiceOperationId::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
     ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
@@ -557,6 +563,7 @@ impl ServiceOperationId {
         Self::PeerKeysKeypackagesReadClaimV1,
         Self::PeerKeysReadLookupV1,
         Self::PeerMlsCommandReconcileRecoveryScopeV1,
+        Self::PeerMlsReadClaimFinalityV1,
         Self::PeerMlsReadGroupStateMaterialV1,
         Self::PeerMlsReadRosterAuthorityV1,
         Self::PeerRealmActorReadMaterialV1,
@@ -664,6 +671,7 @@ impl ServiceOperationId {
         Self::SelfKeysKeypackagesCommandConsumeV1,
         Self::SelfKeysKeypackagesCommandRevokeV1,
         Self::SelfKeysKeypackagesReadClaimV1,
+        Self::SelfKeysKeypackagesReadDisposalV1,
         Self::SelfKeysKeypackagesUploadCreateV1,
         Self::SelfKeysReadLookupV1,
         Self::SelfKeysUploadCreateV1,
@@ -672,6 +680,7 @@ impl ServiceOperationId {
         Self::SelfManagementReviewReadStatusV1,
         Self::SelfMediaReadIceConfigV1,
         Self::SelfMediaServiceBindingReadResolveV1,
+        Self::SelfMlsCommandIssueJoinReceiptV1,
         Self::SelfMlsCommandReconcileRecoveryScopeV1,
         Self::SelfMlsContentRecoveryResourceGetV1,
         Self::SelfMlsReadGroupStateMaterialV1,
@@ -830,6 +839,7 @@ impl ServiceOperationId {
     pub const PEER_KEYS_READ_LOOKUP_V1: &'static str = "ak.peer.keys.read.lookup.v1";
     pub const PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1: &'static str =
         "ak.peer.mls.command.reconcile_recovery_scope.v1";
+    pub const PEER_MLS_READ_CLAIM_FINALITY_V1: &'static str = "ak.peer.mls.read.claim_finality.v1";
     pub const PEER_MLS_READ_GROUP_STATE_MATERIAL_V1: &'static str =
         "ak.peer.mls.read.group_state_material.v1";
     pub const PEER_MLS_READ_ROSTER_AUTHORITY_V1: &'static str =
@@ -1011,6 +1021,8 @@ impl ServiceOperationId {
         "ak.self.keys.keypackages.command.revoke.v1";
     pub const SELF_KEYS_KEYPACKAGES_READ_CLAIM_V1: &'static str =
         "ak.self.keys.keypackages.read.claim.v1";
+    pub const SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1: &'static str =
+        "ak.self.keys.keypackages.read.disposal.v1";
     pub const SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1: &'static str =
         "ak.self.keys.keypackages.upload.create.v1";
     pub const SELF_KEYS_READ_LOOKUP_V1: &'static str = "ak.self.keys.read.lookup.v1";
@@ -1024,6 +1036,8 @@ impl ServiceOperationId {
     pub const SELF_MEDIA_READ_ICE_CONFIG_V1: &'static str = "ak.self.media.read.ice_config.v1";
     pub const SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1: &'static str =
         "ak.self.media_service_binding.read.resolve.v1";
+    pub const SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1: &'static str =
+        "ak.self.mls.command.issue_join_receipt.v1";
     pub const SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1: &'static str =
         "ak.self.mls.command.reconcile_recovery_scope.v1";
     pub const SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1: &'static str =
@@ -1187,6 +1201,7 @@ impl ServiceOperationId {
             Self::PeerMlsCommandReconcileRecoveryScopeV1 => {
                 Self::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1
             }
+            Self::PeerMlsReadClaimFinalityV1 => Self::PEER_MLS_READ_CLAIM_FINALITY_V1,
             Self::PeerMlsReadGroupStateMaterialV1 => Self::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1,
             Self::PeerMlsReadRosterAuthorityV1 => Self::PEER_MLS_READ_ROSTER_AUTHORITY_V1,
             Self::PeerRealmActorReadMaterialV1 => Self::PEER_REALM_ACTOR_READ_MATERIAL_V1,
@@ -1352,6 +1367,7 @@ impl ServiceOperationId {
                 Self::SELF_KEYS_KEYPACKAGES_COMMAND_REVOKE_V1
             }
             Self::SelfKeysKeypackagesReadClaimV1 => Self::SELF_KEYS_KEYPACKAGES_READ_CLAIM_V1,
+            Self::SelfKeysKeypackagesReadDisposalV1 => Self::SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1,
             Self::SelfKeysKeypackagesUploadCreateV1 => Self::SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1,
             Self::SelfKeysReadLookupV1 => Self::SELF_KEYS_READ_LOOKUP_V1,
             Self::SelfKeysUploadCreateV1 => Self::SELF_KEYS_UPLOAD_CREATE_V1,
@@ -1366,6 +1382,7 @@ impl ServiceOperationId {
             Self::SelfMediaServiceBindingReadResolveV1 => {
                 Self::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1
             }
+            Self::SelfMlsCommandIssueJoinReceiptV1 => Self::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1,
             Self::SelfMlsCommandReconcileRecoveryScopeV1 => {
                 Self::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1
             }
@@ -1563,6 +1580,7 @@ impl ServiceOperationId {
             Self::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1 => {
                 Some(Self::PeerMlsCommandReconcileRecoveryScopeV1)
             }
+            Self::PEER_MLS_READ_CLAIM_FINALITY_V1 => Some(Self::PeerMlsReadClaimFinalityV1),
             Self::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1 => {
                 Some(Self::PeerMlsReadGroupStateMaterialV1)
             }
@@ -1774,6 +1792,9 @@ impl ServiceOperationId {
                 Some(Self::SelfKeysKeypackagesCommandRevokeV1)
             }
             Self::SELF_KEYS_KEYPACKAGES_READ_CLAIM_V1 => Some(Self::SelfKeysKeypackagesReadClaimV1),
+            Self::SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1 => {
+                Some(Self::SelfKeysKeypackagesReadDisposalV1)
+            }
             Self::SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1 => {
                 Some(Self::SelfKeysKeypackagesUploadCreateV1)
             }
@@ -1791,6 +1812,9 @@ impl ServiceOperationId {
             Self::SELF_MEDIA_READ_ICE_CONFIG_V1 => Some(Self::SelfMediaReadIceConfigV1),
             Self::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1 => {
                 Some(Self::SelfMediaServiceBindingReadResolveV1)
+            }
+            Self::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1 => {
+                Some(Self::SelfMlsCommandIssueJoinReceiptV1)
             }
             Self::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1 => {
                 Some(Self::SelfMlsCommandReconcileRecoveryScopeV1)
@@ -3600,6 +3624,26 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             ),
             branch_contract_json: None,
         }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerMlsReadClaimFinalityV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/mls/claim-finality/query",
+        grpc: Some("PeerMls/ClaimFinality"),
+        mq: Some("peer.mls.query.claim_finality"),
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_claim_finality_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_claim_finality_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::PeerMlsReadGroupStateMaterialV1,
@@ -6021,6 +6065,26 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/keys/keypackages/disposal/query",
+        grpc: Some("SelfKeys/KeyPackagesDisposal"),
+        mq: Some("self.keys.keypackages.query.disposal"),
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/keypackage_disposal_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/keypackage_disposal_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfKeysKeypackagesUploadCreateV1,
         http_method: "POST",
         http_path: "/_arkret/self/keys/keypackages/upload",
@@ -6210,6 +6274,33 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfMlsCommandIssueJoinReceiptV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/mls/join-receipts/issue",
+        grpc: Some("SelfMls/IssueJoinReceipt"),
+        mq: Some("self.mls.command.issue_join_receipt"),
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: Some("object_id"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_join_receipt_issue_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_join_receipt_issue_response_body",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.self.mls.command.issue_join_receipt.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfMlsCommandReconcileRecoveryScopeV1,

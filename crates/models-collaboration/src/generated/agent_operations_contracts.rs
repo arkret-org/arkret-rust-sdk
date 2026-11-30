@@ -20,13 +20,13 @@
 // sha256=8503a7d8aa20534b337f7ef622a6828cd89b4910c342ba52d76c6033b80cb38d
 //
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=2c522310f71d160fea7f063bbbc6c0f5b636664dbdaac164f89fa7109f1185bd
+// sha256=d0f5ee2a3552aa881adfd433cd8b22508e4f4392f9af1a747dc7c4ed2f0ba452
 //
 // Input: schemas/event-payload.schema.json
 // sha256=b1a6b5adcb15f5be0be1f316a65eeed79c656182c667774a66b4dca53fdd5bb0
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=3904e65a4a3ff17ba8449f9567e09c3acef770ac5f4288ba49165323ca9b6d50
+// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_projection`.
 /// Read projection of one Agent.

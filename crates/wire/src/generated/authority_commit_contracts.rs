@@ -5,28 +5,31 @@
 // sha256=42278e7c05317c7629724c1cbbe5ab019e87da08d73d014d915898fce20012ab
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=da80a6542f66bace257fa9180044a24a28be10ce748fb8e1df56ef61233b2ca9
+// sha256=ad1f8025b63ff70ddba1b24f85aa88416666e335abcfb8a370ed32ab21ddfc82
 //
 // Input: schemas/authorization-operations.schema.json
 // sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
 //
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=2c522310f71d160fea7f063bbbc6c0f5b636664dbdaac164f89fa7109f1185bd
+// sha256=d0f5ee2a3552aa881adfd433cd8b22508e4f4392f9af1a747dc7c4ed2f0ba452
 //
 // Input: schemas/current-state.schema.json
 // sha256=303069f3b12147816e080f5948d4877f5444a1ff82f532785c8244cc0a173e34
 //
 // Input: schemas/realm-authority-handoff.schema.json
-// sha256=c044c9c5a7a30735a8928dae0bf0bca35e8767e007433f479859928ec7b03c33
+// sha256=1379db598ae47a1c71f0258d633e446efeaa3a412348d222a747cc09e55b00e1
 //
 // Input: schemas/account-operations.schema.json
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
+//
+// Input: schemas/time.schema.json
+// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/realm-commit.schema.json
 // sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=3904e65a4a3ff17ba8449f9567e09c3acef770ac5f4288ba49165323ca9b6d50
+// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
 
 /// Counterpart: `realm-read-operations.schema.json#/$defs/realm_stream_view`.
 /// One established authority stream the caller may know exists
@@ -115,6 +118,12 @@ pub struct RealmAuthorityHandoff {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub management_private_state_digest: Option<Hash>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
+    pub mls_admission_floor_at: Option<DateTime<Utc>>,
 }
 
 /// Counterpart: `realm-commit.schema.json`.

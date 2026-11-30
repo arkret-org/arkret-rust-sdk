@@ -11991,6 +11991,15 @@
                 "type": "Option<Hash>",
                 "visibility": "pub",
                 "attributes": []
+              },
+              "mls_admission_floor_at": {
+                "name": "mls_admission_floor_at",
+                "visibility": "pub",
+                "type": "Option<DateTime<Utc>>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
+                  "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
+                ]
               }
             }
           }

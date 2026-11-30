@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b245250e9af40ad4fcc0ab8dc32d99d7ee18863e9fefeb5a391b7db0bcc1de87
+//! sha256=7f4c88dd4254411ba47ad2a64a9a3f557ed16e23e25e6f7c9fc5366335c52029
 //! Entries: operation_bundles=42 features=12
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
@@ -700,6 +700,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::PeerMlsReadClaimFinalityV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::PeerMlsReadGroupStateMaterialV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -968,6 +972,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::SelfMlsCommandIssueJoinReceiptV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfMlsCommandReconcileRecoveryScopeV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -1088,10 +1096,16 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.keypackage_claim_read.v1",
         service_kind: ServiceKind::Station,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.management_review.v1",

@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=6aeafae6a4e16f9f2b23003b770513f78198d63bc3a99f90325f3f1fdb4cff31 Input: registry/
-//! contract-registry.json; sha256=b245250e9af40ad4fcc0ab8dc32d99d7ee18863e9fefeb5a391b7db0bcc1de87
+//! sha256=754cf8a4a1a9ff1c80a2cc770a3d6c1fd56adaabe7c8f04def0b19b7d385d9df Input: registry/
+//! contract-registry.json; sha256=7f4c88dd4254411ba47ad2a64a9a3f557ed16e23e25e6f7c9fc5366335c52029
 //! Input: registry/error-code-registry.json;
-//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=215
+//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=218
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -352,6 +352,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::DependencyMissing),
         OperationSpecificError::Code(ErrorCode::DigestMismatch),
@@ -823,6 +824,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[OperationSpecificError::Code(ErrorCode::KeypackageUnknown)],
     &[],
     &[],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::DeviceUnknown),
         OperationSpecificError::Code(ErrorCode::KeyReplay),
@@ -839,6 +841,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
         OperationSpecificError::Code(ErrorCode::LimitExceeded),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::SignatureInvalid),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
