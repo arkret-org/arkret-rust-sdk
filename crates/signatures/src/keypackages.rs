@@ -65,10 +65,10 @@ pub fn verify_keypackage_signing_input(
     if signature.kid.as_str() != expected_verification_method {
         return Err(KeyPackageSignatureError::VerificationMethodMismatch);
     }
-    if !signature
+    if signature
         .signature_algorithm
         .as_ref()
-        .is_some_and(|algorithm| algorithm.as_str() == "Ed25519")
+        .is_some_and(|algorithm| algorithm.as_str() != "Ed25519")
     {
         return Err(KeyPackageSignatureError::UnsupportedAlgorithm);
     }

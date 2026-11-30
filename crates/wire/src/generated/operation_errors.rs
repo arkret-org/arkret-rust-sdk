@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=754cf8a4a1a9ff1c80a2cc770a3d6c1fd56adaabe7c8f04def0b19b7d385d9df Input: registry/
-//! contract-registry.json; sha256=7f4c88dd4254411ba47ad2a64a9a3f557ed16e23e25e6f7c9fc5366335c52029
+//! sha256=22a2339e70cf0345def9f20ba7a881525dc13cfe62300411651f99aa755a008e Input: registry/
+//! contract-registry.json; sha256=aa748316ccf3bf915c4ec1080397fb5dd806920ca4a6a2d723acbd3c19c9c726
 //! Input: registry/error-code-registry.json;
-//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=218
+//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=219
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -328,6 +328,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::CallAlreadyAnswered),
+        OperationSpecificError::Code(ErrorCode::ClaimRequired),
+        OperationSpecificError::Reason(ReasonCode::ApprovalRequired),
+        OperationSpecificError::Reason(ReasonCode::ApprovalNonceReused),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -353,6 +356,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[],
+    &[OperationSpecificError::Code(ErrorCode::ClaimFailed)],
     &[
         OperationSpecificError::Code(ErrorCode::DependencyMissing),
         OperationSpecificError::Code(ErrorCode::DigestMismatch),
@@ -755,6 +759,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::IdentityMethodEvidenceInvalid),
         OperationSpecificError::Code(ErrorCode::DependencyMissing),
         OperationSpecificError::Code(ErrorCode::CallAlreadyAnswered),
+        OperationSpecificError::Code(ErrorCode::ClaimRequired),
+        OperationSpecificError::Reason(ReasonCode::ApprovalRequired),
+        OperationSpecificError::Reason(ReasonCode::ApprovalNonceReused),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[

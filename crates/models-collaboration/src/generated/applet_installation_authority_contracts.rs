@@ -5,7 +5,7 @@
 // sha256=da15cba7b650bf138f8fa67e5596daad7bc35dc910a108bb12f80fa62785f233
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
+// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
 
 /// Counterpart:
 /// `applet-authority-material.schema.json#/$defs/applet_authority_material_request_body`.

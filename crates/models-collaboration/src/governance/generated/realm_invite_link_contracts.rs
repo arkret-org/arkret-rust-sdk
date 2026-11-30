@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/realm-invite-link.schema.json
-// sha256=6d144a134c62df7c2942ffd42694f387d312b6f026e652b017af28389156a816
+// sha256=56ef6f2bae56bee896add391e56565a057054fdfe4334e947046b4ffae1d8bbc
 //
 // Input: schemas/time.schema.json
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
@@ -13,8 +13,11 @@
 // Input: schemas/realm-join-intake.schema.json
 // sha256=69a278535fc5d72264cce60111b918e9f1710368898b0eb06a919c08ac8f6886
 //
+// Input: schemas/event-payload.schema.json
+// sha256=1ea91169d097826dcab09ca31df146974dc1a16985edcb6c5908e4b47d279676
+//
 // Bindings: tools/closed-model-bindings.json
-// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
+// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
 
 /// Counterpart: `realm-invite-link.schema.json#/$defs/proof/properties/signature_algorithm`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -80,13 +83,19 @@ pub struct RealmInviteLinkRevokePayload {
 }
 
 /// Counterpart: `realm-invite-link.schema.json#/$defs/accept_payload`.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmInviteLinkAcceptPayload {
     pub realm_invite_link_id: arkret_wire::RealmInviteLinkId,
     pub subject_account_id: arkret_wire::AccountId,
     pub request_id: arkret_wire::RequestId,
     pub link_proof: RealmInviteLinkProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub gate_proofs: Option<Vec<crate::governance::membership_invite::JoinGateProof>>,
 }
 
 /// Counterpart: `realm-invite-link.schema.json#/$defs/definition_value`.

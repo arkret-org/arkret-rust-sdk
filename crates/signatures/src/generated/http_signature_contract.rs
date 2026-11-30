@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=7f4c88dd4254411ba47ad2a64a9a3f557ed16e23e25e6f7c9fc5366335c52029
+//! sha256=aa748316ccf3bf915c4ec1080397fb5dd806920ca4a6a2d723acbd3c19c9c726
 //! Entries: http_signature_scenarios=9, freshness_profile=ak.http_signature.freshness.v1
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -172,6 +172,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.self.keys.backups.command.issue_unlock_challenge.v1",
             "ak.self.keys.backups.command.unlock.v1",
             "ak.peer.mls.read.claim_finality.v1",
+            "ak.peer.mls.read.first_join_claim.v1",
         ],
     },
     HttpSignatureScenarioDescriptor {

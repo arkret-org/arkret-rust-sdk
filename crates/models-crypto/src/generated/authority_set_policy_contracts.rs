@@ -5,7 +5,7 @@
 // sha256=2122246a1c4c8ae0dfdbbdb1178957bb255ccc3101dea2a1c556417fed6fd0e7
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
+// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
 
 /// Counterpart: `authority-set-policy.schema.json`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

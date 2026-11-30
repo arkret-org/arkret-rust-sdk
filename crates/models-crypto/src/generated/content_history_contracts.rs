@@ -5,7 +5,7 @@
 // sha256=71cdaed7ab1120c47141d0440db22ad399d93355a193bbfde6ec95f9a10cee54
 //
 // Input: schemas/event-payload.schema.json
-// sha256=b1a6b5adcb15f5be0be1f316a65eeed79c656182c667774a66b4dca53fdd5bb0
+// sha256=1ea91169d097826dcab09ca31df146974dc1a16985edcb6c5908e4b47d279676
 //
 // Input: schemas/common-ids.schema.json
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
@@ -26,10 +26,10 @@
 // sha256=d7efe393feafd41785b281ecaca6dcc1ad3f2430de42e37f8a8804d61a01bdf0
 //
 // Input: schemas/keypackage-operations.schema.json
-// sha256=54ca9674bcc9d123f6932bde82a404f761ec7349111b1c01e2824b84aac306df
+// sha256=06e1c20e28e636c7b5573b883b536783825f90e917f018749f05200cc041b10d
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
+// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

@@ -1114,6 +1114,8 @@ pub struct EventAdmissionSubmission {
         deserialize_with = "deserialize_present_approval_signatures"
     )]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub mls_join_admission_receipt: Option<Box<crate::MlsJoinAdmissionReceipt>>,
 }
 
 // The registered carrier permits absence or an array, never explicit null.
@@ -1133,6 +1135,7 @@ impl EventAdmissionSubmission {
         Self {
             event,
             approval_signatures: None,
+            mls_join_admission_receipt: None,
         }
     }
 
@@ -1142,6 +1145,9 @@ impl EventAdmissionSubmission {
             return Err(WireError::Protocol(
                 "approval_signatures must be omitted or non-empty".to_owned(),
             ));
+        }
+        if let Some(receipt) = &self.mls_join_admission_receipt {
+            receipt.commitment.reservation.verify_member_event(&self.event)?;
         }
         Ok(())
     }
@@ -1501,6 +1507,12 @@ pub struct MlsCommitSubmission<Source = NoRecoverySource> {
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
     pub recovery_source: Option<Source>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_approval_signatures"
+    )]
+    pub approval_signatures: Option<Vec<ApprovalSignature>>,
 }
 
 /// Client submissions cannot carry a Station-issued recovery source.
@@ -1519,6 +1531,7 @@ impl MlsCommitSubmission<NoRecoverySource> {
             commit_event: self.commit_event,
             welcomes: self.welcomes,
             idempotency_key: self.idempotency_key,
+            approval_signatures: self.approval_signatures,
             recovery_source,
         }
     }
@@ -1531,6 +1544,21 @@ impl<Source> MlsCommitSubmission<Source> {
             return Err(WireError::Protocol(
                 "MLS commit submission requires ak.mls.commit".to_owned(),
             ));
+        }
+        if let Some(votes) = &self.approval_signatures {
+            if votes.is_empty() || self.recovery_source.is_some()
+                || self.commit_event.payload.contains_key("recovery_binding")
+            {
+                return Err(WireError::Protocol("invalid approval array for MLS submission".into()));
+            }
+            for vote in votes {
+                vote.validate()?;
+                if !matches!(&vote.input.approval_target, ApprovalTarget::Event { .. })
+                    || vote.input.operation != crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1
+                {
+                    return Err(WireError::Protocol("MLS approval must target the original Event submit".into()));
+                }
+            }
         }
         if self.welcomes.len() > 1000 {
             return Err(WireError::Protocol(

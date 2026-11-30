@@ -437,6 +437,8 @@ pub struct InviteAcceptPayload {
     /// envelope ActorId into an AccountId. It is not a "accept on behalf of"
     /// entry point — see [`Self::validate_actor`].
     pub invitee_account_id: AccountId,
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub gate_proofs: Option<Vec<JoinGateProof>>,
     #[serde(flatten, default)]
     pub extensions: XExtensionMap,
 }
@@ -453,6 +455,7 @@ impl InviteAcceptPayload {
             invite_id,
             previous_state,
             invitee_account_id,
+            gate_proofs: None,
             extensions: XExtensionMap::default(),
         }
     }

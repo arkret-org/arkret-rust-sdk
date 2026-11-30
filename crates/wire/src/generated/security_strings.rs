@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/proof-context-registry.json;
-//! sha256=80f1ddf0d4572e4918e992835f0275645cf88dbaff2a3c0d1c36ed48378ac1d4 Input: registry/
+//! sha256=d2a5540d49e7d85c2d42be499ee3bed41070658fb9cb30fdf09850f72553ca0c Input: registry/
 //! exporter-label-registry.json;
 //! sha256=99383803ea8d87be955f9d8785d46c20bd98348e59739c73af31505ab76f3391 Input: registry/
 //! digest-suite-registry.json;
@@ -17,7 +17,7 @@
 //! aead-profile-registry.json;
 //! sha256=273e1225d568d3d4c39fe2f19c2397b96dfc3e256b6ec1b5b852b43c16550343
 //! Entries: proof_contexts=35, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-//! hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=57, aead_profiles=2
+//! hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=59, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -325,6 +325,8 @@ pub enum DomainSeparationId {
     KeypackageDisposalV1,
     MlsRecipientDurableReceiptV1,
     MlsClaimFinalityV1,
+    MlsFirstJoinClaimConsentV1,
+    MlsFirstJoinClaimGrantV1,
     MlsJoinAdmissionReceiptV1,
     MlsJoinCommitmentV1,
     MlsJoinDeviceCheckV1,
@@ -386,6 +388,8 @@ impl DomainSeparationId {
         Self::KeypackageDisposalV1,
         Self::MlsRecipientDurableReceiptV1,
         Self::MlsClaimFinalityV1,
+        Self::MlsFirstJoinClaimConsentV1,
+        Self::MlsFirstJoinClaimGrantV1,
         Self::MlsJoinAdmissionReceiptV1,
         Self::MlsJoinCommitmentV1,
         Self::MlsJoinDeviceCheckV1,
@@ -461,6 +465,8 @@ impl DomainSeparationId {
     pub const MLS_RECIPIENT_DURABLE_RECEIPT_V1: &'static str =
         "ak.mls.recipient_durable_receipt.v1";
     pub const MLS_CLAIM_FINALITY_V1: &'static str = "ak.mls_claim_finality.v1";
+    pub const MLS_FIRST_JOIN_CLAIM_CONSENT_V1: &'static str = "ak.mls_first_join_claim_consent.v1";
+    pub const MLS_FIRST_JOIN_CLAIM_GRANT_V1: &'static str = "ak.mls_first_join_claim_grant.v1";
     pub const MLS_JOIN_ADMISSION_RECEIPT_V1: &'static str = "ak.mls_join_admission_receipt.v1";
     pub const MLS_JOIN_COMMITMENT_V1: &'static str = "ak.mls_join_commitment.v1";
     pub const MLS_JOIN_DEVICE_CHECK_V1: &'static str = "ak.mls_join_device_check.v1";
@@ -547,6 +553,8 @@ impl DomainSeparationId {
             Self::KeypackageDisposalV1 => Self::KEYPACKAGE_DISPOSAL_V1,
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
             Self::MlsClaimFinalityV1 => Self::MLS_CLAIM_FINALITY_V1,
+            Self::MlsFirstJoinClaimConsentV1 => Self::MLS_FIRST_JOIN_CLAIM_CONSENT_V1,
+            Self::MlsFirstJoinClaimGrantV1 => Self::MLS_FIRST_JOIN_CLAIM_GRANT_V1,
             Self::MlsJoinAdmissionReceiptV1 => Self::MLS_JOIN_ADMISSION_RECEIPT_V1,
             Self::MlsJoinCommitmentV1 => Self::MLS_JOIN_COMMITMENT_V1,
             Self::MlsJoinDeviceCheckV1 => Self::MLS_JOIN_DEVICE_CHECK_V1,
@@ -651,6 +659,8 @@ impl DomainSeparationId {
             Self::KEYPACKAGE_DISPOSAL_V1 => Some(Self::KeypackageDisposalV1),
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
             Self::MLS_CLAIM_FINALITY_V1 => Some(Self::MlsClaimFinalityV1),
+            Self::MLS_FIRST_JOIN_CLAIM_CONSENT_V1 => Some(Self::MlsFirstJoinClaimConsentV1),
+            Self::MLS_FIRST_JOIN_CLAIM_GRANT_V1 => Some(Self::MlsFirstJoinClaimGrantV1),
             Self::MLS_JOIN_ADMISSION_RECEIPT_V1 => Some(Self::MlsJoinAdmissionReceiptV1),
             Self::MLS_JOIN_COMMITMENT_V1 => Some(Self::MlsJoinCommitmentV1),
             Self::MLS_JOIN_DEVICE_CHECK_V1 => Some(Self::MlsJoinDeviceCheckV1),

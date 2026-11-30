@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: openapi/arkret-service-api.openapi.yaml; version=1.0.0-candidate;
-//! sha256=45eddb7c4dc4453f517729da939442855e5d8c3e483bc5c889adc28c87e0ecfb
+//! sha256=6bfdadd6719b38cbc1411c5f72957d3c89e6bf63274901757185687a8555b7c6
 
 pub fn openapi_query_operations() -> Vec<(&'static str, serde_json::Value)> {
     vec![(

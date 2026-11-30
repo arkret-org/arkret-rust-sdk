@@ -1,5 +1,6 @@
 {
   "references": {
+    "event-payload.schema.json#/$defs/membership_payload/properties/gate_proofs": "Vec<crate::governance::membership_invite::JoinGateProof>",
     "common-ids.schema.json#/$defs/realm_id": "arkret_wire::RealmId",
     "common-ids.schema.json#/$defs/blob_ref": "arkret_wire::BlobRef",
     "high-risk-authority-proof.schema.json#/$defs/recovery_session_id": "arkret_wire::RecoverySessionId",
@@ -18085,6 +18086,7 @@
         },
         {
           "name": "RealmInviteLinkAcceptPayload",
+          "eq": false,
           "schema": "realm-invite-link.schema.json#/$defs/accept_payload",
           "openapi": false
         },

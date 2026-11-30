@@ -62,6 +62,7 @@ fn original() -> (PeerAuthoritySubmitRequestBody, ProducerVerificationContext) {
         welcomes: Vec::new(),
         idempotency_key: serde_json::from_value(json!("0196419b-0000-7000-8000-000000000099"))
             .unwrap(),
+        approval_signatures: None,
         recovery_source: None,
     };
     let request =

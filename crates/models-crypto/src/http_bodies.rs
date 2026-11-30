@@ -423,6 +423,8 @@ pub enum PeerKeyPackageRequesterAuthorization {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackagesClaimFields {
+    #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub first_join_evidence_digest: Option<Hash>,
     pub claim_request_id: Base64UrlString,
     #[serde(
         default,
@@ -530,6 +532,10 @@ pub struct KeyPackagesClaimServiceBinding {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimRequestBody {
+    #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub first_join_evidence_digest: Option<Hash>,
+    #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub first_join_evidence: Option<Box<crate::MlsFirstJoinClaimEvidence>>,
     pub claim_request_id: Base64UrlString,
     #[serde(
         default,
@@ -638,6 +644,7 @@ impl KeyPackagesClaimRequestBody {
             intended_realm_id: self.intended_realm_id.clone(),
             effective_scope: self.effective_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
+            first_join_evidence_digest: self.first_join_evidence_digest.clone(),
             target_membership_commit_id: self.target_membership_commit_id.clone(),
             claim_purpose: self.claim_purpose,
             required_capabilities: self.required_capabilities.clone(),
@@ -655,6 +662,11 @@ impl KeyPackagesClaimRequestBody {
     }
 
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
+        match (&self.first_join_evidence_digest, &self.first_join_evidence) {
+            (None, None) => {}
+            (Some(_), Some(evidence)) => evidence.validate_binding(self).map_err(|_| PeerKeyPackageClaimShapeError::InvalidAuthorizationModel)?,
+            _ => return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel),
+        }
         validate_key_packages_claim_request_shape(
             &self.unsigned_request(),
             &self.requester_authorization,
@@ -782,7 +794,13 @@ fn validate_key_packages_claim_outcome_shape(
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidClaimOutcome);
     }
+    let mut seen = std::collections::HashSet::with_capacity(claims.len());
     for claim in claims {
+        if !seen.insert(&claim.claim_id) {
+            return Err(PeerKeyPackageClaimShapeError::InvalidClaimOutcome);
+        }
+        crate::claim_attestation::validate_record(&claim.claim_attestation, claim, receipt)
+            .map_err(|_| PeerKeyPackageClaimShapeError::InvalidClaimOutcome)?;
         validate_target_claim_evidence(claim, receipt)?;
     }
     if receipt.request.target_keypackage_ref.is_some() && claims.len() != 1 {
@@ -1166,6 +1184,15 @@ pub fn validate_target_claim_evidence(
 fn validate_peer_claim_fields(
     request: &PeerKeyPackagesClaimFields,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
+    if request.first_join_evidence_digest.is_some()
+        && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
+            || !matches!(request.effective_scope, ScopeRef::Realm{..})
+            || request.target_account_id.is_none() || request.requester_account_id.is_none()
+            || request.target_device_ids.len() != 1 || request.target_membership_commit_id.is_some()
+            || request.last_resort_allowed == Some(true))
+    {
+        return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
+    }
     if request.effective_scope.realm_id_opt() != Some(&request.intended_realm_id)
         || request
             .effective_scope

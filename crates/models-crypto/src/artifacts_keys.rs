@@ -181,19 +181,7 @@ mod secret_storage_extension_tests {
     }
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeyOperationSignature {
-    pub kid: NonEmptyString,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub signature_algorithm: Option<NonEmptyString>,
-    pub signature: Base64UrlString,
-}
+pub use arkret_wire::KeyOperationSignature;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -222,7 +210,9 @@ pub struct Failure {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize)]
+#[serde(into = "KeyPackageClaimRecordWire")]
 pub struct KeyPackageClaimRecord {
+    pub claim_attestation: crate::KeyPackageClaimAttestation,
     pub claim_id: String,
     pub keypackage_ref: String,
     pub actor_id: ActorId,
@@ -247,25 +237,30 @@ pub struct KeyPackageClaimRecord {
     pub last_resort: Option<bool>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct KeyPackageClaimRecordWire {
+    claim_attestation: crate::KeyPackageClaimAttestation,
     claim_id: String,
     keypackage_ref: String,
     actor_id: ActorId,
-    principal_id: DidCoreId,
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    principal_id: Option<DidCoreId>,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     device_id: Option<DeviceId>,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     agent_id: Option<DidCoreId>,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     agent_verification_method: Option<DidUrl>,
@@ -273,11 +268,13 @@ struct KeyPackageClaimRecordWire {
     capabilities: Vec<String>,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     device_authorize_event_id: Option<EventId>,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     agent_key_authorize_event_id: Option<EventId>,
@@ -285,14 +282,39 @@ struct KeyPackageClaimRecordWire {
     expires_at: DateTime<Utc>,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     revocation_status: Option<String>,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     last_resort: Option<bool>,
+}
+
+impl From<KeyPackageClaimRecord> for KeyPackageClaimRecordWire {
+    fn from(record: KeyPackageClaimRecord) -> Self {
+        let principal_id = record.actor_id.as_account_id().map(|_| record.principal_id);
+        Self {
+            principal_id,
+            claim_attestation: record.claim_attestation,
+            claim_id: record.claim_id,
+            keypackage_ref: record.keypackage_ref,
+            actor_id: record.actor_id,
+            device_id: record.device_id,
+            agent_id: record.agent_id,
+            agent_verification_method: record.agent_verification_method,
+            keypackage: record.keypackage,
+            capabilities: record.capabilities,
+            device_authorize_event_id: record.device_authorize_event_id,
+            agent_key_authorize_event_id: record.agent_key_authorize_event_id,
+            expires_at: record.expires_at,
+            revocation_status: record.revocation_status,
+            last_resort: record.last_resort,
+        }
+    }
 }
 
 impl<'de> Deserialize<'de> for KeyPackageClaimRecord {
@@ -301,11 +323,17 @@ impl<'de> Deserialize<'de> for KeyPackageClaimRecord {
         D: serde::Deserializer<'de>,
     {
         let wire = KeyPackageClaimRecordWire::deserialize(deserializer)?;
+        let principal_id = match (&wire.actor_id, wire.principal_id) {
+            (ActorId::Account { .. }, Some(id)) => id,
+            (ActorId::Realm { .. }, None) => wire.actor_id.signing_principal_id().clone(),
+            _ => return Err(serde::de::Error::custom("claim principal_id is required exclusively for Account actors")),
+        };
         let record = Self {
+            claim_attestation: wire.claim_attestation,
             claim_id: wire.claim_id,
             keypackage_ref: wire.keypackage_ref,
             actor_id: wire.actor_id,
-            principal_id: wire.principal_id,
+            principal_id,
             device_id: wire.device_id,
             agent_id: wire.agent_id,
             agent_verification_method: wire.agent_verification_method,

@@ -401,6 +401,7 @@ pub fn verify_organization_genesis_signer_fact(
     // Finite root approvals establish G independently; delegation establishes S.
     // Neither branch may use G's own Commit to invent Org intent or an S key.
     let submission = EventAdmissionSubmission {
+        mls_join_admission_receipt: None,
         event: full.event.clone(),
         approval_signatures: fact.approval_signatures.clone(),
     };

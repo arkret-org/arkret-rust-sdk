@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=7f4c88dd4254411ba47ad2a64a9a3f557ed16e23e25e6f7c9fc5366335c52029 Input: reachable event
-//! schema closure; sha256=47dc8060df63a6bb986a0a4ccad8844cc0d027135c7a61f75f28e4d8b2fec99c Entries:
+//! sha256=aa748316ccf3bf915c4ec1080397fb5dd806920ca4a6a2d723acbd3c19c9c726 Input: reachable event
+//! schema closure; sha256=757577642e426a31a2c77d66c3e3d0e07a1d622a69d6895db99c7ba83c0e75c6 Entries:
 //! preimage_commitments=52
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

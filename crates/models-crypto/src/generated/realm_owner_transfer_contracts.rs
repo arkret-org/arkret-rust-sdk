@@ -2,13 +2,13 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/event-payload.schema.json
-// sha256=b1a6b5adcb15f5be0be1f316a65eeed79c656182c667774a66b4dca53fdd5bb0
+// sha256=1ea91169d097826dcab09ca31df146974dc1a16985edcb6c5908e4b47d279676
 //
 // Input: schemas/keys-operations.schema.json
 // sha256=212e98e041c52b2a0c2769ff8e7e3185334d99cb0ddb0fdc1644a3a6d5f77905
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=bdf7a9bc515cefcaa05f36105ea9b9f0ca349fe9c2ead910b480b9561f9d9399
+// sha256=7d72237a102e72784a5cc346530fa7e075e21249cb36ffe4d52fab99ac53fcf5
 
 /// Counterpart: `event-payload.schema.json#/$defs/realm_owner_transfer_payload/properties/patch`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

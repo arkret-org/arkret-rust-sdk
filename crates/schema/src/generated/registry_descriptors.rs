@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=7f4c88dd4254411ba47ad2a64a9a3f557ed16e23e25e6f7c9fc5366335c52029 Input: registry/
+//! sha256=aa748316ccf3bf915c4ec1080397fb5dd806920ca4a6a2d723acbd3c19c9c726 Input: registry/
 //! account-data-key-registry.json;
 //! sha256=14c426553e88881fcf3501b1c471472248c2e9ff5c3a8b87673b5e235d4f6762 Entries: id_kinds=46,
-//! special_forms=15, actions=156, approval_carriers=2, schemas=234, account_data_patterns=24
+//! special_forms=15, actions=156, approval_carriers=4, schemas=234, account_data_patterns=24
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
 use serde::{Deserialize, Serialize};
@@ -428,6 +428,26 @@ pub const APPROVAL_EVIDENCE_CARRIERS: &[ApprovalEvidenceCarrierDescriptor] = &[
         carrier_field: "approval_signatures",
         evidence_schema_ref: "schemas/approval-signature.schema.json",
         allowed_target_kinds: &["event", "operation"],
+    },
+    ApprovalEvidenceCarrierDescriptor {
+        carrier_id: "peer_mls_commit_submission.approval_signatures",
+        carrier_class: "event_submission",
+        operation_id: "ak.peer.events.command.submit.v1",
+        request_schema_ref: "schemas/authority-commit-operations.schema.json#/$defs/peer_submit_request_body",
+        carrier_schema_ref: "schemas/mls-commit-submission.schema.json#/properties/approval_signatures",
+        carrier_field: "approval_signatures",
+        evidence_schema_ref: "schemas/approval-signature.schema.json",
+        allowed_target_kinds: &["event"],
+    },
+    ApprovalEvidenceCarrierDescriptor {
+        carrier_id: "self_mls_commit_submission.approval_signatures",
+        carrier_class: "event_submission",
+        operation_id: "ak.self.events.command.submit.v1",
+        request_schema_ref: "schemas/authority-commit-operations.schema.json#/$defs/self_submit_request_body",
+        carrier_schema_ref: "schemas/mls-commit-submission.schema.json#/properties/approval_signatures",
+        carrier_field: "approval_signatures",
+        evidence_schema_ref: "schemas/approval-signature.schema.json",
+        allowed_target_kinds: &["event"],
     },
 ];
 

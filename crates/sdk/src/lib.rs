@@ -247,6 +247,7 @@ pub use arkret_models_collaboration::{
     contact_operations, direct_conversation, exact_current_state,
 };
 pub use arkret_models_crypto::artifacts_keys::*;
+pub use arkret_models_crypto::KeyPackageClaimAttestation;
 pub use arkret_models_crypto::authority_set_policy::*;
 pub use arkret_models_crypto::encrypted_attachment::*;
 pub use arkret_models_crypto::encrypted_envelope::{
@@ -462,6 +463,7 @@ pub use arkret_wire::{
 };
 pub use content_backup_source::verify_content_backup_source_signature;
 pub use keypackage_claim_receipt::{
+    verify_first_join_claim_grant, verify_keypackage_claim_attestation, verify_keypackage_claim_outcome,
     verify_peer_keypackage_claim_receipt_signature,
     verify_peer_keypackage_consume_receipt_signature,
     verify_peer_keypackage_terminal_receipt_signature,

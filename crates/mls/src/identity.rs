@@ -66,6 +66,10 @@ pub fn mls_key_package_record_from_claim(
     let bytes = base64url_decode(claim.keypackage.as_bytes())?;
     let provider = OpenMlsRustCrypto::default();
     let package = parse_active_key_package(&provider, &bytes)?;
+    if arkret_canonical::base64url_encode(package.leaf_node().signature_key().as_slice())
+        != claim.claim_attestation.leaf_signature_key_base64url.as_str() {
+        return Err(Error::Protocol("claimed leaf key differs from the portable claim".into()));
+    }
     let credential = package.leaf_node().credential();
     if credential.credential_type() != openmls::prelude::CredentialType::Basic
         || decode_leaf_credential(credential.serialized_content())? != claim.actor_id
