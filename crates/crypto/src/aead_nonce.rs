@@ -194,13 +194,22 @@ pub fn verify_aead_sender_nonce(
     nonce_len: usize,
     replay_tracker: Option<&mut AeadNonceReplayTracker>,
 ) -> Result<u64> {
+    validate_aead_nonce_context(context)?;
+    let counter = canonical_nonce_counter(supplied_nonce, nonce_len)?;
+    if let Some(tracker) = replay_tracker {
+        tracker.accept_counter(context, counter)?;
+    }
+    Ok(counter)
+}
+
+/// Decode a canonical full-width I2OSP counter for a registered AEAD profile.
+pub(crate) fn canonical_nonce_counter(supplied_nonce: &[u8], nonce_len: usize) -> Result<u64> {
     if supplied_nonce.len() != nonce_len {
         return Err(protocol_error(
             ReasonCode::AEAD_NONCE_DERIVATION_INVALID,
             "AEAD nonce length does not match the declared AEAD profile",
         ));
     }
-    validate_aead_nonce_context(context)?;
     validate_aead_nonce_len(nonce_len)?;
     let counter_offset = nonce_len - AEAD_NONCE_COUNTER_LEN;
     if supplied_nonce[..counter_offset]
@@ -214,11 +223,7 @@ pub fn verify_aead_sender_nonce(
     }
     let mut counter_bytes = [0u8; AEAD_NONCE_COUNTER_LEN];
     counter_bytes.copy_from_slice(&supplied_nonce[counter_offset..]);
-    let counter = u64::from_be_bytes(counter_bytes);
-    if let Some(tracker) = replay_tracker {
-        tracker.accept_counter(context, counter)?;
-    }
-    Ok(counter)
+    Ok(u64::from_be_bytes(counter_bytes))
 }
 
 /// Compare two strings in constant time after reducing both to fixed-size digests.

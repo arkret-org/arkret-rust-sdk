@@ -1,26 +1,11 @@
-//! Canonical encrypted attachment codec — `ak.blob.stream_aead.v1`
-//! (chunked streaming AEAD, STREAM / OAE2).
-//!
-//! Implements `crypto-media/media-and-blob.md` §3.2 / §3.3 against the wire
-//! shape in `blob.schema.json#/$defs/encrypted_attachment` (`artifacts/schemas/blob.schema.
-//! json`).
-//!
-//! This module is security-sensitive. Every §3.3.6 decrypt MUST is mapped to
-//! a dedicated reject path with the spec `reason_code` surfaced via
-//! [`Error::Protocol`].
-//!
-//! # Algorithm closure
-//!
-//! Only **XChaCha20-Poly1305** is implemented here
-//! (`mls_exporter_aead_xchacha20poly1305_stream` for the streaming scheme).
-//! Whole-file descriptors and the two AES-GCM
-//! `alg` values defined by the schema, and any unknown `alg` / `scheme`, MUST
-//! fail closed with `unsupported_attachment_scheme` — they are never decrypted
-//! with the XChaCha path.
+//! Encrypted attachment codecs for whole-file and streaming AEAD, following
+//! crypto-media/media-and-blob.md §3.1–3.3 and the encrypted attachment schema.
+//! Whole-file receive supports AES-256-GCM and XChaCha20-Poly1305. The stream
+//! codec implements XChaCha20-Poly1305 with STREAM / OAE2 framing.
 //!
 //! # Content key
 //!
-//! The 32-byte `content_key` is expanded by the caller from the authorized epoch root
+//! The caller supplies the independently granted 32-byte DEK or expands it from the authorized epoch root
 //! (the SDK does not depend on an MLS runtime). Each attachment object MUST use
 //! a fresh content key from the exact section 3.0 Context; the typed salt is
 //! carried unchanged in the descriptor and every segment AAD. The MLS behavior
@@ -48,6 +33,81 @@ use serde_json::{Value, json};
 use subtle::ConstantTimeEq;
 
 use crate::{Error, Result};
+
+/// Authenticate a whole-file attachment with an independently granted DEK.
+/// The receiver must durably bind the returned counter to these ciphertext
+/// bytes before releasing the plaintext. The winning root context is public.
+pub fn open_whole_file_attachment(
+    ciphertext: &[u8],
+    descriptor: &EncryptedAttachment,
+    key: &[u8; 32],
+    epoch: &arkret_models_crypto::ContentRootContext,
+) -> Result<(Vec<u8>, u64)> {
+    use arkret_models_crypto::WholeFileEncryptionAlgorithm::*;
+    let EncryptedAttachment::WholeFile(file) = descriptor else {
+        return Err(protocol(
+            "unsupported_attachment_scheme",
+            "expected whole-file envelope",
+        ));
+    };
+    epoch.validate()?;
+    if file.key_ref.group_state_ref.event_id()? != epoch.group_state_ref
+        || !file.blob_ref.matches_bytes(ciphertext)
+        || file.size_bytes.checked_add(TAG_LEN as u64) != Some(ciphertext.len() as u64)
+    {
+        return Err(protocol(
+            "failed_precondition",
+            "attachment differs from the accepted descriptor or epoch",
+        ));
+    }
+    let context = descriptor.content_key_context(
+        epoch.effective_scope.clone(),
+        epoch.genesis_event_ref.clone(),
+        epoch.epoch,
+    );
+    context.validate()?;
+    let expected = crate::key_commitment::content_key_commitment_sha256(&context, key)?;
+    if !bool::from(
+        expected
+            .as_str()
+            .as_bytes()
+            .ct_eq(file.key_commitment.as_str().as_bytes()),
+    ) {
+        return Err(protocol(
+            "content_key_commitment_mismatch",
+            "attachment key differs from original commitment",
+        ));
+    }
+    let nonce = base64url_decode(file.nonce.as_str())?;
+    let nonce_len = match file.encryption_algorithm {
+        MlsExporterAeadAes256Gcm => crate::AEAD_NONCE_AES_GCM_LEN,
+        MlsExporterAeadXchacha20poly1305 => crate::AEAD_NONCE_XCHACHA20_POLY1305_LEN,
+    };
+    let counter = crate::aead_nonce::canonical_nonce_counter(&nonce, nonce_len)?;
+    let aad = canonical_json_bytes(&json!({
+        "scheme": file.scheme, "alg":file.encryption_algorithm, "key_ref":file.key_ref,
+        "epoch":epoch.epoch.to_string(), "content_key_salt":file.content_key_salt,
+        "nonce":file.nonce, "purpose":"blob-attachment", "aead_profile":epoch.cipher_suite,
+        "producer":file.producer,"key_commitment":file.key_commitment,
+        "media_type":file.media_type,"size_bytes":file.size_bytes
+    }))?;
+    let payload = Payload {
+        msg: ciphertext,
+        aad: &aad,
+    };
+    let plaintext = match file.encryption_algorithm {
+        MlsExporterAeadAes256Gcm => aes_gcm::Aes256Gcm::new(key.into()).decrypt(
+            (&<[u8; 12]>::try_from(nonce.as_slice()).expect("checked AES nonce width")).into(),
+            payload,
+        ),
+        MlsExporterAeadXchacha20poly1305 => XChaCha20Poly1305::new(key.into()).decrypt(
+            (&<[u8; 24]>::try_from(nonce.as_slice()).expect("checked XChaCha nonce width")).into(),
+            payload,
+        ),
+    }
+    .map_err(|_| Error::Crypto("whole-file attachment authentication failed".into()))?;
+    Ok((plaintext, counter))
+}
 
 /// Chunked streaming AEAD scheme id (STREAM / OAE2).
 pub const SCHEME_STREAM: &str = arkret_wire::BLOB_SCHEME_STREAM_AEAD_V1;

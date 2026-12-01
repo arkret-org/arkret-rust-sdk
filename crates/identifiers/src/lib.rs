@@ -1397,6 +1397,18 @@ impl EventIdentityKey {
 }
 
 impl BlobRef {
+    /// Verify stored bytes using the digest suite named by this reference.
+    pub fn matches_bytes(&self, bytes: &[u8]) -> bool {
+        let Some(digest) = self.as_str().strip_prefix("ak:blob:") else {
+            return false;
+        };
+        let Some((suite, _)) = digest.split_once(':') else {
+            return false;
+        };
+        arkret_canonical::canonical::digest_with_suite(suite, bytes)
+            .is_ok_and(|actual| actual == digest)
+    }
+
     /// Create a content-addressed `ak:blob:sha256:...` reference from raw bytes.
     pub fn from_bytes(bytes: &[u8]) -> Self {
         Self(format!("ak:blob:{}", sha256_digest(bytes)))
