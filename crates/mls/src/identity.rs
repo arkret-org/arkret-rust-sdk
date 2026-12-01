@@ -66,7 +66,7 @@ pub fn mls_key_package_record_from_claim(
     let bytes = base64url_decode(claim.keypackage.as_bytes())?;
     let provider = OpenMlsRustCrypto::default();
     let package = parse_active_key_package(&provider, &bytes)?;
-    if arkret_canonical::base64url_encode(package.leaf_node().signature_key().as_slice())
+    if base64url_encode(package.leaf_node().signature_key().as_slice())
         != claim
             .claim_attestation
             .leaf_signature_key_base64url
@@ -331,7 +331,9 @@ impl ArkretMlsIdentity {
 
     /// Build a single-use KeyPackage record (consumed on claim).
     pub fn key_package_record(&self) -> Result<MlsKeyPackageRecord> {
-        self.key_package_record_inner()
+        self.build_key_package_record(
+            KeyPackage::builder().leaf_node_capabilities(arkret_openmls_capabilities()),
+        )
     }
 
     /// Generate a real reusable KeyPackage for live lifecycle conformance.
@@ -343,37 +345,36 @@ impl ArkretMlsIdentity {
         let capabilities = openmls::prelude::Capabilities::builder()
             .extensions(extensions)
             .build();
-        let bundle = KeyPackage::builder()
-            .mark_as_last_resort()
-            .leaf_node_capabilities(capabilities)
-            .leaf_node_extensions(keypackage_capabilities_leaf_extensions()?)
-            .build(
-                ARKRET_MLS_CIPHERSUITE,
-                &self.provider,
-                &self.signer,
-                self.credential.clone(),
-            )
-            .map_err(mls_error)?;
-        let package = bundle.key_package();
-        let bytes = package.tls_serialize_detached().map_err(mls_error)?;
-        let created_at = Utc::now();
-        Ok(MlsKeyPackageRecord {
-            keypackage_id: format!("ak:mls:kp:{}", uuid::Uuid::now_v7()),
-            actor_id: self.actor_id.clone(),
-            endpoint: self.endpoint_identity(),
-            keypackage: encode(&bytes),
-            keypackage_ref: Hash::new(canonical::sha256_digest(&bytes))?,
-            cipher_suites: vec![ARKRET_MLS_CIPHERSUITE_CANONICAL_ID.to_owned()],
-            capabilities: ARKRET_MLS_KEY_PACKAGE_CAPABILITIES
-                .iter()
-                .map(|value| (*value).to_owned())
-                .collect(),
-            state: arkret_models_crypto::MlsKeyPackageState::Published,
-            claim_id: None,
-            created_at,
-            expires_at: Some(created_at + Duration::days(7)),
-            last_resort: package.last_resort(),
-        })
+        self.build_key_package_record(
+            KeyPackage::builder()
+                .mark_as_last_resort()
+                .leaf_node_capabilities(capabilities),
+        )
+    }
+
+    /// Produce a signed single-use package with an optional private-use extension
+    /// for native roster byte-budget conformance. The extension stays in the
+    /// KeyPackage, so it does not enlarge every later copy of the ratchet tree.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn key_package_record_with_private_extension(
+        &self,
+        data: Vec<u8>,
+    ) -> Result<MlsKeyPackageRecord> {
+        use openmls::prelude::{
+            Capabilities, Extension, ExtensionType, Extensions, UnknownExtension,
+        };
+
+        const TEST_EXTENSION: u16 = 0xffea;
+        let mut supported = arkret_openmls_capabilities().extensions().to_vec();
+        supported.push(ExtensionType::Unknown(TEST_EXTENSION));
+        let extensions =
+            Extensions::single(Extension::Unknown(TEST_EXTENSION, UnknownExtension(data)))
+                .map_err(mls_error)?;
+        self.build_key_package_record(
+            KeyPackage::builder()
+                .leaf_node_capabilities(Capabilities::builder().extensions(supported).build())
+                .key_package_extensions(extensions),
+        )
     }
 
     /// Convert a locally generated MLS record into the canonical typed upload
@@ -614,12 +615,12 @@ impl ArkretMlsIdentity {
         .map_err(|error| Error::Protocol(error.to_string()))
     }
 
-    fn key_package_record_inner(&self) -> Result<MlsKeyPackageRecord> {
-        let capabilities = arkret_openmls_capabilities();
-        let builder = KeyPackage::builder()
-            .leaf_node_capabilities(capabilities)
-            .leaf_node_extensions(keypackage_capabilities_leaf_extensions()?);
+    fn build_key_package_record(
+        &self,
+        builder: openmls::key_packages::KeyPackageBuilder,
+    ) -> Result<MlsKeyPackageRecord> {
         let keypackage = builder
+            .leaf_node_extensions(keypackage_capabilities_leaf_extensions()?)
             .build(
                 ARKRET_MLS_CIPHERSUITE,
                 &self.provider,
@@ -647,7 +648,7 @@ impl ArkretMlsIdentity {
             claim_id: None,
             created_at,
             expires_at: Some(created_at + Duration::days(7)),
-            last_resort: false,
+            last_resort: keypackage.last_resort(),
         })
     }
 

@@ -2517,23 +2517,59 @@ pub fn authority_forward_body_digest<T: Serialize>(body: &T) -> Result<Hash> {
     ))?)
 }
 
-/// Exact stable business bytes for retry binding. HTTP authentication always
-/// covers the original complete body, including all transport evidence.
+/// Business bytes signed by the forwarding producer evidence.
 pub fn authority_forward_business_bytes<T: Serialize>(body: &T) -> Result<Vec<u8>> {
-    let mut unsigned = serde_json::to_value(body)?;
-    unsigned
+    forward_business_bytes(body, false)
+}
+
+/// Frozen transport identity. On an ordinary MLS retry either producer evidence
+/// family can be refreshed or omitted in an authenticated original-result probe.
+pub fn authority_forward_retry_bytes<T: Serialize>(body: &T) -> Result<Vec<u8>> {
+    forward_business_bytes(body, true)
+}
+
+fn forward_business_bytes<T: Serialize>(body: &T, for_retry: bool) -> Result<Vec<u8>> {
+    let value = forward_business_value(body, for_retry)?;
+    Ok(arkret_canonical::canonical_json_bytes(&value)?)
+}
+
+fn forward_business_value<T: Serialize>(body: &T, for_retry: bool) -> Result<serde_json::Value> {
+    let mut value = serde_json::to_value(body)?;
+    let fields = value
         .as_object_mut()
-        .ok_or_else(|| WireError::Protocol("authority forward body must be an object".into()))?
-        .remove("producer_device_evidence");
-    unsigned
+        .ok_or_else(|| WireError::Protocol("authority forward body must be an object".into()))?;
+    fields.remove("producer_device_evidence");
+    fields.remove("atomic_producer_evidence");
+    fields.remove("successor_device_evidence");
+    if for_retry && fields.contains_key("mls_submission") {
+        fields.remove("producer_agent_evidence");
+    }
+    Ok(value)
+}
+
+fn omit_approval_attempt(value: &mut serde_json::Value) -> Result<()> {
+    let fields = value
         .as_object_mut()
-        .expect("validated object")
-        .remove("atomic_producer_evidence");
-    unsigned
-        .as_object_mut()
-        .expect("validated object")
-        .remove("successor_device_evidence");
-    Ok(arkret_canonical::canonical_json_bytes(&unsigned)?)
+        .ok_or_else(|| WireError::Protocol("MLS submission must be an object".into()))?;
+    fields.remove("idempotency_key");
+    fields.remove("approval_signatures");
+    Ok(())
+}
+
+/// Compared only after the governing station has verified a lack of quorum.
+pub fn mls_approval_comparison_digest(submission: &MlsCommitSubmission) -> Result<String> {
+    let mut value = serde_json::to_value(submission)?;
+    omit_approval_attempt(&mut value)?;
+    Ok(arkret_canonical::canonical_sha256(&value)?)
+}
+
+impl PeerAuthorityForwardMlsRequestBody {
+    /// All frozen peer material remains bound across approval supplements.
+    pub fn approval_comparison_digest(&self) -> Result<String> {
+        let mut value = forward_business_value(self, true)?;
+        omit_approval_attempt(&mut value["mls_submission"])?;
+        Ok(arkret_canonical::canonical_sha256(&value)?)
+    }
 }
 
 /// New admission is distinct from decoding an exact legacy accepted original.

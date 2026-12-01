@@ -382,7 +382,7 @@ fn roster_manifest_signature_transcript_rejects_mutations_and_wrong_domain() {
         .is_err()
     );
     assert!(manifest.validate_for_request(&request).is_err());
-    let mut wrong_domain = b"ak.mls_add_authority_attestation.v1\n".to_vec();
+    let mut wrong_domain = b"ak.keypackage_claim_attestation.v1\n".to_vec();
     wrong_domain
         .extend_from_slice(&signing_bytes[b"ak.mls_roster_authority_manifest.v1\n".len()..]);
     assert!(

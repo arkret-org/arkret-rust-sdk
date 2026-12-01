@@ -1085,8 +1085,14 @@ pub fn validate_signed_canonical_json_body(
     if content_encoding_present {
         return Err(HttpMessageVerificationError::ContentEncodingNotAllowed);
     }
-    arkret_canonical::canonical::validate_canonical_bytes(body)
-        .map_err(|error| HttpMessageVerificationError::NonCanonicalJson(error.to_string()))
+    // The signed transcript is the complete HTTP operation. The operation
+    // handler also applies its registered lower cap and each nested Event cap.
+    arkret_wire::WireBodyClass::NonStreamingJsonOperation {
+        max_canonical_body_bytes: None,
+    }
+    .admit_canonical(body)
+    .map(|_| ())
+    .map_err(|error| HttpMessageVerificationError::NonCanonicalJson(error.to_string()))
 }
 
 // =====================================================================
@@ -1697,6 +1703,24 @@ mod tests {
             ));
         }
         validate_signed_canonical_json_body(false, "{\"text\":\"é\"}".as_bytes()).unwrap();
+    }
+
+    #[test]
+    fn signed_operation_can_carry_an_event_and_independent_evidence() {
+        let field = "a".repeat(600_000);
+        let body = format!(r#"{{"event":"{field}","evidence":"{field}"}}"#);
+        assert!(body.len() > arkret_wire::MAX_EVENT_ENVELOPE_BYTES);
+        validate_signed_canonical_json_body(false, body.as_bytes()).unwrap();
+        assert!(
+            arkret_wire::WireBodyClass::EventEnvelope
+                .admit_canonical(body.as_bytes())
+                .is_err()
+        );
+        let limit = arkret_wire::MAX_OPERATION_CANONICAL_BODY_BYTES;
+        let mut oversized = vec![b'a'; limit + 1];
+        oversized[0] = b'"';
+        oversized[limit] = b'"';
+        assert!(validate_signed_canonical_json_body(false, &oversized).is_err());
     }
 
     #[test]

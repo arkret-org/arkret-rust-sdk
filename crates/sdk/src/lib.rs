@@ -51,6 +51,13 @@ pub mod call_recording;
 pub mod contact_authorization;
 mod content_backup_source;
 mod keypackage_claim_receipt;
+mod mls_join_delegation;
+#[cfg(feature = "client")]
+pub use mls_join_delegation::submit_reserved_membership;
+pub use mls_join_delegation::{
+    JoinDelegationAcknowledgement, JoinDelegationExecutor, confirm_join_delegation_custody,
+    verify_mls_join_delegation_author,
+};
 pub mod managed_actor_authoring;
 mod mls_roster_authority;
 mod push_registration_receipt;
@@ -475,7 +482,8 @@ pub use mls_roster_authority::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
     install_verified_mls_roster_bindings, install_verified_mls_self_roster_bindings,
     install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
-    mls_roster_recovery_material_request, verify_mls_recovery_roster_path,
+    mls_roster_head_material_request, mls_roster_recovery_material_request,
+    verify_mls_current_roster_bindings, verify_mls_recovery_roster_path,
     verify_mls_roster_recovery_record, verify_mls_self_historical_content_roster,
 };
 pub use mls_roster_authority::{

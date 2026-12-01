@@ -674,6 +674,39 @@ fn non_device_producer_forbids_producer_device_evidence() {
 }
 
 #[test]
+fn mls_approval_supplement_matches_normative_transcript() {
+    use arkret_models_collaboration::authority_commit::mls_approval_comparison_digest;
+    let fixtures = artifacts_dir().join("fixtures");
+    let fixture = |name: &str| -> Value {
+        serde_json::from_slice(&fs::read(fixtures.join(name)).unwrap()).unwrap()
+    };
+    let kat = fixture("approval-signature-kat-fixture.json");
+    let approval = &kat["mls_commit_approval"];
+    let cases = fixture("mls-cross-station-welcome-replication-fixture.json");
+    let replica = &cases["schema_validation_cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["name"] == approval["source_replication_case"])
+        .unwrap()["instance"];
+    let mut body = json!({"commit_event":replica["event_submission"]["event"],
+        "welcomes":replica["welcomes"], "idempotency_key":approval["short_key"]});
+    for digest in ["short_unit_digest", "accepted_unit_digest"] {
+        let unit: MlsCommitSubmission = serde_json::from_value(body.clone()).unwrap();
+        assert_eq!(
+            arkret_canonical::canonical_sha256(&unit).unwrap(),
+            approval[digest]
+        );
+        assert_eq!(
+            mls_approval_comparison_digest(&unit).unwrap(),
+            approval["retry_comparison_digest"]
+        );
+        body["idempotency_key"] = approval["supplement_key"].clone();
+        body["approval_signatures"] = json!([approval["approval_signature"]]);
+    }
+}
+
+#[test]
 fn mls_forward_presence_follows_the_commit_event_producer() {
     let evidence = producer_device_evidence();
     let material = arkret_models_collaboration::authority_commit::MlsGroupStateMaterial::from_bytes(
@@ -718,6 +751,22 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
             "producer_device_evidence",
         ],
     );
+
+    let original =
+        arkret_models_collaboration::authority_commit::authority_forward_retry_bytes(&request)
+            .unwrap();
+    let mut probe = request.clone();
+    probe.producer_device_evidence = None;
+    let bytes = |body: &PeerAuthorityForwardMlsRequestBody| {
+        arkret_models_collaboration::authority_commit::authority_forward_retry_bytes(body).unwrap()
+    };
+    assert_eq!(bytes(&probe), original);
+    probe.mls_group_state_material =
+        arkret_models_collaboration::authority_commit::MlsGroupStateMaterial::from_bytes(
+            &[0, 1],
+            &[2, 4],
+        );
+    assert_ne!(bytes(&probe), original);
 
     let account_key = submission_for(approved_event_submission());
     assert_eq!(
@@ -1398,14 +1447,38 @@ fn organization_bootstrap_reuses_the_existing_forward_without_a_human_descriptor
 
 #[test]
 fn remote_membership_compensation_uses_the_original_conditional_delegation() {
-    use arkret_models_collaboration::authority_commit::PeerAuthoritySubmitRequestBody;
+    use arkret_models_collaboration::authority_commit::{
+        PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
+        SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
+    };
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
             .unwrap();
     let original = &fixture["post_join_allocation"]["compensation_forward"];
     let body: PeerAuthoritySubmitRequestBody = serde_json::from_value(original.clone()).unwrap();
+    let self_request: SelfAuthoritySubmitRequestBody =
+        serde_json::from_value(original["atomic_submission"].clone()).unwrap();
     body.validate().unwrap();
-    assert_eq!(serde_json::to_value(body).unwrap(), *original);
+    assert_eq!(serde_json::to_value(&body).unwrap(), *original);
+    for status in ["committed", "duplicate"] {
+        let mut reply = serde_json::json!({
+            "branch": "authority_forward",
+            "response_body": {
+                "unit_kind": "membership_compensation",
+                "status": status,
+                "commit": fixture["compensation_replica"]["replica"]["committed_event"]["source_commit"],
+            }
+        });
+        let response: PeerAuthoritySubmitResponseBody =
+            serde_json::from_value(reply.clone()).unwrap();
+        response.validate_for_request(&body).unwrap();
+        assert_eq!(serde_json::to_value(response).unwrap(), reply);
+        let local: SelfAuthoritySubmitResponseBody =
+            serde_json::from_value(reply["response_body"].clone()).unwrap();
+        local.validate_for_request(&self_request).unwrap();
+        reply["response_body"]["unit_kind"] = serde_json::json!("unknown_unit");
+        assert!(serde_json::from_value::<PeerAuthoritySubmitResponseBody>(reply).is_err());
+    }
     let mut changed = original.clone();
     changed["atomic_submission"]["event_submission"]["event"]["executed_by"] =
         fixture["reserved_member_event"]["actor_id"].clone();

@@ -321,6 +321,42 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
 }
 
 #[test]
+fn reservation_leaf_attribution_requires_the_accepted_head_and_public_tree() {
+    let input = fixture();
+    let peer = verify_mls_member_roster_authority_pages(&input.pages, &input.request).unwrap();
+    let head = mls_roster_head_material_request(&peer, &input.genesis).unwrap();
+    let mut cut = arkret_wire::MlsGroupValue {
+        effective_scope: input.context.effective_scope.clone(),
+        genesis_event_ref: input.genesis.event.event_id.clone(),
+        cipher_suite: arkret_wire::NonEmptyString::new(input.context.cipher_suite.clone()).unwrap(),
+        current_mls_commit_event_ref: head.group_state_event_id.clone(),
+        epoch: head.epoch,
+        covered_key_access_revision: 0,
+        current_key_access_revision: 0,
+        public_tree_ref: head.ratchet_tree_ref.clone(),
+    };
+    let verify = |cut: &arkret_wire::MlsGroupValue| {
+        verify_mls_current_roster_bindings(
+            &input.request,
+            &input.pages,
+            cut,
+            &input.genesis,
+            &input.material,
+            &input.material,
+            &input.recovery,
+        )
+    };
+    let bindings = verify(&cut).unwrap();
+    assert_eq!(bindings.len(), 1);
+    assert_eq!(bindings[0].actor_id, input.request.caller_actor_id);
+    cut.public_tree_ref = head.group_info_ref;
+    assert!(verify(&cut).is_err());
+    cut.public_tree_ref = head.ratchet_tree_ref;
+    cut.current_mls_commit_event_ref = input.original.event_id.clone();
+    assert!(verify(&cut).is_err());
+}
+
+#[test]
 fn public_epoch_opens_the_original_without_any_private_mls_state() {
     let input = fixture();
     let roster = verify_mls_self_historical_content_roster(input.input()).unwrap();

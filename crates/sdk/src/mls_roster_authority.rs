@@ -944,6 +944,7 @@ mod historical;
 #[cfg(feature = "mls")]
 pub use historical::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
+    mls_roster_head_material_request, verify_mls_current_roster_bindings,
     verify_mls_self_historical_content_roster,
 };
 #[cfg(feature = "mls")]

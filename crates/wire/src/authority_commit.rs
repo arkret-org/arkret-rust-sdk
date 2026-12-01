@@ -2874,7 +2874,7 @@ pub enum AuthorityRejectionStatus {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 #[allow(clippy::large_enum_variant)]
 pub enum AuthoritySubmitResponseBody {
     Accepted {

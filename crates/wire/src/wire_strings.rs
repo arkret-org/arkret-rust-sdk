@@ -995,6 +995,17 @@ impl<'de> Deserialize<'de> for MimiUri {
 pub struct DidUrl(String);
 
 impl DidUrl {
+    /// Match a device method by its native fragment and the controller's stable identity.
+    pub fn binds_device(&self, principal: &crate::DidCoreId, device: &crate::DeviceId) -> bool {
+        let Some((controller, fragment)) = self.as_str().rsplit_once('#') else {
+            return false;
+        };
+        fragment == device.as_str()
+            && crate::Did::new(controller.to_owned())
+                .and_then(|did| crate::project_did_to_core_id(&did))
+                .is_ok_and(|core| core == *principal)
+    }
+
     pub fn new(value: impl Into<String>) -> Result<Self, &'static str> {
         let value = value.into();
         let Some(without_scheme) = value.strip_prefix("did:") else {
@@ -1263,6 +1274,22 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn device_method_binds_both_controller_and_endpoint() {
+        let principal = crate::DidCoreId::new("ak:did_core:web:member.example").unwrap();
+        let device =
+            crate::DeviceId::new("ak:device:0192d1a2-2210-728a-a89f-984dba8e3461").unwrap();
+        let method = DidUrl::new(format!("did:web:member.example#{device}")).unwrap();
+        assert!(method.binds_device(&principal, &device));
+
+        let foreign = DidUrl::new(format!("did:web:other.example#{device}")).unwrap();
+        assert!(!foreign.binds_device(&principal, &device));
+        let other =
+            DidUrl::new("did:web:member.example#ak:device:0192d1a2-2210-728a-a89f-984dba8e3462")
+                .unwrap();
+        assert!(!other.binds_device(&principal, &device));
+    }
 
     #[test]
     fn audit_reason_text_enforces_unicode_and_length_profile() {

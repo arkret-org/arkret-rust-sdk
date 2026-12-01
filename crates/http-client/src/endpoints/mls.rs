@@ -17,6 +17,41 @@ use arkret_wire::{
 use crate::{Client, Result, reject_path_segment};
 
 impl Client {
+    /// Pre-register or issue C's private receipt for one exact signed membership proposal.
+    pub async fn self_mls_issue_join_receipt(
+        &self,
+        request: &arkret_wire::MlsJoinReceiptIssueRequestBody,
+    ) -> Result<arkret_wire::MlsJoinReceiptIssueResponseBody> {
+        use arkret_wire::{
+            MlsJoinReceiptIssueRequestBody as Request, MlsJoinReceiptIssueResponseBody as Response,
+        };
+        let (event, reservation) = request.originals();
+        reservation
+            .verify_member_event(event)
+            .map_err(|e| crate::Error::Protocol(e.to_string()))?;
+        let response: Response = self
+            .post("/_arkret/self/mls/join-receipts/issue", request)
+            .await?;
+        let exact = match (request, &response) {
+            (
+                Request::Reserve { reservation, .. },
+                Response::Reserved {
+                    reservation: returned,
+                },
+            ) => returned == reservation,
+            (Request::Issue { commitment, .. }, Response::Issued { admission_receipt }) => {
+                &admission_receipt.commitment == commitment.as_ref()
+            }
+            _ => false,
+        };
+        if !exact {
+            return Err(crate::Error::Protocol(
+                "join receipt response differs from the requested stage or original".into(),
+            ));
+        }
+        Ok(response)
+    }
+
     /// Recover H's authority to retire the original package private key.
     /// Operation: `ak.self.keys.keypackages.read.disposal.v1`.
     pub async fn self_keypackage_disposal(

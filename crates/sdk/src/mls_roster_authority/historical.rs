@@ -313,15 +313,93 @@ pub fn verify_mls_self_historical_content_roster(
         )?;
         (request, Some(binding))
     };
-    let bytes = input
-        .content_material
+    let bindings = occupied_epoch_bindings(
+        &peer,
+        input.pages,
+        &context.cipher_suite,
+        (&content_request, content_binding.as_ref()),
+        input.content_material,
+        input.genesis_material,
+        input.recovery_material,
+    )?;
+    Ok(VerifiedMlsHistoricalContentRoster {
+        root_context: context.clone(),
+        bindings,
+    })
+}
+
+/// Derive content-addressed material selectors from the accepted roster head.
+pub fn mls_roster_head_material_request(
+    peer: &MlsRosterAuthorityReadRequestBody,
+    original: &CommittedEventFullView,
+) -> Result<MlsMemberGroupStateMaterialReadRequestBody, String> {
+    Ok(material_request_for_original(
+        original,
+        peer,
+        &peer.target_commit_event_ref,
+        peer.target_epoch,
+    )?
+    .0)
+}
+
+/// Attribute only occupied leaves at the exact held cut, using the complete
+/// authenticated own-Station transcript and the accepted public tree.
+pub fn verify_mls_current_roster_bindings(
+    selector: &MlsMemberRosterAuthorityReadRequestBody,
+    pages: &[MlsSelfRosterAuthorityReadResponseBody],
+    cut: &arkret_wire::MlsGroupValue,
+    original: &CommittedEventFullView,
+    current_material: &MlsGroupStateMaterialResponseBody,
+    genesis_material: &MlsGroupStateMaterialResponseBody,
+    recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
+) -> Result<Vec<MlsVerifiedLeafBinding>, String> {
+    let peer = verify_mls_member_roster_authority_pages(pages, selector)
+        .map_err(|error| error.to_string())?;
+    let (request, binding) = material_request_for_original(
+        original,
+        &peer,
+        &peer.target_commit_event_ref,
+        peer.target_epoch,
+    )?;
+    if peer.effective_scope != cut.effective_scope
+        || peer.genesis_event_ref != cut.genesis_event_ref
+        || peer.target_commit_event_ref != cut.current_mls_commit_event_ref
+        || peer.target_epoch != cut.epoch
+        || request.ratchet_tree_ref != cut.public_tree_ref
+    {
+        return Err("roster differs from current MLS cut".into());
+    }
+    occupied_epoch_bindings(
+        &peer,
+        pages,
+        cut.cipher_suite.as_str(),
+        (&request, Some(&binding)),
+        current_material,
+        genesis_material,
+        recovery_material,
+    )
+}
+
+fn occupied_epoch_bindings(
+    peer: &MlsRosterAuthorityReadRequestBody,
+    pages: &[MlsSelfRosterAuthorityReadResponseBody],
+    cipher_suite: &str,
+    (content_request, content_binding): (
+        &MlsMemberGroupStateMaterialReadRequestBody,
+        Option<&MlsGovernanceBindingPayload>,
+    ),
+    content_material: &MlsGroupStateMaterialResponseBody,
+    genesis_material: &MlsGroupStateMaterialResponseBody,
+    recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
+) -> Result<Vec<MlsVerifiedLeafBinding>, String> {
+    let bytes = content_material
         .validate_for_request(&content_request.as_peer_request())
         .map_err(|error| error.to_string())?;
     let public = MlsPublicGroupTracker::from_external(
         &bytes.group_info_bytes,
         &bytes.ratchet_tree_bytes,
         peer.mls_group_id.as_str(),
-        context.epoch,
+        content_request.epoch,
     )
     .map_err(|error| error.to_string())?;
     let binding = public
@@ -330,34 +408,27 @@ pub fn verify_mls_self_historical_content_roster(
     if public
         .ciphersuite_canonical_id()
         .map_err(|error| error.to_string())?
-        != context.cipher_suite
-        || binding.effective_scope() != &context.effective_scope
+        != cipher_suite
+        || binding.effective_scope() != &peer.effective_scope
         || binding.mls_group_id().map_err(|error| error.to_string())? != peer.mls_group_id
-        || binding.next_epoch() != context.epoch
-        || content_binding
-            .as_ref()
-            .is_some_and(|expected| &binding != expected)
+        || binding.next_epoch() != content_request.epoch
+        || content_binding.is_some_and(|expected| &binding != expected)
     {
         return Err("historical public GroupContext differs from its accepted binding".into());
     }
-    let pages = input
-        .pages
+    let pages = pages
         .iter()
         .map(|page| page.roster.clone())
         .collect::<Vec<_>>();
     let authorities = verified_roster_authorities(
         &pages,
-        &peer,
-        input.genesis_material,
-        input.recovery_material,
-        context.epoch,
+        peer,
+        genesis_material,
+        recovery_material,
+        content_request.epoch,
     )?;
     let occupied = public.leaves().map_err(|error| error.to_string())?;
-    let bindings = match_occupied_leaf_authorities(&occupied, &authorities)?;
-    Ok(VerifiedMlsHistoricalContentRoster {
-        root_context: context.clone(),
-        bindings,
-    })
+    match_occupied_leaf_authorities(&occupied, &authorities)
 }
 
 fn verify_genesis_original(
