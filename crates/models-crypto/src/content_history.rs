@@ -267,8 +267,43 @@ impl ContentEndpoint {
     }
 }
 
+impl CurrentListTitle {
+    pub fn validate_batch(rows: &[Self], request: &HistoryRequest) -> Result<()> {
+        let requested = request
+            .current_list_space_ids
+            .as_deref()
+            .unwrap_or_default();
+        let mut seen = BTreeSet::new();
+        if rows.is_empty() || rows.len() > requested.len() {
+            return protocol("unexpected current List title batch size");
+        }
+        for row in rows {
+            sha256_ref(&row.metadata_digest)?;
+            arkret_wire::validate_single_line_display_text(&row.title, 256)?;
+            if !requested.contains(&row.space_id)
+                || !seen.insert(&row.space_id)
+                || row.space_id == row.board_space_id
+            {
+                return protocol("invalid current List title selection");
+            }
+        }
+        Ok(())
+    }
+}
+
 impl HistoryRequest {
     pub fn validate(&self) -> Result<()> {
+        if let Some(ids) = &self.current_list_space_ids
+            && (ids.is_empty()
+                || ids.len() > 64
+                || ids.iter().collect::<BTreeSet<_>>().len() != ids.len()
+                || !matches!(
+                    self.history_cut.stream_ref,
+                    arkret_wire::CommitStreamRef::Realm { .. }
+                ))
+        {
+            return protocol("invalid current List title request");
+        }
         self.recipient.validate()?;
         bytes32(&self.recipient_hpke_key_base64url)?;
         Ok(())
@@ -333,7 +368,8 @@ impl HistoryGrant {
     ) -> Result<()> {
         self.validate()?;
         request.validate()?;
-        if self.recipient_key_event_ref != *request_event_ref
+        if self.sealed_list_titles_base64url.is_some() != request.current_list_space_ids.is_some()
+            || self.recipient_key_event_ref != *request_event_ref
             || self.recipient != request.recipient
             || self.recipient_hpke_key_base64url != request.recipient_hpke_key_base64url
             || self.history_cut != request.history_cut
@@ -347,6 +383,22 @@ impl HistoryGrant {
     pub fn validate(&self) -> Result<()> {
         self.recipient.validate()?;
         bytes32(&self.recipient_hpke_key_base64url)?;
+        if let Some(sealed) = &self.sealed_list_titles_base64url {
+            if !self.entries.is_empty()
+                || !(67..=87382).contains(&sealed.len())
+                || !matches!(
+                    self.history_cut.stream_ref,
+                    arkret_wire::CommitStreamRef::Realm { .. }
+                )
+            {
+                return protocol("invalid current List title grant");
+            }
+            let bytes = base64url_decode(sealed).map_err(|e| WireError::Protocol(e.to_string()))?;
+            if !(50..=65536).contains(&bytes.len()) || base64url_encode(&bytes) != *sealed {
+                return protocol("invalid current List title ciphertext");
+            }
+            return Ok(());
+        }
         if self.entries.is_empty() || self.entries.len() > 256 {
             return protocol("history grant requires one to 256 entries");
         }

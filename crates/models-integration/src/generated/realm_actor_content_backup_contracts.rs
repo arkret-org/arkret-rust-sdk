@@ -14,7 +14,7 @@
 // sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a24aff3c54738ead889e2070bd1a6353cf39d202a75370ac7d7832f90ea74c9b
+// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_response_body`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

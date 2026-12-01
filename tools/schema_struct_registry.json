@@ -4008,6 +4008,10 @@
       "schema": "content-encryption.schema.json#/$defs/coverage"
     },
     {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::CurrentListTitle",
+      "schema": "content-encryption.schema.json#/$defs/current_list_title"
+    },
+    {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::HistoryGrantEntry",
       "schema": "content-encryption.schema.json#/$defs/history_grant/properties/entries/items"
     },

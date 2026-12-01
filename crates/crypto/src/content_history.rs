@@ -245,6 +245,70 @@ pub fn history_grant_header(
     })?)
 }
 
+fn list_titles_header(
+    grant: &HistoryGrant,
+    request: &arkret_models_crypto::HistoryRequest,
+) -> Result<Vec<u8>> {
+    request.validate()?;
+    if grant.recipient != request.recipient
+        || grant.history_cut != request.history_cut
+        || grant.expires_at != request.expires_at
+        || grant.recipient_hpke_key_base64url != request.recipient_hpke_key_base64url
+        || !grant.entries.is_empty()
+    {
+        return Err(Error::Protocol(
+            "current title batch differs from its signed request".into(),
+        ));
+    }
+    Ok(canonical_json_bytes(&(
+        "ak.current_list_titles.v1",
+        &grant.recipient_key_event_ref,
+        &grant.recipient,
+        &grant.history_cut,
+        arkret_canonical::format_timestamp_canonical(grant.expires_at),
+    ))?)
+}
+
+pub fn seal_list_titles(
+    grant: &HistoryGrant,
+    request: &arkret_models_crypto::HistoryRequest,
+    titles: &[arkret_models_crypto::CurrentListTitle],
+) -> Result<String> {
+    arkret_models_crypto::CurrentListTitle::validate_batch(titles, request)?;
+    let header = list_titles_header(grant, request)?;
+    let plaintext = Zeroizing::new(canonical_json_bytes(&titles)?);
+    if plaintext.len() + 48 > 65536 {
+        return Err(Error::Protocol(
+            "current List title batch exceeds envelope size".into(),
+        ));
+    }
+    crate::hpke::seal_x25519_chacha20poly1305(
+        &base64url_decode(&request.recipient_hpke_key_base64url)?,
+        &plaintext,
+        &header,
+        &header,
+    )
+}
+
+pub fn open_list_titles(
+    grant: &HistoryGrant,
+    request: &arkret_models_crypto::HistoryRequest,
+    private: &[u8],
+) -> Result<Vec<arkret_models_crypto::CurrentListTitle>> {
+    grant.validate()?;
+    let sealed = grant
+        .sealed_list_titles_base64url
+        .as_ref()
+        .ok_or_else(|| Error::Protocol("missing current List title batch".into()))?;
+    let header = list_titles_header(grant, request)?;
+    let plaintext = Zeroizing::new(crate::hpke::open_x25519_chacha20poly1305(
+        private, sealed, &header, &header,
+    )?);
+    let titles: Vec<_> = serde_json::from_slice(&plaintext)?;
+    arkret_models_crypto::CurrentListTitle::validate_batch(&titles, request)?;
+    Ok(titles)
+}
+
 fn key_length(selector: &HistoryKeySelector, length: usize) -> Result<()> {
     if !match selector {
         HistoryKeySelector::EpochRoot { .. } => length == 32,

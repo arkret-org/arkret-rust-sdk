@@ -2197,6 +2197,7 @@
         "ContentCoverageEntry",
         "ContentCoveragePage",
         "HistoryKeySelector",
+        "CurrentListTitle",
         "HistoryGrantEntry",
         "HistoryGrant",
         "ContentRecoveryBinding",

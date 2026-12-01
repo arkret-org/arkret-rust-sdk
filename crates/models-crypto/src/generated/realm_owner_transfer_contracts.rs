@@ -8,7 +8,7 @@
 // sha256=212e98e041c52b2a0c2769ff8e7e3185334d99cb0ddb0fdc1644a3a6d5f77905
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a24aff3c54738ead889e2070bd1a6353cf39d202a75370ac7d7832f90ea74c9b
+// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
 
 /// Counterpart: `event-payload.schema.json#/$defs/realm_owner_transfer_payload/properties/patch`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

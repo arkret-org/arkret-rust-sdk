@@ -369,6 +369,26 @@ class Generator:
             raise ValueError(f"Outcome requires a canonical settled processing role: {pointer}: {name}")
         if "rust" in row:
             return self.representation(row, node)
+        # Array bounds conditional on an optional member do not change Rust
+        # field presence or types. The wire schema and model validator enforce
+        # the bounds; accept only this non-structural conditional here.
+        rules = node.get("allOf", [])
+        if rules and all(
+            set(rule) == {"if", "then", "else"}
+            and set(rule["if"]) == {"required"}
+            and set(rule["if"]["required"]) <= node.get("properties", {}).keys()
+            and all(
+                set(rule[branch]) == {"properties"}
+                and all(
+                    node["properties"].get(field, {}).get("type") == "array"
+                    and set(bounds) <= {"minItems", "maxItems"}
+                    for field, bounds in rule[branch]["properties"].items()
+                )
+                for branch in ("then", "else")
+            )
+            for rule in rules
+        ):
+            node = {key: value for key, value in node.items() if key != "allOf"}
         conditional = conditional_closed_union(node) if "allOf" in node else None
         if conditional is not None:
             node = conditional

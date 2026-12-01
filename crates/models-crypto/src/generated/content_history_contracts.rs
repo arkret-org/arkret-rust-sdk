@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/content-encryption.schema.json
-// sha256=71cdaed7ab1120c47141d0440db22ad399d93355a193bbfde6ec95f9a10cee54
+// sha256=dbc4a32a5c1d92aa50620ad740c15eb78536482a93e20427bc1a11ddf9142d35
 //
 // Input: schemas/event-payload.schema.json
 // sha256=2ae672e697953f49ccda508aea75e42d129bd4649954e7629fc6bebc39c65f59
@@ -19,6 +19,12 @@
 // Input: schemas/authority-commit-operations.schema.json
 // sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
 //
+// Input: schemas/event-envelope.schema.json
+// sha256=63e18909fb55d3e68142f95c276b58ef538eea7902b9158312c89f8e8aef2365
+//
+// Input: schemas/current-state.schema.json
+// sha256=303069f3b12147816e080f5948d4877f5444a1ff82f532785c8244cc0a173e34
+//
 // Input: schemas/time.schema.json
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
@@ -26,10 +32,10 @@
 // sha256=d7efe393feafd41785b281ecaca6dcc1ad3f2430de42e37f8a8804d61a01bdf0
 //
 // Input: schemas/keypackage-operations.schema.json
-// sha256=76d5b61f27c3258a160c5a1ad068c15e38d840881d0be0f01f255e6bda301f6e
+// sha256=c9d7f4b82d64a65d0f0d91cd9076c16a34773c1d9e6fc859fc376cc4bac2c5a7
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a24aff3c54738ead889e2070bd1a6353cf39d202a75370ac7d7832f90ea74c9b
+// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -158,6 +164,18 @@ pub enum HistoryKeySelector {
     },
 }
 
+/// Counterpart: `content-encryption.schema.json#/$defs/current_list_title`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurrentListTitle {
+    pub space_id: arkret_wire::SpaceId,
+    pub board_space_id: arkret_wire::SpaceId,
+    pub revision: arkret_wire::CurrentRevision,
+    pub metadata_digest: arkret_wire::Hash,
+    pub title: String,
+}
+
 /// Counterpart: `content-encryption.schema.json#/$defs/history_grant/properties/entries/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -179,6 +197,12 @@ pub struct HistoryGrant {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
     pub entries: Vec<HistoryGrantEntry>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sealed_list_titles_base64url: Option<String>,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_binding`.
@@ -289,6 +313,12 @@ pub struct HistoryRequest {
     pub history_cut: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_list_space_ids: Option<Vec<arkret_wire::SpaceId>>,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/history_backup_access`.

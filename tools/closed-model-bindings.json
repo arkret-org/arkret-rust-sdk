@@ -1,6 +1,7 @@
 {
   "references": {
     "event-payload.schema.json#/$defs/membership_payload/properties/gate_proofs": "Vec<crate::governance::membership_invite::JoinGateProof>",
+    "event-payload.schema.json#/$defs/space_id": "arkret_wire::SpaceId",
     "common-ids.schema.json#/$defs/realm_id": "arkret_wire::RealmId",
     "common-ids.schema.json#/$defs/blob_ref": "arkret_wire::BlobRef",
     "high-risk-authority-proof.schema.json#/$defs/recovery_session_id": "arkret_wire::RecoverySessionId",
@@ -163,6 +164,7 @@
     "key-backup.schema.json#/properties/recovery_policy_ref": "crate::RecoveryPolicyRef",
     "key-backup.schema.json#/properties/encryption/properties/recipient_key_ref": "arkret_wire::DidUrl",
     "keypackage-operations.schema.json#/$defs/signature": "crate::artifacts_keys::KeyOperationSignature",
+    "content-encryption.schema.json#/$defs/current_list_title/properties/metadata_digest": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/content_context/properties/root_ref": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/content_epoch_root/properties/root_ref": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/recovery_binding/properties/inventory_digest": "arkret_wire::Hash",
@@ -18255,6 +18257,10 @@
           "name": "HistoryKeySelector",
           "schema": "content-encryption.schema.json#/$defs/key_selector",
           "expect_large_enum_variant": true
+        },
+        {
+          "name": "CurrentListTitle",
+          "schema": "content-encryption.schema.json#/$defs/current_list_title"
         },
         {
           "name": "HistoryGrantEntry",
