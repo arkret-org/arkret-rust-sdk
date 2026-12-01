@@ -121,7 +121,7 @@ impl MembershipPayload {
             realm_id: None,
             member_id,
             gate_proofs: Vec::new(),
-            reason: Some(reason.into()),
+            reason: (membership != MembershipPayloadState::Knock).then(|| reason.into()),
             membership_cause: None,
             agent_controller_binding: None,
             invite_ref: None,
@@ -151,6 +151,11 @@ impl MembershipPayload {
 
     /// Validate the schema-level conditional required fields, then serialize.
     pub fn to_value(&self) -> Result<Value> {
+        if self.membership == MembershipPayloadState::Knock && self.reason.is_some() {
+            return Err(WireError::Protocol(
+                "a knock cannot carry free text".to_owned(),
+            ));
+        }
         if self
             .reason
             .as_ref()
@@ -497,6 +502,22 @@ pub type InviteLiveTargetValue = Option<InviteLiveTargetOccupant>;
 #[cfg(test)]
 mod invite_accept_payload_tests {
     use super::*;
+
+    #[test]
+    fn knock_does_not_publish_a_reason() {
+        let account = AccountId::new(
+            DidCoreId::new("ak:did_core:web:bob.example").unwrap(),
+            DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+        );
+        let mut knock = MembershipPayload::transition(
+            MembershipPayloadState::Knock,
+            ActorId::account(account),
+            "local UI label",
+        );
+        assert!(knock.to_value().unwrap().get("reason").is_none());
+        knock.reason = Some("free text".into());
+        assert!(knock.to_value().is_err());
+    }
 
     #[test]
     fn previous_state_is_required_and_closed_on_the_wire() {
