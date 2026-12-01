@@ -755,7 +755,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
     let original =
         arkret_models_collaboration::authority_commit::authority_forward_retry_bytes(&request)
             .unwrap();
-    let mut probe = request.clone();
+    let mut probe = request;
     probe.producer_device_evidence = None;
     let bytes = |body: &PeerAuthorityForwardMlsRequestBody| {
         arkret_models_collaboration::authority_commit::authority_forward_retry_bytes(body).unwrap()
@@ -973,7 +973,8 @@ fn audit_pair_validates_direction_target_and_producer_for_real_event_digests() {
     use arkret_models_collaboration::authority_commit::{
         AuditPairedEventUnitSubmission, is_audit_paired_event_slot,
     };
-    for name in ["closed_watch_pair"] {
+    {
+        let name = "closed_watch_pair";
         let fixture = audit_fixture();
         let case = fixture["schema_validation_cases"]
             .as_array()

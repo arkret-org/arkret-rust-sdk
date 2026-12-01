@@ -76,7 +76,6 @@ fn native_series_writer_binds_complete_actor_and_scope() {
         backup_kind: RealmActorBackupKind::SecretStorage,
     };
     assert!(validate_realm_actor_current_writer(&wrong_actor, &event).is_err());
-    let realm = actor_id.as_realm_actor_id().unwrap().realm_id.clone();
     let foreign = ScopeRef::Realm {
         realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
             DigestSuite::Sha256,

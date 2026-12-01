@@ -158,7 +158,7 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
     let stream = CommitStreamRef::from_scope(&own.context.effective_scope, None).unwrap();
     let sibling = CommitStreamRef::from_scope(
         &ScopeRef::Realm {
-            realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
+            realm_id: RealmId::from_event_id(&EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [128; 32],
             )),

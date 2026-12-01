@@ -50,11 +50,10 @@ fn chat_default_rank_cas_preserves_topic_and_narrative() {
     assert_eq!(post["topic"], value["topic"]);
     assert_eq!(post["tracks"], value["tracks"]);
     assert_eq!(post["metadata"], value["metadata"]);
-    let clear =
-        StrandPatchPayload::for_chat_rank(chat.id.clone().unwrap(), None, digest(&post)).unwrap();
+    let clear = StrandPatchPayload::for_chat_rank(chat.id.unwrap(), None, digest(&post)).unwrap();
     clear.validate_chat_rank_update(&post).unwrap();
     assert!(clear.validate_chat_rank_update(&value).is_err());
-    let mut stale = post.clone();
+    let mut stale = post;
     stale["metadata"]["summary"] = json!("Changed concurrently");
     assert!(clear.validate_chat_rank_update(&stale).is_err());
 }

@@ -118,6 +118,10 @@ impl MlsRosterAuthorityReadRequestBody {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep the existing public wire variants inline for callers constructing signed roster records."
+)]
 pub enum MlsRosterRecord {
     Genesis {
         genesis_event_ref: EventId,

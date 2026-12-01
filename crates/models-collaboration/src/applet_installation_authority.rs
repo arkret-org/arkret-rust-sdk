@@ -876,9 +876,7 @@ mod authority_material_current_tests {
             "current_state":{"selector":{"kind":"capability_grant","grant_id":grant_id},
                 "source_stream_ref":stream,"revision":{"commit_id":commit,"stream_position":9},"value":grant}
         });
-        let scope = arkret_wire::ScopeRef::Realm {
-            realm_id: realm.clone(),
-        };
+        let scope = arkret_wire::ScopeRef::Realm { realm_id: realm };
         validate_present_current_states_for_scope(&scope, &decode(&json!([value])).unwrap())
             .unwrap();
         let foreign = arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
@@ -891,7 +889,7 @@ mod authority_material_current_tests {
         assert!(
             validate_present_current_states_for_scope(
                 &foreign_scope,
-                &decode(&json!([value.clone()])).unwrap()
+                &decode(&json!([value])).unwrap()
             )
             .is_err()
         );

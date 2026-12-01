@@ -487,7 +487,7 @@ fn origin_station_source_and_original_device_use_independent_methods_and_keys() 
     source
         .validate_original_binding(&event, committed_at, &fact)
         .unwrap();
-    super::verify_mls_recovery_source(&source).unwrap();
+    verify_mls_recovery_source(&source).unwrap();
     crate::account_device_signer_evidence::verify_historical_producer_event_signature(
         &event,
         &fact,
@@ -505,9 +505,9 @@ fn neither_native_producer_nor_origin_service_can_substitute_its_key_for_the_oth
         &source.signing_payload_bytes().unwrap(),
     )
     .unwrap();
-    assert!(super::verify_mls_recovery_source(&source).is_err());
+    assert!(verify_mls_recovery_source(&source).is_err());
     let (source, ..) = independently_signed_recovery_source();
-    super::verify_mls_recovery_source(&source).unwrap();
+    verify_mls_recovery_source(&source).unwrap();
     let arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact::AccountDevice(
         device,
     ) = &mut fact
@@ -645,7 +645,7 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
     source
         .validate_original_binding(&event, committed_at, &fact)
         .unwrap();
-    super::verify_mls_recovery_source(&source).unwrap();
+    verify_mls_recovery_source(&source).unwrap();
     crate::account_device_signer_evidence::verify_historical_producer_event_signature(
         &event,
         &fact,

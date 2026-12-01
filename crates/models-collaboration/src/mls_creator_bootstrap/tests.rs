@@ -32,8 +32,8 @@ fn fixture_intent(independent: bool) -> MlsCreatorBootstrapIntent {
         serde_json::to_value(crate::events_payloads::RealmCreatePayload::new(genesis)).unwrap()
     };
     let mut create = arkret_wire::test_support::raw_event_for_actor_at(
-        { "ak.realm.create" },
-        { ScopeRef::RealmGenesis },
+        "ak.realm.create",
+        ScopeRef::RealmGenesis,
         actor.clone(),
         payload,
         timestamp,
@@ -229,7 +229,7 @@ fn current_cut(
         )
         .unwrap(),
     };
-    let mut heads = vec![realm_head.clone()];
+    let heads = vec![realm_head.clone()];
 
     let cut = MlsCreatorBootstrapCurrentCut::new(
         RealmDetailBaseline {
@@ -407,7 +407,7 @@ fn accepted_create(
     let event = scope_create_event(intent.signed_scope_create_unit())
         .unwrap()
         .clone();
-    let mut commit = root_commit;
+    let commit = root_commit;
 
     let accepted = MlsCreatorBootstrapAcceptedCreate::new(
         &intent,

@@ -45,7 +45,7 @@ fn chain(n: usize) -> Vec<CommittedEventFullView> {
             );
             commit.previous_commit_ref = previous.take();
             commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
-                &commit.canonical_id_bytes().unwrap(),
+                commit.canonical_id_bytes().unwrap(),
             ));
             previous = Some(commit.commit_id.clone());
             CommittedEventFullView { event, commit }
@@ -92,7 +92,7 @@ fn encrypted_profile_preserves_its_public_avatar_in_the_same_entry() {
     );
     commit.previous_commit_ref = Some(genesis.commit.commit_id.clone());
     commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
-        &commit.canonical_id_bytes().unwrap(),
+        commit.canonical_id_bytes().unwrap(),
     ));
     let profile = CommittedEventFullView { event, commit };
     let mut coverage =
@@ -155,7 +155,7 @@ fn missing_repeated_forked_or_foreign_original_never_completes_the_cut() {
     let mut fork = originals[1].clone();
     fork.commit.previous_commit_ref = Some(current.commit_id.clone());
     fork.commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
-        &fork.commit.canonical_id_bytes().unwrap(),
+        fork.commit.canonical_id_bytes().unwrap(),
     ));
     assert!(inventory.append(&fork).is_err());
     for row in &originals[1..] {

@@ -481,7 +481,7 @@ pub(super) fn signed_two_page_roster() -> (
     let (wire, package_ref, leaf_key) = agent_package(&actor, &method, &authorization);
     let mut attestation = arkret_wire::KeyPackageClaimAttestation {
         issuer_station_id: station.clone(),
-        source_station_id: station.clone(),
+        source_station_id: station,
         claim_request_id: Base64UrlString::new("0123456789012345678901").unwrap(),
         request_digest: Hash::new(arkret_canonical::sha256_digest(b"original command")).unwrap(),
         claim_id: KeypackageClaimId::new(
