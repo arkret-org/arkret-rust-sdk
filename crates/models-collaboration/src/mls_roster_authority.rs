@@ -1,6 +1,5 @@
 //! Closed MLS historical leaf authority and signed roster read carriers.
 
-
 use arkret_models_crypto::KeyOperationSignature;
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::{
