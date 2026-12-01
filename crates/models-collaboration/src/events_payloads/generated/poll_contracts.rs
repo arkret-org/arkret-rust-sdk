@@ -8,7 +8,7 @@
 // sha256=395b49fc93d22a55cb40aba0d7e17aae146d9dac513c72c690b0a67663a545e7
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=794719ed1be4bd4f7455f868c744b48cb0051cf2e4da32d7934b07826ce1fe51
+// sha256=6eeb52baee523f9fd9c0b6bcae4db1ace981200c8cfb82893965c5178cdeb6f7
 
 /// Counterpart: `content-block-poll.schema.json#/$defs/poll_answer`.
 /// Counterpart for `spec/v1/artifacts/schemas/content-block-poll.schema.json#/$defs/poll_answer`.

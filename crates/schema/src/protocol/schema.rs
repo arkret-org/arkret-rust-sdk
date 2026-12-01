@@ -976,7 +976,7 @@ fn morph_schema_document() -> Value {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": SchemaId::MORPH_V1,
         "type": "object",
-        "required": ["schema", "id", "realm_id", "schema_refs", "morph_kind", "created_by", "created_at"],
+        "required": ["schema", "realm_id", "schema_refs", "morph_kind", "created_by", "created_at"],
         "not": {
             "anyOf": [
                 { "required": ["title"] },

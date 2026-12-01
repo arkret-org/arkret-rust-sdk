@@ -3035,7 +3035,9 @@
                 "name": "object",
                 "visibility": "pub",
                 "type": "Morph",
-                "attributes": []
+                "attributes": [
+                  "#[serde(with = \"create_object\")]"
+                ]
               }
             }
           }

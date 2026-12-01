@@ -6,6 +6,38 @@ use serde_json::Value;
 
 use crate::internal_prelude::*;
 
+/// Create carries the materialized Morph shape except for the derived ID
+/// and the business stage first initialized by a separate event.
+mod create_object {
+    use super::*;
+
+    fn validate(object: &Morph) -> std::result::Result<(), &'static str> {
+        if object.id.is_some() {
+            return Err(ReasonCode::OBJECT_ID_NOT_EVENT_DERIVED);
+        }
+        if object.stage.is_some() || object.stage_changed_at.is_some() {
+            return Err("stage and stage_changed_at are forbidden on Morph create");
+        }
+        Ok(())
+    }
+
+    pub(super) fn serialize<S: serde::Serializer>(
+        object: &Morph,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        validate(object).map_err(serde::ser::Error::custom)?;
+        object.serialize(serializer)
+    }
+
+    pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Morph, D::Error> {
+        let object = Morph::deserialize(deserializer)?;
+        validate(&object).map_err(serde::de::Error::custom)?;
+        Ok(object)
+    }
+}
+
 /// Payload for `ak.morph.update`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

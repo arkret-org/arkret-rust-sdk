@@ -308,7 +308,11 @@ pub struct Morph {
     /// payload copy would be a second, forgeable truth (spec
     /// `zh/models/common-fields.md` section 6.0). Present on every projected
     /// snapshot, where the receiver has already derived it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub id: Option<MorphId>,
     pub schema: String,
     pub realm_id: RealmId,
@@ -323,42 +327,70 @@ pub struct Morph {
     pub morph_kind: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub facets: BTreeMap<String, BTreeMap<String, Value>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub metadata: Option<MorphMetadata>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub encrypted_metadata: Option<EncryptedEnvelope>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub content: Option<ContentBlock>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub encrypted_content: Option<EncryptedEnvelope>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fields: BTreeMap<String, Value>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub state: Option<ObjectState>,
     /// Reducer-derived timestamp of the most recent `state` transition;
     /// preserved on deserialize, omitted by producers (servers populate it).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub state_changed_at: Option<DateTime<Utc>>,
-    /// Business progress axis (spec `morph.schema.json` required `stage`).
-    /// Only Strand/Morph carry a `stage`. Distinct from `state` (lifecycle).
-    pub stage: ObjectStage,
+    /// Business progress first initialized by an accepted `ak.morph.stage.set`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub stage: Option<ObjectStage>,
     /// Reducer-derived timestamp of the last `stage` transition; preserved on
     /// deserialize, omitted by producers (servers populate it).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub stage_changed_at: Option<DateTime<Utc>>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub updated_by: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<DateTime<Utc>>,
 }
@@ -386,7 +418,7 @@ impl Morph {
             fields: BTreeMap::new(),
             state: Some(ObjectState::Active),
             state_changed_at: None,
-            stage: ObjectStage::Draft,
+            stage: None,
             stage_changed_at: None,
             created_by,
             created_at: now_utc_canonical(),
