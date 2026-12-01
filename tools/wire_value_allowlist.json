@@ -2042,54 +2042,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "crates/models-collaboration/src/events_payloads/view.rs::ViewDefinition.document",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/view_definition/properties/document"
-    },
-    {
-      "finding": "crates/models-collaboration/src/events_payloads/view.rs::ViewDefinition.graph",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/view_definition/properties/graph"
-    },
-    {
-      "finding": "crates/models-collaboration/src/events_payloads/view.rs::ViewDefinition.layout",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/view_definition/properties/layout"
-    },
-    {
-      "finding": "crates/models-collaboration/src/events_payloads/view.rs::ViewDefinition.timeline",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/view_definition/properties/timeline"
-    },
-    {
       "finding": "crates/models-collaboration/src/exact_current_state.rs::CurrentAppletRegistration.value",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -2420,54 +2372,6 @@
       "spec_pointer": "morph.schema.json#/$defs/morph_metadata/additionalProperties"
     },
     {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::CollectionConfiguration.display_fields",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/$defs/collection_configuration/properties/display_fields",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/collection_configuration/properties/display_fields"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::CollectionConfiguration.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/$defs/collection_configuration/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/collection_configuration/additionalProperties"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::CollectionGrouping.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/$defs/collection_grouping/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/collection_grouping/additionalProperties"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::CollectionGrouping.lanes",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/$defs/collection_grouping/properties/lanes",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/collection_grouping/properties/lanes"
-    },
-    {
       "finding": "crates/models-collaboration/src/objects/queries.rs::FieldFilter.value",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
@@ -2480,63 +2384,16 @@
       "spec_pointer": "query.schema.json#/$defs/field_filter/properties/value"
     },
     {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::GraphViewConfiguration.extra",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "BTreeMap<String, Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::View.document",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/properties/document",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/properties/document"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::View.layout",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/properties/layout",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/properties/layout"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/queries.rs::View.timeline",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/properties/timeline",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/properties/timeline"
-    },
-    {
       "finding": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphProjection.body",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view/properties/document/properties/body",
+      "authority": "morph.schema.json#/$defs/document_morph_view/properties/document/properties/body",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only at the exact schema-declared open JSON boundary.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/document_morph_view/properties/document/properties/body"
+      "spec_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document/properties/body"
     },
     {
       "finding": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphProjection.extensions",
@@ -2554,48 +2411,48 @@
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view/properties/document/properties/fields",
+      "authority": "morph.schema.json#/$defs/document_morph_view/properties/document/properties/fields",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only at the exact schema-declared open JSON boundary.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/document_morph_view/properties/document/properties/fields"
+      "spec_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document/properties/fields"
     },
     {
       "finding": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphView.comments",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view/properties/comments",
+      "authority": "morph.schema.json#/$defs/document_morph_view/properties/comments",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only at the exact schema-declared open JSON boundary.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/document_morph_view/properties/comments"
+      "spec_pointer": "morph.schema.json#/$defs/document_morph_view/properties/comments"
     },
     {
       "finding": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphView.relations",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view/properties/relations",
+      "authority": "morph.schema.json#/$defs/document_morph_view/properties/relations",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only at the exact schema-declared open JSON boundary.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/document_morph_view/properties/relations"
+      "spec_pointer": "morph.schema.json#/$defs/document_morph_view/properties/relations"
     },
     {
       "finding": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphView.versions",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view/properties/versions",
+      "authority": "morph.schema.json#/$defs/document_morph_view/properties/versions",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only at the exact schema-declared open JSON boundary.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/document_morph_view/properties/versions"
+      "spec_pointer": "morph.schema.json#/$defs/document_morph_view/properties/versions"
     },
     {
       "finding": "crates/models-collaboration/src/objects/read_receipts.rs::Notification.preview",
@@ -2690,53 +2547,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
       "spec_pointer": "strand.schema.json#/$defs/strand_metadata/properties/fields"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/view.rs::DashboardWidget.layout",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<BTreeMap<String, Value>>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/view.rs::QueryValue.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/$defs/query/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/query/additionalProperties"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/view.rs::QueryValue.filters",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/$defs/query/properties/filters",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/query/properties/filters"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/view.rs::QueryValue.relation",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "view.schema.json#/$defs/query/properties/relation",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "view.schema.json#/$defs/query/properties/relation"
     },
     {
       "finding": "crates/models-collaboration/src/sync_frames/account_subscribe.rs::RealmSyncEntry.member_roster",
@@ -4212,9 +4022,9 @@
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view",
+      "authority": "morph.schema.json#/$defs/document_morph_view",
       "adjudication": "manual",
-      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in view.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
+      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in morph.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
       "action": "Preserve the SDK root carrier and its schema-open projection item maps; keep native read facts confined to the verified transaction.",
       "test": "cargo test -p coland-storage-postgres --lib morph_projection_reads::tests; python tools/wire_value_audit.py --check"
     },
@@ -4227,9 +4037,9 @@
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view",
+      "authority": "morph.schema.json#/$defs/document_morph_view",
       "adjudication": "manual",
-      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in view.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
+      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in morph.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
       "action": "Preserve the SDK root carrier and its schema-open projection item maps; keep native read facts confined to the verified transaction.",
       "test": "cargo test -p coland-storage-postgres --lib morph_projection_reads::tests; python tools/wire_value_audit.py --check"
     },
@@ -4242,9 +4052,9 @@
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view",
+      "authority": "morph.schema.json#/$defs/document_morph_view",
       "adjudication": "manual",
-      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in view.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
+      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in morph.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
       "action": "Preserve the SDK root carrier and its schema-open projection item maps; keep native read facts confined to the verified transaction.",
       "test": "cargo test -p coland-storage-postgres --lib morph_projection_reads::tests; python tools/wire_value_audit.py --check"
     },
@@ -4257,9 +4067,9 @@
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "view.schema.json#/$defs/document_morph_view",
+      "authority": "morph.schema.json#/$defs/document_morph_view",
       "adjudication": "manual",
-      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in view.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
+      "reason": "The SDK DocumentMorphView remains the typed root carrier. The version/relation/comment item dictionaries are explicitly open objects in morph.schema.json; this exact builder preserves those accepted projection facts. Additional JSON objects used in this method are process-local field-path inputs for the native authorization read gate.",
       "action": "Preserve the SDK root carrier and its schema-open projection item maps; keep native read facts confined to the verified transaction.",
       "test": "cargo test -p coland-storage-postgres --lib morph_projection_reads::tests; python tools/wire_value_audit.py --check"
     },
@@ -5175,7 +4985,7 @@
       "classification": "independent",
       "lifecycle": "retained_boundary",
       "decision": "independent",
-      "authority": "view.schema.json#/$defs/document_morph_view",
+      "authority": "morph.schema.json#/$defs/document_morph_view",
       "adjudication": "manual",
       "reason": "Process-local NativeReadFact field-path calculation over the already typed SDK document projection and exact accepted source. Removing body/fields builds a metadata authorization fact; reference_fact returns the internal read-gate value with SDK selectors. This helper does not encode a separate protocol DTO.",
       "action": "Preserve the SDK root carrier and its schema-open projection item maps; keep native read facts confined to the verified transaction.",
@@ -5938,7 +5748,7 @@
       "classification": "independent",
       "lifecycle": "retained_boundary",
       "decision": "independent",
-      "authority": "view.schema.json#/$defs/document_morph_view",
+      "authority": "morph.schema.json#/$defs/document_morph_view",
       "adjudication": "manual",
       "reason": "Process-local NativeReadFact field-path calculation over the already typed SDK document projection and exact accepted source. Removing body/fields builds a metadata authorization fact; reference_fact returns the internal read-gate value with SDK selectors. This helper does not encode a separate protocol DTO.",
       "action": "Preserve the SDK root carrier and its schema-open projection item maps; keep native read facts confined to the verified transaction.",

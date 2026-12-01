@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/relation-kind-registry.json;
-//! sha256=22f06348daaa7a27321fea1fb05a570d726a6a02d28a5f9dfd091e09b482b18f Entries: standard=14
+//! sha256=a218009eee273d6adeea9f4999076ce6255511687e01f27a5fb704f82831fa1b Entries: standard=13
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -14,7 +14,6 @@ pub enum RelationKind {
     Contains,
     DependsOn,
     DerivedFrom,
-    HasDefaultView,
     Mentions,
     PromotedFromDiscussion,
     References,
@@ -51,7 +50,6 @@ impl RelationKind {
         Self::Contains,
         Self::DependsOn,
         Self::DerivedFrom,
-        Self::HasDefaultView,
         Self::Mentions,
         Self::PromotedFromDiscussion,
         Self::References,
@@ -69,7 +67,6 @@ impl RelationKind {
             Self::Contains => "contains",
             Self::DependsOn => "depends_on",
             Self::DerivedFrom => "derived_from",
-            Self::HasDefaultView => "has_default_view",
             Self::Mentions => "mentions",
             Self::PromotedFromDiscussion => "promoted_from_discussion",
             Self::References => "references",
@@ -89,7 +86,6 @@ impl RelationKind {
             "contains" => Self::Contains,
             "depends_on" => Self::DependsOn,
             "derived_from" => Self::DerivedFrom,
-            "has_default_view" => Self::HasDefaultView,
             "mentions" => Self::Mentions,
             "promoted_from_discussion" => Self::PromotedFromDiscussion,
             "references" => Self::References,
@@ -181,14 +177,6 @@ pub const RELATION_KIND_DESCRIPTORS: &[RelationKindDescriptor] = &[
         default_cardinality: "many_to_many",
         primary_conflict_domain: "tuple",
         direct_write_primary_conflict_domain: Some("tuple"),
-        truth_source_class: RelationTruthSourceClass::Canonical,
-        weak_semantic: true,
-    },
-    RelationKindDescriptor {
-        canonical_id: "has_default_view",
-        default_cardinality: "many_to_one",
-        primary_conflict_domain: "from",
-        direct_write_primary_conflict_domain: Some("from"),
         truth_source_class: RelationTruthSourceClass::Canonical,
         weak_semantic: true,
     },

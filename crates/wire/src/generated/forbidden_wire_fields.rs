@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/forbidden-wire-fields.json;
-//! sha256=e83f7de09f6c7008ed97de7d19a7c06b2cd9d4c43ace584d12e4a7603e234de5
+//! sha256=8e5794282e6d4c36704b8cd39dd0a74afd2a565c1bfd02456dd3c3828ac6ad91
 //! Entries: forbidden_wire_fields=236
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2513,7 +2513,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         }],
         match_kind: "field",
         match_values: &[
-            "allowed_view_refs",
             "allowed_strand_refs",
             "allowed_circle_refs",
             "denied_strand_refs",

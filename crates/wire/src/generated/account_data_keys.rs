@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/account-data-key-registry.json;
-//! sha256=14c426553e88881fcf3501b1c471472248c2e9ff5c3a8b87673b5e235d4f6762
-//! Entries: account_data_keys=24
+//! sha256=fd12f4ba38a8ee1e9189339dc7808325981e53defc1ea6748c5bcc0330dcb1ae
+//! Entries: account_data_keys=23
 
 use serde::{Deserialize, Serialize};
 
@@ -36,7 +36,6 @@ pub enum AccountDataKey {
     SearchIndexManifestV1,
     SnoozeV1,
     TagsRealm,
-    ViewsPrivate,
 }
 
 impl AccountDataKey {
@@ -64,7 +63,6 @@ impl AccountDataKey {
         Self::SearchIndexManifestV1,
         Self::SnoozeV1,
         Self::TagsRealm,
-        Self::ViewsPrivate,
     ];
 
     /// Holder-private personal blocklist, written only as an encrypted ak.account_data.set value
@@ -214,11 +212,6 @@ impl AccountDataKey {
     ///
     /// Key pattern: `ak.tags.realm.<realm_id>`.
     pub const TAGS_REALM: &'static str = "ak.tags.realm";
-    /// Actor-private View definition. The encrypted value validates as ak.schema.view.v1 with
-    /// visibility=private; it never enters a shared Realm View current state.
-    ///
-    /// Key pattern: `ak.views.private.<view_id>`.
-    pub const VIEWS_PRIVATE: &'static str = "ak.views.private";
 
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -245,7 +238,6 @@ impl AccountDataKey {
             Self::SearchIndexManifestV1 => Self::SEARCH_INDEX_MANIFEST_V1,
             Self::SnoozeV1 => Self::SNOOZE_V1,
             Self::TagsRealm => Self::TAGS_REALM,
-            Self::ViewsPrivate => Self::VIEWS_PRIVATE,
         }
     }
 
@@ -284,7 +276,6 @@ impl AccountDataKey {
             Self::SEARCH_INDEX_MANIFEST_V1 => Some(Self::SearchIndexManifestV1),
             Self::SNOOZE_V1 => Some(Self::SnoozeV1),
             Self::TAGS_REALM => Some(Self::TagsRealm),
-            Self::VIEWS_PRIVATE => Some(Self::ViewsPrivate),
             _ => None,
         }
     }

@@ -5,7 +5,7 @@
 // sha256=3ce209feeed97d0daef11fc72787d94f9b47e2e9c01223675be6981fda33055f
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
+// sha256=794719ed1be4bd4f7455f868c744b48cb0051cf2e4da32d7934b07826ce1fe51
 
 /// Counterpart: `push-operations.schema.json#/$defs/push_gateway_submission_outcome`.
 /// Counterpart for

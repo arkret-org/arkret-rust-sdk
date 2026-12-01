@@ -420,8 +420,6 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub denied_facets: Vec<Facet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_view_ids: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_strand_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub denied_strand_ids: Vec<String>,
@@ -432,14 +430,6 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifiers")]
     pub allowed_session_ids: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_view_kinds: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_view_renderers: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub denied_view_kinds: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub denied_view_renderers: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_relation_kinds: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -601,17 +591,12 @@ impl GrantConstraint {
             denied_space_kinds: Vec::new(),
             allowed_facets: Vec::new(),
             denied_facets: Vec::new(),
-            allowed_view_ids: Vec::new(),
             allowed_strand_ids: Vec::new(),
             denied_strand_ids: Vec::new(),
             allowed_space_ids: Vec::new(),
             denied_space_ids: Vec::new(),
 
             allowed_session_ids: Vec::new(),
-            allowed_view_kinds: Vec::new(),
-            allowed_view_renderers: Vec::new(),
-            denied_view_kinds: Vec::new(),
-            denied_view_renderers: Vec::new(),
             allowed_relation_kinds: Vec::new(),
             allowed_from_container_refs: Vec::new(),
             allowed_to_container_refs: Vec::new(),
@@ -993,6 +978,29 @@ mod tests {
         let mut retired = wire;
         retired["proposal_morph_kind"] = Value::String("old_proposal".to_owned());
         assert!(serde_json::from_value::<GrantConstraint>(retired).is_err());
+    }
+
+    #[test]
+    fn retired_view_constraints_cannot_become_unrestricted_grants() {
+        let base = serde_json::to_value(GrantConstraint::new(
+            GrantConstraintKind::ScopeLimitation,
+            GrantConstraintEffect::Allow,
+        ))
+        .unwrap();
+        for field in [
+            "allowed_view_ids",
+            "allowed_view_kinds",
+            "allowed_view_renderers",
+            "denied_view_kinds",
+            "denied_view_renderers",
+        ] {
+            let mut constraint = base.clone();
+            constraint[field] = serde_json::json!(["restricted"]);
+            assert!(
+                serde_json::from_value::<GrantConstraint>(constraint).is_err(),
+                "{field}"
+            );
+        }
     }
 
     #[test]

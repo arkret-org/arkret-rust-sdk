@@ -106,7 +106,6 @@ pub fn agent_grant_scope_within_provision(
                 | "morph"
                 | "object"
                 | "relation"
-                | "view"
                 | "event"
                 | "actor"
                 | "schema"
@@ -168,7 +167,6 @@ pub fn agent_grant_scope_within_provision(
                 "morph_id",
                 "object_ref",
                 "relation_id",
-                "view_id",
                 "event_id",
                 "actor_id",
                 "policy_id",

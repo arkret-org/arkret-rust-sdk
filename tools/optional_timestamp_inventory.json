@@ -1,8 +1,8 @@
 {
-  "total": 163,
+  "total": 161,
   "counts": {
     "internal": 44,
-    "optional_has_default": 116,
+    "optional_has_default": 114,
     "required": 3
   },
   "sites": [
@@ -967,30 +967,6 @@
       "classification": "optional_has_default"
     },
     {
-      "file": "crates/models-collaboration/src/objects/queries.rs",
-      "line": 185,
-      "struct_name": "View",
-      "field_name": "state_changed_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "view.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/queries.rs",
-      "line": 213,
-      "struct_name": "View",
-      "field_name": "updated_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "view.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
       "line": 86,
       "struct_name": "DocumentMorphProjection",
@@ -998,7 +974,7 @@
       "field_type": "Option<DateTime<Utc>>",
       "has_default": true,
       "has_skip": true,
-      "schema_pointer": "view.schema.json#/$defs/document_morph_view/properties/document",
+      "schema_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document",
       "schema_source": "doc-pointer",
       "classification": "optional_has_default"
     },
@@ -1010,7 +986,7 @@
       "field_type": "Option<DateTime<Utc>>",
       "has_default": true,
       "has_skip": true,
-      "schema_pointer": "view.schema.json#/$defs/document_morph_view/properties/document",
+      "schema_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document",
       "schema_source": "doc-pointer",
       "classification": "optional_has_default"
     },
@@ -1022,7 +998,7 @@
       "field_type": "Option<DateTime<Utc>>",
       "has_default": true,
       "has_skip": true,
-      "schema_pointer": "view.schema.json#/$defs/document_morph_view/properties/document",
+      "schema_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document",
       "schema_source": "doc-pointer",
       "classification": "optional_has_default"
     },

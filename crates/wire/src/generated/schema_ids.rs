@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf Entries: schema_ids=234,
-//! active=234
+//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73 Entries: schema_ids=233,
+//! active=233
 
 use serde::{Deserialize, Serialize};
 
@@ -225,7 +225,6 @@ pub enum SchemaId {
     StringProfilesV1,
     TimeV1,
     TransportBindingV1,
-    ViewV1,
     WatchAuditOperationsV1,
     WebsocketAuthenticateFrameV1,
     WebsocketChallengeFrameV1,
@@ -463,7 +462,6 @@ impl SchemaId {
         Self::StringProfilesV1,
         Self::TimeV1,
         Self::TransportBindingV1,
-        Self::ViewV1,
         Self::WatchAuditOperationsV1,
         Self::WebsocketAuthenticateFrameV1,
         Self::WebsocketChallengeFrameV1,
@@ -701,7 +699,6 @@ impl SchemaId {
         Self::StringProfilesV1,
         Self::TimeV1,
         Self::TransportBindingV1,
-        Self::ViewV1,
         Self::WatchAuditOperationsV1,
         Self::WebsocketAuthenticateFrameV1,
         Self::WebsocketChallengeFrameV1,
@@ -1365,7 +1362,6 @@ impl SchemaId {
     /// Closed ServiceDescribe transport_bindings union for registered HTTP companion and extension
     /// transports.
     pub const TRANSPORT_BINDING_V1: &'static str = "ak.schema.transport_binding.v1";
-    pub const VIEW_V1: &'static str = "ak.schema.view.v1";
     /// Side-effecting own-Station audited Watch read broker, frozen result and source audit Commit.
     pub const WATCH_AUDIT_OPERATIONS_V1: &'static str = "ak.schema.watch_audit_operations.v1";
     /// Client authentication and reauthentication response frame.
@@ -1658,7 +1654,6 @@ impl SchemaId {
             Self::StringProfilesV1 => Self::STRING_PROFILES_V1,
             Self::TimeV1 => Self::TIME_V1,
             Self::TransportBindingV1 => Self::TRANSPORT_BINDING_V1,
-            Self::ViewV1 => Self::VIEW_V1,
             Self::WatchAuditOperationsV1 => Self::WATCH_AUDIT_OPERATIONS_V1,
             Self::WebsocketAuthenticateFrameV1 => Self::WEBSOCKET_AUTHENTICATE_FRAME_V1,
             Self::WebsocketChallengeFrameV1 => Self::WEBSOCKET_CHALLENGE_FRAME_V1,
@@ -1953,7 +1948,6 @@ impl SchemaId {
             Self::StringProfilesV1 => "schemas/string-profiles.schema.json",
             Self::TimeV1 => "schemas/time.schema.json",
             Self::TransportBindingV1 => "schemas/transport-binding.schema.json",
-            Self::ViewV1 => "schemas/view.schema.json",
             Self::WatchAuditOperationsV1 => "schemas/watch-audit-operations.schema.json",
             Self::WebsocketAuthenticateFrameV1 => "schemas/websocket-frame.schema.json",
             Self::WebsocketChallengeFrameV1 => "schemas/websocket-frame.schema.json",
@@ -2242,7 +2236,6 @@ impl SchemaId {
             Self::STRING_PROFILES_V1 => Some(Self::StringProfilesV1),
             Self::TIME_V1 => Some(Self::TimeV1),
             Self::TRANSPORT_BINDING_V1 => Some(Self::TransportBindingV1),
-            Self::VIEW_V1 => Some(Self::ViewV1),
             Self::WATCH_AUDIT_OPERATIONS_V1 => Some(Self::WatchAuditOperationsV1),
             Self::WEBSOCKET_AUTHENTICATE_FRAME_V1 => Some(Self::WebsocketAuthenticateFrameV1),
             Self::WEBSOCKET_CHALLENGE_FRAME_V1 => Some(Self::WebsocketChallengeFrameV1),

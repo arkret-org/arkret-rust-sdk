@@ -2,13 +2,13 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/relation.schema.json
-// sha256=77aff8a642fa16313c365d604fb71f1633766593cacf33d882c8ce7be72ed2e0
+// sha256=e6618bc8e668e73ecca3a835b6baa083904f1d3f43ab818a4860b6e005248034
 //
 // Input: schemas/event-envelope.schema.json
-// sha256=63e18909fb55d3e68142f95c276b58ef538eea7902b9158312c89f8e8aef2365
+// sha256=41c4cfb92e13c6205c8b23919f37c34ad0df7b41814f6a710f020b49de5d3350
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
+// sha256=794719ed1be4bd4f7455f868c744b48cb0051cf2e4da32d7934b07826ce1fe51
 
 /// Counterpart: `relation.schema.json#/$defs/relation_definition`.
 /// Closed authoring input for `ak.relation.create`.

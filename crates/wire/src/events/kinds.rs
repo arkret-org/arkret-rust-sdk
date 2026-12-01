@@ -70,7 +70,6 @@ pub enum EventProductClass {
     Schema,
     Sidecar,
     Space,
-    View,
     Custom(String),
 }
 
@@ -210,9 +209,6 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::SpaceRestore
         | EventKind::SpaceTombstone
         | EventKind::SpaceUpdate => EventProductClass::Space,
-        EventKind::ViewCreate | EventKind::ViewReconcile | EventKind::ViewUpdate => {
-            EventProductClass::View
-        }
         EventKind::Unknown(raw) => EventProductClass::Custom(raw.clone()),
     }
 }

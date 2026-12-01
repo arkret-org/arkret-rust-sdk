@@ -2,9 +2,9 @@
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
 //! sha256=8e1de1837168ce43bca54b339c5b2a944182a18211df0783ab7706c36cb4598a Input: registry/
-//! contract-registry.json; sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf
+//! contract-registry.json; sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73
 //! Input: registry/error-code-registry.json;
-//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90 Entries: operations=218
+//! sha256=40e02ddd3c9860eb48a8c8d114c9f01b49000d0908c268429c68d791593a2ac9 Entries: operations=218
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 

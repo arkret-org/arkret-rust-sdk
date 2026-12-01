@@ -53,9 +53,8 @@ pub fn patch_path_covers(registered: &str, candidate: &str) -> bool {
 /// The decision comes from the registered effective set of
 /// `registry/reducer-managed-path-registry.json`
 /// ([`REDUCER_MANAGED_PATCH_OBJECTS`]), which already applies the registry's
-/// own rule: the universal paths the object's schema declares, minus the
-/// object's registered exemptions, plus its own bans. An object kind with no
-/// registered patch surface falls back to the universal minimum
+/// own rule: the universal paths the object's schema declares, plus its own bans. An object kind
+/// with no registered patch surface falls back to the universal minimum
 /// ([`REDUCER_MANAGED_ANY_OBJECT_PATCH_PATHS`]), so an unknown kind fails
 /// closed rather than silently admitting reducer-owned paths.
 ///
@@ -713,10 +712,6 @@ mod tests {
 
     use super::*;
 
-    /// The registry's own rule, applied to the three object kinds that make it
-    /// observable: `actor_profile` omits the universal paths its schema does
-    /// not declare, `view` is the one registered `state` exemption, and
-    /// `relation` carries the second reason code.
     #[test]
     fn reducer_managed_reason_follows_the_registered_effective_set() {
         assert_eq!(
@@ -727,12 +722,6 @@ mod tests {
         assert_eq!(
             reducer_managed_patch_reason("actor_profile", "state_changed_at"),
             None
-        );
-
-        assert_eq!(reducer_managed_patch_reason("view", "state"), None);
-        assert_eq!(
-            reducer_managed_patch_reason("view", "state_changed_at"),
-            Some(ReasonCode::PATCH_PATH_REDUCER_MANAGED)
         );
 
         assert_eq!(
@@ -747,8 +736,7 @@ mod tests {
     }
 
     /// An object kind with no registered patch surface must not open the
-    /// universal minimum: it falls back to the unrestricted list with no
-    /// exemption honoured.
+    /// universal minimum.
     #[test]
     fn unregistered_object_kind_falls_back_to_the_universal_minimum() {
         for path in REDUCER_MANAGED_ANY_OBJECT_PATCH_PATHS {

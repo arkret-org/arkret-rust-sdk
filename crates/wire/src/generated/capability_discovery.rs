@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf
+//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73
 //! Entries: operation_bundles=42 features=12
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};

@@ -14,10 +14,10 @@
 // sha256=f94822f77f1bfecc07cacb63ba4e65a132fa5423401721fba8559573dc2746a2
 //
 // Input: schemas/applet-install-plan.schema.json
-// sha256=7376ef3cd4004de195dad06ce05278aafddfdffd094db43f660a0c28ae3c5436
+// sha256=1388da425f383f52cd395605a553a9a301c7829095dd01aea1d14c071686f856
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
+// sha256=794719ed1be4bd4f7455f868c744b48cb0051cf2e4da32d7934b07826ce1fe51
 
 /// Counterpart: `applet-edge-operations.schema.json#/$defs/field_definition`.
 /// Counterpart for

@@ -459,70 +459,6 @@ impl Facets {
 pub use crate::generated::relation_kinds::{
     RELATION_KIND_DESCRIPTORS, RelationKind, RelationKindDescriptor, RelationTruthSourceClass,
 };
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ViewKind {
-    Collection,
-    Timeline,
-    Graph,
-    Document,
-    Composite,
-}
-
-impl ViewKind {
-    /// Renderers permitted for this `ViewKind` per `views.md` §4.
-    ///
-    /// Implementations MUST refuse to materialize a view whose
-    /// `(kind, renderer)` pair is not in this whitelist. The
-    /// whitelist intentionally allows `ViewRenderer::Custom` everywhere
-    /// because profiles MAY declare additional renderers per kind.
-    pub fn allowed_renderers(self) -> &'static [ViewRenderer] {
-        use ViewRenderer::*;
-        match self {
-            ViewKind::Collection => &[Board, List, Table, Calendar, Gantt, Custom],
-            ViewKind::Timeline => &[Timeline, Thread, Chat, Forum, Custom],
-            ViewKind::Graph => &[Graph, Tree, Custom],
-            ViewKind::Document => &[Document, Custom],
-            ViewKind::Composite => &[Dashboard, Custom],
-        }
-    }
-
-    /// `true` when `renderer` is permitted for this `ViewKind`. Returns
-    /// `false` for the strict whitelist; callers SHOULD also accept
-    /// profile-declared renderers via the `Custom` variant.
-    pub fn allows_renderer(self, renderer: ViewRenderer) -> bool {
-        self.allowed_renderers().contains(&renderer)
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ViewRenderer {
-    Board,
-    List,
-    Table,
-    Calendar,
-    Gantt,
-    Timeline,
-    Thread,
-    Chat,
-    Forum,
-    Graph,
-    Tree,
-    Document,
-    Dashboard,
-    Custom,
-}
-
-/// View sharing visibility (spec e10b6ad, view.schema.json). Private views are
-/// actor-private account data; shared views are canonical Space objects.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ViewVisibility {
-    Private,
-    Shared,
-}
-
 /// Lifecycle state for Strand / Morph (and other objects sharing this lattice).
 ///
 /// Round C47 (spec e10b6ad): the `deleted` terminal state was dropped from
@@ -790,7 +726,6 @@ pub enum ReadScopeKind {
     Space,
     Strand,
     Thread,
-    View,
     Message,
     Morph,
 }
@@ -802,7 +737,6 @@ impl ReadScopeKind {
             Self::Space => "space",
             Self::Strand => "strand",
             Self::Thread => "thread",
-            Self::View => "view",
             Self::Message => "message",
             Self::Morph => "morph",
         }
@@ -818,11 +752,11 @@ impl ReadScopeKind {
     }
 
     /// Read-scope kinds valid for a `ak.read_receipt` object
-    /// (`read-receipt.schema.json`: realm/strand/thread/view/message/morph).
+    /// (`read-receipt.schema.json`: realm/strand/thread/message/morph).
     pub fn valid_for_read_receipt(&self) -> bool {
         matches!(
             self,
-            Self::Realm | Self::Strand | Self::Thread | Self::View | Self::Message | Self::Morph
+            Self::Realm | Self::Strand | Self::Thread | Self::Message | Self::Morph
         )
     }
 }
@@ -954,14 +888,6 @@ impl ReadReceiptScope {
         }
     }
 
-    pub fn view(view_id: impl Into<String>) -> Self {
-        Self {
-            kind: ReadScopeKind::View,
-            object_ref: Some(view_id.into()),
-            track: None,
-        }
-    }
-
     pub fn message(message_id: impl Into<String>) -> Self {
         Self {
             kind: ReadScopeKind::Message,
@@ -996,10 +922,25 @@ impl ReadReceiptScope {
                     "read_scope.track_name must be omitted when kind is realm".to_owned(),
                 ));
             }
-        } else if self.object_ref.as_deref().unwrap_or("").trim().is_empty() {
-            return Err(WireError::Protocol(
-                "read_scope.object_ref is required when kind is not realm".to_owned(),
-            ));
+        } else {
+            let object_ref = self.object_ref.as_deref().ok_or_else(|| {
+                WireError::Protocol(
+                    "read_scope.object_ref is required when kind is not realm".into(),
+                )
+            })?;
+            let valid = match self.kind {
+                ReadScopeKind::Strand => StrandId::new(object_ref).is_ok(),
+                ReadScopeKind::Thread | ReadScopeKind::Message => {
+                    MessageId::new(object_ref).is_ok()
+                }
+                ReadScopeKind::Morph => MorphId::new(object_ref).is_ok(),
+                _ => false,
+            };
+            if !valid {
+                return Err(WireError::Protocol(
+                    "read_scope.object_ref must identify an object of the selected kind".into(),
+                ));
+            }
         }
 
         match self.kind {
@@ -1877,6 +1818,28 @@ mod tests {
         ] {
             assert!(serde_json::from_value::<ActorId>(value).is_err());
         }
+    }
+
+    #[test]
+    fn receipt_scope_checks_the_target_kind() {
+        let event = EventId::from_digest(canonical::DigestSuite::Sha256, [7; 32]);
+        let message = MessageId::from_event_id(&event);
+        let strand = StrandId::from_event_id(&event);
+        assert!(
+            ReadReceiptScope::thread(message.as_str())
+                .validate()
+                .is_ok()
+        );
+        assert!(
+            ReadReceiptScope::thread(strand.as_str())
+                .validate()
+                .is_err()
+        );
+        let retired = format!(
+            "ak:view:{}",
+            message.as_str().trim_start_matches("ak:message:")
+        );
+        assert!(ReadReceiptScope::message(retired).validate().is_err());
     }
 
     #[test]

@@ -267,9 +267,6 @@ event_payload_accessors! {
     event_spec::RelationCreate => (as_relation_create, RelationCreatePayload),
     event_spec::RelationUpdate => (as_relation_update, RelationUpdatePayload),
     event_spec::RelationTombstone => (as_relation_tombstone, RelationTombstonePayload),
-    event_spec::ViewCreate => (as_view_create, ViewCreatePayload, ViewCreatePayload::validate),
-    event_spec::ViewUpdate => (as_view_update, ViewUpdatePayload, ViewUpdatePayload::validate),
-    event_spec::ViewReconcile => (as_view_reconcile, ViewReconcilePayload, ViewReconcilePayload::validate),
     event_spec::AgentKeyAuthorize => (as_agent_key_authorize, AgentKeyAuthorizePayload, AgentKeyAuthorizePayload::validate),
     event_spec::AgentKeyRevoke => (as_agent_key_revoke, AgentKeyRevokePayload, AgentKeyRevokePayload::validate),
     event_spec::AgentProvision => (as_agent_provision, AgentProvisionPayload, AgentProvisionPayload::validate),
@@ -382,47 +379,6 @@ mod tests {
             external_ref: None,
             producer_proof: None,
         }
-    }
-
-    #[test]
-    fn view_payload_accessors_enforce_their_distinct_write_shapes() {
-        let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../arkret-spec/spec/v1/artifacts/fixtures/view-write-contract-fixture.json"
-        ))
-        .unwrap();
-        let instance = |name: &str| {
-            fixture["cases"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .find(|case| case["name"] == name)
-                .unwrap()["instance"]
-                .clone()
-        };
-        let mut event = base_event();
-        event.kind = EventKind::ViewCreate;
-        event.payload = serde_json::from_value(json!({"definition": {}})).unwrap();
-        assert!(event.as_view_create().is_err());
-        event.payload =
-            serde_json::from_value(instance("create_payload_accepts_the_author_definition"))
-                .unwrap();
-        assert!(event.as_view_create().is_ok());
-
-        event.kind = EventKind::ViewUpdate;
-        assert!(event.as_view_update().is_err());
-        event.payload = serde_json::from_value(json!({
-            "view_id": "ak:view:AaiFHUI8GObKlPqeNvnl4E37L9moM-J0DjA4_UN9FvhR",
-            "patch": {"title": {"$op": "set", "value": "Updated"}}
-        }))
-        .unwrap();
-        assert!(event.as_view_update().is_ok());
-
-        event.kind = EventKind::ViewReconcile;
-        assert!(event.as_view_reconcile().is_err());
-        event.payload =
-            serde_json::from_value(instance("reconcile_payload_accepts_the_author_definition"))
-                .unwrap();
-        assert!(event.as_view_reconcile().is_ok());
     }
 
     #[test]

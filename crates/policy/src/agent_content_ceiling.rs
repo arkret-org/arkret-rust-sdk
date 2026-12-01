@@ -116,7 +116,6 @@ pub fn concrete_content_target(target: &arkret_wire::WireResourceSelector) -> bo
             .as_deref()
             .is_some_and(arkret_wire::is_object_ref),
         Kind::Relation => target.relation_id.is_some(),
-        Kind::View => target.view_id.is_some(),
         Kind::Event => target.event_id.is_some(),
         Kind::Actor => target.actor_id.is_some(),
         Kind::RealmActor => false,
@@ -170,7 +169,6 @@ pub fn key_scope_content_selector(
         ScopeKind::Morph => Kind::Morph,
         ScopeKind::Object => Kind::Object,
         ScopeKind::Relation => Kind::Relation,
-        ScopeKind::View => Kind::View,
         ScopeKind::Event => Kind::Event,
         ScopeKind::Actor => Kind::Actor,
         ScopeKind::Schema => Kind::Schema,
@@ -195,7 +193,6 @@ pub fn key_scope_content_selector(
         morph_kind: None,
         relation_kind: None,
         relation_id: None,
-        view_id: None,
         event_id: None,
         actor_id: None,
         schema_ref: resource.schema_ref.clone(),
@@ -235,7 +232,6 @@ pub fn key_scope_content_selector(
             ScopeKind::Relation => {
                 selector.relation_id = Some(reference.parse().map_err(|_| invalid())?)
             }
-            ScopeKind::View => selector.view_id = Some(reference.parse().map_err(|_| invalid())?),
             ScopeKind::Event => selector.event_id = Some(reference.parse().map_err(|_| invalid())?),
             ScopeKind::Actor => selector.actor_id = Some(reference.parse().map_err(|_| invalid())?),
             ScopeKind::Policy => {

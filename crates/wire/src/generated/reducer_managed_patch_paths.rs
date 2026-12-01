@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/reducer-managed-path-registry.json;
-//! sha256=ec36d00c6e6672a0b4859e48e1cc6f4e41284ad1efd68f9e36e9e02cd47ff32b Entries: objects=6,
-//! effective_paths=65, universal_paths=9
+//! sha256=99cf5f13ff959c5decd55ddd17fcc08f118ebbe84dc77540991f2c67fbfbd18a Entries: objects=5,
+//! effective_paths=57, universal_paths=9
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReducerManagedPatchPath {
@@ -19,8 +19,7 @@ pub struct ReducerManagedPatchPath {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReducerManagedPatchObject {
     pub object_kind: &'static str,
-    /// Effective set: the universal paths this object's schema declares, minus
-    /// its registered exemptions, plus its own bans.
+    /// Effective set: the universal paths this object's schema declares, plus its own bans.
     pub forbidden_paths: &'static [ReducerManagedPatchPath],
 }
 
@@ -450,70 +449,9 @@ pub const REDUCER_MANAGED_PATCH_OBJECTS: &[ReducerManagedPatchObject] = &[
             },
         ],
     },
-    ReducerManagedPatchObject {
-        object_kind: "view",
-        forbidden_paths: &[
-            ReducerManagedPatchPath {
-                path: "created_at",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "created_by",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "id",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "realm_id",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "schema",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "state_changed_at",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "updated_at",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "updated_by",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-        ],
-    },
 ];
 
-/// The general minimum set, unrestricted and with no exemption honoured.
+/// The general minimum set.
 /// It applies whenever the object kind behind a patch is not proven.
 pub const REDUCER_MANAGED_ANY_OBJECT_PATCH_PATHS: &[&str] = &[
     "created_at",

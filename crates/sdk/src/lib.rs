@@ -110,7 +110,7 @@ pub use arkret_identifiers::{
     NotificationProjectionId, OperationId, PolicyId, PresentationId, RealmAuthorityHandoffId,
     RealmCommitId, RealmId, RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId,
     RelationId, RequestId, RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret,
-    SidecarId, SpaceId, StrandId, SubscriptionId, TransactionId, TrustDomainId, ViewId, WebOrigin,
+    SidecarId, SpaceId, StrandId, SubscriptionId, TransactionId, TrustDomainId, WebOrigin,
     new_prefixed_uuid7, project_did_to_core_id,
 };
 pub use arkret_identity as identity;
@@ -238,7 +238,6 @@ pub use arkret_models_collaboration::objects::realm_alias::*;
 pub use arkret_models_collaboration::objects::relation::*;
 pub use arkret_models_collaboration::objects::space::*;
 pub use arkret_models_collaboration::objects::strand::*;
-pub use arkret_models_collaboration::objects::view::*;
 pub use arkret_models_collaboration::prepared_event_draft::PreparedEventDraft;
 pub use arkret_models_collaboration::principal_operations::*;
 pub use arkret_models_collaboration::session_grant_bodies::*;

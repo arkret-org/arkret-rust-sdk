@@ -52,7 +52,6 @@ pub struct OperationFacts {
     /// Frozen source and destination List Spaces for a placement operation.
     pub from_container_id: Option<String>,
     pub to_container_id: Option<String>,
-    pub view_id: Option<String>,
     /// The Strand track the operation targets (`discussion` for Messages).
     pub track: Option<String>,
     /// The object type the operation acts on (`strand`, `message`, ...).
@@ -60,8 +59,6 @@ pub struct OperationFacts {
     pub space_kind: Option<String>,
     pub morph_kind: Option<String>,
     pub facets: Option<Vec<Facet>>,
-    pub view_kind: Option<String>,
-    pub view_renderer: Option<String>,
     /// Field paths a write touches.
     pub write_fields: Option<Vec<String>>,
     /// Field paths a read returns. Present only for a read operation.
@@ -1176,7 +1173,6 @@ impl OperationFacts {
             ResourceSelectorKind::Message => "message",
             ResourceSelectorKind::Morph => "morph",
             ResourceSelectorKind::Relation => "relation",
-            ResourceSelectorKind::View => "view",
             ResourceSelectorKind::Event => "event",
             ResourceSelectorKind::Invite => "invite",
             ResourceSelectorKind::Blob => "blob",
@@ -1212,14 +1208,6 @@ fn space_id(operation: &AuthorizationOperation<'_>) -> Option<String> {
         .space_id
         .clone()
         .or_else(|| operation.target.space_id.as_ref().map(ToString::to_string))
-}
-
-fn view_id(operation: &AuthorizationOperation<'_>) -> Option<String> {
-    operation
-        .facts
-        .view_id
-        .clone()
-        .or_else(|| operation.target.view_id.as_ref().map(ToString::to_string))
 }
 
 fn morph_kind(operation: &AuthorizationOperation<'_>) -> Option<String> {
@@ -1401,10 +1389,6 @@ fn scope_limitation_admits(
         space_id(operation).as_deref(),
     ))
     .and(allow_list(
-        &constraint.allowed_view_ids,
-        view_id(operation).as_deref(),
-    ))
-    .and(allow_list(
         &constraint.allowed_from_container_refs,
         operation.facts.from_container_id.as_deref(),
     ))
@@ -1415,14 +1399,6 @@ fn scope_limitation_admits(
     .and(allow_list(
         &constraint.allowed_tracks,
         operation.facts.track.as_deref(),
-    ))
-    .and(allow_list(
-        &constraint.allowed_view_kinds,
-        operation.facts.view_kind.as_deref(),
-    ))
-    .and(allow_list(
-        &constraint.allowed_view_renderers,
-        operation.facts.view_renderer.as_deref(),
     ))
     .and(negate(scope_limitation_denied(operation, constraint)))
 }
@@ -1442,14 +1418,6 @@ fn scope_limitation_denied(
     .or(deny_list(
         &constraint.denied_tracks,
         operation.facts.track.as_deref(),
-    ))
-    .or(deny_list(
-        &constraint.denied_view_kinds,
-        operation.facts.view_kind.as_deref(),
-    ))
-    .or(deny_list(
-        &constraint.denied_view_renderers,
-        operation.facts.view_renderer.as_deref(),
     ))
 }
 
@@ -1822,7 +1790,6 @@ pub fn resource_selector_covers(
                 | ResourceSelectorKind::Morph
                 | ResourceSelectorKind::Object
                 | ResourceSelectorKind::Relation
-                | ResourceSelectorKind::View
                 | ResourceSelectorKind::Event
                 | ResourceSelectorKind::Policy
                 | ResourceSelectorKind::Invite

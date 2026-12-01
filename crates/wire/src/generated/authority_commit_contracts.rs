@@ -14,7 +14,7 @@
 // sha256=46cd81dd278da2279accff3b54d0314ff29940eed872377ecfc95edb70dfc664
 //
 // Input: schemas/current-state.schema.json
-// sha256=303069f3b12147816e080f5948d4877f5444a1ff82f532785c8244cc0a173e34
+// sha256=1db82c6b1405fbb0f860ca74673cbd43999e3d263b409e2652e899688230ee17
 //
 // Input: schemas/realm-authority-handoff.schema.json
 // sha256=1379db598ae47a1c71f0258d633e446efeaa3a412348d222a747cc09e55b00e1
@@ -29,7 +29,7 @@
 // sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
+// sha256=794719ed1be4bd4f7455f868c744b48cb0051cf2e4da32d7934b07826ce1fe51
 
 /// Counterpart: `realm-read-operations.schema.json#/$defs/realm_stream_view`.
 /// One established authority stream the caller may know exists

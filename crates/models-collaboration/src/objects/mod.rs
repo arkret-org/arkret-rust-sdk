@@ -22,4 +22,3 @@ pub mod realm_alias;
 pub mod relation;
 pub mod space;
 pub mod strand;
-pub mod view;

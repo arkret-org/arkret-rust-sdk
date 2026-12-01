@@ -152,22 +152,6 @@ pub fn validate_agent_draft_account_data_key_source(
     Ok(())
 }
 
-/// `ak.views.private.<view_id>` per the account-data key registry. The
-/// namespace literal is spelled only in the generated [`AccountDataKey`].
-pub fn private_view_account_data_key(view_id: &ViewId) -> String {
-    format!("{}.{}", AccountDataKey::VIEWS_PRIVATE, view_id.as_str())
-}
-
-/// Inverse of [`private_view_account_data_key`]. `None` for any key outside
-/// the namespace or whose tail is not a canonical `ak:view:` id, so a caller
-/// enumerating the account-data surface never invents a View id.
-pub fn private_view_account_data_key_view_id(account_data_key: &str) -> Option<ViewId> {
-    account_data_key
-        .strip_prefix(AccountDataKey::VIEWS_PRIVATE)?
-        .strip_prefix('.')
-        .and_then(|view_id| ViewId::new(view_id.to_owned()).ok())
-}
-
 /// `ak.notifications.inbox.<notification_id>` per the account-data key
 /// registry.
 pub fn notification_inbox_account_data_key(notification_id: &NotificationIdentity) -> String {

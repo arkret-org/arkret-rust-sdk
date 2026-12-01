@@ -779,7 +779,6 @@ impl Default for ProtocolSchemaRegistry {
         registry.register(SchemaId::STRAND_V1, strand_schema_document());
         registry.register(SchemaId::MORPH_V1, morph_schema_document());
         registry.register(SchemaId::SPACE_V1, space_schema_document());
-        registry.register(SchemaId::VIEW_V1, view_schema_document());
         registry.register(
             SchemaId::EVENT_PAYLOAD_V1,
             object_schema(SchemaId::EVENT_PAYLOAD_V1, &[], &[("type", "string")]),
@@ -1073,32 +1072,6 @@ fn space_schema_document() -> Value {
             "updated_at": { "type": "string" }
         },
         "additionalProperties": false
-    })
-}
-
-fn view_schema_document() -> Value {
-    json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": SchemaId::VIEW_V1,
-        "type": "object",
-        "required": ["id", "type", "space_id", "kind", "query", "created_by", "created_at"],
-        "properties": {
-            "schema": { "type": "string" },
-            "id": { "type": "string" },
-            "type": { "type": "string" },
-            "space_id": { "type": "string" },
-            "kind": { "type": "string" },
-            "preset": { "type": "string" },
-            "renderer": { "type": "string" },
-            "query": { "type": "object" },
-            "collection": { "type": "object" },
-            "conversation": { "type": "object" },
-            "graph": { "type": "object" },
-            "queue": { "type": "object" },
-            "created_by": { "type": "string" },
-            "created_at": { "type": "string" }
-        },
-        "additionalProperties": true
     })
 }
 

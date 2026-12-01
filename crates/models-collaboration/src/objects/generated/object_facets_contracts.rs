@@ -5,13 +5,13 @@
 // sha256=d7c03abe38b57bc92946b453ef484b1d9522f0f3edf6d78185d2f7af9c29c418
 //
 // Input: schemas/morph.schema.json
-// sha256=3b7a02e62782f7e5c3ccad7e3321d0df3f2d54026c76fe81b22159f6572a0ca3
+// sha256=4af968b5e8eac7a7efd2f5c702634d072d827083f61262117470db023e1ee20f
 //
 // Input: schemas/encrypted-envelope.schema.json
 // sha256=79f44b93062a197a5ed0854fa6ae7b113f028dd8e38369f40276457d00d93e0b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=1afb446455a9d8747ec10370210b84f842ddfe20454ba969825fbc6dc7ce3c6c
+// sha256=794719ed1be4bd4f7455f868c744b48cb0051cf2e4da32d7934b07826ce1fe51
 
 /// Counterpart: `strand.schema.json#/$defs/strand_track`.
 /// Counterpart for `spec/v1/artifacts/schemas/strand.schema.json#/$defs/strand_track`.

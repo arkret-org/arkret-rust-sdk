@@ -66,7 +66,7 @@ impl From<&str> for RelationEndpoint {
 }
 
 fn validate_relation_object_ref(value: &str) -> Result<()> {
-    use crate::{ActorProfileId, BlobId, BlobRef, MessageId, MorphId, SpaceId, StrandId, ViewId};
+    use crate::{ActorProfileId, BlobId, BlobRef, MessageId, MorphId, SpaceId, StrandId};
     let valid = RealmId::new(value).is_ok()
         || SpaceId::new(value).is_ok()
         || ActorProfileId::new(value).is_ok()
@@ -75,7 +75,6 @@ fn validate_relation_object_ref(value: &str) -> Result<()> {
         || MorphId::new(value).is_ok()
         || RelationId::new(value).is_ok()
         || EventId::new(value).is_ok()
-        || ViewId::new(value).is_ok()
         || BlobId::new(value).is_ok()
         || BlobRef::new(value).is_ok();
     if valid {

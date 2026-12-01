@@ -58,7 +58,6 @@ fn protocol_schema_registry_publishes_core_json_schemas() {
         SchemaId::CURSOR_V1,
         SchemaId::STRAND_V1,
         SchemaId::SPACE_V1,
-        SchemaId::VIEW_V1,
         SchemaId::EVENT_V1,
         SchemaId::CAPABILITY_V1,
         SchemaId::ENCRYPTED_ENVELOPE_V1,

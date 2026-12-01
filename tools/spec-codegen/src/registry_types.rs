@@ -2815,8 +2815,7 @@ fn generate_redactable_fields(artifacts_dir: &Path) -> Result<GeneratedOutput> {
 /// effective forbidden set plus the object-agnostic universal minimum.
 ///
 /// The registry's own rule decides the effective set: the universal paths an
-/// object's schema actually declares, minus that object's registered
-/// exemptions, plus its own bans. This generator resolves the schema
+/// object's schema declares, plus its own bans. This generator resolves the schema
 /// restriction here so no consumer re-derives it, and the emitted table is the
 /// only copy any SDK, reducer or conformance runner reads.
 fn generate_reducer_managed_patch_paths(artifacts_dir: &Path) -> Result<GeneratedOutput> {
@@ -2832,11 +2831,10 @@ fn generate_reducer_managed_patch_paths(artifacts_dir: &Path) -> Result<Generate
         let object_kind = string(object, "object_kind")?;
         let declared =
             declared_object_properties(artifacts_dir, string(object, "object_schema_ref")?)?;
-        let exempt = artifact_paths(object, "universal_exemptions")?;
         let mut rows: Vec<(String, String)> = Vec::new();
         for row in &universal {
             let path = string(row, "path")?;
-            if !declared.contains(path) || exempt.contains(path) {
+            if !declared.contains(path) {
                 continue;
             }
             rows.push((path.to_owned(), render_reducer_managed_path(row, "None")?));
@@ -2880,11 +2878,11 @@ fn generate_reducer_managed_patch_paths(artifacts_dir: &Path) -> Result<Generate
         ),
     );
     output.push_str(
-        "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ReducerManagedPatchPath {\n    pub path: &'static str,\n    pub basis: &'static str,\n    pub reason_code: &'static str,\n    pub owner_kind: &'static str,\n    /// `Some(true)` when the named update payload already rejects the path\n    /// through its own guard; `None` for a universal path, which no payload\n    /// guard enumerates.\n    pub schema_enforced: Option<bool>,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ReducerManagedPatchObject {\n    pub object_kind: &'static str,\n    /// Effective set: the universal paths this object's schema declares, minus\n    /// its registered exemptions, plus its own bans.\n    pub forbidden_paths: &'static [ReducerManagedPatchPath],\n}\n\n/// Every object kind whose update payload embeds the generic patch surface.\npub const REDUCER_MANAGED_PATCH_OBJECTS: &[ReducerManagedPatchObject] = &[\n",
+        "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ReducerManagedPatchPath {\n    pub path: &'static str,\n    pub basis: &'static str,\n    pub reason_code: &'static str,\n    pub owner_kind: &'static str,\n    /// `Some(true)` when the named update payload already rejects the path\n    /// through its own guard; `None` for a universal path, which no payload\n    /// guard enumerates.\n    pub schema_enforced: Option<bool>,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ReducerManagedPatchObject {\n    pub object_kind: &'static str,\n    /// Effective set: the universal paths this object's schema declares, plus its own bans.\n    pub forbidden_paths: &'static [ReducerManagedPatchPath],\n}\n\n/// Every object kind whose update payload embeds the generic patch surface.\npub const REDUCER_MANAGED_PATCH_OBJECTS: &[ReducerManagedPatchObject] = &[\n",
     );
     output.push_str(&rendered_objects);
     output.push_str(
-        "];\n\n/// The general minimum set, unrestricted and with no exemption honoured.\n/// It applies whenever the object kind behind a patch is not proven.\npub const REDUCER_MANAGED_ANY_OBJECT_PATCH_PATHS: &[&str] = &[\n",
+        "];\n\n/// The general minimum set.\n/// It applies whenever the object kind behind a patch is not proven.\npub const REDUCER_MANAGED_ANY_OBJECT_PATCH_PATHS: &[&str] = &[\n",
     );
     for path in &universal_paths {
         writeln!(output, "    {},", rust_string(path))?;
@@ -2919,13 +2917,6 @@ fn artifact_rows<'a>(
                 .as_object()
                 .with_context(|| format!("field {key} contains a non-object"))
         })
-        .collect()
-}
-
-fn artifact_paths(row: &Map<String, Value>, key: &str) -> Result<BTreeSet<String>> {
-    artifact_rows(row, key)?
-        .into_iter()
-        .map(|entry| Ok(string(entry, "path")?.to_owned()))
         .collect()
 }
 

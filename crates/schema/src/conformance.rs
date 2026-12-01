@@ -178,7 +178,7 @@ pub fn profile_conformance_suites() -> Vec<ConformanceSuite> {
             ConformanceProfile::Sync,
             "facet-query-renderer-sync-token-binding",
             "Sync tokens bind principal, device, service, facets, renderer, filter hash and stream positions.",
-            Some(SchemaId::VIEW_V1),
+            Some(SchemaId::CURSOR_V1),
             json!({
                 "binds_filter": true,
                 "binds_positions": true,

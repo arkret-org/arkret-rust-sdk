@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf Entries: registered=218
+//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73 Entries: registered=218
 
 use serde::{Deserialize, Serialize};
 
@@ -6415,7 +6415,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: None,
         retry_safe: None,
         request_schema_ref: None,
-        response_schema_ref: Some("schemas/view.schema.json#/$defs/document_morph_view"),
+        response_schema_ref: Some("schemas/morph.schema.json#/$defs/document_morph_view"),
         uncertain_outcome: None,
         durable_effect: None,
     },

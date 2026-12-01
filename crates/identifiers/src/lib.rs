@@ -635,7 +635,6 @@ pub const EVENT_DERIVED_ID_KIND_PREFIXES: &[&str] = &[
     "ak:sidecar:",
     "ak:space:",
     "ak:strand:",
-    "ak:view:",
 ];
 
 static UUID_V7_CONTEXT: std::sync::Mutex<uuid::ContextV7> =
@@ -911,7 +910,6 @@ declare_event_token_id_kinds! {
     SidecarId, "ak:sidecar:";
     SpaceId, "ak:space:";
     StrandId, "ak:strand:";
-    ViewId, "ak:view:";
 }
 
 fn decode_account_status_record_token(value: &str) -> Option<[u8; 33]> {
@@ -1790,7 +1788,6 @@ mod tests {
         assert_id!(ScheduledSendId, "ak:scheduled_send:");
         assert_id!(RealmStateSnapshotId, "ak:realm_state_snapshot:");
         assert_id!(TransactionId, "ak:transaction:");
-        assert_id!(ViewId, "ak:view:");
     }
 
     #[test]

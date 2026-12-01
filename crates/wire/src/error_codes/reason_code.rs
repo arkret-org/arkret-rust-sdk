@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=06de7ca903133c5ff9816da7dec3cd65c8d8d10a51af7df639b246512e12cf90
-//! Entries: reason_codes=280, reserved_not_emitted=62
+//! sha256=40e02ddd3c9860eb48a8c8d114c9f01b49000d0908c268429c68d791593a2ac9
+//! Entries: reason_codes=278, reserved_not_emitted=62
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -179,7 +179,6 @@ pub enum ReasonCode {
     PrincipalControlEventKindForbidden,
     PrincipalDeactivated,
     PrivateAttachment,
-    PrivateViewRequiresAccountData,
     ProfileUnavailable,
     ProjectionIncomplete,
     ProofFailed,
@@ -279,7 +278,6 @@ pub enum ReasonCode {
     UnsupportedSignatureAlg,
     UntrustedBackupSignature,
     VerificationMethodPrincipalMismatch,
-    ViewAlreadyTerminal,
     WebvhWitnessControllingOrganizationUnverified,
     WebvhWitnessEvidenceStale,
     WebvhWitnessParameterMalformed,
@@ -506,8 +504,6 @@ impl ReasonCode {
         "principal_control_event_kind_forbidden";
     pub const PRINCIPAL_DEACTIVATED: &'static str = "principal_deactivated";
     pub const PRIVATE_ATTACHMENT: &'static str = "private_attachment";
-    pub const PRIVATE_VIEW_REQUIRES_ACCOUNT_DATA: &'static str =
-        "private_view_requires_account_data";
     pub const PROFILE_UNAVAILABLE: &'static str = "profile_unavailable";
     pub const PROJECTION_INCOMPLETE: &'static str = "projection_incomplete";
     pub const PROOF_FAILED: &'static str = "proof_failed";
@@ -620,7 +616,6 @@ impl ReasonCode {
     pub const UNTRUSTED_BACKUP_SIGNATURE: &'static str = "untrusted_backup_signature";
     pub const VERIFICATION_METHOD_PRINCIPAL_MISMATCH: &'static str =
         "verification_method_principal_mismatch";
-    pub const VIEW_ALREADY_TERMINAL: &'static str = "view_already_terminal";
     pub const WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED: &'static str =
         "webvh_witness_controlling_organization_unverified";
     pub const WEBVH_WITNESS_EVIDENCE_STALE: &'static str = "webvh_witness_evidence_stale";
@@ -844,7 +839,6 @@ impl ReasonCode {
             }
             Self::PrincipalDeactivated => Self::PRINCIPAL_DEACTIVATED,
             Self::PrivateAttachment => Self::PRIVATE_ATTACHMENT,
-            Self::PrivateViewRequiresAccountData => Self::PRIVATE_VIEW_REQUIRES_ACCOUNT_DATA,
             Self::ProfileUnavailable => Self::PROFILE_UNAVAILABLE,
             Self::ProjectionIncomplete => Self::PROJECTION_INCOMPLETE,
             Self::ProofFailed => Self::PROOF_FAILED,
@@ -956,7 +950,6 @@ impl ReasonCode {
             Self::VerificationMethodPrincipalMismatch => {
                 Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH
             }
-            Self::ViewAlreadyTerminal => Self::VIEW_ALREADY_TERMINAL,
             Self::WebvhWitnessControllingOrganizationUnverified => {
                 Self::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED
             }
@@ -1184,7 +1177,6 @@ impl ReasonCode {
             }
             Self::PRINCIPAL_DEACTIVATED => Self::PrincipalDeactivated,
             Self::PRIVATE_ATTACHMENT => Self::PrivateAttachment,
-            Self::PRIVATE_VIEW_REQUIRES_ACCOUNT_DATA => Self::PrivateViewRequiresAccountData,
             Self::PROFILE_UNAVAILABLE => Self::ProfileUnavailable,
             Self::PROJECTION_INCOMPLETE => Self::ProjectionIncomplete,
             Self::PROOF_FAILED => Self::ProofFailed,
@@ -1296,7 +1288,6 @@ impl ReasonCode {
             Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH => {
                 Self::VerificationMethodPrincipalMismatch
             }
-            Self::VIEW_ALREADY_TERMINAL => Self::ViewAlreadyTerminal,
             Self::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED => {
                 Self::WebvhWitnessControllingOrganizationUnverified
             }
@@ -2243,11 +2234,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The target blob is actor_private / private attachment material and MUST NOT be exposed through a bearer presign URL. It remains fetchable only through header-authenticated actor-bound access. See zh/crypto-media/media-and-blob.md §5.4.4.1.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::PRIVATE_VIEW_REQUIRES_ACCOUNT_DATA,
-        applies_to: &["event_envelope", "schema_validation"],
-        description: "A shared Realm View Event attempted to persist visibility=private. Private Views are encrypted holder account data under ak.views.private.<view_id> and MUST NOT enter the shared reducer. Carried under schema_violation. See zh/models/views.md.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::PROFILE_UNAVAILABLE,
         applies_to: &["service_call"],
         description: "Per-actor outcome of ak.self.actor_profile.read.resolve.v1. Unknown actor, actor without an accepted global profile, actor that is not an effective joined member of the request realm_id, and a caller not authorized for that actor MUST all report this single value, so the only outward carrier for PCR-resident ak.profile.create / ak.profile.update cannot be used to probe membership or account existence. See zh/discovery/profiles-presence.md §2.3.",
@@ -2750,11 +2736,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::VERIFICATION_METHOD_PRINCIPAL_MISMATCH,
         applies_to: &["auth_decision", "service_call"],
         description: "A request supplied a `verification_method` whose DID component does not bit-identically match the target principal id after stripping fragment/query. Surfaces in two places. (1) `ak.gate.account.command.pair_agent_key.v1`: `verification_method` vs `agent_id`. (2) `ak.gate.account.command.issue_session_grant.v1` agent branch (`proof.proof_kind=\"agent_key_proof\"`): `proof.verification_method` vs request `principal_id`. Endpoints MUST fail closed before invoking the proof validator so that mismatch is reported as this code rather than as a generic signature failure. See zh/identity/key-management.md §3.6.1.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::VIEW_ALREADY_TERMINAL,
-        applies_to: &["event_envelope", "state_resolution"],
-        description: "An ak.view.update or ak.view.reconcile targeted a View whose accepted lifecycle state is tombstoned, or attempted to restore that View to active. Tombstoned shared Views are terminal. See zh/models/views.md §3.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED,

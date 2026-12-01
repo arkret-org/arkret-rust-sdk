@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf Input: registry/
+//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73 Input: registry/
 //! account-data-key-registry.json;
-//! sha256=14c426553e88881fcf3501b1c471472248c2e9ff5c3a8b87673b5e235d4f6762 Entries: id_kinds=46,
-//! special_forms=15, actions=156, approval_carriers=4, schemas=234, account_data_patterns=24
+//! sha256=fd12f4ba38a8ee1e9189339dc7808325981e53defc1ea6748c5bcc0330dcb1ae Entries: id_kinds=45,
+//! special_forms=15, actions=153, approval_carriers=4, schemas=233, account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
 use serde::{Deserialize, Serialize};
@@ -322,11 +322,6 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         kind: "transaction",
         category: "security",
         wire_form: "ak:transaction:<uuidv7>",
-    },
-    IdKindDescriptor {
-        kind: "view",
-        category: "core_object",
-        wire_form: "ak:view:<44-char-event-token>",
     },
 ];
 
@@ -2195,9 +2190,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
             event_kind_str::STRAND_TRACKS_UPDATE,
             event_kind_str::STRAND_UPDATE,
             event_kind_str::STRAND_WATCH_SET,
-            event_kind_str::VIEW_CREATE,
-            event_kind_str::VIEW_RECONCILE,
-            event_kind_str::VIEW_UPDATE,
         ],
         grant_authority_actions: &[
             "ak.agent.join",
@@ -2301,9 +2293,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
             "ak.strand.watch.set",
             "ak.strand.watch.set.others",
             "ak.typing.broadcast",
-            "ak.view.create",
-            "ak.view.reconcile",
-            "ak.view.update",
         ],
         profile: None,
         root_control_only: false,
@@ -3234,54 +3223,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approval_evidence_carrier_id: None,
         approver_capability_action: None,
     },
-    CapabilityActionDescriptor {
-        action: CapabilityActionId::ViewCreate,
-        category: "strand",
-        risk_tier: CapabilityRiskTier::Medium,
-        required_constraints: &[],
-        required_evaluator_checks: &[],
-        target_event_kinds: &[event_kind_str::VIEW_CREATE],
-        grant_authority_actions: &[],
-        profile: None,
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "same_name",
-        approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
-        approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
-        action: CapabilityActionId::ViewReconcile,
-        category: "strand",
-        risk_tier: CapabilityRiskTier::Medium,
-        required_constraints: &[],
-        required_evaluator_checks: &[],
-        target_event_kinds: &[event_kind_str::VIEW_RECONCILE],
-        grant_authority_actions: &[],
-        profile: None,
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "same_name",
-        approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
-        approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
-        action: CapabilityActionId::ViewUpdate,
-        category: "strand",
-        risk_tier: CapabilityRiskTier::Medium,
-        required_constraints: &[],
-        required_evaluator_checks: &[],
-        target_event_kinds: &[event_kind_str::VIEW_UPDATE],
-        grant_authority_actions: &[],
-        profile: None,
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "same_name",
-        approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
-        approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
-        approver_capability_action: None,
-    },
 ];
 
 pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
@@ -4138,10 +4079,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/transport-binding.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::VIEW_V1,
-        file: "schemas/view.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::WATCH_AUDIT_OPERATIONS_V1,
         file: "schemas/watch-audit-operations.schema.json",
     },
@@ -4450,16 +4387,6 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
     AccountDataPatternDescriptor {
         key_pattern: "ak.tags.realm.<realm_id>",
         scope: "realm_private_preference",
-        storage: "encrypted_account_data",
-        plaintext_schema: None,
-        writer_authorities: &["holder_event"],
-        holder_self_operations: &["put", "delete"],
-        write_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
-        deletion_mode: "physical_delete",
-    },
-    AccountDataPatternDescriptor {
-        key_pattern: "ak.views.private.<view_id>",
-        scope: "realm_private_view",
         storage: "encrypted_account_data",
         plaintext_schema: None,
         writer_authorities: &["holder_event"],

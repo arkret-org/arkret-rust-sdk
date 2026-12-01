@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize, de};
 
 use crate::{
     BlobRef, DidCoreId, EventId, InviteId, MessageId, MorphId, PolicyId, RealmId, RelationId,
-    Result, ScopeRef, SpaceId, StrandId, ViewId, WireError,
+    Result, ScopeRef, SpaceId, StrandId, WireError,
 };
 
 /// Opaque object reference wire scalar (`ak:object:...` and friends).
@@ -21,7 +21,6 @@ pub enum ResourceSelectorKind {
     Morph,
     Object,
     Relation,
-    View,
     Event,
     Actor,
     RealmActor,
@@ -85,8 +84,6 @@ pub struct WireResourceSelector {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relation_id: Option<RelationId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub view_id: Option<ViewId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub event_id: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actor_id: Option<ResourceActorId>,
@@ -116,7 +113,6 @@ impl WireResourceSelector {
             morph_kind: None,
             relation_kind: None,
             relation_id: None,
-            view_id: None,
             event_id: None,
             actor_id: None,
             schema_ref: None,
@@ -186,7 +182,6 @@ impl WireResourceSelector {
                 | ResourceSelectorKind::Morph
                 | ResourceSelectorKind::Object
                 | ResourceSelectorKind::Relation
-                | ResourceSelectorKind::View
                 | ResourceSelectorKind::Event
                 | ResourceSelectorKind::Policy
                 | ResourceSelectorKind::Invite
@@ -246,8 +241,6 @@ struct ResourceSelectorWire {
     #[serde(default)]
     relation_id: Option<RelationId>,
     #[serde(default)]
-    view_id: Option<ViewId>,
-    #[serde(default)]
     event_id: Option<EventId>,
     #[serde(default)]
     actor_id: Option<ResourceActorId>,
@@ -281,7 +274,6 @@ impl<'de> Deserialize<'de> for WireResourceSelector {
             morph_kind: wire.morph_kind,
             relation_kind: wire.relation_kind,
             relation_id: wire.relation_id,
-            view_id: wire.view_id,
             event_id: wire.event_id,
             actor_id: wire.actor_id,
             schema_ref: wire.schema_ref,
@@ -356,6 +348,12 @@ mod tests {
 
     #[test]
     fn selector_rejects_missing_conditional_fields_and_unknown_fields() {
+        for selector in [
+            r#"{"kind":"view"}"#,
+            r#"{"kind":"realm","view_id":"restricted"}"#,
+        ] {
+            assert!(serde_json::from_str::<WireResourceSelector>(selector).is_err());
+        }
         assert!(serde_json::from_str::<WireResourceSelector>(r#"{"kind":"message"}"#).is_err());
         assert!(serde_json::from_str::<WireResourceSelector>(r#"{"kind":"actor"}"#).is_err());
         assert!(

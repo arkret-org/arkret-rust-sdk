@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf Entries: registered=156
+//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73 Entries: registered=153
 
 use serde::{Deserialize, Serialize};
 
@@ -161,9 +161,6 @@ pub enum CapabilityActionId {
     StrandWatchSet,
     StrandWatchSetOthers,
     TypingBroadcast,
-    ViewCreate,
-    ViewReconcile,
-    ViewUpdate,
 }
 
 impl CapabilityActionId {
@@ -321,9 +318,6 @@ impl CapabilityActionId {
         Self::StrandWatchSet,
         Self::StrandWatchSetOthers,
         Self::TypingBroadcast,
-        Self::ViewCreate,
-        Self::ViewReconcile,
-        Self::ViewUpdate,
     ];
 
     pub const AGENT_ACTION_APPROVE: &'static str = "ak.agent.action_approve";
@@ -492,9 +486,6 @@ impl CapabilityActionId {
     pub const STRAND_WATCH_SET: &'static str = "ak.strand.watch.set";
     pub const STRAND_WATCH_SET_OTHERS: &'static str = "ak.strand.watch.set.others";
     pub const TYPING_BROADCAST: &'static str = "ak.typing.broadcast";
-    pub const VIEW_CREATE: &'static str = "ak.view.create";
-    pub const VIEW_RECONCILE: &'static str = "ak.view.reconcile";
-    pub const VIEW_UPDATE: &'static str = "ak.view.update";
 
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -661,9 +652,6 @@ impl CapabilityActionId {
             Self::StrandWatchSet => Self::STRAND_WATCH_SET,
             Self::StrandWatchSetOthers => Self::STRAND_WATCH_SET_OTHERS,
             Self::TypingBroadcast => Self::TYPING_BROADCAST,
-            Self::ViewCreate => Self::VIEW_CREATE,
-            Self::ViewReconcile => Self::VIEW_RECONCILE,
-            Self::ViewUpdate => Self::VIEW_UPDATE,
         }
     }
 
@@ -836,9 +824,6 @@ impl CapabilityActionId {
             Self::STRAND_WATCH_SET => Some(Self::StrandWatchSet),
             Self::STRAND_WATCH_SET_OTHERS => Some(Self::StrandWatchSetOthers),
             Self::TYPING_BROADCAST => Some(Self::TypingBroadcast),
-            Self::VIEW_CREATE => Some(Self::ViewCreate),
-            Self::VIEW_RECONCILE => Some(Self::ViewReconcile),
-            Self::VIEW_UPDATE => Some(Self::ViewUpdate),
             _ => None,
         }
     }

@@ -69,7 +69,7 @@ pub struct DocumentMorphView {
     pub checkpoint: Option<StateRevision>,
 }
 
-/// `view.schema.json#/$defs/document_morph_view/properties/document`.
+/// `morph.schema.json#/$defs/document_morph_view/properties/document`.
 ///
 /// `body` is intentionally unconstrained JSON and `morph_kind` is an open
 /// registry string; the Spec does not define a closed discriminated union here.

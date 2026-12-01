@@ -38,7 +38,6 @@ pub mod sidecar;
 pub mod signature;
 pub mod space;
 pub mod strand;
-pub mod view;
 
 pub use account_data::*;
 pub use actor_profile::*;
@@ -70,4 +69,3 @@ pub use sidecar::*;
 pub use signature::*;
 pub use space::*;
 pub use strand::*;
-pub use view::*;

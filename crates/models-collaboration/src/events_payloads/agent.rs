@@ -316,7 +316,6 @@ pub enum AgentKeyScopeResourceKind {
     Morph,
     Object,
     Relation,
-    View,
     Event,
     Actor,
     Schema,

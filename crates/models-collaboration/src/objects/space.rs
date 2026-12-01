@@ -205,7 +205,7 @@ impl Space {
                 || self.fields.keys().any(|key| {
                     !matches!(
                         key.as_str(),
-                        "max_active_strand_count" | "active_strand_count_enforcement" | "view_id"
+                        "max_active_strand_count" | "active_strand_count_enforcement"
                     )
                 }))
         {
@@ -293,10 +293,7 @@ impl SpaceMetadata {
             || self.fields.keys().any(|key| {
                 matches!(
                     key.as_str(),
-                    "rank"
-                        | "max_active_strand_count"
-                        | "active_strand_count_enforcement"
-                        | "view_id"
+                    "rank" | "max_active_strand_count" | "active_strand_count_enforcement"
                 )
             })
         {

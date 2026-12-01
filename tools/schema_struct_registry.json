@@ -257,24 +257,6 @@
       "schema": "event-payload.schema.json#/$defs/strand_watch_set_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/view_contracts.rs::ViewCreatePayload",
-      "schema": "event-payload.schema.json#/$defs/view_create_payload"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/view_contracts.rs::ViewUpdatePayload",
-      "schema": "event-payload.schema.json#/$defs/view_update_payload"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/view.rs::ViewDefinition",
-      "schema": "view.schema.json#/$defs/view_definition",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) carries only validated x_* extensions."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/view_contracts.rs::ViewReconcilePayload",
-      "schema": "event-payload.schema.json#/$defs/view_reconcile_payload"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs::AgentGrantView",
       "schema": "agent-operations.schema.json#/$defs/agent_grant_view"
     },
@@ -408,23 +390,17 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/generated/queries_contracts.rs::SortSpecification",
-      "schema": "view.schema.json#/$defs/sort_specification"
+      "schema": "query.schema.json#/$defs/sort_specification"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphProjection",
-      "schema": "view.schema.json#/$defs/document_morph_view/properties/document",
+      "schema": "morph.schema.json#/$defs/document_morph_view/properties/document",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/generated/read_receipts_contracts.rs::OrdinaryProjectionContent",
       "schema": "notification.schema.json#/$defs/ordinary_projection_content"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/view.rs::QueryValue",
-      "schema": "view.schema.json#/$defs/query",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
       "rust_type": "crates/models-collaboration/src/generated/signal_plaintext_contracts.rs::PresencePlaintext",
@@ -2626,24 +2602,12 @@
       "schema": "query.schema.json#/$defs/relation_query"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/queries.rs::CollectionConfiguration",
-      "schema": "view.schema.json#/$defs/collection_configuration",
-      "comparison": "rust_fields_subset",
-      "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/queries.rs::CollectionGrouping",
-      "schema": "view.schema.json#/$defs/collection_grouping",
-      "comparison": "rust_fields_subset",
-      "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::StateRevision",
-      "schema": "view.schema.json#/$defs/state_revision"
+      "schema": "morph.schema.json#/$defs/state_revision"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphView",
-      "schema": "view.schema.json#/$defs/document_morph_view"
+      "schema": "morph.schema.json#/$defs/document_morph_view"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::ProjectionAssignedToRelation",
@@ -2698,10 +2662,6 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/strand.rs::Strand",
       "schema": "strand.schema.json"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/view.rs::DashboardConfiguration",
-      "schema": "view.schema.json#/$defs/dashboard_configuration"
     },
     {
       "rust_type": "crates/models-collaboration/src/prepared_event_draft.rs::PreparedEventDraft",
@@ -3670,10 +3630,6 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/productivity.rs::CalendarLocation",
       "schema": "calendar-event.schema.json#/$defs/calendar_location"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/queries.rs::View",
-      "schema": "view.schema.json"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::MorphPage",

@@ -7,7 +7,7 @@ use arkret_wire::{
     AccountId, ActorId, BlobRef, DeviceId, EventId, Hlc, MessageId, MorphId, NotificationId,
     NotificationKind, NotificationPriority, NotificationProjectionId, NotificationState,
     OpaqueLocalId, OrdinaryNotificationKind, ReadCursorScope, RealmId, RelationId, Result,
-    SchemaId, StrandId, ViewId, WireError, canonical,
+    SchemaId, StrandId, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -541,7 +541,6 @@ pub enum NotificationSourceRef {
     Strand(StrandId),
     Morph(MorphId),
     Relation(RelationId),
-    View(ViewId),
     Blob(NotificationBlobRef),
 }
 
@@ -564,8 +563,6 @@ impl NotificationSourceRef {
             RelationId::new(value)
                 .map(Self::Relation)
                 .map_err(WireError::from)
-        } else if value.starts_with("ak:view:") {
-            ViewId::new(value).map(Self::View).map_err(WireError::from)
         } else if value.starts_with("ak:blob:") {
             NotificationBlobRef::new(value).map(Self::Blob)
         } else {
@@ -581,7 +578,6 @@ impl NotificationSourceRef {
             Self::Strand(value) => value.as_str(),
             Self::Morph(value) => value.as_str(),
             Self::Relation(value) => value.as_str(),
-            Self::View(value) => value.as_str(),
             Self::Blob(value) => value.as_str(),
         }
     }

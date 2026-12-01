@@ -1,4 +1,4 @@
-//! Projection carriers must match the actual normative View schema.
+//! Projection carriers must match the actual normative Morph schema.
 
 use std::fs;
 
@@ -10,12 +10,12 @@ fn schema_accepts(fragment: &str, value: &Value) -> bool {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let mut registry = schema_registry_from_spec_artifacts(&artifacts).unwrap();
     let schema: Value =
-        serde_json::from_slice(&fs::read(artifacts.join("schemas/view.schema.json")).unwrap())
+        serde_json::from_slice(&fs::read(artifacts.join("schemas/morph.schema.json")).unwrap())
             .unwrap();
     registry
         .register_reference_document(schema.clone())
         .unwrap();
-    let id = format!("test:view-{fragment}");
+    let id = format!("test:morph-{fragment}");
     registry
         .register_fragment(&id, schema, format!("#/$defs/{fragment}"))
         .unwrap();

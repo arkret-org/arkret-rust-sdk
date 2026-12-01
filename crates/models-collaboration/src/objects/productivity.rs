@@ -16,7 +16,6 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::events_payloads::{
     MessageCreatePayload, notification_inbox_account_data_key_notification_id,
-    private_view_account_data_key_view_id,
 };
 
 pub const FILE_TRANSFER_KEY_MESSAGE_KIND: &str = "ak.file_transfer.key.v1";
@@ -2125,21 +2124,6 @@ pub fn validate_private_account_data_key(key: &str) -> Result<()> {
     if strip_dotted_namespace(key, AccountDataKey::CONTACTS_ACTOR).is_some() {
         return parse_contact_remark_account_data_key(key).map(|_| ());
     }
-    // `ak.views.private` / `ak.notifications.inbox` carry a full typed id in
-    // the tail, exactly like the two `ak.contacts.*` namespaces above. The
-    // `contains_raw_object_ref` rule below governs only the HMAC-derived
-    // productivity namespaces, so it MUST NOT be applied here: the registry
-    // accepts the existence-leak these two key patterns imply
-    // (zh/models/views.md §3.1, zh/discovery/client-preferences.md §3.2).
-    if strip_dotted_namespace(key, AccountDataKey::VIEWS_PRIVATE).is_some() {
-        return if private_view_account_data_key_view_id(key).is_some() {
-            Ok(())
-        } else {
-            Err(WireError::Protocol(
-                "private view key must be ak.views.private.<view_id>".to_owned(),
-            ))
-        };
-    }
     if strip_dotted_namespace(key, AccountDataKey::NOTIFICATIONS_INBOX).is_some() {
         return if notification_inbox_account_data_key_notification_id(key).is_some() {
             Ok(())
@@ -2229,7 +2213,6 @@ fn contains_raw_object_ref(value: &str) -> bool {
         "ak:space:",
         "ak:morph:",
         "ak:relation:",
-        "ak:view:",
         "ak:circle:",
         "ak:event:",
     ]
@@ -2255,7 +2238,6 @@ fn validate_object_ref_string(field: &str, value: &str) -> Result<()> {
         "ak:message:",
         "ak:morph:",
         "ak:relation:",
-        "ak:view:",
         "ak:event:",
     ]
     .iter()

@@ -162,7 +162,7 @@ Wire shape ownership is strict:
   keep the SDK type as a field or provide an explicit conversion boundary.
 - Do not redefine protocol enums such as `ErrorCode`, `EventKind`,
   `Discoverability`, `JoinRule`, `FederationPolicy`, `ActorKind`,
-  `RelationKind`, `ViewKind`, `Facet`, `EncryptionProfile`, `SecurityClass`,
+  `RelationKind`, `Facet`, `EncryptionProfile`, `SecurityClass`,
   or `HistoryAccess`; add local behavior with traits or newtypes.
 
 ## Naming Conventions

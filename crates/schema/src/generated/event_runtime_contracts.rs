@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=b657a95530b171995564ea5966c38f2fce96c510115931eae5f53584b42975cf
-//! Entries: active_events=136
+//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73
+//! Entries: active_events=133
 
 use arkret_wire::event_kind_str;
 
@@ -681,21 +681,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::STRAND_WATCH_SET,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::VIEW_CREATE,
-        id_source: Some(EventIdSource::EventDerived),
-        derived_id_kinds: &["view"],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::VIEW_RECONCILE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::VIEW_UPDATE,
         id_source: None,
         derived_id_kinds: &[],
     },
