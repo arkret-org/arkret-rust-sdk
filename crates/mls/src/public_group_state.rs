@@ -54,6 +54,21 @@ pub struct MlsVerifiedAddProposalLeaf {
 /// and validate the embedded KeyPackage signature, suite, and Arkret Actor
 /// credential. The returned KeyPackage bytes are the exact Add body bytes.
 pub fn verify_add_proposal_leaf(proposal_wire: &[u8]) -> Result<MlsVerifiedAddProposalLeaf> {
+    verify_add_leaf(proposal_wire, None)
+}
+
+/// Verify an original Add at the timestamp established by the authenticated record.
+pub fn verify_add_proposal_leaf_at(
+    proposal_wire: &[u8],
+    at: chrono::DateTime<chrono::Utc>,
+) -> Result<MlsVerifiedAddProposalLeaf> {
+    verify_add_leaf(proposal_wire, Some(at))
+}
+
+fn verify_add_leaf(
+    proposal_wire: &[u8],
+    at: Option<chrono::DateTime<chrono::Utc>>,
+) -> Result<MlsVerifiedAddProposalLeaf> {
     let proposal = ProposalIn::tls_deserialize_exact(proposal_wire).map_err(mls_error)?;
     if proposal.tls_serialize_detached().map_err(mls_error)? != proposal_wire {
         return Err(Error::Protocol(
@@ -67,7 +82,7 @@ pub fn verify_add_proposal_leaf(proposal_wire: &[u8]) -> Result<MlsVerifiedAddPr
     };
     let key_package_bytes = add.tls_serialize_detached().map_err(mls_error)?;
     let (actor_id, signature_key) =
-        verified_key_package_actor_and_signature_key(&key_package_bytes)?;
+        verified_key_package_actor_and_signature_key(&key_package_bytes, at)?;
     if signature_key.len() != 32 {
         return Err(Error::Protocol(
             "MLS Add KeyPackage leaf signature key is not Ed25519".to_owned(),
@@ -90,8 +105,15 @@ pub fn verify_adds_from_accepted_public_commit(
     bytes: &[u8],
     expected_group_id: &str,
     expected_previous_epoch: u64,
+    accepted_at: chrono::DateTime<chrono::Utc>,
 ) -> Result<Vec<MlsVerifiedAddProposalLeaf>> {
-    public_commit_framing(bytes, expected_group_id, expected_previous_epoch).map(|(added, _)| added)
+    public_commit_framing(
+        bytes,
+        expected_group_id,
+        expected_previous_epoch,
+        Some(accepted_at),
+    )
+    .map(|(added, _)| added)
 }
 
 /// Check immutable Commit framing and its actual UpdatePath. This performs no
@@ -102,7 +124,7 @@ pub fn require_public_commit_update_path(
     expected_group_id: &str,
     expected_previous_epoch: u64,
 ) -> Result<()> {
-    if !public_commit_framing(bytes, expected_group_id, expected_previous_epoch)?.1 {
+    if !public_commit_framing(bytes, expected_group_id, expected_previous_epoch, None)?.1 {
         return Err(Error::Protocol(
             "scope rotation requires an RFC 9420 UpdatePath".into(),
         ));
@@ -114,6 +136,7 @@ fn public_commit_framing(
     bytes: &[u8],
     expected_group_id: &str,
     expected_previous_epoch: u64,
+    accepted_at: Option<chrono::DateTime<chrono::Utc>>,
 ) -> Result<(Vec<MlsVerifiedAddProposalLeaf>, bool)> {
     let message = MlsMessageIn::tls_deserialize_exact(bytes).map_err(mls_error)?;
     if message.tls_serialize_detached().map_err(mls_error)? != bytes {
@@ -169,7 +192,7 @@ fn public_commit_framing(
             ));
         }
         if matches!(proposal, ProposalIn::Add(_)) {
-            added.push(verify_add_proposal_leaf(wire)?);
+            added.push(verify_add_leaf(wire, accepted_at)?);
         }
     }
     Ok((added, has_update_path))
@@ -217,6 +240,7 @@ fn build_public_tracker(
     ratchet_tree_bytes: &[u8],
     expected_mls_group_id: &str,
     expected_epoch: u64,
+    accepted_snapshot: bool,
 ) -> Result<MlsPublicGroupTracker> {
     let message = MlsMessageIn::tls_deserialize_exact(group_info_bytes).map_err(mls_error)?;
     let MlsMessageBodyIn::GroupInfo(group_info) = message.extract() else {
@@ -238,7 +262,12 @@ fn build_public_tracker(
     let ratchet_tree =
         RatchetTreeIn::tls_deserialize_exact(ratchet_tree_bytes).map_err(mls_error)?;
     let provider = OpenMlsRustCrypto::default();
-    let (public_group, _) = PublicGroup::from_external(
+    let open_tree = if accepted_snapshot {
+        PublicGroup::from_accepted_external
+    } else {
+        PublicGroup::from_external
+    };
+    let (public_group, _) = open_tree(
         provider.crypto(),
         provider.storage(),
         ratchet_tree,
@@ -348,7 +377,19 @@ impl MlsPublicGroupTracker {
         group_id: &str,
         epoch: u64,
     ) -> Result<Self> {
-        let tracker = build_public_tracker(group_info, tree, group_id, epoch)?;
+        let tracker = build_public_tracker(group_info, tree, group_id, epoch, false)?;
+        tracker.ensure_supported_group_context_extensions()?;
+        Ok(tracker)
+    }
+
+    /// Reopen content-addressed tree bytes bound to an already accepted group cut.
+    pub fn from_accepted_external(
+        group_info: &[u8],
+        tree: &[u8],
+        group_id: &str,
+        epoch: u64,
+    ) -> Result<Self> {
+        let tracker = build_public_tracker(group_info, tree, group_id, epoch, true)?;
         tracker.ensure_supported_group_context_extensions()?;
         Ok(tracker)
     }
@@ -396,7 +437,8 @@ impl MlsPublicGroupTracker {
     /// post-transition state. Epoch, binding or leaf-set equality alone does
     /// not authenticate the full transcript and ratchet tree.
     pub fn verify_publication(&self, group_info: &[u8], tree: &[u8]) -> Result<()> {
-        let published = Self::from_external(group_info, tree, &self.group_id(), self.epoch())?;
+        let published =
+            Self::from_accepted_external(group_info, tree, &self.group_id(), self.epoch())?;
         if self.group_context_bytes()? != published.group_context_bytes()?
             || self.ratchet_tree_bytes()? != published.ratchet_tree_bytes()?
         {

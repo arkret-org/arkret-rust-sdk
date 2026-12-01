@@ -153,7 +153,7 @@ pub fn verify_mls_recovery_roster_path(
         max_response_bytes: None,
     };
     let verified = material.validate_for_request(&request)?;
-    let mut public = arkret_mls::MlsPublicGroupTracker::from_external(
+    let mut public = arkret_mls::MlsPublicGroupTracker::from_accepted_external(
         &verified.group_info_bytes,
         &verified.ratchet_tree_bytes,
         request.mls_group_id.as_str(),
@@ -486,7 +486,8 @@ pub fn verify_mls_claim_add_proposal(
     }
     #[cfg(feature = "mls")]
     {
-        let leaf = arkret_mls::verify_add_proposal_leaf(&wire).map_err(roster_error)?;
+        let leaf = arkret_mls::verify_add_proposal_leaf_at(&wire, claim_attestation.claimed_at)
+            .map_err(roster_error)?;
         if leaf.actor_id != claim_attestation.actor_id
             || leaf.leaf_signature_key != claim_attestation.leaf_signature_key_base64url
         {
@@ -1160,12 +1161,13 @@ mod roster_bindings {
             .map_err(|error| {
                 format!("verify MLS Genesis material digest and selectors: {error}")
             })?;
-        let genesis_leaves = crate::mls::validate_public_group_state(
+        let genesis_leaves = crate::mls::MlsPublicGroupTracker::from_accepted_external(
             &bytes.group_info_bytes,
             &bytes.ratchet_tree_bytes,
             request.mls_group_id.as_str(),
             0,
         )
+        .and_then(|tree| tree.leaves())
         .map_err(|error| format!("verify RFC Genesis public tree: {error}"))?;
         let records = pages
             .iter()
@@ -1250,8 +1252,9 @@ mod roster_bindings {
             };
             let proposal_bytes = crate::base64url_decode(proposal_wire_base64url.as_str())
                 .map_err(|error| format!("decode signed MLS Add Proposal: {error}"))?;
-            let proposal = crate::mls::verify_add_proposal_leaf(&proposal_bytes)
-                .map_err(|error| format!("verify signed MLS Add Proposal: {error}"))?;
+            let proposal =
+                crate::mls::verify_add_proposal_leaf_at(&proposal_bytes, attestation.claimed_at)
+                    .map_err(|error| format!("verify signed MLS Add Proposal: {error}"))?;
             if proposal.actor_id != attestation.actor_id
                 || proposal.leaf_signature_key != attestation.leaf_signature_key_base64url
             {

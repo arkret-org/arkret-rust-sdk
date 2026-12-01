@@ -336,6 +336,23 @@ impl ArkretMlsIdentity {
         )
     }
 
+    /// Generate a signed package whose RFC lifetime ends at the specified test cutoff.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn key_package_record_expiring_at(
+        &self,
+        expires_at: chrono::DateTime<Utc>,
+    ) -> Result<MlsKeyPackageRecord> {
+        let before = Utc::now().timestamp().try_into().map_err(mls_error)?;
+        let after = expires_at.timestamp().try_into().map_err(mls_error)?;
+        let mut record = self.build_key_package_record(
+            KeyPackage::builder()
+                .leaf_node_capabilities(arkret_openmls_capabilities())
+                .key_package_lifetime(openmls::prelude::Lifetime::init(before, after)),
+        )?;
+        record.expires_at = Some(expires_at);
+        Ok(record)
+    }
+
     /// Generate a real reusable KeyPackage for live lifecycle conformance.
     /// The MLS last_resort extension is signed into the package itself.
     #[cfg(any(test, feature = "test-utils"))]
@@ -871,10 +888,26 @@ fn validate_record_ciphersuite(record: &MlsKeyPackageRecord) -> Result<()> {
 }
 
 fn parse_active_key_package(provider: &OpenMlsRustCrypto, bytes: &[u8]) -> Result<KeyPackage> {
+    parse_key_package_at(provider, bytes, None)
+}
+
+fn parse_key_package_at(
+    provider: &OpenMlsRustCrypto,
+    bytes: &[u8],
+    at: Option<chrono::DateTime<Utc>>,
+) -> Result<KeyPackage> {
     let key_package_in = KeyPackageIn::tls_deserialize_exact(bytes).map_err(mls_error)?;
-    let keypackage = key_package_in
-        .validate(provider.crypto(), ProtocolVersion::Mls10)
-        .map_err(mls_error)?;
+    let keypackage = match at {
+        Some(at) => key_package_in.validate_at_unix_seconds(
+            provider.crypto(),
+            ProtocolVersion::Mls10,
+            at.timestamp().try_into().map_err(|_| {
+                Error::Protocol("KeyPackage verification predates Unix epoch".to_owned())
+            })?,
+        ),
+        None => key_package_in.validate(provider.crypto(), ProtocolVersion::Mls10),
+    }
+    .map_err(mls_error)?;
     if keypackage.ciphersuite() != ARKRET_MLS_CIPHERSUITE {
         return Err(Error::Protocol(format!(
             "{}: KeyPackage cipher suite has no active registry row",
@@ -886,9 +919,10 @@ fn parse_active_key_package(provider: &OpenMlsRustCrypto, bytes: &[u8]) -> Resul
 
 pub(crate) fn verified_key_package_actor_and_signature_key(
     bytes: &[u8],
+    at: Option<chrono::DateTime<Utc>>,
 ) -> Result<(ActorId, Vec<u8>)> {
     let provider = OpenMlsRustCrypto::default();
-    let keypackage = parse_active_key_package(&provider, bytes)?;
+    let keypackage = parse_key_package_at(&provider, bytes, at)?;
     let leaf = keypackage.leaf_node();
     let credential = leaf.credential();
     if credential.credential_type() != openmls::prelude::CredentialType::Basic {

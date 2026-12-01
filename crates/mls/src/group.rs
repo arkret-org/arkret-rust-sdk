@@ -367,7 +367,7 @@ impl InstalledMlsRecovery {
             self.recovery.expected_epoch,
             self.binding.key_access_revision(),
         );
-        let mut replay = crate::MlsPublicGroupTracker::from_external(
+        let mut replay = crate::MlsPublicGroupTracker::from_accepted_external(
             &self.base_group_info,
             &self.base_ratchet_tree,
             group.group_id().as_str(),
@@ -1801,13 +1801,31 @@ impl ArkretMlsGroup {
                 "MLS delivery does not contain a Welcome".to_owned(),
             ));
         };
-        let staged_welcome = StagedWelcome::new_from_welcome(
+        let builder = StagedWelcome::build_from_welcome(
             &identity.provider,
             &MlsGroupJoinConfig::default(),
             welcome,
-            None,
         )
         .map_err(mls_error)?;
+        let package = builder
+            .processed_welcome()
+            .own_key_package()
+            .ok_or_else(|| Error::Protocol("Welcome has no matching original KeyPackage".into()))?;
+        let accepted_at = accepted_commit
+            .commit
+            .committed_at
+            .timestamp()
+            .try_into()
+            .map_err(|_| Error::Protocol("Welcome admission predates Unix epoch".into()))?;
+        package
+            .life_time()
+            .validate_at_unix_seconds(accepted_at)
+            .map_err(mls_error)?;
+        // Existing members' leaf lifetimes were checked on their own Add.
+        let staged_welcome = builder
+            .skip_lifetime_validation()
+            .build()
+            .map_err(mls_error)?;
         let context = staged_welcome.group_context();
         if encode(context.group_id().as_slice()) != commit_payload.mls_group_id()?.as_str()
             || context.epoch().as_u64() != commit_payload.next_epoch()
@@ -2314,7 +2332,7 @@ impl ArkretMlsGroup {
             ));
         }
         let (info, tree) = self.public_group_state_bytes()?;
-        let mut public = crate::MlsPublicGroupTracker::from_external(
+        let mut public = crate::MlsPublicGroupTracker::from_accepted_external(
             &info,
             &tree,
             self.group_id().as_str(),

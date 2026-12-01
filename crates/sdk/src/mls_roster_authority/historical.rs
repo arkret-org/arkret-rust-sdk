@@ -395,7 +395,7 @@ fn occupied_epoch_bindings(
     let bytes = content_material
         .validate_for_request(&content_request.as_peer_request())
         .map_err(|error| error.to_string())?;
-    let public = MlsPublicGroupTracker::from_external(
+    let public = MlsPublicGroupTracker::from_accepted_external(
         &bytes.group_info_bytes,
         &bytes.ratchet_tree_bytes,
         peer.mls_group_id.as_str(),

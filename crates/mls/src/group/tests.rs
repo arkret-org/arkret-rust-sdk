@@ -392,8 +392,20 @@ fn keypackage_fixture_credentials_decode_to_the_exact_actor() {
     .unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let keypackage = base64url_decode(case["keypackage"].as_str().unwrap().as_bytes()).unwrap();
-        // A frozen wire vector has a fixed MLS lifetime. Inspect its encoded
-        // identity independently of today's date; live admission validates expiry.
+        let entry: serde_json::Value =
+            serde_json::from_str(case["upload_entry_jcs"].as_str().unwrap()).unwrap();
+        let issued = entry["created_at"].as_str().unwrap().parse().unwrap();
+        let mut proposal = vec![0, 1];
+        proposal.extend_from_slice(&keypackage);
+        let original = crate::verify_add_proposal_leaf_at(&proposal, issued).unwrap();
+        assert_eq!(
+            serde_json::to_value(&original.actor_id).unwrap(),
+            case["endpoint"]["actor_id"]
+        );
+        let expiry = chrono::DateTime::from_timestamp(1_794_936_782, 0).unwrap();
+        assert!(crate::verify_add_proposal_leaf_at(&proposal, expiry).is_err());
+        *proposal.last_mut().unwrap() ^= 1;
+        assert!(crate::verify_add_proposal_leaf_at(&proposal, issued).is_err());
         let package = openmls::prelude::KeyPackageIn::tls_deserialize_exact(&keypackage).unwrap();
         let credential = package.unverified_credential().credential;
         assert_eq!(
@@ -1139,8 +1151,13 @@ fn public_rotation_framing_requires_exact_group_epoch_and_real_update_path() {
     let no_path_bytes = commit_without_path.tls_serialize_detached().unwrap();
     // A genuine Add-only Commit can omit UpdatePath under RFC 9420. Its
     // canonical structure alone must not count as this rotation operation.
-    crate::verify_adds_from_accepted_public_commit(&no_path_bytes, no_path.group_id().as_str(), 0)
-        .unwrap();
+    crate::verify_adds_from_accepted_public_commit(
+        &no_path_bytes,
+        no_path.group_id().as_str(),
+        0,
+        Utc::now(),
+    )
+    .unwrap();
     assert!(
         crate::require_public_commit_update_path(&no_path_bytes, no_path.group_id().as_str(), 0,)
             .is_err()
@@ -1290,6 +1307,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         &decode(&added.commit.commit).unwrap(),
         group.group_id().as_str(),
         previous_epoch,
+        Utc::now(),
     )
     .unwrap();
     assert_eq!(accepted_adds, vec![parsed_add.clone()]);
@@ -1299,7 +1317,8 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         crate::verify_adds_from_accepted_public_commit(
             &trailing,
             group.group_id().as_str(),
-            previous_epoch
+            previous_epoch,
+            Utc::now()
         )
         .is_err()
     );
@@ -1307,7 +1326,8 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         crate::verify_adds_from_accepted_public_commit(
             &decode(&added.commit.commit).unwrap(),
             &base64url_encode([0; 32]),
-            previous_epoch
+            previous_epoch,
+            Utc::now()
         )
         .is_err()
     );
@@ -1316,6 +1336,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
             &decode(&added.commit.commit).unwrap(),
             group.group_id().as_str(),
             epoch,
+            Utc::now()
         )
         .is_err()
     );

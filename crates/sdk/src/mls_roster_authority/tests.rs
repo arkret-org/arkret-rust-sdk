@@ -472,7 +472,9 @@ pub(super) fn signed_two_page_roster() -> (
     manifest.authority_head_commit_event_ref = commit.clone();
     manifest.total_record_count = 2;
     manifest.page_count = 2;
-    let at = manifest.issued_at;
+    // The fixture signs a freshly generated KeyPackage and a contemporaneous receipt.
+    let at = chrono::DateTime::from_timestamp(chrono::Utc::now().timestamp(), 0).unwrap();
+    manifest.issued_at = at;
     let actor = ActorId::account(arkret_wire::AccountId::new(
         station.clone(),
         station.clone(),

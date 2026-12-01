@@ -140,10 +140,10 @@ hpke = { version = "0.15.1", default-features = false, features = ["alloc", "cha
 idna = { version = "1.1.0", default-features = true }
 jsonschema = { version = "0.60.1", default-features = false }
 # Use the latest stable, mutually compatible OpenMLS releases from crates.io.
-openmls = { version = "0.9.1", git = "https://github.com/arkret-org/openmls", rev = "67e25df7f507ac62b27b75cf76981b99a83742a2", default-features = false }
-openmls_basic_credential = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "67e25df7f507ac62b27b75cf76981b99a83742a2", default-features = false }
-openmls_rust_crypto = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "67e25df7f507ac62b27b75cf76981b99a83742a2", default-features = false }
-openmls_traits = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "67e25df7f507ac62b27b75cf76981b99a83742a2", default-features = false }
+openmls = { version = "0.9.1", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
+openmls_basic_credential = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
+openmls_rust_crypto = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
+openmls_traits = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
 precis-profiles = { version = "0.2.0", default-features = false }
 proptest = { version = "1.12.0", default-features = false }
 rand_chacha = { version = "0.10.0", default-features = false }
