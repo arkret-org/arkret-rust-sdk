@@ -5,8 +5,8 @@
 //!
 //! # Content key
 //!
-//! The caller supplies the independently granted 32-byte DEK or expands it from the authorized epoch root
-//! (the SDK does not depend on an MLS runtime). Each attachment object MUST use
+//! The caller supplies the independently granted 32-byte DEK or expands it from the authorized
+//! epoch root (the SDK does not depend on an MLS runtime). Each attachment object MUST use
 //! a fresh content key from the exact section 3.0 Context; the typed salt is
 //! carried unchanged in the descriptor and every segment AAD. The MLS behavior
 //! layer derives keys through `exporter_kdf::derive_attachment_content_key`.
