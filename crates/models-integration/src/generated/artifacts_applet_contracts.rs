@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/applet-edge-operations.schema.json
-// sha256=27410177d0d3ee8bc769f7682cd898ad0a6fcb7af3842fbb8e3bcd779a35aa30
+// sha256=fdcff0e07acae11e5a4e2762a068c2f8c57ff78d808c14a5946664e75a9d0c9a
 //
 // Input: schemas/string-profiles.schema.json
 // sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78

@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=5942b795ef567eb404bb1c2f64c7ef75f4383ac8b8ce62dacfc01f375cf3e5c4
-//! Entries: error_codes=156, reserved_not_emitted=91
+//! sha256=8a44a0d71a0829602d1f139170d30f5d3a4512e74691ebcad7687f3d2afcb46c
+//! Entries: error_codes=157, reserved_not_emitted=90
 
 use serde::{Deserialize, Serialize};
 
@@ -149,6 +149,7 @@ pub enum ErrorCode {
     RevisionStale,
     RevisionUnavailable,
     SchemaViolation,
+    SelectorTooComplex,
     ServiceIdentityConflict,
     ServiceIdentityProviderUnavailable,
     ServiceRegistrationDenied,
@@ -321,6 +322,7 @@ impl ErrorCode {
         Self::RevisionStale,
         Self::RevisionUnavailable,
         Self::SchemaViolation,
+        Self::SelectorTooComplex,
         Self::ServiceIdentityConflict,
         Self::ServiceIdentityProviderUnavailable,
         Self::ServiceRegistrationDenied,
@@ -486,6 +488,7 @@ impl ErrorCode {
     pub const REVISION_STALE: &'static str = "revision_stale";
     pub const REVISION_UNAVAILABLE: &'static str = "revision_unavailable";
     pub const SCHEMA_VIOLATION: &'static str = "schema_violation";
+    pub const SELECTOR_TOO_COMPLEX: &'static str = "selector_too_complex";
     pub const SERVICE_IDENTITY_CONFLICT: &'static str = "service_identity_conflict";
     pub const SERVICE_IDENTITY_PROVIDER_UNAVAILABLE: &'static str =
         "service_identity_provider_unavailable";
@@ -658,6 +661,7 @@ impl ErrorCode {
             Self::RevisionStale => "revision_stale",
             Self::RevisionUnavailable => "revision_unavailable",
             Self::SchemaViolation => "schema_violation",
+            Self::SelectorTooComplex => "selector_too_complex",
             Self::ServiceIdentityConflict => "service_identity_conflict",
             Self::ServiceIdentityProviderUnavailable => "service_identity_provider_unavailable",
             Self::ServiceRegistrationDenied => "service_registration_denied",
@@ -833,6 +837,7 @@ impl ErrorCode {
             "revision_stale" => Some(Self::RevisionStale),
             "revision_unavailable" => Some(Self::RevisionUnavailable),
             "schema_violation" => Some(Self::SchemaViolation),
+            "selector_too_complex" => Some(Self::SelectorTooComplex),
             "service_identity_conflict" => Some(Self::ServiceIdentityConflict),
             "service_identity_provider_unavailable" => {
                 Some(Self::ServiceIdentityProviderUnavailable)
@@ -2074,6 +2079,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "Parsed input does not satisfy the declared schema contract.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::SelectorTooComplex,
+        type_uri: "https://arkret.org/problems/selector_too_complex",
+        title: "Selector too complex",
+        http_status: 422,
+        http_status_by_context: &[],
+        scope: "both",
+        applies_to: &["service_call", "delivery"],
+        description: "Resource selector or constraint exceeds parser hard limits defined in resource-selector-grammar.md §3.3 (string length, resources[] length, token count, nesting depth, single-field length, required_claims item count, constraint nesting). Dual-registered as a service code and a reason_code (see reason_codes[]) so it can be emitted as a top-level error and audit / abuse-detection can separate suspected parser-DoS attempts from ordinary format errors. See zh/authz/resource-selector-grammar.md §5.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ServiceIdentityConflict,

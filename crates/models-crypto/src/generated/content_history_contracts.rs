@@ -20,7 +20,7 @@
 // sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
 //
 // Input: schemas/event-envelope.schema.json
-// sha256=9206dcd81c9f05133b538b367cf247e1e65a364e2f6d5794d2936d5ccab25de1
+// sha256=b518bb3d1a17f8ddd7405e37e168c865cc9acec377ce35b3ec6cd83f9d5c3733
 //
 // Input: schemas/current-state.schema.json
 // sha256=c9c73b6f758232300f4c948c69e238491eb06ccfa9701b3fcbfb736b501f77ae

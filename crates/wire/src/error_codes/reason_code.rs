@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=5942b795ef567eb404bb1c2f64c7ef75f4383ac8b8ce62dacfc01f375cf3e5c4
-//! Entries: reason_codes=275, reserved_not_emitted=62
+//! sha256=8a44a0d71a0829602d1f139170d30f5d3a4512e74691ebcad7687f3d2afcb46c
+//! Entries: reason_codes=276, reserved_not_emitted=61
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -227,6 +227,7 @@ pub enum ReasonCode {
     SegmentSequenceInvalid,
     SegmentStreamTruncated,
     SelectorActorWildcardForbidden,
+    SelectorTooComplex,
     SeriesChainBroken,
     SeriesPredecessorNotFound,
     SeriesSeqNotMonotonic,
@@ -560,6 +561,7 @@ impl ReasonCode {
     pub const SEGMENT_SEQUENCE_INVALID: &'static str = "segment_sequence_invalid";
     pub const SEGMENT_STREAM_TRUNCATED: &'static str = "segment_stream_truncated";
     pub const SELECTOR_ACTOR_WILDCARD_FORBIDDEN: &'static str = "selector_actor_wildcard_forbidden";
+    pub const SELECTOR_TOO_COMPLEX: &'static str = "selector_too_complex";
     pub const SERIES_CHAIN_BROKEN: &'static str = "series_chain_broken";
     pub const SERIES_PREDECESSOR_NOT_FOUND: &'static str = "series_predecessor_not_found";
     pub const SERIES_SEQ_NOT_MONOTONIC: &'static str = "series_seq_not_monotonic";
@@ -889,6 +891,7 @@ impl ReasonCode {
             Self::SegmentSequenceInvalid => Self::SEGMENT_SEQUENCE_INVALID,
             Self::SegmentStreamTruncated => Self::SEGMENT_STREAM_TRUNCATED,
             Self::SelectorActorWildcardForbidden => Self::SELECTOR_ACTOR_WILDCARD_FORBIDDEN,
+            Self::SelectorTooComplex => Self::SELECTOR_TOO_COMPLEX,
             Self::SeriesChainBroken => Self::SERIES_CHAIN_BROKEN,
             Self::SeriesPredecessorNotFound => Self::SERIES_PREDECESSOR_NOT_FOUND,
             Self::SeriesSeqNotMonotonic => Self::SERIES_SEQ_NOT_MONOTONIC,
@@ -1224,6 +1227,7 @@ impl ReasonCode {
             Self::SEGMENT_SEQUENCE_INVALID => Self::SegmentSequenceInvalid,
             Self::SEGMENT_STREAM_TRUNCATED => Self::SegmentStreamTruncated,
             Self::SELECTOR_ACTOR_WILDCARD_FORBIDDEN => Self::SelectorActorWildcardForbidden,
+            Self::SELECTOR_TOO_COMPLEX => Self::SelectorTooComplex,
             Self::SERIES_CHAIN_BROKEN => Self::SeriesChainBroken,
             Self::SERIES_PREDECESSOR_NOT_FOUND => Self::SeriesPredecessorNotFound,
             Self::SERIES_SEQ_NOT_MONOTONIC => Self::SeriesSeqNotMonotonic,
@@ -2464,6 +2468,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::SELECTOR_ACTOR_WILDCARD_FORBIDDEN,
         applies_to: &["auth_decision", "schema_validation"],
         description: "The resource selector attempted to use actor:*. v1 actor selectors MUST name a concrete DID; universal subject grants are not accepted.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::SELECTOR_TOO_COMPLEX,
+        applies_to: &["auth_decision", "service_call"],
+        description: "Resource selector or constraint exceeds parser hard limits defined in resource-selector-grammar.md §3.3 (string length, resources[] length, token count, nesting depth, single-field length, required_claims item count, constraint nesting). Distinct from param_invalid so audit / abuse-detection can separate suspected parser-DoS attempts from ordinary format errors. Dual-registered as a reason_code and a top-level service code (see codes[]).",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERIES_CHAIN_BROKEN,

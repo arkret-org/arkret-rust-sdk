@@ -51,6 +51,15 @@ pub fn rank_between(before: Option<&str>, after: Option<&str>) -> Result<String>
         }
         index += 1;
     }
+    // A full-length key can still have a successor across an earlier digit.
+    if let Some(index) = left.bytes().rposition(|byte| byte != b'z') {
+        let digit = rank_value(left.as_bytes()[index]).expect("validated rank boundary") as usize;
+        let mut successor = left[..index].to_owned();
+        successor.push(RANK_ALPHABET[digit + 1] as char);
+        if right.is_empty() || successor.as_str() < right {
+            return Ok(successor);
+        }
+    }
     Err(EventDraftError::Protocol(
         "rank interval is exhausted".to_owned(),
     ))
