@@ -118,7 +118,7 @@ impl Cursor {
     /// Default expiration duration for cursors (7 days).
     pub const DEFAULT_EXPIRATION_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 
-    /// Maximum cursor size after encoding (4KB).
+    /// Maximum complete canonical JSON body in bytes (4 KiB), before base64url encoding.
     pub const MAX_ENCODED_SIZE: usize = 4096;
 
     /// §8.3 rule 12 TTL hard upper bound for `barrier` cursors: 1 hour.
@@ -264,10 +264,8 @@ impl Cursor {
             WireError::Protocol("cursor token must start with ak:cursor:".to_owned())
         })?;
 
-        // Receivers MUST enforce the same 4KB body cap that `encode`
-        // enforces — reject oversized tokens before spending any base64 /
-        // JSON parsing work on them. Unpadded base64url emits
-        // ceil(4n/3) characters for n payload bytes.
+        // Bound base64url input before allocation. Rounding to a whole quartet
+        // can admit two extra characters; the decoded-byte check below is exact.
         let max_token_len = Self::MAX_ENCODED_SIZE.div_ceil(3) * 4;
         if encoded.len() > max_token_len {
             return Err(WireError::Protocol(format!(
