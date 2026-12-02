@@ -43,6 +43,39 @@ fn fixture() -> (KeyBackup, RecoveryPolicy, DateTime<Utc>) {
 }
 
 #[test]
+fn recovery_backup_encryption_uses_only_policy_representable_suites() {
+    use arkret_models_crypto::key_backup::KeyBackupAeadName::{Aes256Gcm, Chacha20Poly1305};
+
+    let (mut backup, policy, now) = fixture();
+    assert_eq!(serde_json::to_value(Aes256Gcm).unwrap(), "aes_256_gcm");
+    for (selector, aead) in [
+        (None, Chacha20Poly1305),
+        (
+            Some("ak.hpke_x25519_aead_chacha20poly1305.v1"),
+            Chacha20Poly1305,
+        ),
+        (Some("ak.hpke_x25519_aead_aes256gcm.v1"), Aes256Gcm),
+    ] {
+        backup.encryption.hpke_suite = selector.map(str::to_owned);
+        backup.encryption.aead.name = aead;
+        backup.encryption.validate().unwrap();
+    }
+    backup.encryption.aead.name = Chacha20Poly1305;
+    assert!(backup.encryption.validate().is_err());
+
+    backup.encryption.aead.name = Aes256Gcm;
+    backup.encryption.hpke_suite = Some("ak.hpke_p256_aead_aes256gcm.v1".into());
+    for error in [
+        backup.encryption.validate().unwrap_err(),
+        backup
+            .validate_recovery_recipient(&policy, now)
+            .unwrap_err(),
+    ] {
+        assert_eq!(error.error_code(), Some(ErrorCode::UnsupportedHpkeSuite));
+    }
+}
+
+#[test]
 fn recipient_is_bound_to_the_complete_subject_and_exact_policy() {
     let (backup, policy, now) = fixture();
     backup.validate_recovery_recipient(&policy, now).unwrap();

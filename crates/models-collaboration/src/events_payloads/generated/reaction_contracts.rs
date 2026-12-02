@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/current-state.schema.json
-// sha256=055cda547ee8a49f66b737efd1dc70efd0e3ac6de896f772caea86189202c9a7
+// sha256=f389b12b8e6f916658cfc35b01626621a36d253bbd280941e7d5ecd807491aad
 //
 // Input: schemas/event-payload.schema.json
 // sha256=ec916505249a3823967ae22da8a2b032904f5730c298ed8678e879ae793dd87e
@@ -11,7 +11,7 @@
 // sha256=79f44b93062a197a5ed0854fa6ae7b113f028dd8e38369f40276457d00d93e0b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a81c3d05027e5b5a499bd1ff1b03c9a8e56f47f5e3654a2b67f878a15d98a8e8
+// sha256=57ae3e4f3a559e27fb4dafdb8d7f0d23df40079de1ac5b90853a8e3b4dfaef04
 
 /// Counterpart: `current-state.schema.json#/$defs/reaction_current_entry`.
 /// One active full-Actor/key membership and its original accepted add source.

@@ -767,7 +767,11 @@ pub struct PinAddPayload {
     pub pin_scope: PinScope,
     pub target_ref: String,
     pub rank: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub note: Option<EncryptedEnvelope>,
 }
 
@@ -776,7 +780,11 @@ pub struct PinAddPayload {
 pub struct PinRemovePayload {
     pub pin_scope: PinScope,
     pub target_ref: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub expected_rank: Option<String>,
 }
 
@@ -786,27 +794,30 @@ pub struct PinReorderPayload {
     pub pin_scope: PinScope,
     pub target_ref: String,
     pub rank: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub expected_rank: Option<String>,
 }
 
-/// Payload shape alone never identifies assertion polarity: the signed Event does.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum PinAssertionPayload {
+/// Decode the operation from the signed Event kind; add and reorder can have identical payloads.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PinOperation {
     Add(Box<PinAddPayload>),
     Remove(PinRemovePayload),
     Reorder(PinReorderPayload),
 }
 
-impl PinAssertionPayload {
+impl PinOperation {
     pub fn from_event(event: &arkret_wire::Event) -> Result<Self> {
         let value = serde_json::to_value(&event.payload)?;
         Ok(match event.kind {
             arkret_wire::EventKind::PinAdd => Self::Add(serde_json::from_value(value)?),
             arkret_wire::EventKind::PinRemove => Self::Remove(serde_json::from_value(value)?),
             arkret_wire::EventKind::PinReorder => Self::Reorder(serde_json::from_value(value)?),
-            _ => return Err(WireError::Protocol("not a Pin assertion Event".into())),
+            _ => return Err(WireError::Protocol("expected a Pin Event".into())),
         })
     }
 
@@ -833,87 +844,172 @@ impl PinAssertionPayload {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct PinAssertionEntry {
-    pub tag_id: crate::exact_current_state::CanonicalEventDot,
-    pub value: PinAssertionPayload,
+pub struct PinEntry {
+    pub target_ref: String,
+    pub rank: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub note_source: Option<arkret_wire::CommittedEventRef>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+impl PinEntry {
+    fn sort_key(&self) -> (&str, &str) {
+        (&self.rank, &self.target_ref)
+    }
+}
+
+/// Effective roster from `current-state.schema.json#/$defs/pin_value`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PinCurrentValue {
-    assertions: Vec<PinAssertionEntry>,
+    entries: Vec<PinEntry>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum PinApplyError {
+    #[error("pin_target_not_pinned: reorder requires a pinned target")]
+    TargetNotPinned,
+    #[error("failed_precondition: pin expected_rank does not match the current target")]
+    ExpectedRankMismatch,
+    #[error(transparent)]
+    Invalid(#[from] WireError),
+}
+
+fn validate_pin_target_and_ranks<'a>(
+    target: &str,
+    ranks: impl IntoIterator<Item = &'a str>,
+) -> Result<()> {
+    if !arkret_wire::is_object_ref(target) {
+        return Err(WireError::Protocol("invalid Pin target".into()));
+    }
+    for rank in ranks {
+        if !(1..=128).contains(&rank.len())
+            || !rank.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        {
+            return Err(WireError::Protocol("invalid Pin rank".into()));
+        }
+    }
+    Ok(())
 }
 
 impl PinCurrentValue {
-    pub fn new(assertions: Vec<PinAssertionEntry>) -> Result<Self> {
-        if assertions
+    pub fn new(entries: Vec<PinEntry>) -> Result<Self> {
+        if entries
             .windows(2)
-            .any(|pair| pair[0].tag_id >= pair[1].tag_id)
-            || assertions
-                .iter()
-                .any(|entry| entry.tag_id.write_index() != 0)
+            .any(|pair| pair[0].sort_key() >= pair[1].sort_key())
         {
-            return Err(WireError::Protocol(
-                "noncanonical Pin assertion dots".into(),
-            ));
+            return Err(WireError::Protocol("unordered Pin entries".into()));
         }
-        for entry in &assertions {
-            let rank = match &entry.value {
-                PinAssertionPayload::Add(p) => Some(p.rank.as_str()),
-                PinAssertionPayload::Reorder(p) => Some(p.rank.as_str()),
-                _ => None,
-            };
-            if !arkret_wire::is_object_ref(entry.value.target_ref())
-                || rank
-                    .into_iter()
-                    .chain(entry.value.expected_rank())
-                    .any(|rank| {
-                        !(1..=128).contains(&rank.len())
-                            || !rank.bytes().all(|byte| byte.is_ascii_alphanumeric())
-                    })
-            {
-                return Err(WireError::Protocol("invalid Pin target or rank".into()));
+        let mut targets = BTreeSet::new();
+        for entry in &entries {
+            validate_pin_target_and_ranks(&entry.target_ref, [entry.rank.as_str()])?;
+            if !targets.insert(&entry.target_ref) {
+                return Err(WireError::Protocol("duplicate Pin target".into()));
             }
         }
-        let value = Self { assertions };
-        if let Some(first) = value.assertions.first() {
-            value.validate_for_scope(first.value.pin_scope())?;
-        }
-        Ok(value)
+        Ok(Self { entries })
     }
-    pub fn assertions(&self) -> &[PinAssertionEntry] {
-        &self.assertions
+
+    pub fn entries(&self) -> &[PinEntry] {
+        &self.entries
     }
-    pub fn validate_for_scope(&self, scope: &PinScope) -> Result<()> {
-        if self
-            .assertions
-            .windows(2)
-            .any(|pair| pair[0].tag_id >= pair[1].tag_id)
-            || self
-                .assertions
-                .iter()
-                .any(|entry| entry.value.pin_scope() != scope)
-        {
-            return Err(WireError::Protocol(
-                "Pin assertions differ from their canonical scope set".into(),
-            ));
+
+    /// Compare two permitted disclosures of the same effective roster revision.
+    /// The caller verifies the reader, source and advancing disclosure cut first.
+    pub fn validate_disclosure_change(&self, previous: &Self) -> Result<()> {
+        let previous: BTreeMap<_, _> = previous
+            .entries
+            .iter()
+            .map(|entry| (entry.target_ref.as_str(), entry))
+            .collect();
+        for entry in &self.entries {
+            if let Some(prior) = previous.get(entry.target_ref.as_str())
+                && (entry.rank != prior.rank
+                    || matches!((&entry.note_source, &prior.note_source), (Some(new), Some(old)) if new != old))
+            {
+                return Err(WireError::Protocol(
+                    "the same Pin revision changes a disclosed rank or note source".into(),
+                ));
+            }
         }
         Ok(())
     }
-    pub fn add_assertion(&mut self, assertion: PinAssertionEntry) -> Result<()> {
-        if self
-            .assertions
+
+    /// Check note references against the revision and source stream of the enclosing row.
+    pub fn validate_at(
+        &self,
+        stream: &arkret_wire::CommitStreamRef,
+        revision: &arkret_wire::CurrentRevision,
+    ) -> Result<()> {
+        for source in self
+            .entries
             .iter()
-            .any(|entry| entry.tag_id == assertion.tag_id)
+            .filter_map(|entry| entry.note_source.as_ref())
         {
-            return Err(WireError::Protocol("duplicate Pin assertion dot".into()));
+            if &source.stream_ref != stream
+                || source.stream_position > revision.stream_position
+                || (source.stream_position == revision.stream_position
+                    && source.commit_id != revision.commit_id)
+            {
+                return Err(WireError::Protocol(
+                    "Pin note source outside the row's certified prefix".into(),
+                ));
+            }
         }
-        let mut assertions = self.assertions.clone();
-        assertions.push(assertion);
-        assertions.sort_by(|a, b| a.tag_id.cmp(&b.tag_id));
-        *self = Self::new(assertions)?;
+        Ok(())
+    }
+
+    /// Apply the next operation for this home in authority commit order. The caller
+    /// verifies the Event, its exact Commit source, and the home before invoking the reducer.
+    pub fn apply(
+        &mut self,
+        operation: &PinOperation,
+        source: &arkret_wire::CommittedEventRef,
+    ) -> std::result::Result<(), PinApplyError> {
+        let rank = match operation {
+            PinOperation::Add(p) => Some(p.rank.as_str()),
+            PinOperation::Remove(_) => None,
+            PinOperation::Reorder(p) => Some(p.rank.as_str()),
+        };
+        validate_pin_target_and_ranks(
+            operation.target_ref(),
+            rank.into_iter().chain(operation.expected_rank()),
+        )?;
+        let existing = self
+            .entries
+            .iter()
+            .position(|entry| entry.target_ref == operation.target_ref());
+        if matches!(operation, PinOperation::Reorder(_)) && existing.is_none() {
+            return Err(PinApplyError::TargetNotPinned);
+        }
+        if let Some(expected) = operation.expected_rank()
+            && existing.is_none_or(|index| self.entries[index].rank != expected)
+        {
+            return Err(PinApplyError::ExpectedRankMismatch);
+        }
+        let previous = existing.map(|index| self.entries.remove(index));
+        let entry = match operation {
+            PinOperation::Add(p) => PinEntry {
+                target_ref: p.target_ref.clone(),
+                rank: p.rank.clone(),
+                note_source: p.note.as_ref().map(|_| source.clone()),
+            },
+            PinOperation::Reorder(p) => PinEntry {
+                target_ref: p.target_ref.clone(),
+                rank: p.rank.clone(),
+                note_source: previous.and_then(|entry| entry.note_source),
+            },
+            PinOperation::Remove(_) => return Ok(()),
+        };
+        let index = self
+            .entries
+            .partition_point(|other| other.sort_key() < entry.sort_key());
+        self.entries.insert(index, entry);
         Ok(())
     }
 }
@@ -925,10 +1021,10 @@ impl<'de> Deserialize<'de> for PinCurrentValue {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Wire {
-            assertions: Vec<PinAssertionEntry>,
+            entries: Vec<PinEntry>,
         }
         let wire = Wire::deserialize(deserializer)?;
-        Self::new(wire.assertions).map_err(serde::de::Error::custom)
+        Self::new(wire.entries).map_err(serde::de::Error::custom)
     }
 }
 

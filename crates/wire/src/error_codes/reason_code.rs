@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=393e318d534596637437ff1bf4050d346d678377f390dd7cb88a829de8596a86
+//! sha256=ad79e4719d8803d7b09f79eb5c8a30c7fe5283f70d8865582e4aa91d2252e5cd
 //! Entries: reason_codes=276, reserved_not_emitted=61
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -2158,7 +2158,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::PIN_TARGET_NOT_PINNED,
         applies_to: &["event_envelope", "state_resolution"],
-        description: "Sub-reason for failed_precondition when ak.pin.reorder addresses a (pin_scope, target_ref) that has no causally earlier surviving ak.pin.add assertion to inherit note and the remaining entry fields from. Reducers MUST NOT synthesize a rank-only entry that would put the target back into the roster. See zh/models/pins.md section 4.",
+        description: "Sub-reason for failed_precondition when the target is absent from the pin_scope roster immediately before ak.pin.reorder in authority Commit order. The rejected reorder leaves the current roster and revision unchanged. See zh/models/pins.md section 4.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLICY_DENIED,

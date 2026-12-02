@@ -3,12 +3,12 @@
     "total": 1626,
     "by_classification": {
       "A": 7,
-      "B": 1015,
-      "needs_review": 604
+      "B": 1016,
+      "needs_review": 603
     },
     "by_openness": {
-      "closed": 1022,
-      "unresolved": 601,
+      "closed": 1023,
+      "unresolved": 600,
       "unspecified": 3
     },
     "by_crate": {
@@ -10043,13 +10043,13 @@
       "flatten_extra": false
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinAssertionEntry",
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinEntry",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/objects/productivity.rs",
       "line": 837,
       "kind": "struct",
-      "value_kind": "PinAssertionEntry",
-      "spec_pointer": "current-state.schema.json#/$defs/pin_assertion_entry",
+      "value_kind": "PinEntry",
+      "spec_pointer": "current-state.schema.json#/$defs/pin_entry",
       "schema_openness": "closed",
       "classification": "B",
       "cfg_gated": false,
@@ -10062,9 +10062,9 @@
       "line": 844,
       "kind": "struct",
       "value_kind": "PinCurrentValue",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "current-state.schema.json#/$defs/pin_value",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },

@@ -130,3 +130,47 @@ fn signed_authority_material_preserves_independent_streams_and_refuses_bad_succe
         .is_err()
     );
 }
+
+#[test]
+fn another_valid_signature_for_the_same_commit_preserves_its_identity() {
+    let genesis = event(
+        ScopeRef::Realm {
+            realm_id: subjects::realm_id(),
+        },
+        0,
+    );
+    let authority = ed25519_dalek::SigningKey::from_bytes(&[44; 32]);
+    let method = arkret_wire::DidUrl::new("did:web:station.example#notary-key").unwrap();
+    let commit = signed_commit(
+        &method,
+        &authority,
+        &genesis,
+        0,
+        None,
+        genesis.event_id.clone(),
+        None,
+    )
+    .unwrap();
+    let body = arkret_canonical::unsigned_value(&commit, &["signature"]).unwrap();
+    let mut sealed_again = commit.clone();
+    sealed_again.signature = arkret_signatures::detached_object::sign_detached_object(
+        &body,
+        arkret_wire::DetachedSignatureContext::RealmCommit,
+        method,
+        commit.signature.created_at + chrono::Duration::seconds(1),
+        &authority,
+    )
+    .unwrap();
+    arkret_signatures::detached_object::verify_detached_object_signature(
+        &sealed_again.signature,
+        &body,
+        arkret_wire::DetachedSignatureContext::RealmCommit,
+        &arkret_signatures::PublicKeyMaterial::Ed25519Raw {
+            bytes: authority.verifying_key().to_bytes().to_vec(),
+        },
+    )
+    .unwrap();
+    assert_ne!(commit.signature.signature, sealed_again.signature.signature);
+    sealed_again.validate_content_address().unwrap();
+    assert_eq!(commit.commit_id, sealed_again.commit_id);
+}

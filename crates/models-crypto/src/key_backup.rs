@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 use arkret_wire::{
     ActorId, BackupId, BackupSeriesId, Base64UrlString, DeviceId, DidUrl, EventId,
-    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, HPKE_SUITES, Hash, RealmCommitId, ReasonCode, Result,
-    SchemaId, WireError, XExtensionMap,
+    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, RealmCommitId, ReasonCode, Result, SchemaId,
+    WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::de::Error as _;
@@ -278,6 +278,7 @@ impl KeyBackup {
         {
             return protocol("Agent backup cannot borrow Human Device or generation proof");
         }
+        self.encryption.validate()?;
         let root_count = self
             .contents
             .iter()
@@ -360,7 +361,6 @@ impl KeyBackup {
         {
             return protocol("key backup timestamps are inconsistent");
         }
-        self.encryption.validate()?;
         self.domain_separation.validate()?;
         for item in &self.contents {
             item.validate()?;
@@ -476,16 +476,7 @@ impl BackupRecoveryRecipient<'_> {
             ));
         }
         let recipient = self.key_agreement_ref;
-        let suite_id = self
-            .hpke_suite
-            .unwrap_or(HPKE_SUITE_X25519_CHACHA20POLY1305_V1);
-        let suite: RecoveryBackupHpkeSuite =
-            serde_json::from_value(Value::String(suite_id.to_owned())).map_err(|_| {
-                WireError::ProtocolCode {
-                    code: arkret_wire::ErrorCode::UnsupportedHpkeSuite,
-                    message: "unsupported backup HPKE suite".to_owned(),
-                }
-            })?;
+        let suite = recovery_backup_hpke_suite(self.hpke_suite)?;
         let mut matches = policy
             .methods
             .iter()
@@ -591,6 +582,14 @@ pub struct KeyBackupEncryption {
     pub extra: XExtensionMap,
 }
 
+fn recovery_backup_hpke_suite(selector: Option<&str>) -> Result<RecoveryBackupHpkeSuite> {
+    let suite = selector.unwrap_or(HPKE_SUITE_X25519_CHACHA20POLY1305_V1);
+    serde_json::from_value(Value::String(suite.to_owned())).map_err(|_| WireError::ProtocolCode {
+        code: arkret_wire::ErrorCode::UnsupportedHpkeSuite,
+        message: "unsupported recovery backup HPKE suite".to_owned(),
+    })
+}
+
 impl KeyBackupEncryption {
     pub fn validate(&self) -> Result<()> {
         self.aead
@@ -646,15 +645,15 @@ impl KeyBackupEncryption {
                 {
                     return protocol("recovery_public_key has inconsistent encryption fields");
                 }
-                let suite = self
-                    .hpke_suite
-                    .as_deref()
-                    .unwrap_or(HPKE_SUITE_X25519_CHACHA20POLY1305_V1);
-                if !HPKE_SUITES
-                    .iter()
-                    .any(|row| row.canonical_id == suite && row.status == "active")
-                {
-                    return protocol("unsupported key backup HPKE suite");
+                let suite = recovery_backup_hpke_suite(self.hpke_suite.as_deref())?;
+                let aead = match suite {
+                    RecoveryBackupHpkeSuite::X25519AeadChacha20Poly1305V1 => {
+                        KeyBackupAeadName::Chacha20Poly1305
+                    }
+                    RecoveryBackupHpkeSuite::X25519AeadAes256GcmV1 => KeyBackupAeadName::Aes256Gcm,
+                };
+                if self.aead.name != aead {
+                    return protocol("key backup AEAD differs from the selected HPKE suite");
                 }
             }
         }
@@ -833,6 +832,7 @@ impl KeyBackupKdf {
 #[serde(rename_all = "snake_case")]
 pub enum KeyBackupAeadName {
     Xchacha20Poly1305,
+    #[serde(rename = "aes_256_gcm")]
     Aes256Gcm,
     Chacha20Poly1305,
 }

@@ -2534,8 +2534,12 @@
       "schema": "event-payload.schema.json#/$defs/pin_reorder_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinAssertionEntry",
-      "schema": "current-state.schema.json#/$defs/pin_assertion_entry"
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinEntry",
+      "schema": "current-state.schema.json#/$defs/pin_entry"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinCurrentValue",
+      "schema": "current-state.schema.json#/$defs/pin_value"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/productivity.rs::SearchPolicy",

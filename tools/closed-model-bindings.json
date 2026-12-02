@@ -22933,10 +22933,16 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinAssertionEntry",
-      "schema": "current-state.schema.json#/$defs/pin_assertion_entry",
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinEntry",
+      "schema": "current-state.schema.json#/$defs/pin_entry",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::PinCurrentValue",
+      "schema": "current-state.schema.json#/$defs/pin_value",
+      "category": "domain_semantics",
+      "reason": "The canonical roster validates target uniqueness, rank order and note provenance and reduces authority-accepted Pin operations."
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/productivity.rs::SearchPolicy",

@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=393e318d534596637437ff1bf4050d346d678377f390dd7cb88a829de8596a86
+//! sha256=ad79e4719d8803d7b09f79eb5c8a30c7fe5283f70d8865582e4aa91d2252e5cd
 //! Entries: error_codes=157, reserved_not_emitted=90
 
 use serde::{Deserialize, Serialize};
