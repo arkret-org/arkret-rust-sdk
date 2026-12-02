@@ -846,8 +846,8 @@ fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
     // First obtain the package and accept the Add while the RFC lifetime is live.
     mls_key_package_record_from_claim(&claim).unwrap();
     assert!(winning.commit.committed_at < expiry);
-    // OpenMLS uses integer Unix seconds and includes the not-after second.
-    if let Ok(wait) = (expiry + Duration::seconds(1) - Utc::now()).to_std() {
+    // OpenMLS rejects the not-after Unix second and all later times.
+    if let Ok(wait) = (expiry - Utc::now()).to_std() {
         std::thread::sleep(wait);
     }
     assert!(mls_key_package_record_from_claim(&claim).is_err());
