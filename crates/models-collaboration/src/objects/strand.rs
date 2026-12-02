@@ -219,7 +219,7 @@ pub struct Strand {
     /// and the only profile activation axis: `metadata.fields.profile` and
     /// `profile_refs` are forbidden impostors.
     ///
-    /// Unlike Morph this field is optional — a plain discussion Strand carries
+    /// This field is optional — a plain discussion Strand carries
     /// no profile subtree and omits it rather than filling a placeholder id.
     /// The container self-schema `ak.schema.strand.v1` MUST NOT appear here.
     /// Every listed profile schema and its `metadata.fields` namespace MUST

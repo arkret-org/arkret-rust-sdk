@@ -103,7 +103,6 @@ pub fn agent_grant_scope_within_provision(
                 | "space"
                 | "strand"
                 | "message"
-                | "morph"
                 | "object"
                 | "relation"
                 | "event"
@@ -164,7 +163,6 @@ pub fn agent_grant_scope_within_provision(
                 "space_id",
                 "strand_id",
                 "message_id",
-                "morph_id",
                 "object_ref",
                 "relation_id",
                 "event_id",

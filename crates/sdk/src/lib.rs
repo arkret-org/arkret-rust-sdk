@@ -106,7 +106,7 @@ pub use arkret_identifiers::{
     ActorProfileId, AppletId, BackupId, BackupSeriesId, BatchId, BlobId, BlobRef, BlockId, CallId,
     CallRecordingId, CapabilityId, ChunkId, ClaimId, ConsentId, DeviceId, DeviceMessageId,
     DeviceMessageTransactionId, Did, DidCoreId, EventId, FilterId, FrameId, GrantId, Hash, Hlc,
-    InviteId, InviteLocatorId, MessageId, MessageStreamId, MorphId, NotificationId,
+    InviteId, InviteLocatorId, MessageId, MessageStreamId, NotificationId,
     NotificationProjectionId, OperationId, PolicyId, PresentationId, RealmAuthorityHandoffId,
     RealmCommitId, RealmId, RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId,
     RelationId, RequestId, RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret,

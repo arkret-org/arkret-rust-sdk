@@ -59,7 +59,6 @@ pub enum EventProductClass {
     Message,
     Mimi,
     Moderation,
-    Morph,
     Organization,
     Pin,
     Policy,
@@ -163,11 +162,6 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         EventKind::ModerationDecision | EventKind::ModerationDecisionLift => {
             EventProductClass::Moderation
         }
-        EventKind::MorphArchive
-        | EventKind::MorphCreate
-        | EventKind::MorphRestore
-        | EventKind::MorphStageSet
-        | EventKind::MorphUpdate => EventProductClass::Morph,
         EventKind::OrganizationModerationPolicy => EventProductClass::Organization,
         EventKind::PinAdd | EventKind::PinRemove | EventKind::PinReorder => EventProductClass::Pin,
         EventKind::PolicyAction | EventKind::PolicySet => EventProductClass::Policy,

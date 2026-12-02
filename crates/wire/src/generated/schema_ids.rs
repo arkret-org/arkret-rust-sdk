@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73 Entries: schema_ids=233,
-//! active=233
+//! sha256=eb97c3c8ba3aca59780a5efd324c8cf36ab28ee486b2e969479c9e13304d6943 Entries: schema_ids=231,
+//! active=231
 
 use serde::{Deserialize, Serialize};
 
@@ -147,8 +147,6 @@ pub enum SchemaId {
     MlsCommitSubmissionV1,
     MlsRosterAuthorityV1,
     MlsWelcomeDeliveryV1,
-    MorphCustomerRiskV1,
-    MorphV1,
     NotificationV1,
     ObjectAddressingV1,
     PatchV1,
@@ -384,8 +382,6 @@ impl SchemaId {
         Self::MlsCommitSubmissionV1,
         Self::MlsRosterAuthorityV1,
         Self::MlsWelcomeDeliveryV1,
-        Self::MorphCustomerRiskV1,
-        Self::MorphV1,
         Self::NotificationV1,
         Self::ObjectAddressingV1,
         Self::PatchV1,
@@ -621,8 +617,6 @@ impl SchemaId {
         Self::MlsCommitSubmissionV1,
         Self::MlsRosterAuthorityV1,
         Self::MlsWelcomeDeliveryV1,
-        Self::MorphCustomerRiskV1,
-        Self::MorphV1,
         Self::NotificationV1,
         Self::ObjectAddressingV1,
         Self::PatchV1,
@@ -913,9 +907,9 @@ impl SchemaId {
     /// Closed data/control frame union for ak.self.committed_event.stream.subscribe.v1.
     pub const COMMITTED_EVENT_SUBSCRIBE_FRAME_V1: &'static str =
         "ak.schema.committed_event_subscribe_frame.v1";
-    /// Defs-only shared typed-ID patterns (e.g. strand_id) referenced cross-file by morph and
-    /// relation schemas so a single id-form change propagates without inline drift. Not an
-    /// object/event schema. See zh/models/common-fields.md §6.
+    /// Defs-only shared typed-ID patterns (e.g. strand_id) referenced cross-file by relation
+    /// schemas so a single id-form change propagates without inline drift. Not an object/event
+    /// schema. See zh/models/common-fields.md §6.
     pub const COMMON_IDS_V1: &'static str = "ak.schema.common_ids.v1";
     /// Closed request/response DTO bundle for self-surface holder-private consent current state
     /// operations (ak.self.consent.*); see zh/identity/consent-model.md.
@@ -1134,11 +1128,6 @@ impl SchemaId {
     pub const MLS_ROSTER_AUTHORITY_V1: &'static str = "ak.schema.mls_roster_authority.v1";
     /// Producer-signed recipient Welcome delivery.
     pub const MLS_WELCOME_DELIVERY_V1: &'static str = "ak.schema.mls_welcome_delivery.v1";
-    /// Reference business-field schema used by the Morph type-system example. It validates the
-    /// customer_risk fields.status / fields.severity payload carried inside ak.schema.morph.v1
-    /// containers.
-    pub const MORPH_CUSTOMER_RISK_V1: &'static str = "ak.schema.morph.customer_risk.v1";
-    pub const MORPH_V1: &'static str = "ak.schema.morph.v1";
     pub const NOTIFICATION_V1: &'static str = "ak.schema.notification.v1";
     /// Canonical address-link target descriptor and signed token claims.
     pub const OBJECT_ADDRESSING_V1: &'static str = "ak.schema.object_addressing.v1";
@@ -1566,8 +1555,6 @@ impl SchemaId {
             Self::MlsCommitSubmissionV1 => Self::MLS_COMMIT_SUBMISSION_V1,
             Self::MlsRosterAuthorityV1 => Self::MLS_ROSTER_AUTHORITY_V1,
             Self::MlsWelcomeDeliveryV1 => Self::MLS_WELCOME_DELIVERY_V1,
-            Self::MorphCustomerRiskV1 => Self::MORPH_CUSTOMER_RISK_V1,
-            Self::MorphV1 => Self::MORPH_V1,
             Self::NotificationV1 => Self::NOTIFICATION_V1,
             Self::ObjectAddressingV1 => Self::OBJECT_ADDRESSING_V1,
             Self::PatchV1 => Self::PATCH_V1,
@@ -1864,8 +1851,6 @@ impl SchemaId {
             Self::MlsCommitSubmissionV1 => "schemas/mls-commit-submission.schema.json",
             Self::MlsRosterAuthorityV1 => "schemas/mls-roster-authority.schema.json",
             Self::MlsWelcomeDeliveryV1 => "schemas/mls-welcome-delivery.schema.json",
-            Self::MorphCustomerRiskV1 => "schemas/morph-customer-risk.schema.json",
-            Self::MorphV1 => "schemas/morph.schema.json",
             Self::NotificationV1 => "schemas/notification.schema.json",
             Self::ObjectAddressingV1 => "schemas/object-addressing.schema.json",
             Self::PatchV1 => "schemas/patch.schema.json",
@@ -2144,8 +2129,6 @@ impl SchemaId {
             Self::MLS_COMMIT_SUBMISSION_V1 => Some(Self::MlsCommitSubmissionV1),
             Self::MLS_ROSTER_AUTHORITY_V1 => Some(Self::MlsRosterAuthorityV1),
             Self::MLS_WELCOME_DELIVERY_V1 => Some(Self::MlsWelcomeDeliveryV1),
-            Self::MORPH_CUSTOMER_RISK_V1 => Some(Self::MorphCustomerRiskV1),
-            Self::MORPH_V1 => Some(Self::MorphV1),
             Self::NOTIFICATION_V1 => Some(Self::NotificationV1),
             Self::OBJECT_ADDRESSING_V1 => Some(Self::ObjectAddressingV1),
             Self::PATCH_V1 => Some(Self::PatchV1),

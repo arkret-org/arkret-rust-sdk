@@ -2,10 +2,10 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/current-state.schema.json
-// sha256=1db82c6b1405fbb0f860ca74673cbd43999e3d263b409e2652e899688230ee17
+// sha256=c9c73b6f758232300f4c948c69e238491eb06ccfa9701b3fcbfb736b501f77ae
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=6eeb52baee523f9fd9c0b6bcae4db1ace981200c8cfb82893965c5178cdeb6f7
+// sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
 
 /// Counterpart: `current-state.schema.json#/$defs/current_realm_actor_key_backup_active_series`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

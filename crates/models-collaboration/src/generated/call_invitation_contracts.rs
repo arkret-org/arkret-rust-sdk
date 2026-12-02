@@ -8,7 +8,7 @@
 //! sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
 //!
 //! Input: schemas/current-state.schema.json
-//! sha256=1db82c6b1405fbb0f860ca74673cbd43999e3d263b409e2652e899688230ee17
+//! sha256=c9c73b6f758232300f4c948c69e238491eb06ccfa9701b3fcbfb736b501f77ae
 //!
 //! Input: schemas/consent-operations.schema.json
 //! sha256=a367b21ca191391ab7a62c8b1413a48f9866b7cdca5692c65e5bd58c5a330b09
@@ -17,7 +17,7 @@
 //! sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
 //!
 //! Bindings: tools/closed-model-bindings.json
-//! sha256=6eeb52baee523f9fd9c0b6bcae4db1ace981200c8cfb82893965c5178cdeb6f7
+//! sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/media`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

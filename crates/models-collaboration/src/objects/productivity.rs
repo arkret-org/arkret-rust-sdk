@@ -2211,7 +2211,6 @@ fn contains_raw_object_ref(value: &str) -> bool {
         "ak:message:",
         "ak:realm:",
         "ak:space:",
-        "ak:morph:",
         "ak:relation:",
         "ak:circle:",
         "ak:event:",
@@ -2236,7 +2235,6 @@ fn validate_object_ref_string(field: &str, value: &str) -> Result<()> {
         "ak:space:",
         "ak:strand:",
         "ak:message:",
-        "ak:morph:",
         "ak:relation:",
         "ak:event:",
     ]

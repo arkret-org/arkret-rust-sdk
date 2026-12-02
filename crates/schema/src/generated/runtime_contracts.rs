@@ -2,7 +2,7 @@
 //! Generator: tools/spec-codegen
 //! Input: registry/agent-runtime-scope-registry.json;
 //! sha256=c19999dee0337692d6415cb6631373e0fec3b60cf47e6aa892afab259ab3d995 Input: registry/
-//! contract-registry.json; sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73
+//! contract-registry.json; sha256=eb97c3c8ba3aca59780a5efd324c8cf36ab28ee486b2e969479c9e13304d6943
 //! Input: deployment-probes.json;
 //! sha256=d460713a703e79c05fe21df3844650be21b201c32e5673df81460ea132d48c89
 //! Entries: capability_sets=2, layers=3, feature_additions=1, bootstrap_profiles=2,
@@ -580,8 +580,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         operations: &[
             ServiceOperationId::SelfSpaceReadListV1,
             ServiceOperationId::SelfStrandReadListV1,
-            ServiceOperationId::SelfMorphReadListV1,
-            ServiceOperationId::SelfMorphResourceGetV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

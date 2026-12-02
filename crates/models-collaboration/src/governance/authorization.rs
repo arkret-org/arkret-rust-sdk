@@ -20,7 +20,7 @@ use crate::governance::operation_wire::Invite;
 pub struct AuthorizationCheckRequestBody {
     pub actor_id: ActorId,
     pub action: String,
-    /// Optional resource selector (Realm / Strand / Space / Morph / etc.).
+    /// Optional resource selector (Realm / Strand / Space / etc.).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource: Option<WireResourceSelector>,
     /// Optional decision context — claim presentations, commit checkpoint

@@ -57,7 +57,6 @@ pub struct OperationFacts {
     /// The object type the operation acts on (`strand`, `message`, ...).
     pub object_kind: Option<String>,
     pub space_kind: Option<String>,
-    pub morph_kind: Option<String>,
     pub facets: Option<Vec<Facet>>,
     /// Field paths a write touches.
     pub write_fields: Option<Vec<String>>,
@@ -1171,7 +1170,6 @@ impl OperationFacts {
             ResourceSelectorKind::Space => "space",
             ResourceSelectorKind::Strand => "strand",
             ResourceSelectorKind::Message => "message",
-            ResourceSelectorKind::Morph => "morph",
             ResourceSelectorKind::Relation => "relation",
             ResourceSelectorKind::Event => "event",
             ResourceSelectorKind::Invite => "invite",
@@ -1208,14 +1206,6 @@ fn space_id(operation: &AuthorizationOperation<'_>) -> Option<String> {
         .space_id
         .clone()
         .or_else(|| operation.target.space_id.as_ref().map(ToString::to_string))
-}
-
-fn morph_kind(operation: &AuthorizationOperation<'_>) -> Option<String> {
-    operation
-        .facts
-        .morph_kind
-        .clone()
-        .or_else(|| operation.target.morph_kind.clone())
 }
 
 /// An allow list restricts the operation's value: listed passes, unlisted or
@@ -1318,17 +1308,11 @@ fn kind_restriction_admits(
 ) -> Tri {
     let object = object_kind(operation);
     let space = operation.facts.space_kind.clone();
-    let morph = morph_kind(operation);
     allow_list(&constraint.allowed_object_kinds, object.as_deref())
         .and(typed_allow_list(
             &constraint.allowed_space_kinds,
             is_kind(operation, "space"),
             space.as_deref(),
-        ))
-        .and(typed_allow_list(
-            &constraint.allowed_morph_kinds,
-            is_kind(operation, "morph"),
-            morph.as_deref(),
         ))
         .and(facets_admitted(&constraint.allowed_facets, operation))
         .and(negate(kind_restriction_denied(operation, constraint)))
@@ -1340,17 +1324,11 @@ fn kind_restriction_denied(
 ) -> Tri {
     let object = object_kind(operation);
     let space = operation.facts.space_kind.clone();
-    let morph = morph_kind(operation);
     deny_list(&constraint.denied_object_kinds, object.as_deref())
         .or(typed_deny_list(
             &constraint.denied_space_kinds,
             is_kind(operation, "space"),
             space.as_deref(),
-        ))
-        .or(typed_deny_list(
-            &constraint.denied_morph_kinds,
-            is_kind(operation, "morph"),
-            morph.as_deref(),
         ))
         .or(facets_denied(&constraint.denied_facets, operation))
 }
@@ -1588,10 +1566,6 @@ fn constraint_declares_for_action(
                     constraint.constraint_kind == Kind::ScopeLimitation
                         && !constraint.allowed_strand_ids.is_empty()
                 }
-                "allowed_morph_kinds" => {
-                    constraint.constraint_kind == Kind::KindRestriction
-                        && !constraint.allowed_morph_kinds.is_empty()
-                }
                 "allowed_space_kinds" => {
                     constraint.constraint_kind == Kind::KindRestriction
                         && !constraint.allowed_space_kinds.is_empty()
@@ -1787,7 +1761,6 @@ pub fn resource_selector_covers(
                 | ResourceSelectorKind::Space
                 | ResourceSelectorKind::Strand
                 | ResourceSelectorKind::Message
-                | ResourceSelectorKind::Morph
                 | ResourceSelectorKind::Object
                 | ResourceSelectorKind::Relation
                 | ResourceSelectorKind::Event

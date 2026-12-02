@@ -21,7 +21,7 @@ This SDK audit checklist is intended for release review.
 - All signed protocol objects must use `canonical` helpers.
 - Floating point JSON values are rejected for canonical digests.
 - Identifier constructors validate DID, Realm, Space, ActorProfile, Strand,
-  Message, Morph, Relation, Event, Operation, Device, Blob and Cursor forms
+  Message, Relation, Event, Operation, Device, Blob and Cursor forms
   before use.
 
 ## Authentication And Identity

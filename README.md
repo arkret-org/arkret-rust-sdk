@@ -14,7 +14,7 @@ This repository contains the Rust SDK for Arkret v1. The public SDK surface is
 centered on:
 
 - DID principals
-- Realm / Space / Strand / Message / Morph / Relation / Event / View
+- Realm / Space / Strand / Message / Relation / Event / View
 - signed Event Envelopes as the canonical wire facts for durable history
 - Operations as SDK builders and offline draft objects before Event Envelope wrapping
 - capability grants and policy checks
@@ -159,7 +159,7 @@ The first Arkret crate currently includes:
 
 - v1 identifiers and protocol constants
 - canonical JSON and SHA-256 digest helpers
-- Space, ActorProfile, Strand, Message, Morph, Relation, Event Envelope, View, Operation draft and Capability models
+- Space, ActorProfile, Strand, Message, Relation, Event Envelope, View, Operation draft and Capability models
 - protocol-shaped Query and Client Sync response models (`space_ids`, filter arrays, `spaces`)
 - Event Envelope digest payload calculation
 - HLC parsing and deterministic ordering

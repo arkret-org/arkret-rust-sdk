@@ -1,5 +1,5 @@
 //! Collaboration object wire models: Realm/Space/Strand containers,
-//! Relation edges, Morph documents, views and query projections, media
+//! Relation edges, views and query projections, media
 //! and MIMI interop shapes, blob artifacts, productivity profiles, and
 //! read-cursor/read-receipt/notification wire shapes.
 

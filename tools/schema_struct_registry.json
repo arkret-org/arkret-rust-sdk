@@ -145,14 +145,6 @@
       "schema": "event-payload.schema.json#/$defs/message_revise_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/morph_contracts.rs::MorphCreatePayload",
-      "schema": "event-payload.schema.json#/$defs/morph_create_payload"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/morph_contracts.rs::MorphStageSetPayload",
-      "schema": "event-payload.schema.json#/$defs/morph_stage_set_payload"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/poll_contracts.rs::PollAnswer",
       "schema": "content-block-poll.schema.json#/$defs/poll_answer"
     },
@@ -379,24 +371,12 @@
       "schema": "strand.schema.json#/$defs/strand_track"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/object_facets.rs::MorphCustomerRiskFields",
-      "schema": "morph-customer-risk.schema.json#/properties/fields",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/generated/productivity_contracts.rs::CalendarEventFields",
       "schema": "calendar-event.schema.json"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/generated/queries_contracts.rs::SortSpecification",
       "schema": "query.schema.json#/$defs/sort_specification"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphProjection",
-      "schema": "morph.schema.json#/$defs/document_morph_view/properties/document",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/generated/read_receipts_contracts.rs::OrdinaryProjectionContent",
@@ -2190,10 +2170,6 @@
       "schema": "event-payload.schema.json#/$defs/moderation_decision_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/morph.rs::MorphUpdatePayload",
-      "schema": "event-payload.schema.json#/$defs/morph_update_payload"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/preview.rs::PreviewPolicyPayload",
       "schema": "event-payload.schema.json#/$defs/preview_policy_payload"
     },
@@ -2534,10 +2510,6 @@
       "schema": "service-operation-dtos.schema.json#/$defs/CallMediaTokenExchangeResponseBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/object_facets.rs::MorphCustomerRisk",
-      "schema": "morph-customer-risk.schema.json"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/productivity.rs::RsvpResponse",
       "schema": "event-payload.schema.json#/$defs/rsvp_response"
     },
@@ -2590,10 +2562,6 @@
       "schema": "contact-remark.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/profiles.rs::Morph",
-      "schema": "morph.schema.json"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/queries.rs::FieldFilter",
       "schema": "query.schema.json#/$defs/field_filter"
     },
@@ -2602,20 +2570,8 @@
       "schema": "query.schema.json#/$defs/relation_query"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::StateRevision",
-      "schema": "morph.schema.json#/$defs/state_revision"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::DocumentMorphView",
-      "schema": "morph.schema.json#/$defs/document_morph_view"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::ProjectionAssignedToRelation",
       "schema": "service-operation-dtos.schema.json#/$defs/ProjectionAssignedToRelation"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::MorphView",
-      "schema": "service-operation-dtos.schema.json#/$defs/MorphView"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::SpaceView",
@@ -3632,10 +3588,6 @@
       "schema": "calendar-event.schema.json#/$defs/calendar_location"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::MorphPage",
-      "schema": "service-operation-dtos.schema.json#/$defs/MorphPage"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/query_projection.rs::SpacePage",
       "schema": "service-operation-dtos.schema.json#/$defs/SpacePage"
     },
@@ -3720,11 +3672,6 @@
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmPolicyBundlePayload",
       "schema": "event-payload.schema.json#/$defs/realm_policy_bundle_payload"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/profiles.rs::MorphMetadata",
-      "schema": "morph.schema.json#/$defs/morph_metadata",
-      "manual_map": true
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorPosition",

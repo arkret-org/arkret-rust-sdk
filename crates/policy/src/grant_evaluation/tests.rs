@@ -59,7 +59,7 @@ fn action_requirements_keep_admission_and_description_exercise_aligned() {
         &facts,
         at("2026-10-01T00:00:00.000Z")
     )));
-    fields.applies_to_actions = vec!["ak.morph.update".into()];
+    fields.applies_to_actions = vec!["ak.space.update".into()];
     assert!(!capability_grant_action_requirements_declared(
         action,
         &resources,

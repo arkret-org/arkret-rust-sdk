@@ -110,7 +110,6 @@ pub fn concrete_content_target(target: &arkret_wire::WireResourceSelector) -> bo
         Kind::Space => target.space_id.is_some(),
         Kind::Strand => target.strand_id.is_some(),
         Kind::Message => target.message_id.is_some(),
-        Kind::Morph => target.morph_id.is_some(),
         Kind::Object => target
             .object_ref
             .as_deref()
@@ -166,7 +165,6 @@ pub fn key_scope_content_selector(
         ScopeKind::Space => Kind::Space,
         ScopeKind::Strand => Kind::Strand,
         ScopeKind::Message => Kind::Message,
-        ScopeKind::Morph => Kind::Morph,
         ScopeKind::Object => Kind::Object,
         ScopeKind::Relation => Kind::Relation,
         ScopeKind::Event => Kind::Event,
@@ -189,8 +187,6 @@ pub fn key_scope_content_selector(
         object_ref: None,
         strand_id: None,
         message_id: None,
-        morph_id: None,
-        morph_kind: None,
         relation_kind: None,
         relation_id: None,
         event_id: None,
@@ -225,7 +221,6 @@ pub fn key_scope_content_selector(
             ScopeKind::Message => {
                 selector.message_id = Some(reference.parse().map_err(|_| invalid())?)
             }
-            ScopeKind::Morph => selector.morph_id = Some(reference.parse().map_err(|_| invalid())?),
             ScopeKind::Object if arkret_wire::is_object_ref(reference) => {
                 selector.object_ref = Some(reference.to_owned())
             }

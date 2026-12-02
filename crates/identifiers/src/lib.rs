@@ -628,7 +628,6 @@ pub const EVENT_DERIVED_ID_KIND_PREFIXES: &[&str] = &[
     "ak:grant:",
     "ak:invite:",
     "ak:message:",
-    "ak:morph:",
     "ak:realm:",
     "ak:realm_invite_link:",
     "ak:relation:",
@@ -905,7 +904,6 @@ declare_event_token_id_kinds! {
     InviteId, "ak:invite:";
     RealmInviteLinkId, "ak:realm_invite_link:";
     MessageId, "ak:message:";
-    MorphId, "ak:morph:";
     RelationId, "ak:relation:";
     SidecarId, "ak:sidecar:";
     SpaceId, "ak:space:";
@@ -1787,7 +1785,6 @@ mod tests {
         assert_id!(InviteId, "ak:invite:");
         assert_id!(MessageId, "ak:message:");
         assert_id!(MessageStreamId, "ak:message_stream:");
-        assert_id!(MorphId, "ak:morph:");
         assert_id!(NotificationId, "ak:notification:");
         assert_id!(RealmId, "ak:realm:");
         assert_id!(SpaceId, "ak:space:");

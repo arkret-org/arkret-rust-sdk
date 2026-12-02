@@ -5,13 +5,13 @@
 //! sha256=6d932f6f09136f8e1f0abba560eb99392ba91396e3213f2c79a1bcd98b1fe239
 //!
 //! Input: schemas/event-envelope.schema.json
-//! sha256=41c4cfb92e13c6205c8b23919f37c34ad0df7b41814f6a710f020b49de5d3350
+//! sha256=9206dcd81c9f05133b538b367cf247e1e65a364e2f6d5794d2936d5ccab25de1
 //!
 //! Input: schemas/common-ids.schema.json
 //! sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
 //!
 //! Bindings: tools/closed-model-bindings.json
-//! sha256=6eeb52baee523f9fd9c0b6bcae4db1ace981200c8cfb82893965c5178cdeb6f7
+//! sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
 
 /// Counterpart: `high-risk-authority-proof.schema.json#/$defs/recovery_unlock_proof`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

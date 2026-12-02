@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=40e02ddd3c9860eb48a8c8d114c9f01b49000d0908c268429c68d791593a2ac9
-//! Entries: error_codes=158, reserved_not_emitted=91
+//! sha256=5942b795ef567eb404bb1c2f64c7ef75f4383ac8b8ce62dacfc01f375cf3e5c4
+//! Entries: error_codes=156, reserved_not_emitted=91
 
 use serde::{Deserialize, Serialize};
 
@@ -109,8 +109,6 @@ pub enum ErrorCode {
     MimiE2eeBoundaryUnmarked,
     MimiRoomBindingEventInvalid,
     MlsGenesisBindingProposalMismatch,
-    MorphKindImmutable,
-    MorphProfileWidensSchemaRef,
     NotFound,
     NotImplemented,
     NotMember,
@@ -283,8 +281,6 @@ impl ErrorCode {
         Self::MimiE2eeBoundaryUnmarked,
         Self::MimiRoomBindingEventInvalid,
         Self::MlsGenesisBindingProposalMismatch,
-        Self::MorphKindImmutable,
-        Self::MorphProfileWidensSchemaRef,
         Self::NotFound,
         Self::NotImplemented,
         Self::NotMember,
@@ -446,8 +442,6 @@ impl ErrorCode {
     pub const MIMI_ROOM_BINDING_EVENT_INVALID: &'static str = "mimi_room_binding_event_invalid";
     pub const MLS_GENESIS_BINDING_PROPOSAL_MISMATCH: &'static str =
         "mls_genesis_binding_proposal_mismatch";
-    pub const MORPH_KIND_IMMUTABLE: &'static str = "morph_kind_immutable";
-    pub const MORPH_PROFILE_WIDENS_SCHEMA_REF: &'static str = "morph_profile_widens_schema_ref";
     pub const NOT_FOUND: &'static str = "not_found";
     pub const NOT_IMPLEMENTED: &'static str = "not_implemented";
     pub const NOT_MEMBER: &'static str = "not_member";
@@ -616,8 +610,6 @@ impl ErrorCode {
             Self::MimiE2eeBoundaryUnmarked => "mimi_e2ee_boundary_unmarked",
             Self::MimiRoomBindingEventInvalid => "mimi_room_binding_event_invalid",
             Self::MlsGenesisBindingProposalMismatch => "mls_genesis_binding_proposal_mismatch",
-            Self::MorphKindImmutable => "morph_kind_immutable",
-            Self::MorphProfileWidensSchemaRef => "morph_profile_widens_schema_ref",
             Self::NotFound => "not_found",
             Self::NotImplemented => "not_implemented",
             Self::NotMember => "not_member",
@@ -793,8 +785,6 @@ impl ErrorCode {
             "mls_genesis_binding_proposal_mismatch" => {
                 Some(Self::MlsGenesisBindingProposalMismatch)
             }
-            "morph_kind_immutable" => Some(Self::MorphKindImmutable),
-            "morph_profile_widens_schema_ref" => Some(Self::MorphProfileWidensSchemaRef),
             "not_found" => Some(Self::NotFound),
             "not_implemented" => Some(Self::NotImplemented),
             "not_member" => Some(Self::NotMember),
@@ -1483,7 +1473,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Reducer state-machine or typed CAS precondition failed. A stale typed revision writes nothing and does not carry a generic current/current_state Problem extension; authorized current is obtained only through a separately registered read. Other failures may carry a registered reason_code in the {strand,space,morph}_not_active / _not_archived or {strand,space,morph,message,relation}_already_terminal families, or an object-specific reason such as space_parent_cycle. See zh/models/common-fields.md §5.1 and zh/sync/current-state.md §2.",
+        description: "Reducer state-machine or typed CAS precondition failed. A stale typed revision writes nothing and does not carry a generic current/current_state Problem extension; authorized current is obtained only through a separately registered read. Other failures may carry a registered reason_code in the {strand,space}_not_active / _not_archived or {strand,space,message,relation}_already_terminal families, or an object-specific reason such as space_parent_cycle. See zh/models/common-fields.md §5.1 and zh/sync/current-state.md §2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::GrantAlreadyConsumed,
@@ -1684,26 +1674,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The proposed_group_genesis_binding differs from the signed Genesis binding, from the winning concurrently accepted Genesis binding, or is supplied after an accepted Genesis already exists. The losing caller MUST discard the proposal-bound proof, re-query without a proposal against the winning immutable binding, and MUST NOT reuse the old query/cache entry.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::MorphKindImmutable,
-        type_uri: "https://arkret.org/problems/morph_kind_immutable",
-        title: "Morph kind immutable",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "A Morph update attempted to change an immutable morph_kind after creation.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::MorphProfileWidensSchemaRef,
-        type_uri: "https://arkret.org/problems/morph_profile_widens_schema_ref",
-        title: "Morph profile widens schema ref",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "Morph profile attempted to widen or replace schema_ref in a way that violates create-locked morph type rules.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::NotFound,

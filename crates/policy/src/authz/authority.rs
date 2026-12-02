@@ -146,7 +146,7 @@ pub enum GrantConstraint {
         allowed_session_ids: BTreeSet<String>,
     },
     /// Resource must carry at least one of the listed facets. coland uses
-    /// this on `ak:strand:` / `ak:realm:` / `ak:morph:` projections; an
+    /// this on `ak:strand:` / `ak:realm:` projections; an
     /// unfaceted target falls outside scope (fail-closed).
     AllowedObjectFacets { facets: Vec<String> },
     /// Runtime mirror of the spec `max_operation_count` + `period` constraint

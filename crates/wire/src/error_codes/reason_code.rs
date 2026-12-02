@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=40e02ddd3c9860eb48a8c8d114c9f01b49000d0908c268429c68d791593a2ac9
-//! Entries: reason_codes=278, reserved_not_emitted=62
+//! sha256=5942b795ef567eb404bb1c2f64c7ef75f4383ac8b8ce62dacfc01f375cf3e5c4
+//! Entries: reason_codes=275, reserved_not_emitted=62
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -153,9 +153,6 @@ pub enum ReasonCode {
     MlsGovernanceBindingStale,
     ModerationControlSplit,
     ModerationStateConflict,
-    MorphAlreadyTerminal,
-    MorphNotActive,
-    MorphNotArchived,
     ObjectIdNotEventDerived,
     Ok,
     OperatorRejected,
@@ -477,9 +474,6 @@ impl ReasonCode {
     pub const MLS_GOVERNANCE_BINDING_STALE: &'static str = "mls_governance_binding_stale";
     pub const MODERATION_CONTROL_SPLIT: &'static str = "moderation_control_split";
     pub const MODERATION_STATE_CONFLICT: &'static str = "moderation_state_conflict";
-    pub const MORPH_ALREADY_TERMINAL: &'static str = "morph_already_terminal";
-    pub const MORPH_NOT_ACTIVE: &'static str = "morph_not_active";
-    pub const MORPH_NOT_ARCHIVED: &'static str = "morph_not_archived";
     pub const OBJECT_ID_NOT_EVENT_DERIVED: &'static str = "object_id_not_event_derived";
     pub const OK: &'static str = "ok";
     pub const OPERATOR_REJECTED: &'static str = "operator_rejected";
@@ -811,9 +805,6 @@ impl ReasonCode {
             Self::MlsGovernanceBindingStale => Self::MLS_GOVERNANCE_BINDING_STALE,
             Self::ModerationControlSplit => Self::MODERATION_CONTROL_SPLIT,
             Self::ModerationStateConflict => Self::MODERATION_STATE_CONFLICT,
-            Self::MorphAlreadyTerminal => Self::MORPH_ALREADY_TERMINAL,
-            Self::MorphNotActive => Self::MORPH_NOT_ACTIVE,
-            Self::MorphNotArchived => Self::MORPH_NOT_ARCHIVED,
             Self::ObjectIdNotEventDerived => Self::OBJECT_ID_NOT_EVENT_DERIVED,
             Self::Ok => Self::OK,
             Self::OperatorRejected => Self::OPERATOR_REJECTED,
@@ -1149,9 +1140,6 @@ impl ReasonCode {
             Self::MLS_GOVERNANCE_BINDING_STALE => Self::MlsGovernanceBindingStale,
             Self::MODERATION_CONTROL_SPLIT => Self::ModerationControlSplit,
             Self::MODERATION_STATE_CONFLICT => Self::ModerationStateConflict,
-            Self::MORPH_ALREADY_TERMINAL => Self::MorphAlreadyTerminal,
-            Self::MORPH_NOT_ACTIVE => Self::MorphNotActive,
-            Self::MORPH_NOT_ARCHIVED => Self::MorphNotArchived,
             Self::OBJECT_ID_NOT_EVENT_DERIVED => Self::ObjectIdNotEventDerived,
             Self::OK => Self::Ok,
             Self::OPERATOR_REJECTED => Self::OperatorRejected,
@@ -2081,7 +2069,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_ACTIVATION_REQUIRED,
         applies_to: &["state_resolution"],
-        description: "Sub-reason for failed_precondition when a Strand / Message / Morph / Blob content or metadata write carries plaintext into a scope whose ak.mls.genesis is already accepted. An activated scope accepts only RFC 9420 application ciphertext. See zh/crypto-media/encryption-and-audit.md.",
+        description: "Sub-reason for failed_precondition when a Strand / Message / Blob content or metadata write carries plaintext into a scope whose ak.mls.genesis is already accepted. An activated scope accepts only RFC 9420 application ciphertext. See zh/crypto-media/encryption-and-audit.md.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,
@@ -2097,21 +2085,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::MODERATION_STATE_CONFLICT,
         applies_to: &["auth_decision", "state_resolution"],
         description: "The referenced moderation state cannot be verified as a complete valid projection. Read, write, and distribute paths MUST fail closed. See zh/governance/content-moderation.md.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::MORPH_ALREADY_TERMINAL,
-        applies_to: &["event_envelope", "auth_decision"],
-        description: "`ak.redaction` targeting a Morph is rejected because the target Morph is already in terminal state `redacted`.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::MORPH_NOT_ACTIVE,
-        applies_to: &["event_envelope", "auth_decision"],
-        description: "`ak.morph.archive` / `ak.morph.update` rejected because the target Morph is not in `active` state.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::MORPH_NOT_ARCHIVED,
-        applies_to: &["event_envelope", "auth_decision"],
-        description: "`ak.morph.restore` rejected because the target Morph is not in `archived` state.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::OBJECT_ID_NOT_EVENT_DERIVED,
@@ -2161,7 +2134,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::PATCH_UNSET_REDACTABLE_FIELD,
         applies_to: &["event_envelope"],
-        description: "An `ak.schema.patch.v1` `$op=\"unset\"` addressed a redactable content-carrier slot. The normative path set is registry/redactable-field-registry.json (Message / Morph content pairs; Strand Description and synthesis content pairs) plus any Realm-schema field marked `redactable: true`; the description here is not the criterion. Absence of a content slot on the materialized object is reserved for `never authored` and `cleared by redaction`, so an ordinary update MUST NOT remove it. This is a slot-existence rule, not a capability boundary: `$op=\"set\"` on the same path is ordinary authoring and MUST be accepted even when the new value carries an empty body, and no patch op can reproduce the whole-object, terminal, audit-committed effect of redaction. `metadata`, `encrypted_metadata`, `metadata.title`, `metadata.summary` and paths under `metadata.fields` are NOT covered and MUST accept `$op=\"unset\"`. See zh/models/event-and-patch.md §4.2.4.",
+        description: "An `ak.schema.patch.v1` `$op=\"unset\"` addressed a redactable content-carrier slot. The normative path set is registry/redactable-field-registry.json (Message content pairs; Strand Description and synthesis content pairs) plus any Realm-schema field marked `redactable: true`; the description here is not the criterion. Absence of a content slot on the materialized object is reserved for `never authored` and `cleared by redaction`, so an ordinary update MUST NOT remove it. This is a slot-existence rule, not a capability boundary: `$op=\"set\"` on the same path is ordinary authoring and MUST be accepted even when the new value carries an empty body, and no patch op can reproduce the whole-object, terminal, audit-committed effect of redaction. `metadata`, `encrypted_metadata`, `metadata.title`, `metadata.summary` and paths under `metadata.fields` are NOT covered and MUST accept `$op=\"unset\"`. See zh/models/event-and-patch.md §4.2.4.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PCR_GENESIS_CONFLICT,

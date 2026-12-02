@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/redactable-field-registry.json;
-//! sha256=b69f70bbb4655d6589071f6ab3a71f4d6f285843daaa2f72021f6e6c3040e6a4
-//! Entries: redactable_fields=8, distinct_paths=4
+//! sha256=95e284d634b2f7b4c5a18232e2571e01d3fbc5865ce26e532cb6a371f399998e
+//! Entries: redactable_fields=6, distinct_paths=4
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RedactableFieldDescriptor {
@@ -29,20 +29,6 @@ pub const REDACTABLE_FIELDS: &[RedactableFieldDescriptor] = &[
         paired_path: "content",
         non_terminal_clear_op: "set",
         terminal_clear_event_kinds: &["ak.message.redact"],
-    },
-    RedactableFieldDescriptor {
-        object_kind: "morph",
-        path: "content",
-        paired_path: "encrypted_content",
-        non_terminal_clear_op: "set",
-        terminal_clear_event_kinds: &["ak.redaction"],
-    },
-    RedactableFieldDescriptor {
-        object_kind: "morph",
-        path: "encrypted_content",
-        paired_path: "content",
-        non_terminal_clear_op: "set",
-        terminal_clear_event_kinds: &["ak.redaction"],
     },
     RedactableFieldDescriptor {
         object_kind: "strand",

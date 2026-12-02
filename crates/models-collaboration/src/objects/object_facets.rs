@@ -13,26 +13,6 @@ use crate::objects::productivity::{
     SearchPolicy,
 };
 
-/// Counterpart for `spec/v1/artifacts/schemas/morph-customer-risk.schema.json#/properties/fields`.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct MorphCustomerRiskFields {
-    pub status: String,
-    pub severity: String,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extra: BTreeMap<String, Value>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MorphCustomerRisk {
-    pub morph_kind: String,
-    pub fields: MorphCustomerRiskFields,
-}
-
-impl MorphCustomerRisk {
-    pub const SCHEMA: &'static str = SchemaId::MORPH_CUSTOMER_RISK_V1;
-}
-
 /// Counterpart for `spec/v1/artifacts/schemas/pin.schema.json`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]

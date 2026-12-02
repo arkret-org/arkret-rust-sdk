@@ -79,14 +79,6 @@ fn patch_event_family_maps_to_canonical_payloads() {
             }),
         ),
         (
-            "ak.morph.update",
-            "morph_update_payload",
-            json!({
-                "morph_id": "ak:morph:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
-                "patch": { "metadata.title": { "$op": "set", "value": "Roadmap" } }
-            }),
-        ),
-        (
             "ak.space.update",
             "space_patch_payload",
             json!({
@@ -161,53 +153,12 @@ fn patch_event_family_maps_to_canonical_payloads() {
             .validate_payload(
                 "ak.strand.update",
                 &json!({
-                    "strand_id": "ak:morph:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
+                    "strand_id": "ak:message:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
                     "patch": { "metadata.title": { "$op": "set", "value": "Roadmap" } }
                 }),
             )
             .is_err(),
         "ak.strand.update strand_id must be a Strand id"
-    );
-}
-
-#[test]
-fn morph_update_rejects_create_locked_morph_kind() {
-    let Some(catalog) = live_payload_catalog() else {
-        return;
-    };
-
-    catalog
-        .validate_payload(
-            "ak.morph.update",
-            &json!({
-                "morph_id": "ak:morph:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
-                "patch": { "metadata.title": { "$op": "set", "value": "Roadmap" } }
-            }),
-        )
-        .unwrap();
-    assert!(
-        catalog
-            .validate_payload(
-                "ak.morph.update",
-                &json!({
-                    "morph_id": "ak:morph:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
-                    "patch": { "morph_kind": { "$op": "set", "value": "task" } }
-                }),
-            )
-            .is_err(),
-        "ak.morph.update must reject create-locked morph_kind changes"
-    );
-    assert!(
-        catalog
-            .validate_payload(
-                "ak.morph.update",
-                &json!({
-                    "morph_id": "ak:strand:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
-                    "patch": { "metadata.title": { "$op": "set", "value": "Roadmap" } }
-                }),
-            )
-            .is_err(),
-        "ak.morph.update morph_id must be a Morph id"
     );
 }
 

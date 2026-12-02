@@ -313,7 +313,6 @@ pub enum AgentKeyScopeResourceKind {
     Space,
     Strand,
     Message,
-    Morph,
     Object,
     Relation,
     Event,

@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73 Entries: registered=218
+//! sha256=eb97c3c8ba3aca59780a5efd324c8cf36ab28ee486b2e969479c9e13304d6943 Entries: registered=216
 
 use serde::{Deserialize, Serialize};
 
@@ -201,8 +201,6 @@ pub enum ServiceOperationId {
     SelfMlsContentRecoveryResourceGetV1,
     SelfMlsReadGroupStateMaterialV1,
     SelfMlsReadRosterAuthorityV1,
-    SelfMorphReadListV1,
-    SelfMorphResourceGetV1,
     SelfReadCursorCommandAdvanceV1,
     SelfReadCursorReadListV1,
     SelfRealmReadExportV1,
@@ -422,8 +420,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
     ServiceOperationId::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
-    ServiceOperationId::SELF_MORPH_READ_LIST_V1,
-    ServiceOperationId::SELF_MORPH_RESOURCE_GET_V1,
     ServiceOperationId::SELF_READ_CURSOR_COMMAND_ADVANCE_V1,
     ServiceOperationId::SELF_READ_CURSOR_READ_LIST_V1,
     ServiceOperationId::SELF_REALM_READ_EXPORT_V1,
@@ -685,8 +681,6 @@ impl ServiceOperationId {
         Self::SelfMlsContentRecoveryResourceGetV1,
         Self::SelfMlsReadGroupStateMaterialV1,
         Self::SelfMlsReadRosterAuthorityV1,
-        Self::SelfMorphReadListV1,
-        Self::SelfMorphResourceGetV1,
         Self::SelfReadCursorCommandAdvanceV1,
         Self::SelfReadCursorReadListV1,
         Self::SelfRealmReadExportV1,
@@ -1046,8 +1040,6 @@ impl ServiceOperationId {
         "ak.self.mls.read.group_state_material.v1";
     pub const SELF_MLS_READ_ROSTER_AUTHORITY_V1: &'static str =
         "ak.self.mls.read.roster_authority.v1";
-    pub const SELF_MORPH_READ_LIST_V1: &'static str = "ak.self.morph.read.list.v1";
-    pub const SELF_MORPH_RESOURCE_GET_V1: &'static str = "ak.self.morph.resource.get.v1";
     pub const SELF_READ_CURSOR_COMMAND_ADVANCE_V1: &'static str =
         "ak.self.read_cursor.command.advance.v1";
     pub const SELF_READ_CURSOR_READ_LIST_V1: &'static str = "ak.self.read_cursor.read.list.v1";
@@ -1391,8 +1383,6 @@ impl ServiceOperationId {
             }
             Self::SelfMlsReadGroupStateMaterialV1 => Self::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
             Self::SelfMlsReadRosterAuthorityV1 => Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
-            Self::SelfMorphReadListV1 => Self::SELF_MORPH_READ_LIST_V1,
-            Self::SelfMorphResourceGetV1 => Self::SELF_MORPH_RESOURCE_GET_V1,
             Self::SelfReadCursorCommandAdvanceV1 => Self::SELF_READ_CURSOR_COMMAND_ADVANCE_V1,
             Self::SelfReadCursorReadListV1 => Self::SELF_READ_CURSOR_READ_LIST_V1,
             Self::SelfRealmReadExportV1 => Self::SELF_REALM_READ_EXPORT_V1,
@@ -1826,8 +1816,6 @@ impl ServiceOperationId {
                 Some(Self::SelfMlsReadGroupStateMaterialV1)
             }
             Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1 => Some(Self::SelfMlsReadRosterAuthorityV1),
-            Self::SELF_MORPH_READ_LIST_V1 => Some(Self::SelfMorphReadListV1),
-            Self::SELF_MORPH_RESOURCE_GET_V1 => Some(Self::SelfMorphResourceGetV1),
             Self::SELF_READ_CURSOR_COMMAND_ADVANCE_V1 => Some(Self::SelfReadCursorCommandAdvanceV1),
             Self::SELF_READ_CURSOR_READ_LIST_V1 => Some(Self::SelfReadCursorReadListV1),
             Self::SELF_REALM_READ_EXPORT_V1 => Some(Self::SelfRealmReadExportV1),
@@ -6384,38 +6372,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mls-roster-authority.schema.json#/$defs/self_roster_read_response_body",
         ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfMorphReadListV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/realms/{realm_id}/morphs",
-        grpc: Some("SelfMorph/List"),
-        mq: Some("self.morph.query.list"),
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/service-operation-dtos.schema.json#/$defs/MorphPage"),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfMorphResourceGetV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/realms/{realm_id}/morphs/{morph_id}",
-        grpc: Some("SelfMorph/Get"),
-        mq: Some("self.morph.resource.get"),
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/morph.schema.json#/$defs/document_morph_view"),
         uncertain_outcome: None,
         durable_effect: None,
     },

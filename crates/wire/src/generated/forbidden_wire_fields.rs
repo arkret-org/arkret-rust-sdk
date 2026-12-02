@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/forbidden-wire-fields.json;
-//! sha256=8e5794282e6d4c36704b8cd39dd0a74afd2a565c1bfd02456dd3c3828ac6ad91
-//! Entries: forbidden_wire_fields=236
+//! sha256=4e1dfa46e8573eaabadfb641917de05a4d45a9e5c0e4da7c27e6cfefe5520e1b
+//! Entries: forbidden_wire_fields=224
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ForbiddenWireSelector {
@@ -275,28 +275,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
-        id: "allowed_morph_types",
-        context: "all_arkret_owned_wire_canonical_json_and_executable_artifact_contexts",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "wire",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-            ForbiddenWireSelector {
-                document_kind: "executable_artifact",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-        ],
-        match_kind: "field",
-        match_values: &["allowed_morph_types"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
         id: "allowed_object_types",
         context: "all_arkret_owned_wire_canonical_json_and_executable_artifact_contexts",
         rejection_level: "hard_reject",
@@ -514,28 +492,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         ],
         match_kind: "field",
         match_values: &["data_type"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "denied_morph_types",
-        context: "all_arkret_owned_wire_canonical_json_and_executable_artifact_contexts",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "wire",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-            ForbiddenWireSelector {
-                document_kind: "executable_artifact",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-        ],
-        match_kind: "field",
-        match_values: &["denied_morph_types"],
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
@@ -803,50 +759,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
-        id: "morph_type",
-        context: "all_arkret_owned_wire_canonical_json_and_executable_artifact_contexts",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "wire",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-            ForbiddenWireSelector {
-                document_kind: "executable_artifact",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-        ],
-        match_kind: "field",
-        match_values: &["morph_type"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "morph_types",
-        context: "all_arkret_owned_wire_canonical_json_and_executable_artifact_contexts",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "wire",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-            ForbiddenWireSelector {
-                document_kind: "executable_artifact",
-                schema_ref: "*",
-                instance_pointer: "",
-                match_scope: "descendants",
-            },
-        ],
-        match_kind: "field",
-        match_values: &["morph_types"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
         id: "notification_type",
         context: "all_arkret_owned_wire_canonical_json_and_executable_artifact_contexts",
         rejection_level: "hard_reject",
@@ -997,12 +909,7 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             },
         ],
         match_kind: "field",
-        match_values: &[
-            "proposal_id",
-            "proposal_morph_kind",
-            "proposal_morph_type",
-            "proposal_then_approve",
-        ],
+        match_values: &["proposal_id", "proposal_then_approve"],
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
@@ -2762,166 +2669,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
-        id: "fields.lifecycle",
-        context: "morph_payload",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-                instance_pointer: "",
-                match_scope: "patch",
-            },
-        ],
-        match_kind: "path",
-        match_values: &["fields.lifecycle"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "fields.progress_state",
-        context: "morph_payload",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-                instance_pointer: "",
-                match_scope: "patch",
-            },
-        ],
-        match_kind: "path",
-        match_values: &["fields.progress_state"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "fields.stage",
-        context: "morph_payload",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-                instance_pointer: "",
-                match_scope: "patch",
-            },
-        ],
-        match_kind: "path",
-        match_values: &["fields.stage"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "fields.stage_changed_at",
-        context: "morph_payload",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-                instance_pointer: "",
-                match_scope: "patch",
-            },
-        ],
-        match_kind: "path",
-        match_values: &["fields.stage_changed_at"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "fields.stage_note",
-        context: "morph_payload",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-                instance_pointer: "",
-                match_scope: "patch",
-            },
-        ],
-        match_kind: "path",
-        match_values: &["fields.stage_note"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "fields.stage_reason",
-        context: "morph_payload",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-                instance_pointer: "",
-                match_scope: "patch",
-            },
-        ],
-        match_kind: "path",
-        match_values: &["fields.stage_reason"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "patch:morph_kind",
-        context: "morph_update_payload",
-        rejection_level: "hard_reject",
-        selectors: &[ForbiddenWireSelector {
-            document_kind: "schema_instance",
-            schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-            instance_pointer: "",
-            match_scope: "root",
-        }],
-        match_kind: "patch_path",
-        match_values: &["morph_kind"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "patch:stage",
-        context: "morph_update_payload",
-        rejection_level: "hard_reject",
-        selectors: &[ForbiddenWireSelector {
-            document_kind: "schema_instance",
-            schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-            instance_pointer: "",
-            match_scope: "root",
-        }],
-        match_kind: "patch_path",
-        match_values: &["stage", "stage_changed_at"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
         id: "notification.space_name",
         context: "notification_payload",
         rejection_level: "hard_reject",
@@ -2976,12 +2723,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             },
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_update_payload",
-                instance_pointer: "",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/space_patch_payload",
                 instance_pointer: "",
                 match_scope: "root",
@@ -3025,12 +2766,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/strand_create_payload",
-                instance_pointer: "/object",
-                match_scope: "descendants",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
                 instance_pointer: "/object",
                 match_scope: "descendants",
             },
@@ -3605,50 +3340,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
-        id: "summary",
-        context: "strand_or_morph_payload_top_level",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/strand_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-        ],
-        match_kind: "field",
-        match_values: &["summary"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
-        id: "title",
-        context: "strand_or_morph_payload_top_level",
-        rejection_level: "hard_reject",
-        selectors: &[
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/strand_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/morph_create_payload",
-                instance_pointer: "/object",
-                match_scope: "root",
-            },
-        ],
-        match_kind: "field",
-        match_values: &["title"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
         id: "patch:fields.assigned_actor_ids",
         context: "strand_patch_payload",
         rejection_level: "hard_reject",
@@ -4051,6 +3742,34 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         match_kind: "value",
         match_values: &["room"],
         value_pointer: "/kind",
+    },
+    ForbiddenWireFieldDescriptor {
+        id: "summary",
+        context: "strand_payload_top_level",
+        rejection_level: "hard_reject",
+        selectors: &[ForbiddenWireSelector {
+            document_kind: "schema_instance",
+            schema_ref: "event-payload.schema.json#/$defs/strand_create_payload",
+            instance_pointer: "/object",
+            match_scope: "root",
+        }],
+        match_kind: "field",
+        match_values: &["summary"],
+        value_pointer: "",
+    },
+    ForbiddenWireFieldDescriptor {
+        id: "title",
+        context: "strand_payload_top_level",
+        rejection_level: "hard_reject",
+        selectors: &[ForbiddenWireSelector {
+            document_kind: "schema_instance",
+            schema_ref: "event-payload.schema.json#/$defs/strand_create_payload",
+            instance_pointer: "/object",
+            match_scope: "root",
+        }],
+        match_kind: "field",
+        match_values: &["title"],
+        value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
         id: "track",

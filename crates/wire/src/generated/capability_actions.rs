@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73 Entries: registered=153
+//! sha256=eb97c3c8ba3aca59780a5efd324c8cf36ab28ee486b2e969479c9e13304d6943 Entries: registered=147
 
 use serde::{Deserialize, Serialize};
 
@@ -64,12 +64,6 @@ pub enum CapabilityActionId {
     MlsHistoryRequest,
     ModerationDecision,
     ModerationDecisionLift,
-    MorphArchive,
-    MorphCreate,
-    MorphRead,
-    MorphRestore,
-    MorphStageSet,
-    MorphUpdate,
     NotificationAck,
     NotificationRead,
     ObjectArchive,
@@ -221,12 +215,6 @@ impl CapabilityActionId {
         Self::MlsHistoryRequest,
         Self::ModerationDecision,
         Self::ModerationDecisionLift,
-        Self::MorphArchive,
-        Self::MorphCreate,
-        Self::MorphRead,
-        Self::MorphRestore,
-        Self::MorphStageSet,
-        Self::MorphUpdate,
         Self::NotificationAck,
         Self::NotificationRead,
         Self::ObjectArchive,
@@ -376,12 +364,6 @@ impl CapabilityActionId {
     pub const MLS_HISTORY_REQUEST: &'static str = "ak.mls.history_request";
     pub const MODERATION_DECISION: &'static str = "ak.moderation.decision";
     pub const MODERATION_DECISION_LIFT: &'static str = "ak.moderation.decision.lift";
-    pub const MORPH_ARCHIVE: &'static str = "ak.morph.archive";
-    pub const MORPH_CREATE: &'static str = "ak.morph.create";
-    pub const MORPH_READ: &'static str = "ak.morph.read";
-    pub const MORPH_RESTORE: &'static str = "ak.morph.restore";
-    pub const MORPH_STAGE_SET: &'static str = "ak.morph.stage.set";
-    pub const MORPH_UPDATE: &'static str = "ak.morph.update";
     pub const NOTIFICATION_ACK: &'static str = "ak.notification.ack";
     pub const NOTIFICATION_READ: &'static str = "ak.notification.read";
     pub const OBJECT_ARCHIVE: &'static str = "ak.object.archive";
@@ -545,12 +527,6 @@ impl CapabilityActionId {
             Self::MlsHistoryRequest => Self::MLS_HISTORY_REQUEST,
             Self::ModerationDecision => Self::MODERATION_DECISION,
             Self::ModerationDecisionLift => Self::MODERATION_DECISION_LIFT,
-            Self::MorphArchive => Self::MORPH_ARCHIVE,
-            Self::MorphCreate => Self::MORPH_CREATE,
-            Self::MorphRead => Self::MORPH_READ,
-            Self::MorphRestore => Self::MORPH_RESTORE,
-            Self::MorphStageSet => Self::MORPH_STAGE_SET,
-            Self::MorphUpdate => Self::MORPH_UPDATE,
             Self::NotificationAck => Self::NOTIFICATION_ACK,
             Self::NotificationRead => Self::NOTIFICATION_READ,
             Self::ObjectArchive => Self::OBJECT_ARCHIVE,
@@ -713,12 +689,6 @@ impl CapabilityActionId {
             Self::MLS_HISTORY_REQUEST => Some(Self::MlsHistoryRequest),
             Self::MODERATION_DECISION => Some(Self::ModerationDecision),
             Self::MODERATION_DECISION_LIFT => Some(Self::ModerationDecisionLift),
-            Self::MORPH_ARCHIVE => Some(Self::MorphArchive),
-            Self::MORPH_CREATE => Some(Self::MorphCreate),
-            Self::MORPH_READ => Some(Self::MorphRead),
-            Self::MORPH_RESTORE => Some(Self::MorphRestore),
-            Self::MORPH_STAGE_SET => Some(Self::MorphStageSet),
-            Self::MORPH_UPDATE => Some(Self::MorphUpdate),
             Self::NOTIFICATION_ACK => Some(Self::NotificationAck),
             Self::NOTIFICATION_READ => Some(Self::NotificationRead),
             Self::OBJECT_ARCHIVE => Some(Self::ObjectArchive),

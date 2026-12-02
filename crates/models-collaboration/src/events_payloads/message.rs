@@ -109,7 +109,7 @@ pub const CONTENT_KIND_LOCATION: &str = "ak.content.location";
 pub const CONTENT_KIND_POLL: &str = "ak.content.poll";
 pub const CONTENT_KIND_POLL_RESPONSE: &str = "ak.content.poll.response";
 
-/// Extensible ContentBlock used by message, Strand, and Morph content fields.
+/// Extensible ContentBlock used by message, and Strand content fields.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ContentBlock {
     pub kind: ContentBlockKind,

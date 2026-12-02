@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73
-//! Entries: active_events=133
+//! sha256=eb97c3c8ba3aca59780a5efd324c8cf36ab28ee486b2e969479c9e13304d6943
+//! Entries: active_events=128
 
 use arkret_wire::event_kind_str;
 
@@ -276,31 +276,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::MODERATION_DECISION_LIFT,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::MORPH_ARCHIVE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::MORPH_CREATE,
-        id_source: Some(EventIdSource::EventDerived),
-        derived_id_kinds: &["morph"],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::MORPH_RESTORE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::MORPH_STAGE_SET,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::MORPH_UPDATE,
         id_source: None,
         derived_id_kinds: &[],
     },

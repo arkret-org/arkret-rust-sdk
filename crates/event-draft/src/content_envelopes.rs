@@ -72,10 +72,8 @@ impl EventContentEnvelopesExt for Event {
                 | EventKind::RsvpSet
                 | EventKind::MemberIdentityUpdate
                 | EventKind::SpaceCreate
-                | EventKind::MorphCreate
                 | EventKind::StrandCreate
                 | EventKind::SpaceUpdate
-                | EventKind::MorphUpdate
                 | EventKind::StrandUpdate
                 | EventKind::StrandTracksUpdate
                 | EventKind::ProfileCreate
@@ -107,7 +105,7 @@ pub fn content_block_plaintext(
                 "/payload/encrypted_content" | "/payload/content"
             )
         }
-        EventKind::MorphCreate | EventKind::StrandCreate => {
+        EventKind::StrandCreate => {
             matches!(
                 content_path,
                 "/payload/object/encrypted_content" | "/payload/object/content"
@@ -126,7 +124,7 @@ pub fn content_block_plaintext(
             .is_some_and(|name| !name.is_empty() && unescape_segment(name).is_some());
     let patch = if matches!(
         kind,
-        EventKind::MorphUpdate | EventKind::StrandUpdate | EventKind::StrandTracksUpdate
+        EventKind::StrandUpdate | EventKind::StrandTracksUpdate
     ) {
         if let Some(raw) = content_path.strip_prefix("/payload/patch/") {
             let raw = raw.strip_suffix("/value").unwrap_or(raw);
@@ -296,7 +294,7 @@ fn project(kind: &EventKind, payload: &Value) -> Result<Vec<EventContentEnvelope
             "/payload/object",
             &mut out,
         )?,
-        EventKind::SpaceCreate | EventKind::MorphCreate | EventKind::StrandCreate => {
+        EventKind::SpaceCreate | EventKind::StrandCreate => {
             let object = &payload["object"];
             optional(object, "encrypted_metadata", "/payload/object", &mut out)?;
             if *kind != EventKind::SpaceCreate {
@@ -317,7 +315,6 @@ fn project(kind: &EventKind, payload: &Value) -> Result<Vec<EventContentEnvelope
             }
         }
         EventKind::SpaceUpdate
-        | EventKind::MorphUpdate
         | EventKind::StrandUpdate
         | EventKind::StrandTracksUpdate
         | EventKind::ProfileUpdate => {
@@ -444,11 +441,6 @@ mod tests {
                 EventKind::AgentSidecarExchangeControl,
                 json!({"encrypted_payload":encrypted()}),
                 "/payload/encrypted_payload",
-            ),
-            (
-                EventKind::MorphCreate,
-                json!({"object":{"encrypted_content":encrypted()}}),
-                "/payload/object/encrypted_content",
             ),
         ] {
             let result = project(&kind, &payload).unwrap();

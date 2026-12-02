@@ -259,11 +259,6 @@ event_payload_accessors! {
     event_spec::PinRemove => (as_pin_remove, PinRemovePayload),
     event_spec::PinReorder => (as_pin_reorder, PinReorderPayload),
     event_spec::Redaction => (as_redaction, CrossObjectRedactionPayload),
-    event_spec::MorphCreate => (as_morph_create, MorphCreatePayload),
-    event_spec::MorphUpdate => (as_morph_update, MorphUpdatePayload, MorphUpdatePayload::validate),
-    event_spec::MorphArchive => (as_morph_archive, ObjectLifecyclePayload),
-    event_spec::MorphRestore => (as_morph_restore, ObjectLifecyclePayload),
-    event_spec::MorphStageSet => (as_morph_stage_set, MorphStageSetPayload),
     event_spec::RelationCreate => (as_relation_create, RelationCreatePayload),
     event_spec::RelationUpdate => (as_relation_update, RelationUpdatePayload),
     event_spec::RelationTombstone => (as_relation_tombstone, RelationTombstonePayload),
@@ -347,85 +342,6 @@ mod tests {
 
     fn realm() -> RealmId {
         RealmId::from_event_id(&event_id(0x65))
-    }
-
-    fn minimal_morph_create() -> Value {
-        json!({"object": {
-            "schema": "ak.schema.morph.v1",
-            "realm_id": realm(),
-            "schema_refs": ["ak.schema.morph.v1"],
-            "morph_kind": "document",
-            "created_by": base_event().actor_id,
-            "created_at": "2026-04-26T00:00:00.000Z"
-        }})
-    }
-
-    #[test]
-    fn morph_create_accepts_only_the_event_authored_shape() {
-        let payload = minimal_morph_create();
-        validate_event_payload(&EventKind::MorphCreate, &payload).unwrap();
-        let parsed: MorphCreatePayload = serde_json::from_value(payload.clone()).unwrap();
-        assert_eq!(serde_json::to_value(parsed).unwrap(), payload);
-
-        for (field, value) in [
-            (
-                "id",
-                json!(arkret_wire::MorphId::from_event_id(&event_id(1))),
-            ),
-            ("stage", json!("draft")),
-            ("stage_changed_at", json!("2026-04-26T00:00:00.000Z")),
-        ] {
-            let mut invalid = payload.clone();
-            invalid["object"][field] = value;
-            assert!(
-                validate_event_payload(&EventKind::MorphCreate, &invalid).is_err(),
-                "{field}"
-            );
-            let mut snapshot = invalid["object"].take();
-            if field == "stage_changed_at" {
-                snapshot["stage"] = json!("done");
-            }
-            let authored = MorphCreatePayload {
-                object: serde_json::from_value(snapshot).unwrap(),
-            };
-            assert!(serde_json::to_value(authored).is_err(), "{field}");
-        }
-
-        let mut snapshot = payload["object"].clone();
-        snapshot["stage"] = json!("in_progress");
-        snapshot["stage_changed_at"] = json!("2026-05-21T08:30:00.000Z");
-        let object: arkret_models_collaboration::objects::profiles::Morph =
-            serde_json::from_value(snapshot.clone()).unwrap();
-        assert_eq!(serde_json::to_value(object).unwrap(), snapshot);
-    }
-
-    #[test]
-    fn morph_optional_members_reject_explicit_null() {
-        for field in [
-            "id",
-            "facets",
-            "metadata",
-            "encrypted_metadata",
-            "content",
-            "encrypted_content",
-            "fields",
-            "state",
-            "state_changed_at",
-            "stage",
-            "stage_changed_at",
-            "updated_by",
-            "updated_at",
-        ] {
-            let mut object = minimal_morph_create()["object"].clone();
-            object[field] = Value::Null;
-            assert!(
-                serde_json::from_value::<arkret_models_collaboration::objects::profiles::Morph>(
-                    object
-                )
-                .is_err(),
-                "{field}"
-            );
-        }
     }
 
     fn scope() -> ScopeRef {

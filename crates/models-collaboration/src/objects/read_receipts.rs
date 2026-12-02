@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use arkret_wire::{
-    AccountId, ActorId, BlobRef, DeviceId, EventId, Hlc, MessageId, MorphId, NotificationId,
+    AccountId, ActorId, BlobRef, DeviceId, EventId, Hlc, MessageId, NotificationId,
     NotificationKind, NotificationPriority, NotificationProjectionId, NotificationState,
     OpaqueLocalId, OrdinaryNotificationKind, ReadCursorScope, RealmId, RelationId, Result,
     SchemaId, StrandId, WireError, canonical,
@@ -539,7 +539,6 @@ impl<'de> Deserialize<'de> for NotificationBlobRef {
 pub enum NotificationSourceRef {
     Message(MessageId),
     Strand(StrandId),
-    Morph(MorphId),
     Relation(RelationId),
     Blob(NotificationBlobRef),
 }
@@ -554,10 +553,6 @@ impl NotificationSourceRef {
         } else if value.starts_with("ak:strand:") {
             StrandId::new(value)
                 .map(Self::Strand)
-                .map_err(WireError::from)
-        } else if value.starts_with("ak:morph:") {
-            MorphId::new(value)
-                .map(Self::Morph)
                 .map_err(WireError::from)
         } else if value.starts_with("ak:relation:") {
             RelationId::new(value)
@@ -576,7 +571,6 @@ impl NotificationSourceRef {
         match self {
             Self::Message(value) => value.as_str(),
             Self::Strand(value) => value.as_str(),
-            Self::Morph(value) => value.as_str(),
             Self::Relation(value) => value.as_str(),
             Self::Blob(value) => value.as_str(),
         }

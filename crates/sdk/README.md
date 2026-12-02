@@ -10,7 +10,7 @@ This crate is the Arkret v1 SDK entry point. It exposes the protocol model
 directly and re-exports the shared contracts crate as `arkret::api`:
 
 - DID principal identity
-- Realm / Space / ActorProfile / Strand / Morph / Message / Relation / Event / View graph
+- Realm / Space / ActorProfile / Strand / Message / Relation / Event / View graph
 - append-only Repo commits, canonical Operations and signed Operation envelopes
 - capability-based authorization
 - OpenMLS-backed MLS RFC 9420 group E2EE

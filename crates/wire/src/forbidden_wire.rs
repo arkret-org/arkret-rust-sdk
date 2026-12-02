@@ -253,7 +253,7 @@ mod tests {
     }
 
     #[test]
-    fn registry_projects_strand_and_morph_contexts() {
+    fn registry_projects_strand_contexts() {
         // The counts pin the registry surface this module projects; a spec-side
         // entry addition or removal must be reflected here deliberately.
         let count = |context: &str| {
@@ -264,8 +264,6 @@ mod tests {
         };
         assert_eq!(count("strand_payload"), 12);
         assert_eq!(count("strand_patch_payload"), 9);
-        assert_eq!(count("morph_payload"), 6);
-        assert_eq!(count("morph_update_payload"), 2);
     }
 
     #[test]
@@ -304,20 +302,8 @@ mod tests {
             "strand_patch_payload",
             "metadata.fields.assignee"
         ));
-        assert!(forbidden_wire_path_hard_reject(
-            "morph_update_payload",
-            "morph_kind"
-        ));
-        assert!(!forbidden_wire_path_hard_reject(
-            "morph_update_payload",
-            "metadata.title"
-        ));
         // Contexts are pinned: a name forbidden in one context may be legal
         // in another.
-        assert!(!forbidden_wire_path_hard_reject(
-            "morph_payload",
-            "metadata.fields.status"
-        ));
     }
 
     #[test]
@@ -343,23 +329,5 @@ mod tests {
             )
             .is_ok()
         );
-    }
-
-    #[test]
-    fn morph_reserved_field_names_are_hard_reject() {
-        for leaf in [
-            "lifecycle",
-            "progress_state",
-            "stage",
-            "stage_changed_at",
-            "stage_note",
-            "stage_reason",
-        ] {
-            let path = format!("fields.{leaf}");
-            assert!(
-                forbidden_wire_path_hard_reject("morph_payload", &path),
-                "{path} is hard_reject in morph_payload"
-            );
-        }
     }
 }

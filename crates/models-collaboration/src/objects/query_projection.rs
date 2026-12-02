@@ -1,14 +1,12 @@
-//! Projection read-model wire shapes: the Document Morph projection and the
-//! Space / Strand / Morph rows a projection list hands back.
-
-use std::collections::BTreeMap;
+//! Projection read-model wire shapes: the Space / Strand rows a projection list hands back.
 
 use arkret_wire::{
-    ActorId, CommitStreamHead, Cursor, MorphId, ObjectStage, ObjectState, RealmId, RelationId,
-    Result, SpaceId, SpaceState, StrandId, WireError,
+    ActorId, Cursor, ObjectStage, ObjectState, RealmId, RelationId, Result, SpaceId, SpaceState,
+    StrandId, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+#[cfg(test)]
 use serde_json::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -17,92 +15,6 @@ pub enum ReferenceProjectionState {
     Accessible,
     LazyLink,
     Locked,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StateRevision {
-    #[serde(with = "checkpoint_digest")]
-    pub state_digest: arkret_wire::Hash,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub stream_heads: Vec<CommitStreamHead>,
-}
-
-mod checkpoint_digest {
-    use arkret_wire::Hash;
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-    pub fn serialize<S: Serializer>(digest: &Hash, serializer: S) -> Result<S::Ok, S::Error> {
-        if !digest.as_str().starts_with("sha256:") {
-            return Err(serde::ser::Error::custom(
-                "checkpoint digest must be SHA-256",
-            ));
-        }
-        digest.serialize(serializer)
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Hash, D::Error> {
-        let digest = Hash::deserialize(deserializer)?;
-        if !digest.as_str().starts_with("sha256:") {
-            return Err(serde::de::Error::custom(
-                "checkpoint digest must be SHA-256",
-            ));
-        }
-        Ok(digest)
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DocumentMorphView {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub document: DocumentMorphProjection,
-    pub versions: Vec<BTreeMap<String, Value>>,
-    pub relations: Vec<BTreeMap<String, Value>>,
-    pub comments: Vec<BTreeMap<String, Value>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(
-        feature = "openapi",
-        salvo(schema(value_type = Option<serde_json::Value>))
-    )]
-    pub checkpoint: Option<StateRevision>,
-}
-
-/// `morph.schema.json#/$defs/document_morph_view/properties/document`.
-///
-/// `body` is intentionally unconstrained JSON and `morph_kind` is an open
-/// registry string; the Spec does not define a closed discriminated union here.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct DocumentMorphProjection {
-    pub morph_id: MorphId,
-    pub realm_id: RealmId,
-    pub morph_kind: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    pub state: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub state_changed_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub fields: BTreeMap<String, Value>,
-    pub body: Value,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub schema_refs: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub facets: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_by: Option<ActorId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub created_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub updated_by: Option<ActorId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub updated_at: Option<DateTime<Utc>>,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extensions: BTreeMap<String, Value>,
 }
 
 /// Read-model edge backing a Strand `assigned_to` Relation.
@@ -117,62 +29,6 @@ pub struct DocumentMorphProjection {
 pub struct ProjectionAssignedToRelation {
     pub relation_id: RelationId,
     pub actor_id: ActorId,
-}
-
-/// Projected Morph read-model row.
-// Field declaration order is byte-for-byte the properties order of
-// service-operation-dtos.schema.json#/$defs/MorphView.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MorphView {
-    pub morph_id: MorphId,
-    pub realm_id: RealmId,
-    pub morph_kind: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    pub state: ObjectState,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub state_changed_at: Option<DateTime<Utc>>,
-    /// Business-progression stage from the domain current result; `None` when
-    /// the object has never been written by `ak.morph.stage.set`. Orthogonal
-    /// to the physical lifecycle in `state`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stage: Option<ObjectStage>,
-    /// Reducer-derived timestamp of the most recent `stage` transition; never
-    /// present without `stage` (`common-fields.md` 5.3.1).
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub stage_changed_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_by: Option<ActorId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub created_at: Option<DateTime<Utc>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub updated_at: Option<DateTime<Utc>>,
-}
-
-impl MorphView {
-    /// `common-fields.md` 5.3.1: `stage_changed_at` must not appear without
-    /// `stage`.
-    pub fn validate(&self) -> Result<()> {
-        validate_stage_pairing(self.stage.as_ref(), self.stage_changed_at.as_ref())
-    }
 }
 
 /// Projected Space read-model row.
@@ -333,7 +189,6 @@ mod projection_row_tests {
     use super::*;
 
     const REALM: &str = "ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5";
-    const MORPH: &str = "ak:morph:AcRp8AmaNRAqSq4CvFtzDkuXfxw3v4PB0rlS-l_n-GX0";
     const SPACE: &str = "ak:space:ATqrupSFYozzL7O90hPaSlvHmLnxxSRiRUZA4RgeuZpD";
     const STRAND: &str = "ak:strand:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9";
     const RELATION: &str = "ak:relation:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -350,22 +205,6 @@ mod projection_row_tests {
 
     fn assigned_relation_value() -> Value {
         json!({"relation_id": RELATION, "actor_id": actor_value()})
-    }
-
-    fn morph_row_value() -> Value {
-        json!({
-            "morph_id": MORPH,
-            "realm_id": REALM,
-            "morph_kind": "document",
-            "title": "Design note",
-            "state": "active",
-            "state_changed_at": "2026-08-15T00:00:00.000Z",
-            "stage": "in_progress",
-            "stage_changed_at": "2026-08-15T00:00:01.000Z",
-            "created_by": actor_value(),
-            "created_at": "2026-08-14T00:00:00.000Z",
-            "updated_at": "2026-08-15T00:00:02.000Z"
-        })
     }
 
     fn space_row_value() -> Value {
@@ -452,16 +291,6 @@ mod projection_row_tests {
     }
 
     #[test]
-    fn morph_row_round_trips_and_is_closed() {
-        assert_round_trips::<MorphView>(morph_row_value());
-        assert_rejects_unknown_member::<MorphView>(morph_row_value());
-        assert_rejects_each_omitted_required_member::<MorphView>(
-            morph_row_value(),
-            &["morph_id", "realm_id", "morph_kind", "state"],
-        );
-    }
-
-    #[test]
     fn space_row_round_trips_and_is_closed() {
         assert_round_trips::<SpaceView>(space_row_value());
         assert_rejects_unknown_member::<SpaceView>(space_row_value());
@@ -483,11 +312,6 @@ mod projection_row_tests {
 
     #[test]
     fn stage_changed_at_never_stands_without_stage() {
-        let mut value = morph_row_value();
-        value.as_object_mut().unwrap().remove("stage");
-        let row: MorphView = serde_json::from_value(value).unwrap();
-        assert!(row.validate().is_err());
-
         let mut value = strand_row_value();
         value.as_object_mut().unwrap().remove("stage");
         let row: StrandView = serde_json::from_value(value).unwrap();
@@ -507,41 +331,6 @@ mod projection_row_tests {
             row.assigned_actor_ids[0]
         );
         assert_eq!(row.assigned_to_relations[0].relation_id.as_str(), RELATION);
-    }
-}
-
-/// Bounded projection page of Document Morph rows.
-// Field declaration order is byte-for-byte the properties order of
-// service-operation-dtos.schema.json#/$defs/MorphPage.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MorphPage {
-    pub realm_id: RealmId,
-    pub morphs: Vec<MorphView>,
-    pub total_count: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub next_cursor: Option<Cursor>,
-    pub has_more: bool,
-}
-
-impl MorphPage {
-    pub fn validate(&self) -> Result<()> {
-        validate_projection_page(
-            self.morphs.len(),
-            self.total_count,
-            self.has_more,
-            self.next_cursor.is_some(),
-        )?;
-        for row in &self.morphs {
-            row.validate()?;
-            if row.realm_id != self.realm_id {
-                return Err(WireError::Protocol(
-                    "projection morph row belongs to another Realm".to_owned(),
-                ));
-            }
-        }
-        Ok(())
     }
 }
 
@@ -658,17 +447,17 @@ mod projection_list_tests {
 
     #[test]
     fn projection_lists_round_trip_and_reject_unknown_members() {
-        let morphs = empty_list_value("morphs");
-        let parsed: MorphPage = serde_json::from_value(morphs.clone()).expect("closed morph list");
+        let spaces = empty_list_value("spaces");
+        let parsed: SpacePage = serde_json::from_value(spaces.clone()).expect("closed space list");
         parsed.validate().expect("terminal empty page");
-        assert_eq!(serde_json::to_value(&parsed).unwrap(), morphs);
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), spaces);
 
-        let mut unknown = morphs;
+        let mut unknown = spaces;
         unknown
             .as_object_mut()
             .unwrap()
             .insert("cursor".to_owned(), json!("ak:cursor:AA"));
-        assert!(serde_json::from_value::<MorphPage>(unknown).is_err());
+        assert!(serde_json::from_value::<SpacePage>(unknown).is_err());
 
         let spaces: SpacePage =
             serde_json::from_value(empty_list_value("spaces")).expect("closed space list");
@@ -680,11 +469,11 @@ mod projection_list_tests {
 
     #[test]
     fn projection_lists_require_every_schema_member() {
-        for required in ["realm_id", "morphs", "total_count", "has_more"] {
-            let mut missing = empty_list_value("morphs");
+        for required in ["realm_id", "spaces", "total_count", "has_more"] {
+            let mut missing = empty_list_value("spaces");
             missing.as_object_mut().unwrap().remove(required);
             assert!(
-                serde_json::from_value::<MorphPage>(missing).is_err(),
+                serde_json::from_value::<SpacePage>(missing).is_err(),
                 "{required} must not become optional"
             );
         }
@@ -692,23 +481,23 @@ mod projection_list_tests {
 
     #[test]
     fn projection_page_continuation_is_consistent() {
-        let mut claims_more = empty_list_value("morphs");
+        let mut claims_more = empty_list_value("spaces");
         claims_more
             .as_object_mut()
             .unwrap()
             .insert("has_more".to_owned(), json!(true));
-        let parsed: MorphPage = serde_json::from_value(claims_more).expect("closed morph list");
+        let parsed: SpacePage = serde_json::from_value(claims_more).expect("closed space list");
         assert!(
             parsed.validate().is_err(),
             "has_more without next_cursor names no resume point"
         );
 
-        let mut undercounts = empty_list_value("morphs");
+        let mut undercounts = empty_list_value("spaces");
         undercounts
             .as_object_mut()
             .unwrap()
             .insert("total_count".to_owned(), json!(3));
-        let parsed: MorphPage = serde_json::from_value(undercounts).expect("closed morph list");
+        let parsed: SpacePage = serde_json::from_value(undercounts).expect("closed space list");
         assert!(
             parsed.validate().is_err(),
             "a terminal page cannot drop counted rows"

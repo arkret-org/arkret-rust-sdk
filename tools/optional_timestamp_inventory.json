@@ -1,14 +1,14 @@
 {
-  "total": 161,
+  "total": 152,
   "counts": {
     "internal": 44,
-    "optional_has_default": 114,
+    "optional_has_default": 105,
     "required": 3
   },
   "sites": [
     {
       "file": "crates/event-draft/src/payloads.rs",
-      "line": 52,
+      "line": 54,
       "struct_name": "StrandCreateObject",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -80,7 +80,7 @@
     },
     {
       "file": "crates/models-collaboration/src/agent_sidecar.rs",
-      "line": 60,
+      "line": 58,
       "struct_name": "AgentSidecar",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -92,7 +92,7 @@
     },
     {
       "file": "crates/models-collaboration/src/agent_sidecar.rs",
-      "line": 68,
+      "line": 66,
       "struct_name": "AgentSidecar",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -104,7 +104,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/account_data.rs",
-      "line": 257,
+      "line": 241,
       "struct_name": "AccountDataSetPayloadWire",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -116,7 +116,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 45,
+      "line": 66,
       "struct_name": "CallParticipant",
       "field_name": "joined_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -128,7 +128,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 66,
+      "line": 92,
       "struct_name": "CallParticipantWire",
       "field_name": "joined_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -140,7 +140,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 591,
+      "line": 633,
       "struct_name": "CallRecordingRetention",
       "field_name": "retention_expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -152,7 +152,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 613,
+      "line": 655,
       "struct_name": "CallRecordingDeletionAudit",
       "field_name": "completed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -608,7 +608,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 819,
+      "line": 798,
       "struct_name": "CapabilityGrant",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -620,7 +620,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 827,
+      "line": 806,
       "struct_name": "CapabilityGrant",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -896,7 +896,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1496,
+      "line": 1495,
       "struct_name": "RealmRemark",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -908,7 +908,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1527,
+      "line": 1526,
       "struct_name": "ContactRemark",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -920,7 +920,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1726,
+      "line": 1725,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -931,128 +931,8 @@
       "classification": "internal"
     },
     {
-      "file": "crates/models-collaboration/src/objects/profiles.rs",
-      "line": 343,
-      "struct_name": "Morph",
-      "field_name": "state_changed_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "morph.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/profiles.rs",
-      "line": 352,
-      "struct_name": "Morph",
-      "field_name": "stage_changed_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "morph.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/profiles.rs",
-      "line": 363,
-      "struct_name": "Morph",
-      "field_name": "updated_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "morph.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 86,
-      "struct_name": "DocumentMorphProjection",
-      "field_name": "state_changed_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document",
-      "schema_source": "doc-pointer",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 98,
-      "struct_name": "DocumentMorphProjection",
-      "field_name": "created_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document",
-      "schema_source": "doc-pointer",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 103,
-      "struct_name": "DocumentMorphProjection",
-      "field_name": "updated_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "morph.schema.json#/$defs/document_morph_view/properties/document",
-      "schema_source": "doc-pointer",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 140,
-      "struct_name": "MorphView",
-      "field_name": "state_changed_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "service-operation-dtos.schema.json#/$defs/MorphView",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 153,
-      "struct_name": "MorphView",
-      "field_name": "stage_changed_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "service-operation-dtos.schema.json#/$defs/MorphView",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 161,
-      "struct_name": "MorphView",
-      "field_name": "created_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "service-operation-dtos.schema.json#/$defs/MorphView",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 167,
-      "struct_name": "MorphView",
-      "field_name": "updated_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "service-operation-dtos.schema.json#/$defs/MorphView",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 204,
+      "line": 62,
       "struct_name": "SpaceView",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1064,7 +944,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 212,
+      "line": 70,
       "struct_name": "SpaceView",
       "field_name": "created_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1076,7 +956,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 218,
+      "line": 76,
       "struct_name": "SpaceView",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1088,7 +968,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 236,
+      "line": 94,
       "struct_name": "StrandView",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1100,7 +980,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 249,
+      "line": 107,
       "struct_name": "StrandView",
       "field_name": "stage_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1112,7 +992,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 289,
+      "line": 150,
       "struct_name": "StrandView",
       "field_name": "created_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1124,7 +1004,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 297,
+      "line": 158,
       "struct_name": "StrandView",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1136,7 +1016,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 637,
+      "line": 627,
       "struct_name": "Notification",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1148,7 +1028,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 669,
+      "line": 659,
       "struct_name": "NotificationWire",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1172,7 +1052,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/space.rs",
-      "line": 105,
+      "line": 99,
       "struct_name": "Space",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1184,7 +1064,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/space.rs",
-      "line": 116,
+      "line": 110,
       "struct_name": "Space",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1196,7 +1076,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 234,
+      "line": 267,
       "struct_name": "Strand",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1208,7 +1088,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 244,
+      "line": 277,
       "struct_name": "Strand",
       "field_name": "stage_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1220,7 +1100,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 255,
+      "line": 288,
       "struct_name": "Strand",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1268,7 +1148,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 465,
+      "line": 501,
       "struct_name": "SignedPrekey",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1280,7 +1160,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 470,
+      "line": 506,
       "struct_name": "SignedPrekey",
       "field_name": "created_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1316,7 +1196,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 234,
+      "line": 230,
       "struct_name": "RealmActorBackupMetadata",
       "field_name": "updated_at",
       "field_type": "Option<chrono::DateTime<chrono::Utc>>",
@@ -1820,7 +1700,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 754,
+      "line": 776,
       "struct_name": "SignerKeyQueryResultWireRef",
       "field_name": "accepted_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1892,7 +1772,7 @@
     },
     {
       "file": "crates/policy/src/authz/authority.rs",
-      "line": 130,
+      "line": 134,
       "struct_name": "GrantConstraint",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1904,7 +1784,7 @@
     },
     {
       "file": "crates/wire/src/authority_commit.rs",
-      "line": 2706,
+      "line": 2776,
       "struct_name": "MemberStateValue",
       "field_name": "joined_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1915,8 +1795,20 @@
       "classification": "optional_has_default"
     },
     {
+      "file": "crates/wire/src/generated/authority_commit_contracts.rs",
+      "line": 126,
+      "struct_name": "RealmAuthorityHandoff",
+      "field_name": "mls_admission_floor_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "realm-authority-handoff.schema.json",
+      "schema_source": "doc-pointer",
+      "classification": "optional_has_default"
+    },
+    {
       "file": "crates/wire/src/relation.rs",
-      "line": 146,
+      "line": 144,
       "struct_name": "Relation",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1928,7 +1820,7 @@
     },
     {
       "file": "crates/wire/src/relation.rs",
-      "line": 157,
+      "line": 155,
       "struct_name": "Relation",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",

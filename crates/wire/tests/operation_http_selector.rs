@@ -9,9 +9,9 @@ fn resolves_literal_and_templated_http_operations() {
     assert_eq!(
         ServiceOperationId::from_http_request(
             "GET",
-            "/_arkret/self/realms/ak%3Arealm%3Afixture/morphs/ak%3Amorph%3Afixture",
+            "/_arkret/self/realms/ak%3Arealm%3Afixture/strands",
         ),
-        Some(ServiceOperationId::SelfMorphResourceGetV1)
+        Some(ServiceOperationId::SelfStrandReadListV1)
     );
     assert_eq!(
         ServiceOperationId::from_http_request("GET", "/_arkret/self/committed-events/subscribe"),

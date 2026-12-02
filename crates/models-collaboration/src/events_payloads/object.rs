@@ -25,9 +25,9 @@ macro_rules! impl_protocol_create_object {
     };
 }
 
-impl_protocol_create_object!(ActorProfile, Morph, Realm, Space);
+impl_protocol_create_object!(ActorProfile, Realm, Space);
 
-/// Generic create-event payload used by Realm / Space / Strand / Morph creates.
+/// Generic create-event payload used by Realm / Space / Strand creates.
 ///
 /// The concrete object type is schema-specific, but the event payload envelope
 /// is shared: the closed `{ "object": ... }` envelope. `T` is
@@ -51,5 +51,5 @@ impl<T: ProtocolCreateObject> ObjectCreatePayload<T> {
 
 // `object_lifecycle_payload` now has a strong type:
 // `models::operation_payloads::ObjectLifecyclePayload` (generic Strand /
-// Morph archive·restore·tombstone shape, single-sourced by `target_ref`;
+// Strand archive/restore shape, single-sourced by `target_ref`;
 // `additionalProperties:false`).

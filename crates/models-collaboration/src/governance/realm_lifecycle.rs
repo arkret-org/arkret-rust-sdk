@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use arkret_wire::{DidCoreId, HistoryAccess, ObjectRef, RealmId, Result, SchemaId, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -235,24 +233,8 @@ pub struct RealmAssetPrivacyPolicyPayload {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct MorphKindProfile {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_facets: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub writable_fields: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub required_schema_refs: Vec<SchemaId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub required_capability_actions: Vec<String>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RealmSchemaValue {
     pub schema_refs: Vec<SchemaId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub morph_kind_profiles: BTreeMap<String, MorphKindProfile>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

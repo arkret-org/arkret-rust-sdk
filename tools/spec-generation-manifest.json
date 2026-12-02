@@ -323,7 +323,6 @@
       "artifacts": [
         "registry/reducer-managed-path-registry.json",
         "schemas/actor-profile.schema.json",
-        "schemas/morph.schema.json",
         "schemas/relation.schema.json",
         "schemas/space.schema.json",
         "schemas/strand.schema.json"
@@ -677,21 +676,6 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/morph_contracts.rs"
-      ],
-      "owner": "arkret-models-collaboration",
-      "mode": "closed-schema-model",
-      "artifacts": [
-        "schemas/event-payload.schema.json"
-      ],
-      "provides": [
-        "MorphCreatePayload",
-        "MorphStageSetPayload"
-      ]
-    },
-    {
-      "generator": "closed-models",
-      "outputs": [
         "crates/models-collaboration/src/events_payloads/generated/poll_contracts.rs"
       ],
       "owner": "arkret-models-collaboration",
@@ -1010,7 +994,6 @@
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/encrypted-envelope.schema.json",
-        "schemas/morph.schema.json",
         "schemas/strand.schema.json"
       ],
       "provides": [
@@ -2401,7 +2384,6 @@
         "schemas/member-identity.schema.json",
         "schemas/mimi-interop.schema.json",
         "schemas/mls-welcome-delivery.schema.json",
-        "schemas/morph.schema.json",
         "schemas/patch.schema.json",
         "schemas/policy.schema.json",
         "schemas/principal-operations.schema.json",

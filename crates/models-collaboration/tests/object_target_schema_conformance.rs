@@ -1,7 +1,7 @@
 //! Ordinary single-kind operation targets retain their concrete typed identity.
 
 use arkret_models_collaboration::events_payloads::{
-    ActorProfileUpdatePayload, MorphUpdatePayload, ProfileRealmOverridePayload, StrandPatchPayload,
+    ActorProfileUpdatePayload, ProfileRealmOverridePayload, StrandPatchPayload,
 };
 use arkret_schema_conformance::event_payload_validator_catalog;
 use serde::Serialize;
@@ -32,7 +32,7 @@ fn assert_closed_target<T: DeserializeOwned + Serialize>(
     assert!(serde_json::from_value::<T>(both.clone()).is_err());
     assert!(catalog.validate_payload(event_kind, &both).is_err());
 
-    for wrong_kind in ["strand", "morph", "actor_profile", "event"] {
+    for wrong_kind in ["strand", "actor_profile", "event"] {
         if wrong_kind == kind {
             continue;
         }
@@ -62,16 +62,6 @@ fn strand_update_and_tracks_update_use_strand_id() {
             json!({"strand_id": format!("ak:strand:{TOKEN}"), "patch": patch}),
         );
     }
-}
-
-#[test]
-fn morph_update_uses_morph_id() {
-    assert_closed_target::<MorphUpdatePayload>(
-        "ak.morph.update",
-        "morph_id",
-        "morph",
-        json!({"morph_id": format!("ak:morph:{TOKEN}"), "patch": {"metadata.title": {"$op": "set", "value": "Title"}}}),
-    );
 }
 
 #[test]

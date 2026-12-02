@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/reducer-managed-path-registry.json;
-//! sha256=99cf5f13ff959c5decd55ddd17fcc08f118ebbe84dc77540991f2c67fbfbd18a Entries: objects=5,
-//! effective_paths=57, universal_paths=9
+//! sha256=6ba48094c40854566d30ac82d2e9f97f230d97071c3aec516a05abe5219841b1 Entries: objects=4,
+//! effective_paths=44, universal_paths=9
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReducerManagedPatchPath {
@@ -80,102 +80,6 @@ pub const REDUCER_MANAGED_PATCH_OBJECTS: &[ReducerManagedPatchObject] = &[
             ReducerManagedPatchPath {
                 path: "schema",
                 basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "updated_at",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "updated_by",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-        ],
-    },
-    ReducerManagedPatchObject {
-        object_kind: "morph",
-        forbidden_paths: &[
-            ReducerManagedPatchPath {
-                path: "created_at",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "created_by",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "id",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "morph_kind",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "event_kind",
-                schema_enforced: Some(true),
-            },
-            ReducerManagedPatchPath {
-                path: "realm_id",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "schema",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "schema_refs",
-                basis: "create_locked",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "event_kind",
-                schema_enforced: Some(true),
-            },
-            ReducerManagedPatchPath {
-                path: "stage",
-                basis: "dedicated_event_owned",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "event_kind",
-                schema_enforced: Some(true),
-            },
-            ReducerManagedPatchPath {
-                path: "stage_changed_at",
-                basis: "reducer_derived",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "event_kind",
-                schema_enforced: Some(true),
-            },
-            ReducerManagedPatchPath {
-                path: "state",
-                basis: "dedicated_event_owned",
-                reason_code: "patch_path_reducer_managed",
-                owner_kind: "reducer",
-                schema_enforced: None,
-            },
-            ReducerManagedPatchPath {
-                path: "state_changed_at",
-                basis: "reducer_derived",
                 reason_code: "patch_path_reducer_managed",
                 owner_kind: "reducer",
                 schema_enforced: None,

@@ -11,10 +11,10 @@
 // sha256=b0e915e473b900ebcaf808aef0f3543a3cbe50a0cb06e15ce3b230f3c49adc8d
 //
 // Input: schemas/read-receipt.schema.json
-// sha256=f8e375135851aa3a2b857a406c9da4db44834b6671c4be15e12e9c77d5ba49c9
+// sha256=2fd58eb93927c214efea57a9e00b84968a85b0c8481195c93c8643f5bb6b0e8b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=6eeb52baee523f9fd9c0b6bcae4db1ace981200c8cfb82893965c5178cdeb6f7
+// sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
 
 /// Counterpart: `signal-presence.schema.json`.
 /// Counterpart for `spec/v1/artifacts/schemas/signal-presence.schema.json`

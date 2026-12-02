@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=8e1de1837168ce43bca54b339c5b2a944182a18211df0783ab7706c36cb4598a Input: registry/
-//! contract-registry.json; sha256=914913d553b4d5052322ef076e54eb8808ed35ced1a817eccb4a8d0a69748c73
+//! sha256=bcd386cfff60c66b08abfc6ff5b3ff4258feb703bd8ccd62189a3e8dfd41dab0 Input: registry/
+//! contract-registry.json; sha256=eb97c3c8ba3aca59780a5efd324c8cf36ab28ee486b2e969479c9e13304d6943
 //! Input: registry/error-code-registry.json;
-//! sha256=40e02ddd3c9860eb48a8c8d114c9f01b49000d0908c268429c68d791593a2ac9 Entries: operations=218
+//! sha256=5942b795ef567eb404bb1c2f64c7ef75f4383ac8b8ce62dacfc01f375cf3e5c4 Entries: operations=216
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -872,8 +872,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
-    &[],
-    &[],
     &[OperationSpecificError::Code(ErrorCode::DuplicateConflict)],
     &[],
     &[],

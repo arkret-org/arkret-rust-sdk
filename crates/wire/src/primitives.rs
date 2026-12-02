@@ -459,10 +459,10 @@ impl Facets {
 pub use crate::generated::relation_kinds::{
     RELATION_KIND_DESCRIPTORS, RelationKind, RelationKindDescriptor, RelationTruthSourceClass,
 };
-/// Lifecycle state for Strand / Morph (and other objects sharing this lattice).
+/// Lifecycle state for Strand (and other objects sharing this lattice).
 ///
 /// Round C47 (spec e10b6ad): the `deleted` terminal state was dropped from
-/// both `strand.schema.json` and `morph.schema.json`. Only `redacted` is a
+/// `strand.schema.json`. Only `redacted` is a
 /// terminal state now; `ak.strand.tombstone` / `ak.strand.delete` / equivalent
 /// kinds collapse into a single `ak.redaction` event targeting the object.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -474,7 +474,7 @@ pub enum ObjectState {
     Redacted,
 }
 
-/// Business progression stage shared by Strand and Morph objects.
+/// Business progression stage shared by Strand objects.
 ///
 /// This is distinct from physical lifecycle [`ObjectState`]. The stage
 /// lattice is mutated only through the dedicated `ak.<object>.stage.set`
@@ -727,7 +727,6 @@ pub enum ReadScopeKind {
     Strand,
     Thread,
     Message,
-    Morph,
 }
 
 impl ReadScopeKind {
@@ -738,7 +737,6 @@ impl ReadScopeKind {
             Self::Strand => "strand",
             Self::Thread => "thread",
             Self::Message => "message",
-            Self::Morph => "morph",
         }
     }
 
@@ -752,11 +750,11 @@ impl ReadScopeKind {
     }
 
     /// Read-scope kinds valid for a `ak.read_receipt` object
-    /// (`read-receipt.schema.json`: realm/strand/thread/message/morph).
+    /// (`read-receipt.schema.json`: realm/strand/thread/message).
     pub fn valid_for_read_receipt(&self) -> bool {
         matches!(
             self,
-            Self::Realm | Self::Strand | Self::Thread | Self::Message | Self::Morph
+            Self::Realm | Self::Strand | Self::Thread | Self::Message
         )
     }
 }
@@ -896,14 +894,6 @@ impl ReadReceiptScope {
         }
     }
 
-    pub fn morph(morph_id: impl Into<String>) -> Self {
-        Self {
-            kind: ReadScopeKind::Morph,
-            object_ref: Some(morph_id.into()),
-            track: None,
-        }
-    }
-
     pub fn validate(&self) -> Result<()> {
         if !self.kind.valid_for_read_receipt() {
             return Err(WireError::Protocol(format!(
@@ -933,7 +923,6 @@ impl ReadReceiptScope {
                 ReadScopeKind::Thread | ReadScopeKind::Message => {
                     MessageId::new(object_ref).is_ok()
                 }
-                ReadScopeKind::Morph => MorphId::new(object_ref).is_ok(),
                 _ => false,
             };
             if !valid {

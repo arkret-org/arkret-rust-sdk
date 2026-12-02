@@ -318,7 +318,7 @@ impl Patch {
     ///
     /// Object-specific exceptions are safe only on this path. In particular,
     /// a Strand may update `schema_refs` to atomically activate a registered
-    /// profile, while the same path remains create-locked for a Morph.
+    /// profile.
     pub fn apply_for_typed_target(&self, prestate: &Value, target_ref: &str) -> Result<Value> {
         let _ = target_ref;
         self.apply_checked(prestate)

@@ -2,16 +2,13 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/strand.schema.json
-// sha256=d7c03abe38b57bc92946b453ef484b1d9522f0f3edf6d78185d2f7af9c29c418
-//
-// Input: schemas/morph.schema.json
-// sha256=4af968b5e8eac7a7efd2f5c702634d072d827083f61262117470db023e1ee20f
+// sha256=f8ca36fa202314c4e11a5fc96e470ba7051c942c6007524c0cd6d5fc2e8a67d6
 //
 // Input: schemas/encrypted-envelope.schema.json
 // sha256=79f44b93062a197a5ed0854fa6ae7b113f028dd8e38369f40276457d00d93e0b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=6eeb52baee523f9fd9c0b6bcae4db1ace981200c8cfb82893965c5178cdeb6f7
+// sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
 
 /// Counterpart: `strand.schema.json#/$defs/strand_track`.
 /// Counterpart for `spec/v1/artifacts/schemas/strand.schema.json#/$defs/strand_track`.

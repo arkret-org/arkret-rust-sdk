@@ -408,10 +408,6 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub denied_object_kinds: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_morph_kinds: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub denied_morph_kinds: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_space_kinds: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub denied_space_kinds: Vec<String>,
@@ -585,8 +581,6 @@ impl GrantConstraint {
             sensitive_handling: None,
             allowed_object_kinds: Vec::new(),
             denied_object_kinds: Vec::new(),
-            allowed_morph_kinds: Vec::new(),
-            denied_morph_kinds: Vec::new(),
             allowed_space_kinds: Vec::new(),
             denied_space_kinds: Vec::new(),
             allowed_facets: Vec::new(),
@@ -958,26 +952,6 @@ mod tests {
         ] {
             assert!(serde_json::from_value::<GrantApprovalThreshold>(value).is_err());
         }
-    }
-
-    #[test]
-    fn grant_constraint_rejects_retired_proposal_morph_kind() {
-        let mut constraint = GrantConstraint::new(
-            GrantConstraintKind::ClaimBased,
-            GrantConstraintEffect::RequireReview,
-        );
-        constraint
-            .extensions
-            .insert("x_review_note", Value::Bool(true))
-            .unwrap();
-        let wire = serde_json::to_value(&constraint).unwrap();
-        assert!(wire.get("proposal_morph_kind").is_none());
-        assert_eq!(wire["x_review_note"], true);
-        assert!(serde_json::from_value::<GrantConstraint>(wire.clone()).is_ok());
-
-        let mut retired = wire;
-        retired["proposal_morph_kind"] = Value::String("old_proposal".to_owned());
-        assert!(serde_json::from_value::<GrantConstraint>(retired).is_err());
     }
 
     #[test]

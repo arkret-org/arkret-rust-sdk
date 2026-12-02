@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize, de};
 
 use crate::{
-    BlobRef, DidCoreId, EventId, InviteId, MessageId, MorphId, PolicyId, RealmId, RelationId,
-    Result, ScopeRef, SpaceId, StrandId, WireError,
+    BlobRef, DidCoreId, EventId, InviteId, MessageId, PolicyId, RealmId, RelationId, Result,
+    ScopeRef, SpaceId, StrandId, WireError,
 };
 
 /// Opaque object reference wire scalar (`ak:object:...` and friends).
@@ -18,7 +18,6 @@ pub enum ResourceSelectorKind {
     Space,
     Strand,
     Message,
-    Morph,
     Object,
     Relation,
     Event,
@@ -76,10 +75,6 @@ pub struct WireResourceSelector {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message_id: Option<MessageId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub morph_id: Option<MorphId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub morph_kind: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relation_kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relation_id: Option<RelationId>,
@@ -109,8 +104,6 @@ impl WireResourceSelector {
             object_ref: None,
             strand_id: None,
             message_id: None,
-            morph_id: None,
-            morph_kind: None,
             relation_kind: None,
             relation_id: None,
             event_id: None,
@@ -179,7 +172,6 @@ impl WireResourceSelector {
             ResourceSelectorKind::Space
                 | ResourceSelectorKind::Strand
                 | ResourceSelectorKind::Message
-                | ResourceSelectorKind::Morph
                 | ResourceSelectorKind::Object
                 | ResourceSelectorKind::Relation
                 | ResourceSelectorKind::Event
@@ -233,10 +225,6 @@ struct ResourceSelectorWire {
     #[serde(default)]
     message_id: Option<MessageId>,
     #[serde(default)]
-    morph_id: Option<MorphId>,
-    #[serde(default)]
-    morph_kind: Option<String>,
-    #[serde(default)]
     relation_kind: Option<String>,
     #[serde(default)]
     relation_id: Option<RelationId>,
@@ -270,8 +258,6 @@ impl<'de> Deserialize<'de> for WireResourceSelector {
             object_ref: wire.object_ref,
             strand_id: wire.strand_id,
             message_id: wire.message_id,
-            morph_id: wire.morph_id,
-            morph_kind: wire.morph_kind,
             relation_kind: wire.relation_kind,
             relation_id: wire.relation_id,
             event_id: wire.event_id,
