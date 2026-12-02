@@ -1,4 +1,8 @@
-#![cfg(all(feature = "content-history", feature = "backup"))]
+#![cfg(all(
+    feature = "content-history",
+    feature = "backup",
+    feature = "identity-root"
+))]
 
 //! Crypto construction only. The frozen metadata does not establish native
 //! writer authority, recipient-policy acceptance or physical storage.
