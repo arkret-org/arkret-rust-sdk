@@ -12,9 +12,10 @@ use arkret_models_crypto::{
     validate_advertised_keypackage_capabilities,
 };
 use arkret_wire::{
-    ActorId, DeviceId, DidCoreId, DidUrl, Hash, KeypackageClaimId, ScopeRef, canonical,
+    ActorId, CommittedEventFullView, DeviceId, DidCoreId, DidUrl, EventKind, Hash,
+    KeypackageClaimId, ScopeRef, canonical,
 };
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use openmls::prelude::{
     BasicCredential, Ciphersuite, CredentialWithKey, GroupId, KeyPackage, KeyPackageBundle,
     KeyPackageIn, MlsGroup, MlsGroupCreateConfig, OpenMlsProvider, ProtocolVersion,
@@ -42,6 +43,65 @@ pub const ARKRET_MLS_CIPHERSUITE: Ciphersuite =
 pub fn mls_key_package_record_from_claim(
     claim: &arkret_models_crypto::KeyPackageClaimRecord,
 ) -> Result<MlsKeyPackageRecord> {
+    project_claim_key_package(claim, None)
+}
+
+/// Reconstruct a claimed package for delivery after an accepted Add. The caller
+/// authenticates the original Station claim and governance Commit before passing
+/// them here. Bind the selected package to that exact inline Add and check its
+/// RFC lifetime at governance acceptance, even when delivery arrives later.
+pub fn mls_key_package_record_for_accepted_add(
+    claim: &arkret_models_crypto::KeyPackageClaimRecord,
+    winning: &CommittedEventFullView,
+) -> Result<MlsKeyPackageRecord> {
+    let proof = &claim.claim_attestation;
+    if proof.effective_scope != winning.event.scope_ref
+        || proof.intended_realm_id != winning.event.realm_id
+        || proof.requester_actor_id != winning.event.actor_id
+        || winning.commit.committed_at >= proof.expires_at
+    {
+        return Err(Error::Protocol(
+            "claimed endpoint differs from its winning Add or admission window".into(),
+        ));
+    }
+    let at = accepted_package_time(&claim.keypackage, winning)?;
+    project_claim_key_package(claim, Some(at))
+}
+
+fn accepted_package_time(package: &str, winning: &CommittedEventFullView) -> Result<DateTime<Utc>> {
+    winning.validate_shape()?;
+    if winning.event.kind != EventKind::MlsCommit {
+        return Err(Error::Protocol("expected a winning MLS Commit".into()));
+    }
+    let payload: arkret_models_crypto::MlsCommitPayload = serde_json::from_value(
+        serde_json::Value::Object(winning.event.payload.clone().into_iter().collect()),
+    )?;
+    payload.validate()?;
+    if payload.governance_binding().effective_scope() != &winning.event.scope_ref {
+        return Err(Error::Protocol(
+            "MLS Commit payload differs from the winning scope".into(),
+        ));
+    }
+    let at = winning.commit.committed_at;
+    let additions = crate::verify_adds_from_accepted_public_commit(
+        &decode(payload.commit_base64url())?,
+        payload.mls_group_id()?.as_str(),
+        payload.governance_binding().previous_epoch(),
+        at,
+    )?;
+    let bytes = decode(package)?;
+    if !additions.iter().any(|add| add.key_package_bytes == bytes) {
+        return Err(Error::Protocol(
+            "claimed KeyPackage is absent from the winning Add".into(),
+        ));
+    }
+    Ok(at)
+}
+
+fn project_claim_key_package(
+    claim: &arkret_models_crypto::KeyPackageClaimRecord,
+    accepted_at: Option<DateTime<Utc>>,
+) -> Result<MlsKeyPackageRecord> {
     claim
         .validate_shape()
         .map_err(|error| Error::Protocol(error.to_owned()))?;
@@ -65,7 +125,7 @@ pub fn mls_key_package_record_from_claim(
     };
     let bytes = base64url_decode(claim.keypackage.as_bytes())?;
     let provider = OpenMlsRustCrypto::default();
-    let package = parse_active_key_package(&provider, &bytes)?;
+    let package = parse_key_package_at(&provider, &bytes, accepted_at)?;
     if base64url_encode(package.leaf_node().signature_key().as_slice())
         != claim
             .claim_attestation
@@ -84,7 +144,7 @@ pub fn mls_key_package_record_from_claim(
             "claimed KeyPackage BasicCredential differs from claim actor_id".to_owned(),
         ));
     }
-    validate_keypackage_capability_binding(&bytes, &claim.capabilities)?;
+    verify_package_capabilities(&package, &claim.capabilities)?;
     let keypackage_ref = Hash::new(canonical::sha256_digest(&bytes))?;
     if keypackage_ref.as_str() != claim.keypackage_ref {
         return Err(Error::Protocol(
@@ -672,10 +732,29 @@ impl ArkretMlsIdentity {
     /// Check the exact locally held private bundle before reconstructing
     /// public inventory metadata from a verified Station claim.
     pub fn holds_private_key_package(&self, record: &MlsKeyPackageRecord) -> Result<bool> {
+        self.holds_matching_private_bundle(record, None)
+    }
+
+    /// Repair lost public inventory only when the private bundle is still held
+    /// and its exact signed package appears in the authenticated winning Add.
+    pub fn holds_private_key_package_for_accepted_add(
+        &self,
+        record: &MlsKeyPackageRecord,
+        winning: &CommittedEventFullView,
+    ) -> Result<bool> {
+        let at = accepted_package_time(&record.keypackage, winning)?;
+        self.holds_matching_private_bundle(record, Some(at))
+    }
+
+    fn holds_matching_private_bundle(
+        &self,
+        record: &MlsKeyPackageRecord,
+        accepted_at: Option<DateTime<Utc>>,
+    ) -> Result<bool> {
         if record.actor_id != self.actor_id || record.endpoint != self.endpoint {
             return Ok(false);
         }
-        let package = decode_key_package(&self.provider, record)?;
+        let package = decode_key_package_at(&self.provider, record, accepted_at)?;
         let reference = package
             .hash_ref(self.provider.crypto())
             .map_err(mls_error)?;
@@ -858,6 +937,14 @@ pub(super) fn decode_key_package(
     provider: &OpenMlsRustCrypto,
     record: &MlsKeyPackageRecord,
 ) -> Result<KeyPackage> {
+    decode_key_package_at(provider, record, None)
+}
+
+fn decode_key_package_at(
+    provider: &OpenMlsRustCrypto,
+    record: &MlsKeyPackageRecord,
+    accepted_at: Option<DateTime<Utc>>,
+) -> Result<KeyPackage> {
     let bytes = decode(&record.keypackage)?;
     let actual_hash = canonical::sha256_digest(&bytes);
     if actual_hash != record.keypackage_ref.as_str() {
@@ -865,7 +952,7 @@ pub(super) fn decode_key_package(
     }
 
     validate_record_ciphersuite(record)?;
-    let keypackage = parse_active_key_package(provider, &bytes)?;
+    let keypackage = parse_key_package_at(provider, &bytes, accepted_at)?;
     let credential = keypackage.leaf_node().credential();
     if credential.credential_type() != openmls::prelude::CredentialType::Basic
         || decode_leaf_credential(credential.serialized_content())? != record.actor_id
@@ -985,6 +1072,10 @@ pub fn keypackage_ciphersuite_canonical_id(bytes: &[u8]) -> Result<&'static str>
 pub fn keypackage_capabilities_from_key_package_bytes(bytes: &[u8]) -> Result<Vec<String>> {
     let provider = OpenMlsRustCrypto::default();
     let keypackage = parse_active_key_package(&provider, bytes)?;
+    signed_package_capabilities(&keypackage)
+}
+
+fn signed_package_capabilities(keypackage: &KeyPackage) -> Result<Vec<String>> {
     let extension = keypackage
         .leaf_node()
         .extensions()
@@ -999,10 +1090,15 @@ pub fn keypackage_capabilities_from_key_package_bytes(bytes: &[u8]) -> Result<Ve
 /// Verify that the HTTP/storage projection exactly repeats the capabilities
 /// authenticated by the KeyPackage LeafNode signature.
 pub fn validate_keypackage_capability_binding(bytes: &[u8], advertised: &[String]) -> Result<()> {
+    let keypackage = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
+    verify_package_capabilities(&keypackage, advertised)
+}
+
+fn verify_package_capabilities(keypackage: &KeyPackage, advertised: &[String]) -> Result<()> {
     let advertised_refs = advertised.iter().map(String::as_str).collect::<Vec<_>>();
     validate_advertised_keypackage_capabilities(&advertised_refs)
         .map_err(|error| Error::Protocol(error.to_string()))?;
-    let signed = keypackage_capabilities_from_key_package_bytes(bytes)?;
+    let signed = signed_package_capabilities(keypackage)?;
     if signed != advertised {
         return Err(Error::Protocol(
             "outer KeyPackage capabilities do not match signed LeafNode capabilities".to_owned(),

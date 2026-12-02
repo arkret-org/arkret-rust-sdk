@@ -773,3 +773,102 @@ fn a_member_that_joined_from_a_welcome_adds_the_next_member() {
         );
     }
 }
+
+#[cfg(feature = "test-utils")]
+#[test]
+fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
+    use arkret_mls::{mls_key_package_record_for_accepted_add, mls_key_package_record_from_claim};
+    use arkret_models_crypto::KeyPackageClaimRecord;
+    use chrono::{Duration, Utc};
+
+    let alice = actor("alice");
+    let bob = actor("bob");
+    let recipient = identity(&bob, 2);
+    let other_package = claimed(&recipient, 0x82);
+    let genesis = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0x72; 32]);
+    let binding =
+        MlsGovernanceBindingPayload::new(scope(), Some(genesis.clone()), 0, 1, 0).unwrap();
+    let mut group = identity(&alice, 1)
+        .create_group_with_governance_binding(
+            &scope(),
+            &MlsGovernanceBindingPayload::new(scope(), None, 0, 0, 0).unwrap(),
+        )
+        .unwrap();
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/mimi-key-material-claim-fixture.json",
+    )
+    .unwrap();
+    let mut claim: KeyPackageClaimRecord =
+        serde_json::from_value(fixture["outcome"]["claim_outcome"]["claims"][0].clone()).unwrap();
+    let expiry = Utc::now() + Duration::seconds(5);
+    let mut package = recipient.key_package_record_expiring_at(expiry).unwrap();
+    package.claim_id = Some(claim.claim_id.clone());
+    package.state = MlsKeyPackageState::Claimed;
+    let add = group
+        .add_member_with_governance_binding(&package, &binding)
+        .unwrap();
+    let winning = accepted(&alice, &genesis, &add, binding, 1);
+    claim.actor_id = bob.clone();
+    claim.principal_id = bob.signing_principal_id().clone();
+    claim.device_id = Some(device(2));
+    claim.agent_id = None;
+    claim.agent_verification_method = None;
+    claim.agent_key_authorize_event_id = None;
+    let auth = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [2; 32]);
+    claim.device_authorize_event_id = Some(auth.clone());
+    claim.keypackage = package.keypackage.clone();
+    claim.keypackage_ref = package.keypackage_ref.to_string();
+    claim.capabilities = package.capabilities.clone();
+    claim.expires_at = expiry;
+    let proof = &mut claim.claim_attestation;
+    proof.actor_id = bob.clone();
+    proof.requester_actor_id = alice.clone();
+    proof.issuer_station_id = bob.as_account_id().unwrap().station_id.clone();
+    proof.source_station_id = alice.as_account_id().unwrap().station_id.clone();
+    proof.claim_authority_ref = None;
+    proof.authorization_event_ref = auth;
+    proof.endpoint = MlsWelcomeRecipientEndpoint::Device {
+        device_id: device(2),
+    };
+    proof.intended_realm_id = winning.event.realm_id.clone();
+    proof.effective_scope = scope();
+    proof.mls_group_id = scope().canonical_mls_group_id().unwrap();
+    proof.claimed_at = winning.commit.committed_at;
+    proof.expires_at = expiry;
+    proof.keypackage_ref = arkret_wire::NonEmptyString::new(&claim.keypackage_ref).unwrap();
+    proof.leaf_signature_key_base64url =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(
+            ed25519_dalek::SigningKey::from_bytes(&[2; 32])
+                .verifying_key()
+                .to_bytes(),
+        ))
+        .unwrap();
+    // First obtain the package and accept the Add while the RFC lifetime is live.
+    mls_key_package_record_from_claim(&claim).unwrap();
+    assert!(winning.commit.committed_at < expiry);
+    // OpenMLS uses integer Unix seconds and includes the not-after second.
+    if let Ok(wait) = (expiry + Duration::seconds(1) - Utc::now()).to_std() {
+        std::thread::sleep(wait);
+    }
+    assert!(mls_key_package_record_from_claim(&claim).is_err());
+    let restored = mls_key_package_record_for_accepted_add(&claim, &winning).unwrap();
+    assert_eq!(restored.keypackage_ref, package.keypackage_ref);
+    assert!(recipient.holds_private_key_package(&restored).is_err());
+    assert!(
+        recipient
+            .holds_private_key_package_for_accepted_add(&restored, &winning)
+            .unwrap()
+    );
+    assert!(
+        recipient
+            .holds_private_key_package_for_accepted_add(&other_package, &winning)
+            .is_err()
+    );
+    let mut later = winning.clone();
+    later.commit.committed_at = expiry + Duration::seconds(1);
+    assert!(mls_key_package_record_for_accepted_add(&claim, &later).is_err());
+    let welcome = delivery(&winning, &bob, &device(2), &add);
+    let installed =
+        ArkretMlsGroup::join_from_verified_welcome_delivery(recipient, &welcome, &winning).unwrap();
+    assert_eq!(installed.epoch(), 1);
+}
