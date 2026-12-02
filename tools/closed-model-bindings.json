@@ -13845,14 +13845,6 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
-              },
-              "mute_override": {
-                "name": "mute_override",
-                "visibility": "pub",
-                "type": "Option<CallMuteOverride>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
               }
             }
           }

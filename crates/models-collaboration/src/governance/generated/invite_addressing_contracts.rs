@@ -11,7 +11,7 @@
 // sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=57ae3e4f3a559e27fb4dafdb8d7f0d23df40079de1ac5b90853a8e3b4dfaef04
+// sha256=6f2171959886143a41234d0e67847a65f6ef385f6d1230120e45599190743ce8
 
 /// Counterpart: `invite-delivery.schema.json`.
 /// Strong cell value for the `ak.account.invite_delivery` account-data key

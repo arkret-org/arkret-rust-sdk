@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/relation-kind-registry.json;
-//! sha256=a218009eee273d6adeea9f4999076ce6255511687e01f27a5fb704f82831fa1b Entries: standard=13
+//! sha256=afef6cf80b11565de6dd5c8b771be8de06b705643c70b1cf2c61e192ed88cf5c Entries: standard=11
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -15,10 +15,8 @@ pub enum RelationKind {
     DependsOn,
     DerivedFrom,
     Mentions,
-    PromotedFromDiscussion,
     References,
     RepliesTo,
-    SummarizedFrom,
     Watches,
     Custom(String),
 }
@@ -51,10 +49,8 @@ impl RelationKind {
         Self::DependsOn,
         Self::DerivedFrom,
         Self::Mentions,
-        Self::PromotedFromDiscussion,
         Self::References,
         Self::RepliesTo,
-        Self::SummarizedFrom,
         Self::Watches,
     ];
 
@@ -68,10 +64,8 @@ impl RelationKind {
             Self::DependsOn => "depends_on",
             Self::DerivedFrom => "derived_from",
             Self::Mentions => "mentions",
-            Self::PromotedFromDiscussion => "promoted_from_discussion",
             Self::References => "references",
             Self::RepliesTo => "replies_to",
-            Self::SummarizedFrom => "summarized_from",
             Self::Watches => "watches",
             Self::Custom(value) => value,
         }
@@ -87,10 +81,8 @@ impl RelationKind {
             "depends_on" => Self::DependsOn,
             "derived_from" => Self::DerivedFrom,
             "mentions" => Self::Mentions,
-            "promoted_from_discussion" => Self::PromotedFromDiscussion,
             "references" => Self::References,
             "replies_to" => Self::RepliesTo,
-            "summarized_from" => Self::SummarizedFrom,
             "watches" => Self::Watches,
             _ => Self::Custom(value.to_owned()),
         }
@@ -189,14 +181,6 @@ pub const RELATION_KIND_DESCRIPTORS: &[RelationKindDescriptor] = &[
         weak_semantic: true,
     },
     RelationKindDescriptor {
-        canonical_id: "promoted_from_discussion",
-        default_cardinality: "many_to_many",
-        primary_conflict_domain: "tuple",
-        direct_write_primary_conflict_domain: Some("tuple"),
-        truth_source_class: RelationTruthSourceClass::Canonical,
-        weak_semantic: true,
-    },
-    RelationKindDescriptor {
         canonical_id: "references",
         default_cardinality: "many_to_many",
         primary_conflict_domain: "tuple",
@@ -209,14 +193,6 @@ pub const RELATION_KIND_DESCRIPTORS: &[RelationKindDescriptor] = &[
         default_cardinality: "many_to_one",
         primary_conflict_domain: "from",
         direct_write_primary_conflict_domain: Some("from"),
-        truth_source_class: RelationTruthSourceClass::Canonical,
-        weak_semantic: true,
-    },
-    RelationKindDescriptor {
-        canonical_id: "summarized_from",
-        default_cardinality: "many_to_many",
-        primary_conflict_domain: "tuple",
-        direct_write_primary_conflict_domain: Some("tuple"),
         truth_source_class: RelationTruthSourceClass::Canonical,
         weak_semantic: true,
     },

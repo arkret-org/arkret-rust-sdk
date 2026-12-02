@@ -2,10 +2,10 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/service-describe.schema.json
-// sha256=fadc861ffd8b0b7dc68c6df4984b5b10bd093384e37f03e95f78eb6594122c57
+// sha256=43bd99d7307b7ffa9b5e358d49c91816d3c46a0c04665ae33a914bcf321cc97b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=57ae3e4f3a559e27fb4dafdb8d7f0d23df40079de1ac5b90853a8e3b4dfaef04
+// sha256=6f2171959886143a41234d0e67847a65f6ef385f6d1230120e45599190743ce8
 
 /// Counterpart: `service-describe.schema.json#/properties/interop_surfaces/items`.
 /// Wire-level entry in

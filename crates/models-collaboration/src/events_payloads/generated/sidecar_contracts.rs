@@ -2,13 +2,13 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/event-payload.schema.json
-// sha256=ec916505249a3823967ae22da8a2b032904f5730c298ed8678e879ae793dd87e
+// sha256=dec235f7b710b58133311be73318797db1b70bf1b673f12e05fe149e5dcf09ab
 //
 // Input: schemas/account-operations.schema.json
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=57ae3e4f3a559e27fb4dafdb8d7f0d23df40079de1ac5b90853a8e3b4dfaef04
+// sha256=6f2171959886143a41234d0e67847a65f6ef385f6d1230120e45599190743ce8
 
 /// Counterpart: `event-payload.schema.json#/$defs/sidecar_create_payload`.
 /// Controller-signed association with the source project.

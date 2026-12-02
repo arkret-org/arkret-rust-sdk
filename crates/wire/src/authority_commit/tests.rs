@@ -531,7 +531,6 @@ fn capability_grant_selector_round_trips_and_rejects_foreign_subjects() {
     let realm = "ak:realm:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7";
     for invalid in [
         json!({"kind":"capability_grant"}),
-        json!({"kind":"capability_grant","grant_id":"ak:capability:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7"}),
         json!({"kind":"capability_grant","grant_id":grant_id,"realm_id":realm}),
     ] {
         assert!(

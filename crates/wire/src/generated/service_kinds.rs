@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/service-kind-registry.json;
-//! sha256=5b38cb95f9ba617d05b8d2a53fb1780253f723f16ecf2936c9dcd3a43aae0479 Entries: active=15
+//! sha256=92a6cdd29381642ad4995b4821fe3de58c635ad69b20be94701d8bb619652670 Entries: active=13
 
 use serde::{Deserialize, Serialize};
 
@@ -12,14 +12,12 @@ use serde::{Deserialize, Serialize};
 pub enum ServiceKind {
     AgentRuntime,
     AppletService,
-    ArchiveNode,
     BlobNode,
     DirectoryService,
     IdentityRegistry,
     KeyRecoveryService,
     MediaService,
     MimiProviderFacade,
-    ModerationService,
     PushGateway,
     RecoveryService,
     SfuService,
@@ -38,14 +36,12 @@ impl ServiceKind {
     pub const ALL: &'static [Self] = &[
         Self::AgentRuntime,
         Self::AppletService,
-        Self::ArchiveNode,
         Self::BlobNode,
         Self::DirectoryService,
         Self::IdentityRegistry,
         Self::KeyRecoveryService,
         Self::MediaService,
         Self::MimiProviderFacade,
-        Self::ModerationService,
         Self::PushGateway,
         Self::RecoveryService,
         Self::SfuService,
@@ -57,14 +53,12 @@ impl ServiceKind {
         match self {
             Self::AgentRuntime => "agent_runtime",
             Self::AppletService => "applet_service",
-            Self::ArchiveNode => "archive_node",
             Self::BlobNode => "blob_node",
             Self::DirectoryService => "directory_service",
             Self::IdentityRegistry => "identity_registry",
             Self::KeyRecoveryService => "key_recovery_service",
             Self::MediaService => "media_service",
             Self::MimiProviderFacade => "mimi_provider_facade",
-            Self::ModerationService => "moderation_service",
             Self::PushGateway => "push_gateway",
             Self::RecoveryService => "recovery_service",
             Self::SfuService => "sfu_service",
@@ -92,11 +86,6 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
         service_kind: ServiceKind::AppletService,
         valid_in: &["service_describe"],
         description: "Applet / third-party bridge edge surface.",
-    },
-    ServiceKindDescriptor {
-        service_kind: ServiceKind::ArchiveNode,
-        valid_in: &["service_describe"],
-        description: "Long-term archive storage and retrieval surface.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::BlobNode,
@@ -127,11 +116,6 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
         service_kind: ServiceKind::MimiProviderFacade,
         valid_in: &["mimi_provider_directory"],
         description: "MIMI interop provider facade. Deliberately NOT valid_in service_describe: it names a facade role inside the MIMI provider-directory descriptor, not a standalone Arkret service describing itself.",
-    },
-    ServiceKindDescriptor {
-        service_kind: ServiceKind::ModerationService,
-        valid_in: &["service_describe"],
-        description: "Moderation surface.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::PushGateway,

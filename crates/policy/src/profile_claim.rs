@@ -288,11 +288,10 @@ impl ProfileValidator {
             ServiceKind::Station
             | ServiceKind::AppletService
             | ServiceKind::AgentRuntime
-            | ServiceKind::ModerationService
             | ServiceKind::RecoveryService => {
                 vec![ProfileRole::Server]
             }
-            ServiceKind::DirectoryService | ServiceKind::ArchiveNode => {
+            ServiceKind::DirectoryService => {
                 vec![ProfileRole::Directory]
             }
             ServiceKind::IdentityRegistry => {
@@ -492,7 +491,6 @@ mod tests {
             ServiceKind::MediaService,
             ServiceKind::SfuService,
             ServiceKind::TurnService,
-            ServiceKind::ModerationService,
         ] {
             let roles = ProfileValidator::permitted_roles(service);
             assert!(roles.contains(&ProfileRole::Interop));

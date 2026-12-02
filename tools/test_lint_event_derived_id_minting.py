@@ -76,10 +76,10 @@ class EventDerivedIdMintingAuditTests(unittest.TestCase):
 
     def test_a_producer_allocated_kind_is_not_flagged(self) -> None:
         source = (
-            'let capability = CapabilityId::new('
-            'new_prefixed_uuid7("ak:capability:"))?;\n'
+            'let device = DeviceId::new('
+            'new_prefixed_uuid7("ak:device:"))?;\n'
         )
-        self.assertEqual(self.scan({"src/authz.rs": source}, []), 0)
+        self.assertEqual(self.scan({"src/device.rs": source}, []), 0)
 
     def test_a_recorded_verdict_passes(self) -> None:
         source = 'let id = format!("ak:strand:{}", uuid_v7());\n'

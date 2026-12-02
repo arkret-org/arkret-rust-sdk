@@ -867,32 +867,24 @@ declare_uuid_id_kinds! {
     RecoverySessionId, "ak:recovery_session:", UUID_VERSION_PRODUCER_ALLOCATED;
     AppletId, "ak:applet:", UUID_VERSION_PRODUCER_ALLOCATED;
     BackupId, "ak:backup:", UUID_VERSION_PRODUCER_ALLOCATED;
-    BatchId, "ak:batch:", UUID_VERSION_PRODUCER_ALLOCATED;
     BlobId, "ak:blob:", UUID_VERSION_PRODUCER_ALLOCATED;
     BlockId, "ak:block:", UUID_VERSION_PRODUCER_ALLOCATED;
     // Full-hash collision variant record referenced by ak.fork.resolution
     // (id-kind-registry kind `collision_variant_record`).
     CollisionVariantRecordId, "ak:collision_variant_record:", UUID_VERSION_PRODUCER_ALLOCATED;
     ConsentId, "ak:consent:", UUID_VERSION_PRODUCER_ALLOCATED;
-    CapabilityId, "ak:capability:", UUID_VERSION_PRODUCER_ALLOCATED;
-    ChunkId, "ak:chunk:", UUID_VERSION_PRODUCER_ALLOCATED;
-    ClaimId, "ak:claim:", UUID_VERSION_PRODUCER_ALLOCATED;
     DeviceMessageId, "ak:device_message:", UUID_VERSION_PRODUCER_ALLOCATED;
-    FilterId, "ak:filter:", UUID_VERSION_PRODUCER_ALLOCATED;
-    FrameId, "ak:frame:", UUID_VERSION_PRODUCER_ALLOCATED;
     MessageStreamId, "ak:message_stream:", UUID_VERSION_PRODUCER_ALLOCATED;
     InviteLocatorId, "ak:invite_locator:", UUID_VERSION_PRODUCER_ALLOCATED;
     DeviceId, "ak:device:", UUID_VERSION_PRODUCER_ALLOCATED;
     NotificationId, "ak:notification:", UUID_VERSION_PRODUCER_ALLOCATED;
     PolicyId, "ak:policy:", UUID_VERSION_PRODUCER_ALLOCATED;
-    PresentationId, "ak:presentation:", UUID_VERSION_PRODUCER_ALLOCATED;
     ReceiptId, "ak:receipt:", UUID_VERSION_PRODUCER_ALLOCATED;
     RequestId, "ak:request:", UUID_VERSION_PRODUCER_ALLOCATED;
     ScheduledSendId, "ak:scheduled_send:", UUID_VERSION_PRODUCER_ALLOCATED;
     RealmStateSnapshotId, "ak:realm_state_snapshot:", UUID_VERSION_PRODUCER_ALLOCATED;
     MlsWelcomeDeliveryId, "ak:mls_welcome_delivery:", UUID_VERSION_PRODUCER_ALLOCATED;
     KeypackageClaimId, "ak:keypackage_claim:", UUID_VERSION_PRODUCER_ALLOCATED;
-    SubscriptionId, "ak:subscription:", UUID_VERSION_PRODUCER_ALLOCATED;
     TransactionId, "ak:transaction:", UUID_VERSION_PRODUCER_ALLOCATED;
 }
 
@@ -1766,20 +1758,14 @@ mod tests {
         assert_id!(RecoverySessionId, "ak:recovery_session:");
         assert_id!(AppletId, "ak:applet:");
         assert_id!(BackupId, "ak:backup:");
-        assert_id!(BatchId, "ak:batch:");
         assert_id!(BlobId, "ak:blob:");
         assert_id!(BlockId, "ak:block:");
         assert_id!(CallId, "ak:call:");
         assert_id!(ConsentId, "ak:consent:");
-        assert_id!(CapabilityId, "ak:capability:");
-        assert_id!(ChunkId, "ak:chunk:");
-        assert_id!(ClaimId, "ak:claim:");
         assert_id!(DeviceId, "ak:device:");
         assert_id!(DeviceMessageId, "ak:device_message:");
         assert_id!(EventId, "ak:event:");
-        assert_id!(FilterId, "ak:filter:");
         assert_id!(StrandId, "ak:strand:");
-        assert_id!(FrameId, "ak:frame:");
         assert_id!(GrantId, "ak:grant:");
         assert_id!(SessionGrantId, "ak:session_grant:");
         assert_id!(InviteId, "ak:invite:");
@@ -1789,7 +1775,6 @@ mod tests {
         assert_id!(RealmId, "ak:realm:");
         assert_id!(SpaceId, "ak:space:");
         assert_id!(PolicyId, "ak:policy:");
-        assert_id!(PresentationId, "ak:presentation:");
         assert_id!(ReceiptId, "ak:receipt:");
         assert_id!(RelationId, "ak:relation:");
         assert_id!(SidecarId, "ak:sidecar:");

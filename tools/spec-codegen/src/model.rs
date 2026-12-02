@@ -108,6 +108,8 @@ pub struct IdKindRegistry {
 #[derive(Clone, Debug, Deserialize)]
 pub struct IdKind {
     pub kind: String,
+    pub id_form: String,
+    pub identity_authority: String,
     pub category: String,
     pub wire_form: String,
     pub status: String,

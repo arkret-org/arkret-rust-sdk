@@ -122,7 +122,6 @@ fn keypackage_claim_record_rejects_schema_invalid_scalars_and_mixed_authority() 
 
     for (field, invalid) in [
         ("claim_id", json!("")),
-        ("claim_id", json!("ak:claim:retired-shape")),
         ("keypackage_ref", json!("")),
         ("keypackage", json!("not+base64url")),
         ("capabilities", json!([])),

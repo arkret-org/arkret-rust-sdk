@@ -1,14 +1,14 @@
 {
   "summary": {
-    "total": 1626,
+    "total": 1625,
     "by_classification": {
       "A": 7,
       "B": 1016,
-      "needs_review": 603
+      "needs_review": 602
     },
     "by_openness": {
       "closed": 1023,
-      "unresolved": 600,
+      "unresolved": 599,
       "unspecified": 3
     },
     "by_crate": {
@@ -18,7 +18,7 @@
       "identifiers": 1,
       "identity": 13,
       "mls": 29,
-      "models-collaboration": 857,
+      "models-collaboration": 856,
       "models-crypto": 214,
       "models-discovery": 13,
       "models-identity": 173,
@@ -3172,19 +3172,6 @@
       "line": 216,
       "kind": "enum",
       "value_kind": "CallModerationDelta",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CallMuteOverride",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 239,
-      "kind": "struct",
-      "value_kind": "CallMuteOverride",
       "spec_pointer": null,
       "schema_openness": "unresolved",
       "classification": "needs_review",

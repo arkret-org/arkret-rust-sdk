@@ -10,7 +10,6 @@ mod generated {
     pub mod directory;
     pub mod presence;
 }
-pub mod directory_artifacts;
 pub mod ops;
 pub mod presence;
 pub mod service_description;
@@ -20,7 +19,6 @@ pub mod verified_profiles;
 pub mod websocket_binding;
 
 pub use directory::*;
-pub use directory_artifacts::*;
 pub use ops::*;
 pub use presence::*;
 pub use service_description::*;

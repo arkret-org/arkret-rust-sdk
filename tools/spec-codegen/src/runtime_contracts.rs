@@ -864,6 +864,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IdKindDescriptor {
     pub kind: &'static str,
+    pub id_form: &'static str,
+    pub identity_authority: &'static str,
     pub category: &'static str,
     pub wire_form: &'static str,
 }
@@ -944,8 +946,10 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
     for row in ids {
         writeln!(
             output,
-            "    IdKindDescriptor {{ kind: {}, category: {}, wire_form: {} }},",
+            "    IdKindDescriptor {{ kind: {}, id_form: {}, identity_authority: {}, category: {}, wire_form: {} }},",
             rust_string(&row.kind),
+            rust_string(&row.id_form),
+            rust_string(&row.identity_authority),
             rust_string(&row.category),
             rust_string(&row.wire_form)
         )

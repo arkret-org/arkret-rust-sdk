@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=ad79e4719d8803d7b09f79eb5c8a30c7fe5283f70d8865582e4aa91d2252e5cd
+//! sha256=ee81161592a4cb656b90759804cafbc7543514a73d91290f29ec382c23ec0b87
 //! Entries: reason_codes=276, reserved_not_emitted=61
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -1549,7 +1549,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_MODERATION_UNAUTHORISED,
         applies_to: &["service_call", "event_envelope"],
-        description: "A v1 moderator action (kick / ban / end-for-all, via `ak.call.signal{moderation}` or a `ak.call.state` moderation field) was attempted by an actor lacking `ak.call.moderate`. Reducer / receiver MUST reject. Moderator force-mute is deferred in v1: a mute_state{by=moderator} is unsupported_feature and an ak.call.state mute_override is schema_violation before this authorization check.",
+        description: "A v1 moderator action (kick / ban / end-for-all, via `ak.call.signal{moderation}` or a `ak.call.state` moderation field) was attempted by an actor lacking `ak.call.moderate`. Reducer / receiver MUST reject. Moderator force-mute is deferred in v1: mute_state{by=moderator} is unsupported_feature before this authorization check.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CALL_PARTICIPANT_REMOVED,

@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=2d8b72fa8bce88469a3b5e1e7955b37c747084d2ba09dd232b3df66af0be07e4
-//! Entries: operation_bundles=42 features=12
+//! sha256=a779e90bb9df46ac012abe174388773f7a02ceed31c1d33207eb3a127172216a
+//! Entries: operation_bundles=40 features=12
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -114,14 +114,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::AppletService,
         members: &[OperationBindingPair {
             operation_id: ServiceOperationId::OpenServiceReadResolutionV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.archive_node.describe.v1",
-        service_kind: ServiceKind::ArchiveNode,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
             binding_kind: BindingKind::HttpJson,
         }],
     },
@@ -260,14 +252,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.media_service.describe.v1",
         service_kind: ServiceKind::MediaService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.moderation_service.describe.v1",
-        service_kind: ServiceKind::ModerationService,
         members: &[OperationBindingPair {
             operation_id: ServiceOperationId::ServerReadDescribeV1,
             binding_kind: BindingKind::HttpJson,
@@ -1462,8 +1446,6 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.applet_service.describe.v1";
     pub const APPLET_SERVICE_SERVICE_RESOLUTION_V1: &'static str =
         "ak.operation_bundle.applet_service.service_resolution.v1";
-    pub const ARCHIVE_NODE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.archive_node.describe.v1";
     pub const BLOB_NODE_DESCRIBE_V1: &'static str = "ak.operation_bundle.blob_node.describe.v1";
     pub const DIRECTORY_SERVICE_DESCRIBE_V1: &'static str =
         "ak.operation_bundle.directory_service.describe.v1";
@@ -1477,8 +1459,6 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.key_recovery_service.describe.v1";
     pub const MEDIA_SERVICE_DESCRIBE_V1: &'static str =
         "ak.operation_bundle.media_service.describe.v1";
-    pub const MODERATION_SERVICE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.moderation_service.describe.v1";
     pub const PUSH_GATEWAY_DESCRIBE_V1: &'static str =
         "ak.operation_bundle.push_gateway.describe.v1";
     pub const PUSH_GATEWAY_HTTP_NOTIFY_V1: &'static str =
