@@ -50,6 +50,17 @@ fn upload_matches_spec_jcs_bytes_and_signature_kat() {
 }
 
 #[test]
+fn upload_requires_the_registered_signature_algorithm() {
+    let mut body: KeyPackagesUploadRequestBody = serde_json::from_value(signed_device()).unwrap();
+    body.endpoint_signature.signature_algorithm = None;
+    assert!(body.validate_shape().is_err());
+    assert!(
+        serde_json::from_value::<KeyPackagesUploadRequestBody>(serde_json::to_value(body).unwrap())
+            .is_err()
+    );
+}
+
+#[test]
 fn upload_accepts_only_closed_human_and_agent_branches() {
     let human = signed_device();
     let mut agent = human.clone();

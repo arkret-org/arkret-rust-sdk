@@ -246,6 +246,14 @@ impl KeyPackagesUploadRequestBody {
     pub fn validate_shape(&self) -> Result<(), &'static str> {
         self.unsigned().validate_shape()?;
         if self
+            .endpoint_signature
+            .signature_algorithm
+            .as_ref()
+            .is_none_or(|algorithm| algorithm.as_str() != "Ed25519")
+        {
+            return Err("KeyPackage upload signature_algorithm must be Ed25519");
+        }
+        if self
             .agent_verification_method
             .as_ref()
             .is_some_and(|method| self.endpoint_signature.kid.as_str() != method.as_str())
