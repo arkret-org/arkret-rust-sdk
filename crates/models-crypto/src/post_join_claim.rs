@@ -63,11 +63,21 @@ impl KeyPackagesClaimRequestBody {
             return false;
         };
         let sender = &grant.committer;
-        let matches_actor = self.requester_actor_id.as_ref() == Some(&sender.actor_id)
-            || self
+        let matches_actor = match &self.requester_authorization {
+            PeerKeyPackageRequesterAuthorization::Device { .. } => self
                 .requester_account_id
                 .as_ref()
-                .is_some_and(|id| sender.actor_id.as_account_id() == Some(id));
+                .is_some_and(|account| sender.actor_id.as_account_id() == Some(account)),
+            PeerKeyPackageRequesterAuthorization::RealmDevice { .. } => {
+                self.requester_actor_id.as_ref() == Some(&sender.actor_id)
+            }
+            PeerKeyPackageRequesterAuthorization::Agent {
+                requester_agent_id, ..
+            } => sender.actor_id.as_account_id().is_some_and(|account| {
+                &account.principal_id == requester_agent_id
+                    && account.station_id == self.service_binding.source_id
+            }),
+        };
         let matches_endpoint = match &self.requester_authorization {
             PeerKeyPackageRequesterAuthorization::Device {
                 requester_device_id,

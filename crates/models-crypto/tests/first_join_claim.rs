@@ -85,6 +85,65 @@ fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
 }
 
 #[test]
+fn leaf_allocation_shape_binds_the_agent_committer_to_its_source_station() {
+    use arkret_models_crypto::PeerKeyPackageRequesterAuthorization;
+    use arkret_wire::{DidUrl, Hash, MlsWelcomeRecipientEndpoint, NonEmptyString};
+
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let mut request: KeyPackagesClaimRequestBody =
+        serde_json::from_value(fixture["existing_member_leaf_allocation"]["first_claim"].clone())
+            .unwrap();
+    let account = request.requester_account_id.take().unwrap();
+    let PeerKeyPackageRequesterAuthorization::Device {
+        device_authorize_event_id,
+        signed_at,
+        mut signature,
+        ..
+    } = request.requester_authorization
+    else {
+        panic!("expected a device-authorized source fixture")
+    };
+
+    let method = DidUrl::new("did:webvh:z6mkfixture:alice.example#runtime".to_owned()).unwrap();
+    signature.kid = NonEmptyString::new(method.as_str()).unwrap();
+    request.requester_authorization = PeerKeyPackageRequesterAuthorization::Agent {
+        verification_method: method.clone(),
+        requester_agent_id: account.principal_id,
+        agent_key_authorize_event_id: device_authorize_event_id,
+        signed_at,
+        signature,
+    };
+    let grant = request.leaf_allocation.as_mut().unwrap();
+    grant.committer.verification_method = method.clone();
+    grant.committer.endpoint = MlsWelcomeRecipientEndpoint::AgentRuntime {
+        verification_method: method,
+    };
+    request.leaf_allocation_digest =
+        Some(Hash::new(arkret_canonical::canonical_sha256(grant).unwrap()).unwrap());
+    request.validate_shape().unwrap();
+
+    let mut other_station = request.clone();
+    other_station.service_binding.source_id = request.service_binding.destination_id.clone();
+    assert!(other_station.validate_shape().is_err());
+
+    let other_agent = request
+        .target_account_id
+        .as_ref()
+        .unwrap()
+        .principal_id
+        .clone();
+    let PeerKeyPackageRequesterAuthorization::Agent {
+        requester_agent_id, ..
+    } = &mut request.requester_authorization
+    else {
+        unreachable!()
+    };
+    assert_ne!(*requester_agent_id, other_agent);
+    *requester_agent_id = other_agent;
+    assert!(request.validate_shape().is_err());
+}
+
+#[test]
 fn restored_negative_finality_uses_the_original_request_without_the_allocated_batch() {
     use arkret_models_crypto::PeerKeyPackagesClaimQueryResponseBody;
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
