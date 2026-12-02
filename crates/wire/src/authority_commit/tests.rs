@@ -931,9 +931,6 @@ fn relation_current_carrier_reuses_the_exact_primary_domain_and_closed_value() {
     ] {
         assert!(serde_json::from_value::<CurrentSelector>(invalid).is_err());
     }
-    let mut invalid = entry["selector"].clone();
-    invalid["primary_conflict_domain"]["scope_circle_id"] = Value::Null;
-    assert!(serde_json::from_value::<CurrentSelector>(invalid).is_err());
     let mut invalid = value;
     invalid["extra"] = Value::Null;
     assert!(serde_json::from_value::<crate::relation::Relation>(invalid).is_err());

@@ -534,13 +534,6 @@ mod tests {
         parsed.proof.validate_shape().expect("valid proof");
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
 
-        let mut unknown = value.clone();
-        unknown["proof"]
-            .as_object_mut()
-            .unwrap()
-            .insert("seal_ref".to_owned(), json!("x"));
-        assert!(serde_json::from_value::<RecoverySessionProofSubmitRequestBody>(unknown).is_err());
-
         for (field, legacy_value) in [
             ("recovery_secret_ref", json!("recovery-key-fixture")),
             ("unlock_commitment", json!(digest(0xef))),

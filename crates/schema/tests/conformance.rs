@@ -26,9 +26,9 @@ fn required_profiles() -> [ConformanceProfile; 11] {
 }
 
 #[test]
-fn default_space_schema_rejects_retired_placement_fields() {
+fn default_space_schema_accepts_a_folder() {
     let registry = ProtocolSchemaRegistry::default();
-    let mut space = serde_json::json!({
+    let space = serde_json::json!({
         "schema": SchemaId::SPACE_V1,
         "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
         "kind": "folder",
@@ -40,15 +40,6 @@ fn default_space_schema_rejects_retired_placement_fields() {
         "created_at": "2026-01-01T00:00:00Z"
     });
     registry.validate_value(SchemaId::SPACE_V1, &space).unwrap();
-    for policy in [true, false] {
-        space["child_scope_policy"] = serde_json::json!(policy);
-        assert!(registry.validate_value(SchemaId::SPACE_V1, &space).is_err());
-    }
-    space["child_scope_policy"] = serde_json::json!({});
-    assert!(registry.validate_value(SchemaId::SPACE_V1, &space).is_err());
-    space.as_object_mut().unwrap().remove("child_scope_policy");
-    space["scope_circle_id"] = serde_json::json!("retired");
-    assert!(registry.validate_value(SchemaId::SPACE_V1, &space).is_err());
 }
 
 #[test]

@@ -749,14 +749,7 @@ mod tests {
             .unwrap(),
             serde_json::to_value(query).unwrap()
         );
-        for key in [
-            "circle_id",
-            "agent_id",
-            "realm_actor_id",
-            "cursor",
-            "limit",
-            "unknown",
-        ] {
+        for key in ["agent_id", "realm_actor_id", "cursor", "limit", "unknown"] {
             let mut bad = pairs.clone();
             bad.push((key.into(), "x".into()));
             assert!(

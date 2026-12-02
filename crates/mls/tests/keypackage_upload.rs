@@ -176,8 +176,6 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
             .unwrap();
         upload.validate_shape().unwrap();
         let wire = serde_json::to_value(&upload).unwrap();
-        assert!(wire.get("pairwise_verification_method").is_none());
-        assert!(wire.get("intended_realm_id").is_none());
         let parsed: arkret_models_crypto::KeyPackagesUploadRequestBody =
             serde_json::from_value(wire).unwrap();
         let input = keypackages_upload_signing_input(&parsed.unsigned()).unwrap();

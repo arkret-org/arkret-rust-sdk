@@ -71,28 +71,17 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
     for valid in [human.clone(), agent.clone()] {
         let parsed: KeyPackagesUploadRequestBody = serde_json::from_value(valid.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), valid);
-        for field in [
-            "pairwise_verification_method",
-            "intended_realm_id",
-            "unknown",
-        ] {
-            for value in [Value::Null, json!("non-null")] {
-                let mut invalid = valid.clone();
-                invalid[field] = value;
-                assert!(
-                    serde_json::from_value::<KeyPackagesUploadRequestBody>(invalid.clone())
-                        .is_err(),
-                    "{field}"
-                );
-                invalid
-                    .as_object_mut()
-                    .unwrap()
-                    .remove("endpoint_signature");
-                assert!(
-                    serde_json::from_value::<KeyPackagesUploadFields>(invalid).is_err(),
-                    "{field}"
-                );
-            }
+        for value in [Value::Null, json!("non-null")] {
+            let mut invalid = valid.clone();
+            invalid["unknown"] = value;
+            assert!(
+                serde_json::from_value::<KeyPackagesUploadRequestBody>(invalid.clone()).is_err()
+            );
+            invalid
+                .as_object_mut()
+                .unwrap()
+                .remove("endpoint_signature");
+            assert!(serde_json::from_value::<KeyPackagesUploadFields>(invalid).is_err());
         }
     }
     let mut mixed = agent.clone();

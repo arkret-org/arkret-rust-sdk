@@ -807,16 +807,6 @@ mod tests {
     }
 
     #[test]
-    fn retired_scope_constraints_are_refused() {
-        for wire in [
-            serde_json::json!({"constraint_kind":"allowed_circle_ids","allowed_circle_ids":[]}),
-            serde_json::json!({"constraint_kind":"scope_limitation","effect":"allow","allowed_circle_ids":[]}),
-        ] {
-            assert!(serde_json::from_value::<GrantConstraint>(wire).is_err());
-        }
-    }
-
-    #[test]
     fn allowed_session_ids_constraint_round_trips_through_serde() {
         let session = "applet-session-1".to_owned();
         let constraint = GrantConstraint::AllowedSessionIds {

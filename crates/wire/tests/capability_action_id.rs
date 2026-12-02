@@ -18,7 +18,7 @@ fn capability_action_id_uses_registry_wire_string() {
 
 #[test]
 fn capability_action_id_rejects_unregistered_wire_string() {
-    let error = serde_json::from_str::<CapabilityActionId>(r#""ak.circle.*""#)
+    let error = serde_json::from_str::<CapabilityActionId>(r#""ak.strand.*""#)
         .expect_err("umbrella action is not registered");
 
     assert!(error.to_string().contains("unknown capability action id"));

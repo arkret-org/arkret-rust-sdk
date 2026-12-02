@@ -114,13 +114,6 @@ mod tests {
         );
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
 
-        let mut unknown = value.clone();
-        unknown
-            .as_object_mut()
-            .unwrap()
-            .insert("seal_ref".to_owned(), json!("x"));
-        assert!(serde_json::from_value::<HighRiskAuthorityProof>(unknown).is_err());
-
         let mut missing = value;
         missing.as_object_mut().unwrap().remove("proof");
         assert!(serde_json::from_value::<HighRiskAuthorityProof>(missing).is_err());

@@ -729,7 +729,7 @@ mod tests {
             Some(ReasonCode::EFFECTIVE_SCOPE_REDUCER_MANAGED)
         );
         assert_eq!(
-            reducer_managed_patch_reason("relation", "effective_scope.circle_id"),
+            reducer_managed_patch_reason("relation", "effective_scope.realm_id"),
             Some(ReasonCode::EFFECTIVE_SCOPE_REDUCER_MANAGED)
         );
         assert_eq!(reducer_managed_patch_reason("relation", "metadata"), None);

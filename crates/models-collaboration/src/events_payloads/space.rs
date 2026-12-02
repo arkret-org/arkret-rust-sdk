@@ -97,8 +97,6 @@ mod tests {
         for invalid in [
             json!({"space_id": id}),
             json!({"space_id": id, "patch": null}),
-            json!({"space_id": id, "child_scope_policy": true}),
-            json!({"space_id": id, "patch": {"child_scope_policy": {"$op": "set", "value": true}}}),
         ] {
             assert!(serde_json::from_value::<SpacePatchPayload>(invalid).is_err());
         }

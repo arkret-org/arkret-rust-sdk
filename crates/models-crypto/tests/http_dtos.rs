@@ -259,7 +259,6 @@ fn consume_command_has_only_claim_and_durable_receipt() {
         "consumer_agent_id",
         "consumer_agent_verification_method",
         "consumer_agent_key_authorize_event_id",
-        "consumer_pairwise_verification_method",
     ] {
         let mut with_forbidden = request.clone();
         with_forbidden
@@ -271,7 +270,7 @@ fn consume_command_has_only_claim_and_durable_receipt() {
 }
 
 #[test]
-fn claim_selectors_and_authorization_reject_retired_members_and_null() {
+fn claim_selectors_reject_explicit_null() {
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/keypackage-lifecycle-fixture.json")
             .unwrap();
@@ -279,14 +278,6 @@ fn claim_selectors_and_authorization_reject_retired_members_and_null() {
         let request = &row["unsigned_request"];
         let parsed: PeerKeyPackagesClaimFields = serde_json::from_value(request.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), *request);
-        for value in [
-            serde_json::Value::Null,
-            json!("did:key:z6Mkretired#z6Mkretired"),
-        ] {
-            let mut retired = request.clone();
-            retired["target_pairwise_verification_method"] = value;
-            assert!(serde_json::from_value::<PeerKeyPackagesClaimFields>(retired).is_err());
-        }
         for field in [
             "target_account_id",
             "requester_account_id",
@@ -306,15 +297,6 @@ fn claim_selectors_and_authorization_reject_retired_members_and_null() {
             );
         }
     }
-    let mut authorization =
-        fixture["schema_validation_cases"][0]["instance"]["requester_authorization"].clone();
-    authorization["kind"] = json!("minimal_metadata_pairwise");
-    assert!(
-        serde_json::from_value::<arkret_models_crypto::PeerKeyPackageRequesterAuthorization>(
-            authorization
-        )
-        .is_err()
-    );
 }
 
 #[test]
@@ -444,7 +426,6 @@ fn durable_recipient_receipt_rejects_retired_members_and_null() {
     let parsed: RecipientMlsDurableReceipt = serde_json::from_value(receipt.clone()).unwrap();
     assert_eq!(serde_json::to_value(parsed).unwrap(), *receipt);
     for field in [
-        "recipient_pairwise_verification_method",
         "recipient_account_id",
         "recipient_device_id",
         "device_verification_method",

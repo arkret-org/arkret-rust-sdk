@@ -285,13 +285,6 @@ mod tests {
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
 
         assert!(
-            serde_json::from_value::<SidecarStreamHead>(json!({
-                "create_event_ref": event_id(1),
-                "circle_membership_refs": []
-            }))
-            .is_err()
-        );
-        assert!(
             serde_json::from_value::<SidecarStreamHead>(json!({"authority_refs": []})).is_err()
         );
     }

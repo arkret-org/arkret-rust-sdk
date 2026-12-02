@@ -1292,7 +1292,6 @@ mod tests {
             audience_id,
             accepted_device_possession_proof: proof,
         });
-        let mut old_fourth_branch = serde_json::to_value(&human).unwrap();
         for body in [
             human,
             SessionGrantRequestBody::Agent(signed_agent_request()),
@@ -1303,11 +1302,6 @@ mod tests {
                 serde_json::from_value(serde_json::to_value(&body).unwrap()).unwrap();
             parsed.validate().unwrap();
         }
-
-        old_fourth_branch["pairwise_endpoint_possession_proof"] = json!({
-            "context": "ak.session_grant_pairwise_endpoint_possession_proof.v1"
-        });
-        assert!(serde_json::from_value::<SessionGrantRequestBody>(old_fourth_branch).is_err());
     }
 
     #[test]

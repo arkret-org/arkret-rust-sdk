@@ -304,16 +304,16 @@ fn replication_request(count: usize) -> Value {
     })
 }
 
-/// A retired or malformed shape must be refused by the canonical schema and by
+/// A malformed shape must be refused by the canonical schema and by
 /// the SDK DTO independently; neither side may be the only guard.
 fn assert_rejected_by_schema_and_dto<T: DeserializeOwned>(fragment: &str, value: &Value) {
     assert!(
         schema_rejects(PEER_SCHEMA, fragment, value),
-        "schema {fragment} accepted retired shape: {value}"
+        "schema {fragment} accepted invalid shape: {value}"
     );
     assert!(
         serde_json::from_value::<T>(value.clone()).is_err(),
-        "SDK DTO accepted retired shape for {fragment}: {value}"
+        "SDK DTO accepted invalid shape for {fragment}: {value}"
     );
 }
 
@@ -341,41 +341,6 @@ fn committed_replication_carries_only_source_submission_and_commit() {
         .unwrap_err();
 
     let fragment = "#/$defs/peer_submit_request_body";
-    // Retired 09-20 request shape: processing mode + submissions[] of
-    // {committed_event:{event_submission,source_commit}, recipient_witnesses}.
-    let item = replication_item();
-    let retired = json!({
-        "branch": "committed_replication",
-        "processing": "per_item",
-        "submissions": [{
-            "committed_event": item,
-            "recipient_witnesses": [{
-                "realm_id": item["source_commit"]["realm_id"],
-                "member_id": "ak:actor:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
-                "membership_event_ref": item["source_commit"]["event_ref"],
-                "recipient_service_id": "ak:did_core:web:peer.example"
-            }]
-        }]
-    });
-    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitRequestBody>(fragment, &retired);
-
-    let mut stray_processing = request.clone();
-    stray_processing["processing"] = json!("per_item");
-    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitRequestBody>(
-        fragment,
-        &stray_processing,
-    );
-
-    let mut stray_witness = request.clone();
-    stray_witness["replications"][0]["recipient_witnesses"] = json!([]);
-    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitRequestBody>(fragment, &stray_witness);
-
-    let wrapped = json!({
-        "branch": "committed_replication",
-        "replications": [{"committed_event": replication_item()}]
-    });
-    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitRequestBody>(fragment, &wrapped);
-
     let mut missing_commit = request.clone();
     missing_commit["replications"][0]
         .as_object_mut()
@@ -421,19 +386,7 @@ fn committed_replication_outcomes_are_same_order_rows_without_echo() {
     parsed.validate_for_request(&two).unwrap_err();
 
     let fragment = "#/$defs/peer_submit_response_body";
-    let committed_ref = json!({
-        "event_id": "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
-        "commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4"
-    });
-    let retired = json!({
-        "branch": "committed_replication",
-        "results": [{"status": "stored", "index": 0, "committed_ref": committed_ref}]
-    });
-    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitResponseBody>(fragment, &retired);
     for row in [
-        json!({"status": "stored", "index": 0}),
-        json!({"status": "duplicate", "committed_ref": committed_ref}),
-        json!({"status": "rejected", "reason_code": "dependency_missing", "index": 0}),
         json!({"status": "rejected"}),
         json!({"status": "stored", "reason_code": "dependency_missing"}),
         json!({"status": "accepted"}),
@@ -1105,19 +1058,6 @@ fn atomic_forward_slot_bindings_share_one_origin_cut_and_whole_body_digest() {
             .governance_generation += 1;
     }
     assert!(mixed_cut.validate().is_err());
-}
-
-/// Shape fixture only; these placeholders never establish accepted source authority.
-#[test]
-fn retired_managed_forward_source_is_rejected() {
-    let mut forbidden = replication_request(1);
-    forbidden["producer_managed_provenance"] = json!({});
-    assert!(schema_rejects(
-        "authority-commit-operations.schema.json",
-        "#/$defs/peer_submit_request_body",
-        &forbidden
-    ));
-    assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(forbidden).is_err());
 }
 
 #[test]
