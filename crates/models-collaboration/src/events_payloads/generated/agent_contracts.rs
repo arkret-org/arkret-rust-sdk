@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/event-payload.schema.json
-// sha256=8c1ff594cb4945bc1b1552e715f9dfad579daf474b5717c497d5f3e4fbeb708e
+// sha256=ec916505249a3823967ae22da8a2b032904f5730c298ed8678e879ae793dd87e
 //
 // Input: schemas/string-profiles.schema.json
 // sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
@@ -17,7 +17,7 @@
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/current-state.schema.json
-// sha256=c9c73b6f758232300f4c948c69e238491eb06ccfa9701b3fcbfb736b501f77ae
+// sha256=055cda547ee8a49f66b737efd1dc70efd0e3ac6de896f772caea86189202c9a7
 //
 // Input: schemas/agent-provision.schema.json
 // sha256=9fd05ffd6b0ea5ee7437f17c2883c0d1811fe7e77e1cfc46c3405c63b4788e27
@@ -26,7 +26,7 @@
 // sha256=e6147e907122167a8508f61447213db99f752a00791fab1f44a851515fec88f1
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
+// sha256=a81c3d05027e5b5a499bd1ff1b03c9a8e56f47f5e3654a2b67f878a15d98a8e8
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_action_approve_payload`.
 /// Counterpart for
@@ -352,7 +352,7 @@ pub struct AgentKeyApprovalEvidence {
 /// Counterpart for the `agent_key_scope.resources[]` item shape in
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_scope`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, remote = "Self")]
 pub struct AgentKeyScopeResource {
     pub kind: AgentKeyScopeResourceKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -360,7 +360,7 @@ pub struct AgentKeyScopeResource {
     pub realm_id: Option<RealmId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub resource_ref: Option<ObjectRef>,
+    pub resource_ref: Option<AgentKeyScopeResourceRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub schema_ref: Option<String>,

@@ -33,6 +33,11 @@ pub fn agent_key_scope_within_provision(
     };
     if key_scope.actions.is_empty()
         || key_scope.resources.is_empty()
+        || ceiling
+            .resources
+            .iter()
+            .chain(&key_scope.resources)
+            .any(|resource| resource.validate_resource_ref().is_err())
         || key_scope
             .actions
             .iter()
@@ -125,6 +130,10 @@ pub fn agent_grant_scope_within_provision(
         .iter()
         .any(|selector| selector["kind"].as_str().is_some_and(content));
     for resource in resources {
+        if resource.kind == arkret_wire::ResourceSelectorKind::Actor && resource.validate().is_err()
+        {
+            return Ok(false);
+        }
         let child = serde_json::to_value(resource)
             .map_err(|error| WireError::Protocol(error.to_string()))?;
         let Some(kind) = child["kind"].as_str() else {
@@ -158,6 +167,9 @@ pub fn agent_grant_scope_within_provision(
             let Some(reference) = parent.get("resource_ref") else {
                 return true;
             };
+            if kind == "actor" {
+                return child.get("actor_id") == Some(reference);
+            }
             [
                 "resource_ref",
                 "space_id",
@@ -166,7 +178,6 @@ pub fn agent_grant_scope_within_provision(
                 "object_ref",
                 "relation_id",
                 "event_id",
-                "actor_id",
                 "policy_id",
                 "invite_id",
                 "blob_ref",

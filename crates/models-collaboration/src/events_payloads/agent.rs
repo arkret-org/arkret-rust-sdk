@@ -327,6 +327,52 @@ pub enum AgentKeyScopeResourceKind {
     Service,
 }
 
+/// Exact resource identity inside an Agent provision or per-key ceiling.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AgentKeyScopeResourceRef {
+    Actor(ActorId),
+    Object(ObjectRef),
+}
+
+impl AgentKeyScopeResource {
+    pub fn validate_resource_ref(&self) -> Result<()> {
+        use AgentKeyScopeResourceRef::{Actor, Object};
+        match (&self.kind, &self.resource_ref) {
+            (_, None) => Ok(()),
+            (AgentKeyScopeResourceKind::Actor, Some(Actor(id))) => id.validate(),
+            (AgentKeyScopeResourceKind::Actor, Some(Object(_))) | (_, Some(Actor(_))) => Err(
+                WireError::Protocol("Agent scope resource_ref does not match its kind".into()),
+            ),
+            (_, Some(Object(value))) if is_object_ref(value) => Ok(()),
+            (_, Some(Object(_))) => Err(WireError::Protocol("invalid Agent object_ref".into())),
+        }
+    }
+}
+
+impl Serialize for AgentKeyScopeResource {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_resource_ref()
+            .map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentKeyScopeResource {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let resource = Self::deserialize(deserializer)?;
+        resource
+            .validate_resource_ref()
+            .map_err(serde::de::Error::custom)?;
+        Ok(resource)
+    }
+}
+
 /// Counterpart for the `runtime_attestation.kind` enum in
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_authorize_payload`.
 /// v1 registers only `self_asserted`; unknown kinds fail closed at decode

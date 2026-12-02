@@ -132,8 +132,11 @@ pub fn concrete_content_target(target: &arkret_wire::WireResourceSelector) -> bo
 pub fn key_scope_content_selector(
     resource: &arkret_models_collaboration::events_payloads::agent::AgentKeyScopeResource,
 ) -> arkret_wire::Result<Option<arkret_wire::WireResourceSelector>> {
-    use arkret_models_collaboration::events_payloads::agent::AgentKeyScopeResourceKind as ScopeKind;
+    use arkret_models_collaboration::events_payloads::agent::{
+        AgentKeyScopeResourceKind as ScopeKind, AgentKeyScopeResourceRef,
+    };
     use arkret_wire::{ResourceSelectorKind as Kind, WireResourceSelector};
+    resource.validate_resource_ref()?;
     if matches!(resource.kind, ScopeKind::Operation | ScopeKind::Service) {
         if resource.realm_id.is_some()
             || resource.resource_ref.is_some()
@@ -200,7 +203,10 @@ pub fn key_scope_content_selector(
     if selector.schema_ref.as_ref().is_some_and(String::is_empty) {
         return Err(unavailable("Agent schema ceiling reference is empty"));
     }
-    if let Some(reference) = resource.resource_ref.as_deref() {
+    if let Some(AgentKeyScopeResourceRef::Actor(actor)) = &resource.resource_ref {
+        selector.actor_id = Some(actor.clone());
+    }
+    if let Some(AgentKeyScopeResourceRef::Object(reference)) = &resource.resource_ref {
         let invalid = || unavailable("Agent content ceiling reference does not match its kind");
         match resource.kind {
             ScopeKind::Realm => {
@@ -228,7 +234,6 @@ pub fn key_scope_content_selector(
                 selector.relation_id = Some(reference.parse().map_err(|_| invalid())?)
             }
             ScopeKind::Event => selector.event_id = Some(reference.parse().map_err(|_| invalid())?),
-            ScopeKind::Actor => selector.actor_id = Some(reference.parse().map_err(|_| invalid())?),
             ScopeKind::Policy => {
                 selector.policy_id = Some(reference.parse().map_err(|_| invalid())?)
             }
@@ -236,10 +241,10 @@ pub fn key_scope_content_selector(
                 selector.invite_id = Some(reference.parse().map_err(|_| invalid())?)
             }
             ScopeKind::Blob => selector.blob_ref = Some(reference.parse().map_err(|_| invalid())?),
-            // These two registered kinds narrow only by Realm. Never drop an
-            // unrepresentable exact reference and accidentally widen its scope.
+            // Never drop an unrepresentable exact restriction.
             ScopeKind::Notification
             | ScopeKind::ReadCursor
+            | ScopeKind::Actor
             | ScopeKind::Object
             | ScopeKind::Schema
             | ScopeKind::Operation

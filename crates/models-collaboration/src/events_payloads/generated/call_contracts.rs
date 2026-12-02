@@ -8,19 +8,19 @@
 // sha256=22ea9fba9b25f14681d440a87a556beed4b74611057513e66a5178d01fdfa094
 //
 // Input: schemas/event-payload.schema.json
-// sha256=8c1ff594cb4945bc1b1552e715f9dfad579daf474b5717c497d5f3e4fbeb708e
+// sha256=ec916505249a3823967ae22da8a2b032904f5730c298ed8678e879ae793dd87e
 //
 // Input: schemas/account-operations.schema.json
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
 //
 // Input: schemas/current-state.schema.json
-// sha256=c9c73b6f758232300f4c948c69e238491eb06ccfa9701b3fcbfb736b501f77ae
+// sha256=055cda547ee8a49f66b737efd1dc70efd0e3ac6de896f772caea86189202c9a7
 //
 // Input: schemas/../registry/contract-registry.json
-// sha256=416f1f51a8a74ef0adc5845399fdaf4f06bc672af1d9a41daa5f2e8eaeea3b3b
+// sha256=23c7b4830b0a6f4f98009428d2f162273bb543ef61d7b03786d52198c71c521e
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
+// sha256=a81c3d05027e5b5a499bd1ff1b03c9a8e56f47f5e3654a2b67f878a15d98a8e8
 
 /// Counterpart: `call-recording-artifact.schema.json`.
 /// Counterpart for `spec/v1/artifacts/schemas/call-recording-artifact.schema.json`.

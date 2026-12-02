@@ -2119,7 +2119,7 @@
               "/// Counterpart for the `agent_key_scope.resources[]` item shape in",
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_scope`.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields, remote = \"Self\")]"
             ],
             "members": {
               "kind": {
@@ -2139,7 +2139,7 @@
               "resource_ref": {
                 "name": "resource_ref",
                 "visibility": "pub",
-                "type": "Option<ObjectRef>",
+                "type": "Option<AgentKeyScopeResourceRef>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]

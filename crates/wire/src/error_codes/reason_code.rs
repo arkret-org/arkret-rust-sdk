@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=8a44a0d71a0829602d1f139170d30f5d3a4512e74691ebcad7687f3d2afcb46c
+//! sha256=393e318d534596637437ff1bf4050d346d678377f390dd7cb88a829de8596a86
 //! Entries: reason_codes=276, reserved_not_emitted=61
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -2068,12 +2068,12 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_ACTIVATION_IRREVERSIBLE,
         applies_to: &["state_resolution"],
-        description: "Sub-reason for failed_precondition when an Event would deactivate, replace or re-run the accepted ak.mls.genesis of an already activated Realm, Sidecar scope. Activation is a one-way transition with no protocol path back to plaintext. See zh/models/realm-and-space.md section 2.3.",
+        description: "Sub-reason for failed_precondition when an Event would deactivate, replace or re-run the accepted ak.mls.genesis of an already activated Realm or Sidecar scope. Activation is a one-way transition. See zh/models/realm-and-space.md section 2.5.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_ACTIVATION_REQUIRED,
         applies_to: &["state_resolution"],
-        description: "Sub-reason for failed_precondition when a Strand / Message / Blob content or metadata write carries plaintext into a scope whose ak.mls.genesis is already accepted. An activated scope accepts only RFC 9420 application ciphertext. See zh/crypto-media/encryption-and-audit.md.",
+        description: "Sub-reason for failed_precondition when a Strand, Message or Blob content or metadata write, or a plaintext ak.rsvp.set entry.response, is submitted to a scope whose ak.mls.genesis is already accepted. See zh/models/realm-and-space.md section 2.5.1, zh/models/calendar-event.md section 8.2 and zh/crypto-media/encryption-and-audit.md.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,
@@ -2467,7 +2467,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::SELECTOR_ACTOR_WILDCARD_FORBIDDEN,
         applies_to: &["auth_decision", "schema_validation"],
-        description: "The resource selector attempted to use actor:*. v1 actor selectors MUST name a concrete DID; universal subject grants are not accepted.",
+        description: "The resource selector attempted to use actor:*. Actor selectors require a complete tagged ActorId.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SELECTOR_TOO_COMPLEX,

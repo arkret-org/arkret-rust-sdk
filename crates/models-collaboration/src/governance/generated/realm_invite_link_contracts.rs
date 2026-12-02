@@ -14,10 +14,10 @@
 // sha256=69a278535fc5d72264cce60111b918e9f1710368898b0eb06a919c08ac8f6886
 //
 // Input: schemas/event-payload.schema.json
-// sha256=8c1ff594cb4945bc1b1552e715f9dfad579daf474b5717c497d5f3e4fbeb708e
+// sha256=ec916505249a3823967ae22da8a2b032904f5730c298ed8678e879ae793dd87e
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=08ecfcfc54279bb52ff9e25860da91d6a9fd0f08b442de641ddfa0989a7c3c1c
+// sha256=a81c3d05027e5b5a499bd1ff1b03c9a8e56f47f5e3654a2b67f878a15d98a8e8
 
 /// Counterpart: `realm-invite-link.schema.json#/$defs/proof/properties/signature_algorithm`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

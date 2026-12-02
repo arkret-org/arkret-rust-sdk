@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize, de};
 
 use crate::{
-    BlobRef, DidCoreId, EventId, InviteId, MessageId, PolicyId, RealmId, RelationId, Result,
+    ActorId, BlobRef, EventId, InviteId, MessageId, PolicyId, RealmId, RelationId, Result,
     ScopeRef, SpaceId, StrandId, WireError,
 };
 
@@ -43,21 +43,6 @@ pub enum ResourceMatchScope {
     RealmWide,
 }
 
-/// Actor resources retain their principal scalar; Realm resources bind the full actor.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum ResourceActorId {
-    Principal(DidCoreId),
-    Realm(crate::ActorId),
-}
-impl std::str::FromStr for ResourceActorId {
-    type Err = WireError;
-    fn from_str(value: &str) -> Result<Self> {
-        Ok(Self::Principal(DidCoreId::new(value)?))
-    }
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WireResourceSelector {
@@ -81,7 +66,7 @@ pub struct WireResourceSelector {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub event_id: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub actor_id: Option<ResourceActorId>,
+    pub actor_id: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schema_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -120,16 +105,16 @@ impl WireResourceSelector {
         Self::for_kind(ResourceSelectorKind::Realm, Some(realm_id))
     }
 
-    pub fn realm_actor(actor: crate::ActorId) -> Result<Self> {
+    pub fn realm_actor(actor: ActorId) -> Result<Self> {
         let mut selector = Self::for_kind(ResourceSelectorKind::RealmActor, None);
-        selector.actor_id = Some(ResourceActorId::Realm(actor));
+        selector.actor_id = Some(actor);
         selector.validate()?;
         Ok(selector)
     }
 
-    pub fn realm_actor_id(&self) -> Option<&crate::ActorId> {
+    pub fn realm_actor_id(&self) -> Option<&ActorId> {
         match (&self.kind, &self.actor_id) {
-            (ResourceSelectorKind::RealmActor, Some(ResourceActorId::Realm(actor)))
+            (ResourceSelectorKind::RealmActor, Some(actor))
                 if actor.as_realm_actor_id().is_some() =>
             {
                 Some(actor)
@@ -191,18 +176,17 @@ impl WireResourceSelector {
             })?;
             actor.validate()?;
             let mut exact = Self::for_kind(ResourceSelectorKind::RealmActor, None);
-            exact.actor_id = Some(ResourceActorId::Realm(actor.clone()));
+            exact.actor_id = Some(actor.clone());
             if self != &exact {
                 return Err(WireError::Protocol(
                     "realm_actor resource permits only kind and actor_id".into(),
                 ));
             }
-        } else if matches!(self.actor_id, Some(ResourceActorId::Realm(_)))
-            || (self.kind == ResourceSelectorKind::Actor && self.actor_id.is_none())
-        {
-            return Err(WireError::Protocol(
-                "ordinary actor resource requires a principal scalar".into(),
-            ));
+        } else if self.kind == ResourceSelectorKind::Actor {
+            self.actor_id
+                .as_ref()
+                .ok_or_else(|| WireError::Protocol("actor resource requires an ActorId".into()))?
+                .validate()?;
         }
         Ok(())
     }
@@ -231,7 +215,7 @@ struct ResourceSelectorWire {
     #[serde(default)]
     event_id: Option<EventId>,
     #[serde(default)]
-    actor_id: Option<ResourceActorId>,
+    actor_id: Option<ActorId>,
     #[serde(default)]
     schema_ref: Option<String>,
     #[serde(default)]
@@ -283,7 +267,7 @@ mod tests {
             crate::canonical::DigestSuite::Sha256,
             [201; 32],
         ));
-        let actor = crate::ActorId::realm(crate::RealmActorId {
+        let actor = ActorId::realm(crate::RealmActorId {
             realm_id: realm.clone(),
             principal_id: "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
         });
@@ -308,7 +292,7 @@ mod tests {
             )
             .is_err()
         );
-        let service = crate::ActorId::service("ak:did_core:web:ghost.example".parse().unwrap());
+        let service = ActorId::service("ak:did_core:web:ghost.example".parse().unwrap());
         assert!(WireResourceSelector::realm_actor(service).is_err());
     }
 

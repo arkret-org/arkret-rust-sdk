@@ -280,6 +280,107 @@ fn agent_event_projection_ceiling_uses_exact_accepted_collection_facts() {
 }
 
 #[test]
+fn actor_resource_matches_the_complete_identity() {
+    let selector = |actor: ActorId| -> WireResourceSelector {
+        serde_json::from_value(serde_json::json!({"kind": "actor", "actor_id": actor})).unwrap()
+    };
+    let identity = actor();
+    let account = identity.as_account_id().unwrap();
+    let other_station = ActorId::account(arkret_wire::AccountId::new(
+        account.principal_id.clone(),
+        "ak:did_core:web:other.example".parse().unwrap(),
+    ));
+    let exact = selector(identity.clone());
+    assert!(resource_selector_covers(&exact, &exact));
+    assert!(!resource_selector_covers(&exact, &selector(other_station)));
+    assert!(!resource_selector_covers(
+        &exact,
+        &selector(ActorId::service(account.principal_id.clone())),
+    ));
+    let bare = serde_json::json!({"kind":"actor", "actor_id": account.principal_id});
+    assert!(serde_json::from_value::<WireResourceSelector>(bare).is_err());
+
+    let kind_only = serde_json::json!({"kind": "actor"});
+    assert!(serde_json::from_value::<WireResourceSelector>(kind_only.clone()).is_err());
+    let ceiling = serde_json::from_value(serde_json::json!({
+        "actions": ["ak.message.create"], "resources": [kind_only]
+    }))
+    .unwrap();
+    let facts = OperationFacts::default();
+    assert!(
+        crate::agent_content_ceiling::require_key_scope_content_ceiling(
+            &ceiling,
+            &operation(&identity, &exact, &facts),
+        )
+        .is_ok()
+    );
+    assert!(
+        crate::agent_content_ceiling::require_key_scope_content_ceiling(
+            &ceiling,
+            &operation(&identity, &target(REALM), &facts),
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn exact_actor_resource_ceiling_narrows_grants_keys_and_content() {
+    use arkret_models_collaboration::agent_scope::{
+        agent_grant_scope_within_provision, agent_key_scope_within_provision,
+    };
+    use arkret_models_collaboration::events_payloads::agent::AgentKeyScopeResource;
+    use serde_json::json;
+
+    let identity = actor();
+    let account = identity.as_account_id().unwrap();
+    let other = ActorId::account(arkret_wire::AccountId::new(
+        account.principal_id.clone(),
+        "ak:did_core:web:other.example".parse().unwrap(),
+    ));
+    let actions = vec![CapabilityActionId::MESSAGE_CREATE.to_owned()];
+    let ceiling = |id: &ActorId| {
+        serde_json::from_value(json!({
+            "actions": actions,
+            "resources": [{"kind": "actor", "resource_ref": id}]
+        }))
+        .unwrap()
+    };
+    let scope = ceiling(&identity);
+    let facts = OperationFacts::default();
+    for (id, expected) in [(&identity, true), (&other, false)] {
+        let resource = serde_json::from_value(json!({"kind": "actor", "actor_id": id})).unwrap();
+        let key = ceiling(id);
+        assert_eq!(agent_key_scope_within_provision(&scope, &key), expected);
+        assert_eq!(
+            agent_grant_scope_within_provision(
+                &scope,
+                &actions,
+                std::slice::from_ref(&resource),
+                &[]
+            )
+            .unwrap(),
+            expected
+        );
+        assert_eq!(
+            crate::agent_content_ceiling::require_key_scope_content_ceiling(
+                &scope,
+                &operation(&identity, &resource, &facts),
+            )
+            .is_ok(),
+            expected
+        );
+    }
+    for invalid in [
+        json!({"kind":"actor","resource_ref":account.principal_id}),
+        json!({"kind":"actor","resource_ref":STRAND}),
+        json!({"kind":"strand","resource_ref":identity}),
+        json!({"kind":"actor","resource_ref":null}),
+    ] {
+        assert!(serde_json::from_value::<AgentKeyScopeResource>(invalid).is_err());
+    }
+}
+
+#[test]
 fn realm_actor_resource_does_not_widen_to_shared_principal_or_realm() {
     let realm: arkret_wire::RealmId = REALM.parse().unwrap();
     let actor = |r| {
@@ -288,9 +389,13 @@ fn realm_actor_resource_does_not_widen_to_shared_principal_or_realm() {
             principal_id: "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
         })
     };
-    let exact = WireResourceSelector::realm_actor(actor(realm.clone())).unwrap();
+    let identity = actor(realm.clone());
+    let ordinary: WireResourceSelector =
+        serde_json::from_value(serde_json::json!({"kind": "actor", "actor_id": identity})).unwrap();
+    let exact = WireResourceSelector::realm_actor(identity).unwrap();
     let other = WireResourceSelector::realm_actor(actor(OTHER_REALM.parse().unwrap())).unwrap();
     assert!(resource_selector_covers(&exact, &exact));
+    assert!(!resource_selector_covers(&ordinary, &exact));
     assert!(!resource_selector_covers(&exact, &other));
     assert!(!resource_selector_covers(
         &WireResourceSelector::realm(realm),
