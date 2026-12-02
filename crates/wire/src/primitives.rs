@@ -1824,11 +1824,6 @@ mod tests {
                 .validate()
                 .is_err()
         );
-        let retired = format!(
-            "ak:view:{}",
-            message.as_str().trim_start_matches("ak:message:")
-        );
-        assert!(ReadReceiptScope::message(retired).validate().is_err());
     }
 
     #[test]

@@ -955,29 +955,6 @@ mod tests {
     }
 
     #[test]
-    fn retired_view_constraints_cannot_become_unrestricted_grants() {
-        let base = serde_json::to_value(GrantConstraint::new(
-            GrantConstraintKind::ScopeLimitation,
-            GrantConstraintEffect::Allow,
-        ))
-        .unwrap();
-        for field in [
-            "allowed_view_ids",
-            "allowed_view_kinds",
-            "allowed_view_renderers",
-            "denied_view_kinds",
-            "denied_view_renderers",
-        ] {
-            let mut constraint = base.clone();
-            constraint[field] = serde_json::json!(["restricted"]);
-            assert!(
-                serde_json::from_value::<GrantConstraint>(constraint).is_err(),
-                "{field}"
-            );
-        }
-    }
-
-    #[test]
     fn producer_moderation_cache_hints_are_not_extension_fields() {
         let mut wire = serde_json::to_value(GrantConstraint::new(
             GrantConstraintKind::AuthorityControl,

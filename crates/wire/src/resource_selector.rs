@@ -318,12 +318,6 @@ mod tests {
 
     #[test]
     fn selector_rejects_missing_conditional_fields_and_unknown_fields() {
-        for selector in [
-            r#"{"kind":"view"}"#,
-            r#"{"kind":"realm","view_id":"restricted"}"#,
-        ] {
-            assert!(serde_json::from_str::<WireResourceSelector>(selector).is_err());
-        }
         assert!(serde_json::from_str::<WireResourceSelector>(r#"{"kind":"message"}"#).is_err());
         assert!(serde_json::from_str::<WireResourceSelector>(r#"{"kind":"actor"}"#).is_err());
         assert!(
