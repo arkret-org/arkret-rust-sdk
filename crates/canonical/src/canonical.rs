@@ -783,7 +783,7 @@ impl ContentHasher {
     pub fn finish(self) -> String {
         match self {
             Self::Sha256(hasher) => format!("sha256:{}", hex::encode(hasher.finalize())),
-            Self::Blake3(hasher) => format!("blake3:{}", hasher.finalize().to_hex()),
+            Self::Blake3(hasher) => format!("blake3:{}", blake3::Hasher::finalize(hasher.as_ref())),
         }
     }
 }
