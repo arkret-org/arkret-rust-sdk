@@ -48,13 +48,13 @@ def test_rename_all_snake_case_lowers_variant_names() -> None:
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
-    MatrixPassthrough,
+    DelegatedResolver,
     MimiPassthrough,
 }
 """
     )
     assert [v.wire_name for v in item.variants] == [
-        "matrix_passthrough",
+        "delegated_resolver",
         "mimi_passthrough",
     ]
 

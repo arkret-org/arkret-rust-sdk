@@ -27,7 +27,7 @@
 //! * `admin` — deployment / hardening / constraint posture profiles that describe operator stance
 //!   rather than wire conformance.
 //! * `interop` — explicit cross-role bridge surfaces (mimi_interop,
-//!   push_gateway.matrix_passthrough, encoding / hash interop, conformance vector packs).
+//!   encoding / hash interop, conformance vector packs).
 //!
 //! A [`ServiceKind`] declares which roles it can legitimately claim; profiles
 //! whose role is not in that allow-set are rejected. `interop` profiles are
@@ -48,13 +48,13 @@
 //!         ProfileClaimKind::ConformanceVerified,
 //!     ),
 //!     ProfileClaim::new(
-//!         "ak.profile.push_gateway.matrix_passthrough.v1",
+//!         "ak.profile.push_gateway.blind_wakeup.v1",
 //!         ProfileClaimKind::ConformanceVerified,
 //!     ),
 //! ];
 //! validator
 //!     .validate(&claims)
-//!     .expect("push_gateway may claim gateway + interop");
+//!     .expect("push gateway may claim its blind wakeup baseline");
 //! ```
 
 use std::fmt;
@@ -252,7 +252,7 @@ impl std::error::Error for ProfileClaimError {}
 /// Role allow-set is derived from `ServiceKind` once, then reused for every
 /// claim. `interop` is added to every allow-set because the spec defines that
 /// role specifically as the cross-role bridge namespace (mimi_interop,
-/// push_gateway.matrix_passthrough, encoding / hash interop vectors).
+/// encoding / hash interop vectors).
 #[derive(Clone, Debug)]
 pub struct ProfileValidator {
     service_kind: ServiceKind,
@@ -421,15 +421,14 @@ mod tests {
     }
 
     #[test]
-    fn push_gateway_can_claim_interop_bridge_profile() {
+    fn push_gateway_can_claim_blind_wakeup() {
         let validator = ProfileValidator::new(ServiceKind::PushGateway);
         validator
             .validate(&[
                 ProfileClaim::conformance_verified("ak.profile.push_gateway.v1"),
                 ProfileClaim::conformance_verified("ak.profile.push_gateway.blind_wakeup.v1"),
-                ProfileClaim::conformance_verified("ak.profile.push_gateway.matrix_passthrough.v1"),
             ])
-            .expect("push_gateway may claim gateway + interop");
+            .expect("push gateway may claim its blind wakeup baseline");
     }
 
     #[test]

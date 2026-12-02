@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: profiles/conformance-profiles.json;
-//! sha256=bbcac62fe62e2ec737cc9238c083e53c70d9f673d3ddcc370fe565fc85dcad83 Entries: profile_ids=76
+//! sha256=b633bfe8475a437b03f167c288b43fa701da28646c73e5b35dd79558f533d17c Entries: profile_ids=75
 
 use serde::{Deserialize, Serialize};
 
@@ -68,7 +68,6 @@ pub enum ProfileId {
     PrincipalControlRealmV1,
     PublicNetworkIdentityV1,
     PushGatewayBlindWakeupV1,
-    PushGatewayMatrixPassthroughV1,
     PushGatewayV1,
     PushGatewayVisibleNotificationV1,
     SearchBlindIndexV1,
@@ -186,7 +185,6 @@ impl ProfileId {
         Self::PrincipalControlRealmV1,
         Self::PublicNetworkIdentityV1,
         Self::PushGatewayBlindWakeupV1,
-        Self::PushGatewayMatrixPassthroughV1,
         Self::PushGatewayV1,
         Self::PushGatewayVisibleNotificationV1,
         Self::SearchBlindIndexV1,
@@ -280,8 +278,6 @@ impl ProfileId {
     pub const PUBLIC_NETWORK_IDENTITY_V1: &'static str = "ak.profile.public_network_identity.v1";
     pub const PUSH_GATEWAY_BLIND_WAKEUP_V1: &'static str =
         "ak.profile.push_gateway.blind_wakeup.v1";
-    pub const PUSH_GATEWAY_MATRIX_PASSTHROUGH_V1: &'static str =
-        "ak.profile.push_gateway.matrix_passthrough.v1";
     pub const PUSH_GATEWAY_V1: &'static str = "ak.profile.push_gateway.v1";
     pub const PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1: &'static str =
         "ak.profile.push_gateway.visible_notification.v1";
@@ -364,7 +360,6 @@ impl ProfileId {
             Self::PrincipalControlRealmV1 => Self::PRINCIPAL_CONTROL_REALM_V1,
             Self::PublicNetworkIdentityV1 => Self::PUBLIC_NETWORK_IDENTITY_V1,
             Self::PushGatewayBlindWakeupV1 => Self::PUSH_GATEWAY_BLIND_WAKEUP_V1,
-            Self::PushGatewayMatrixPassthroughV1 => Self::PUSH_GATEWAY_MATRIX_PASSTHROUGH_V1,
             Self::PushGatewayV1 => Self::PUSH_GATEWAY_V1,
             Self::PushGatewayVisibleNotificationV1 => Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1,
             Self::SearchBlindIndexV1 => Self::SEARCH_BLIND_INDEX_V1,
@@ -445,7 +440,6 @@ impl ProfileId {
             Self::PrincipalControlRealmV1 => ProfileRole::Admin,
             Self::PublicNetworkIdentityV1 => ProfileRole::Directory,
             Self::PushGatewayBlindWakeupV1 => ProfileRole::Gateway,
-            Self::PushGatewayMatrixPassthroughV1 => ProfileRole::Interop,
             Self::PushGatewayV1 => ProfileRole::Gateway,
             Self::PushGatewayVisibleNotificationV1 => ProfileRole::Gateway,
             Self::SearchBlindIndexV1 => ProfileRole::Server,
@@ -541,7 +535,6 @@ impl ProfileId {
             Self::PRINCIPAL_CONTROL_REALM_V1 => Some(Self::PrincipalControlRealmV1),
             Self::PUBLIC_NETWORK_IDENTITY_V1 => Some(Self::PublicNetworkIdentityV1),
             Self::PUSH_GATEWAY_BLIND_WAKEUP_V1 => Some(Self::PushGatewayBlindWakeupV1),
-            Self::PUSH_GATEWAY_MATRIX_PASSTHROUGH_V1 => Some(Self::PushGatewayMatrixPassthroughV1),
             Self::PUSH_GATEWAY_V1 => Some(Self::PushGatewayV1),
             Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1 => {
                 Some(Self::PushGatewayVisibleNotificationV1)

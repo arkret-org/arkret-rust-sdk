@@ -34,7 +34,7 @@ fn service_describe_round_trips_interop_surfaces() {
     );
     description.interop_surfaces = vec![
         InteropSurfaceEntry::delegated_resolver("station_did_resolver"),
-        InteropSurfaceEntry::matrix_passthrough("matrix_bridge"),
+        InteropSurfaceEntry::mimi_passthrough("mimi_bridge"),
     ];
     let decoded: ServiceDescribe =
         serde_json::from_value(serde_json::to_value(&description).unwrap()).unwrap();

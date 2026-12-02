@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_ARTIFACTS = REPO.parent / "arkret-spec" / "spec" / "v1" / "artifacts"
 DEFAULT_EVIDENCE = REPO / "tools" / "operation-coverage-evidence.json"
 DEFAULT_OUTPUT = REPO / "docs" / "operation-coverage-matrix.md"
-AUDITED_CLAIMABLE_PROFILES = 58
+AUDITED_CLAIMABLE_PROFILES = 56
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -158,20 +158,7 @@ def generate(artifacts: Path, evidence_path_value: Path) -> str:
     )
     requirements = profiles.get("profile_requirements", {})
     roles = profiles.get("profile_roles", {})
-    # Audited claimable catalog size. It dropped from 70 to 69 when the Spec
-    # deleted ak.profile.disappearing.v1 along with Disappearing Messages, and
-    # from 69 to 68 when the Spec deleted
-    # ak.profile.morph.schema_migration_transformations.v1 (26ff6ab2); the
-    # service-resolution-mirror removal left 66. The authority-commit clean
-    # break then deleted the full/relaxed governance profiles, the audited-E2EE
-    # profile and the security-frontier profiles along with the mechanisms they
-    # claimed, leaving 60 claimable profiles. The committed-event protocol
-    # clean break then removed one more obsolete profile, leaving 59. Their
-    # Reporting retirement removed the franking profile, leaving 58. Their
-    # former matrix rows named
-    # operations that no longer exist and must disappear with them.
-    # The guard is here so a silent catalog change cannot slip into the matrix, not
-    # to pin a number forever, so it moves with a reviewed deletion.
+    # Review changes to the claimable catalog before regenerating its coverage.
     if len(claimable) != AUDITED_CLAIMABLE_PROFILES:
         raise ValueError(
             f"claimable profile set changed from the audited {AUDITED_CLAIMABLE_PROFILES} "

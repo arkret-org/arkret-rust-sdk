@@ -1347,10 +1347,6 @@ impl InteropSurfaceEntry {
         }
     }
 
-    pub fn matrix_passthrough(name: impl Into<String>) -> Self {
-        Self::new(name, InteropSurfaceKind::MatrixPassthrough)
-    }
-
     pub fn mimi_passthrough(name: impl Into<String>) -> Self {
         Self::new(name, InteropSurfaceKind::MimiPassthrough)
     }
@@ -1374,7 +1370,6 @@ impl InteropSurfaceEntry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InteropSurfaceKind {
-    MatrixPassthrough,
     MimiPassthrough,
     ExternalInterop,
     DelegatedResolver,
