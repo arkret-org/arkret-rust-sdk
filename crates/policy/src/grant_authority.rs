@@ -149,6 +149,12 @@ pub enum AuthorityError {
     Window,
     #[error("authority_depth_exceeded")]
     Depth,
+    #[error("grant authority DID path cannot be proved")]
+    UnprovedPath,
+    #[error("authority_scope_mismatch")]
+    ScopeMismatch,
+    #[error("authority_scope_custom_unsupported")]
+    UnsupportedScope,
     #[error("grant_revoked_upstream")]
     Closed,
     #[error("revision_unavailable")]
@@ -197,6 +203,7 @@ pub fn validate_managed_service_sources(
         {
             return Err(AuthorityError::Coverage);
         }
+        admission::check_delegation_scope(parent, child, Some(subject))?;
         let mut expected = binding(&parent.constraints)
             .ok_or(AuthorityError::Constraints)?
             .clone();
@@ -336,7 +343,7 @@ pub fn current_sources<'g>(
     at: DateTime<Utc>,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
-    sources_with_window(
+    let sources = sources_with_window(
         grant,
         action,
         target,
@@ -344,7 +351,21 @@ pub fn current_sources<'g>(
         at,
         root_current,
         SourceWindow::Action,
-    )
+    )?;
+    if sources.iter().any(|source| {
+        source.id != grant.id
+            && source.constraints.iter().any(|rule| {
+                rule.constraint_kind == GrantConstraintKind::AuthorityControl
+                    && rule.constraint_subkind.is_none()
+                    && rule.effect == GrantConstraintEffect::Allow
+                    && !rule.authority_path_ids.is_empty()
+                    && (rule.applies_to_actions.is_empty()
+                        || rule.applies_to_actions.iter().any(|a| a == action))
+            })
+    }) {
+        return Err(AuthorityError::UnprovedPath);
+    }
+    Ok(sources)
 }
 
 /// Current candidates for the complete global refusal set of one operation.

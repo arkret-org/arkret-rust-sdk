@@ -2343,3 +2343,118 @@ fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
         assert_eq!(allowed(&expired), effect != GrantConstraintEffect::Allow);
     }
 }
+
+#[test]
+fn read_with_unknown_paths_preserves_read_refusals() {
+    let mut rule = constraint(
+        GrantConstraintKind::FieldAccess,
+        GrantConstraintEffect::Deny,
+    );
+    rule.denied_read_fields = vec!["metadata.title".into()];
+    let actor = actor();
+    let target = strand(STRAND_A);
+    let field_match = |read_fields| {
+        let facts = OperationFacts {
+            read_fields,
+            ..Default::default()
+        };
+        field_access_matches(
+            &AuthorizationOperation {
+                actor: &actor,
+                actions: &["ak.object.read_content"],
+                target: &target,
+                at: at("2026-10-01T00:00:00.000Z"),
+                facts: &facts,
+            },
+            &rule,
+        )
+    };
+    assert_eq!(field_match(Some(ReadFieldSet::Unknown)), Tri::Unknown);
+    assert_eq!(
+        field_match(Some(ReadFieldSet::Paths(vec!["metadata.title".into()]))),
+        Tri::Yes
+    );
+    assert_eq!(
+        field_match(Some(ReadFieldSet::Paths(vec!["metadata.topic".into()]))),
+        Tri::No
+    );
+    assert_eq!(field_match(None), Tri::No);
+}
+
+#[test]
+fn conditions_are_bound_to_the_actual_message_or_realm_target() {
+    use GrantConstraintConditionKind::{ActorIsController, ObjectIsEncrypted, ObjectIsUnencrypted};
+    let actor = actor();
+    let realm = realm();
+    let id = arkret_wire::MessageId::from_event_id(&arkret_wire::EventId::from_digest(
+        arkret_canonical::DigestSuite::Sha256,
+        [11; 32],
+    ));
+    let mut message = realm.clone();
+    message.kind = ResourceSelectorKind::Message;
+    message.message_id = Some(id.clone());
+    let realm_id = realm.realm_id.clone().unwrap();
+    let facts = OperationFacts {
+        realm_controller: Some((realm_id.clone(), actor.clone())),
+        message_encrypted: Some((realm_id, id, true)),
+        ..OperationFacts::default()
+    };
+    let matches = |target, kind| {
+        condition_holds(
+            &AuthorizationOperation {
+                actor: &actor,
+                actions: &["ak.object.read_content"],
+                target,
+                at: at("2026-10-01T00:00:00.000Z"),
+                facts: &facts,
+            },
+            kind,
+        )
+    };
+    assert_eq!(matches(&message, ObjectIsEncrypted), Tri::Yes);
+    assert_eq!(matches(&message, ObjectIsUnencrypted), Tri::No);
+    assert_eq!(matches(&realm, ObjectIsEncrypted), Tri::Unknown);
+    assert_eq!(matches(&realm, ActorIsController), Tri::Yes);
+    assert_eq!(matches(&message, ActorIsController), Tri::Unknown);
+}
+
+#[test]
+fn registered_sessionless_branch_skips_only_its_own_session_budget() {
+    let actor = actor();
+    let target = strand(STRAND_A);
+    let facts = OperationFacts {
+        sessionless_operation: Some((
+            actor.clone(),
+            CapabilityActionId::MessageCreate,
+            target.clone(),
+        )),
+        ..Default::default()
+    };
+    let op = AuthorizationOperation {
+        actor: &actor,
+        target: &target,
+        actions: &["ak.message.create"],
+        at: at("2026-10-01T00:00:00.000Z"),
+        facts: &facts,
+    };
+    let mut rule = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
+    rule.inactivity_timeout = Some("PT0S".into());
+    assert_eq!(
+        temporal_matches(&op, "ak.message.create", &rule, None),
+        Tri::Yes
+    );
+    assert_eq!(
+        temporal_matches(&op, "ak.message.revise", &rule, None),
+        Tri::Unknown
+    );
+    rule.effect = GrantConstraintEffect::Deny;
+    assert_eq!(
+        temporal_matches(&op, "ak.message.create", &rule, None),
+        Tri::No
+    );
+    rule.max_duration = Some("PT1H".into());
+    assert_eq!(
+        temporal_matches(&op, "ak.message.create", &rule, None),
+        Tri::Unknown
+    );
+}

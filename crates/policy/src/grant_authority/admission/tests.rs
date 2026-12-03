@@ -597,3 +597,54 @@ fn accepted_profile_source_keeps_current_without_reissuing_its_approval() {
         AuthorityError::Closed
     );
 }
+
+#[test]
+fn same_scope_uses_the_signed_action_set_resource_coverage_and_business_constraints() {
+    let mut p = parent(4, "ak.message.create", resource(8), None);
+    p.resources.push(resource(7));
+    p.constraints[0].authority_scope = Some("same_scope".into());
+    let mut c = child(
+        &[&p],
+        "ak.message.create",
+        vec![resource(7), resource(8)],
+        None,
+    );
+    c.constraints[0].authority_scope = Some("same_scope".into());
+    let original = commit(4, 1, at(0));
+    let accepting = commit(9, 10, at(20));
+    let check = |p: &CapabilityGrant, c: &CapabilityGrantCreateBody| {
+        validate(c, &[(p, &original)], &accepting, 3_600_000)
+    };
+    assert!(check(&p, &c).is_ok());
+    let mut narrowed = c.clone();
+    narrowed.resources.pop();
+    assert_eq!(check(&p, &narrowed), Err(AuthorityError::ScopeMismatch));
+    let mut other_action = c.clone();
+    other_action.actions.push("ak.message.revise".into());
+    assert_eq!(check(&p, &other_action), Err(AuthorityError::ScopeMismatch));
+    let mut dropped = c.clone();
+    dropped.constraints.pop();
+    assert_eq!(check(&p, &dropped), Err(AuthorityError::ScopeMismatch));
+    p.constraints[0].authority_scope = Some("custom".into());
+    assert_eq!(check(&p, &c), Err(AuthorityError::UnsupportedScope));
+    p.constraints[0].authority_scope = None;
+    p.constraints[0].authority_path_ids = vec!["ak:did_core:web:owner.example".parse().unwrap()];
+    assert_eq!(check(&p, &c), Err(AuthorityError::Unproved));
+}
+
+#[test]
+fn omitted_terminal_regrant_permission_is_false_and_signed_zero_is_required() {
+    let mut p = parent(4, "ak.message.create", resource(8), None);
+    p.constraints[0].authority_regrant_allowed = None;
+    let mut c = child(&[&p], "ak.message.create", vec![resource(8)], None);
+    c.constraints[0].max_authority_depth = Some(0);
+    c.constraints[0].authority_regrant_allowed = None;
+    let original = commit(4, 1, at(0));
+    let accepting = commit(9, 10, at(20));
+    assert!(validate(&c, &[(&p, &original)], &accepting, 3_600_000).is_ok());
+    c.constraints[0].max_authority_depth = None;
+    assert_eq!(
+        validate(&c, &[(&p, &original)], &accepting, 3_600_000),
+        Err(AuthorityError::Regrant)
+    );
+}

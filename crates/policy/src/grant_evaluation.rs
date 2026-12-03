@@ -37,6 +37,14 @@ use arkret_wire::{
 };
 use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 
+/// The output field set of a known read. A signed envelope can contain fields
+/// whose object-relative paths cannot be reconstructed from the envelope alone.
+#[derive(Clone, Debug)]
+pub enum ReadFieldSet {
+    Unknown,
+    Paths(Vec<String>),
+}
+
 /// The facts of one operation that constraint matchers read beyond its
 /// action and target selector. Every fact is optional; a matcher that needs
 /// an absent fact fails closed. Identifiers a typed target selector already
@@ -46,6 +54,9 @@ pub struct OperationFacts {
     /// Issuer observation bound by the consumer to this single operation.
     pub session_budget:
         Option<std::sync::Arc<arkret_models_collaboration::session_grants::SessionBudgetCheck>>,
+    /// The verified registered non-session authentication branch of this
+    /// actor's exact operation. Missing issuer observations never populate it.
+    pub sessionless_operation: Option<(ActorId, CapabilityActionId, WireResourceSelector)>,
     /// Original Realm grant acceptance times from the evaluating authority cut.
     pub grant_accepted_at: std::sync::Arc<std::collections::BTreeMap<GrantId, DateTime<Utc>>>,
     /// Applet identity and signer epoch independently resolved at the write cut.
@@ -66,9 +77,19 @@ pub struct OperationFacts {
     /// Field paths a write touches.
     pub write_fields: Option<Vec<String>>,
     /// Field paths a read returns. Present only for a read operation.
-    pub read_fields: Option<Vec<String>>,
+    pub read_fields: Option<ReadFieldSet>,
     /// The verified `created_at` of the target object (§16.1 windows).
     pub target_created_at: Option<DateTime<Utc>>,
+    /// Current controller of the exact Realm being read.
+    pub realm_controller: Option<(arkret_wire::RealmId, ActorId)>,
+    /// Encryption of the original Message actually being disclosed.
+    pub message_encrypted: Option<(arkret_wire::RealmId, arkret_wire::MessageId, bool)>,
+    /// Current active assignment Relations of this exact Realm and Strand.
+    pub strand_assignees: Option<(
+        arkret_wire::RealmId,
+        arkret_wire::StrandId,
+        std::sync::Arc<std::collections::BTreeSet<ActorId>>,
+    )>,
     /// The verified author of the target object.
     pub target_owner: Option<ActorId>,
 }
@@ -894,11 +915,33 @@ fn temporal_matches(
     } else {
         Tri::Yes
     };
+    let sessionless = operation.facts.session_budget.is_none()
+        && operation.facts.sessionless_operation.as_ref().is_some_and(
+            |(actor, bound_action, target)| {
+                actor == operation.actor
+                    && bound_action.as_str() == action
+                    && target == operation.target
+            },
+        );
+    if sessionless
+        && (constraint.max_session_duration.is_some() || constraint.inactivity_timeout.is_some())
+        && constraint.max_duration.is_none()
+        && constraint.expires_after.is_none()
+        && constraint.not_before.is_none()
+        && constraint.expires_at.is_none()
+        && constraint.recurrence.is_none()
+        && constraint.message_edit_window.is_none()
+        && constraint.message_redact_window.is_none()
+    {
+        return Tri::from_bool(constraint.effect == GrantConstraintEffect::Allow);
+    }
     for (duration, idle) in [
         (&constraint.max_session_duration, false),
         (&constraint.inactivity_timeout, true),
     ] {
-        if let Some(duration) = duration {
+        if let Some(duration) = duration
+            && !sessionless
+        {
             let budget = match operation.facts.session_budget.as_deref() {
                 Some(
                     arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
@@ -1178,7 +1221,10 @@ fn field_access_matches(
         Some(fields) => (
             &constraint.allowed_read_fields,
             &constraint.denied_read_fields,
-            Some(fields),
+            match fields {
+                ReadFieldSet::Unknown => None,
+                ReadFieldSet::Paths(paths) => Some(paths),
+            },
         ),
         None => (
             &constraint.allowed_write_fields,
@@ -1231,6 +1277,91 @@ fn path_listed(entries: &[String], field: &str) -> bool {
     })
 }
 
+/// Plaintext output duties of applicable field-access rules. The core profile
+/// supplies no keyed digest parameters, so its hash fallback is omission.
+#[derive(Default)]
+pub struct SensitiveReadFields {
+    paths: std::collections::BTreeMap<String, bool>,
+}
+
+impl SensitiveReadFields {
+    pub fn include(
+        &mut self,
+        grant: &CapabilityGrant,
+        op: &AuthorizationOperation<'_>,
+        action: &str,
+    ) {
+        use arkret_models_collaboration::governance::grant_constraint::GrantConstraintSensitiveHandling;
+        for rule in &grant.constraints {
+            if rule.constraint_kind != GrantConstraintKind::FieldAccess
+                || rule.effect != GrantConstraintEffect::Allow
+                || (!rule.applies_to_actions.is_empty()
+                    && !rule.applies_to_actions.iter().any(|a| a == action))
+                || rule.sensitive_fields.is_empty()
+            {
+                continue;
+            }
+            let condition = rule.condition.as_ref().map_or(Tri::Yes, |c| {
+                if c.extra.is_empty() {
+                    condition_holds(op, c.kind)
+                } else {
+                    Tri::Unknown
+                }
+            });
+            if condition == Tri::No {
+                continue;
+            }
+            let redact = condition == Tri::Yes
+                && rule.sensitive_handling == Some(GrantConstraintSensitiveHandling::Redact);
+            for path in &rule.sensitive_fields {
+                self.paths
+                    .entry(path.clone())
+                    .and_modify(|old| *old &= redact)
+                    .or_insert(redact);
+            }
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.paths.is_empty()
+    }
+
+    /// Project one named object field before flattening it into a response.
+    /// Nested restrictions apply inside serialized objects and arrays.
+    pub fn project(&self, path: &str, value: &mut serde_json::Value) -> bool {
+        let mut redact = None;
+        for (listed, replace) in &self.paths {
+            if path == listed
+                || path
+                    .strip_prefix(listed)
+                    .is_some_and(|suffix| suffix.starts_with('.'))
+            {
+                redact = Some(redact.unwrap_or(true) && *replace);
+            }
+        }
+        match redact {
+            Some(false) => return false,
+            Some(true) => {
+                *value = serde_json::Value::String("[redacted]".to_owned());
+                return true;
+            }
+            None => {}
+        }
+        match value {
+            serde_json::Value::Object(fields) => {
+                fields.retain(|name, item| self.project(&format!("{path}.{name}"), item))
+            }
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    self.project(path, item);
+                }
+            }
+            _ => {}
+        }
+        true
+    }
+}
+
 fn condition_holds(
     operation: &AuthorizationOperation<'_>,
     kind: GrantConstraintConditionKind,
@@ -1238,6 +1369,42 @@ fn condition_holds(
     match kind {
         GrantConstraintConditionKind::Always => Tri::Yes,
         GrantConstraintConditionKind::Never => Tri::No,
+        GrantConstraintConditionKind::ActorIsController => {
+            match &operation.facts.realm_controller {
+                Some((realm, actor))
+                    if operation.target.kind == ResourceSelectorKind::Realm
+                        && operation.target.realm_id.as_ref() == Some(realm) =>
+                {
+                    Tri::from_bool(actor == operation.actor)
+                }
+                _ => Tri::Unknown,
+            }
+        }
+        GrantConstraintConditionKind::ObjectIsEncrypted
+        | GrantConstraintConditionKind::ObjectIsUnencrypted => {
+            match &operation.facts.message_encrypted {
+                Some((realm, id, encrypted))
+                    if operation.target.kind == ResourceSelectorKind::Message
+                        && operation.target.realm_id.as_ref() == Some(realm)
+                        && operation.target.message_id.as_ref() == Some(id) =>
+                {
+                    Tri::from_bool(
+                        *encrypted == (kind == GrantConstraintConditionKind::ObjectIsEncrypted),
+                    )
+                }
+                _ => Tri::Unknown,
+            }
+        }
+        GrantConstraintConditionKind::ActorIsAssignee => match &operation.facts.strand_assignees {
+            Some((realm, strand, assignees))
+                if operation.target.kind == ResourceSelectorKind::Strand
+                    && operation.target.realm_id.as_ref() == Some(realm)
+                    && operation.target.strand_id.as_ref() == Some(strand) =>
+            {
+                Tri::from_bool(assignees.contains(operation.actor))
+            }
+            _ => Tri::Unknown,
+        },
         GrantConstraintConditionKind::ObjectIsOwnedByActor => match &operation.facts.target_owner {
             Some(owner) => Tri::from_bool(owner == operation.actor),
             None => Tri::Unknown,
