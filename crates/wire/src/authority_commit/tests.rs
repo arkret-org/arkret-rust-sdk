@@ -1524,6 +1524,94 @@ fn read_receipt_policy_is_a_realm_singleton() {
 }
 
 #[test]
+fn owned_sidecar_history_binds_the_home_definition_and_owner() {
+    let home = realm(61);
+    let project = realm(62);
+    let create = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [63; 32]);
+    let sidecar = SidecarId::from_event_id(&create);
+    let owner = AccountId::new(
+        DidCoreId::new("ak:did_core:web:owner.example").unwrap(),
+        DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+    );
+    let parent = CommitStreamRef::Realm {
+        realm_id: home.clone(),
+    };
+    let target = CommitStreamRef::Sidecar {
+        realm_id: home.clone(),
+        sidecar_id: sidecar.clone(),
+    };
+    let create_ref = CommittedEventRef {
+        event_id: create,
+        commit_id: RealmCommitId::from_digest([64; 32]),
+        stream_ref: parent.clone(),
+        stream_position: 4,
+    };
+    let anchor = RealmCommitId::from_digest([65; 32]);
+    let mut snapshot = RealmStateSnapshot {
+        snapshot_id: RealmSnapshotId::from_digest([66; 32]),
+        realm_id: home.clone(),
+        governance_generation: 0,
+        purpose: RealmSnapshotPurpose::StreamHistory,
+        history_basis: Some(RealmSnapshotHistoryBasis {
+            account_id: owner.clone(),
+            stream_ref: target.clone(),
+            anchor_position: 1,
+            anchor_commit_ref: anchor.clone(),
+            accepted_dependency_refs: vec![create_ref.clone()],
+        }),
+        visible_stream_heads: vec![
+            CommitStreamHead {
+                stream_ref: target.clone(),
+                stream_position: 1,
+                commit_id: anchor,
+            },
+            CommitStreamHead {
+                stream_ref: parent.clone(),
+                stream_position: 4,
+                commit_id: create_ref.commit_id.clone(),
+            },
+        ],
+        current_state_entries: vec![CurrentState::Value {
+            selector: CurrentSelector::Sidecar {
+                sidecar_id: sidecar.clone(),
+            },
+            source_stream_ref: parent.clone(),
+            revision: CurrentRevision {
+                commit_id: create_ref.commit_id.clone(),
+                stream_position: 4,
+            },
+            value: json!({"id":sidecar,"schema":"ak.schema.agent_sidecar.v1","state":"active",
+                "realm_id":home, "source_realm_id":project, "controller_account_id":owner,
+                "created_at":"2026-01-01T00:00:00.000Z"}),
+        }],
+        retention_and_history_floor: RetentionAndHistoryFloor {
+            history_access: HistoryAccess::AllHistoryForCurrentMembers,
+            stream_floors: vec![
+                StreamHistoryFloor {
+                    stream_ref: target,
+                    oldest_position: 0,
+                },
+                StreamHistoryFloor {
+                    stream_ref: parent,
+                    oldest_position: 0,
+                },
+            ],
+        },
+        created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+        signature: signature(DetachedSignatureContext::RealmSnapshot),
+    };
+    snapshot.validate_purpose().unwrap();
+    assert!(snapshot.require_full_recovery().is_err());
+    snapshot
+        .history_basis
+        .as_mut()
+        .unwrap()
+        .accepted_dependency_refs
+        .clear();
+    assert!(snapshot.validate_purpose().is_err());
+}
+
+#[test]
 fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [91; 32]);
     let realm_id = RealmId::from_event_id(&event);
