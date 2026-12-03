@@ -17,7 +17,7 @@
 // sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
 //
 // Input: schemas/../registry/contract-registry.json
-// sha256=a779e90bb9df46ac012abe174388773f7a02ceed31c1d33207eb3a127172216a
+// sha256=a9b0add36597c50dcd63c0c320f1968b8d774867713f7c519ac94ce5d8176076
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1

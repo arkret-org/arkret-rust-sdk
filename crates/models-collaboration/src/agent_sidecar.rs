@@ -86,6 +86,61 @@ impl AgentSidecar {
     }
 }
 
+/// Bind the signed snapshot definition to a single independently authenticated original.
+pub trait SidecarHistorySnapshotExt {
+    /// Producer signature verification and current disclosure remain the caller's responsibility.
+    fn validate_sidecar_history_create(
+        &self,
+        original: &arkret_wire::CommittedEventFullView,
+    ) -> Result<()>;
+}
+
+impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
+    fn validate_sidecar_history_create(
+        &self,
+        original: &arkret_wire::CommittedEventFullView,
+    ) -> Result<()> {
+        self.validate_purpose()?;
+        let reject =
+            || WireError::Protocol("Sidecar definition differs from its accepted create".into());
+        let basis = self.history_basis.as_ref().ok_or_else(reject)?;
+        let (reference, value) = self.sidecar_history_definition()?;
+        let definition: AgentSidecar = serde_json::from_value(value.clone())?;
+        definition.validate_shape()?;
+        original.validate_shape()?;
+        original.commit.validate_content_address()?;
+        let event = &original.event;
+        event.validate_for_accepted_structural()?;
+        let suite = reference.event_id.digest_suite_code().digest_suite();
+        let payload = crate::events_payloads::SidecarCreatePayload::deserialize(
+            serde_json::to_value(&event.payload)?,
+        )?;
+        event.verify_event_id_matches_content_with_digest_suite(suite)?;
+        if event.kind != arkret_wire::EventKind::SidecarCreate
+            || event.executed_by.is_some()
+            || event.applet_id.is_some()
+            || event.actor_id.as_account_id() != Some(&definition.controller_account_id)
+            || event
+                .verify_producer_proof_self_consistency(suite)?
+                .is_none()
+            || event.scope_ref != reference.stream_ref.scope_ref()
+            || event.realm_id != self.realm_id
+            || event.created_at != definition.created_at
+            || payload.source_realm_id != definition.source_realm_id
+            || event.event_id != reference.event_id
+            || original.commit.stream_ref != reference.stream_ref
+            || original.commit.commit_id != reference.commit_id
+            || original.commit.stream_position != reference.stream_position
+            || arkret_wire::detached_signature_service_id(&original.commit.signature)?
+                != basis.account_id.station_id
+            || original.commit.governance_generation != self.governance_generation
+        {
+            return Err(reject());
+        }
+        Ok(())
+    }
+}
+
 // Field declaration order is byte-for-byte the properties order of
 // agent-sidecar-view-state.schema.json#/$defs/strand_context_ref.
 

@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/account-subscribe-frame.schema.json
-// sha256=1a5cd1df2b9276b72b88f30b393721c003792ca57f4349a6a4d48147a2c832f7
+// sha256=7e63865ce7f77068c5655c27f2a8bcaf17ccdedbbc4d3c7cf399840f97fee775
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1

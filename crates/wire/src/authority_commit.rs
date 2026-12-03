@@ -952,24 +952,43 @@ impl RealmStateSnapshot {
         {
             return Err(reject());
         }
-        let realm = CommitStreamRef::Realm {
-            realm_id: self.realm_id.clone(),
-        };
-        let parent = match &basis.stream_ref {
-            CommitStreamRef::Realm { .. } => None,
-            CommitStreamRef::Sidecar { sidecar_id, .. } => Some(CurrentSelector::Sidecar {
-                sidecar_id: sidecar_id.clone(),
-            }),
+        let mut streams = std::collections::BTreeSet::from([basis.stream_ref.clone()]);
+        match &basis.stream_ref {
+            CommitStreamRef::Realm { .. } if basis.accepted_dependency_refs.is_empty() => {}
+            CommitStreamRef::Sidecar { .. } => {
+                let (create_ref, value) = self.sidecar_history_definition()?;
+                let controller: AccountId =
+                    serde_json::from_value(value["controller_account_id"].clone())?;
+                controller.validate()?;
+                if controller.station_id != basis.account_id.station_id {
+                    return Err(reject());
+                }
+                if controller == basis.account_id {
+                    streams.insert(create_ref.stream_ref.clone());
+                    let head = self
+                        .visible_stream_heads
+                        .iter()
+                        .find(|head| head.stream_ref == create_ref.stream_ref)
+                        .ok_or_else(reject)?;
+                    if create_ref.stream_position > head.stream_position
+                        || (create_ref.stream_position == head.stream_position
+                            && create_ref.commit_id != head.commit_id)
+                        || !self
+                            .retention_and_history_floor
+                            .stream_floors
+                            .iter()
+                            .any(|floor| {
+                                floor.stream_ref == create_ref.stream_ref
+                                    && floor.oldest_position <= create_ref.stream_position
+                            })
+                    {
+                        return Err(reject());
+                    }
+                }
+            }
             _ => return Err(reject()),
-        };
-        let member = CurrentSelector::MemberState {
-            actor_id: ActorId::account(basis.account_id.clone()),
-        };
+        }
         let mut seen = std::collections::BTreeSet::new();
-        let mut sources = std::collections::BTreeSet::from([basis.stream_ref.clone()]);
-        let mut dependencies = Vec::new();
-        let mut parent_seen = false;
-        let mut member_seen = false;
         for row in &self.current_state_entries {
             let CurrentState::Value {
                 selector,
@@ -980,59 +999,87 @@ impl RealmStateSnapshot {
             if !seen.insert(crate::canonical::canonical_json_bytes(selector)?) {
                 return Err(reject());
             }
-            if source_stream_ref == &basis.stream_ref {
-                if matches!(selector, CurrentSelector::Sidecar { .. }) {
+            match (&basis.stream_ref, selector) {
+                (
+                    CommitStreamRef::Sidecar {
+                        sidecar_id: target, ..
+                    },
+                    CurrentSelector::Sidecar { sidecar_id },
+                ) if target == sidecar_id => {}
+                (_, CurrentSelector::Sidecar { .. })
+                | (CommitStreamRef::Sidecar { .. }, CurrentSelector::MemberState { .. }) => {
                     return Err(reject());
                 }
-                continue;
-            }
-            if parent.is_none()
-                || source_stream_ref != &realm
-                || (Some(selector) != parent.as_ref() && selector != &member)
-            {
-                return Err(reject());
-            }
-            parent_seen |= Some(selector) == parent.as_ref();
-            member_seen |= selector == &member;
-            sources.insert(source_stream_ref.clone());
-            let matching: Vec<_> = basis
-                .accepted_dependency_refs
-                .iter()
-                .filter(|dep| {
-                    dep.stream_ref == *source_stream_ref
-                        && dep.commit_id == revision.commit_id
-                        && dep.stream_position == revision.stream_position
-                })
-                .collect();
-            if matching.len() != 1 {
-                return Err(reject());
-            }
-            if !dependencies.contains(matching[0]) {
-                dependencies.push(matching[0].clone());
+                _ if *source_stream_ref == basis.stream_ref
+                    && (revision.stream_position < basis.anchor_position
+                        || (revision.stream_position == basis.anchor_position
+                            && revision.commit_id == basis.anchor_commit_ref)) => {}
+                _ => return Err(reject()),
             }
         }
-        dependencies.sort();
         let heads: std::collections::BTreeSet<_> = self
             .visible_stream_heads
             .iter()
-            .map(|h| h.stream_ref.clone())
+            .map(|head| head.stream_ref.clone())
             .collect();
         let floors: std::collections::BTreeSet<_> = self
             .retention_and_history_floor
             .stream_floors
             .iter()
-            .map(|f| f.stream_ref.clone())
+            .map(|floor| floor.stream_ref.clone())
             .collect();
-        if (parent.is_some() && (!parent_seen || !member_seen))
-            || dependencies != basis.accepted_dependency_refs
-            || heads != sources
-            || floors != sources
+        if heads != streams
+            || floors != streams
             || heads.len() != self.visible_stream_heads.len()
             || floors.len() != self.retention_and_history_floor.stream_floors.len()
+            || self
+                .retention_and_history_floor
+                .stream_floors
+                .iter()
+                .any(|floor| {
+                    floor.stream_ref == basis.stream_ref
+                        && floor.oldest_position > basis.anchor_position
+                })
         {
             return Err(reject());
         }
         Ok(())
+    }
+
+    /// Locate the exact definition row and its single accepted creation reference.
+    /// Use validate_purpose for the full signed window, including recipient coverage.
+    pub fn sidecar_history_definition(&self) -> Result<(&CommittedEventRef, &Value)> {
+        let reject = || WireError::Protocol("invalid personal Sidecar creation dependency".into());
+        let basis = self.history_basis.as_ref().ok_or_else(reject)?;
+        let CommitStreamRef::Sidecar { sidecar_id, .. } = &basis.stream_ref else {
+            return Err(reject());
+        };
+        let [reference] = basis.accepted_dependency_refs.as_slice() else {
+            return Err(reject());
+        };
+        let CurrentState::Value { source_stream_ref, revision, value, .. } = self.current_state_entries.iter()
+            .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { sidecar_id: found }, .. } if found == sidecar_id))
+            .ok_or_else(reject)?;
+        if value["state"].as_str() != Some("active")
+            || value["schema"].as_str() != Some(crate::SchemaId::AGENT_SIDECAR_V1)
+            || value["id"].as_str() != Some(sidecar_id.as_str())
+            || value["realm_id"].as_str() != Some(self.realm_id.as_str())
+            || value["source_realm_id"]
+                .as_str()
+                .and_then(|id| RealmId::new(id.to_owned()).ok())
+                .is_none_or(|id| id == self.realm_id)
+            || self.governance_generation != 0
+            || self.signature.context != DetachedSignatureContext::RealmSnapshot
+            || detached_signature_service_id(&self.signature)? != basis.account_id.station_id
+            || !matches!(source_stream_ref, CommitStreamRef::Realm {realm_id} if realm_id == &self.realm_id)
+            || reference.stream_ref != *source_stream_ref
+            || reference.commit_id != revision.commit_id
+            || reference.stream_position != revision.stream_position
+            || SidecarId::from_event_id(&reference.event_id) != *sidecar_id
+        {
+            return Err(reject());
+        }
+        Ok((reference, value))
     }
 }
 
