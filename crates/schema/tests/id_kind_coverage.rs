@@ -21,6 +21,7 @@ use arkret_identifiers::{
     DECLARED_PRODUCER_ALLOCATED_ID_KIND_PREFIXES, DECLARED_SPECIAL_FORM_ID_KINDS,
     DECLARED_SUITE_TAGGED_FULL_DIGEST_ID_KIND_PREFIXES, DECLARED_UUID_ID_KIND_PREFIXES,
 };
+use arkret_schema::generated::{REGISTERED_ID_KINDS, REGISTERED_SPECIAL_FORM_ID_KINDS};
 use arkret_schema_conformance::{SUPPORTED_ID_KINDS, SUPPORTED_SPECIAL_FORM_ID_KINDS};
 
 fn accepts<T: serde::de::DeserializeOwned>(value: &str) -> bool {
@@ -134,7 +135,7 @@ fn declared_kinds() -> BTreeSet<&'static str> {
                     .contains(prefix)
                 }),
         )
-        .chain(std::iter::once("ak:realm:"))
+        .chain(std::iter::once(arkret_identifiers::RealmId::KIND_PREFIX))
         .map(|prefix| {
             prefix
                 .strip_prefix("ak:")
@@ -212,17 +213,11 @@ fn supported_special_form_id_kinds_has_no_duplicates() {
     );
 }
 
-/// Guard for the guards: a bug that emptied either side would make the equality
-/// assertions above pass vacuously.
 #[test]
-fn both_sides_of_the_comparison_are_populated() {
+fn typed_id_kinds_match_the_generated_registries() {
     let declared = declared_kinds();
-    assert!(
-        declared.len() > 40,
-        "DECLARED_UUID_ID_KIND_PREFIXES collapsed to {} entries — the declare_uuid_id_kinds! \
-         block is no longer collecting prefixes",
-        declared.len()
-    );
+    let registered: BTreeSet<_> = REGISTERED_ID_KINDS.iter().map(|entry| entry.kind).collect();
+    assert_eq!(declared, registered);
     assert_eq!(
         declared.len(),
         DECLARED_UUID_ID_KIND_PREFIXES.len()
@@ -236,16 +231,22 @@ fn both_sides_of_the_comparison_are_populated() {
     );
 
     let declared_special_forms: BTreeSet<&str> = declared_special_kinds();
-    assert!(
-        declared_special_forms.len() > 5,
-        "DECLARED_SPECIAL_FORM_ID_KINDS collapsed to {} entries — the \
-         declare_special_form_id_kinds! block is no longer collecting kinds",
-        declared_special_forms.len()
-    );
     assert_eq!(
         declared_special_forms.len(),
         DECLARED_SPECIAL_FORM_ID_KINDS.len() + 5,
         "two special-form types claim the same registry kind; each kind must belong to exactly \
          one type"
     );
+
+    // The registry also describes the outer syntax of two profile extensions.
+    // Their inner payloads are validated by the owning profile.
+    let registered_special_forms: BTreeSet<_> = REGISTERED_SPECIAL_FORM_ID_KINDS
+        .iter()
+        .map(|entry| entry.kind)
+        .collect();
+    let mut covered_special_forms = declared_special_forms;
+    for profile_extension in ["mls", "pseudonym"] {
+        assert!(covered_special_forms.insert(profile_extension));
+    }
+    assert_eq!(covered_special_forms, registered_special_forms);
 }

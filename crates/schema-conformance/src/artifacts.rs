@@ -552,34 +552,22 @@ pub const SUPPORTED_SERVICE_OPERATIONS: &[&str] =
 /// artifact.
 pub const SUPPORTED_PROFILE_IDS: &[&str] = &[ProfileId::DIRECTORY_SERVICE_V1];
 
-/// Typed `ak:<kind>:<uuid>` id kinds the SDK ships a Rust type for.
-///
-/// This list is not free-form: `crates/schema/tests/id_kind_coverage.rs`
-/// pins it to the identifiers crate's producer-allocated and Event-token declarations in both
-/// directions, so an entry here means a real newtype exists and a missing
-/// entry fails the build rather than silently narrowing spec coverage.
-/// `drift_report` then checks the same set against the live
-/// `id-kind-registry.json`.
+/// Registered `id_kinds` with a concrete SDK type, across all wire forms.
+/// The schema coverage tests compare these names to both the type declarations
+/// and the generated registry descriptors.
 pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "account_status_record",
     "actor_profile",
     "applet",
     "backup",
     "backup_series",
-    "batch",
     "blob",
     "block",
     "call",
-    "capability",
-    "chunk",
-    "claim",
-    "collision_variant_record",
     "consent",
     "device",
     "device_message",
     "event",
-    "filter",
-    "frame",
     "grant",
     "invite",
     "invite_locator",
@@ -591,10 +579,8 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "notification_projection",
     "operation",
     "policy",
-    "presentation",
     "realm",
     "realm_invite_link",
-    "realm_state_snapshot",
     "receipt",
     "recovery_session",
     "relation",
@@ -605,7 +591,6 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "sidecar",
     "space",
     "strand",
-    "subscription",
     "transaction",
 ];
 

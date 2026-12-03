@@ -869,9 +869,6 @@ declare_uuid_id_kinds! {
     BackupId, "ak:backup:", UUID_VERSION_PRODUCER_ALLOCATED;
     BlobId, "ak:blob:", UUID_VERSION_PRODUCER_ALLOCATED;
     BlockId, "ak:block:", UUID_VERSION_PRODUCER_ALLOCATED;
-    // Full-hash collision variant record referenced by ak.fork.resolution
-    // (id-kind-registry kind `collision_variant_record`).
-    CollisionVariantRecordId, "ak:collision_variant_record:", UUID_VERSION_PRODUCER_ALLOCATED;
     ConsentId, "ak:consent:", UUID_VERSION_PRODUCER_ALLOCATED;
     DeviceMessageId, "ak:device_message:", UUID_VERSION_PRODUCER_ALLOCATED;
     MessageStreamId, "ak:message_stream:", UUID_VERSION_PRODUCER_ALLOCATED;
@@ -882,7 +879,6 @@ declare_uuid_id_kinds! {
     ReceiptId, "ak:receipt:", UUID_VERSION_PRODUCER_ALLOCATED;
     RequestId, "ak:request:", UUID_VERSION_PRODUCER_ALLOCATED;
     ScheduledSendId, "ak:scheduled_send:", UUID_VERSION_PRODUCER_ALLOCATED;
-    RealmStateSnapshotId, "ak:realm_state_snapshot:", UUID_VERSION_PRODUCER_ALLOCATED;
     MlsWelcomeDeliveryId, "ak:mls_welcome_delivery:", UUID_VERSION_PRODUCER_ALLOCATED;
     KeypackageClaimId, "ak:keypackage_claim:", UUID_VERSION_PRODUCER_ALLOCATED;
     TransactionId, "ak:transaction:", UUID_VERSION_PRODUCER_ALLOCATED;
@@ -1752,7 +1748,6 @@ mod tests {
         }
 
         assert_id!(ActorProfileId, "ak:actor_profile:");
-        assert_id!(CollisionVariantRecordId, "ak:collision_variant_record:");
         assert_id!(RtcParticipantId, "ak:rtc_participant:");
         assert_id!(BackupSeriesId, "ak:backup_series:");
         assert_id!(RecoverySessionId, "ak:recovery_session:");
@@ -1780,7 +1775,6 @@ mod tests {
         assert_id!(SidecarId, "ak:sidecar:");
         assert_id!(RequestId, "ak:request:");
         assert_id!(ScheduledSendId, "ak:scheduled_send:");
-        assert_id!(RealmStateSnapshotId, "ak:realm_state_snapshot:");
         assert_id!(TransactionId, "ak:transaction:");
     }
 
