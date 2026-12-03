@@ -2345,6 +2345,42 @@ fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
 }
 
 #[test]
+fn issuer_reservation_requires_current_matching_anchors() {
+    let account = actor().as_account_id().unwrap().clone();
+    let start = at("2026-12-01T09:00:00.000Z");
+    let budget = IssuanceBudgetFacts {
+        account,
+        started_at: start,
+        checked_at: start,
+        expires_at: start + TimeDelta::minutes(15),
+    };
+    let mut rule = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
+    rule.max_session_duration = Some("PT2M".into());
+    let grants = [grant(99, &["ak.message.create"], realm_wide(), vec![rule])];
+    let permits = |budget, now| {
+        allowed(&evaluate(
+            &grants,
+            "ak.message.create",
+            &strand(STRAND_A),
+            &OperationFacts {
+                issuance_budget: Some(budget),
+                ..Default::default()
+            },
+            now,
+        ))
+    };
+    assert!(permits(budget.clone(), start));
+    assert!(!permits(budget.clone(), start + TimeDelta::minutes(2)));
+    assert!(!permits(budget.clone(), start - TimeDelta::seconds(1)));
+    let mut wrong = budget.clone();
+    wrong.account.principal_id = wrong.account.station_id.clone();
+    assert!(!permits(wrong, start));
+    let mut unordered = budget;
+    unordered.started_at += TimeDelta::seconds(1);
+    assert!(!permits(unordered, start));
+}
+
+#[test]
 fn read_with_unknown_paths_preserves_read_refusals() {
     let mut rule = constraint(
         GrantConstraintKind::FieldAccess,

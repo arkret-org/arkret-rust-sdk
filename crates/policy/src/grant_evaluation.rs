@@ -45,6 +45,15 @@ pub enum ReadFieldSet {
     Paths(Vec<String>),
 }
 
+/// Issuer evidence available only during qualification of a bound Agent credential.
+#[derive(Clone, Debug)]
+pub struct IssuanceBudgetFacts {
+    pub account: arkret_wire::AccountId,
+    pub started_at: DateTime<Utc>,
+    pub checked_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+}
+
 /// The facts of one operation that constraint matchers read beyond its
 /// action and target selector. Every fact is optional; a matcher that needs
 /// an absent fact fails closed. Identifiers a typed target selector already
@@ -54,6 +63,7 @@ pub struct OperationFacts {
     /// Issuer observation bound by the consumer to this single operation.
     pub session_budget:
         Option<std::sync::Arc<arkret_models_collaboration::session_grants::SessionBudgetCheck>>,
+    pub issuance_budget: Option<IssuanceBudgetFacts>,
     /// The verified registered non-session authentication branch of this
     /// actor's exact operation. Missing issuer observations never populate it.
     pub sessionless_operation: Option<(ActorId, CapabilityActionId, WireResourceSelector)>,
@@ -915,7 +925,8 @@ fn temporal_matches(
     } else {
         Tri::Yes
     };
-    let sessionless = operation.facts.session_budget.is_none()
+    let sessionless = operation.facts.issuance_budget.is_none()
+        && operation.facts.session_budget.is_none()
         && operation.facts.sessionless_operation.as_ref().is_some_and(
             |(actor, bound_action, target)| {
                 actor == operation.actor
@@ -942,7 +953,7 @@ fn temporal_matches(
         if let Some(duration) = duration
             && !sessionless
         {
-            let budget = match operation.facts.session_budget.as_deref() {
+            let anchors = match operation.facts.session_budget.as_deref() {
                 Some(
                     arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
                         operation: binding,
@@ -951,18 +962,28 @@ fn temporal_matches(
                         checked_at,
                         expires_at,
                     },
-                ) if operation.actor.as_account_id() == Some(&binding.account_id)
-                    && started_at <= activity_at
-                    && activity_at <= checked_at
-                    && *checked_at <= now
-                    && now < *expires_at =>
-                {
-                    let start = if idle { *activity_at } else { *started_at };
-                    budget_deadline(start, duration)
-                        .map_or(Tri::Unknown, |end| Tri::from_bool(now < end))
-                }
-                _ => Tri::Unknown,
+                ) if started_at <= activity_at && activity_at <= checked_at => Some((
+                    &binding.account_id,
+                    if idle { activity_at } else { started_at },
+                    checked_at,
+                    expires_at,
+                )),
+                None if !idle => operation
+                    .facts
+                    .issuance_budget
+                    .as_ref()
+                    .map(|b| (&b.account, &b.started_at, &b.checked_at, &b.expires_at)),
+                _ => None,
             };
+            let budget = anchors
+                .filter(|&(account, start, checked, expiry)| {
+                    operation.actor.as_account_id() == Some(account)
+                        && start <= checked
+                        && *checked <= now
+                        && now < *expiry
+                })
+                .and_then(|(_, start, ..)| budget_deadline(*start, duration))
+                .map_or(Tri::Unknown, |end| Tri::from_bool(now < end));
             result = result.and(budget);
         }
     }

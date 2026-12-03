@@ -8,6 +8,17 @@ use serde::{Deserialize, Serialize};
 pub const AGENT_SESSION_AUTHORITY_PATH: &str =
     "/_coland/account-authority/agent-session-authority/read";
 
+/// Issuer-owned anchors for the exact reservation or predecessor being qualified.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentIssuanceBudget {
+    pub grant_id: arkret_identifiers::SessionGrantId,
+    pub audience_id: arkret_identifiers::DidCoreId,
+    pub started_at: chrono::DateTime<chrono::Utc>,
+    pub checked_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: chrono::DateTime<chrono::Utc>,
+}
+
 /// Called only after this deployment's Account Authority authenticates the
 /// holder and canonical issue/refresh intent. The Station owns source facts;
 /// the Authority owns proof verification and the issuer ledger transaction.
@@ -22,6 +33,8 @@ pub struct AgentSessionAuthorityRequest {
     pub requested_scope: Vec<String>,
     pub resource_scope: RequestedAgentSessionGrantScope,
     pub approval_evidence_refs: Vec<EventId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issuance_budget: Option<AgentIssuanceBudget>,
 }
 
 /// A bounded projection from one current source snapshot. It cannot authorize
