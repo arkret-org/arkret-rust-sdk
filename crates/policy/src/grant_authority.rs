@@ -149,6 +149,10 @@ pub enum AuthorityError {
     Window,
     #[error("authority_depth_exceeded")]
     Depth,
+    #[error("authority_scope_mismatch")]
+    ScopeMismatch,
+    #[error("authority_scope_custom_unsupported")]
+    UnsupportedScope,
     #[error("grant_revoked_upstream")]
     Closed,
     #[error("revision_unavailable")]
@@ -197,6 +201,7 @@ pub fn validate_managed_service_sources(
         {
             return Err(AuthorityError::Coverage);
         }
+        admission::check_delegation_scope(parent, child, Some(subject))?;
         let mut expected = binding(&parent.constraints)
             .ok_or(AuthorityError::Constraints)?
             .clone();
