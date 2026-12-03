@@ -446,3 +446,29 @@ fn delegated_current_candidates_keep_the_same_local_temporal_tolerance() {
         );
     }
 }
+
+#[test]
+fn unresolved_ancestor_did_path_is_no_positive_source_but_retains_refusals() {
+    let (mut parent, child) = delegated_pair();
+    parent.constraints[1].expires_at = Some(at(90));
+    let control = parent
+        .constraints
+        .iter_mut()
+        .find(|c| c.constraint_kind == GrantConstraintKind::AuthorityControl)
+        .unwrap();
+    control
+        .authority_path_ids
+        .push("ak:did_core:web:owner.example".parse().unwrap());
+    let target = WireResourceSelector::realm(realm());
+    let rows = BTreeMap::from([
+        (parent.id.clone(), parent.clone()),
+        (child.id.clone(), child.clone()),
+    ]);
+    assert!(matches!(
+        current_sources(&child, ACTION, &target, &rows, at(10), root_current),
+        Err(AuthorityError::UnprovedPath)
+    ));
+    assert!(
+        current_candidate_sources(&child, ACTION, &target, &rows, at(10), root_current).is_ok()
+    );
+}
