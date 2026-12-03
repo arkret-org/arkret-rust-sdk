@@ -112,26 +112,34 @@ pub fn window_union_covers(child: GrantWindow, sources: &[GrantWindow]) -> bool 
 fn simple_window(
     constraints: &[GrantConstraint],
     action: &str,
+    source_accepted_at: Option<DateTime<Utc>>,
+    now: DateTime<Utc>,
 ) -> Result<GrantWindow, AuthorityError> {
-    // Budget/session/recurrence implication needs its original native facts.
-    // Never silently reinterpret an unsupported upper bound as infinity.
-    if constraints.iter().any(|constraint| {
-        constraint.constraint_kind == GrantConstraintKind::Temporal
-            && constraint.effect == GrantConstraintEffect::Allow
-            && (constraint.applies_to_actions.is_empty()
-                || constraint
-                    .applies_to_actions
-                    .iter()
-                    .any(|governed| governed == action))
-            && (constraint.max_duration.is_some()
-                || constraint.max_session_duration.is_some()
-                || constraint.inactivity_timeout.is_some()
-                || constraint.expires_after.is_some()
-                || constraint.recurrence.is_some())
+    let mut result = GrantWindow::from(constraint_window(constraints, action));
+    for constraint in constraints.iter().filter(|c| {
+        c.constraint_kind == GrantConstraintKind::Temporal
+            && c.effect == GrantConstraintEffect::Allow
+            && (c.applies_to_actions.is_empty() || c.applies_to_actions.iter().any(|a| a == action))
     }) {
-        return Err(AuthorityError::Unproved);
+        if constraint.max_session_duration.is_some()
+            || constraint.inactivity_timeout.is_some()
+            || constraint.expires_after.is_some()
+            // Proving coverage of the child's entire outer interval also covers
+            // any recurring subset. A source with gaps cannot supply that proof.
+            || (source_accepted_at.is_some() && constraint.recurrence.is_some())
+        {
+            return Err(AuthorityError::Unproved);
+        }
+        if let Some(duration) = &constraint.max_duration {
+            let accepted_at = source_accepted_at.unwrap_or(now);
+            if accepted_at > now {
+                return Err(AuthorityError::Unproved);
+            }
+            let end = crate::grant_evaluation::budget_deadline(accepted_at, duration)
+                .ok_or(AuthorityError::Unproved)?;
+            result.expires_at = Some(result.expires_at.map_or(end, |current| current.min(end)));
+        }
     }
-    let result = GrantWindow::from(constraint_window(constraints, action));
     if !result.nonempty() {
         return Err(AuthorityError::Window);
     }
@@ -324,21 +332,33 @@ pub fn validate_grant_admission(
         let rule = issuer_rule(action)?;
         let parent_action = rule.map_or(action.as_str(), |rule| rule.issuer_action);
         let finite = require_finite(action)?;
-        let declared = simple_window(&child.constraints, action)?;
+        let declared = GrantWindow::from(constraint_window(&child.constraints, action));
+        let effective = simple_window(&child.constraints, action, None, accepting.committed_at)?;
         if finite && declared.expires_at.is_none() {
             return Err(AuthorityError::Window);
         }
         for resource in &child.resources {
             let mut windows = Vec::new();
+            let mut effective_windows = Vec::new();
             for (index, reference) in child.issuer_authority_refs.iter().enumerate() {
+                let mut budget_end = None;
                 let mut source = match reference {
                     IssuerAuthorityRef::Grant { grant_id } => {
                         let parent = sources[grant_id].current;
                         if !contributes(parent, parent_action, resource) {
                             continue;
                         }
-                        let bounds = simple_window(&parent.constraints, parent_action)?;
-                        if !active(parent, accepting.committed_at, parent_action) {
+                        let bounds = simple_window(
+                            &parent.constraints,
+                            parent_action,
+                            Some(sources[grant_id].creation_commit.committed_at),
+                            accepting.committed_at,
+                        )?;
+                        if !active(parent, accepting.committed_at, parent_action)
+                            || bounds
+                                .expires_at
+                                .is_some_and(|end| accepting.committed_at >= end)
+                        {
                             return Err(AuthorityError::Closed);
                         }
                         current_sources(
@@ -349,7 +369,8 @@ pub fn validate_grant_admission(
                             accepting.committed_at,
                             &source_current,
                         )?;
-                        bounds
+                        budget_end = bounds.expires_at;
+                        GrantWindow::from(constraint_window(&parent.constraints, parent_action))
                     }
                     IssuerAuthorityRef::RealmRoot { .. } => {
                         if rule.is_some_and(|rule| !rule.issuer_owner_authority_allowed)
@@ -389,11 +410,17 @@ pub fn validate_grant_admission(
                 }
                 used.insert(index);
                 windows.push(source);
+                if let Some(end) = budget_end {
+                    source.expires_at = Some(source.expires_at.map_or(end, |limit| limit.min(end)));
+                }
+                effective_windows.push(source);
             }
             if windows.is_empty() {
                 return Err(AuthorityError::Coverage);
             }
-            if !window_union_covers(declared, &windows) {
+            if !window_union_covers(declared, &windows)
+                || !window_union_covers(effective, &effective_windows)
+            {
                 return Err(AuthorityError::Window);
             }
         }

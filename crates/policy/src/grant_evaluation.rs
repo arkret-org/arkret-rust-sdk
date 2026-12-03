@@ -43,6 +43,8 @@ use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc}
 /// names are read from the selector when the fact is absent.
 #[derive(Clone, Debug, Default)]
 pub struct OperationFacts {
+    /// Original Realm grant acceptance times from the evaluating authority cut.
+    pub grant_accepted_at: std::sync::Arc<std::collections::BTreeMap<GrantId, DateTime<Utc>>>,
     /// Applet identity and signer epoch independently resolved at the write cut.
     pub applet_id: Option<String>,
     pub executed_by: Option<ActorId>,
@@ -203,7 +205,7 @@ pub fn evaluate_constraint_ceiling(
                 operation
                     .actions
                     .iter()
-                    .any(|action| constraint_matches(operation, action, constraint))
+                    .any(|action| constraint_matches(operation, action, constraint, None))
             })
         {
             return match effect {
@@ -221,7 +223,7 @@ pub fn evaluate_constraint_ceiling(
             || operation
                 .actions
                 .iter()
-                .any(|action| admits(operation, action, constraint) != Tri::Yes)
+                .any(|action| admits(operation, action, constraint, None) != Tri::Yes)
         {
             return GrantEvaluation::Unsatisfied;
         }
@@ -475,7 +477,7 @@ fn evaluate_with_matching<'g>(
                 .any(|constraint| {
                     !(effect == GrantConstraintEffect::RequireReview
                         && approval_discharged(grant, constraint, action, approvals))
-                        && constraint_matches(operation, action, constraint)
+                        && constraint_matches(operation, action, constraint, Some(&grant.id))
                 })
         });
         if hit {
@@ -677,7 +679,7 @@ fn judge_allow(
             None => Allow::Fails,
         };
     }
-    match admits(operation, action, constraint) {
+    match admits(operation, action, constraint, Some(&grant.id)) {
         Tri::Yes => Allow::Holds,
         Tri::No | Tri::Unknown => Allow::Fails,
     }
@@ -690,18 +692,19 @@ fn constraint_matches(
     operation: &AuthorizationOperation<'_>,
     action: &str,
     constraint: &GrantConstraint,
+    grant: Option<&GrantId>,
 ) -> bool {
     if !constraint_is_evaluable(constraint) {
         return true;
     }
     let result = match constraint.constraint_kind {
-        GrantConstraintKind::Temporal => temporal_matches(operation, action, constraint),
+        GrantConstraintKind::Temporal => temporal_matches(operation, action, constraint, grant),
         GrantConstraintKind::FieldAccess => field_access_matches(operation, constraint),
         GrantConstraintKind::KindRestriction | GrantConstraintKind::ScopeLimitation => {
             if constraint.effect == GrantConstraintEffect::Deny {
                 denied_lists_touched(operation, constraint)
             } else {
-                admits(operation, action, constraint)
+                admits(operation, action, constraint, grant)
             }
         }
         // Re-grant control, rate quotas, claims, approvals and
@@ -720,9 +723,10 @@ fn admits(
     operation: &AuthorizationOperation<'_>,
     action: &str,
     constraint: &GrantConstraint,
+    grant: Option<&GrantId>,
 ) -> Tri {
     match constraint.constraint_kind {
-        GrantConstraintKind::Temporal => temporal_matches(operation, action, constraint),
+        GrantConstraintKind::Temporal => temporal_matches(operation, action, constraint, grant),
         GrantConstraintKind::FieldAccess => field_access_matches(operation, constraint),
         GrantConstraintKind::KindRestriction => kind_restriction_admits(operation, constraint),
         GrantConstraintKind::ScopeLimitation => scope_limitation_admits(operation, constraint),
@@ -801,6 +805,13 @@ fn canonical_evaluation_class(constraint: &GrantConstraint) -> Option<Evaluation
     use GrantConstraintSubkind as Subkind;
     Some(
         match (constraint.constraint_kind, constraint.constraint_subkind) {
+            (Kind::Temporal, _)
+                if constraint.max_session_duration.is_some()
+                    || constraint.inactivity_timeout.is_some() =>
+            {
+                EvaluationClass::External
+            }
+            (Kind::Temporal, _) if constraint.max_duration.is_some() => EvaluationClass::RealmState,
             (Kind::Temporal, _) => EvaluationClass::Stateless,
             (Kind::FieldAccess, _) if constraint.condition.is_some() => EvaluationClass::RealmState,
             (Kind::FieldAccess, _) | (Kind::KindRestriction, _) => EvaluationClass::Stateless,
@@ -851,6 +862,7 @@ fn temporal_matches(
     operation: &AuthorizationOperation<'_>,
     action: &str,
     constraint: &GrantConstraint,
+    grant: Option<&GrantId>,
 ) -> Tri {
     let now = operation.at;
     let skew = temporal_skew();
@@ -876,8 +888,7 @@ fn temporal_matches(
     };
     // Session budgets need the presenting session, which no operation
     // carries; an approval-workflow expiry belongs to the claim family.
-    let mut result = if constraint.max_duration.is_some()
-        || constraint.max_session_duration.is_some()
+    let mut result = if constraint.max_session_duration.is_some()
         || constraint.inactivity_timeout.is_some()
         || constraint.expires_after.is_some()
     {
@@ -885,6 +896,14 @@ fn temporal_matches(
     } else {
         Tri::Yes
     };
+    if let Some(duration) = &constraint.max_duration {
+        let accepted = grant.and_then(|id| operation.facts.grant_accepted_at.get(id));
+        let budget = accepted
+            .filter(|start| **start <= now)
+            .and_then(|start| budget_deadline(*start, duration))
+            .map_or(Tri::Unknown, |deadline| Tri::from_bool(now < deadline));
+        result = result.and(budget);
+    }
     if let Some(not_before) = constraint.not_before {
         result = result.and(Tri::from_bool(latest >= not_before));
     }
@@ -930,6 +949,26 @@ fn object_window_predicate(
         Some((deadline, earliest)) => Tri::from_bool(earliest <= deadline),
         None => Tri::Unknown,
     }
+}
+
+/// Apply the calendar part once (UTC month-end clamp), then elapsed units.
+pub(crate) fn budget_deadline(start: DateTime<Utc>, duration: &str) -> Option<DateTime<Utc>> {
+    let rest = duration
+        .strip_prefix('P')
+        .filter(|value| !value.is_empty())?;
+    let (date, time) = match rest.split_once('T') {
+        Some((_, "")) => return None,
+        Some(parts) => parts,
+        None => (rest, ""),
+    };
+    let calendar_end = date.rfind(['Y', 'M']).map_or(0, |i| i + 1);
+    let (calendar, elapsed) = date.split_at(calendar_end);
+    let months = designator_seconds(calendar, &[('Y', 12), ('M', 1)])?;
+    let days = designator_seconds(elapsed, &[('W', 604800), ('D', 86400)])?;
+    let clock = designator_seconds(time, &[('H', 3600), ('M', 60), ('S', 1)])?;
+    start
+        .checked_add_months(chrono::Months::new(months.try_into().ok()?))?
+        .checked_add_signed(TimeDelta::try_seconds(days.checked_add(clock)?)?)
 }
 
 /// A duration `P[nW][nD][T[nH][nM][nS]]` of fixed length. Year and month
@@ -1669,6 +1708,13 @@ pub fn capability_grant_temporal_horizon(
     for constraint in &grant.constraints {
         if constraint.constraint_kind != GrantConstraintKind::Temporal {
             continue;
+        }
+        // This horizon has neither original acceptance nor issuer session evidence.
+        if constraint.max_duration.is_some()
+            || constraint.max_session_duration.is_some()
+            || constraint.inactivity_timeout.is_some()
+        {
+            return at;
         }
         for boundary in [constraint.not_before, constraint.expires_at]
             .into_iter()
