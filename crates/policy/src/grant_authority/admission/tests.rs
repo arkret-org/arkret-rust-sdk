@@ -225,6 +225,50 @@ fn native_creation_order_and_single_root_are_required() {
 }
 
 #[test]
+fn recurring_child_narrows_covered_hours_but_source_gaps_require_proof() {
+    let action = "ak.message.create";
+    let mut p = parent(4, action, resource(8), None);
+    let creation = commit(4, 1, at(0));
+    let accepting = commit(9, 10, at(1));
+    let mut body = child(&[&p], action, vec![resource(8)], None);
+    let recurrence = serde_json::from_value(json!({
+        "frequency": "daily", "window_start": "09:00", "window_end": "12:00", "timezone": "UTC"
+    }))
+    .unwrap();
+    body.constraints[1].recurrence = Some(recurrence);
+    assert!(validate(&body, &[(&p, &creation)], &accepting, 3_600_000).is_ok());
+    p.constraints[1].recurrence = body.constraints[1].recurrence.take();
+    assert_eq!(
+        validate(&body, &[(&p, &creation)], &accepting, 3_600_000),
+        Err(AuthorityError::Unproved)
+    );
+}
+
+#[test]
+fn child_budget_respects_original_parent_deadline_and_signed_finite_window() {
+    let action = "ak.message.create";
+    let mut p = parent(4, action, resource(8), None);
+    p.constraints[1].max_duration = Some("PT3H".into());
+    let mut body = child(&[&p], action, vec![resource(8)], None);
+    let creation = commit(4, 1, at(0));
+    let accepting = commit(9, 10, at(1));
+    body.constraints[1].max_duration = Some("PT1H".into());
+    assert!(validate(&body, &[(&p, &creation)], &accepting, 3_600_000).is_ok());
+    body.constraints[1].max_duration = Some("PT3H".into());
+    assert_eq!(
+        validate(&body, &[(&p, &creation)], &accepting, 3_600_000),
+        Err(AuthorityError::Window)
+    );
+
+    let mut finite = child(&[], FINITE_ROOT_ACTION, vec![resource(8)], Some(25));
+    finite.constraints[1].max_duration = Some("PT1M".into());
+    assert_eq!(
+        validate(&finite, &[], &commit(9, 10, at(20)), 3_600_000),
+        Err(AuthorityError::Window)
+    );
+}
+
+#[test]
 fn required_finite_root_uses_this_accepting_commit_and_new_approval_can_start_later() {
     let accepting = commit(9, 10, at(20));
     let mut body = child(&[], FINITE_ROOT_ACTION, vec![resource(8)], Some(21));
@@ -431,6 +475,11 @@ fn closed_sources_unknown_budget_and_time_overflow_fail_closed() {
     );
     p.status = CapabilityGrantStatus::Active;
     p.constraints[1].max_duration = Some("PT1H".into());
+    assert_eq!(
+        validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
+        Err(AuthorityError::Closed)
+    );
+    p.constraints[1].inactivity_timeout = Some("PT1H".into());
     assert_eq!(
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Unproved)

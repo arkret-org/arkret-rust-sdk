@@ -2210,3 +2210,71 @@ fn scoped_constraint_identifiers_fail_closed_before_effect_filters_or_quota_keys
         }
     }
 }
+
+#[test]
+fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallback() {
+    let action = "ak.message.create";
+    let target = strand(STRAND_A);
+    let start = at("2024-01-31T12:00:00.000Z");
+    let end = at("2024-03-01T12:00:00.000Z");
+    assert_eq!(budget_deadline(start, "P1M1D"), Some(end));
+    assert_eq!(budget_deadline(start, "PT0S"), Some(start));
+    for invalid in ["P", "PT", "P-1M", "P1D1M", "PT0.5S", "P99999999999999Y"] {
+        assert!(budget_deadline(start, invalid).is_none());
+    }
+    for effect in [
+        GrantConstraintEffect::Allow,
+        GrantConstraintEffect::Deny,
+        GrantConstraintEffect::Quarantine,
+        GrantConstraintEffect::RequireReview,
+    ] {
+        let mut budget = constraint(GrantConstraintKind::Temporal, effect);
+        budget.max_duration = Some("P1M1D".into());
+        assert_eq!(
+            canonical_evaluation_class(&budget),
+            Some(EvaluationClass::RealmState)
+        );
+        budget.evaluation_class = Some(EvaluationClass::RealmState);
+        let grants = [grant(99, &[action], realm_wide(), vec![budget.clone()])];
+        let mut facts = OperationFacts::default();
+        let id = &grants[0].id;
+        let check = |facts: &OperationFacts, now| {
+            let op = AuthorizationOperation {
+                actor: &actor(),
+                actions: &[action],
+                target: &target,
+                at: now,
+                facts,
+            };
+            temporal_matches(&op, action, &budget, Some(id))
+        };
+        assert!(matches!(check(&facts, start), Tri::Unknown));
+        std::sync::Arc::make_mut(&mut facts.grant_accepted_at).insert(id.clone(), start);
+        assert!(matches!(
+            check(&facts, start - TimeDelta::milliseconds(1)),
+            Tri::Unknown
+        ));
+        assert!(matches!(
+            check(&facts, end - TimeDelta::milliseconds(1)),
+            Tri::Yes
+        ));
+        assert!(matches!(check(&facts, end), Tri::No));
+        let before = evaluate(&grants, action, &target, &facts, start);
+        assert!(match effect {
+            GrantConstraintEffect::Allow => allowed(&before),
+            GrantConstraintEffect::Deny => matches!(before, GrantEvaluation::Denied),
+            GrantConstraintEffect::Quarantine => matches!(before, GrantEvaluation::Quarantined),
+            GrantConstraintEffect::RequireReview =>
+                matches!(before, GrantEvaluation::RequiresReview),
+        });
+        assert_eq!(
+            capability_grant_temporal_horizon(&grants[0], start, end),
+            start
+        );
+        budget.inactivity_timeout = Some("PT30M".into());
+        assert_eq!(
+            canonical_evaluation_class(&budget),
+            Some(EvaluationClass::External)
+        );
+    }
+}
