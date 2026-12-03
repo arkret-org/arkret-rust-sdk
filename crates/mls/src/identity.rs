@@ -400,7 +400,7 @@ impl ArkretMlsIdentity {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn key_package_record_expiring_at(
         &self,
-        expires_at: chrono::DateTime<Utc>,
+        expires_at: DateTime<Utc>,
     ) -> Result<MlsKeyPackageRecord> {
         let before = Utc::now().timestamp().try_into().map_err(mls_error)?;
         let after = expires_at.timestamp().try_into().map_err(mls_error)?;
@@ -981,7 +981,7 @@ fn parse_active_key_package(provider: &OpenMlsRustCrypto, bytes: &[u8]) -> Resul
 fn parse_key_package_at(
     provider: &OpenMlsRustCrypto,
     bytes: &[u8],
-    at: Option<chrono::DateTime<Utc>>,
+    at: Option<DateTime<Utc>>,
 ) -> Result<KeyPackage> {
     let key_package_in = KeyPackageIn::tls_deserialize_exact(bytes).map_err(mls_error)?;
     let keypackage = match at {
@@ -1006,7 +1006,7 @@ fn parse_key_package_at(
 
 pub(crate) fn verified_key_package_actor_and_signature_key(
     bytes: &[u8],
-    at: Option<chrono::DateTime<Utc>>,
+    at: Option<DateTime<Utc>>,
 ) -> Result<(ActorId, Vec<u8>)> {
     let provider = OpenMlsRustCrypto::default();
     let keypackage = parse_key_package_at(&provider, bytes, at)?;
