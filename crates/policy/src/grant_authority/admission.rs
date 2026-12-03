@@ -121,8 +121,7 @@ fn simple_window(
             && c.effect == GrantConstraintEffect::Allow
             && (c.applies_to_actions.is_empty() || c.applies_to_actions.iter().any(|a| a == action))
     }) {
-        if constraint.max_session_duration.is_some()
-            || constraint.inactivity_timeout.is_some()
+        if (source_accepted_at.is_some() && (constraint.max_session_duration.is_some() || constraint.inactivity_timeout.is_some()))
             || constraint.expires_after.is_some()
             // A bounded daily UTC child window only narrows its outer interval.
             // A recurring source cannot prove uninterrupted coverage of that interval.

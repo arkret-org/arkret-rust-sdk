@@ -2278,3 +2278,68 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
         );
     }
 }
+
+#[test]
+fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
+    use arkret_models_collaboration::session_grants::{SessionBudgetCheck, SessionBudgetOperation};
+    let owner = actor();
+    let account = owner.as_account_id().unwrap().clone();
+    let binding = SessionBudgetOperation {
+        grant: arkret_wire::SessionGrantRef::new(
+            account.station_id.clone(),
+            "ak:session_grant:01900000-0000-7000-8000-000000000001"
+                .parse()
+                .unwrap(),
+        ),
+        audience_id: account.station_id.clone(),
+        account_id: account,
+        event_kind: arkret_wire::EventKind::MessageCreate,
+        event_id: arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [1; 32]),
+    };
+    let start = at("2026-12-01T09:00:00.000Z");
+    let facts = OperationFacts {
+        session_budget: Some(std::sync::Arc::new(SessionBudgetCheck::Current {
+            operation: binding,
+            started_at: start,
+            activity_at: start + TimeDelta::minutes(20),
+            checked_at: start + TimeDelta::minutes(25),
+            expires_at: start + TimeDelta::hours(3),
+        })),
+        ..Default::default()
+    };
+    let action = "ak.message.create";
+    let target = strand(STRAND_A);
+    for effect in [
+        GrantConstraintEffect::Allow,
+        GrantConstraintEffect::Deny,
+        GrantConstraintEffect::RequireReview,
+        GrantConstraintEffect::Quarantine,
+    ] {
+        let mut c = constraint(GrantConstraintKind::Temporal, effect);
+        c.max_session_duration = Some("PT2H".into());
+        c.inactivity_timeout = Some("PT30M".into());
+        let grants = [grant(99, &[action], realm_wide(), vec![c])];
+        let inside = evaluate(
+            &grants,
+            action,
+            &target,
+            &facts,
+            start + TimeDelta::minutes(40),
+        );
+        assert!(match effect {
+            GrantConstraintEffect::Allow => allowed(&inside),
+            GrantConstraintEffect::Deny => matches!(inside, GrantEvaluation::Denied),
+            GrantConstraintEffect::RequireReview =>
+                matches!(inside, GrantEvaluation::RequiresReview),
+            GrantConstraintEffect::Quarantine => matches!(inside, GrantEvaluation::Quarantined),
+        });
+        let expired = evaluate(
+            &grants,
+            action,
+            &target,
+            &facts,
+            start + TimeDelta::minutes(50),
+        );
+        assert_eq!(allowed(&expired), effect != GrantConstraintEffect::Allow);
+    }
+}

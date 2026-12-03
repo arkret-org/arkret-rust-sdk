@@ -43,6 +43,9 @@ use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc}
 /// names are read from the selector when the fact is absent.
 #[derive(Clone, Debug, Default)]
 pub struct OperationFacts {
+    /// Issuer observation bound by the consumer to this single operation.
+    pub session_budget:
+        Option<std::sync::Arc<arkret_models_collaboration::session_grants::SessionBudgetCheck>>,
     /// Original Realm grant acceptance times from the evaluating authority cut.
     pub grant_accepted_at: std::sync::Arc<std::collections::BTreeMap<GrantId, DateTime<Utc>>>,
     /// Applet identity and signer epoch independently resolved at the write cut.
@@ -886,16 +889,40 @@ fn temporal_matches(
     else {
         return Tri::Unknown;
     };
-    // Session budgets need the presenting session, which no operation
-    // carries; an approval-workflow expiry belongs to the claim family.
-    let mut result = if constraint.max_session_duration.is_some()
-        || constraint.inactivity_timeout.is_some()
-        || constraint.expires_after.is_some()
-    {
+    let mut result = if constraint.expires_after.is_some() {
         Tri::Unknown
     } else {
         Tri::Yes
     };
+    for (duration, idle) in [
+        (&constraint.max_session_duration, false),
+        (&constraint.inactivity_timeout, true),
+    ] {
+        if let Some(duration) = duration {
+            let budget = match operation.facts.session_budget.as_deref() {
+                Some(
+                    arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
+                        operation: binding,
+                        started_at,
+                        activity_at,
+                        checked_at,
+                        expires_at,
+                    },
+                ) if operation.actor.as_account_id() == Some(&binding.account_id)
+                    && started_at <= activity_at
+                    && activity_at <= checked_at
+                    && *checked_at <= now
+                    && now < *expires_at =>
+                {
+                    let start = if idle { *activity_at } else { *started_at };
+                    budget_deadline(start, duration)
+                        .map_or(Tri::Unknown, |end| Tri::from_bool(now < end))
+                }
+                _ => Tri::Unknown,
+            };
+            result = result.and(budget);
+        }
+    }
     if let Some(duration) = &constraint.max_duration {
         let accepted = grant.and_then(|id| operation.facts.grant_accepted_at.get(id));
         let budget = accepted
