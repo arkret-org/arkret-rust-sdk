@@ -1077,6 +1077,14 @@ impl MlsWelcomeDelivery {
     }
 
     pub fn validate_shape(&self) -> Result<()> {
+        // One MiB of ciphertext per recipient, measured before base64url encoding.
+        const MAX_CIPHERTEXT_BYTES: usize = 1024 * 1024;
+        if self.ciphertext_base64url.as_str().len() > (MAX_CIPHERTEXT_BYTES * 4).div_ceil(3) {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::PayloadTooLarge,
+                message: "MLS Welcome ciphertext exceeds the per-recipient limit".into(),
+            });
+        }
         let ciphertext = crate::base64url::base64url_decode(self.ciphertext_base64url.as_str())
             .map_err(|_| {
                 WireError::Protocol("MLS Welcome ciphertext is not base64url".to_owned())

@@ -14,7 +14,7 @@
 // sha256=cb347374d3fde68e8881b5db85a7866c2732d81ccf83e609d9f0114d138d62cf
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=6f2171959886143a41234d0e67847a65f6ef385f6d1230120e45599190743ce8
+// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
 
 /// Counterpart: `recovery-session.schema.json#/$defs/proof_summary`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -81,7 +81,7 @@ pub struct DidRootProofBody {
     pub kind: DidRootProofKind,
     pub challenge: Base64UrlString,
     pub verification_method: DidUrl,
-    pub signature_algorithm: RecoverySignatureAlgorithm,
+    pub signature_algorithm: arkret_wire::DetachedSignatureAlgorithm,
     pub signature: Base64UrlString,
 }
 

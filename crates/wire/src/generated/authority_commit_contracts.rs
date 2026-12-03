@@ -29,7 +29,7 @@
 // sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=6f2171959886143a41234d0e67847a65f6ef385f6d1230120e45599190743ce8
+// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
 
 /// Counterpart: `realm-read-operations.schema.json#/$defs/realm_stream_view`.
 /// One established authority stream the caller may know exists

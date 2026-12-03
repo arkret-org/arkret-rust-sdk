@@ -26,7 +26,7 @@
 // sha256=dec235f7b710b58133311be73318797db1b70bf1b673f12e05fe149e5dcf09ab
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=6f2171959886143a41234d0e67847a65f6ef385f6d1230120e45599190743ce8
+// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_projection`.
 /// Read projection of one Agent.

@@ -17,7 +17,7 @@
 // sha256=f31a32e76dd6026205c48226af03e5b860c147c87335da0ff60ea481c9755729
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=6f2171959886143a41234d0e67847a65f6ef385f6d1230120e45599190743ce8
+// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
 
 /// Counterpart: `identity-link.schema.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

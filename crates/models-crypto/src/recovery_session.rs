@@ -550,6 +550,22 @@ mod tests {
     }
 
     #[test]
+    fn did_root_submission_requires_declared_ed25519() {
+        let mut request = json!({"proof": {
+            "kind": "did_root",
+            "challenge": CHALLENGE,
+            "verification_method": fixtures::RECOVERY_METHOD_URL,
+            "signature_algorithm": "Ed25519",
+            "signature": "cHJvb2Ytc2lnbmF0dXJl"
+        }});
+        let parsed: RecoverySessionProofSubmitRequestBody =
+            serde_json::from_value(request.clone()).unwrap();
+        assert_eq!(parsed.proof.proof_kind(), RecoveryProofKind::DidRoot);
+        request["proof"]["signature_algorithm"] = json!("ML-DSA-65");
+        assert!(serde_json::from_value::<RecoverySessionProofSubmitRequestBody>(request).is_err());
+    }
+
+    #[test]
     fn device_quorum_proof_requires_two_signatures() {
         let proof: RecoverySessionProof = serde_json::from_value(json!({
             "kind": "device_quorum",

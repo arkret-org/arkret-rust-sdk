@@ -9,8 +9,8 @@
 use std::collections::BTreeMap;
 
 use arkret_wire::{
-    AppletId, CommittedEventRef, DidCoreId, DidUrl, EventId, EventProofAudience, Hash, RealmId,
-    ReasonCode, SemanticRef, WebOrigin, WireResourceSelector, XExtensionMap,
+    CommittedEventRef, DidUrl, EventId, EventProofAudience, Hash, RealmId, ReasonCode, SemanticRef,
+    WebOrigin, WireResourceSelector, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -80,31 +80,6 @@ impl DetachedProof {
         }
         Ok(())
     }
-}
-
-/// Counterpart for `spec/v1/artifacts/schemas/applet.schema.json#/properties/error`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct AppletError {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message: Option<String>,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extra: XExtensionMap,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Applet {
-    pub schema: String,
-    pub applet_id: AppletId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub service_id: Option<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<AppletError>,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extra: XExtensionMap,
 }
 
 /// Counterpart for

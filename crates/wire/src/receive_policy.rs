@@ -190,7 +190,7 @@ pub struct ReceivePolicyConstraints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disclosure_max: Option<ReceiveDisclosureMax>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub allowed_handle_domains: Option<Vec<String>>,
+    pub allowed_handle_domains: Option<Vec<crate::CanonicalDomain>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trusted_handle_issuer_ids: Option<Vec<DidCoreId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

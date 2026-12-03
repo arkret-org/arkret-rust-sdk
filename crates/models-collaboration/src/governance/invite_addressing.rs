@@ -622,9 +622,9 @@ pub struct InviteReceivePolicy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub new_source_quota: Option<arkret_wire::NewSourceQuotaOverride>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_handle_domains: Vec<String>,
+    pub allowed_handle_domains: Vec<arkret_wire::CanonicalDomain>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub denied_handle_domains: Vec<String>,
+    pub denied_handle_domains: Vec<arkret_wire::CanonicalDomain>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub trusted_handle_issuer_ids: Vec<DidCoreId>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

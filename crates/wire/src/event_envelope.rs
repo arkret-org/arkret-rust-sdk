@@ -65,9 +65,12 @@ pub const SEMANTIC_REF_ROLE_AUTHORIZED_BY: &str = "authorized_by";
 
 pub fn validate_event_envelope_byte_len(byte_len: usize) -> Result<()> {
     if byte_len > MAX_EVENT_ENVELOPE_BYTES {
-        return Err(WireError::Protocol(format!(
-            "event envelope exceeds v1 maximum of {MAX_EVENT_ENVELOPE_BYTES} bytes"
-        )));
+        return Err(WireError::ProtocolCode {
+            code: crate::ErrorCode::PayloadTooLarge,
+            message: format!(
+                "event envelope exceeds v1 maximum of {MAX_EVENT_ENVELOPE_BYTES} bytes"
+            ),
+        });
     }
     Ok(())
 }
@@ -1207,7 +1210,8 @@ impl Event {
     /// deserialization path) is what prevents an arkret-schema dependency
     /// cycle; do not reintroduce it here.
     pub fn validate_for_submit_structural(&self) -> Result<()> {
-        self.validate_structural()
+        self.validate_structural()?;
+        validate_event_envelope_byte_len(canonical::canonical_json_bytes(self)?.len())
     }
 
     /// Validate the wire-level shape of a federated Event.
@@ -1218,7 +1222,7 @@ impl Event {
         &self,
         digest_suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
-        self.validate_structural()?;
+        self.validate_for_submit_structural()?;
         self.validate_proof_bindings_with_digest_suite(digest_suite)
     }
 
@@ -1812,6 +1816,24 @@ mod event_wire_surface_tests {
         };
         let err = rescoped.validate_for_submit_structural().unwrap_err();
         assert!(err.to_string().contains("scope_ref.realm_id"), "{err}");
+    }
+
+    #[test]
+    fn submit_budget_measures_the_complete_producer_signed_event() {
+        let mut event = base_event();
+        event.producer_proof = Some(producer_proof());
+        event.payload.insert("body".into(), json!(""));
+        let available =
+            MAX_EVENT_ENVELOPE_BYTES - canonical::canonical_json_bytes(&event).unwrap().len();
+        event
+            .payload
+            .insert("body".into(), json!("a".repeat(available)));
+        event.validate_for_submit_structural().unwrap();
+        event
+            .payload
+            .insert("body".into(), json!("a".repeat(available + 1)));
+        let error = event.validate_for_submit_structural().unwrap_err();
+        assert_eq!(error.error_code(), Some(crate::ErrorCode::PayloadTooLarge));
     }
 
     #[test]

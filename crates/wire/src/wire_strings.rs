@@ -297,6 +297,13 @@ fn is_feature_ref(value: &str) -> bool {
 }
 
 validated_wire_string!(
+    /// Canonical A-label domain in an invite receive policy.
+    CanonicalDomain,
+    |value: &str| crate::validate_canonical_idna_domain(value).is_ok(),
+    "expected a canonical lowercase A-label domain"
+);
+
+validated_wire_string!(
     /// Human-readable audit explanation matching
     /// `string-profiles.schema.json#/$defs/audit_reason_text`.
     AuditReasonText,

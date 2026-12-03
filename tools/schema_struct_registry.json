@@ -577,12 +577,6 @@
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-integration/src/artifacts_applet.rs::AppletError",
-      "schema": "applet.schema.json#/properties/error",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
-    },
-    {
       "rust_type": "crates/models-integration/src/artifacts_applet.rs::WidgetTokenScope",
       "schema": "applet-widget-declaration.schema.json#/properties/token_scope",
       "comparison": "rust_fields_subset",
@@ -3356,12 +3350,6 @@
     {
       "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallRequestBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_install_request_body"
-    },
-    {
-      "rust_type": "crates/models-integration/src/artifacts_applet.rs::Applet",
-      "schema": "applet.schema.json",
-      "comparison": "rust_fields_subset",
-      "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
     },
     {
       "rust_type": "crates/models-integration/src/management_review.rs::ManagementReviewRequestBody",
