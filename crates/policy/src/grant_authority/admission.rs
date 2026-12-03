@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use arkret_models_collaboration::events_payloads::CapabilityGrantCreateBody;
 use arkret_models_collaboration::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
-    IssuerAuthorityRef, ManagedActorRole,
+    GrantConstraintRecurrence, IssuerAuthorityRef, ManagedActorRole,
 };
 use arkret_wire::{CommitStreamRef, GrantId, RealmCommit};
 use chrono::{DateTime, TimeDelta, Utc};
@@ -112,9 +112,10 @@ pub fn window_union_covers(child: GrantWindow, sources: &[GrantWindow]) -> bool 
 fn simple_window(
     constraints: &[GrantConstraint],
     action: &str,
+    known_narrowing: impl Fn(&GrantConstraintRecurrence) -> bool,
 ) -> Result<GrantWindow, AuthorityError> {
-    // Budget/session/recurrence implication needs its original native facts.
-    // Never silently reinterpret an unsupported upper bound as infinity.
+    // Require source windows to cover the child's entire declared numeric
+    // interval, including time outside any recognized child recurrence.
     if constraints.iter().any(|constraint| {
         constraint.constraint_kind == GrantConstraintKind::Temporal
             && constraint.effect == GrantConstraintEffect::Allow
@@ -127,7 +128,10 @@ fn simple_window(
                 || constraint.max_session_duration.is_some()
                 || constraint.inactivity_timeout.is_some()
                 || constraint.expires_after.is_some()
-                || constraint.recurrence.is_some())
+                || constraint
+                    .recurrence
+                    .as_ref()
+                    .is_some_and(|value| !known_narrowing(value)))
     }) {
         return Err(AuthorityError::Unproved);
     }
@@ -324,7 +328,11 @@ pub fn validate_grant_admission(
         let rule = issuer_rule(action)?;
         let parent_action = rule.map_or(action.as_str(), |rule| rule.issuer_action);
         let finite = require_finite(action)?;
-        let declared = simple_window(&child.constraints, action)?;
+        let declared = simple_window(
+            &child.constraints,
+            action,
+            crate::grant_evaluation::is_daily_utc_window,
+        )?;
         if finite && declared.expires_at.is_none() {
             return Err(AuthorityError::Window);
         }
@@ -337,7 +345,7 @@ pub fn validate_grant_admission(
                         if !contributes(parent, parent_action, resource) {
                             continue;
                         }
-                        let bounds = simple_window(&parent.constraints, parent_action)?;
+                        let bounds = simple_window(&parent.constraints, parent_action, |_| false)?;
                         if !active(parent, accepting.committed_at, parent_action) {
                             return Err(AuthorityError::Closed);
                         }

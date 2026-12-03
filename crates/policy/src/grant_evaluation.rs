@@ -989,6 +989,24 @@ fn weekday_token(day: chrono::Weekday) -> GrantConstraintRecurrenceDay {
     }
 }
 
+/// A nonempty daily UTC interval needs no calendar, timezone transition or
+/// external session facts to establish that it only narrows a child grant.
+pub(crate) fn is_daily_utc_window(recurrence: &GrantConstraintRecurrence) -> bool {
+    recurrence.extra.is_empty()
+        && recurrence.days.is_empty()
+        && matches!(
+            recurrence.frequency,
+            None | Some(GrantConstraintRecurrenceFrequency::Daily)
+        )
+        && matches!(recurrence.timezone.as_deref(), None | Some("UTC"))
+        && recurrence
+            .window_start
+            .as_deref()
+            .and_then(parse_local_time)
+            .zip(recurrence.window_end.as_deref().and_then(parse_local_time))
+            .is_some_and(|(start, end)| start != end)
+}
+
 /// `matches_recurrence` of §16.1: the tolerance interval
 /// `[now - skew, now + skew]` overlaps one window instance. An instance
 /// starts on a listed local day; a window crossing midnight ends on the next

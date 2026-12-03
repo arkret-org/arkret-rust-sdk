@@ -380,6 +380,46 @@ fn a_long_window_for_another_resource_or_action_cannot_cover_the_pair() {
 }
 
 #[test]
+fn daily_utc_child_restriction_requires_full_source_coverage() {
+    let action = "ak.message.create";
+    let accepting = commit(9, 10, at(20));
+    let creation = commit(4, 1, at(0));
+    let daily: GrantConstraint = serde_json::from_value(json!({
+        "constraint_kind":"temporal","constraint_subkind":"window","effect":"allow",
+        "recurrence":{"frequency":"daily","window_start":"08:00","window_end":"09:00","timezone":"UTC"}
+    })).unwrap();
+    let mut body = child(&[], action, vec![resource(8)], None);
+    body.constraints.push(daily.clone());
+    assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());
+    body.constraints
+        .last_mut()
+        .unwrap()
+        .recurrence
+        .as_mut()
+        .unwrap()
+        .window_end = None;
+    assert_eq!(
+        validate(&body, &[], &accepting, 3_600_000),
+        Err(AuthorityError::Unproved)
+    );
+
+    let mut source = parent(4, action, resource(8), Some(21));
+    let mut longer = child(&[&source], action, vec![resource(8)], Some(22));
+    longer.constraints.push(daily.clone());
+    assert_eq!(
+        validate(&longer, &[(&source, &creation)], &accepting, 3_600_000),
+        Err(AuthorityError::Window)
+    );
+
+    source.constraints.push(daily);
+    let all_day = child(&[&source], action, vec![resource(8)], Some(21));
+    assert_eq!(
+        validate(&all_day, &[(&source, &creation)], &accepting, 3_600_000),
+        Err(AuthorityError::Unproved)
+    );
+}
+
+#[test]
 fn closed_sources_unknown_budget_and_time_overflow_fail_closed() {
     let accepting = commit(9, 10, at(20));
     let mut p = parent(4, "ak.message.create", resource(8), None);
