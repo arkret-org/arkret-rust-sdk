@@ -682,6 +682,7 @@ pub fn validate_realm_actor_current_writer(
                 || matches!(
                     event.kind,
                     K::RealmActorRecoverySet
+                        | K::RealmActorManagerChange
                         | K::RealmActorRecoveryBegin
                         | K::RealmActorControlReset
                 )

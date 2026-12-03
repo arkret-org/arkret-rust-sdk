@@ -37,6 +37,52 @@ fn native_series() -> (Event, CurrentSelector) {
 }
 
 #[test]
+fn manager_change_writes_recovery_for_its_own_actor_and_realm() {
+    let (series, selector) = native_series();
+    let actor = realm_actor_selector_subject(&selector).unwrap().clone();
+    let mut event = arkret_wire::test_support::raw_event_for_actor_at(
+        EventKind::RealmActorManagerChange.as_str(),
+        series.scope_ref,
+        actor.clone(),
+        json!({}),
+        series.created_at,
+    )
+    .unwrap();
+    let recovery = CurrentSelector::RealmActorRecovery {
+        actor_id: actor.clone(),
+    };
+    validate_realm_actor_current_writer(&recovery, &event).unwrap();
+    assert!(
+        validate_realm_actor_current_writer(
+            &CurrentSelector::RealmActorIdentity {
+                actor_id: actor.clone()
+            },
+            &event
+        )
+        .is_err()
+    );
+    let mut other = actor;
+    let ActorId::Realm { realm_actor_id } = &mut other else {
+        unreachable!()
+    };
+    realm_actor_id.principal_id = DidCoreId::new("ak:did_core:web:other-actor.example").unwrap();
+    assert!(
+        validate_realm_actor_current_writer(
+            &CurrentSelector::RealmActorRecovery { actor_id: other },
+            &event
+        )
+        .is_err()
+    );
+    event.scope_ref = ScopeRef::RealmControl {
+        realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
+            DigestSuite::Sha256,
+            [97; 32],
+        )),
+    };
+    assert!(validate_realm_actor_current_writer(&recovery, &event).is_err());
+}
+
+#[test]
 fn native_series_original_matches_only_its_registered_selector() {
     let (event, selector) = native_series();
     validate_realm_actor_current_writer(&selector, &event).unwrap();
