@@ -962,20 +962,25 @@ impl RealmStateSnapshot {
             }),
             _ => return Err(reject()),
         };
-        let member = CurrentSelector::MemberState {
-            actor_id: ActorId::account(basis.account_id.clone()),
-        };
+        // The home Station signs the owner's private history at generation zero.
+        // Device eligibility and the accepted create are re-proved by H at delivery.
+        if parent.is_some()
+            && (self.governance_generation != 0
+                || self.signature.context != DetachedSignatureContext::RealmSnapshot
+                || detached_signature_service_id(&self.signature)? != basis.account_id.station_id)
+        {
+            return Err(reject());
+        }
         let mut seen = std::collections::BTreeSet::new();
         let mut sources = std::collections::BTreeSet::from([basis.stream_ref.clone()]);
         let mut dependencies = Vec::new();
         let mut parent_seen = false;
-        let mut member_seen = false;
         for row in &self.current_state_entries {
             let CurrentState::Value {
                 selector,
                 source_stream_ref,
                 revision,
-                ..
+                value,
             } = row;
             if !seen.insert(crate::canonical::canonical_json_bytes(selector)?) {
                 return Err(reject());
@@ -986,14 +991,22 @@ impl RealmStateSnapshot {
                 }
                 continue;
             }
-            if parent.is_none()
-                || source_stream_ref != &realm
-                || (Some(selector) != parent.as_ref() && selector != &member)
+            let Some(CurrentSelector::Sidecar { sidecar_id }) = &parent else {
+                return Err(reject());
+            };
+            if source_stream_ref != &realm
+                || Some(selector) != parent.as_ref()
+                || value.get("schema").and_then(|v| v.as_str())
+                    != Some("ak.schema.agent_sidecar.v1")
+                || value.get("state").and_then(|v| v.as_str()) != Some("active")
+                || value.get("id").and_then(|v| v.as_str()) != Some(sidecar_id.as_str())
+                || value.get("realm_id").and_then(|v| v.as_str()) != Some(self.realm_id.as_str())
+                || value.get("controller_account_id")
+                    != Some(&serde_json::to_value(&basis.account_id)?)
             {
                 return Err(reject());
             }
-            parent_seen |= Some(selector) == parent.as_ref();
-            member_seen |= selector == &member;
+            parent_seen = true;
             sources.insert(source_stream_ref.clone());
             let matching: Vec<_> = basis
                 .accepted_dependency_refs
@@ -1004,7 +1017,8 @@ impl RealmStateSnapshot {
                         && dep.stream_position == revision.stream_position
                 })
                 .collect();
-            if matching.len() != 1 {
+            if matching.len() != 1 || &SidecarId::from_event_id(&matching[0].event_id) != sidecar_id
+            {
                 return Err(reject());
             }
             if !dependencies.contains(matching[0]) {
@@ -1023,7 +1037,7 @@ impl RealmStateSnapshot {
             .iter()
             .map(|f| f.stream_ref.clone())
             .collect();
-        if (parent.is_some() && (!parent_seen || !member_seen))
+        if (parent.is_some() && !parent_seen)
             || dependencies != basis.accepted_dependency_refs
             || heads != sources
             || floors != sources
