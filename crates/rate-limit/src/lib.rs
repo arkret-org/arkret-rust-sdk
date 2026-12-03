@@ -192,15 +192,19 @@ impl<K: Clone + Eq + Hash> FixedWindowState<K> {
                 window.count = 0;
                 window.started_at = now;
             }
-            if window.count.saturating_add(units) > config.max_request_count {
+            let Some(total) = window
+                .count
+                .checked_add(units)
+                .filter(|total| *total <= config.max_request_count)
+            else {
                 return Err(RateLimitRejection {
                     key,
                     retry_after: config
                         .window
                         .saturating_sub(now.duration_since(window.started_at)),
                 });
-            }
-            window.count = window.count.saturating_add(units);
+            };
+            window.count = total;
             staged.insert(key, (window, config.max_entries));
         }
 
@@ -299,6 +303,13 @@ mod tests {
         let denied = state.consume(later, [("extended", 1, long)]).unwrap_err();
         assert_eq!(denied.retry_after, Duration::from_secs(14));
         state.consume(later, [("shortened", 1, short)]).unwrap();
+    }
+
+    #[test]
+    fn maximum_quota_still_rejects_an_extra_unit() {
+        let limiter = MemoryUniformWindowRateLimiter::new(Duration::from_secs(10), 2);
+        limiter.check_many([("full", u64::MAX, u64::MAX)]).unwrap();
+        assert!(limiter.check_many([("full", 1, u64::MAX)]).is_err());
     }
 
     #[test]
