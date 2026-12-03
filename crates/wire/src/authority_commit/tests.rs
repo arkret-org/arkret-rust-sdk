@@ -1577,7 +1577,7 @@ fn owned_sidecar_history_binds_the_home_definition_and_owner() {
             },
             source_stream_ref: parent.clone(),
             revision: CurrentRevision {
-                commit_id: create_ref.commit_id.clone(),
+                commit_id: create_ref.commit_id,
                 stream_position: 4,
             },
             value: json!({"id":sidecar,"schema":"ak.schema.agent_sidecar.v1","state":"active",
