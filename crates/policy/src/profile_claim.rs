@@ -26,8 +26,8 @@
 //! * `directory`— directory / identity-registry surfaces.
 //! * `admin` — deployment / hardening / constraint posture profiles that describe operator stance
 //!   rather than wire conformance.
-//! * `interop` — explicit cross-role bridge surfaces (mimi_interop,
-//!   encoding / hash interop, conformance vector packs).
+//! * `interop` — explicit cross-role bridge surfaces (mimi_interop, encoding / hash interop,
+//!   conformance vector packs).
 //!
 //! A [`ServiceKind`] declares which roles it can legitimately claim; profiles
 //! whose role is not in that allow-set are rejected. `interop` profiles are
