@@ -59,7 +59,7 @@ impl SessionBudgetOperation {
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SessionBudgetCheck {
     Current {
-        operation: SessionBudgetOperation,
+        operation: Box<SessionBudgetOperation>,
         started_at: DateTime<Utc>,
         activity_at: DateTime<Utc>,
         checked_at: DateTime<Utc>,
@@ -1106,6 +1106,32 @@ mod tests {
     const REQUEST: &str = "ak:request:01970000-0000-7000-8000-000000000021";
     const AUTHORIZATION: &str = "ak:event:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g";
     const VERIFICATION_METHOD: &str = "did:web:agent.example#runtime-1";
+
+    #[test]
+    fn session_budget_checks_keep_their_wire_shape() {
+        let current = json!({
+            "status": "current",
+            "operation": {
+                "grant": {"issuer_id": AUDIENCE, "id": "ak:session_grant:01900000-0000-7000-8000-000000000001"},
+                "audience_id": AUDIENCE,
+                "account_id": {"principal_id": PRINCIPAL, "station_id": AUDIENCE},
+                "event_id": AUTHORIZATION,
+                "event_kind": "ak.message.create"
+            },
+            "started_at": "2026-12-01T09:00:00Z",
+            "activity_at": "2026-12-01T09:02:00Z",
+            "checked_at": "2026-12-01T09:04:00Z",
+            "expires_at": "2026-12-01T09:06:00Z"
+        });
+        for original in [
+            current,
+            json!({"status":"inactive"}),
+            json!({"status":"unknown"}),
+        ] {
+            let check: SessionBudgetCheck = serde_json::from_value(original.clone()).unwrap();
+            assert_eq!(serde_json::to_value(check).unwrap(), original);
+        }
+    }
 
     fn unsigned_agent_request() -> AgentSessionGrantSigningInput {
         AgentSessionGrantSigningInput::new(

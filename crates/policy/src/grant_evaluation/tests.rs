@@ -2299,7 +2299,7 @@ fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
     let start = at("2026-12-01T09:00:00.000Z");
     let facts = OperationFacts {
         session_budget: Some(std::sync::Arc::new(SessionBudgetCheck::Current {
-            operation: binding,
+            operation: Box::new(binding),
             started_at: start,
             activity_at: start + TimeDelta::minutes(20),
             checked_at: start + TimeDelta::minutes(25),
