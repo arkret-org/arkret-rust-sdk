@@ -91,16 +91,99 @@ where
     where
         I: IntoIterator<Item = (K, u64, FixedWindowConfig)>,
     {
-        let now = Instant::now();
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        let state = &mut *state;
+        state.consume(Instant::now(), checks)
+    }
+
+    pub fn entry_count(&self) -> usize {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .windows
+            .len()
+    }
+}
+
+/// In-memory limiter for subjects that share one fixed window duration and key cap.
+pub struct MemoryUniformWindowRateLimiter<K> {
+    state: Mutex<FixedWindowState<K>>,
+    window: Duration,
+    max_entries: usize,
+}
+
+impl<K: Clone + Eq + Hash> MemoryUniformWindowRateLimiter<K> {
+    pub fn new(window: Duration, max_entries: usize) -> Self {
+        Self {
+            state: Mutex::new(FixedWindowState::default()),
+            window: window.max(Duration::from_millis(1)),
+            max_entries: max_entries.max(1),
+        }
+    }
+
+    /// Atomically charge (key, units, quota) checks after reclaiming expired subjects.
+    pub fn check_many<I>(&self, checks: I) -> Result<(), RateLimitRejection<K>>
+    where
+        I: IntoIterator<Item = (K, u64, u64)>,
+    {
+        self.check_many_with_clock(checks, Instant::now)
+    }
+
+    fn check_many_with_clock<I>(
+        &self,
+        checks: I,
+        clock: impl FnOnce() -> Instant,
+    ) -> Result<(), RateLimitRejection<K>>
+    where
+        I: IntoIterator<Item = (K, u64, u64)>,
+    {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        // Take the timestamp under the lock so insertion order is also expiry order.
+        let now = clock();
+        while let Some(key) = state.insertion_order.front() {
+            if now.duration_since(state.windows[key].started_at) < self.window {
+                break;
+            }
+            state.evict_oldest();
+        }
+        state.consume(
+            now,
+            checks.into_iter().map(|(key, units, limit)| {
+                (
+                    key,
+                    units,
+                    FixedWindowConfig::new(limit, self.window, self.max_entries),
+                )
+            }),
+        )
+    }
+
+    pub fn entry_count(&self) -> usize {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .windows
+            .len()
+    }
+}
+
+impl<K: Clone + Eq + Hash> FixedWindowState<K> {
+    fn evict_oldest(&mut self) {
+        if let Some(oldest) = self.insertion_order.pop_front() {
+            self.windows.remove(&oldest);
+        }
+    }
+
+    fn consume<I>(&mut self, now: Instant, checks: I) -> Result<(), RateLimitRejection<K>>
+    where
+        I: IntoIterator<Item = (K, u64, FixedWindowConfig)>,
+    {
         let mut staged = HashMap::<K, (FixedWindow, usize)>::new();
 
         for (key, units, config) in checks {
             let mut window = staged
                 .get(&key)
                 .map(|(window, _)| *window)
-                .or_else(|| state.windows.get(&key).copied())
+                .or_else(|| self.windows.get(&key).copied())
                 .unwrap_or(FixedWindow {
                     count: 0,
                     started_at: now,
@@ -121,52 +204,102 @@ where
             staged.insert(key, (window, config.max_entries));
         }
 
-        for (key, (window, max_entries)) in staged {
-            evict_fifo_if_full(
-                &mut state.windows,
-                &mut state.insertion_order,
-                &key,
-                max_entries,
-            );
-            let is_new = !state.windows.contains_key(&key);
-            state.windows.insert(key.clone(), window);
-            if is_new {
-                state.insertion_order.push_back(key);
+        // Charge existing keys first. Capacity eviction must not reinsert an
+        // older active window behind newly created windows from the same batch.
+        staged.retain(|key, (window, _)| {
+            if let Some(existing) = self.windows.get_mut(key) {
+                *existing = *window;
+                false
+            } else {
+                true
             }
+        });
+        for (key, (window, max_entries)) in staged {
+            if self.windows.len() >= max_entries {
+                self.evict_oldest();
+            }
+            self.windows.insert(key.clone(), window);
+            self.insertion_order.push_back(key);
         }
         Ok(())
-    }
-
-    pub fn entry_count(&self) -> usize {
-        self.state
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .windows
-            .len()
-    }
-}
-
-fn evict_fifo_if_full<K, V>(
-    entries: &mut HashMap<K, V>,
-    insertion_order: &mut VecDeque<K>,
-    incoming_key: &K,
-    max_entries: usize,
-) where
-    K: Clone + Eq + Hash,
-{
-    if entries.len() < max_entries || entries.contains_key(incoming_key) {
-        return;
-    }
-    while let Some(oldest) = insertion_order.pop_front() {
-        if entries.remove(&oldest).is_some() {
-            break;
-        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uniform_expiry_reclaims_only_elapsed_windows_and_rolls_back_rejected_batches() {
+        let limiter = MemoryUniformWindowRateLimiter::new(Duration::from_secs(10), 4);
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        limiter
+            .check_many_with_clock([("early", 2, 2)], || at(0))
+            .unwrap();
+        limiter
+            .check_many_with_clock([("later", 1, 2)], || at(4))
+            .unwrap();
+        let denied = limiter
+            .check_many_with_clock([("early", 1, 2)], || at(9))
+            .unwrap_err();
+        assert_eq!(denied.retry_after, Duration::from_secs(1));
+        let denied = limiter
+            .check_many_with_clock([("new", 1, 1), ("later", 1, 2), ("later", 1, 2)], || at(10))
+            .unwrap_err();
+        assert_eq!(denied.key, "later");
+        assert_eq!(denied.retry_after, Duration::from_secs(4));
+        assert_eq!(limiter.entry_count(), 1);
+        limiter
+            .check_many_with_clock([("later", 1, 2)], || at(13))
+            .unwrap();
+        limiter
+            .check_many_with_clock([("new", 1, 1)], || at(14))
+            .unwrap();
+        assert_eq!(limiter.entry_count(), 1);
+    }
+
+    #[test]
+    fn uniform_capacity_preserves_expiration_order_when_a_batch_also_charges_the_oldest() {
+        let limiter = MemoryUniformWindowRateLimiter::new(Duration::from_secs(10), 2);
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        limiter
+            .check_many_with_clock([("old", 1, 2)], || at(0))
+            .unwrap();
+        limiter
+            .check_many_with_clock([("middle", 1, 1)], || at(2))
+            .unwrap();
+        limiter
+            .check_many_with_clock([("old", 1, 2), ("new", 1, 1)], || at(4))
+            .unwrap();
+        assert_eq!(limiter.entry_count(), 2);
+        let denied = limiter
+            .check_many_with_clock([("middle", 1, 1)], || at(11))
+            .unwrap_err();
+        assert_eq!(denied.retry_after, Duration::from_secs(1));
+        let denied = limiter
+            .check_many_with_clock([("new", 1, 1)], || at(12))
+            .unwrap_err();
+        assert_eq!(denied.retry_after, Duration::from_secs(2));
+        assert_eq!(limiter.entry_count(), 1);
+    }
+
+    #[test]
+    fn per_key_checks_apply_the_current_config_even_after_the_original_duration() {
+        let mut state = FixedWindowState::default();
+        let start = Instant::now();
+        let short = FixedWindowConfig::new(1, Duration::from_secs(5), 4);
+        let long = FixedWindowConfig::new(1, Duration::from_secs(20), 4);
+        state
+            .consume(start, [("extended", 1, short), ("shortened", 1, long)])
+            .unwrap();
+        let later = start + Duration::from_secs(6);
+        state.consume(later, [("unrelated", 1, short)]).unwrap();
+        let denied = state.consume(later, [("extended", 1, long)]).unwrap_err();
+        assert_eq!(denied.retry_after, Duration::from_secs(14));
+        state.consume(later, [("shortened", 1, short)]).unwrap();
+    }
 
     #[test]
     fn fixed_window_reports_retry_and_bounds_distinct_keys() {
