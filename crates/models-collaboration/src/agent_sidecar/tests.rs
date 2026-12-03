@@ -578,7 +578,7 @@ mod history {
             created_at,
         );
         commit.commit_id = RealmCommitId::from_digest(arkret_canonical::canonical::sha256_bytes(
-            &commit.canonical_id_bytes().unwrap(),
+            commit.canonical_id_bytes().unwrap(),
         ));
         let sidecar_id = SidecarId::from_event_id(&event.event_id);
         let target = CommitStreamRef::Sidecar {
@@ -646,7 +646,7 @@ mod history {
             commit_id: RealmCommitId::from_digest([75; 32]),
         };
         let floor = StreamHistoryFloor {
-            stream_ref: parent.clone(),
+            stream_ref: parent,
             oldest_position: 0,
         };
         let mut expanded = snapshot.clone();
@@ -698,7 +698,7 @@ mod history {
             ..
         } = &mut member;
         *selector = CurrentSelector::MemberState {
-            actor_id: original.event.actor_id.clone(),
+            actor_id: original.event.actor_id,
         };
         *source_stream_ref = wrong.history_basis.as_ref().unwrap().stream_ref.clone();
         wrong.current_state_entries.push(member);
