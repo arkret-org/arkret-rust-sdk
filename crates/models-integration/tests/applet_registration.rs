@@ -938,7 +938,11 @@ fn install_preview_has_only_package_and_authoring_basis() {
         arkret_canonical::canonical_sha256(&historical).unwrap(),
         arkret_canonical::canonical_sha256(&value).unwrap()
     );
-    serde_json::from_value::<AppletInstallPreviewRequestBody>(value.clone()).unwrap();
+    serde_json::from_value::<AppletInstallPreviewRequestBody>(value.clone())
+        .unwrap()
+        .authoring_request_basis
+        .validate()
+        .unwrap();
 
     for station in ["station", "other-station"] {
         let install_actor =
