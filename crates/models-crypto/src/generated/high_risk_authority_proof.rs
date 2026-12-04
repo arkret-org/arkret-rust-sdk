@@ -5,7 +5,7 @@
 //! sha256=6d932f6f09136f8e1f0abba560eb99392ba91396e3213f2c79a1bcd98b1fe239
 //!
 //! Input: schemas/event-envelope.schema.json
-//! sha256=aae0a46097d4a4f0c6296b82bff3dd48ea05e7802cca363bca57bb1bf18689fa
+//! sha256=85331a3e5aa1bd0c74ba3e425ae95c483921a393db9fadad5fdadb2343d57cf4
 //!
 //! Input: schemas/common-ids.schema.json
 //! sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713

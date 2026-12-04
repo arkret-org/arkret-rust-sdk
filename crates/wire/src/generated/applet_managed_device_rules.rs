@@ -2,7 +2,7 @@
 //! Generator: tools/spec-codegen
 //! Input: registry/applet-managed-authority-registry.json;
 //! sha256=edc2650fc7ed9fe61ce93adea9793e87caaa4d201556c610f6ac26f43ad06f60 Input: registry/
-//! contract-registry.json; sha256=74b622319610d0ccec354b3a6366c2b5eba7cf89ed978b942428bc06cfbd0b47
+//! contract-registry.json; sha256=5cde790cbc33f5948e761253cef0dbaa82eaafed501229857aac7f9473054c68
 //! Entries: managed_device_operations=26
 
 use super::{CapabilityActionId, ServiceOperationId};
