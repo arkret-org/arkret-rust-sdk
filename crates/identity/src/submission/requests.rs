@@ -273,7 +273,10 @@ request!(
     std::iter::once(&self.authoring_request_basis.registration_event)
         .chain(self.authoring_request_basis.capability_grant_events.iter())
         .collect(),
-    canonical_shape(self)
+    {
+        self.authoring_request_basis.validate()?;
+        canonical_shape(self)
+    }
 );
 request!(
     AppletRevokeRequestBody,
