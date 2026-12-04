@@ -45,7 +45,7 @@
 //! Input: schemas/contact-operations.schema.json
 //! sha256=5396876b9db1b4d695f0dcbfe32713c2353f72d300bfb60ed6de92f21a988524
 //! Input: schemas/content-encryption.schema.json
-//! sha256=7ed261afcf22009f79c2049df34a5ea36ef5f3d042c2fc9a65ffaebc8ded9ad3
+//! sha256=ae3b79d70345194f77736deb4295a192a6cf8dc62320ceb9d9668cc817986169
 //! Input: schemas/current-state.schema.json
 //! sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
 //! Input: schemas/decimal-integers.schema.json

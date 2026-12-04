@@ -17,10 +17,10 @@
 // sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
 //
 // Input: schemas/../registry/contract-registry.json
-// sha256=5cde790cbc33f5948e761253cef0dbaa82eaafed501229857aac7f9473054c68
+// sha256=5dfed03a299af96d6e4988fb4f074a90864e241c090ede5e3bc784acbe54854f
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
+// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
 
 /// Counterpart: `call-recording-artifact.schema.json`.
 /// Counterpart for `spec/v1/artifacts/schemas/call-recording-artifact.schema.json`.

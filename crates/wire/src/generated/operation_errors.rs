@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=bcd386cfff60c66b08abfc6ff5b3ff4258feb703bd8ccd62189a3e8dfd41dab0 Input: registry/
-//! contract-registry.json; sha256=5cde790cbc33f5948e761253cef0dbaa82eaafed501229857aac7f9473054c68
+//! sha256=5ef234119833a7453e3b9d16373a62a30ac67042ea56c88338965115b7ffd254 Input: registry/
+//! contract-registry.json; sha256=5dfed03a299af96d6e4988fb4f074a90864e241c090ede5e3bc784acbe54854f
 //! Input: registry/error-code-registry.json;
-//! sha256=ee81161592a4cb656b90759804cafbc7543514a73d91290f29ec382c23ec0b87 Entries: operations=216
+//! sha256=ee81161592a4cb656b90759804cafbc7543514a73d91290f29ec382c23ec0b87 Entries: operations=217
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -858,6 +858,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),

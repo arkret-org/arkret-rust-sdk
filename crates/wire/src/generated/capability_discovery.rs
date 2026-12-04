@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=5cde790cbc33f5948e761253cef0dbaa82eaafed501229857aac7f9473054c68
+//! sha256=5dfed03a299af96d6e4988fb4f074a90864e241c090ede5e3bc784acbe54854f
 //! Entries: operation_bundles=40 features=12
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
@@ -961,6 +961,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfMlsCommandReconcileRecoveryScopeV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfMlsContentRecoveryCommandStageManifestV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

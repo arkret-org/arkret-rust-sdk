@@ -2170,6 +2170,8 @@
         "ContentRecoveryState",
         "ContentRecoveryCheckpoint",
         "AgentRecoveryDelivery",
+        "SealedManifestWrite",
+        "SealedManifestAddress",
         "AgentCustodianRecovery",
         "AgentRuntimeRecovery",
         "ContentProtection",

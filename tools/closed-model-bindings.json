@@ -18411,6 +18411,46 @@
           }
         },
         {
+          "name": "SealedManifestWrite",
+          "schema": "content-encryption.schema.json#/$defs/sealed_manifest_write",
+          "rust": {
+            "signature": "pub struct SealedManifestWrite",
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "sealed_bytes_base64url": {
+                "name": "sealed_bytes_base64url",
+                "visibility": "pub",
+                "type": "arkret_wire::Base64UrlString",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
+          "name": "SealedManifestAddress",
+          "schema": "content-encryption.schema.json#/$defs/sealed_manifest_address",
+          "rust": {
+            "signature": "pub struct SealedManifestAddress",
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "sealed_manifest_ref": {
+                "name": "sealed_manifest_ref",
+                "visibility": "pub",
+                "type": "arkret_wire::BlobRef",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
           "name": "AgentCustodianRecovery",
           "schema": "content-encryption.schema.json#/$defs/agent_custodian_recovery",
           "rust": {

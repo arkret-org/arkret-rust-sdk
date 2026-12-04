@@ -5,7 +5,7 @@
 // sha256=c4ac4f4a5ba5f8fd34fe208b63ec5b5b7c69cbbee1ebd382747fa8ed5f70dbd8
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
+// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
 
 /// Counterpart: `service-describe.schema.json#/properties/interop_surfaces/items`.
 /// Wire-level entry in

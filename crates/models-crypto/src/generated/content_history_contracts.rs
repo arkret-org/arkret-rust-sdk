@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/content-encryption.schema.json
-// sha256=7ed261afcf22009f79c2049df34a5ea36ef5f3d042c2fc9a65ffaebc8ded9ad3
+// sha256=ae3b79d70345194f77736deb4295a192a6cf8dc62320ceb9d9668cc817986169
 //
 // Input: schemas/event-payload.schema.json
 // sha256=b8cb13a94d34257122aac8ec0dbd0234322c4fb04b31f591b5aaf2e1097c04ef
@@ -35,7 +35,7 @@
 // sha256=c9d7f4b82d64a65d0f0d91cd9076c16a34773c1d9e6fc859fc376cc4bac2c5a7
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
+// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -671,6 +671,22 @@ pub struct ContentRecoveryScopeCleanupSelfResponseBody {
 #[serde(deny_unknown_fields)]
 pub struct AgentRecoveryDelivery {
     pub custodian_commit: arkret_wire::CommittedEventRef,
+    pub sealed_manifest_ref: arkret_wire::BlobRef,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/sealed_manifest_write`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SealedManifestWrite {
+    pub sealed_bytes_base64url: arkret_wire::Base64UrlString,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/sealed_manifest_address`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SealedManifestAddress {
     pub sealed_manifest_ref: arkret_wire::BlobRef,
 }
 

@@ -4303,6 +4303,14 @@
       "schema": "content-encryption.schema.json#/$defs/agent_recovery_delivery"
     },
     {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::SealedManifestWrite",
+      "schema": "content-encryption.schema.json#/$defs/sealed_manifest_write"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::SealedManifestAddress",
+      "schema": "content-encryption.schema.json#/$defs/sealed_manifest_address"
+    },
+    {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentCustodianRecovery",
       "schema": "content-encryption.schema.json#/$defs/agent_custodian_recovery"
     },

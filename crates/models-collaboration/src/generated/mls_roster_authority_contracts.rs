@@ -5,7 +5,7 @@
 // sha256=726e343f84980e05a6c0d0032fd59f662dd6afe032b751a3d20a53899b33f60c
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
+// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
 
 /// Counterpart: `mls-roster-authority.schema.json#/$defs/roster_recovery_signing_key`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

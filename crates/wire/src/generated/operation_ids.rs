@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=5cde790cbc33f5948e761253cef0dbaa82eaafed501229857aac7f9473054c68 Entries: registered=216
+//! sha256=5dfed03a299af96d6e4988fb4f074a90864e241c090ede5e3bc784acbe54854f Entries: registered=217
 
 use serde::{Deserialize, Serialize};
 
@@ -198,6 +198,7 @@ pub enum ServiceOperationId {
     SelfMediaServiceBindingReadResolveV1,
     SelfMlsCommandIssueJoinReceiptV1,
     SelfMlsCommandReconcileRecoveryScopeV1,
+    SelfMlsContentRecoveryCommandStageManifestV1,
     SelfMlsContentRecoveryResourceGetV1,
     SelfMlsReadGroupStateMaterialV1,
     SelfMlsReadRosterAuthorityV1,
@@ -417,6 +418,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1,
     ServiceOperationId::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1,
     ServiceOperationId::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
+    ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1,
     ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
     ServiceOperationId::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
@@ -676,6 +678,7 @@ impl ServiceOperationId {
         Self::SelfMediaServiceBindingReadResolveV1,
         Self::SelfMlsCommandIssueJoinReceiptV1,
         Self::SelfMlsCommandReconcileRecoveryScopeV1,
+        Self::SelfMlsContentRecoveryCommandStageManifestV1,
         Self::SelfMlsContentRecoveryResourceGetV1,
         Self::SelfMlsReadGroupStateMaterialV1,
         Self::SelfMlsReadRosterAuthorityV1,
@@ -1032,6 +1035,8 @@ impl ServiceOperationId {
         "ak.self.mls.command.issue_join_receipt.v1";
     pub const SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1: &'static str =
         "ak.self.mls.command.reconcile_recovery_scope.v1";
+    pub const SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1: &'static str =
+        "ak.self.mls.content_recovery.command.stage_manifest.v1";
     pub const SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1: &'static str =
         "ak.self.mls.content_recovery.resource.get.v1";
     pub const SELF_MLS_READ_GROUP_STATE_MATERIAL_V1: &'static str =
@@ -1375,6 +1380,9 @@ impl ServiceOperationId {
             Self::SelfMlsCommandIssueJoinReceiptV1 => Self::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1,
             Self::SelfMlsCommandReconcileRecoveryScopeV1 => {
                 Self::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1
+            }
+            Self::SelfMlsContentRecoveryCommandStageManifestV1 => {
+                Self::SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1
             }
             Self::SelfMlsContentRecoveryResourceGetV1 => {
                 Self::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1
@@ -1806,6 +1814,9 @@ impl ServiceOperationId {
             }
             Self::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1 => {
                 Some(Self::SelfMlsCommandReconcileRecoveryScopeV1)
+            }
+            Self::SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1 => {
+                Some(Self::SelfMlsContentRecoveryCommandStageManifestV1)
             }
             Self::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1 => {
                 Some(Self::SelfMlsContentRecoveryResourceGetV1)
@@ -5918,6 +5929,29 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             rationale: Some(
                 "No Arkret Event or RealmCommit is admitted. Persist the native per-episode fence, exact intent, original source, private proof and current-authorized replay state atomically; no membership or secret is created.",
             ),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfMlsContentRecoveryCommandStageManifestV1,
+        http_method: "PUT",
+        http_path: "/_arkret/self/mls/content-recoveries/{authorization_event_ref}/manifest",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/content-encryption.schema.json#/$defs/sealed_manifest_write",
+        ),
+        response_schema_ref: Some(
+            "schemas/content-encryption.schema.json#/$defs/sealed_manifest_address",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
             branch_contract_json: None,
         }),
     },

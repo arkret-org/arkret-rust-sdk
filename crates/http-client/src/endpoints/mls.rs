@@ -108,6 +108,30 @@ impl Client {
         Ok(outcome)
     }
 
+    /// Stage recipient-sealed bytes under this prepared Agent replacement.
+    /// Operation: `ak.self.mls.content_recovery.command.stage_manifest.v1`.
+    pub async fn stage_agent_recovery_manifest(
+        &self,
+        authorization: &arkret_wire::EventId,
+        sealed_bytes: &[u8],
+    ) -> Result<arkret_wire::BlobRef> {
+        reject_path_segment(authorization.as_str())?;
+        let request = arkret_models_crypto::SealedManifestWrite {
+            sealed_bytes_base64url: arkret_wire::Base64UrlString::new(
+                arkret_canonical::base64url_encode(sealed_bytes)
+            ).map_err(|e| crate::Error::Protocol(e.to_string()))?,
+        };
+        let result: arkret_models_crypto::SealedManifestAddress = self
+            .put(&format!("/_arkret/self/mls/content-recoveries/{authorization}/manifest"), &request)
+            .await?;
+        if result.sealed_manifest_ref.as_str()
+            != format!("ak:blob:sha256:{}", arkret_canonical::sha256_hex(sealed_bytes))
+        {
+            return Err(crate::Error::Protocol("staged manifest address differs from its bytes".into()));
+        }
+        Ok(result.sealed_manifest_ref)
+    }
+
     /// Fetch accepted Genesis public material as an authorized member through
     /// the caller's Account Station. The peer route is Station-only.
     pub async fn self_mls_group_state_material(
