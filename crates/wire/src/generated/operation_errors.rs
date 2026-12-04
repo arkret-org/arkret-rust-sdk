@@ -2,7 +2,7 @@
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
 //! sha256=bcd386cfff60c66b08abfc6ff5b3ff4258feb703bd8ccd62189a3e8dfd41dab0 Input: registry/
-//! contract-registry.json; sha256=a9b0add36597c50dcd63c0c320f1968b8d774867713f7c519ac94ce5d8176076
+//! contract-registry.json; sha256=ae316c3b244279dda67273a8a30601db47738e605a970b449c3d7dcb3cbf9888
 //! Input: registry/error-code-registry.json;
 //! sha256=ee81161592a4cb656b90759804cafbc7543514a73d91290f29ec382c23ec0b87 Entries: operations=216
 
