@@ -11,10 +11,10 @@
 // sha256=1c0e4d7bc2303d040259991aa33f767d6fafd434d0cce306ad6ace5f4af25986
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
+// sha256=99f36b65b6284f6fedd1a2a33a8ebf74db4919a6e50efaff2434e2bef8981f54
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
+// sha256=e6590ca5a8a16fe72024419e7a363e0c595cb15fa64bb2c8b17e429e4bcd3f02
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_response_body`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

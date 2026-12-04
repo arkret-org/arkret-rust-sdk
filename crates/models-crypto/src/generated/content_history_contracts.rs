@@ -2,10 +2,10 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/content-encryption.schema.json
-// sha256=dbc4a32a5c1d92aa50620ad740c15eb78536482a93e20427bc1a11ddf9142d35
+// sha256=057eb16d3ec5f319b4dcf86b2112d11ea5b9527195ba1f47722fce78022da6d2
 //
 // Input: schemas/event-payload.schema.json
-// sha256=dec235f7b710b58133311be73318797db1b70bf1b673f12e05fe149e5dcf09ab
+// sha256=b8cb13a94d34257122aac8ec0dbd0234322c4fb04b31f591b5aaf2e1097c04ef
 //
 // Input: schemas/common-ids.schema.json
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
@@ -17,10 +17,10 @@
 // sha256=734acbd160b1f7cf05a971cfc53a81a83990704c8e3d144c8fd7796767b57394
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
+// sha256=99f36b65b6284f6fedd1a2a33a8ebf74db4919a6e50efaff2434e2bef8981f54
 //
 // Input: schemas/event-envelope.schema.json
-// sha256=b518bb3d1a17f8ddd7405e37e168c865cc9acec377ce35b3ec6cd83f9d5c3733
+// sha256=85331a3e5aa1bd0c74ba3e425ae95c483921a393db9fadad5fdadb2343d57cf4
 //
 // Input: schemas/current-state.schema.json
 // sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
@@ -35,7 +35,7 @@
 // sha256=c9d7f4b82d64a65d0f0d91cd9076c16a34773c1d9e6fc859fc376cc4bac2c5a7
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
+// sha256=e6590ca5a8a16fe72024419e7a363e0c595cb15fa64bb2c8b17e429e4bcd3f02
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -301,6 +301,18 @@ pub struct ContentRecoveryPreparation {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub inventory_blob_ref: Option<arkret_wire::BlobRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub agent_delivery: Option<AgentRecoveryDelivery>,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/agent_recovery_delivery`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRecoveryDelivery {
+    pub custodian_commit: arkret_wire::CommittedEventRef,
+    pub sealed_manifest_ref: arkret_wire::BlobRef,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/history_request`.

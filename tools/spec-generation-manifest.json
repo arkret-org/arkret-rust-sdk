@@ -2172,6 +2172,7 @@
         "ContentProtection",
         "ContentRecoveryPreparationState",
         "ContentRecoveryPreparation",
+          "AgentRecoveryDelivery",
         "HistoryRequest",
         "ContentHistoryBackupAccess",
         "ContentRecoveryOldLeaf",

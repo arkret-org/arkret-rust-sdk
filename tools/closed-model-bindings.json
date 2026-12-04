@@ -143,6 +143,7 @@
     "content-encryption.schema.json#/$defs/custody": "crate::content_history::AgentHistoryCustody",
     "content-encryption.schema.json#/$defs/history_recovery/properties/state": "crate::content_history::ContentRecoveryState",
     "content-encryption.schema.json#/$defs/history_recovery": "crate::content_history::ContentRecoveryCheckpoint",
+    "content-encryption.schema.json#/$defs/agent_recovery_delivery": "crate::content_history::AgentRecoveryDelivery",
     "content-encryption.schema.json#/$defs/recovery_preparation/properties/state": "crate::content_history::ContentRecoveryPreparationState",
     "content-encryption.schema.json#/$defs/recovery_preparation": "crate::content_history::ContentRecoveryPreparation",
     "content-encryption.schema.json#/$defs/protection": "crate::content_history::ContentProtection",
@@ -1603,6 +1604,14 @@
                 "name": "attestation_ref",
                 "visibility": "pub",
                 "type": "Option<BlobRef>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "recipient_hpke_key_base64url": {
+                "name": "recipient_hpke_key_base64url",
+                "visibility": "pub",
+                "type": "Option<String>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -18243,9 +18252,21 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
+              },
+              "agent_delivery": {
+                "name": "agent_delivery",
+                "visibility": "pub",
+                "type": "Option<AgentRecoveryDelivery>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
+        },
+        {
+          "name": "AgentRecoveryDelivery",
+          "schema": "content-encryption.schema.json#/$defs/agent_recovery_delivery"
         },
         {
           "name": "HistoryRequest",

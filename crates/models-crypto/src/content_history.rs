@@ -571,6 +571,15 @@ impl ContentRecoveryPreparation {
         ) {
             return protocol("recovery preparation requires an Account replacement");
         }
+        if self.agent_delivery.is_some()
+            && (self.state != ContentRecoveryPreparationState::Prepared
+                || !matches!(
+                    self.replacement.endpoint,
+                    arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime { .. }
+                ))
+        {
+            return protocol("Agent recovery delivery requires a prepared runtime replacement");
+        }
         match self.state {
             ContentRecoveryPreparationState::Pending if self.inventory_blob_ref.is_none() => Ok(()),
             ContentRecoveryPreparationState::Prepared if self.inventory_blob_ref.is_some() => {

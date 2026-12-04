@@ -95,7 +95,12 @@ fn preparation_rejects_phase_mismatch_null_extra_and_non_account_subject() {
         changed.as_object_mut().unwrap().remove(name);
         assert!(serde_json::from_value::<ContentRecoveryPreparation>(changed).is_err());
     }
-    for name in ["inventory_blob_ref", "ready", "cleanup_completed"] {
+    for name in [
+        "inventory_blob_ref",
+        "agent_delivery",
+        "ready",
+        "cleanup_completed",
+    ] {
         let mut changed = f["pending"].clone();
         changed[name] = Value::Null;
         assert!(serde_json::from_value::<ContentRecoveryPreparation>(changed).is_err());
@@ -113,4 +118,26 @@ fn preparation_rejects_phase_mismatch_null_extra_and_non_account_subject() {
         arkret_wire::DidCoreId::new("ak:did_core:webvh:z6mkservice").unwrap(),
     );
     assert!(prepared.validate().is_err());
+}
+
+#[test]
+fn agent_delivery_is_limited_to_prepared_runtime_replacements() {
+    let f = fixture();
+    let mut value = f["prepared"].clone();
+    value["agent_delivery"] = json!({
+        "custodian_commit": value["pcr_cut"],
+        "sealed_manifest_ref": value["inventory_blob_ref"],
+    });
+    let human: ContentRecoveryPreparation = serde_json::from_value(value.clone()).unwrap();
+    assert!(human.validate().is_err());
+    value["replacement"]["endpoint"] = json!({
+        "kind": "agent_runtime",
+        "verification_method": "did:web:agent.example#replacement",
+    });
+    let mut agent: ContentRecoveryPreparation = serde_json::from_value(value.clone()).unwrap();
+    agent.validate().unwrap();
+    assert_eq!(serde_json::to_value(&agent).unwrap(), value);
+    agent.state = ContentRecoveryPreparationState::Pending;
+    agent.inventory_blob_ref = None;
+    assert!(agent.validate().is_err());
 }
