@@ -215,7 +215,7 @@ fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
                 effective_scope: scope.clone(),
                 request_id: request.into(),
             },
-            approval_target: ApprovalTarget::Operation,
+            approval_target: ApprovalTarget::Operation {},
             request_canonical_digest: digest.clone(),
             operation: ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1.into(),
             action: CapabilityActionId::AppletBotProvision,

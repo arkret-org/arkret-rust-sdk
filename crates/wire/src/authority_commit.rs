@@ -1373,7 +1373,7 @@ pub enum ApprovalContext {
 #[serde(tag = "target_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ApprovalTarget {
     Event { event_id: EventId },
-    Operation,
+    Operation {},
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1515,7 +1515,7 @@ impl ApprovalSignature {
                 "approval operation is not registered".into(),
             ));
         }
-        if self.input.approval_target == ApprovalTarget::Operation
+        if matches!(self.input.approval_target, ApprovalTarget::Operation {})
             && !matches!(
                 self.input.operation.as_str(),
                 crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1

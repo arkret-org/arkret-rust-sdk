@@ -242,8 +242,10 @@ pub fn verify_operation_approval_signature_with_verified_controller(
         .input
         .validate_approved_at(at)
         .map_err(|e| ApprovalEventVerificationError::Time(e.to_string()))?;
-    if !matches!(signature.input.approval_target, ApprovalTarget::Operation)
-        || &signature.input.request_canonical_digest != expected_digest
+    if !matches!(
+        signature.input.approval_target,
+        ApprovalTarget::Operation {}
+    ) || &signature.input.request_canonical_digest != expected_digest
         || signature.input.operation != operation
         || signature.input.action != action
         || &signature.input.initiating_actor_id != initiating_actor
