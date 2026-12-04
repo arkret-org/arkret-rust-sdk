@@ -290,24 +290,13 @@ impl sealed::Sealed for AppletTransactionRequestBody {}
 impl PublicationRequest for AppletTransactionRequestBody {
     fn producer_events(&self) -> Vec<&Event> {
         match self {
-            Self::Events(body) => body
-                .events
-                .iter()
-                .chain(body.committed_events.iter().map(|slot| &slot.event))
-                .collect(),
+            Self::Events(body) => body.events.iter().collect(),
             // This branch requests authoring; it does not publish the embedded candidate.
             Self::Authoring(_) => Vec::new(),
         }
     }
     fn realm_commits(&self) -> Vec<&RealmCommit> {
-        match self {
-            Self::Events(body) => body
-                .committed_events
-                .iter()
-                .map(|slot| &slot.commit)
-                .collect(),
-            Self::Authoring(_) => Vec::new(),
-        }
+        Vec::new()
     }
     fn validate_publication_shape(&self) -> arkret_wire::Result<()> {
         self.validate()
