@@ -11,13 +11,13 @@
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/event-payload.schema.json
-// sha256=dec235f7b710b58133311be73318797db1b70bf1b673f12e05fe149e5dcf09ab
+// sha256=9f949ca0a77f5204fea3da4fa5aa3317607bc3ecb999ab6b7acedd7367d07288
 //
 // Input: schemas/public-key.schema.json
 // sha256=5eeab77475a955f40077ebca872da1800d5159f072b38e40b72c2dddc9013c87
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
+// sha256=84e524b62900ca0d7994b4b500fa18bc05b6c9eb19630380a3efb7a86abb2929
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_grant_view`.
 /// Counterpart for

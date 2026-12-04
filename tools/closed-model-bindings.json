@@ -1606,6 +1606,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "recipient_hpke_key_base64url": {
+                "name": "recipient_hpke_key_base64url",
+                "visibility": "pub",
+                "type": "Option<Base64UrlString>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }

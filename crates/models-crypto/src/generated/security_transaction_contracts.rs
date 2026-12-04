@@ -8,7 +8,7 @@
 // sha256=36d2c5ee8b220fadbf7ac0844341f433f4194d7cebb6d588693b551c6a71aaa3
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
+// sha256=84e524b62900ca0d7994b4b500fa18bc05b6c9eb19630380a3efb7a86abb2929
 
 /// Counterpart: `recovery-receipt.schema.json#/properties/recovery_unit`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

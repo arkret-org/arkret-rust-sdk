@@ -532,17 +532,27 @@ mod tests {
             "kid": "did:webvh:z6mkagent:agent.example#runtime-1",
             "kty": "OKP"
         });
-        let digest = |public_key: &Value| {
+        let digest = |public_key: &Value, attestation: Option<&Value>| {
             agent_runtime_key_binding_digest(
                 &agent_id,
                 "pairing_request:01964137-0000-7000-8000-000000000000",
                 "did:webvh:z6mkagent:agent.example#runtime-1",
                 public_key,
-                None,
+                attestation,
             )
             .unwrap()
         };
-        assert_ne!(digest(&first), digest(&second));
+        assert_ne!(digest(&first, None), digest(&second, None));
+        let recipient = |bytes: [u8; 32]| {
+            json!({
+                "kind": "self_asserted",
+                "recipient_hpke_key_base64url": arkret_canonical::base64url_encode(&bytes)
+            })
+        };
+        assert_ne!(
+            digest(&first, Some(&recipient([1; 32]))),
+            digest(&first, Some(&recipient([2; 32])))
+        );
     }
 
     #[test]
