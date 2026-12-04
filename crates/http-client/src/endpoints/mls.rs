@@ -118,16 +118,25 @@ impl Client {
         reject_path_segment(authorization.as_str())?;
         let request = arkret_models_crypto::SealedManifestWrite {
             sealed_bytes_base64url: arkret_wire::Base64UrlString::new(
-                arkret_canonical::base64url_encode(sealed_bytes)
-            ).map_err(|e| crate::Error::Protocol(e.to_string()))?,
+                arkret_canonical::base64url_encode(sealed_bytes),
+            )
+            .map_err(|e| crate::Error::Protocol(e.to_string()))?,
         };
         let result: arkret_models_crypto::SealedManifestAddress = self
-            .put(&format!("/_arkret/self/mls/content-recoveries/{authorization}/manifest"), &request)
+            .put(
+                &format!("/_arkret/self/mls/content-recoveries/{authorization}/manifest"),
+                &request,
+            )
             .await?;
         if result.sealed_manifest_ref.as_str()
-            != format!("ak:blob:sha256:{}", arkret_canonical::sha256_hex(sealed_bytes))
+            != format!(
+                "ak:blob:sha256:{}",
+                arkret_canonical::sha256_hex(sealed_bytes)
+            )
         {
-            return Err(crate::Error::Protocol("staged manifest address differs from its bytes".into()));
+            return Err(crate::Error::Protocol(
+                "staged manifest address differs from its bytes".into(),
+            ));
         }
         Ok(result.sealed_manifest_ref)
     }
