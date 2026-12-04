@@ -383,6 +383,7 @@ impl Client {
         &self,
         request: &AppletInstallPreviewRequestBody,
     ) -> Result<AppletInstallPreviewResponseBody> {
+        request.authoring_request_basis.validate()?;
         self.post("/_arkret/self/applets/install/preview", request)
             .await
     }

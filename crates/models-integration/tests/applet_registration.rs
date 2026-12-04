@@ -932,6 +932,7 @@ fn install_preview_has_only_package_and_authoring_basis() {
         old.authoring_request_basis.purpose,
         AppletManagedActorPurpose::LegacyInstallService
     );
+    assert!(old.authoring_request_basis.validate().is_err());
     assert_eq!(serde_json::to_value(old).unwrap(), historical);
     assert_ne!(
         arkret_canonical::canonical_sha256(&historical).unwrap(),

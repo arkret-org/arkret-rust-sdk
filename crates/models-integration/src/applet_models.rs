@@ -988,7 +988,18 @@ impl AppletInstallAuthoringRequestBasis {
     pub const SCHEMA: &'static str =
         arkret_wire::SchemaId::APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1;
 
+    /// Validate a newly presented installation request.
     pub fn validate(&self) -> Result<()> {
+        if self.purpose != AppletManagedActorPurpose::InstallService {
+            return Err(WireError::Protocol(
+                "a new Applet install requires purpose install_applet".into(),
+            ));
+        }
+        self.validate_original_shape()
+    }
+
+    // Retained installations must round-trip to their original request digest.
+    fn validate_original_shape(&self) -> Result<()> {
         if self.schema != Self::SCHEMA
             || !matches!(
                 self.purpose,
@@ -1065,7 +1076,9 @@ impl<'de> Deserialize<'de> for AppletInstallAuthoringRequestBasis {
             registration_event: wire.registration_event,
             capability_grant_events: wire.capability_grant_events,
         };
-        basis.validate().map_err(serde::de::Error::custom)?;
+        basis
+            .validate_original_shape()
+            .map_err(serde::de::Error::custom)?;
         Ok(basis)
     }
 }
@@ -1393,7 +1406,7 @@ impl AppletInstallRequestBody {
             return Ok(Vec::new());
         }
         let basis = &self.authoring_request_basis;
-        basis.validate()?;
+        basis.validate_original_shape()?;
         if !package.e2ee_policy.enabled
             || !package
                 .claimed_profiles
