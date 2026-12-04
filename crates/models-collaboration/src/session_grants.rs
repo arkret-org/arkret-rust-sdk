@@ -35,33 +35,15 @@ pub struct SessionBudgetOperation {
 
 impl SessionBudgetOperation {
     pub const CHECK_PATH: &'static str = "/_coauth/internal/session-budgets/check";
-    pub const CONFIRM_PATH: &'static str = "/_coauth/internal/session-budgets/confirm";
-
-    pub fn qualifies_as_activity(&self) -> bool {
-        matches!(
-            self.event_kind.as_str(),
-            "ak.message.create"
-                | "ak.message.revise"
-                | "ak.message.redact"
-                | "ak.reaction.add"
-                | "ak.reaction.remove"
-                | "ak.relation.create"
-                | "ak.relation.update"
-                | "ak.relation.tombstone"
-                | "ak.rsvp.set"
-        )
-    }
 }
 
-/// The issuer supplies an idle anchor only for a tracked lineage. Its initial
-/// value is the first durable issuance; missing history yields Unknown.
+/// Original start of the authenticated session lineage, bound to one operation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SessionBudgetCheck {
     Current {
         operation: SessionBudgetOperation,
         started_at: DateTime<Utc>,
-        activity_at: DateTime<Utc>,
         checked_at: DateTime<Utc>,
         expires_at: DateTime<Utc>,
     },

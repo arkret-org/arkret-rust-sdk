@@ -2035,7 +2035,7 @@ fn a_missing_global_refusal_source_is_not_a_known_revocation() {
             now(),
             |_| true
         ),
-        Err(AuthorityError::Unproved)
+        Err(AuthorityError::UnprovedPath)
     ));
     ancestor.status = CapabilityGrantStatus::Revoked;
     rows.insert(ancestor.id.clone(), ancestor.clone());
@@ -2271,7 +2271,7 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
             capability_grant_temporal_horizon(&grants[0], start, end),
             start
         );
-        budget.inactivity_timeout = Some("PT30M".into());
+        budget.max_session_duration = Some("PT30M".into());
         assert_eq!(
             canonical_evaluation_class(&budget),
             Some(EvaluationClass::External)
@@ -2280,7 +2280,7 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
 }
 
 #[test]
-fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
+fn issuer_session_limit_expires_at_original_deadline() {
     use arkret_models_collaboration::session_grants::{SessionBudgetCheck, SessionBudgetOperation};
     let owner = actor();
     let account = owner.as_account_id().unwrap().clone();
@@ -2301,7 +2301,6 @@ fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
         session_budget: Some(std::sync::Arc::new(SessionBudgetCheck::Current {
             operation: binding,
             started_at: start,
-            activity_at: start + TimeDelta::minutes(20),
             checked_at: start + TimeDelta::minutes(25),
             expires_at: start + TimeDelta::hours(3),
         })),
@@ -2317,7 +2316,6 @@ fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
     ] {
         let mut c = constraint(GrantConstraintKind::Temporal, effect);
         c.max_session_duration = Some("PT2H".into());
-        c.inactivity_timeout = Some("PT30M".into());
         let grants = [grant(99, &[action], realm_wide(), vec![c])];
         let inside = evaluate(
             &grants,
@@ -2338,7 +2336,7 @@ fn issuer_session_and_idle_limits_intersect_at_exact_deadlines() {
             action,
             &target,
             &facts,
-            start + TimeDelta::minutes(50),
+            start + TimeDelta::hours(2),
         );
         assert_eq!(allowed(&expired), effect != GrantConstraintEffect::Allow);
     }
@@ -2452,6 +2450,14 @@ fn conditions_are_bound_to_the_actual_message_or_realm_target() {
     assert_eq!(matches(&realm, ObjectIsEncrypted), Tri::Unknown);
     assert_eq!(matches(&realm, ActorIsController), Tri::Yes);
     assert_eq!(matches(&message, ActorIsController), Tri::Unknown);
+    for kind in [
+        GrantConstraintConditionKind::ActorIsResponsible,
+        GrantConstraintConditionKind::ActorIsGuardian,
+        GrantConstraintConditionKind::ObjectInActorContainer,
+    ] {
+        assert_eq!(matches(&message, kind), Tri::Unknown);
+        assert_eq!(matches(&realm, kind), Tri::Unknown);
+    }
 }
 
 #[test]
@@ -2474,7 +2480,7 @@ fn registered_sessionless_branch_skips_only_its_own_session_budget() {
         facts: &facts,
     };
     let mut rule = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
-    rule.inactivity_timeout = Some("PT0S".into());
+    rule.max_session_duration = Some("PT0S".into());
     assert_eq!(
         temporal_matches(&op, "ak.message.create", &rule, None),
         Tri::Yes

@@ -149,6 +149,8 @@ pub enum AuthorityError {
     Window,
     #[error("authority_depth_exceeded")]
     Depth,
+    #[error("grant_exceeds_issuer_authority: authority DID path mismatch")]
+    PathMismatch,
     #[error("grant authority DID path cannot be proved")]
     UnprovedPath,
     #[error("authority_scope_mismatch")]
@@ -343,7 +345,7 @@ pub fn current_sources<'g>(
     at: DateTime<Utc>,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
-    let sources = sources_with_window(
+    sources_with_window(
         grant,
         action,
         target,
@@ -351,21 +353,8 @@ pub fn current_sources<'g>(
         at,
         root_current,
         SourceWindow::Action,
-    )?;
-    if sources.iter().any(|source| {
-        source.id != grant.id
-            && source.constraints.iter().any(|rule| {
-                rule.constraint_kind == GrantConstraintKind::AuthorityControl
-                    && rule.constraint_subkind.is_none()
-                    && rule.effect == GrantConstraintEffect::Allow
-                    && !rule.authority_path_ids.is_empty()
-                    && (rule.applies_to_actions.is_empty()
-                        || rule.applies_to_actions.iter().any(|a| a == action))
-            })
-    }) {
-        return Err(AuthorityError::UnprovedPath);
-    }
-    Ok(sources)
+        None,
+    )
 }
 
 /// Current candidates for the complete global refusal set of one operation.
@@ -394,6 +383,7 @@ pub fn current_candidate_sources<'g>(
         at,
         root_current,
         SourceWindow::TerminalCandidate,
+        None,
     )
 }
 
@@ -405,21 +395,41 @@ fn sources_with_window<'g>(
     at: DateTime<Utc>,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
     window: SourceWindow,
+    prospective_issuer: Option<&ActorId>,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
     if !contributes(grant, action, target) {
         return Err(AuthorityError::Coverage);
     }
+    let walk_sources = |output: &mut BTreeMap<GrantId, &'g CapabilityGrant>, verify_paths| {
+        walk(
+            grant,
+            action,
+            target,
+            grants,
+            at,
+            &root_current,
+            window,
+            output,
+            &mut Vec::new(),
+            prospective_issuer,
+            verify_paths,
+        )
+    };
     let mut output = BTreeMap::new();
-    walk(
-        grant,
-        action,
-        target,
-        grants,
-        at,
-        &root_current,
-        window,
-        &mut output,
-    )?;
+    walk_sources(&mut output, false)?;
+    // Unconstrained diamonds need only the distinct records. Enumerate branches
+    // only when an applicable original edge actually carries a path obligation.
+    if matches!(window, SourceWindow::Action)
+        && output.values().any(|parent| {
+            (parent.id != grant.id || prospective_issuer.is_some())
+                && parent
+                    .constraints
+                    .iter()
+                    .any(|rule| path_applies(rule, action))
+        })
+    {
+        walk_sources(&mut output, true)?;
+    }
     output.remove(&grant.id);
     Ok(output.into_values().collect())
 }
@@ -436,6 +446,9 @@ fn walk<'g>(
     root_current: &impl Fn(&IssuerAuthorityRef) -> bool,
     window: SourceWindow,
     output: &mut BTreeMap<GrantId, &'g CapabilityGrant>,
+    route: &mut Vec<&'g CapabilityGrant>,
+    prospective_issuer: Option<&ActorId>,
+    verify_paths: bool,
 ) -> Result<(), AuthorityError> {
     if !(1..=4).contains(&grant.authority_depth) {
         return Err(AuthorityError::Depth);
@@ -443,7 +456,7 @@ fn walk<'g>(
     grant
         .validate_authority_shape()
         .map_err(|_| AuthorityError::Unproved)?;
-    if output.contains_key(&grant.id) {
+    if !verify_paths && output.contains_key(&grant.id) {
         return Ok(());
     }
     let is_active = match window {
@@ -459,13 +472,14 @@ fn walk<'g>(
     let mut deepest = 0;
     for source in &grant.issuer_authority_refs {
         if let IssuerAuthorityRef::Grant { grant_id } = source {
-            let parent = grants.get(grant_id).ok_or(AuthorityError::Unproved)?;
+            let parent = grants.get(grant_id).ok_or(AuthorityError::UnprovedPath)?;
             deepest = deepest.max(parent.authority_depth);
         }
     }
     if deepest.checked_add(1) != Some(grant.authority_depth) {
         return Err(AuthorityError::Depth);
     }
+    route.push(grant);
     let mut contributed = false;
     for source in &grant.issuer_authority_refs {
         match source {
@@ -477,14 +491,18 @@ fn walk<'g>(
                 if !root_current(source) {
                     return Err(AuthorityError::Closed);
                 }
+                if verify_paths {
+                    check_route(route, action, prospective_issuer)?;
+                }
                 // This immutable source was qualified at creation, including
                 // any registered profile issuer-action mapping and evidence.
                 // Current root continuity does not re-issue that grant.
                 contributed = true;
             }
             IssuerAuthorityRef::Grant { grant_id } => {
-                let parent = grants.get(grant_id).ok_or(AuthorityError::Unproved)?;
-                if !matches!(&parent.subject,CapabilitySubject::Actor(actor) if actor==&grant.issuer_id)
+                let parent = grants.get(grant_id).ok_or(AuthorityError::UnprovedPath)?;
+                if &parent.id != grant_id
+                    || !matches!(&parent.subject,CapabilitySubject::Actor(actor) if actor==&grant.issuer_id)
                     || parent.realm_id != grant.realm_id
                     || parent.authority_root_ref != grant.authority_root_ref
                 {
@@ -514,6 +532,9 @@ fn walk<'g>(
                     root_current,
                     SourceWindow::Action,
                     output,
+                    route,
+                    prospective_issuer,
+                    verify_paths,
                 )?;
                 contributed = true;
             }
@@ -522,7 +543,53 @@ fn walk<'g>(
     if !contributed {
         return Err(AuthorityError::Coverage);
     }
+    route.pop();
     output.insert(grant.id.clone(), grant);
+    Ok(())
+}
+
+fn issuer_did(actor: &ActorId) -> &arkret_wire::DidCoreId {
+    match actor {
+        ActorId::Account { account_id } => &account_id.principal_id,
+        ActorId::Service { service_id } => service_id,
+        ActorId::Realm { realm_actor_id } => &realm_actor_id.principal_id,
+    }
+}
+
+// The walk collects one verified branch from terminal to root. Each rule sees
+// only the prefix ending at the child of the grant carrying that rule.
+fn path_applies(rule: &GrantConstraint, action: &str) -> bool {
+    rule.constraint_kind == GrantConstraintKind::AuthorityControl
+        && rule.constraint_subkind.is_none()
+        && rule.effect == GrantConstraintEffect::Allow
+        && !rule.authority_path_ids.is_empty()
+        && (rule.applies_to_actions.is_empty()
+            || rule.applies_to_actions.iter().any(|a| a == action))
+}
+
+fn check_route(
+    route: &[&CapabilityGrant],
+    action: &str,
+    prospective: Option<&ActorId>,
+) -> Result<(), AuthorityError> {
+    let mut branch = route.iter().rev().peekable();
+    let mut issuers = Vec::with_capacity(route.len() + 1);
+    while let Some(parent) = branch.next() {
+        issuers.push(issuer_did(&parent.issuer_id));
+        let Some(next) = branch.peek().map(|child| &child.issuer_id).or(prospective) else {
+            break;
+        };
+        for rule in &parent.constraints {
+            if path_applies(rule, action)
+                && !rule.authority_path_ids.iter().eq(issuers
+                    .iter()
+                    .copied()
+                    .chain(std::iter::once(issuer_did(next))))
+            {
+                return Err(AuthorityError::PathMismatch);
+            }
+        }
+    }
     Ok(())
 }
 
@@ -574,11 +641,45 @@ pub fn moderation_dependency(
         || constraint_dependencies.contains(&"moderation_state"))
 }
 
-/// Current refusal candidates held by this complete Actor for one operation.
-/// Known globally inactive lineages do not contribute. Unproved or invalid
-/// lineages fail the entire decision, including its global refusal set.
-/// This list is not a set of positive paths: use `current_sources` after
-/// global refusal evaluation before counting an allowed dependency.
+/// A missing positive source may be bypassed only if no known contributing
+/// record on this terminal carries a refusal or disclosure obligation.
+pub fn known_sources_are_positive_only<'a>(
+    terminal: &'a CapabilityGrant,
+    action: &str,
+    target: &WireResourceSelector,
+    grants: &'a BTreeMap<GrantId, CapabilityGrant>,
+) -> bool {
+    let mut pending = vec![terminal];
+    let mut seen = BTreeSet::new();
+    while let Some(grant) = pending.pop() {
+        if !seen.insert(&grant.id) {
+            continue;
+        }
+        if grant.constraints.iter().any(|rule| {
+            (rule.applies_to_actions.is_empty()
+                || rule.applies_to_actions.iter().any(|a| a == action))
+                && (rule.effect != GrantConstraintEffect::Allow
+                    || !rule.sensitive_fields.is_empty())
+        }) {
+            return false;
+        }
+        for source in &grant.issuer_authority_refs {
+            if let IssuerAuthorityRef::Grant { grant_id } = source
+                && let Some(parent) = grants.get(grant_id)
+                && contributes(parent, action, target)
+            {
+                if parent.authority_depth >= grant.authority_depth {
+                    return false;
+                }
+                pending.push(parent);
+            }
+        }
+    }
+    true
+}
+
+/// Gather current refusal candidates before evaluating positive paths. Missing
+/// evidence for a positive-only terminal can coexist with an independent source.
 pub fn current_subject_grants<'g>(
     actor: &ActorId,
     action: &str,
@@ -588,6 +689,7 @@ pub fn current_subject_grants<'g>(
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
     let mut current = Vec::new();
+    let mut missing = false;
     for grant in grants.values().filter(|grant| {
         matches!(&grant.subject,CapabilitySubject::Actor(subject) if subject==actor)
             && contributes(grant, action, target)
@@ -595,8 +697,16 @@ pub fn current_subject_grants<'g>(
         match current_candidate_sources(grant, action, target, grants, at, &root_current) {
             Ok(_) => current.push(grant),
             Err(AuthorityError::Closed) => {}
+            Err(AuthorityError::UnprovedPath)
+                if known_sources_are_positive_only(grant, action, target, grants) =>
+            {
+                missing = true
+            }
             Err(error) => return Err(error),
         }
+    }
+    if current.is_empty() && missing {
+        return Err(AuthorityError::UnprovedPath);
     }
     Ok(current)
 }

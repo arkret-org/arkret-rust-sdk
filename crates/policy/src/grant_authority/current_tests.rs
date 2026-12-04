@@ -299,7 +299,7 @@ fn candidate_lineage_never_downgrades_unknown_or_invalid_sources_to_absence() {
     };
     assert_eq!(
         current_subject_grants(holder, ACTION, &target, &rows, at(30), root_current).unwrap_err(),
-        AuthorityError::Unproved
+        AuthorityError::UnprovedPath
     );
 }
 
@@ -466,9 +466,159 @@ fn unresolved_ancestor_did_path_is_no_positive_source_but_retains_refusals() {
     ]);
     assert!(matches!(
         current_sources(&child, ACTION, &target, &rows, at(10), root_current),
-        Err(AuthorityError::UnprovedPath)
+        Err(AuthorityError::PathMismatch)
     ));
     assert!(
         current_candidate_sources(&child, ACTION, &target, &rows, at(10), root_current).is_ok()
     );
+}
+
+#[test]
+fn complete_issuer_routes_keep_repeated_dids_and_check_each_original_edge() {
+    let (mut parent, mut child) = delegated_pair();
+    *parent.constraints.last_mut().unwrap() = GrantConstraint::authority_control(2, true);
+    *child.constraints.last_mut().unwrap() = GrantConstraint::authority_control(1, true);
+    let target = WireResourceSelector::realm(realm());
+    let owner = issuer_did(&parent.issuer_id).clone();
+    let issuer = issuer_did(&child.issuer_id).clone();
+    parent.constraints.last_mut().unwrap().authority_path_ids = vec![owner.clone(), issuer.clone()];
+    let mut terminal = child.clone();
+    terminal.id = GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [17; 32]));
+    let CapabilitySubject::Actor(next) = &child.subject else {
+        panic!("expected actor")
+    };
+    terminal.issuer_id = next.clone();
+    terminal.issuer_authority_refs = vec![IssuerAuthorityRef::Grant {
+        grant_id: child.id.clone(),
+    }];
+    terminal.authority_depth = 3;
+    child.constraints.last_mut().unwrap().authority_path_ids =
+        vec![owner.clone(), issuer, issuer_did(next).clone()];
+    let mut rows = BTreeMap::from([
+        (parent.id.clone(), parent.clone()),
+        (child.id.clone(), child.clone()),
+    ]);
+    assert!(current_sources(&terminal, ACTION, &target, &rows, at(10), root_current).is_ok());
+    let mut other = parent.clone();
+    other.id = GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [16; 32]));
+    other.issuer_id = actor("historical-controller");
+    other
+        .constraints
+        .last_mut()
+        .unwrap()
+        .authority_path_ids
+        .clear();
+    child.issuer_authority_refs.push(IssuerAuthorityRef::Grant {
+        grant_id: other.id.clone(),
+    });
+    rows.insert(child.id.clone(), child.clone());
+    rows.insert(other.id.clone(), other.clone());
+    assert!(matches!(
+        current_sources(&terminal, ACTION, &target, &rows, at(10), root_current),
+        Err(AuthorityError::PathMismatch)
+    ));
+    rows.get_mut(&other.id).unwrap().actions = vec![CapabilityActionId::CALL_JOIN.into()];
+    assert!(current_sources(&terminal, ACTION, &target, &rows, at(10), root_current).is_ok());
+    rows.remove(&other.id);
+    assert!(matches!(
+        current_sources(&terminal, ACTION, &target, &rows, at(10), root_current),
+        Err(AuthorityError::UnprovedPath)
+    ));
+}
+
+#[test]
+fn registered_issuer_path_vectors_run_on_current_grant_records() {
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/grant-lineage-lifetime-fixture.json",
+    )
+    .unwrap();
+    let basis = &fixture["path_basis"];
+    let records = basis["records"].as_object().unwrap();
+    let ids = records
+        .keys()
+        .enumerate()
+        .map(|(index, name)| {
+            (
+                name.as_str(),
+                GrantId::from_event_id(&EventId::from_digest(
+                    DigestSuite::Sha256,
+                    [index as u8 + 1; 32],
+                )),
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+    let unresolved = GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [99; 32]));
+    fn depth(records: &serde_json::Map<String, serde_json::Value>, name: &str) -> u64 {
+        records
+            .get(name)
+            .and_then(|r| r["parents"].as_array())
+            .into_iter()
+            .flatten()
+            .map(|id| depth(records, id.as_str().unwrap()))
+            .max()
+            .unwrap_or(0)
+            + 1
+    }
+    let target = WireResourceSelector::realm(realm());
+    let mut count = 0;
+    for case in fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|case| case["operation"] == "authority_path")
+    {
+        let input = &case["input"];
+        let mut rows = BTreeMap::new();
+        for (name, record) in records {
+            let actor = |field: &str| {
+                serde_json::from_value::<ActorId>(
+                    basis["actors"][record[field].as_str().unwrap()].clone(),
+                )
+                .unwrap()
+            };
+            let mut rule = GrantConstraint::authority_control(3, true);
+            if let Some(path) = input["declarations"].get(name) {
+                rule.authority_path_ids = serde_json::from_value(path.clone()).unwrap();
+            }
+            let mut row = grant(1, actor("recipient"), vec![global_window(), rule]);
+            row.id = ids[name.as_str()].clone();
+            row.issuer_id = actor("issuer");
+            row.authority_depth = depth(records, name);
+            if !record["parents"].as_array().unwrap().is_empty() {
+                row.issuer_authority_refs = record["parents"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|p| IssuerAuthorityRef::Grant {
+                        grant_id: ids.get(p.as_str().unwrap()).unwrap_or(&unresolved).clone(),
+                    })
+                    .collect();
+            }
+            // Model the fixture's single exercised action/resource pair.
+            if !record["rights"]
+                .as_array()
+                .unwrap()
+                .contains(&input["right"])
+            {
+                row.actions = vec![CapabilityActionId::CALL_JOIN.into()];
+            }
+            rows.insert(row.id.clone(), row);
+        }
+        let terminal = &rows[&ids[input["child"].as_str().unwrap()]];
+        let result = current_sources(terminal, ACTION, &target, &rows, at(10), root_current);
+        let outcome = match result {
+            Ok(_) => "path_satisfied",
+            Err(AuthorityError::Unproved | AuthorityError::UnprovedPath) => "unknown",
+            Err(AuthorityError::Coverage | AuthorityError::PathMismatch) => "unsatisfied",
+            Err(error) => panic!("unexpected error for {}: {error}", case["name"]),
+        };
+        assert_eq!(
+            outcome,
+            case["expected"]["current"].as_str().unwrap(),
+            "{}",
+            case["name"]
+        );
+        count += 1;
+    }
+    assert_eq!(count, 17);
 }

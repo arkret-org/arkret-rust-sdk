@@ -353,6 +353,15 @@ fn grant_constraint_extension_key_is_valid(value: &str) -> bool {
         .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'_')
 }
 
+/// Identify a previously stored grant which v1 retired as a whole.
+pub fn has_retired_session_constraint(value: &Value) -> bool {
+    value["constraints"].as_array().is_some_and(|rules| {
+        rules
+            .iter()
+            .any(|rule| rule.get("inactivity_timeout").is_some())
+    })
+}
+
 /// Strong wire DTO for `grant-constraint.schema.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GrantConstraint {
@@ -379,8 +388,6 @@ pub struct GrantConstraint {
     pub max_duration: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_session_duration: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub inactivity_timeout: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_after: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -567,7 +574,6 @@ impl GrantConstraint {
             recurrence: None,
             max_duration: None,
             max_session_duration: None,
-            inactivity_timeout: None,
             expires_after: None,
             message_edit_window: None,
             message_redact_window: None,
@@ -905,6 +911,19 @@ impl CapabilityGrant {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn removed_idle_field_is_invalid_even_when_null_or_combined_with_a_hard_limit() {
+        for value in [Value::Null, serde_json::json!("PT30M")] {
+            assert!(
+                serde_json::from_value::<GrantConstraint>(serde_json::json!({
+                    "constraint_kind":"temporal", "effect":"allow",
+                    "max_session_duration":"PT1H", "inactivity_timeout":value
+                }))
+                .is_err()
+            );
+        }
+    }
 
     #[test]
     fn renamed_quota_and_permission_members_are_non_null_without_private_defaults() {

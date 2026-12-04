@@ -6,6 +6,7 @@ use arkret_wire::{ActorId, EventId, RealmCommitId, RealmId, WireResourceSelector
 use serde_json::json;
 
 use super::*;
+use crate::grant_authority::current_sources;
 
 // The sidecar profile is not generic Realm-owner grant authority. Exercise
 // finite root approval with an actually owner-grantable registered action.
@@ -144,6 +145,7 @@ fn validate(
             accepting_commit: accepting,
             current_root: &root(),
             max_lifetime_ms: ttl,
+            session_budget: None,
             shorter_lifetime: None,
             managed_role: None,
         },
@@ -337,6 +339,7 @@ fn shorter_native_limits_are_pair_specific_and_do_not_reclip_finite_parents() {
         accepting_commit: &accepting,
         current_root: &root(),
         max_lifetime_ms: 86_400_000,
+        session_budget: None,
         shorter_lifetime: Some(&limits),
         managed_role: None,
     };
@@ -360,6 +363,7 @@ fn shorter_native_limits_are_pair_specific_and_do_not_reclip_finite_parents() {
     assert!(validate_grant_admission(&body, &context, &sources, |_| true).is_ok());
     let unknown = |_: &str, _: &WireResourceSelector| Err(AuthorityError::Unproved);
     let context = GrantAdmissionContext {
+        session_budget: None,
         shorter_lifetime: Some(&unknown),
         ..context
     };
@@ -479,7 +483,7 @@ fn closed_sources_unknown_budget_and_time_overflow_fail_closed() {
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Closed)
     );
-    p.constraints[1].inactivity_timeout = Some("PT1H".into());
+    p.constraints[1].max_session_duration = Some("PT1H".into());
     assert_eq!(
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Unproved)
@@ -517,6 +521,7 @@ fn deleting_cycle_detection_keeps_real_depth_and_current_root_gates() {
                 accepting_commit: &accepting,
                 current_root: &root(),
                 max_lifetime_ms: 3_600_000,
+                session_budget: None,
                 shorter_lifetime: None,
                 managed_role: None
             },
@@ -629,7 +634,12 @@ fn same_scope_uses_the_signed_action_set_resource_coverage_and_business_constrai
     assert_eq!(check(&p, &c), Err(AuthorityError::UnsupportedScope));
     p.constraints[0].authority_scope = None;
     p.constraints[0].authority_path_ids = vec!["ak:did_core:web:owner.example".parse().unwrap()];
-    assert_eq!(check(&p, &c), Err(AuthorityError::Unproved));
+    assert_eq!(check(&p, &c), Err(AuthorityError::PathMismatch));
+    p.constraints[0].authority_path_ids = [&p.issuer_id, &c.issuer_id]
+        .into_iter()
+        .map(|actor| super::super::issuer_did(actor).clone())
+        .collect();
+    assert!(check(&p, &c).is_ok());
 }
 
 #[test]
