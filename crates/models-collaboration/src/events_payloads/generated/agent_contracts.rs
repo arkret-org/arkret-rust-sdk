@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/event-payload.schema.json
-// sha256=9f949ca0a77f5204fea3da4fa5aa3317607bc3ecb999ab6b7acedd7367d07288
+// sha256=b8cb13a94d34257122aac8ec0dbd0234322c4fb04b31f591b5aaf2e1097c04ef
 //
 // Input: schemas/string-profiles.schema.json
 // sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
@@ -14,7 +14,7 @@
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
 //
 // Input: schemas/content-encryption.schema.json
-// sha256=dbc4a32a5c1d92aa50620ad740c15eb78536482a93e20427bc1a11ddf9142d35
+// sha256=7ed261afcf22009f79c2049df34a5ea36ef5f3d042c2fc9a65ffaebc8ded9ad3
 //
 // Input: schemas/time.schema.json
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
@@ -29,7 +29,7 @@
 // sha256=e6147e907122167a8508f61447213db99f752a00791fab1f44a851515fec88f1
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=84e524b62900ca0d7994b4b500fa18bc05b6c9eb19630380a3efb7a86abb2929
+// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_action_approve_payload`.
 /// Counterpart for

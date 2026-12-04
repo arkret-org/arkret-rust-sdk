@@ -23,10 +23,10 @@
 // sha256=1ac5d421af814ac5ed7c3d48492885c982756392a142c28b8d561ea6e4deb30d
 //
 // Input: schemas/event-payload.schema.json
-// sha256=9f949ca0a77f5204fea3da4fa5aa3317607bc3ecb999ab6b7acedd7367d07288
+// sha256=b8cb13a94d34257122aac8ec0dbd0234322c4fb04b31f591b5aaf2e1097c04ef
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=84e524b62900ca0d7994b4b500fa18bc05b6c9eb19630380a3efb7a86abb2929
+// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_projection`.
 /// Read projection of one Agent.

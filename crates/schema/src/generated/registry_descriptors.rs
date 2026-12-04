@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=a9b0add36597c50dcd63c0c320f1968b8d774867713f7c519ac94ce5d8176076 Input: registry/
+//! sha256=74b622319610d0ccec354b3a6366c2b5eba7cf89ed978b942428bc06cfbd0b47 Input: registry/
 //! account-data-key-registry.json;
 //! sha256=fd12f4ba38a8ee1e9189339dc7808325981e53defc1ea6748c5bcc0330dcb1ae Entries: id_kinds=36,
 //! special_forms=15, actions=147, approval_carriers=4, schemas=231, account_data_patterns=23
@@ -1372,9 +1372,9 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         required_evaluator_checks: &[],
         target_event_kinds: &[event_kind_str::MLS_HISTORY_RECOVERY],
         grant_authority_actions: &[],
-        profile: None,
-        root_control_only: false,
-        subject_only: true,
+        profile: Some("ak.profile.principal_control_realm.v1"),
+        root_control_only: true,
+        subject_only: false,
         event_mapping_kind: "same_name",
         approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
         approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),

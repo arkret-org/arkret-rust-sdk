@@ -5,10 +5,10 @@
 // sha256=77723d4525e14e960ca2b27c4ace89af90746980a24f14c30e71ceade29c66ec
 //
 // Input: schemas/event-envelope.schema.json
-// sha256=b518bb3d1a17f8ddd7405e37e168c865cc9acec377ce35b3ec6cd83f9d5c3733
+// sha256=aae0a46097d4a4f0c6296b82bff3dd48ea05e7802cca363bca57bb1bf18689fa
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=84e524b62900ca0d7994b4b500fa18bc05b6c9eb19630380a3efb7a86abb2929
+// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
 
 /// Counterpart: `relation.schema.json#/$defs/relation_definition`.
 /// Closed authoring input for `ak.relation.create`.

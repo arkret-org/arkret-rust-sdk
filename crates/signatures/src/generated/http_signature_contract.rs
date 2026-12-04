@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=a9b0add36597c50dcd63c0c320f1968b8d774867713f7c519ac94ce5d8176076
+//! sha256=74b622319610d0ccec354b3a6366c2b5eba7cf89ed978b942428bc06cfbd0b47
 //! Entries: http_signature_scenarios=9, freshness_profile=ak.http_signature.freshness.v1
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

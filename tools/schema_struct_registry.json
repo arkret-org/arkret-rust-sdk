@@ -4297,6 +4297,18 @@
     {
       "rust_type": "crates/models-collaboration/src/generated/agent_sidecar_contracts.rs::SidecarParticipantAuthorityAgent",
       "schema": "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentRecoveryDelivery",
+      "schema": "content-encryption.schema.json#/$defs/agent_recovery_delivery"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentCustodianRecovery",
+      "schema": "content-encryption.schema.json#/$defs/agent_custodian_recovery"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentRuntimeRecovery",
+      "schema": "content-encryption.schema.json#/$defs/agent_runtime_recovery"
     }
   ],
   "exemptions": [

@@ -2,10 +2,10 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/content-encryption.schema.json
-// sha256=dbc4a32a5c1d92aa50620ad740c15eb78536482a93e20427bc1a11ddf9142d35
+// sha256=7ed261afcf22009f79c2049df34a5ea36ef5f3d042c2fc9a65ffaebc8ded9ad3
 //
 // Input: schemas/event-payload.schema.json
-// sha256=9f949ca0a77f5204fea3da4fa5aa3317607bc3ecb999ab6b7acedd7367d07288
+// sha256=b8cb13a94d34257122aac8ec0dbd0234322c4fb04b31f591b5aaf2e1097c04ef
 //
 // Input: schemas/common-ids.schema.json
 // sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
@@ -20,7 +20,7 @@
 // sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
 //
 // Input: schemas/event-envelope.schema.json
-// sha256=b518bb3d1a17f8ddd7405e37e168c865cc9acec377ce35b3ec6cd83f9d5c3733
+// sha256=aae0a46097d4a4f0c6296b82bff3dd48ea05e7802cca363bca57bb1bf18689fa
 //
 // Input: schemas/current-state.schema.json
 // sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
@@ -35,7 +35,7 @@
 // sha256=c9d7f4b82d64a65d0f0d91cd9076c16a34773c1d9e6fc859fc376cc4bac2c5a7
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=84e524b62900ca0d7994b4b500fa18bc05b6c9eb19630380a3efb7a86abb2929
+// sha256=2761ba0ee23300f7f17543d9d48e2844f2ea3b8354c032d902f6544342f38142
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -301,6 +301,12 @@ pub struct ContentRecoveryPreparation {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub inventory_blob_ref: Option<arkret_wire::BlobRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub agent_delivery: Option<AgentRecoveryDelivery>,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/history_request`.
@@ -657,4 +663,53 @@ pub struct ContentRecoveryScopeCleanupSelfResponseBody {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delivery_signing_key: Option<ContentScopeRetirementDeliverySigningKey>,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/agent_recovery_delivery`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRecoveryDelivery {
+    pub custodian_commit: arkret_wire::CommittedEventRef,
+    pub sealed_manifest_ref: arkret_wire::BlobRef,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/agent_custodian_recovery`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentCustodianRecovery {
+    pub replacement: ContentEndpoint,
+    pub pcr_cut: arkret_wire::CommittedEventRef,
+    pub coverage_head_digest: arkret_wire::Hash,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub verified_event_count: u64,
+    pub sealed_manifest_ref: arkret_wire::BlobRef,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/agent_runtime_recovery`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRuntimeRecovery {
+    pub state: ContentRecoveryState,
+    pub pcr_cut: arkret_wire::CommittedEventRef,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub restored_event_count: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub cleanup_inventory_digest: Option<arkret_wire::Hash>,
+    pub cleanup_completed: bool,
+    pub inventory_blob_ref: arkret_wire::BlobRef,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub cleanup_blob_ref: Option<arkret_wire::BlobRef>,
+    pub replacement: ContentEndpoint,
+    pub custodian_commit: arkret_wire::CommittedEventRef,
 }

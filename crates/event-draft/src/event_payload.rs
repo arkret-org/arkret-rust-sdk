@@ -39,7 +39,8 @@ use arkret_models_collaboration::objects::productivity::{
 };
 use arkret_models_collaboration::objects::read_receipts::ReadCursor;
 use arkret_models_crypto::{
-    ContentRecoveryCheckpoint, HistoryGrant, HistoryRequest, MlsCommitPayload,
+    ContentRecoveryCheckpoint, HistoryGrant, HistoryRecoveryProgress, HistoryRequest,
+    MlsCommitPayload,
 };
 use arkret_models_identity::device_push_route::DevicePushRoutePayload;
 use arkret_models_identity::identity_resolution::PrincipalResolutionUpdatePayload;
@@ -150,6 +151,7 @@ macro_rules! event_payload_accessors {
         pub trait EventPayloadExt {
             fn typed_payload<K: EventSpec>(&self) -> Result<K::Payload>;
             $(fn $name(&self) -> Result<$ty>;)+
+            fn as_mls_history_recovery(&self) -> Result<ContentRecoveryCheckpoint>;
             fn as_message_event_payload(&self) -> Result<MessageEventPayload>;
         }
 
@@ -180,6 +182,13 @@ macro_rules! event_payload_accessors {
                     self.typed_payload::<$marker>()
                 }
             )+
+
+            fn as_mls_history_recovery(&self) -> Result<ContentRecoveryCheckpoint> {
+                match self.as_mls_history_progress()? {
+                    HistoryRecoveryProgress::Endpoint(record) => Ok(record),
+                    _ => Err(WireError::Protocol("expected an endpoint recovery checkpoint".into())),
+                }
+            }
 
             fn as_message_event_payload(&self) -> Result<MessageEventPayload> {
                 match &self.kind {
@@ -293,7 +302,7 @@ event_payload_accessors! {
     event_spec::MlsCommit => (as_mls_commit, MlsCommitPayload, MlsCommitPayload::validate),
     event_spec::MlsHistoryGrant => (as_mls_history_grant, HistoryGrant, HistoryGrant::validate),
     event_spec::MlsHistoryRequest => (as_mls_history_request, HistoryRequest, HistoryRequest::validate),
-    event_spec::MlsHistoryRecovery => (as_mls_history_recovery, ContentRecoveryCheckpoint, ContentRecoveryCheckpoint::validate),
+    event_spec::MlsHistoryRecovery => (as_mls_history_progress, HistoryRecoveryProgress, HistoryRecoveryProgress::validate),
     event_spec::AuditAccessed => (as_audit_accessed, AuditAccessedPayload),
     event_spec::AuditErasureReceipt => (as_audit_erasure_receipt, ErasureReceipt),
     event_spec::ModerationDecision => (as_moderation_decision, ModerationDecisionPayload),
