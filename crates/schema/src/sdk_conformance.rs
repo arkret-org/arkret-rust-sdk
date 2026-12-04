@@ -312,6 +312,26 @@ impl SdkConformanceContract {
             let clause = self.clauses.get(&clause_claim.clause_id).ok_or_else(|| {
                 SdkConformanceClaimError::UnknownClause(clause_claim.clause_id.clone())
             })?;
+            if matches!(
+                clause_claim.verdict,
+                SdkClauseVerdict::Pass | SdkClauseVerdict::Fail
+            ) {
+                if clause_claim.evidence.is_empty() {
+                    return Err(SdkConformanceClaimError::MissingEvidence(
+                        clause_claim.clause_id.clone(),
+                    ));
+                }
+                if clause_claim
+                    .evidence
+                    .iter()
+                    .any(|evidence| !clause.required_evidence.contains(&evidence.kind))
+                {
+                    return Err(SdkConformanceClaimError::InvalidField(format!(
+                        "{}.evidence.kind is outside the contract acceptable set",
+                        clause_claim.clause_id
+                    )));
+                }
+            }
             let covered = clause_claim
                 .evidence
                 .iter()
@@ -328,9 +348,10 @@ impl SdkConformanceContract {
             if matches!(
                 clause_claim.verdict,
                 SdkClauseVerdict::Pass | SdkClauseVerdict::Fail
-            ) && clause
-                .required_evidence
-                .contains(&SdkEvidenceKind::VectorResult)
+            ) && clause_claim
+                .evidence
+                .iter()
+                .any(|evidence| evidence.kind == SdkEvidenceKind::VectorResult)
                 && !clause.decision_point_vectors.is_subset(&covered)
             {
                 return Err(SdkConformanceClaimError::VectorCoverage(format!(
@@ -1093,6 +1114,89 @@ mod tests {
             Err(SdkConformanceClaimError::InvalidField(field))
                 if field == "covers_vectors is only valid for vector_result"
         ));
+    }
+
+    #[test]
+    fn acceptable_set_allows_each_alternative_and_rejects_foreign_or_missing_evidence() {
+        let contract = SdkConformanceContract::from_value(
+            &serde_json::json!({
+                "clauses": [{
+                    "clause_id": "AK-SDK-001",
+                    "grades": ["V", "U"],
+                    "source_anchor": "spec/test",
+                    "summary": "alternative evidence",
+                    "required_evidence": ["vector_result", "code_audit"],
+                    "vector_evidence": {
+                        "vectors": ["ak.vector.sdk.sample.v1"],
+                        "decision_points": [{
+                            "id": "sample",
+                            "requirement": "sample decision",
+                            "vectors": ["ak.vector.sdk.sample.v1"]
+                        }]
+                    }
+                }]
+            }),
+            ["ak.vector.sdk.sample.v1"],
+        )
+        .unwrap();
+        let mut claim = valid_claim();
+        claim.contract_digest = contract.digest().to_owned();
+        let vector = contract
+            .vector_result_evidence(
+                "AK-SDK-001",
+                "urn:test:vector",
+                format!("sha256:{}", "4".repeat(64)),
+            )
+            .unwrap();
+        let audit = SdkConformanceEvidence {
+            kind: SdkEvidenceKind::CodeAudit,
+            evidence_ref: "urn:test:audit".to_owned(),
+            digest: format!("sha256:{}", "5".repeat(64)),
+            covers_vectors: None,
+        };
+        let foreign = SdkConformanceEvidence {
+            kind: SdkEvidenceKind::ConfigAudit,
+            ..audit.clone()
+        };
+        for verdict in [SdkClauseVerdict::Pass, SdkClauseVerdict::Fail] {
+            claim.clause_claims[0].verdict = verdict;
+            for evidence in [
+                vec![vector.clone()],
+                vec![audit.clone()],
+                vec![vector.clone(), audit.clone()],
+            ] {
+                claim.clause_claims[0].evidence = evidence;
+                claim
+                    .validate_against_contract(
+                        &contract,
+                        &claim.sdk_artifact.digest,
+                        &claim.specification_revision,
+                        |_, _, _| true,
+                    )
+                    .unwrap();
+            }
+            for evidence in [vec![foreign.clone()], vec![audit.clone(), foreign.clone()]] {
+                claim.clause_claims[0].evidence = evidence;
+                assert!(matches!(
+                    claim.validate_against_contract(
+                        &contract, &claim.sdk_artifact.digest, &claim.specification_revision,
+                        |_, _, _| true,
+                    ),
+                    Err(SdkConformanceClaimError::InvalidField(field)) if field.contains("acceptable set")
+                ));
+            }
+            claim.clause_claims[0].evidence.clear();
+            assert!(matches!(
+                contract.validate_claim_coverage(&claim),
+                Err(SdkConformanceClaimError::MissingEvidence(_))
+            ));
+            claim.clause_claims[0].evidence = vec![vector.clone(), audit.clone()];
+            claim.clause_claims[0].evidence[0].covers_vectors = Some(Vec::new());
+            assert!(matches!(
+                contract.validate_claim_coverage(&claim),
+                Err(SdkConformanceClaimError::VectorCoverage(_))
+            ));
+        }
     }
 }
 
