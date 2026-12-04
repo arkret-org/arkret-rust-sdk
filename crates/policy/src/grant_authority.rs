@@ -387,6 +387,10 @@ pub fn current_candidate_sources<'g>(
     )
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Source selection binds the full operation and its evaluation window and issuer."
+)]
 fn sources_with_window<'g>(
     grant: &'g CapabilityGrant,
     action: &str,

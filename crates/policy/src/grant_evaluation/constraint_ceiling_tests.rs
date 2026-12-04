@@ -402,3 +402,47 @@ fn realm_actor_resource_does_not_widen_to_shared_principal_or_realm() {
         &exact
     ));
 }
+
+#[test]
+fn blob_upload_limit_requires_the_actual_operation_realm_and_length() {
+    let actor = actor();
+    let realm: arkret_wire::RealmId = REALM.parse().unwrap();
+    let target = WireResourceSelector::realm(realm.clone());
+    let mut limit = GrantConstraint::new(GrantConstraintKind::Quota, GrantConstraintEffect::Allow);
+    limit.constraint_subkind = Some(GrantConstraintSubkind::Resource);
+    limit.blob_max_bytes = Some(256);
+    let allows =
+        |action: &str, input: Option<(arkret_wire::RealmId, u64)>, rule: &GrantConstraint| {
+            let facts = OperationFacts {
+                blob_upload: input,
+                ..Default::default()
+            };
+            let op = AuthorizationOperation {
+                actor: &actor,
+                actions: &[action],
+                target: &target,
+                at: at(),
+                facts: &facts,
+            };
+            accepts(&evaluate_constraint_ceiling(
+                &op,
+                std::slice::from_ref(rule),
+            ))
+        };
+    let upload = arkret_wire::ServiceOperationId::SELF_BLOB_UPLOAD_CREATE_V1;
+    assert!(allows(upload, Some((realm.clone(), 256)), &limit));
+    assert!(!allows(upload, None, &limit));
+    assert!(!allows(upload, Some((realm.clone(), 257)), &limit));
+    assert!(!allows(
+        upload,
+        Some((OTHER_REALM.parse().unwrap(), 1)),
+        &limit
+    ));
+    assert!(!allows(
+        CapabilityActionId::MESSAGE_CREATE,
+        Some((realm.clone(), 1)),
+        &limit
+    ));
+    limit.max_total_blob_bytes = Some(4096);
+    assert!(!allows(upload, Some((realm, 1)), &limit));
+}

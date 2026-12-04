@@ -60,6 +60,8 @@ pub struct IssuanceBudgetFacts {
 /// names are read from the selector when the fact is absent.
 #[derive(Clone, Debug, Default)]
 pub struct OperationFacts {
+    /// Owning Realm and measured body length of the canonical Blob upload.
+    pub blob_upload: Option<(arkret_wire::RealmId, u64)>,
     /// Issuer observation bound by the consumer to this single operation.
     pub session_budget:
         Option<std::sync::Arc<arkret_models_collaboration::session_grants::SessionBudgetCheck>>,
@@ -791,6 +793,22 @@ fn admits(
         }
         GrantConstraintKind::AuthorityControl => Tri::Yes,
         GrantConstraintKind::Quota
+            if constraint.constraint_subkind == Some(GrantConstraintSubkind::Resource) =>
+        {
+            let Some((realm, bytes)) = &operation.facts.blob_upload else {
+                return Tri::Unknown;
+            };
+            if action != arkret_wire::ServiceOperationId::SELF_BLOB_UPLOAD_CREATE_V1
+                || operation.target != &WireResourceSelector::realm(realm.clone())
+            {
+                return Tri::Unknown;
+            }
+            match constraint.blob_max_bytes {
+                Some(limit) => Tri::from_bool(*bytes <= limit),
+                None => Tri::Unknown,
+            }
+        }
+        GrantConstraintKind::Quota
         | GrantConstraintKind::ClaimBased
         | GrantConstraintKind::Confidentiality => Tri::Unknown,
     }
@@ -811,6 +829,18 @@ fn constraint_is_evaluable(constraint: &GrantConstraint) -> bool {
         return false;
     }
     match (constraint.constraint_kind, constraint.constraint_subkind) {
+        (GrantConstraintKind::Quota, Some(GrantConstraintSubkind::Resource)) => {
+            // Cumulative budgets, reservations and other predicates need different facts.
+            let mut supported =
+                GrantConstraint::new(GrantConstraintKind::Quota, GrantConstraintEffect::Allow);
+            supported
+                .constraint_id
+                .clone_from(&constraint.constraint_id);
+            supported.constraint_subkind = Some(GrantConstraintSubkind::Resource);
+            supported.evaluation_class = constraint.evaluation_class;
+            supported.blob_max_bytes = constraint.blob_max_bytes;
+            constraint.blob_max_bytes.is_some() && &supported == constraint
+        }
         (GrantConstraintKind::Temporal, None | Some(GrantConstraintSubkind::Window))
         | (
             GrantConstraintKind::Temporal,
