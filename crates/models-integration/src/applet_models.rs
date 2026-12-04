@@ -947,7 +947,11 @@ pub struct AppletInstallPreviewRequestBody {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AppletManagedActorPurpose {
+    #[serde(rename = "install_applet")]
     InstallService,
+    /// Retains the original bytes and digests of installations from older SDKs.
+    #[serde(rename = "install_service")]
+    LegacyInstallService,
     ProvisionBot,
     ProvisionGhost,
 }
@@ -986,7 +990,11 @@ impl AppletInstallAuthoringRequestBasis {
 
     pub fn validate(&self) -> Result<()> {
         if self.schema != Self::SCHEMA
-            || self.purpose != AppletManagedActorPurpose::InstallService
+            || !matches!(
+                self.purpose,
+                AppletManagedActorPurpose::InstallService
+                    | AppletManagedActorPurpose::LegacyInstallService
+            )
             || self.capability_grant_events.is_empty()
         {
             return Err(WireError::Protocol(

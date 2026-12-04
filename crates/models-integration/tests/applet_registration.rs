@@ -920,6 +920,23 @@ fn install_preview_has_only_package_and_authoring_basis() {
             .get("registration_epoch_evidence")
             .is_none()
     );
+    assert_eq!(
+        value["authoring_request_basis"]["purpose"],
+        "install_applet"
+    );
+    let mut historical = value.clone();
+    historical["authoring_request_basis"]["purpose"] = json!("install_service");
+    let old =
+        serde_json::from_value::<AppletInstallPreviewRequestBody>(historical.clone()).unwrap();
+    assert_eq!(
+        old.authoring_request_basis.purpose,
+        AppletManagedActorPurpose::LegacyInstallService
+    );
+    assert_eq!(serde_json::to_value(old).unwrap(), historical);
+    assert_ne!(
+        arkret_canonical::canonical_sha256(&historical).unwrap(),
+        arkret_canonical::canonical_sha256(&value).unwrap()
+    );
     serde_json::from_value::<AppletInstallPreviewRequestBody>(value.clone()).unwrap();
 
     for station in ["station", "other-station"] {
