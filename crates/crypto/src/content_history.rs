@@ -27,6 +27,66 @@ pub const CONTENT_ROOT_LABEL: &str = "ak.epoch-content-root-v1";
 pub const CONTENT_KEY_LABEL: &str = "ak.content-v1";
 const ZERO_NONCE: [u8; 12] = [0; 12];
 
+const AGENT_MANIFEST_INFO: &[u8] = b"ak.self.mls.content_recovery.command.stage_manifest.v1";
+
+fn agent_manifest_aad(
+    prepared: &arkret_models_crypto::ContentRecoveryPreparation,
+) -> Result<Vec<u8>> {
+    prepared.validate()?;
+    if prepared.state != arkret_models_crypto::ContentRecoveryPreparationState::Prepared
+        || !matches!(
+            prepared.replacement.endpoint,
+            arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime { .. }
+        )
+    {
+        return Err(Error::Protocol(
+            "manifest requires a prepared Agent replacement".into(),
+        ));
+    }
+    Ok(canonical_json_bytes(&(
+        &prepared.replacement,
+        &prepared.pcr_cut,
+    ))?)
+}
+
+/// Seal authorized manifest bytes to the recipient from the accepted pairing.
+pub fn seal_agent_recovery_manifest(
+    prepared: &arkret_models_crypto::ContentRecoveryPreparation,
+    recipient_public: &[u8],
+    manifest: &[u8],
+) -> Result<Vec<u8>> {
+    let aad = agent_manifest_aad(prepared)?;
+    let sealed = crate::hpke::seal_x25519_chacha20poly1305(
+        recipient_public,
+        manifest,
+        AGENT_MANIFEST_INFO,
+        &aad,
+    )?;
+    Ok(base64url_decode(sealed)?)
+}
+
+/// Open the exact ciphertext privately published under this custodian commit.
+pub fn open_agent_recovery_manifest(
+    prepared: &arkret_models_crypto::ContentRecoveryPreparation,
+    recipient_private: &[u8],
+    sealed: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
+    let aad = agent_manifest_aad(prepared)?;
+    if prepared.agent_delivery.as_ref().is_none_or(|delivery| {
+        delivery.sealed_manifest_ref != arkret_wire::BlobRef::from_bytes(sealed)
+    }) {
+        return Err(Error::Protocol(
+            "ciphertext differs from the published manifest".into(),
+        ));
+    }
+    Ok(Zeroizing::new(crate::hpke::open_x25519_chacha20poly1305(
+        recipient_private,
+        &base64url_encode(sealed),
+        AGENT_MANIFEST_INFO,
+        &aad,
+    )?))
+}
+
 /// Digest a frozen canonical inventory. Native census completeness is independent.
 pub fn recovery_inventory_digest(
     inventory: &arkret_models_crypto::ContentRecoveryInventory,
