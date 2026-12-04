@@ -155,10 +155,7 @@ pub struct GrantConstraintRecurrence {
 pub enum GrantConstraintConditionKind {
     ObjectIsOwnedByActor,
     ActorIsAssignee,
-    ActorIsResponsible,
-    ActorIsGuardian,
     ActorIsController,
-    ObjectInActorContainer,
     ObjectIsUnencrypted,
     ObjectIsEncrypted,
     Always,

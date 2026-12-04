@@ -2450,14 +2450,6 @@ fn conditions_are_bound_to_the_actual_message_or_realm_target() {
     assert_eq!(matches(&realm, ObjectIsEncrypted), Tri::Unknown);
     assert_eq!(matches(&realm, ActorIsController), Tri::Yes);
     assert_eq!(matches(&message, ActorIsController), Tri::Unknown);
-    for kind in [
-        GrantConstraintConditionKind::ActorIsResponsible,
-        GrantConstraintConditionKind::ActorIsGuardian,
-        GrantConstraintConditionKind::ObjectInActorContainer,
-    ] {
-        assert_eq!(matches(&message, kind), Tri::Unknown);
-        assert_eq!(matches(&realm, kind), Tri::Unknown);
-    }
 }
 
 #[test]

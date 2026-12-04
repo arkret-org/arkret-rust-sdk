@@ -1420,7 +1420,6 @@ fn condition_holds(
             Some(owner) => Tri::from_bool(owner == operation.actor),
             None => Tri::Unknown,
         },
-        _ => Tri::Unknown,
     }
 }
 
