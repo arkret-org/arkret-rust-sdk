@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=152, reserved_not_emitted=79
+// Entries: error_codes=156, reserved_not_emitted=75
 
 use serde::{Deserialize, Serialize};
 
@@ -138,7 +138,11 @@ pub enum ErrorCode {
     RealmStateSnapshotAuthorityUnverified,
     RealmStateSnapshotUnavailable,
     ReauthenticationRequired,
+    RecoveryPolicyDeviceUnauthorized,
     RecoveryPolicyMismatch,
+    RecoveryPolicyRevoked,
+    RecoveryProofKindNotAllowed,
+    RecoveryProofKindUnimplemented,
     RecoverySessionNotPending,
     RevisionStale,
     RevisionUnavailable,
@@ -306,7 +310,11 @@ impl ErrorCode {
         Self::RealmStateSnapshotAuthorityUnverified,
         Self::RealmStateSnapshotUnavailable,
         Self::ReauthenticationRequired,
+        Self::RecoveryPolicyDeviceUnauthorized,
         Self::RecoveryPolicyMismatch,
+        Self::RecoveryPolicyRevoked,
+        Self::RecoveryProofKindNotAllowed,
+        Self::RecoveryProofKindUnimplemented,
         Self::RecoverySessionNotPending,
         Self::RevisionStale,
         Self::RevisionUnavailable,
@@ -467,7 +475,12 @@ impl ErrorCode {
         "realm_state_snapshot_authority_unverified";
     pub const REALM_STATE_SNAPSHOT_UNAVAILABLE: &'static str = "realm_state_snapshot_unavailable";
     pub const REAUTHENTICATION_REQUIRED: &'static str = "reauthentication_required";
+    pub const RECOVERY_POLICY_DEVICE_UNAUTHORIZED: &'static str =
+        "recovery_policy_device_unauthorized";
     pub const RECOVERY_POLICY_MISMATCH: &'static str = "recovery_policy_mismatch";
+    pub const RECOVERY_POLICY_REVOKED: &'static str = "recovery_policy_revoked";
+    pub const RECOVERY_PROOF_KIND_NOT_ALLOWED: &'static str = "recovery_proof_kind_not_allowed";
+    pub const RECOVERY_PROOF_KIND_UNIMPLEMENTED: &'static str = "recovery_proof_kind_unimplemented";
     pub const RECOVERY_SESSION_NOT_PENDING: &'static str = "recovery_session_not_pending";
     pub const REVISION_STALE: &'static str = "revision_stale";
     pub const REVISION_UNAVAILABLE: &'static str = "revision_unavailable";
@@ -635,7 +648,11 @@ impl ErrorCode {
             }
             Self::RealmStateSnapshotUnavailable => "realm_state_snapshot_unavailable",
             Self::ReauthenticationRequired => "reauthentication_required",
+            Self::RecoveryPolicyDeviceUnauthorized => "recovery_policy_device_unauthorized",
             Self::RecoveryPolicyMismatch => "recovery_policy_mismatch",
+            Self::RecoveryPolicyRevoked => "recovery_policy_revoked",
+            Self::RecoveryProofKindNotAllowed => "recovery_proof_kind_not_allowed",
+            Self::RecoveryProofKindUnimplemented => "recovery_proof_kind_unimplemented",
             Self::RecoverySessionNotPending => "recovery_session_not_pending",
             Self::RevisionStale => "revision_stale",
             Self::RevisionUnavailable => "revision_unavailable",
@@ -806,7 +823,11 @@ impl ErrorCode {
             }
             "realm_state_snapshot_unavailable" => Some(Self::RealmStateSnapshotUnavailable),
             "reauthentication_required" => Some(Self::ReauthenticationRequired),
+            "recovery_policy_device_unauthorized" => Some(Self::RecoveryPolicyDeviceUnauthorized),
             "recovery_policy_mismatch" => Some(Self::RecoveryPolicyMismatch),
+            "recovery_policy_revoked" => Some(Self::RecoveryPolicyRevoked),
+            "recovery_proof_kind_not_allowed" => Some(Self::RecoveryProofKindNotAllowed),
+            "recovery_proof_kind_unimplemented" => Some(Self::RecoveryProofKindUnimplemented),
             "recovery_session_not_pending" => Some(Self::RecoverySessionNotPending),
             "revision_stale" => Some(Self::RevisionStale),
             "revision_unavailable" => Some(Self::RevisionUnavailable),
@@ -1955,6 +1976,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "A high-risk self-service action (for example ak.gate.account.command.request_erasure.v1) requires fresh high-risk action authentication â€” recent login, WebAuthn, recovery key or a deployment equivalent â€” and the presented session does not satisfy the deployment policy. The caller MUST re-authenticate and retry with new request material; the strength of the required proof is deployment governance. See zh/identity/account-lifecycle.md section 8.1 and section 10. In ak.gate.account.command.issue_recovery_completion_grant.v1, HTTP 401 with the registered reason_code=proof_invalid has the exclusive same-business-key serialized expired-frozen-PoP denial semantics specified in zh/identity/security-transactions.md section 2.3; generic authentication failures must not emit that combination.",
     },
     ErrorCodeDescriptor {
+        code: ErrorCode::RecoveryPolicyDeviceUnauthorized,
+        type_uri: "https://arkret.org/problems/recovery_policy_device_unauthorized",
+        title: "Recovery policy device unauthorized",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "endpoint",
+        applies_to: &["endpoint"],
+        description: "The device is not authorized under the recovery policy.",
+    },
+    ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyMismatch,
         type_uri: "https://arkret.org/problems/recovery_policy_mismatch",
         title: "Recovery policy mismatch",
@@ -1963,6 +1994,36 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "A recovery session or proof does not satisfy the principal's declared recovery policy. Dual-registered as a service code and a reason_code (see reason_codes[]). See zh/identity/key-management.md §8.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::RecoveryPolicyRevoked,
+        type_uri: "https://arkret.org/problems/recovery_policy_revoked",
+        title: "Recovery policy revoked",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "endpoint",
+        applies_to: &["endpoint"],
+        description: "The recovery policy has been revoked.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::RecoveryProofKindNotAllowed,
+        type_uri: "https://arkret.org/problems/recovery_proof_kind_not_allowed",
+        title: "Recovery proof kind not allowed",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "endpoint",
+        applies_to: &["endpoint"],
+        description: "The recovery proof kind is not allowed.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::RecoveryProofKindUnimplemented,
+        type_uri: "https://arkret.org/problems/recovery_proof_kind_unimplemented",
+        title: "Recovery proof kind unimplemented",
+        http_status: 501,
+        http_status_by_context: &[],
+        scope: "endpoint",
+        applies_to: &["endpoint"],
+        description: "The recovery proof kind is not implemented.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoverySessionNotPending,

@@ -4,7 +4,7 @@
 // Input: registry/contract-registry.json
 // Input: deployment-probes.json
 // Entries: capability_sets=2, layers=3, feature_additions=1, bootstrap_profiles=2,
-// operation_surface_groups=33
+// operation_surface_groups=34
 
 use arkret_wire::{ServiceOperationId, event_kind_str};
 
@@ -328,11 +328,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::RootIdentityOrganizationRegistrationResourceGetV1,
             ServiceOperationId::RootIdentityOrganizationRegistrationCommandRefreshV1,
             ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1,
-            ServiceOperationId::RootIdentityRecoveryPolicyResourceGetV1,
             ServiceOperationId::RootIdentityRecoveryPolicyCommandPublishV1,
-            ServiceOperationId::RootIdentityRecoverySessionCommandCreateV1,
-            ServiceOperationId::RootIdentityRecoverySessionResourceGetV1,
-            ServiceOperationId::RootIdentityRecoverySessionCommandSubmitProofV1,
         ],
     },
     OperationSurfaceGroupDescriptor {
@@ -728,6 +724,17 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfCallInvitationCommandSendV1,
             ServiceOperationId::PeerCallInvitationCommandRelayV1,
             ServiceOperationId::PeerCallInvitationReadAdmissionV1,
+        ],
+    },
+    OperationSurfaceGroupDescriptor {
+        surface: "recovery",
+        surface_class: "extension",
+        profile: None,
+        operations: &[
+            ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
+            ServiceOperationId::SelfRecoverySessionCommandCreateV1,
+            ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+            ServiceOperationId::SelfRecoverySessionResourceGetV1,
         ],
     },
 ];

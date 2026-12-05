@@ -1899,6 +1899,26 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                         operation_id: ServiceOperationId::SelfKeysBackupsResourceDeleteV1,
                         binding_kind: BindingKind::HttpJson,
                     },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoverySessionCommandCreateV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoverySessionResourceGetV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
                 ],
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
@@ -3125,6 +3145,26 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id: ServiceOperationId::PeerStrandWatchCommandAuditReadV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoverySessionCommandCreateV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfRecoverySessionResourceGetV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],

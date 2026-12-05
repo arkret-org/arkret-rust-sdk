@@ -461,18 +461,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
     &[],
-    &[OperationSpecificError::Code(
-        ErrorCode::RecoveryPolicyMismatch,
-    )],
-    &[
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::RecoveryPolicyMismatch),
-        OperationSpecificError::Reason(ReasonCode::RecoveryEvidenceUnbound),
-        OperationSpecificError::Reason(ReasonCode::RecoverySessionChallengeMismatch),
-        OperationSpecificError::Code(ErrorCode::RecoverySessionNotPending),
-    ],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[],
     &[
         OperationSpecificError::Code(ErrorCode::ServiceIdentityProviderUnavailable),
         OperationSpecificError::Code(ErrorCode::ServiceRegistrationDenied),
@@ -880,6 +868,22 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RealmStateSnapshotUnavailable),
         OperationSpecificError::Code(ErrorCode::RealmStateSnapshotAuthorityUnverified),
     ],
+    &[],
+    &[OperationSpecificError::Code(
+        ErrorCode::RecoveryPolicyMismatch,
+    )],
+    &[
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::RecoveryEvidenceUnbound),
+        OperationSpecificError::Code(ErrorCode::RecoveryPolicyDeviceUnauthorized),
+        OperationSpecificError::Code(ErrorCode::RecoveryPolicyMismatch),
+        OperationSpecificError::Code(ErrorCode::RecoveryPolicyRevoked),
+        OperationSpecificError::Code(ErrorCode::RecoveryProofKindNotAllowed),
+        OperationSpecificError::Code(ErrorCode::RecoveryProofKindUnimplemented),
+        OperationSpecificError::Reason(ReasonCode::RecoverySessionChallengeMismatch),
+        OperationSpecificError::Code(ErrorCode::RecoverySessionNotPending),
+    ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),

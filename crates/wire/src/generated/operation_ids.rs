@@ -101,10 +101,6 @@ pub enum ServiceOperationId {
     RootIdentityReadResolveV1,
     RootIdentityReceiptsReadListV1,
     RootIdentityRecoveryPolicyCommandPublishV1,
-    RootIdentityRecoveryPolicyResourceGetV1,
-    RootIdentityRecoverySessionCommandCreateV1,
-    RootIdentityRecoverySessionCommandSubmitProofV1,
-    RootIdentityRecoverySessionResourceGetV1,
     RootIdentityRegistryReadDescribeV1,
     RootIdentityServiceRegistrationCommandEnsureV1,
     RootIdentityServiceRegistrationResourceGetV1,
@@ -202,6 +198,10 @@ pub enum ServiceOperationId {
     SelfRealmOrganizationReadListV1,
     SelfRealmStateSnapshotReadByRefV1,
     SelfRealmStateSnapshotReadManifestHeadV1,
+    SelfRecoveryPolicyResourceGetV1,
+    SelfRecoverySessionCommandCreateV1,
+    SelfRecoverySessionCommandSubmitProofV1,
+    SelfRecoverySessionResourceGetV1,
     SelfSecurityTransactionCommandContinueV1,
     SelfSecurityTransactionCommandCreateV1,
     SelfSecurityTransactionResourceGetV1,
@@ -309,10 +309,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::ROOT_IDENTITY_READ_RESOLVE_V1,
     ServiceOperationId::ROOT_IDENTITY_RECEIPTS_READ_LIST_V1,
     ServiceOperationId::ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1,
-    ServiceOperationId::ROOT_IDENTITY_RECOVERY_POLICY_RESOURCE_GET_V1,
-    ServiceOperationId::ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_CREATE_V1,
-    ServiceOperationId::ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1,
-    ServiceOperationId::ROOT_IDENTITY_RECOVERY_SESSION_RESOURCE_GET_V1,
     ServiceOperationId::ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1,
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1,
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1,
@@ -410,6 +406,10 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_REALM_ORGANIZATION_READ_LIST_V1,
     ServiceOperationId::SELF_REALM_STATE_SNAPSHOT_READ_BY_REF_V1,
     ServiceOperationId::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1,
+    ServiceOperationId::SELF_RECOVERY_POLICY_RESOURCE_GET_V1,
+    ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_CREATE_V1,
+    ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1,
+    ServiceOperationId::SELF_RECOVERY_SESSION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1,
@@ -557,10 +557,6 @@ impl ServiceOperationId {
         Self::RootIdentityReadResolveV1,
         Self::RootIdentityReceiptsReadListV1,
         Self::RootIdentityRecoveryPolicyCommandPublishV1,
-        Self::RootIdentityRecoveryPolicyResourceGetV1,
-        Self::RootIdentityRecoverySessionCommandCreateV1,
-        Self::RootIdentityRecoverySessionCommandSubmitProofV1,
-        Self::RootIdentityRecoverySessionResourceGetV1,
         Self::RootIdentityRegistryReadDescribeV1,
         Self::RootIdentityServiceRegistrationCommandEnsureV1,
         Self::RootIdentityServiceRegistrationResourceGetV1,
@@ -658,6 +654,10 @@ impl ServiceOperationId {
         Self::SelfRealmOrganizationReadListV1,
         Self::SelfRealmStateSnapshotReadByRefV1,
         Self::SelfRealmStateSnapshotReadManifestHeadV1,
+        Self::SelfRecoveryPolicyResourceGetV1,
+        Self::SelfRecoverySessionCommandCreateV1,
+        Self::SelfRecoverySessionCommandSubmitProofV1,
+        Self::SelfRecoverySessionResourceGetV1,
         Self::SelfSecurityTransactionCommandContinueV1,
         Self::SelfSecurityTransactionCommandCreateV1,
         Self::SelfSecurityTransactionResourceGetV1,
@@ -836,14 +836,6 @@ impl ServiceOperationId {
         "ak.root.identity.receipts.read.list.v1";
     pub const ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1: &'static str =
         "ak.root.identity.recovery_policy.command.publish.v1";
-    pub const ROOT_IDENTITY_RECOVERY_POLICY_RESOURCE_GET_V1: &'static str =
-        "ak.root.identity.recovery_policy.resource.get.v1";
-    pub const ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_CREATE_V1: &'static str =
-        "ak.root.identity.recovery_session.command.create.v1";
-    pub const ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1: &'static str =
-        "ak.root.identity.recovery_session.command.submit_proof.v1";
-    pub const ROOT_IDENTITY_RECOVERY_SESSION_RESOURCE_GET_V1: &'static str =
-        "ak.root.identity.recovery_session.resource.get.v1";
     pub const ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1: &'static str =
         "ak.root.identity.registry.read.describe.v1";
     pub const ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1: &'static str =
@@ -1009,6 +1001,14 @@ impl ServiceOperationId {
         "ak.self.realm_state_snapshot.read.by_ref.v1";
     pub const SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1: &'static str =
         "ak.self.realm_state_snapshot.read.manifest_head.v1";
+    pub const SELF_RECOVERY_POLICY_RESOURCE_GET_V1: &'static str =
+        "ak.self.recovery_policy.resource.get.v1";
+    pub const SELF_RECOVERY_SESSION_COMMAND_CREATE_V1: &'static str =
+        "ak.self.recovery_session.command.create.v1";
+    pub const SELF_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1: &'static str =
+        "ak.self.recovery_session.command.submit_proof.v1";
+    pub const SELF_RECOVERY_SESSION_RESOURCE_GET_V1: &'static str =
+        "ak.self.recovery_session.resource.get.v1";
     pub const SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1: &'static str =
         "ak.self.security_transaction.command.continue.v1";
     pub const SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1: &'static str =
@@ -1184,18 +1184,6 @@ impl ServiceOperationId {
             Self::RootIdentityRecoveryPolicyCommandPublishV1 => {
                 Self::ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1
             }
-            Self::RootIdentityRecoveryPolicyResourceGetV1 => {
-                Self::ROOT_IDENTITY_RECOVERY_POLICY_RESOURCE_GET_V1
-            }
-            Self::RootIdentityRecoverySessionCommandCreateV1 => {
-                Self::ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_CREATE_V1
-            }
-            Self::RootIdentityRecoverySessionCommandSubmitProofV1 => {
-                Self::ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1
-            }
-            Self::RootIdentityRecoverySessionResourceGetV1 => {
-                Self::ROOT_IDENTITY_RECOVERY_SESSION_RESOURCE_GET_V1
-            }
             Self::RootIdentityRegistryReadDescribeV1 => {
                 Self::ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1
             }
@@ -1341,6 +1329,14 @@ impl ServiceOperationId {
             Self::SelfRealmStateSnapshotReadManifestHeadV1 => {
                 Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1
             }
+            Self::SelfRecoveryPolicyResourceGetV1 => Self::SELF_RECOVERY_POLICY_RESOURCE_GET_V1,
+            Self::SelfRecoverySessionCommandCreateV1 => {
+                Self::SELF_RECOVERY_SESSION_COMMAND_CREATE_V1
+            }
+            Self::SelfRecoverySessionCommandSubmitProofV1 => {
+                Self::SELF_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1
+            }
+            Self::SelfRecoverySessionResourceGetV1 => Self::SELF_RECOVERY_SESSION_RESOURCE_GET_V1,
             Self::SelfSecurityTransactionCommandContinueV1 => {
                 Self::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1
             }
@@ -1556,18 +1552,6 @@ impl ServiceOperationId {
             Self::ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1 => {
                 Some(Self::RootIdentityRecoveryPolicyCommandPublishV1)
             }
-            Self::ROOT_IDENTITY_RECOVERY_POLICY_RESOURCE_GET_V1 => {
-                Some(Self::RootIdentityRecoveryPolicyResourceGetV1)
-            }
-            Self::ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_CREATE_V1 => {
-                Some(Self::RootIdentityRecoverySessionCommandCreateV1)
-            }
-            Self::ROOT_IDENTITY_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1 => {
-                Some(Self::RootIdentityRecoverySessionCommandSubmitProofV1)
-            }
-            Self::ROOT_IDENTITY_RECOVERY_SESSION_RESOURCE_GET_V1 => {
-                Some(Self::RootIdentityRecoverySessionResourceGetV1)
-            }
             Self::ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1 => {
                 Some(Self::RootIdentityRegistryReadDescribeV1)
             }
@@ -1762,6 +1746,18 @@ impl ServiceOperationId {
             }
             Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1 => {
                 Some(Self::SelfRealmStateSnapshotReadManifestHeadV1)
+            }
+            Self::SELF_RECOVERY_POLICY_RESOURCE_GET_V1 => {
+                Some(Self::SelfRecoveryPolicyResourceGetV1)
+            }
+            Self::SELF_RECOVERY_SESSION_COMMAND_CREATE_V1 => {
+                Some(Self::SelfRecoverySessionCommandCreateV1)
+            }
+            Self::SELF_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1 => {
+                Some(Self::SelfRecoverySessionCommandSubmitProofV1)
+            }
+            Self::SELF_RECOVERY_SESSION_RESOURCE_GET_V1 => {
+                Some(Self::SelfRecoverySessionResourceGetV1)
             }
             Self::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1 => {
                 Some(Self::SelfSecurityTransactionCommandContinueV1)
@@ -3837,88 +3833,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityRecoveryPolicyResourceGetV1,
-        http_method: "GET",
-        http_path: "/_arkret/root/identity/recovery-policy",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/recovery-policy.schema.json#/$defs/recovery_policy_status_view",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityRecoverySessionCommandCreateV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/recovery-sessions",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("request_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/recovery-session.schema.json#/$defs/recovery_session_create_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/recovery-session.schema.json#/$defs/recovery_session_state",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.root.identity.recovery_session.command.create.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityRecoverySessionCommandSubmitProofV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/recovery-sessions/{recovery_session_id}/proofs",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/recovery-session.schema.json#/$defs/recovery_session_proof_submit_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/recovery-session.schema.json#/$defs/recovery_session_proof_submit_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.root.identity.recovery_session.resource.get.v1\",\"strategy\":\"query_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityRecoverySessionResourceGetV1,
-        http_method: "GET",
-        http_path: "/_arkret/root/identity/recovery-sessions/{recovery_session_id}",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/recovery-session.schema.json#/$defs/recovery_session_state",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::RootIdentityRegistryReadDescribeV1,
         http_method: "GET",
         http_path: "/_arkret/root/identity/describe",
@@ -5898,6 +5812,88 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/realm-state-snapshot.schema.json"),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
+        http_method: "GET",
+        http_path: "/_arkret/self/recovery-policy",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some(
+            "schemas/recovery-policy.schema.json#/$defs/recovery_policy_status_view",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfRecoverySessionCommandCreateV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/recovery-sessions",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("request_id"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/recovery-session.schema.json#/$defs/recovery_session_create_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/recovery-session.schema.json#/$defs/recovery_session_state",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.self.recovery_session.command.create.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/recovery-sessions/{recovery_session_id}/proofs",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("none"),
+        retry_safe: Some(false),
+        request_schema_ref: Some(
+            "schemas/recovery-session.schema.json#/$defs/recovery_session_proof_submit_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/recovery-session.schema.json#/$defs/recovery_session_proof_submit_response_body",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.self.recovery_session.resource.get.v1\",\"strategy\":\"query_operation\"}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfRecoverySessionResourceGetV1,
+        http_method: "GET",
+        http_path: "/_arkret/self/recovery-sessions/{recovery_session_id}",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some(
+            "schemas/recovery-session.schema.json#/$defs/recovery_session_state",
+        ),
         uncertain_outcome: None,
         durable_effect: None,
     },

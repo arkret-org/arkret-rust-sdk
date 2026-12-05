@@ -124,7 +124,7 @@ impl Client {
         &self,
         request: &arkret_models_crypto::RecoverySessionCreateRequestBody,
     ) -> Result<arkret_models_crypto::RecoverySession> {
-        self.post("/_arkret/root/identity/recovery-sessions", request)
+        self.post("/_arkret/self/recovery-sessions", request)
             .await
     }
 
@@ -136,7 +136,7 @@ impl Client {
         reject_path_segment(session_id)?;
         request.proof.validate_shape()?;
         self.post(
-            &format!("/_arkret/root/identity/recovery-sessions/{session_id}/proofs"),
+            &format!("/_arkret/self/recovery-sessions/{session_id}/proofs"),
             request,
         )
         .await

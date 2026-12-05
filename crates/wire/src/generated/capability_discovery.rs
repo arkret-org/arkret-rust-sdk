@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=39 features=12
+// Entries: operation_bundles=40 features=12
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -208,22 +208,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::RootIdentityRecoveryPolicyCommandPublishV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityRecoveryPolicyResourceGetV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityRecoverySessionCommandCreateV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityRecoverySessionCommandSubmitProofV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityRecoverySessionResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -1117,6 +1101,28 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         }],
     },
     OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.recovery.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfRecoverySessionCommandCreateV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfRecoverySessionResourceGetV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.snapshot_exact_read.v1",
         service_kind: ServiceKind::Station,
         members: &[OperationBindingPair {
@@ -1452,6 +1458,7 @@ impl OperationBundleDescriptor {
     pub const STATION_PUSH_V1: &'static str = "ak.operation_bundle.station.push.v1";
     pub const STATION_REALM_AUTHORITY_HANDOFF_V1: &'static str =
         "ak.operation_bundle.station.realm_authority_handoff.v1";
+    pub const STATION_RECOVERY_V1: &'static str = "ak.operation_bundle.station.recovery.v1";
     pub const STATION_SNAPSHOT_EXACT_READ_V1: &'static str =
         "ak.operation_bundle.station.snapshot_exact_read.v1";
     pub const STATION_TUS_UPLOAD_V1: &'static str = "ak.operation_bundle.station.tus_upload.v1";
