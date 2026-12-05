@@ -56,14 +56,14 @@ impl ConsentPrivateCommand {
                 }
             }
             ConsentPrivateCommand::Request(command) => {
-                if command
-                    .body
-                    .requester_actor_id
-                    .as_account_id()
-                    .is_none_or(|account| &account.station_id != source)
-                    || command.body.request.holder_account_id != *holder
-                {
-                    return Err(invalid("private Consent request source or holder mismatch"));
+                // The holder's authenticated hosting Station already verified the
+                // requester's home Station at first-contact ingress. A separated PCR
+                // governor authenticates that hosting proxy and preserves its source Actor.
+                let requester = command.body.requester_actor_id.as_account_id()
+                    .ok_or_else(|| invalid("private Consent requester must be an Account Actor"))?;
+                requester.validate()?;
+                if command.body.request.holder_account_id != *holder {
+                    return Err(invalid("private Consent request holder mismatch"));
                 }
                 command.body.request.validate()?;
             }
