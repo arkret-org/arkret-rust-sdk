@@ -548,9 +548,13 @@ fn recovery_service_originals_verify_without_business_grants_and_bind_all_source
         HistoricalProducerSignerFact, RealmRecoveryServiceHistoricalSignerFact,
     };
     use arkret_signatures::{SignEventOptions, sign_event};
-    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret/spec/v1/artifacts/fixtures/realm-actor-signature-kat-fixture.json")
-    ).unwrap()).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../../../arkret/spec/v1/artifacts/fixtures/realm-actor-signature-kat-fixture.json",
+        ))
+        .unwrap(),
+    )
+    .unwrap();
     let case = &fixture["cases"][4];
     let mut begin = case["unsigned_projection"]["payload_without_control_signature"].clone();
     begin["control_signature"] = case["signature"].clone();
@@ -878,9 +882,13 @@ fn private_current_writer_rejects_another_subject_selector_and_gate() {
 
 #[test]
 fn private_current_material_requires_exact_original_source_coordinates() {
-    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret/spec/v1/artifacts/fixtures/realm-actor-signature-kat-fixture.json")
-    ).unwrap()).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../../../arkret/spec/v1/artifacts/fixtures/realm-actor-signature-kat-fixture.json",
+        ))
+        .unwrap(),
+    )
+    .unwrap();
     let case = &fixture["cases"][3];
     let mut value = case["unsigned_projection"].clone();
     value["signature"] = case["signature"].clone();

@@ -1256,8 +1256,11 @@ mod managed_scope_tests {
             ManagedDeviceControl, ManagedDeviceScopeRule, ServiceOperationId,
             applet_managed_device_scope_rule,
         };
-        let registry: Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
-            "/../../../arkret/spec/v1/artifacts/registry/applet-managed-authority-registry.json"))).unwrap();
+        let registry: Value = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../arkret/spec/v1/artifacts/registry/applet-managed-authority-registry.json"
+        )))
+        .unwrap();
         let rules = registry["device_authentication"]["operation_scope_rules"]
             .as_array()
             .unwrap();

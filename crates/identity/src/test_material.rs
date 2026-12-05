@@ -234,8 +234,7 @@ mod tests {
             "deployment_like_example",
             "derived_positive",
         ];
-        let spec_root =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret");
+        let spec_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret");
         let registry = registry();
         let rows = registry["identity_examples"].as_array().unwrap();
         assert!(!rows.is_empty());
@@ -464,13 +463,14 @@ mod tests {
             .as_str()
             .unwrap();
         assert_eq!(fingerprint, PUBLISHED_TEST_KEY_FINGERPRINTS[0]);
-        let fixture: Value = serde_json::from_slice(
-            &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
-            ))
-            .unwrap(),
-        )
-        .unwrap();
+        let fixture: Value =
+            serde_json::from_slice(
+                &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+                    "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
+                ))
+                .unwrap(),
+            )
+            .unwrap();
         let bytes = base64url_decode(
             fixture["vectors"][0]["did_document_fragment"]["publicKeyJwk"]["x"]
                 .as_str()

@@ -981,13 +981,14 @@ mod tests {
     fn did_key_multibase_requires_the_ed25519_multicodec_even_for_a_valid_signature() {
         use ed25519_dalek::{Signer as _, SigningKey};
 
-        let fixture: serde_json::Value = serde_json::from_slice(
-            &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret/spec/v1/artifacts/fixtures/did-webvh-witness-fixture.json",
-            ))
-            .unwrap(),
-        )
-        .unwrap();
+        let fixture: serde_json::Value =
+            serde_json::from_slice(
+                &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+                    "../../../arkret/spec/v1/artifacts/fixtures/did-webvh-witness-fixture.json",
+                ))
+                .unwrap(),
+            )
+            .unwrap();
         let witness = &fixture["cryptographic_vectors"][0]["public_fixture_keys"][0];
         let multibase = witness["public_key_multibase"].as_str().unwrap();
         let raw = arkret_canonical::decode_ed25519_multibase(multibase).unwrap();

@@ -30,14 +30,14 @@ fn signing_key() -> SigningKey {
 }
 
 fn published_fixture_signing_key() -> SigningKey {
-    let fixture: serde_json::Value =
-        serde_json::from_slice(
-            &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
-            ))
-            .unwrap(),
+    let fixture: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json"),
         )
-        .unwrap();
+        .unwrap(),
+    )
+    .unwrap();
     let seed = arkret_canonical::base64url::base64url_decode(
         fixture["vectors"][0]["test_private_key_jwk"]["d"]
             .as_str()
@@ -113,14 +113,14 @@ fn verify_with_document_round_trips() {
 
 #[test]
 fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
-    let fixture: serde_json::Value =
-        serde_json::from_slice(
-            &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
-            ))
-            .unwrap(),
+    let fixture: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json"),
         )
-        .unwrap();
+        .unwrap(),
+    )
+    .unwrap();
     let vector = &fixture["vectors"][0];
     let seed = arkret_canonical::base64url::base64url_decode(
         vector["test_private_key_jwk"]["d"].as_str().unwrap(),
@@ -564,13 +564,14 @@ mod event_proof {
 
     #[test]
     fn published_fixture_key_cannot_authorize_a_valid_event_proof_after_rehosting() {
-        let fixture: serde_json::Value = serde_json::from_slice(
-            &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
-            ))
-            .unwrap(),
-        )
-        .unwrap();
+        let fixture: serde_json::Value =
+            serde_json::from_slice(
+                &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+                    "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
+                ))
+                .unwrap(),
+            )
+            .unwrap();
         let vector = &fixture["vectors"][0];
         let seed = arkret_canonical::base64url::base64url_decode(
             vector["test_private_key_jwk"]["d"].as_str().unwrap(),
@@ -1052,14 +1053,14 @@ fn authority_evicts_a_previously_cached_published_key_without_fallback() {
 
 #[test]
 fn authority_checks_the_registered_p256_and_mldsa_public_key_encodings() {
-    let fixture: serde_json::Value =
-        serde_json::from_slice(
-            &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
-            ))
-            .unwrap(),
+    let fixture: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json"),
         )
-        .unwrap();
+        .unwrap(),
+    )
+    .unwrap();
     let p256 = &fixture["vectors"][1]["did_document_fragment"]["publicKeyJwk"];
     let mldsa_public = fixture["vectors"][2]["public_key_base64url"]
         .as_str()
