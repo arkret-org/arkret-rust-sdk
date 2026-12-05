@@ -1173,12 +1173,17 @@ impl RealmId {
 // `profile_extension`, they are validated by the E2EE profile rather than by
 // this crate, and the SDK ships no type for either. Declaring them was a false
 // coverage claim, not a gap to fill.
+/// Maximum size of the complete decoded Cursor body.
+pub const CURSOR_MAX_BODY_BYTES: usize = 4096;
+/// Maximum length of the unpadded Base64URL suffix of a Cursor.
+pub const CURSOR_MAX_SUFFIX_LEN: usize = (CURSOR_MAX_BODY_BYTES * 8).div_ceil(6);
+
 declare_special_form_id_kinds! {
     // Content-addressed Blob bytes. Distinct from `BlobId`, which is the
     // `ak:blob:<uuidv7>` metadata-resource identity.
     BlobRef, "blob", is_blob_ref;
     Cursor, "cursor", |value: &str| value.strip_prefix("ak:cursor:").is_some_and(|token|
-        !token.is_empty() && token.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')));
+        (1..=CURSOR_MAX_SUFFIX_LEN).contains(&token.len()) && token.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')));
     OrganizationRegistrationChallengeId, "organization_registration_challenge",
         |value: &str| is_hex_identifier(value, "ak:organization_registration_challenge:");
     OrganizationRegistrationReceiptId, "organization_registration_receipt",
@@ -1702,6 +1707,8 @@ mod tests {
         assert_eq!(empty_blob.as_str().parse::<BlobRef>().unwrap(), empty_blob);
         assert_eq!(Cursor::ID_KIND, "cursor");
         assert!(Cursor::new("ak:cursor:b3RoZXI").is_ok());
+        assert!(Cursor::new(format!("ak:cursor:{}", "A".repeat(5462))).is_ok());
+        assert!(Cursor::new(format!("ak:cursor:{}", "A".repeat(5463))).is_err());
         for token in [
             "ak:cursor:",
             "ak:cursor:one,two",

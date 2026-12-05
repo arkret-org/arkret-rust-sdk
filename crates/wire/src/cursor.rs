@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use web_time::{SystemTime, UNIX_EPOCH};
 
-use crate::{Result, SchemaId, WireError};
+use crate::{CURSOR_MAX_BODY_BYTES, CURSOR_MAX_SUFFIX_LEN, Result, SchemaId, WireError};
 
 /// Minimum lexical length of a stateful cursor handle. Length alone does
 /// not prove entropy; issuers use 128 CSPRNG bits in `generate_cursor_handle`.
@@ -18,7 +18,7 @@ pub fn validate_stream_cursor(value: &str, field: &str) -> Result<()> {
     let suffix = value
         .strip_prefix("ak:cursor:")
         .ok_or_else(|| WireError::Protocol(format!("{field} is not an ak:cursor: value")))?;
-    if !(1..=2028).contains(&suffix.len())
+    if !(1..=CURSOR_MAX_SUFFIX_LEN).contains(&suffix.len())
         || !suffix
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
@@ -119,7 +119,7 @@ impl Cursor {
     pub const DEFAULT_EXPIRATION_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 
     /// Maximum complete canonical JSON body in bytes (4 KiB), before base64url encoding.
-    pub const MAX_ENCODED_SIZE: usize = 4096;
+    pub const MAX_ENCODED_SIZE: usize = CURSOR_MAX_BODY_BYTES;
 
     /// §8.3 rule 12 TTL hard upper bound for `barrier` cursors: 1 hour.
     pub const BARRIER_TTL_MAX_MS: i64 = 3_600_000;
@@ -264,9 +264,8 @@ impl Cursor {
             WireError::Protocol("cursor token must start with ak:cursor:".to_owned())
         })?;
 
-        // Bound base64url input before allocation. Rounding to a whole quartet
-        // can admit two extra characters; the decoded-byte check below is exact.
-        let max_token_len = Self::MAX_ENCODED_SIZE.div_ceil(3) * 4;
+        // Bound unpadded base64url input before allocating a decode buffer.
+        let max_token_len = CURSOR_MAX_SUFFIX_LEN;
         if encoded.len() > max_token_len {
             return Err(WireError::Protocol(format!(
                 "cursor token too large: {} chars (max {max_token_len})",
@@ -561,12 +560,10 @@ mod tests {
 
     #[test]
     fn cursor_decode_rejects_oversized_token() {
-        // 6000 chars of valid base64url alphabet — over the encoded form
-        // of MAX_ENCODED_SIZE, must be rejected before any decode work.
-        let oversized = format!("ak:cursor:{}", "A".repeat(6000));
+        let oversized = format!("ak:cursor:{}", "A".repeat(5463));
         assert!(matches!(
             Cursor::decode(&oversized),
-            Err(WireError::Protocol(_))
+            Err(WireError::Protocol(message)) if message.contains("cursor token too large")
         ));
     }
 

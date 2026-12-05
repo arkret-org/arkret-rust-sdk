@@ -4,6 +4,7 @@
     "event-payload.schema.json#/$defs/space_id": "arkret_wire::SpaceId",
     "common-ids.schema.json#/$defs/realm_id": "arkret_wire::RealmId",
     "common-ids.schema.json#/$defs/blob_ref": "arkret_wire::BlobRef",
+    "common-ids.schema.json#/$defs/cursor": "String",
     "high-risk-authority-proof.schema.json#/$defs/recovery_session_id": "arkret_wire::RecoverySessionId",
     "high-risk-authority-proof.schema.json#/$defs/device_id": "arkret_wire::DeviceId",
     "high-risk-authority-proof.schema.json#/$defs/detached_proof": "arkret_wire::PayloadProof",

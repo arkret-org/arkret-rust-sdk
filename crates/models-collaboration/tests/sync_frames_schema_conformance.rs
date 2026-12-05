@@ -416,11 +416,11 @@ fn realm_list_item_matches_its_schema_shape_and_order() {
 
 #[test]
 fn subscription_cursor_suffix_length_matches_live_schema_across_frame_types() {
-    for (length, valid) in [(2028, true), (2029, false)] {
+    for (length, valid) in [(2028, true), (2029, true), (5462, true), (5463, false)] {
         let cursor = format!("ak:cursor:{}", "a".repeat(length));
         let value = json!(cursor);
         for (file, fragment) in [
-            (ACCOUNT_FRAME, "#/$defs/cursor_value"),
+            (ACCOUNT_FRAME, "#/properties/cursor"),
             (EVENTS_FRAME, "#/properties/cursor"),
             (WEBSOCKET_FRAME, "#/$defs/cursor"),
         ] {

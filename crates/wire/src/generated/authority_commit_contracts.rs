@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
 // Input: schemas/authority-commit-operations.schema.json
-// Input: schemas/authorization-operations.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/realm-authority-handoff.schema.json
 // Input: schemas/realm-commit.schema.json

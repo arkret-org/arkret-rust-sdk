@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/authority-commit-operations.schema.json
-// Input: schemas/authorization-operations.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/realm-actor-material.schema.json
 // Bindings: tools/closed-model-bindings.json
