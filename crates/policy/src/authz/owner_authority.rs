@@ -85,7 +85,7 @@ mod tests {
     fn owner_covers_core_events_but_not_non_event_actions() {
         assert!(owner_may_author_action("ak.strand.create").unwrap());
         assert!(owner_may_author_event_kind("ak.message.create").unwrap());
-        assert!(!owner_may_author_action("ak.audit.export").unwrap());
+        assert!(!owner_may_author_action(CapabilityActionId::REALM_NOTIFICATION_AUDIT).unwrap());
     }
 
     #[test]
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn owner_grant_surface_uses_the_compiled_exact_action_set() {
-        assert!(owner_may_grant("ak.audit.export").unwrap());
+        assert!(owner_may_grant(CapabilityActionId::REALM_NOTIFICATION_AUDIT).unwrap());
         assert!(owner_may_grant("ak.strand.create").unwrap());
         assert!(owner_may_grant(CapabilityActionId::REALM_OWNER).unwrap());
         assert!(!owner_may_grant("ak.realm.destroy").unwrap());

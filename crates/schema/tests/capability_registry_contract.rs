@@ -31,13 +31,28 @@ fn durable_event_action_uses_the_registered_submission_carrier() {
 
 #[test]
 fn non_event_action_without_an_override_is_not_approval_eligible() {
-    let descriptor = capability_action_descriptor(CapabilityActionId::ApprovalVote);
+    let descriptor = capability_action_descriptor(CapabilityActionId::RealmNotificationAudit);
 
     assert_eq!(
         descriptor.approval_requirement_eligibility,
         ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier
     );
     assert!(approval_evidence_carrier_for_action(descriptor.action).is_none());
+}
+
+#[test]
+fn retired_non_event_actions_are_unregistered() {
+    for action in [
+        "ak.approval.vote",
+        "ak.audit.export",
+        "ak.audit.query",
+        "ak.notification.ack",
+        "ak.notification.read",
+        "ak.presence.broadcast",
+        "ak.strand.admin",
+    ] {
+        assert!(CapabilityActionId::from_wire(action).is_none(), "{action}");
+    }
 }
 
 #[test]

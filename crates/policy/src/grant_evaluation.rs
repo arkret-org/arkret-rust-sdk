@@ -2061,7 +2061,6 @@ pub fn resource_selector_covers(
                 | ResourceSelectorKind::Event
                 | ResourceSelectorKind::Policy
                 | ResourceSelectorKind::Invite
-                | ResourceSelectorKind::Notification
                 | ResourceSelectorKind::ReadCursor
                 | ResourceSelectorKind::Blob
         );

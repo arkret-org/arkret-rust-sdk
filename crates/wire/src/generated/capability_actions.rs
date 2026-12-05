@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=147
+// Entries: registered=140
 
 use serde::{Deserialize, Serialize};
 
@@ -25,10 +25,7 @@ pub enum CapabilityActionId {
     AppletGhostProvision,
     AppletJoin,
     AppletPublish,
-    ApprovalVote,
     AuditAccessed,
-    AuditExport,
-    AuditQuery,
     CallJoin,
     CallModerate,
     CallRecord,
@@ -64,8 +61,6 @@ pub enum CapabilityActionId {
     MlsHistoryRequest,
     ModerationDecision,
     ModerationDecisionLift,
-    NotificationAck,
-    NotificationRead,
     ObjectArchive,
     ObjectRead,
     ObjectReadContent,
@@ -79,7 +74,6 @@ pub enum CapabilityActionId {
     PolicyAction,
     PolicyManage,
     PolicySet,
-    PresenceBroadcast,
     ReactionAdd,
     ReactionRemove,
     ReadCursorAdvance,
@@ -142,7 +136,6 @@ pub enum CapabilityActionId {
     SpaceRestore,
     SpaceTombstone,
     SpaceUpdate,
-    StrandAdmin,
     StrandArchive,
     StrandCreate,
     StrandMove,
@@ -176,10 +169,7 @@ impl CapabilityActionId {
         Self::AppletGhostProvision,
         Self::AppletJoin,
         Self::AppletPublish,
-        Self::ApprovalVote,
         Self::AuditAccessed,
-        Self::AuditExport,
-        Self::AuditQuery,
         Self::CallJoin,
         Self::CallModerate,
         Self::CallRecord,
@@ -215,8 +205,6 @@ impl CapabilityActionId {
         Self::MlsHistoryRequest,
         Self::ModerationDecision,
         Self::ModerationDecisionLift,
-        Self::NotificationAck,
-        Self::NotificationRead,
         Self::ObjectArchive,
         Self::ObjectRead,
         Self::ObjectReadContent,
@@ -230,7 +218,6 @@ impl CapabilityActionId {
         Self::PolicyAction,
         Self::PolicyManage,
         Self::PolicySet,
-        Self::PresenceBroadcast,
         Self::ReactionAdd,
         Self::ReactionRemove,
         Self::ReadCursorAdvance,
@@ -293,7 +280,6 @@ impl CapabilityActionId {
         Self::SpaceRestore,
         Self::SpaceTombstone,
         Self::SpaceUpdate,
-        Self::StrandAdmin,
         Self::StrandArchive,
         Self::StrandCreate,
         Self::StrandMove,
@@ -325,10 +311,7 @@ impl CapabilityActionId {
     pub const APPLET_GHOST_PROVISION: &'static str = "ak.applet.ghost.provision";
     pub const APPLET_JOIN: &'static str = "ak.applet.join";
     pub const APPLET_PUBLISH: &'static str = "ak.applet.publish";
-    pub const APPROVAL_VOTE: &'static str = "ak.approval.vote";
     pub const AUDIT_ACCESSED: &'static str = "ak.audit.accessed";
-    pub const AUDIT_EXPORT: &'static str = "ak.audit.export";
-    pub const AUDIT_QUERY: &'static str = "ak.audit.query";
     pub const CALL_JOIN: &'static str = "ak.call.join";
     pub const CALL_MODERATE: &'static str = "ak.call.moderate";
     pub const CALL_RECORD: &'static str = "ak.call.record";
@@ -364,8 +347,6 @@ impl CapabilityActionId {
     pub const MLS_HISTORY_REQUEST: &'static str = "ak.mls.history_request";
     pub const MODERATION_DECISION: &'static str = "ak.moderation.decision";
     pub const MODERATION_DECISION_LIFT: &'static str = "ak.moderation.decision.lift";
-    pub const NOTIFICATION_ACK: &'static str = "ak.notification.ack";
-    pub const NOTIFICATION_READ: &'static str = "ak.notification.read";
     pub const OBJECT_ARCHIVE: &'static str = "ak.object.archive";
     pub const OBJECT_READ: &'static str = "ak.object.read";
     pub const OBJECT_READ_CONTENT: &'static str = "ak.object.read_content";
@@ -379,7 +360,6 @@ impl CapabilityActionId {
     pub const POLICY_ACTION: &'static str = "ak.policy.action";
     pub const POLICY_MANAGE: &'static str = "ak.policy.manage";
     pub const POLICY_SET: &'static str = "ak.policy.set";
-    pub const PRESENCE_BROADCAST: &'static str = "ak.presence.broadcast";
     pub const REACTION_ADD: &'static str = "ak.reaction.add";
     pub const REACTION_REMOVE: &'static str = "ak.reaction.remove";
     pub const READ_CURSOR_ADVANCE: &'static str = "ak.read_cursor.advance";
@@ -454,7 +434,6 @@ impl CapabilityActionId {
     pub const SPACE_RESTORE: &'static str = "ak.space.restore";
     pub const SPACE_TOMBSTONE: &'static str = "ak.space.tombstone";
     pub const SPACE_UPDATE: &'static str = "ak.space.update";
-    pub const STRAND_ADMIN: &'static str = "ak.strand.admin";
     pub const STRAND_ARCHIVE: &'static str = "ak.strand.archive";
     pub const STRAND_CREATE: &'static str = "ak.strand.create";
     pub const STRAND_MOVE: &'static str = "ak.strand.move";
@@ -487,10 +466,7 @@ impl CapabilityActionId {
             Self::AppletGhostProvision => Self::APPLET_GHOST_PROVISION,
             Self::AppletJoin => Self::APPLET_JOIN,
             Self::AppletPublish => Self::APPLET_PUBLISH,
-            Self::ApprovalVote => Self::APPROVAL_VOTE,
             Self::AuditAccessed => Self::AUDIT_ACCESSED,
-            Self::AuditExport => Self::AUDIT_EXPORT,
-            Self::AuditQuery => Self::AUDIT_QUERY,
             Self::CallJoin => Self::CALL_JOIN,
             Self::CallModerate => Self::CALL_MODERATE,
             Self::CallRecord => Self::CALL_RECORD,
@@ -526,8 +502,6 @@ impl CapabilityActionId {
             Self::MlsHistoryRequest => Self::MLS_HISTORY_REQUEST,
             Self::ModerationDecision => Self::MODERATION_DECISION,
             Self::ModerationDecisionLift => Self::MODERATION_DECISION_LIFT,
-            Self::NotificationAck => Self::NOTIFICATION_ACK,
-            Self::NotificationRead => Self::NOTIFICATION_READ,
             Self::ObjectArchive => Self::OBJECT_ARCHIVE,
             Self::ObjectRead => Self::OBJECT_READ,
             Self::ObjectReadContent => Self::OBJECT_READ_CONTENT,
@@ -541,7 +515,6 @@ impl CapabilityActionId {
             Self::PolicyAction => Self::POLICY_ACTION,
             Self::PolicyManage => Self::POLICY_MANAGE,
             Self::PolicySet => Self::POLICY_SET,
-            Self::PresenceBroadcast => Self::PRESENCE_BROADCAST,
             Self::ReactionAdd => Self::REACTION_ADD,
             Self::ReactionRemove => Self::REACTION_REMOVE,
             Self::ReadCursorAdvance => Self::READ_CURSOR_ADVANCE,
@@ -614,7 +587,6 @@ impl CapabilityActionId {
             Self::SpaceRestore => Self::SPACE_RESTORE,
             Self::SpaceTombstone => Self::SPACE_TOMBSTONE,
             Self::SpaceUpdate => Self::SPACE_UPDATE,
-            Self::StrandAdmin => Self::STRAND_ADMIN,
             Self::StrandArchive => Self::STRAND_ARCHIVE,
             Self::StrandCreate => Self::STRAND_CREATE,
             Self::StrandMove => Self::STRAND_MOVE,
@@ -649,10 +621,7 @@ impl CapabilityActionId {
             Self::APPLET_GHOST_PROVISION => Some(Self::AppletGhostProvision),
             Self::APPLET_JOIN => Some(Self::AppletJoin),
             Self::APPLET_PUBLISH => Some(Self::AppletPublish),
-            Self::APPROVAL_VOTE => Some(Self::ApprovalVote),
             Self::AUDIT_ACCESSED => Some(Self::AuditAccessed),
-            Self::AUDIT_EXPORT => Some(Self::AuditExport),
-            Self::AUDIT_QUERY => Some(Self::AuditQuery),
             Self::CALL_JOIN => Some(Self::CallJoin),
             Self::CALL_MODERATE => Some(Self::CallModerate),
             Self::CALL_RECORD => Some(Self::CallRecord),
@@ -688,8 +657,6 @@ impl CapabilityActionId {
             Self::MLS_HISTORY_REQUEST => Some(Self::MlsHistoryRequest),
             Self::MODERATION_DECISION => Some(Self::ModerationDecision),
             Self::MODERATION_DECISION_LIFT => Some(Self::ModerationDecisionLift),
-            Self::NOTIFICATION_ACK => Some(Self::NotificationAck),
-            Self::NOTIFICATION_READ => Some(Self::NotificationRead),
             Self::OBJECT_ARCHIVE => Some(Self::ObjectArchive),
             Self::OBJECT_READ => Some(Self::ObjectRead),
             Self::OBJECT_READ_CONTENT => Some(Self::ObjectReadContent),
@@ -703,7 +670,6 @@ impl CapabilityActionId {
             Self::POLICY_ACTION => Some(Self::PolicyAction),
             Self::POLICY_MANAGE => Some(Self::PolicyManage),
             Self::POLICY_SET => Some(Self::PolicySet),
-            Self::PRESENCE_BROADCAST => Some(Self::PresenceBroadcast),
             Self::REACTION_ADD => Some(Self::ReactionAdd),
             Self::REACTION_REMOVE => Some(Self::ReactionRemove),
             Self::READ_CURSOR_ADVANCE => Some(Self::ReadCursorAdvance),
@@ -780,7 +746,6 @@ impl CapabilityActionId {
             Self::SPACE_RESTORE => Some(Self::SpaceRestore),
             Self::SPACE_TOMBSTONE => Some(Self::SpaceTombstone),
             Self::SPACE_UPDATE => Some(Self::SpaceUpdate),
-            Self::STRAND_ADMIN => Some(Self::StrandAdmin),
             Self::STRAND_ARCHIVE => Some(Self::StrandArchive),
             Self::STRAND_CREATE => Some(Self::StrandCreate),
             Self::STRAND_MOVE => Some(Self::StrandMove),

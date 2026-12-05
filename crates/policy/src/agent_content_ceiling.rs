@@ -106,7 +106,7 @@ pub fn concrete_content_target(target: &arkret_wire::WireResourceSelector) -> bo
         return false;
     }
     match target.kind {
-        Kind::Realm | Kind::Notification | Kind::ReadCursor => target.realm_id.is_some(),
+        Kind::Realm | Kind::ReadCursor => target.realm_id.is_some(),
         Kind::Space => target.space_id.is_some(),
         Kind::Strand => target.strand_id.is_some(),
         Kind::Message => target.message_id.is_some(),
@@ -175,7 +175,6 @@ pub fn key_scope_content_selector(
         ScopeKind::Schema => Kind::Schema,
         ScopeKind::Policy => Kind::Policy,
         ScopeKind::Invite => Kind::Invite,
-        ScopeKind::Notification => Kind::Notification,
         ScopeKind::ReadCursor => Kind::ReadCursor,
         ScopeKind::Blob => Kind::Blob,
         ScopeKind::Operation | ScopeKind::Service => unreachable!(),
@@ -242,8 +241,7 @@ pub fn key_scope_content_selector(
             }
             ScopeKind::Blob => selector.blob_ref = Some(reference.parse().map_err(|_| invalid())?),
             // Never drop an unrepresentable exact restriction.
-            ScopeKind::Notification
-            | ScopeKind::ReadCursor
+            ScopeKind::ReadCursor
             | ScopeKind::Actor
             | ScopeKind::Object
             | ScopeKind::Schema

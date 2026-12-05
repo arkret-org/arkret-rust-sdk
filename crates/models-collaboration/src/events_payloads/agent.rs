@@ -320,7 +320,6 @@ pub enum AgentKeyScopeResourceKind {
     Schema,
     Policy,
     Invite,
-    Notification,
     ReadCursor,
     Blob,
     Operation,

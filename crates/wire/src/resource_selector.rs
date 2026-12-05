@@ -26,7 +26,6 @@ pub enum ResourceSelectorKind {
     Schema,
     Policy,
     Invite,
-    Notification,
     ReadCursor,
     Blob,
     #[serde(rename = "*")]
@@ -162,7 +161,6 @@ impl WireResourceSelector {
                 | ResourceSelectorKind::Event
                 | ResourceSelectorKind::Policy
                 | ResourceSelectorKind::Invite
-                | ResourceSelectorKind::Notification
                 | ResourceSelectorKind::ReadCursor
         );
         if realm_scoped && self.realm_id.is_none() {
@@ -323,5 +321,17 @@ mod tests {
         assert!(
             serde_json::from_str::<WireResourceSelector>(r#"{"kind":"*","unknown":true}"#).is_err()
         );
+    }
+
+    #[test]
+    fn notification_is_not_a_grant_resource() {
+        let realm = RealmId::from_event_id(&EventId::from_digest(
+            crate::canonical::DigestSuite::Sha256,
+            [42; 32],
+        ));
+        let mut selector = serde_json::json!({"kind": "read_cursor", "realm_id": realm});
+        assert!(serde_json::from_value::<WireResourceSelector>(selector.clone()).is_ok());
+        selector["kind"] = serde_json::json!("notification");
+        assert!(serde_json::from_value::<WireResourceSelector>(selector).is_err());
     }
 }
