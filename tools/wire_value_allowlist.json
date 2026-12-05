@@ -3082,6 +3082,17 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
+      "finding": "inkson/src/identity/account_auth/mod.rs::OidcDiscoveryDocument.bound_sessions_uri",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "serde_json::Value",
+      "owner_repository": "inkson",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
       "finding": "inkson/src/media/rtc.rs::MediaGovernanceEvidence.media_service_payload",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -3480,64 +3491,6 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/http/src/routing/interop/mimi/binding.rs::enforce_mimi_submit_binding:45d43760f7aa6bd1",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Coland accepted mls_commit_epochs projection effective_scope equality lookup",
-      "owner_repository": "coland",
-      "action": "Retain only this local read-comparison key against an already accepted projection; it must not become an Event payload or outgoing request body.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact two-field value is constructed from the validated room binding and used only in row.effective_scope equality while selecting an accepted MLS frontier. It is neither decoded as a free-form protocol union nor emitted over a network or persisted as new authority.",
-      "adjudication": "manual"
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/routing/interop/mimi/handlers.rs::mimi_room_message:bdd71e34f0ce2d0e",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning content,metadata",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/routing/interop/mimi/handlers.rs::mimi_room_message:da1ea8aa3785a60b",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning event_id,realm_id",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/routing/interop/mimi/payload.rs::map_mimi_message_content:bbc2228fedac1d8d",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "MIMI provider adapter",
-      "owner_repository": "coland",
-      "action": "Retain this exact provider-adapter boundary with quarantine before Arkret business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "unknown third-party content kinds are deliberately quarantined into a raw adapter document and never treated as a standard Arkret payload.",
-      "adjudication": "manual"
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/routing/interop/mimi/payload.rs::mimi_content_payload:0f4448f46134ba42",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "MIMI provider adapter",
-      "owner_repository": "coland",
-      "action": "Retain this exact provider-adapter boundary with quarantine before Arkret business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "the adapter accepts evolving MIMI content or synthesizes a marked fallback; shape ownership remains with the external provider profile.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "json_authoring:coland/crates/http/src/routing/interop/webrtc.rs::pairwise_turn_username:c8851fc306bcf713",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -3572,7 +3525,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/account_content_delivery/agent_membership.rs::acquire:c7e649f577bd6972",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/account_content_delivery/agent_membership.rs::acquire:1e0875352f2c35dc",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4596,39 +4549,6 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:coland/crates/http/src/routing/interop/mimi/handlers.rs::mimi_room_message:c53ad348e50f8660",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning metadata",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
-      "finding": "json_path_mutation:coland/crates/http/src/routing/interop/mimi/handlers.rs::mimi_room_message:c5e1cffa00ce8820",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning content",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
-      "finding": "json_path_mutation:coland/crates/http/src/routing/interop/mimi/payload.rs::map_mimi_message_content:8d8e86b29e3d9e50",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
       "finding": "json_path_mutation:coland/crates/services/src/projection/tombstone.rs::retention_tombstone_payload_value:ddfb83365e757d2d",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4685,17 +4605,6 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:coland/crates/storage-postgres/src/message_revision_current_states.rs::commit_message_create_current_state_in_connection_inner:71ec441b09c51eef",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning metadata",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
       "finding": "json_path_mutation:coland/crates/storage-postgres/src/pcr_device_current_states.rs::project_pcr_device_current_in_connection:34e1f5b39b888b63",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4707,11 +4616,22 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:coland/crates/storage-postgres/src/pcr_device_revocation_proposals.rs::confirmed_pcr_device_cut_in_connection:1a7452749cb297d6",
+      "finding": "json_path_mutation:coland/crates/storage-postgres/src/pcr_device_revocation_proposals.rs::validate_device_cut:1a7452749cb297d6",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "arkret protocol schema owning device_id",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
+    },
+    {
+      "finding": "json_path_mutation:coland/crates/storage-postgres/src/security_transactions/recovery_scope_cleanup/proof.rs::signed:6a49d5843e48b993",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning signature",
       "owner_repository": "coland",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
