@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=276, reserved_not_emitted=61
+// Entries: reason_codes=277, reserved_not_emitted=57
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -140,6 +140,7 @@ pub enum ReasonCode {
     MemberIdentityReplacementDigestMismatch,
     MemberIdentityStateMismatch,
     MemberIdentityUnknownSegment,
+    MimiDraftUnsupported,
     MimiGovernanceBindingMismatch,
     MimiGovernanceBindingMissing,
     MimiObserverWriteForbidden,
@@ -460,6 +461,7 @@ impl ReasonCode {
         "member_identity_replacement_digest_mismatch";
     pub const MEMBER_IDENTITY_STATE_MISMATCH: &'static str = "member_identity_state_mismatch";
     pub const MEMBER_IDENTITY_UNKNOWN_SEGMENT: &'static str = "member_identity_unknown_segment";
+    pub const MIMI_DRAFT_UNSUPPORTED: &'static str = "mimi_draft_unsupported";
     pub const MIMI_GOVERNANCE_BINDING_MISMATCH: &'static str = "mimi_governance_binding_mismatch";
     pub const MIMI_GOVERNANCE_BINDING_MISSING: &'static str = "mimi_governance_binding_missing";
     pub const MIMI_OBSERVER_WRITE_FORBIDDEN: &'static str = "mimi_observer_write_forbidden";
@@ -790,6 +792,7 @@ impl ReasonCode {
             }
             Self::MemberIdentityStateMismatch => Self::MEMBER_IDENTITY_STATE_MISMATCH,
             Self::MemberIdentityUnknownSegment => Self::MEMBER_IDENTITY_UNKNOWN_SEGMENT,
+            Self::MimiDraftUnsupported => Self::MIMI_DRAFT_UNSUPPORTED,
             Self::MimiGovernanceBindingMismatch => Self::MIMI_GOVERNANCE_BINDING_MISMATCH,
             Self::MimiGovernanceBindingMissing => Self::MIMI_GOVERNANCE_BINDING_MISSING,
             Self::MimiObserverWriteForbidden => Self::MIMI_OBSERVER_WRITE_FORBIDDEN,
@@ -1126,6 +1129,7 @@ impl ReasonCode {
             }
             Self::MEMBER_IDENTITY_STATE_MISMATCH => Self::MemberIdentityStateMismatch,
             Self::MEMBER_IDENTITY_UNKNOWN_SEGMENT => Self::MemberIdentityUnknownSegment,
+            Self::MIMI_DRAFT_UNSUPPORTED => Self::MimiDraftUnsupported,
             Self::MIMI_GOVERNANCE_BINDING_MISMATCH => Self::MimiGovernanceBindingMismatch,
             Self::MIMI_GOVERNANCE_BINDING_MISSING => Self::MimiGovernanceBindingMissing,
             Self::MIMI_OBSERVER_WRITE_FORBIDDEN => Self::MimiObserverWriteForbidden,
@@ -2028,6 +2032,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::MEMBER_IDENTITY_UNKNOWN_SEGMENT,
         applies_to: &["event_envelope", "schema_validation"],
         description: "A ak.member.identity.update declared a segment value outside the v1 core enum (member_identity). Receivers MUST reject unknown segment values until a schema / profile revision extends the enum. See zh/sync/client-sync.md §8.1.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::MIMI_DRAFT_UNSUPPORTED,
+        applies_to: &["service_call", "schema_validation"],
+        description: "Counterparty declared a MIMI Internet-Draft version not supported by this interop profile. Facade MUST reject instead of guessing a nearby draft shape. See zh/extensions/mimi-interop.md §4.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_GOVERNANCE_BINDING_MISMATCH,

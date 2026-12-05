@@ -2,6 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
 // Input: schemas/keys-operations.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart:

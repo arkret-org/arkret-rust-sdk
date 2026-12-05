@@ -1,6 +1,5 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-// Input: schemas/account-operations.schema.json
 // Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
@@ -8,6 +7,7 @@
 // Input: schemas/realm-commit.schema.json
 // Input: schemas/realm-read-operations.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 

@@ -4,6 +4,7 @@
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/keys-operations.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 

@@ -8,6 +8,7 @@
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/realm-actor-material.schema.json
 // Input: schemas/realm-actor.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 

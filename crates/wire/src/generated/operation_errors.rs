@@ -225,8 +225,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::EgressPolicyDenied),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
         OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
         OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
     ],
     &[
@@ -236,17 +237,19 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::MimiE2eeBoundaryUnmarked),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
         OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
         OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
         OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
         OperationSpecificError::Code(ErrorCode::MimiRoomBindingEventInvalid),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
     &[
@@ -258,8 +261,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
         OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
         OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
     ],
     &[],
