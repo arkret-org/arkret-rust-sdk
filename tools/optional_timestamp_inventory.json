@@ -463,18 +463,6 @@
       "classification": "optional_has_default"
     },
     {
-      "file": "crates/models-collaboration/src/governance/authorization.rs",
-      "line": 56,
-      "struct_name": "AuthorizationCheckResponseBody",
-      "field_name": "cache_expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "service-operation-dtos.schema.json#/$defs/AuthorizationCheckResponseBody",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
       "file": "crates/models-collaboration/src/governance/erasure.rs",
       "line": 289,
       "struct_name": "ErasureReceipt",

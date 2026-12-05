@@ -680,14 +680,6 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
     if session_policy.applies_to_operation_id_prefix != "ak.self." {
         bail!("high-security session policy must apply to ak.self.* operations");
     }
-    for value in &session_policy.unauthenticated_public_projection_operations {
-        if !operations.contains(value.as_str()) {
-            bail!("high-security session policy references unknown operation {value}");
-        }
-        if !value.starts_with(&session_policy.applies_to_operation_id_prefix) {
-            bail!("high-security session policy exception is outside its prefix: {value}");
-        }
-    }
     if inputs.deployment_probes.probes.len() != 1
         || inputs.deployment_probes.probes[0].probe_id
             != "deployment_probe.tls.pq_hybrid_x25519mlkem768.v1"
@@ -1411,16 +1403,9 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         r#"];
 
 pub const HIGH_SECURITY_SESSION_OPERATION_PREFIX: &str = {};
-pub const UNAUTHENTICATED_PUBLIC_PROJECTION_OPERATIONS: &[ServiceOperationId] = &[{}];
 
 pub const PQ_HYBRID_TLS_REQUIRED_GROUP: &str = {};"#,
         rust_string(&session_policy.applies_to_operation_id_prefix),
-        session_policy
-            .unauthenticated_public_projection_operations
-            .iter()
-            .map(|operation| format!("ServiceOperationId::{}", variant(operation, &["ak."])))
-            .collect::<Vec<_>>()
-            .join(", "),
         rust_string(&inputs.deployment_probes.probes[0].tls.required_named_group),
     )
     .expect("write to String");

@@ -1208,8 +1208,8 @@ pub const PCR_GENESIS_UNIT_KINDS: [PcrGenesisUnitKind; 2] = [
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum InitialSessionGrantOperation {
-    #[serde(rename = "ak.self.account.read.describe.v1")]
-    AccountReadDescribe,
+    #[serde(rename = "ak.self.account.read.viewer.v1")]
+    AccountReadViewer,
     #[serde(rename = "ak.self.committed_event.read.scan.v1")]
     CommittedEventReadScan,
 }
@@ -1217,14 +1217,14 @@ pub enum InitialSessionGrantOperation {
 impl InitialSessionGrantOperation {
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::AccountReadDescribe => ServiceOperationId::SELF_ACCOUNT_READ_DESCRIBE_V1,
+            Self::AccountReadViewer => ServiceOperationId::SELF_ACCOUNT_READ_VIEWER_V1,
             Self::CommittedEventReadScan => ServiceOperationId::SELF_COMMITTED_EVENT_READ_SCAN_V1,
         }
     }
 }
 
 pub const STANDARD_INITIAL_SESSION_GRANT_OPERATIONS: [InitialSessionGrantOperation; 2] = [
-    InitialSessionGrantOperation::AccountReadDescribe,
+    InitialSessionGrantOperation::AccountReadViewer,
     InitialSessionGrantOperation::CommittedEventReadScan,
 ];
 

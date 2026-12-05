@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=140
+// Entries: registered=139
 
 use serde::{Deserialize, Serialize};
 
@@ -109,7 +109,6 @@ pub enum CapabilityActionId {
     RelationUpdate,
     RsvpSet,
     SchemaDefine,
-    SelfAccountReadDescribeV1,
     SelfAccountStreamSubscribeV1,
     SelfAgentCommandProvisionV1,
     SelfAgentCommandRenewPairingV1,
@@ -253,7 +252,6 @@ impl CapabilityActionId {
         Self::RelationUpdate,
         Self::RsvpSet,
         Self::SchemaDefine,
-        Self::SelfAccountReadDescribeV1,
         Self::SelfAccountStreamSubscribeV1,
         Self::SelfAgentCommandProvisionV1,
         Self::SelfAgentCommandRenewPairingV1,
@@ -396,7 +394,6 @@ impl CapabilityActionId {
     pub const RELATION_UPDATE: &'static str = "ak.relation.update";
     pub const RSVP_SET: &'static str = "ak.rsvp.set";
     pub const SCHEMA_DEFINE: &'static str = "ak.schema.define";
-    pub const SELF_ACCOUNT_READ_DESCRIBE_V1: &'static str = "ak.self.account.read.describe.v1";
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
     pub const SELF_AGENT_COMMAND_PROVISION_V1: &'static str = "ak.self.agent.command.provision.v1";
@@ -550,7 +547,6 @@ impl CapabilityActionId {
             Self::RelationUpdate => Self::RELATION_UPDATE,
             Self::RsvpSet => Self::RSVP_SET,
             Self::SchemaDefine => Self::SCHEMA_DEFINE,
-            Self::SelfAccountReadDescribeV1 => Self::SELF_ACCOUNT_READ_DESCRIBE_V1,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
             Self::SelfAgentCommandProvisionV1 => Self::SELF_AGENT_COMMAND_PROVISION_V1,
             Self::SelfAgentCommandRenewPairingV1 => Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1,
@@ -705,7 +701,6 @@ impl CapabilityActionId {
             Self::RELATION_UPDATE => Some(Self::RelationUpdate),
             Self::RSVP_SET => Some(Self::RsvpSet),
             Self::SCHEMA_DEFINE => Some(Self::SchemaDefine),
-            Self::SELF_ACCOUNT_READ_DESCRIBE_V1 => Some(Self::SelfAccountReadDescribeV1),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
             Self::SELF_AGENT_COMMAND_PROVISION_V1 => Some(Self::SelfAgentCommandProvisionV1),
             Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1 => Some(Self::SelfAgentCommandRenewPairingV1),

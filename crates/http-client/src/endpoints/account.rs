@@ -24,9 +24,6 @@ use arkret_models_collaboration::device_pairing::{
 use arkret_models_collaboration::direct_conversation::{
     DirectConversationResolveRequestBody, DirectConversationResolveResponseBody,
 };
-use arkret_models_collaboration::governance::authorization::{
-    AuthorizationCheckRequestBody, AuthorizationCheckResponseBody,
-};
 use arkret_models_collaboration::governance::invite_addressing::InviteReceivePolicy;
 use arkret_models_collaboration::objects::read_receipts::{
     ReadCursorAdvanceRequestBody, ReadMarkerResponseBody,
@@ -44,7 +41,6 @@ use arkret_models_collaboration::sync_frames::account_subscribe::{
     AccountSubscribeParameters, AccountSubscribeReadAction, AccountSyncRoundBudget,
     StreamTraceValidator,
 };
-use arkret_models_discovery::ServiceDescribe;
 use arkret_models_identity::{
     AccountCursorRevokeRequestBody, AccountCursorRevokeResponseBody, AccountHandoffRequestBody,
     AccountHandoffResponseBody, AccountLogoutRequestBody, AccountLogoutResponseBody,
@@ -141,12 +137,6 @@ impl Client {
         self.post("/_arkret/self/read-cursors", request).await
     }
 
-    pub async fn authz_check(
-        &self,
-        request: &AuthorizationCheckRequestBody,
-    ) -> Result<AuthorizationCheckResponseBody> {
-        self.post("/_arkret/self/authz/check", request).await
-    }
 }
 
 /// Validated account-subscribe frame stream bound to its request context.
@@ -587,9 +577,6 @@ impl Client {
         })
     }
 
-    pub async fn account_describe(&self) -> Result<ServiceDescribe> {
-        self.get("/_arkret/self/account/describe").await
-    }
 
     pub async fn account_cursor_revoke(
         &self,

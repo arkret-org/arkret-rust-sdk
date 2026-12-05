@@ -269,7 +269,7 @@ fn rejects_query_auth_on_base_path_and_built_request() {
 
     let client = Client::new(Url::parse("https://alice.example/arkret/").unwrap()).unwrap();
     let builder = client
-        .request(Method::GET, "/_arkret/self/account/describe")
+        .request(Method::GET, "/_arkret/self/account/viewer")
         .unwrap()
         .query(&[("access_token", "secret")]);
 

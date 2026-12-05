@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=210
+// Entries: operations=207
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -495,7 +495,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
-    &[],
     &[OperationSpecificError::Code(
         ErrorCode::SourceRefsUnverifiable,
     )],
@@ -594,8 +593,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
     ],
     &[],
-    &[],
-    &[OperationSpecificError::Code(ErrorCode::PolicyUnavailable)],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::BlobExpired),

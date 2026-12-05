@@ -86,7 +86,7 @@ fn approval_shape_validates_nonce_character_boundaries_and_registered_primitives
     let mut approval = approval_shape_fixture();
     approval.input.approval_target = ApprovalTarget::Operation {};
     approval.validate().unwrap();
-    approval.input.operation = "ak.self.account.read.describe.v1".into();
+    approval.input.operation = "ak.self.account.read.viewer.v1".into();
     assert!(crate::ServiceOperationId::from_wire(&approval.input.operation).is_some());
     assert!(approval.validate().is_err());
     for jws in ["", "AA.AA.AA", "AA..", "..AA", "AA..AA.AA", "AA=..AA"] {

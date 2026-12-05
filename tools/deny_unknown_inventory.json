@@ -7040,32 +7040,6 @@
       "flatten_extra": false
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::AuthorizationCheckRequestBody",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/governance/authorization.rs",
-      "line": 19,
-      "kind": "struct",
-      "value_kind": "AuthorizationCheckRequestBody",
-      "spec_pointer": "service-operation-dtos.schema.json#/$defs/AuthorizationCheckRequestBody",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::AuthorizationCheckResponseBody",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/governance/authorization.rs",
-      "line": 34,
-      "kind": "struct",
-      "value_kind": "AuthorizationCheckResponseBody",
-      "spec_pointer": "service-operation-dtos.schema.json#/$defs/AuthorizationCheckResponseBody",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
       "rust_type": "crates/models-collaboration/src/governance/authorization.rs::EffectiveCapabilityGrantView",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/governance/authorization.rs",
@@ -7099,19 +7073,6 @@
       "kind": "struct",
       "value_kind": "EffectiveGrantSnapshot",
       "spec_pointer": "service-operation-dtos.schema.json#/$defs/EffectiveGrantSnapshot",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::AuthorizationInvitePage",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/governance/authorization.rs",
-      "line": 124,
-      "kind": "struct",
-      "value_kind": "AuthorizationInvitePage",
-      "spec_pointer": "authorization-operations.schema.json#/$defs/authorization_invite_page",
       "schema_openness": "closed",
       "classification": "B",
       "cfg_gated": false,

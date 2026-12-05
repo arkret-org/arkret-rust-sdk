@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=153, reserved_not_emitted=90
+// Entries: error_codes=152, reserved_not_emitted=79
 
 use serde::{Deserialize, Serialize};
 
@@ -122,7 +122,6 @@ pub enum ErrorCode {
     PolicyDenied,
     PolicyRevisionRollback,
     PolicyStale,
-    PolicyUnavailable,
     PolicyViolation,
     PrincipalUnknown,
     ProjectionIncomplete,
@@ -291,7 +290,6 @@ impl ErrorCode {
         Self::PolicyDenied,
         Self::PolicyRevisionRollback,
         Self::PolicyStale,
-        Self::PolicyUnavailable,
         Self::PolicyViolation,
         Self::PrincipalUnknown,
         Self::ProjectionIncomplete,
@@ -452,7 +450,6 @@ impl ErrorCode {
     pub const POLICY_DENIED: &'static str = "policy_denied";
     pub const POLICY_REVISION_ROLLBACK: &'static str = "policy_revision_rollback";
     pub const POLICY_STALE: &'static str = "policy_stale";
-    pub const POLICY_UNAVAILABLE: &'static str = "policy_unavailable";
     pub const POLICY_VIOLATION: &'static str = "policy_violation";
     pub const PRINCIPAL_UNKNOWN: &'static str = "principal_unknown";
     pub const PROJECTION_INCOMPLETE: &'static str = "projection_incomplete";
@@ -620,7 +617,6 @@ impl ErrorCode {
             Self::PolicyDenied => "policy_denied",
             Self::PolicyRevisionRollback => "policy_revision_rollback",
             Self::PolicyStale => "policy_stale",
-            Self::PolicyUnavailable => "policy_unavailable",
             Self::PolicyViolation => "policy_violation",
             Self::PrincipalUnknown => "principal_unknown",
             Self::ProjectionIncomplete => "projection_incomplete",
@@ -792,7 +788,6 @@ impl ErrorCode {
             "policy_denied" => Some(Self::PolicyDenied),
             "policy_revision_rollback" => Some(Self::PolicyRevisionRollback),
             "policy_stale" => Some(Self::PolicyStale),
-            "policy_unavailable" => Some(Self::PolicyUnavailable),
             "policy_violation" => Some(Self::PolicyViolation),
             "principal_unknown" => Some(Self::PrincipalUnknown),
             "projection_incomplete" => Some(Self::ProjectionIncomplete),
@@ -1187,7 +1182,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "The holder requires explicit user consent before disclosing the requested presentation.",
+        description: "The holder requires explicit consent before disclosing the requested information or accepting the requested interaction.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ContactLineageConflict,
@@ -1798,16 +1793,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The request depends on policy state older than the freshness window required for this operation or risk tier.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::PolicyUnavailable,
-        type_uri: "https://arkret.org/problems/policy_unavailable",
-        title: "Policy unavailable",
-        http_status: 503,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The policy service, Realm policy facet revision, or policy proof required for this operation is temporarily unavailable.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PolicyViolation,

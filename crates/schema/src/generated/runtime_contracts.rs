@@ -355,7 +355,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfEventsReadDeliveryStatusV1,
             ServiceOperationId::SelfCommittedEventReadScanV1,
             ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
-            ServiceOperationId::SelfAccountReadDescribeV1,
             ServiceOperationId::SelfAccountReadViewerV1,
             ServiceOperationId::SelfAccountCommandUpdateProfileV1,
             ServiceOperationId::SelfActorProfileReadResolveV1,
@@ -524,11 +523,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface: "authz_policy",
         surface_class: "extension",
         profile: None,
-        operations: &[
-            ServiceOperationId::SelfAuthzReadCheckV1,
-            ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
-            ServiceOperationId::SelfAuthzInvitesReadListV1,
-        ],
+        operations: &[ServiceOperationId::SelfAuthzGrantsReadEffectiveV1],
     },
     OperationSurfaceGroupDescriptor {
         surface: "device_and_keys",
@@ -742,7 +737,5 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
 ];
 
 pub const HIGH_SECURITY_SESSION_OPERATION_PREFIX: &str = "ak.self.";
-pub const UNAUTHENTICATED_PUBLIC_PROJECTION_OPERATIONS: &[ServiceOperationId] =
-    &[ServiceOperationId::SelfAccountReadDescribeV1];
 
 pub const PQ_HYBRID_TLS_REQUIRED_GROUP: &str = "X25519MLKEM768";

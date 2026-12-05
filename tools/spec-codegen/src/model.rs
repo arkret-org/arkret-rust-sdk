@@ -359,7 +359,6 @@ pub struct OperationRegistration {
 #[derive(Clone, Debug, Deserialize)]
 pub struct HighSecuritySessionAuthenticationPolicy {
     pub applies_to_operation_id_prefix: String,
-    pub unauthenticated_public_projection_operations: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

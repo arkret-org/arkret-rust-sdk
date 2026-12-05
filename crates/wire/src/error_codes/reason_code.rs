@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=276, reserved_not_emitted=61
+// Entries: reason_codes=275, reserved_not_emitted=61
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -214,7 +214,6 @@ pub enum ReasonCode {
     RelationKindContainsDerived,
     RelationKindWatchesDerived,
     ResolutionHistoryAncestorUnknown,
-    RevocationFreshnessUnknown,
     RiskPolicy,
     RoutingUnlinkabilityPresignForbidden,
     RsvpBasisMalformed,
@@ -547,7 +546,6 @@ impl ReasonCode {
     pub const RELATION_KIND_WATCHES_DERIVED: &'static str = "relation_kind_watches_derived";
     pub const RESOLUTION_HISTORY_ANCESTOR_UNKNOWN: &'static str =
         "resolution_history_ancestor_unknown";
-    pub const REVOCATION_FRESHNESS_UNKNOWN: &'static str = "revocation_freshness_unknown";
     pub const RISK_POLICY: &'static str = "risk_policy";
     pub const ROUTING_UNLINKABILITY_PRESIGN_FORBIDDEN: &'static str =
         "routing_unlinkability_presign_forbidden";
@@ -876,7 +874,6 @@ impl ReasonCode {
             Self::RelationKindContainsDerived => Self::RELATION_KIND_CONTAINS_DERIVED,
             Self::RelationKindWatchesDerived => Self::RELATION_KIND_WATCHES_DERIVED,
             Self::ResolutionHistoryAncestorUnknown => Self::RESOLUTION_HISTORY_ANCESTOR_UNKNOWN,
-            Self::RevocationFreshnessUnknown => Self::REVOCATION_FRESHNESS_UNKNOWN,
             Self::RiskPolicy => Self::RISK_POLICY,
             Self::RoutingUnlinkabilityPresignForbidden => {
                 Self::ROUTING_UNLINKABILITY_PRESIGN_FORBIDDEN
@@ -1212,7 +1209,6 @@ impl ReasonCode {
             Self::RELATION_KIND_CONTAINS_DERIVED => Self::RelationKindContainsDerived,
             Self::RELATION_KIND_WATCHES_DERIVED => Self::RelationKindWatchesDerived,
             Self::RESOLUTION_HISTORY_ANCESTOR_UNKNOWN => Self::ResolutionHistoryAncestorUnknown,
-            Self::REVOCATION_FRESHNESS_UNKNOWN => Self::RevocationFreshnessUnknown,
             Self::RISK_POLICY => Self::RiskPolicy,
             Self::ROUTING_UNLINKABILITY_PRESIGN_FORBIDDEN => {
                 Self::RoutingUnlinkabilityPresignForbidden
@@ -2403,15 +2399,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::RESOLUTION_HISTORY_ANCESTOR_UNKNOWN,
         applies_to: &["service_call"],
         description: "Sub-reason for param_invalid when ak.self.identity.read.resolution_audit.v1 receives an after_resolution_event_ref that is neither the genesis Event nor an accepted ak.identity.resolution.update in this account's current resolution lineage. The audit surface is already exact-current-holder authorized, so a stale or foreign cursor is reported as an invalid parameter rather than folded into the anti-enumeration outcome. See zh/identity/identity-did.md §4.2.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::REVOCATION_FRESHNESS_UNKNOWN,
-        applies_to: &[
-            "auth_decision",
-            "federation_transaction",
-            "state_resolution",
-        ],
-        description: "Revocation / grant freshness cannot be established for a high-risk, cross-domain, or delegated action. Receiver MUST fail closed and return freshness diagnostics instead of treating missing revoke evidence as allow.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RISK_POLICY,

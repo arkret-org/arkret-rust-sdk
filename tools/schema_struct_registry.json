@@ -2204,24 +2204,12 @@
       "schema": "agent-membership-cascade.schema.json#/$defs/agent_cleanup_record"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::AuthorizationCheckRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/AuthorizationCheckRequestBody"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::AuthorizationCheckResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/AuthorizationCheckResponseBody"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/governance/authorization.rs::EffectiveCapabilityGrantView",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveCapabilityGrantView"
     },
     {
       "rust_type": "crates/models-collaboration/src/governance/authorization.rs::EffectiveGrantSnapshot",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveGrantSnapshot"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::AuthorizationInvitePage",
-      "schema": "authorization-operations.schema.json#/$defs/authorization_invite_page"
     },
     {
       "rust_type": "crates/models-collaboration/src/governance/erasure.rs::ErasureReceiptPackage",

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=210
+// Entries: registered=207
 
 use serde::{Deserialize, Serialize};
 
@@ -109,7 +109,6 @@ pub enum ServiceOperationId {
     RootIdentityServiceRegistrationResourceGetV1,
     SelfAccountCommandRevokeCursorV1,
     SelfAccountCommandUpdateProfileV1,
-    SelfAccountReadDescribeV1,
     SelfAccountReadViewerV1,
     SelfAccountStreamSubscribeV1,
     SelfAccountDataReadListV1,
@@ -136,8 +135,6 @@ pub enum ServiceOperationId {
     SelfAppletInstallCommandPreviewV1,
     SelfAppletRevokeCommandPreviewV1,
     SelfAuthzGrantsReadEffectiveV1,
-    SelfAuthzInvitesReadListV1,
-    SelfAuthzReadCheckV1,
     SelfBlobCommandPresignV1,
     SelfBlobResourceGetV1,
     SelfBlobResourceHeadV1,
@@ -322,7 +319,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1,
     ServiceOperationId::SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1,
-    ServiceOperationId::SELF_ACCOUNT_READ_DESCRIBE_V1,
     ServiceOperationId::SELF_ACCOUNT_READ_VIEWER_V1,
     ServiceOperationId::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
     ServiceOperationId::SELF_ACCOUNT_DATA_READ_LIST_V1,
@@ -349,8 +345,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_APPLET_INSTALL_COMMAND_PREVIEW_V1,
     ServiceOperationId::SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1,
     ServiceOperationId::SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1,
-    ServiceOperationId::SELF_AUTHZ_INVITES_READ_LIST_V1,
-    ServiceOperationId::SELF_AUTHZ_READ_CHECK_V1,
     ServiceOperationId::SELF_BLOB_COMMAND_PRESIGN_V1,
     ServiceOperationId::SELF_BLOB_RESOURCE_GET_V1,
     ServiceOperationId::SELF_BLOB_RESOURCE_HEAD_V1,
@@ -575,7 +569,6 @@ impl ServiceOperationId {
         Self::RootIdentityServiceRegistrationResourceGetV1,
         Self::SelfAccountCommandRevokeCursorV1,
         Self::SelfAccountCommandUpdateProfileV1,
-        Self::SelfAccountReadDescribeV1,
         Self::SelfAccountReadViewerV1,
         Self::SelfAccountStreamSubscribeV1,
         Self::SelfAccountDataReadListV1,
@@ -602,8 +595,6 @@ impl ServiceOperationId {
         Self::SelfAppletInstallCommandPreviewV1,
         Self::SelfAppletRevokeCommandPreviewV1,
         Self::SelfAuthzGrantsReadEffectiveV1,
-        Self::SelfAuthzInvitesReadListV1,
-        Self::SelfAuthzReadCheckV1,
         Self::SelfBlobCommandPresignV1,
         Self::SelfBlobResourceGetV1,
         Self::SelfBlobResourceHeadV1,
@@ -868,7 +859,6 @@ impl ServiceOperationId {
         "ak.self.account.command.revoke_cursor.v1";
     pub const SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1: &'static str =
         "ak.self.account.command.update_profile.v1";
-    pub const SELF_ACCOUNT_READ_DESCRIBE_V1: &'static str = "ak.self.account.read.describe.v1";
     pub const SELF_ACCOUNT_READ_VIEWER_V1: &'static str = "ak.self.account.read.viewer.v1";
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
@@ -913,8 +903,6 @@ impl ServiceOperationId {
         "ak.self.applet.revoke.command.preview.v1";
     pub const SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1: &'static str =
         "ak.self.authz.grants.read.effective.v1";
-    pub const SELF_AUTHZ_INVITES_READ_LIST_V1: &'static str = "ak.self.authz.invites.read.list.v1";
-    pub const SELF_AUTHZ_READ_CHECK_V1: &'static str = "ak.self.authz.read.check.v1";
     pub const SELF_BLOB_COMMAND_PRESIGN_V1: &'static str = "ak.self.blob.command.presign.v1";
     pub const SELF_BLOB_RESOURCE_GET_V1: &'static str = "ak.self.blob.resource.get.v1";
     pub const SELF_BLOB_RESOURCE_HEAD_V1: &'static str = "ak.self.blob.resource.head.v1";
@@ -1229,7 +1217,6 @@ impl ServiceOperationId {
             }
             Self::SelfAccountCommandRevokeCursorV1 => Self::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1,
             Self::SelfAccountCommandUpdateProfileV1 => Self::SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1,
-            Self::SelfAccountReadDescribeV1 => Self::SELF_ACCOUNT_READ_DESCRIBE_V1,
             Self::SelfAccountReadViewerV1 => Self::SELF_ACCOUNT_READ_VIEWER_V1,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
             Self::SelfAccountDataReadListV1 => Self::SELF_ACCOUNT_DATA_READ_LIST_V1,
@@ -1264,8 +1251,6 @@ impl ServiceOperationId {
             Self::SelfAppletInstallCommandPreviewV1 => Self::SELF_APPLET_INSTALL_COMMAND_PREVIEW_V1,
             Self::SelfAppletRevokeCommandPreviewV1 => Self::SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1,
             Self::SelfAuthzGrantsReadEffectiveV1 => Self::SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1,
-            Self::SelfAuthzInvitesReadListV1 => Self::SELF_AUTHZ_INVITES_READ_LIST_V1,
-            Self::SelfAuthzReadCheckV1 => Self::SELF_AUTHZ_READ_CHECK_V1,
             Self::SelfBlobCommandPresignV1 => Self::SELF_BLOB_COMMAND_PRESIGN_V1,
             Self::SelfBlobResourceGetV1 => Self::SELF_BLOB_RESOURCE_GET_V1,
             Self::SelfBlobResourceHeadV1 => Self::SELF_BLOB_RESOURCE_HEAD_V1,
@@ -1610,7 +1595,6 @@ impl ServiceOperationId {
             Self::SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1 => {
                 Some(Self::SelfAccountCommandUpdateProfileV1)
             }
-            Self::SELF_ACCOUNT_READ_DESCRIBE_V1 => Some(Self::SelfAccountReadDescribeV1),
             Self::SELF_ACCOUNT_READ_VIEWER_V1 => Some(Self::SelfAccountReadViewerV1),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
             Self::SELF_ACCOUNT_DATA_READ_LIST_V1 => Some(Self::SelfAccountDataReadListV1),
@@ -1659,8 +1643,6 @@ impl ServiceOperationId {
                 Some(Self::SelfAppletRevokeCommandPreviewV1)
             }
             Self::SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1 => Some(Self::SelfAuthzGrantsReadEffectiveV1),
-            Self::SELF_AUTHZ_INVITES_READ_LIST_V1 => Some(Self::SelfAuthzInvitesReadListV1),
-            Self::SELF_AUTHZ_READ_CHECK_V1 => Some(Self::SelfAuthzReadCheckV1),
             Self::SELF_BLOB_COMMAND_PRESIGN_V1 => Some(Self::SelfBlobCommandPresignV1),
             Self::SELF_BLOB_RESOURCE_GET_V1 => Some(Self::SelfBlobResourceGetV1),
             Self::SELF_BLOB_RESOURCE_HEAD_V1 => Some(Self::SelfBlobResourceHeadV1),
@@ -4033,20 +4015,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAccountReadDescribeV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/account/describe",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "service_describe",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/service-describe.schema.json"),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAccountReadViewerV1,
         http_method: "GET",
         http_path: "/_arkret/self/account/viewer",
@@ -4574,40 +4542,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         request_schema_ref: None,
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/EffectiveGrantSnapshot",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAuthzInvitesReadListV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/authz/invites",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/authorization-operations.schema.json#/$defs/authorization_invite_page",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAuthzReadCheckV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/authz/check",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/AuthorizationCheckRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/AuthorizationCheckResponseBody",
         ),
         uncertain_outcome: None,
         durable_effect: None,

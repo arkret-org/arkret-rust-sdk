@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=231, active=231
+// Entries: schema_ids=230, active=230
 
 use serde::{Deserialize, Serialize};
 
@@ -60,7 +60,6 @@ pub enum SchemaId {
     AuthenticatedSignerResolutionEvidenceV1,
     AuthorityCommitOperationsV1,
     AuthoritySetPolicyV1,
-    AuthorizationOperationsV1,
     BackupSeriesEraseConfirmationV1,
     BlobV1,
     BlobOperationsV1,
@@ -295,7 +294,6 @@ impl SchemaId {
         Self::AuthenticatedSignerResolutionEvidenceV1,
         Self::AuthorityCommitOperationsV1,
         Self::AuthoritySetPolicyV1,
-        Self::AuthorizationOperationsV1,
         Self::BackupSeriesEraseConfirmationV1,
         Self::BlobV1,
         Self::BlobOperationsV1,
@@ -530,7 +528,6 @@ impl SchemaId {
         Self::AuthenticatedSignerResolutionEvidenceV1,
         Self::AuthorityCommitOperationsV1,
         Self::AuthoritySetPolicyV1,
-        Self::AuthorizationOperationsV1,
         Self::BackupSeriesEraseConfirmationV1,
         Self::BlobV1,
         Self::BlobOperationsV1,
@@ -881,8 +878,6 @@ impl SchemaId {
         "ak.schema.authority_commit_operations.v1";
     /// Recovery or admission signer policy accepted at one RealmCommit.
     pub const AUTHORITY_SET_POLICY_V1: &'static str = "ak.schema.authority_set_policy.v1";
-    /// Closed response DTO bundle for authorization query operations.
-    pub const AUTHORIZATION_OPERATIONS_V1: &'static str = "ak.schema.authorization_operations.v1";
     /// Closed request/response DTO bundle for ak.self.keys.read.lookup.v1,
     /// ak.peer.keys.read.lookup.v1, and key backup put/list/delete/unlock operations.
     pub const BACKUP_SERIES_ERASE_CONFIRMATION_V1: &'static str =
@@ -1459,7 +1454,6 @@ impl SchemaId {
             }
             Self::AuthorityCommitOperationsV1 => Self::AUTHORITY_COMMIT_OPERATIONS_V1,
             Self::AuthoritySetPolicyV1 => Self::AUTHORITY_SET_POLICY_V1,
-            Self::AuthorizationOperationsV1 => Self::AUTHORIZATION_OPERATIONS_V1,
             Self::BackupSeriesEraseConfirmationV1 => Self::BACKUP_SERIES_ERASE_CONFIRMATION_V1,
             Self::BlobV1 => Self::BLOB_V1,
             Self::BlobOperationsV1 => Self::BLOB_OPERATIONS_V1,
@@ -1745,7 +1739,6 @@ impl SchemaId {
             }
             Self::AuthorityCommitOperationsV1 => "schemas/authority-commit-operations.schema.json",
             Self::AuthoritySetPolicyV1 => "schemas/authority-set-policy.schema.json",
-            Self::AuthorizationOperationsV1 => "schemas/authorization-operations.schema.json",
             Self::BackupSeriesEraseConfirmationV1 => "schemas/keys-operations.schema.json",
             Self::BlobV1 => "schemas/blob.schema.json",
             Self::BlobOperationsV1 => "schemas/blob-operations.schema.json",
@@ -2029,7 +2022,6 @@ impl SchemaId {
             }
             Self::AUTHORITY_COMMIT_OPERATIONS_V1 => Some(Self::AuthorityCommitOperationsV1),
             Self::AUTHORITY_SET_POLICY_V1 => Some(Self::AuthoritySetPolicyV1),
-            Self::AUTHORIZATION_OPERATIONS_V1 => Some(Self::AuthorizationOperationsV1),
             Self::BACKUP_SERIES_ERASE_CONFIRMATION_V1 => {
                 Some(Self::BackupSeriesEraseConfirmationV1)
             }

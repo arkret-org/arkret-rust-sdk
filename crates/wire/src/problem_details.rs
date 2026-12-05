@@ -752,7 +752,11 @@ mod tests {
             assert!(AccountRevisionStaleProblemExtensions::new(token).is_err());
         }
         assert!(
-            AccountRevisionStaleProblemExtensions::new(format!("ak:cursor:{}", "a".repeat(2029)))
+            AccountRevisionStaleProblemExtensions::new(format!("ak:cursor:{}", "a".repeat(5462)))
+                .is_ok()
+        );
+        assert!(
+            AccountRevisionStaleProblemExtensions::new(format!("ak:cursor:{}", "a".repeat(5463)))
                 .is_err()
         );
     }

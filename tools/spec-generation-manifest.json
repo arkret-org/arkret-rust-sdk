@@ -1377,7 +1377,6 @@
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/agent-operations.schema.json",
-        "schemas/authorization-operations.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/contact-operations.schema.json",
         "schemas/string-profiles.schema.json"
@@ -1489,7 +1488,6 @@
       "artifacts": [
         "schemas/account-operations.schema.json",
         "schemas/agent-operations.schema.json",
-        "schemas/authorization-operations.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/keys-operations.schema.json",
         "schemas/time.schema.json"
@@ -1556,7 +1554,6 @@
       "artifacts": [
         "schemas/account-operations.schema.json",
         "schemas/authority-commit-operations.schema.json",
-        "schemas/authorization-operations.schema.json",
         "schemas/realm-authority-handoff.schema.json",
         "schemas/realm-commit.schema.json",
         "schemas/realm-read-operations.schema.json",
@@ -2347,7 +2344,6 @@
         "schemas/applet-widget-declaration.schema.json",
         "schemas/approval-signature.schema.json",
         "schemas/authority-commit-operations.schema.json",
-        "schemas/authorization-operations.schema.json",
         "schemas/blob-operations.schema.json",
         "schemas/blob.schema.json",
         "schemas/calendar-event.schema.json",

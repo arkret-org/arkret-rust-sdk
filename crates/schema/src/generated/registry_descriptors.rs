@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=36, special_forms=15, actions=140, approval_carriers=4, schemas=231,
+// Entries: id_kinds=36, special_forms=15, actions=139, approval_carriers=4, schemas=230,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -2364,23 +2364,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
-        action: CapabilityActionId::SelfAccountReadDescribeV1,
-        category: "service",
-        risk_tier: CapabilityRiskTier::Low,
-        required_constraints: &[],
-        required_evaluator_checks: &[],
-        target_event_kinds: &[],
-        grant_authority_actions: &[],
-        profile: None,
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "non_event_surface",
-        approval_requirement_eligibility:
-            ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
-        approval_evidence_carrier_id: None,
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
         action: CapabilityActionId::SelfAccountStreamSubscribeV1,
         category: "service",
         risk_tier: CapabilityRiskTier::Low,
@@ -3208,10 +3191,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::AUTHORITY_SET_POLICY_V1,
         file: "schemas/authority-set-policy.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::AUTHORIZATION_OPERATIONS_V1,
-        file: "schemas/authorization-operations.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::BACKUP_SERIES_ERASE_CONFIRMATION_V1,
