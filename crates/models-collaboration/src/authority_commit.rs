@@ -1490,10 +1490,11 @@ impl PeerAuthorityForwardMlsRequestBody {
         }
         self.mls_submission.validate()?;
         if let Some(sources) = &self.mls_add_claim_sources {
-            if !(1..=64).contains(&sources.len()) || self.mls_submission.welcomes.is_empty() {
+            if sources.is_empty() || sources.len() > self.mls_submission.welcomes.len() {
                 return Err(WireError::ProtocolCode {
                     code: ErrorCode::SchemaViolation,
-                    message: "an MLS claim source list requires Welcomes and 1 to 64 items".into(),
+                    message: "an MLS claim source list must cover a non-empty subset of the Welcomes"
+                        .into(),
                 });
             }
             let mut originals = std::collections::BTreeSet::new();
