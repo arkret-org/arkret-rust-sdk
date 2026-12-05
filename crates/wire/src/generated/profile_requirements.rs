@@ -1311,7 +1311,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysBackupsResourceDeleteV1,
+                        operation_id: ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1896,7 +1896,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupsResourceDeleteV1,
+                        operation_id: ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {

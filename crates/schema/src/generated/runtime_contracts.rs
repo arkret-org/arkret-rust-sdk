@@ -534,7 +534,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfKeysBackupsCommandUnlockV1,
             ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
             ServiceOperationId::SelfKeysBackupsCommandIssueUnlockChallengeV1,
-            ServiceOperationId::SelfKeysBackupsResourceDeleteV1,
+            ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
             ServiceOperationId::SelfMlsContentRecoveryCommandStageManifestV1,
             ServiceOperationId::SelfMlsContentRecoveryResourceGetV1,
             ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,

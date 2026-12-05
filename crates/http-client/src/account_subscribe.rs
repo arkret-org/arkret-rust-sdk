@@ -241,7 +241,7 @@ mod tests {
             .push(frame(serde_json::json!({
                 "kind": "delta",
                 "cursor": "ak:cursor:upsert",
-                "notifications": {"items": [{
+                "notifications": {"deltas": [{
                     "id": notification_id,
                     "action": "upsert",
                     "data": approval
@@ -252,7 +252,7 @@ mod tests {
             .push(frame(serde_json::json!({
                 "kind": "delta",
                 "cursor": "ak:cursor:remove",
-                "notifications": {"items": [{
+                "notifications": {"deltas": [{
                     "id": notification_id,
                     "action": "remove",
                     "data": {"reason": "approved"}

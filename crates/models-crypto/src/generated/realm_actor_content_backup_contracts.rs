@@ -229,6 +229,7 @@ pub struct RealmActorBackupSeriesHeadResponseBody {
     pub realm_actor_id: arkret_wire::RealmActorId,
     pub effective_scope: arkret_wire::ScopeRef,
     pub active_series: RealmActorBackupActiveSeriesState,
+    #[serde(rename = "backup_heads")]
     pub items: Vec<RealmActorBackupHeadEntry>,
 }
 
@@ -485,10 +486,10 @@ pub enum KeysBackupsIssueUnlockChallengeBody {
     Native(RealmActorBackupIssueUnlockChallengeRequestBody),
 }
 
-/// Counterpart: `keys-operations.schema.json#/$defs/sidecar_backup_prepare_response_body`.
+/// Counterpart: `keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
-pub struct SidecarBackupPrepareResponseBody {
+pub struct SidecarBackupSeriesContextResponseBody {
     pub sidecar_id: arkret_wire::SidecarId,
     pub root_context: crate::content_history::ContentRootContext,
     pub series_id: arkret_wire::BackupSeriesId,

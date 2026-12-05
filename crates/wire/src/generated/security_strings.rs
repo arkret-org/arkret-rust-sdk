@@ -1185,7 +1185,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         id: ProofContextId::KeyBackupDeleteProofV1,
         context: "ak.key_backup_delete_proof.v1",
         object_family: "key_backup_delete_authority",
-        consumer_operation: Some("ak.self.keys.backups.resource.delete.v1"),
+        consumer_operation: Some("ak.self.keys.backups.command.delete.v1"),
         binding_fields: &[
             "payload_digest",
             "operation",

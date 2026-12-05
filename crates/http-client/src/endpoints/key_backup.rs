@@ -269,8 +269,8 @@ impl Client {
         request.validate()?;
         let builder = self.canonical_json_body(
             self.request(
-                reqwest::Method::DELETE,
-                &format!("/_arkret/self/keys/backups/{}", backup_id.as_str()),
+                reqwest::Method::POST,
+                &format!("/_arkret/self/keys/backups/{}/delete", backup_id.as_str()),
             )?,
             request,
         )?;

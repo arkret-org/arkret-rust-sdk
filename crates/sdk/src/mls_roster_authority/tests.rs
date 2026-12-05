@@ -558,13 +558,15 @@ pub(super) fn signed_two_page_roster() -> (
             manifest: manifest.clone(),
             page_index: 0,
             records: vec![records[0].clone()],
-            next_cursor: Some("AQ".to_owned()),
+            next_cursor: Some("ak:cursor:AQ".to_owned()),
+            has_more: true,
         },
         MlsRosterAuthorityReadResponseBody {
             manifest,
             page_index: 1,
             records: vec![records[1].clone()],
             next_cursor: None,
+            has_more: false,
         },
     ];
     (request, pages, resolution)

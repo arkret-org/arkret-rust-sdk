@@ -510,6 +510,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
         OperationSpecificError::Reason(ReasonCode::AccountabilityGrantMissing),
         OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[],
     &[
@@ -737,6 +738,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::ChallengeExpired),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
     &[
@@ -754,12 +761,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::CursorRevoked),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Reason(ReasonCode::ChallengeExpired),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[
         OperationSpecificError::Reason(ReasonCode::KeyBackupWireSchemaRequired),

@@ -162,11 +162,11 @@ pub enum ServiceOperationId {
     SelfInviteReceivePolicyResourceGetV1,
     SelfInviteReceivePolicyResourceReplaceV1,
     SelfInvitesCommandDispatchV1,
+    SelfKeysBackupsCommandDeleteV1,
     SelfKeysBackupsCommandIssueDeleteChallengeV1,
     SelfKeysBackupsCommandIssueUnlockChallengeV1,
     SelfKeysBackupsCommandUnlockV1,
     SelfKeysBackupsReadListV1,
-    SelfKeysBackupsResourceDeleteV1,
     SelfKeysBackupsResourceReplaceV1,
     SelfKeysKeypackagesCommandClaimV1,
     SelfKeysKeypackagesCommandConsumeV1,
@@ -367,11 +367,11 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_INVITE_RECEIVE_POLICY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_INVITE_RECEIVE_POLICY_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_INVITES_COMMAND_DISPATCH_V1,
+    ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_DELETE_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_ISSUE_DELETE_CHALLENGE_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_ISSUE_UNLOCK_CHALLENGE_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_READ_LIST_V1,
-    ServiceOperationId::SELF_KEYS_BACKUPS_RESOURCE_DELETE_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_CONSUME_V1,
@@ -612,11 +612,11 @@ impl ServiceOperationId {
         Self::SelfInviteReceivePolicyResourceGetV1,
         Self::SelfInviteReceivePolicyResourceReplaceV1,
         Self::SelfInvitesCommandDispatchV1,
+        Self::SelfKeysBackupsCommandDeleteV1,
         Self::SelfKeysBackupsCommandIssueDeleteChallengeV1,
         Self::SelfKeysBackupsCommandIssueUnlockChallengeV1,
         Self::SelfKeysBackupsCommandUnlockV1,
         Self::SelfKeysBackupsReadListV1,
-        Self::SelfKeysBackupsResourceDeleteV1,
         Self::SelfKeysBackupsResourceReplaceV1,
         Self::SelfKeysKeypackagesCommandClaimV1,
         Self::SelfKeysKeypackagesCommandConsumeV1,
@@ -929,6 +929,8 @@ impl ServiceOperationId {
         "ak.self.invite_receive_policy.resource.replace.v1";
     pub const SELF_INVITES_COMMAND_DISPATCH_V1: &'static str =
         "ak.self.invites.command.dispatch.v1";
+    pub const SELF_KEYS_BACKUPS_COMMAND_DELETE_V1: &'static str =
+        "ak.self.keys.backups.command.delete.v1";
     pub const SELF_KEYS_BACKUPS_COMMAND_ISSUE_DELETE_CHALLENGE_V1: &'static str =
         "ak.self.keys.backups.command.issue_delete_challenge.v1";
     pub const SELF_KEYS_BACKUPS_COMMAND_ISSUE_UNLOCK_CHALLENGE_V1: &'static str =
@@ -936,8 +938,6 @@ impl ServiceOperationId {
     pub const SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1: &'static str =
         "ak.self.keys.backups.command.unlock.v1";
     pub const SELF_KEYS_BACKUPS_READ_LIST_V1: &'static str = "ak.self.keys.backups.read.list.v1";
-    pub const SELF_KEYS_BACKUPS_RESOURCE_DELETE_V1: &'static str =
-        "ak.self.keys.backups.resource.delete.v1";
     pub const SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1: &'static str =
         "ak.self.keys.backups.resource.replace.v1";
     pub const SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1: &'static str =
@@ -1256,6 +1256,7 @@ impl ServiceOperationId {
                 Self::SELF_INVITE_RECEIVE_POLICY_RESOURCE_REPLACE_V1
             }
             Self::SelfInvitesCommandDispatchV1 => Self::SELF_INVITES_COMMAND_DISPATCH_V1,
+            Self::SelfKeysBackupsCommandDeleteV1 => Self::SELF_KEYS_BACKUPS_COMMAND_DELETE_V1,
             Self::SelfKeysBackupsCommandIssueDeleteChallengeV1 => {
                 Self::SELF_KEYS_BACKUPS_COMMAND_ISSUE_DELETE_CHALLENGE_V1
             }
@@ -1264,7 +1265,6 @@ impl ServiceOperationId {
             }
             Self::SelfKeysBackupsCommandUnlockV1 => Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
             Self::SelfKeysBackupsReadListV1 => Self::SELF_KEYS_BACKUPS_READ_LIST_V1,
-            Self::SelfKeysBackupsResourceDeleteV1 => Self::SELF_KEYS_BACKUPS_RESOURCE_DELETE_V1,
             Self::SelfKeysBackupsResourceReplaceV1 => Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
             Self::SelfKeysKeypackagesCommandClaimV1 => Self::SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1,
             Self::SelfKeysKeypackagesCommandConsumeV1 => {
@@ -1651,6 +1651,7 @@ impl ServiceOperationId {
                 Some(Self::SelfInviteReceivePolicyResourceReplaceV1)
             }
             Self::SELF_INVITES_COMMAND_DISPATCH_V1 => Some(Self::SelfInvitesCommandDispatchV1),
+            Self::SELF_KEYS_BACKUPS_COMMAND_DELETE_V1 => Some(Self::SelfKeysBackupsCommandDeleteV1),
             Self::SELF_KEYS_BACKUPS_COMMAND_ISSUE_DELETE_CHALLENGE_V1 => {
                 Some(Self::SelfKeysBackupsCommandIssueDeleteChallengeV1)
             }
@@ -1659,9 +1660,6 @@ impl ServiceOperationId {
             }
             Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1 => Some(Self::SelfKeysBackupsCommandUnlockV1),
             Self::SELF_KEYS_BACKUPS_READ_LIST_V1 => Some(Self::SelfKeysBackupsReadListV1),
-            Self::SELF_KEYS_BACKUPS_RESOURCE_DELETE_V1 => {
-                Some(Self::SelfKeysBackupsResourceDeleteV1)
-            }
             Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1 => {
                 Some(Self::SelfKeysBackupsResourceReplaceV1)
             }
@@ -5061,6 +5059,27 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/keys/backups/{backup_id}/delete",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "empty_response",
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_delete_request_body",
+        ),
+        response_schema_ref: None,
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
         http_method: "POST",
         http_path: "/_arkret/self/keys/backups/{backup_id}/delete-challenge",
@@ -5144,27 +5163,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysBackupsResourceDeleteV1,
-        http_method: "DELETE",
-        http_path: "/_arkret/self/keys/backups/{backup_id}",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "empty_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_delete_request_body",
-        ),
-        response_schema_ref: None,
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfKeysBackupsResourceReplaceV1,

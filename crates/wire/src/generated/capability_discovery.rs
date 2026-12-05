@@ -835,6 +835,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -848,10 +852,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfKeysBackupsReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsResourceDeleteV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

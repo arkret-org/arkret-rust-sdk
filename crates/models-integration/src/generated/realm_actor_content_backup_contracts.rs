@@ -13,7 +13,9 @@ pub enum KeysBackupsListResponseBody {
     Account(arkret_models_crypto::KeysBackupsPage),
     Device(arkret_models_crypto::RealmActorBackupSeriesHeadResponseBody),
     Manager(RealmActorArchiveInventoryPage),
-    Sidecar(arkret_models_crypto::realm_actor_content_backup::SidecarBackupPrepareResponseBody),
+    Sidecar(
+        arkret_models_crypto::realm_actor_content_backup::SidecarBackupSeriesContextResponseBody,
+    ),
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_unlock_response_body`.

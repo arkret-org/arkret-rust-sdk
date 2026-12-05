@@ -898,12 +898,14 @@ pub enum AgentDraftPendingIntentChange {
 pub enum AgentDraftPendingIntentContainer {
     Delta {
         projection_position: u64,
+        #[serde(rename = "changes")]
         items: Vec<AgentDraftPendingIntentChange>,
     },
     Baseline {
         snapshot_cut_position: u64,
         page_offset: u64,
         next_page_offset: Option<u64>,
+        #[serde(rename = "changes")]
         items: Vec<AgentDraftPendingIntentChange>,
     },
 }
@@ -1474,6 +1476,7 @@ mod notification_delta_tests {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NotificationContainer {
+    #[serde(rename = "deltas")]
     pub items: Vec<NotificationDelta>,
 }
 

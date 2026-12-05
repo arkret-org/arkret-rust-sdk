@@ -755,7 +755,7 @@ impl KeysBackupsDeleteChallenge {
     }
 
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUPS_RESOURCE_DELETE_V1
+        if self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_DELETE_V1
             || self.service_id != self.account_id.station_id
             || !is_canonical_backup_challenge(&self.challenge)
             || !(22..=128).contains(&self.challenge_id.as_str().len())

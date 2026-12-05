@@ -990,7 +990,7 @@ fn account_frame_field_order_matches_the_schema() {
             "projection_position": 1,
             "items": [],
         },
-        "notifications": {"items": []},
+        "notifications": {"deltas": []},
         "partial": false,
         "priority": "high",
         "realm_list": {

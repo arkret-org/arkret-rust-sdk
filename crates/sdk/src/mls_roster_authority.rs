@@ -351,7 +351,8 @@ fn verify_roster_page_set(
             || page.records.is_empty()
             || page.records.len() > 8
             || response_bytes.len() > 2_097_152
-            || (index + 1 < pages.len()) != page.next_cursor.is_some()
+            || (index + 1 < pages.len()) != page.has_more
+            || page.has_more != page.next_cursor.is_some()
         {
             return Err(WireError::Protocol(
                 "MLS roster page is missing, reordered or from another cut".to_owned(),
@@ -595,7 +596,8 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
     if page.records.is_empty()
         || page.records.len() > 8
         || page.page_index >= page.manifest.page_count
-        || page.next_cursor.is_some() != (page.page_index + 1 < page.manifest.page_count)
+        || page.has_more != (page.page_index + 1 < page.manifest.page_count)
+        || page.has_more != page.next_cursor.is_some()
     {
         return Err(roster_error("MLS roster page shape is invalid"));
     }

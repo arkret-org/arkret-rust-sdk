@@ -7,7 +7,7 @@ use zeroize::Zeroizing;
 
 include!("generated/realm_actor_content_backup_contracts.rs");
 
-impl SidecarBackupPrepareResponseBody {
+impl SidecarBackupSeriesContextResponseBody {
     pub fn validate(&self) -> Result<()> {
         self.root_context.validate()?;
         if !matches!(&self.root_context.effective_scope, arkret_wire::ScopeRef::Sidecar { sidecar_id, .. } if sidecar_id == &self.sidecar_id)
@@ -27,14 +27,14 @@ impl SidecarBackupPrepareResponseBody {
     }
 }
 
-impl Serialize for SidecarBackupPrepareResponseBody {
+impl Serialize for SidecarBackupSeriesContextResponseBody {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         self.validate().map_err(serde::ser::Error::custom)?;
         Self::serialize(self, serializer)
     }
 }
 
-impl<'de> Deserialize<'de> for SidecarBackupPrepareResponseBody {
+impl<'de> Deserialize<'de> for SidecarBackupSeriesContextResponseBody {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
         let body = Self::deserialize(deserializer)?;
         body.validate().map_err(serde::de::Error::custom)?;
@@ -772,7 +772,7 @@ mod tests {
     #[test]
     fn device_head_cannot_deserialize_a_sibling_full_source() {
         let mut head = fixture()["device_head_response"].clone();
-        head["items"][0]["native_source"] = fixture()["native_source"].clone();
+        head["backup_heads"][0]["native_source"] = fixture()["native_source"].clone();
         assert!(serde_json::from_value::<RealmActorBackupSeriesHeadResponseBody>(head).is_err());
         let admission = serde_json::to_string(&fixture()["device_head_response"]).unwrap();
         assert!(!admission.contains("device_authorization"));

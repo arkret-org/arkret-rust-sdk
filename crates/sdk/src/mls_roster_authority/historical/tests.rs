@@ -290,6 +290,7 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
             page_index: 0,
             records,
             next_cursor: None,
+            has_more: false,
         },
         manifest_signing_key: MlsRosterSigningKey {
             verification_method: DidUrl::new(STATION_METHOD).unwrap(),

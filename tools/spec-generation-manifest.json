@@ -2256,7 +2256,7 @@
         "RealmActorManagerKeyBackupUnlockProof",
         "KeysBackupsReplaceOperationResponseBody",
         "KeysBackupsIssueUnlockChallengeBody",
-        "SidecarBackupPrepareResponseBody",
+        "SidecarBackupSeriesContextResponseBody",
         "SidecarBackupPrepareQuery"
       ]
     },

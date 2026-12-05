@@ -307,13 +307,13 @@ impl OwnStationStateClient {
     ) -> Result<
         BoundOwnStationResponse<
             arkret_models_crypto::SidecarBackupPrepareQuery,
-            arkret_models_crypto::SidecarBackupPrepareResponseBody,
+            arkret_models_crypto::SidecarBackupSeriesContextResponseBody,
         >,
     > {
         self.check_session()?;
         let pairs = arkret_models_crypto::KeysBackupsListParameters::Sidecar(query.clone())
             .to_query_pairs()?;
-        let result: arkret_models_crypto::SidecarBackupPrepareResponseBody = self
+        let result: arkret_models_crypto::SidecarBackupSeriesContextResponseBody = self
             .client
             .send_json(
                 self.client

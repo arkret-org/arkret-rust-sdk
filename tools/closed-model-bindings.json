@@ -347,7 +347,7 @@
     "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact": "arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact",
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage": "crate::agent_sidecar::SidecarParticipantAuthorityPreimage",
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items": "crate::agent_sidecar::SidecarParticipantAuthorityAgent",
-    "keys-operations.schema.json#/$defs/sidecar_backup_prepare_response_body": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupPrepareResponseBody",
+    "keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupSeriesContextResponseBody",
     "common-ids.schema.json#/$defs/request_id": "arkret_wire::RequestId"
   },
   "families": [
@@ -1050,6 +1050,12 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "has_more": {
+                "name": "has_more",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
               }
             }
           }
@@ -18979,11 +18985,13 @@
                 "type": "RealmActorBackupActiveSeriesState",
                 "attributes": []
               },
-              "items": {
+              "backup_heads": {
                 "name": "items",
                 "visibility": "pub",
                 "type": "Vec<RealmActorBackupHeadEntry>",
-                "attributes": []
+                "attributes": [
+                  "#[serde(rename = \"backup_heads\")]"
+                ]
               }
             }
           }
@@ -19867,10 +19875,10 @@
           "openapi": true
         },
         {
-          "name": "SidecarBackupPrepareResponseBody",
-          "schema": "keys-operations.schema.json#/$defs/sidecar_backup_prepare_response_body",
+          "name": "SidecarBackupSeriesContextResponseBody",
+          "schema": "keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body",
           "rust": {
-            "signature": "pub struct SidecarBackupPrepareResponseBody",
+            "signature": "pub struct SidecarBackupSeriesContextResponseBody",
             "attributes": [
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(remote = \"Self\", deny_unknown_fields)]"
@@ -20109,7 +20117,7 @@
             "Account": "arkret_models_crypto::KeysBackupsPage",
             "Device": "arkret_models_crypto::RealmActorBackupSeriesHeadResponseBody",
             "Manager": "RealmActorArchiveInventoryPage",
-            "Sidecar": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupPrepareResponseBody"
+            "Sidecar": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupSeriesContextResponseBody"
           },
           "partial_eq": false,
           "openapi": false
