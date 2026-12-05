@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=161, reserved_not_emitted=68
+// Entries: error_codes=161, reserved_not_emitted=66
 
 use serde::{Deserialize, Serialize};
 

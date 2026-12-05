@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=230, active=230
+// Entries: schema_ids=231, active=231
 
 use serde::{Deserialize, Serialize};
 
@@ -104,6 +104,7 @@ pub enum SchemaId {
     ErasureReceiptOperationsV1,
     ErasureVerificationStubV1,
     EventV1,
+    EventAdmissionOverlayV1,
     EventPayloadV1,
     ExactCurrentStateReadV1,
     ExtensionManifestV1,
@@ -338,6 +339,7 @@ impl SchemaId {
         Self::ErasureReceiptOperationsV1,
         Self::ErasureVerificationStubV1,
         Self::EventV1,
+        Self::EventAdmissionOverlayV1,
         Self::EventPayloadV1,
         Self::ExactCurrentStateReadV1,
         Self::ExtensionManifestV1,
@@ -572,6 +574,7 @@ impl SchemaId {
         Self::ErasureReceiptOperationsV1,
         Self::ErasureVerificationStubV1,
         Self::EventV1,
+        Self::EventAdmissionOverlayV1,
         Self::EventPayloadV1,
         Self::ExactCurrentStateReadV1,
         Self::ExtensionManifestV1,
@@ -1015,6 +1018,7 @@ impl SchemaId {
     /// Minimal retained verification stub bound by erasure-receipt.retained_stub_digest
     pub const ERASURE_VERIFICATION_STUB_V1: &'static str = "ak.schema.erasure_verification_stub.v1";
     pub const EVENT_V1: &'static str = "ak.schema.event.v1";
+    pub const EVENT_ADMISSION_OVERLAY_V1: &'static str = "ak.schema.event_admission_overlay.v1";
     pub const EVENT_PAYLOAD_V1: &'static str = "ak.schema.event_payload.v1";
     /// Closed authenticated request/outcome carrier for one exact Relation primary-domain or
     /// moderation-target current state at a governing-Station durable cut.
@@ -1504,6 +1508,7 @@ impl SchemaId {
             Self::ErasureReceiptOperationsV1 => Self::ERASURE_RECEIPT_OPERATIONS_V1,
             Self::ErasureVerificationStubV1 => Self::ERASURE_VERIFICATION_STUB_V1,
             Self::EventV1 => Self::EVENT_V1,
+            Self::EventAdmissionOverlayV1 => Self::EVENT_ADMISSION_OVERLAY_V1,
             Self::EventPayloadV1 => Self::EVENT_PAYLOAD_V1,
             Self::ExactCurrentStateReadV1 => Self::EXACT_CURRENT_STATE_READ_V1,
             Self::ExtensionManifestV1 => Self::EXTENSION_MANIFEST_V1,
@@ -1793,6 +1798,7 @@ impl SchemaId {
             Self::ErasureReceiptOperationsV1 => "schemas/erasure-receipt-operations.schema.json",
             Self::ErasureVerificationStubV1 => "schemas/erasure-verification-stub.schema.json",
             Self::EventV1 => "schemas/event-envelope.schema.json",
+            Self::EventAdmissionOverlayV1 => "schemas/event-admission-overlay.schema.json",
             Self::EventPayloadV1 => "schemas/event-payload.schema.json",
             Self::ExactCurrentStateReadV1 => "schemas/exact-current-state-read.schema.json",
             Self::ExtensionManifestV1 => "schemas/extension-manifest.schema.json",
@@ -2074,6 +2080,7 @@ impl SchemaId {
             Self::ERASURE_RECEIPT_OPERATIONS_V1 => Some(Self::ErasureReceiptOperationsV1),
             Self::ERASURE_VERIFICATION_STUB_V1 => Some(Self::ErasureVerificationStubV1),
             Self::EVENT_V1 => Some(Self::EventV1),
+            Self::EVENT_ADMISSION_OVERLAY_V1 => Some(Self::EventAdmissionOverlayV1),
             Self::EVENT_PAYLOAD_V1 => Some(Self::EventPayloadV1),
             Self::EXACT_CURRENT_STATE_READ_V1 => Some(Self::ExactCurrentStateReadV1),
             Self::EXTENSION_MANIFEST_V1 => Some(Self::ExtensionManifestV1),
