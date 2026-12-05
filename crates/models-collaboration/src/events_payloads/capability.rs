@@ -6,6 +6,7 @@ use crate::internal_prelude::*;
 
 impl CapabilityGrantPayload {
     pub fn validate_identifiers(&self) -> Result<()> {
+        self.grant.validate_action_constraints()?;
         for constraint in &self.grant.constraints {
             constraint.validate_identifiers()?;
         }
@@ -14,10 +15,22 @@ impl CapabilityGrantPayload {
 }
 
 impl CapabilityGrantCreateBody {
+    pub fn validate_action_constraints(&self) -> Result<()> {
+        if self.actions.iter().any(|action| action == CapabilityActionId::AGENT_SIDECAR_WRITE)
+            && self.constraints.iter().any(|constraint| !constraint.allowed_strand_ids.is_empty())
+        {
+            return Err(WireError::Protocol(
+                "Sidecar write authority does not admit allowed_strand_ids".into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Structural checks only. Ownership, current rights and management gates
     /// must still be decided by the accepting Station in its transaction.
     pub fn validate_owned_agent_shape(&self) -> Result<()> {
         use crate::governance::grant_constraint::GrantConstraintKind;
+        self.validate_action_constraints()?;
         let owned = self.issuer_authority_refs.iter().find_map(|reference| {
             if let IssuerAuthorityRef::OwnedAgent {
                 realm_id,

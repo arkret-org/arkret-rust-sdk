@@ -124,6 +124,7 @@ pub struct CapabilityActionRegistry {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct ApprovalRequirementEligibilityRegistry {
+    pub actor_private_event_eligibility: Option<String>,
     pub eligibility_kind_definitions: BTreeMap<String, String>,
     pub event_mapping_defaults: BTreeMap<String, String>,
     pub carriers: Vec<ApprovalEvidenceCarrier>,
@@ -378,6 +379,7 @@ pub struct EventKindRegistry {
 pub struct EventKindRegistration {
     pub event_kind: String,
     pub status: String,
+    pub wire_scope: String,
     pub id_source: Option<String>,
     pub id_kind: Option<String>,
     #[serde(default)]

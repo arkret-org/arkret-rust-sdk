@@ -433,6 +433,11 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
     {
         bail!("approval eligibility defaults do not preserve the durable/non-event boundary");
     }
+    if approval.actor_private_event_eligibility.as_deref().is_some_and(
+        |eligibility| eligibility != "ineligible_no_registered_carrier"
+    ) {
+        bail!("actor-private Event actions require no approval carrier");
+    }
     let carrier_ids = approval
         .carriers
         .iter()
@@ -539,6 +544,11 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
             .iter()
             .find(|action| action.action == row.action)
             .expect("override action existence checked above");
+        if approval.actor_private_event_eligibility.is_some()
+            && targets_only_actor_private_events(inputs, action)
+        {
+            bail!("actor-private action {} cannot override the approval carrier", row.action);
+        }
         let carrier = approval
             .carriers
             .iter()
@@ -767,11 +777,27 @@ fn bootstrap_profiles(inputs: &SpecInputs) -> [(&'static str, &RealmBootstrapPro
     ]
 }
 
+fn targets_only_actor_private_events(inputs: &SpecInputs, action: &CapabilityAction) -> bool {
+    !action.target_event_kinds.is_empty()
+        && action.target_event_kinds.iter().all(|target| {
+            inputs.event_kinds.event_kinds.iter().any(|event| {
+                event.event_kind == *target
+                    && event.status == "active"
+                    && event.wire_scope == "actor_private_event"
+            })
+        })
+}
+
 fn approval_resolution<'a>(
     inputs: &'a SpecInputs,
     action: &'a CapabilityAction,
 ) -> (&'a str, Option<&'a str>) {
     let registry = &inputs.capability_actions.approval_requirement_eligibility;
+    if let Some(eligibility) = registry.actor_private_event_eligibility.as_deref()
+        && targets_only_actor_private_events(inputs, action)
+    {
+        return (eligibility, None);
+    }
     if let Some(override_row) = registry
         .action_overrides
         .iter()

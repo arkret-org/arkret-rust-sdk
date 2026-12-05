@@ -1095,6 +1095,7 @@ impl ContactLineage {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactCommitRequestBody {
     pub phase: ContactCommitPhase,
+    #[serde(rename = "contact_operation_id")]
     pub operation_id: ProtocolOperationId,
     pub idempotency_key: IdempotencyKey,
     pub reservation_handle: ReservationHandle,
@@ -1102,9 +1103,16 @@ pub struct ContactCommitRequestBody {
     pub signed_event: Event,
 }
 
+impl ContactCommitRequestBody {
+    /// Generate a stable retry key for the commit of an exact Contact reservation.
+    pub fn idempotency_key_for(operation_id: &ProtocolOperationId) -> arkret_wire::Result<IdempotencyKey> {
+        IdempotencyKey::new(format!("contact-commit:{operation_id}"))
+            .map_err(|error| arkret_wire::WireError::Protocol(error.to_owned()))
+    }
+}
+
 string_marker!(ContactCommitPhase, Commit, "commit");
 string_marker!(ContactPreparePhase, Prepare, "prepare");
-string_marker!(ContactAcceptAction, Accept, "accept");
 string_marker!(ContactRejectAction, Reject, "reject");
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1112,6 +1120,7 @@ string_marker!(ContactRejectAction, Reject, "reject");
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactPrepareRequestBody {
     pub phase: ContactPreparePhase,
+    #[serde(rename = "contact_operation_id")]
     pub operation_id: ProtocolOperationId,
     pub idempotency_key: IdempotencyKey,
     pub peer: ContactPeer,
@@ -1144,6 +1153,7 @@ pub enum ContactOperationRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactScopeUpdatePrepareRequestBody {
     pub phase: ContactPreparePhase,
+    #[serde(rename = "contact_operation_id")]
     pub operation_id: ProtocolOperationId,
     pub idempotency_key: IdempotencyKey,
     pub peer: ContactPeer,
@@ -1415,11 +1425,11 @@ fn contact_round_participants(round: &ContactRound) -> [ActorId; 2] {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactAcceptPrepareRequestBody {
     pub phase: ContactPreparePhase,
+    #[serde(rename = "contact_operation_id")]
     pub operation_id: ProtocolOperationId,
     pub idempotency_key: IdempotencyKey,
     pub peer: ContactPeer,
     pub request_event_ref: EventId,
-    pub action: ContactAcceptAction,
     pub granted_to_peer_scopes: Vec<ContactScope>,
 }
 
@@ -1442,6 +1452,7 @@ pub enum ContactAcceptRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactRejectPrepareRequestBody {
     pub phase: ContactPreparePhase,
+    #[serde(rename = "contact_operation_id")]
     pub operation_id: ProtocolOperationId,
     pub idempotency_key: IdempotencyKey,
     pub peer: ContactPeer,
@@ -1468,6 +1479,7 @@ pub enum ContactRejectRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactTombstonePrepareRequestBody {
     pub phase: ContactPreparePhase,
+    #[serde(rename = "contact_operation_id")]
     pub operation_id: ProtocolOperationId,
     pub idempotency_key: IdempotencyKey,
     pub peer: ContactPeer,
@@ -1538,6 +1550,7 @@ pub enum ContactOperationKind {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum ContactPreparedResponseBody {
     Request {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         reservation_handle: ReservationHandle,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -1545,6 +1558,7 @@ pub enum ContactPreparedResponseBody {
         event_draft: PreparedEventDraft,
     },
     Response {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         reservation_handle: ReservationHandle,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -1552,6 +1566,7 @@ pub enum ContactPreparedResponseBody {
         event_draft: PreparedEventDraft,
     },
     Reject {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         reservation_handle: ReservationHandle,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -1559,6 +1574,7 @@ pub enum ContactPreparedResponseBody {
         event_draft: PreparedEventDraft,
     },
     ScopeUpdate {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         reservation_handle: ReservationHandle,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -1566,6 +1582,7 @@ pub enum ContactPreparedResponseBody {
         event_draft: PreparedEventDraft,
     },
     Tombstone {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         reservation_handle: ReservationHandle,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -1610,25 +1627,30 @@ impl ContactPreparedResponseBody {
 #[allow(clippy::large_enum_variant)]
 pub enum ContactAcceptedResponseBody {
     Request {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         request_acceptance_receipt: RequestAcceptanceReceipt,
     },
     Response {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         normal_response_acceptance_receipt: NormalResponseAcceptanceReceipt,
         lineage: ContactLineage,
         current_proof: ContactCurrentProof,
     },
     Reject {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         reject_acceptance_receipt: RejectAcceptanceReceipt,
     },
     ScopeUpdate {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         lineage: ContactLineage,
         current_proof: ContactCurrentProof,
     },
     Tombstone {
+        #[serde(rename = "contact_operation_id")]
         operation_id: ProtocolOperationId,
         lineage: ContactLineage,
         current_proof: ContactCurrentProof,
@@ -1640,6 +1662,7 @@ pub enum ContactAcceptedResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactFailedResponseBody {
     pub operation_kind: ContactOperationKind,
+    #[serde(rename = "contact_operation_id")]
     pub operation_id: ProtocolOperationId,
     pub reason: ContactOperationRejectReason,
 }

@@ -4763,10 +4763,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.contact.rejected"])),
+            kind: DurableEffectKind::Branched,
+            target: None,
             rationale: None,
-            branch_contract_json: None,
+            branch_contract_json: Some(
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.rejected\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+            ),
         }),
     },
     ServiceOperationDescriptor {
@@ -4786,10 +4788,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.contact.requested"])),
+            kind: DurableEffectKind::Branched,
+            target: None,
             rationale: None,
-            branch_contract_json: None,
+            branch_contract_json: Some(
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.requested\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+            ),
         }),
     },
     ServiceOperationDescriptor {
@@ -4809,10 +4813,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.contact.accepted"])),
+            kind: DurableEffectKind::Branched,
+            target: None,
             rationale: None,
-            branch_contract_json: None,
+            branch_contract_json: Some(
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.accepted\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+            ),
         }),
     },
     ServiceOperationDescriptor {
@@ -4832,10 +4838,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.contact.scope.update"])),
+            kind: DurableEffectKind::Branched,
+            target: None,
             rationale: None,
-            branch_contract_json: None,
+            branch_contract_json: Some(
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.scope.update\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+            ),
         }),
     },
     ServiceOperationDescriptor {
@@ -4855,10 +4863,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.contact.tombstone"])),
+            kind: DurableEffectKind::Branched,
+            target: None,
             rationale: None,
-            branch_contract_json: None,
+            branch_contract_json: Some(
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.tombstone\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+            ),
         }),
     },
     ServiceOperationDescriptor {
