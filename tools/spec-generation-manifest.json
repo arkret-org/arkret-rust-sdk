@@ -50,17 +50,6 @@
     {
       "generator": "spec-codegen",
       "outputs": [
-        "crates/schema/src/generated/openapi_query.rs"
-      ],
-      "owner": "arkret-schema",
-      "mode": "openapi-operation+component",
-      "artifacts": [
-        "openapi/arkret-service-api.openapi.yaml"
-      ]
-    },
-    {
-      "generator": "spec-codegen",
-      "outputs": [
         "crates/schema/src/generated/registry_descriptors.rs"
       ],
       "owner": "arkret-schema",

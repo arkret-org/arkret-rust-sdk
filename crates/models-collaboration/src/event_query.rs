@@ -9,17 +9,6 @@ use arkret_wire::{ActorId, Cursor, DidCoreId, EventId, RealmId, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Canonical QUERY content for `ak.self.events.read.describe.v1`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EventsDescribeRequestBody {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub actor_id: Option<ActorId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub realm_id: Option<RealmId>,
-}
-
 /// Ordering for event query scans.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -130,6 +119,7 @@ pub use arkret_wire::{
 /// `EventDeliveryTargetStatus.target_id`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct EventDeliveryTargetId(String);
 
 impl EventDeliveryTargetId {
@@ -178,6 +168,7 @@ impl<'de> Deserialize<'de> for EventDeliveryTargetId {
 /// Closed lifecycle of one member of an Event's frozen fanout target set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum EventDeliveryTargetState {
     PendingRoute,
     PendingDelivery,
@@ -188,18 +179,12 @@ pub enum EventDeliveryTargetState {
 /// Authorized projection of one frozen Event fanout target.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct EventDeliveryTargetStatus {
     pub target_id: EventDeliveryTargetId,
     pub status: EventDeliveryTargetState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service_id: Option<DidCoreId>,
-}
-
-/// Authenticated query for the durable delivery state of one visible Event.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EventDeliveryStatusRequestBody {
-    pub event_id: EventId,
 }
 
 const MAX_EVENT_DELIVERY_TARGETS: usize = 1000;
@@ -248,6 +233,7 @@ where
 /// Complete durable frozen fanout target set for one caller-visible Event.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct EventDeliveryStatusResponseBody {
     pub event_id: EventId,
     #[serde(
@@ -289,27 +275,15 @@ mod event_delivery_status_tests {
     }
 
     #[test]
-    fn delivery_status_request_and_outcome_round_trip_closed_shapes() {
-        let request_value = json!({"event_id": EVENT});
-        let request: EventDeliveryStatusRequestBody =
-            serde_json::from_value(request_value.clone()).unwrap();
-        assert_eq!(serde_json::to_value(request).unwrap(), request_value);
-
+    fn delivery_status_outcome_round_trips_as_a_closed_shape() {
         let outcome: EventDeliveryStatusResponseBody =
             serde_json::from_value(outcome_value()).unwrap();
         outcome.validate().unwrap();
         assert_eq!(serde_json::to_value(outcome).unwrap(), outcome_value());
 
-        for mut open in [json!({"event_id": EVENT}), outcome_value()] {
-            open.as_object_mut()
-                .unwrap()
-                .insert("unregistered_member".to_owned(), json!(true));
-            if open.get("targets").is_some() {
-                assert!(serde_json::from_value::<EventDeliveryStatusResponseBody>(open).is_err());
-            } else {
-                assert!(serde_json::from_value::<EventDeliveryStatusRequestBody>(open).is_err());
-            }
-        }
+        let mut open = outcome_value();
+        open["unregistered_member"] = json!(true);
+        assert!(serde_json::from_value::<EventDeliveryStatusResponseBody>(open).is_err());
     }
 
     #[test]

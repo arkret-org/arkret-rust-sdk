@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6 Input: registry/
+//! sha256=3b12de115691baa41276942b847bb3f2feb04124788f7ec9bc49e0693103cb28 Input: registry/
 //! authority-set-policy-registry.json;
 //! sha256=a570c510c9fbcdfad67a303dc39f4482f59ca28da0ad34a380ed42b0735cd7e2 Entries: track_names=2,
 //! binding_kinds=3, authority_policy_kinds=3, authority_source_kinds=2

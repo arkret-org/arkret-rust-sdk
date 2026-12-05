@@ -5,7 +5,7 @@
 // sha256=7e63865ce7f77068c5655c27f2a8bcaf17ccdedbbc4d3c7cf399840f97fee775
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333
+// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `account-subscribe-frame.schema.json#/$defs/account_filter`.
 /// The Account subscribe filter,

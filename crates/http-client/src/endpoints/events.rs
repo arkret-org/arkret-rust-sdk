@@ -14,7 +14,9 @@ use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::authority_commit::{
     SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
 };
-use arkret_models_collaboration::event_query::CommittedEventView;
+use arkret_models_collaboration::event_query::{
+    CommittedEventView, EventDeliveryStatusResponseBody,
+};
 use arkret_models_collaboration::exact_current_state::{
     ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
@@ -378,6 +380,16 @@ impl Client {
     pub async fn committed_event_get(&self, event_id: &EventId) -> Result<CommittedEventView> {
         reject_path_segment(event_id.as_str())?;
         let path = format!("/_arkret/self/committed-events/{}", event_id.as_str());
+        self.send_json(self.request(Method::GET, &path)?).await
+    }
+
+    /// Read the durable fanout target set for a caller-visible committed Event.
+    pub async fn committed_event_delivery_status(
+        &self,
+        event_id: &EventId,
+    ) -> Result<EventDeliveryStatusResponseBody> {
+        reject_path_segment(event_id.as_str())?;
+        let path = format!("/_arkret/self/committed-events/{event_id}/delivery-status");
         self.send_json(self.request(Method::GET, &path)?).await
     }
 

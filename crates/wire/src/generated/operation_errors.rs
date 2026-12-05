@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=bdff82d53110d67a40f1d7d705940d6870161e2b2ea45608e563b0a596d54f47 Input: registry/
-//! contract-registry.json; sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6
+//! sha256=2ff72c702e301ba2e3ddcb2a52153bb5f75f74d7baab2db2769bf5245b66270c Input: registry/
+//! contract-registry.json; sha256=3b12de115691baa41276942b847bb3f2feb04124788f7ec9bc49e0693103cb28
 //! Input: registry/error-code-registry.json;
 //! sha256=bca2584b1510646371a0b7bd3999f692e10b0564514634a7f794bc37c4ba2eec Entries: operations=212
 

@@ -123,7 +123,7 @@
 //! Input: schemas/search-service.schema.json
 //! sha256=c130137d4b3f619d9edbd5aa1b74a35506768a458048f14a1b17ef5dc4576d83
 //! Input: schemas/service-operation-dtos.schema.json
-//! sha256=c50a17c718bd54c4b628f847a36de959876d4f5b66135f7af6f9aaf568b9ab8b
+//! sha256=beace14a6b01d4c6bf5f37cf3091110af5e0ef67e37cfa444ea471683d28a212
 //! Input: schemas/space.schema.json
 //! sha256=ea9d03a6fdb5bdd9ea3b0746a4962119834ffe0d44875fe2d42d717605ffc6cf
 //! Input: schemas/strand.schema.json

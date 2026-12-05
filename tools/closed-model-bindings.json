@@ -22382,12 +22382,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/event_query.rs::EventDeliveryStatusRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/EventDeliveryStatusRequestBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/event_query.rs::EventDeliveryStatusResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/EventDeliveryStatusResponseBody",
       "category": "domain_semantics",

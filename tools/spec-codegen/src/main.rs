@@ -1,5 +1,4 @@
 mod model;
-mod openapi;
 mod registry_types;
 mod render;
 mod runtime_contracts;
@@ -34,7 +33,6 @@ fn main() -> Result<()> {
     let inputs = SpecInputs::load(&artifacts_dir)?;
     let mut outputs = runtime_contracts::generate(&inputs)?;
     outputs.extend(registry_types::generate(&artifacts_dir)?);
-    outputs.push(openapi::generate(&artifacts_dir)?);
     for output in outputs {
         let path = output_root.join(output.relative_path);
         fs::create_dir_all(path.parent().context("generated output has no parent")?)

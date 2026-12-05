@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6 Entries: registered=212
+//! sha256=3b12de115691baa41276942b847bb3f2feb04124788f7ec9bc49e0693103cb28 Entries: registered=212
 
 use serde::{Deserialize, Serialize};
 
@@ -5175,16 +5175,14 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfEventsReadDeliveryStatusV1,
-        http_method: "QUERY",
-        http_path: "/_arkret/self/events/delivery-status",
-        body_class: Some("non_streaming_json"),
+        http_method: "GET",
+        http_path: "/_arkret/self/committed-events/{event_id}/delivery-status",
+        body_class: None,
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
         idempotency_mechanism: None,
         retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/EventDeliveryStatusRequestBody",
-        ),
+        request_schema_ref: None,
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/EventDeliveryStatusResponseBody",
         ),

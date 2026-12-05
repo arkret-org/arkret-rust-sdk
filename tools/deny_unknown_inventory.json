@@ -2958,19 +2958,6 @@
       "flatten_extra": false
     },
     {
-      "rust_type": "crates/models-collaboration/src/event_query.rs::EventsDescribeRequestBody",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/event_query.rs",
-      "line": 15,
-      "kind": "struct",
-      "value_kind": "EventsDescribeRequestBody",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
       "rust_type": "crates/models-collaboration/src/event_query.rs::EventsQueryPostRequestBody",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/event_query.rs",
@@ -2991,19 +2978,6 @@
       "kind": "struct",
       "value_kind": "EventDeliveryTargetStatus",
       "spec_pointer": "service-operation-dtos.schema.json#/$defs/EventDeliveryTargetStatus",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/event_query.rs::EventDeliveryStatusRequestBody",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/event_query.rs",
-      "line": 200,
-      "kind": "struct",
-      "value_kind": "EventDeliveryStatusRequestBody",
-      "spec_pointer": "service-operation-dtos.schema.json#/$defs/EventDeliveryStatusRequestBody",
       "schema_openness": "closed",
       "classification": "B",
       "cfg_gated": false,

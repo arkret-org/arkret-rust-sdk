@@ -2046,10 +2046,6 @@
       "schema": "service-operation-dtos.schema.json#/$defs/EventDeliveryTargetStatus"
     },
     {
-      "rust_type": "crates/models-collaboration/src/event_query.rs::EventDeliveryStatusRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/EventDeliveryStatusRequestBody"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/event_query.rs::EventDeliveryStatusResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/EventDeliveryStatusResponseBody"
     },
