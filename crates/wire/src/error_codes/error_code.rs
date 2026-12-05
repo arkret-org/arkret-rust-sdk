@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=159, reserved_not_emitted=62
+// Entries: error_codes=144, reserved_not_emitted=62
 
 use serde::{Deserialize, Serialize};
 
@@ -33,7 +33,6 @@ impl std::fmt::Display for ErrorStatusContext {
 #[serde(rename_all = "snake_case")]
 #[repr(usize)]
 pub enum ErrorCode {
-    AadDigestMismatch,
     AccountDeactivated,
     AccountErased,
     AccountLocked,
@@ -62,7 +61,6 @@ pub enum ErrorCode {
     ClaimFailed,
     ClaimRequired,
     Conflict,
-    ConsentRequired,
     ContactLineageConflict,
     ContactScopeStale,
     CurrentDidAuthorityUnavailable,
@@ -86,13 +84,10 @@ pub enum ErrorCode {
     DirectConversationUnavailable,
     DiscussionTrackDisabled,
     DuplicateConflict,
-    E2eeRequired,
     EpochMismatch,
     FailedPrecondition,
     GrantAlreadyConsumed,
-    HistoricalDidEvidenceInvalid,
     HistoryNotVisible,
-    HlcLogicalOverflow,
     HttpSignatureInvalid,
     HttpSignatureRequired,
     IceConfigDenied,
@@ -109,7 +104,6 @@ pub enum ErrorCode {
     MimiRoomBindingEventInvalid,
     NotFound,
     NotImplemented,
-    NotMember,
     OperationSelectorRequired,
     OrganizationRegistrationChallengeInvalid,
     OrganizationRegistrationControlProofInvalid,
@@ -118,15 +112,11 @@ pub enum ErrorCode {
     OrganizationRegistrationStale,
     ParamInvalid,
     ParamMissing,
-    PayloadDigestMismatch,
     PayloadTooLarge,
-    PcrAuthorityStale,
     PolicyDenied,
     PolicyRevisionRollback,
-    PolicyStale,
     PolicyViolation,
     PrincipalUnknown,
-    ProjectionIncomplete,
     PushGatewayUnreachable,
     PushPayloadTooLarge,
     PushTargetUnknown,
@@ -149,7 +139,6 @@ pub enum ErrorCode {
     RevisionStale,
     RevisionUnavailable,
     SchemaViolation,
-    SelectorTooComplex,
     ServiceIdentityConflict,
     ServiceIdentityProviderUnavailable,
     ServiceRegistrationDenied,
@@ -172,16 +161,13 @@ pub enum ErrorCode {
     StreamDropped,
     StreamResyncRequired,
     TemporarilyUnavailable,
-    Timeout,
     TooLarge,
     TrackDisabled,
     TurnCredentialExpired,
     Unauthenticated,
     UnrecognizedEndpoint,
-    UnsupportedCiphersuite,
     UnsupportedContentEncoding,
     UnsupportedDidMethod,
-    UnsupportedDigestAlgorithm,
     UnsupportedEventKind,
     UnsupportedFeature,
     UnsupportedHpkeSuite,
@@ -191,7 +177,6 @@ pub enum ErrorCode {
     UnsupportedProfile,
     UnsupportedProfilePatchPath,
     UnsupportedProtocolVersion,
-    UnsupportedSignatureAlg,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -208,7 +193,6 @@ pub struct ErrorCodeDescriptor {
 
 impl ErrorCode {
     pub const ALL: &'static [Self] = &[
-        Self::AadDigestMismatch,
         Self::AccountDeactivated,
         Self::AccountErased,
         Self::AccountLocked,
@@ -237,7 +221,6 @@ impl ErrorCode {
         Self::ClaimFailed,
         Self::ClaimRequired,
         Self::Conflict,
-        Self::ConsentRequired,
         Self::ContactLineageConflict,
         Self::ContactScopeStale,
         Self::CurrentDidAuthorityUnavailable,
@@ -261,13 +244,10 @@ impl ErrorCode {
         Self::DirectConversationUnavailable,
         Self::DiscussionTrackDisabled,
         Self::DuplicateConflict,
-        Self::E2eeRequired,
         Self::EpochMismatch,
         Self::FailedPrecondition,
         Self::GrantAlreadyConsumed,
-        Self::HistoricalDidEvidenceInvalid,
         Self::HistoryNotVisible,
-        Self::HlcLogicalOverflow,
         Self::HttpSignatureInvalid,
         Self::HttpSignatureRequired,
         Self::IceConfigDenied,
@@ -284,7 +264,6 @@ impl ErrorCode {
         Self::MimiRoomBindingEventInvalid,
         Self::NotFound,
         Self::NotImplemented,
-        Self::NotMember,
         Self::OperationSelectorRequired,
         Self::OrganizationRegistrationChallengeInvalid,
         Self::OrganizationRegistrationControlProofInvalid,
@@ -293,15 +272,11 @@ impl ErrorCode {
         Self::OrganizationRegistrationStale,
         Self::ParamInvalid,
         Self::ParamMissing,
-        Self::PayloadDigestMismatch,
         Self::PayloadTooLarge,
-        Self::PcrAuthorityStale,
         Self::PolicyDenied,
         Self::PolicyRevisionRollback,
-        Self::PolicyStale,
         Self::PolicyViolation,
         Self::PrincipalUnknown,
-        Self::ProjectionIncomplete,
         Self::PushGatewayUnreachable,
         Self::PushPayloadTooLarge,
         Self::PushTargetUnknown,
@@ -324,7 +299,6 @@ impl ErrorCode {
         Self::RevisionStale,
         Self::RevisionUnavailable,
         Self::SchemaViolation,
-        Self::SelectorTooComplex,
         Self::ServiceIdentityConflict,
         Self::ServiceIdentityProviderUnavailable,
         Self::ServiceRegistrationDenied,
@@ -347,16 +321,13 @@ impl ErrorCode {
         Self::StreamDropped,
         Self::StreamResyncRequired,
         Self::TemporarilyUnavailable,
-        Self::Timeout,
         Self::TooLarge,
         Self::TrackDisabled,
         Self::TurnCredentialExpired,
         Self::Unauthenticated,
         Self::UnrecognizedEndpoint,
-        Self::UnsupportedCiphersuite,
         Self::UnsupportedContentEncoding,
         Self::UnsupportedDidMethod,
-        Self::UnsupportedDigestAlgorithm,
         Self::UnsupportedEventKind,
         Self::UnsupportedFeature,
         Self::UnsupportedHpkeSuite,
@@ -366,10 +337,8 @@ impl ErrorCode {
         Self::UnsupportedProfile,
         Self::UnsupportedProfilePatchPath,
         Self::UnsupportedProtocolVersion,
-        Self::UnsupportedSignatureAlg,
     ];
 
-    pub const AAD_DIGEST_MISMATCH: &'static str = "aad_digest_mismatch";
     pub const ACCOUNT_DEACTIVATED: &'static str = "account_deactivated";
     pub const ACCOUNT_ERASED: &'static str = "account_erased";
     pub const ACCOUNT_LOCKED: &'static str = "account_locked";
@@ -399,7 +368,6 @@ impl ErrorCode {
     pub const CLAIM_FAILED: &'static str = "claim_failed";
     pub const CLAIM_REQUIRED: &'static str = "claim_required";
     pub const CONFLICT: &'static str = "conflict";
-    pub const CONSENT_REQUIRED: &'static str = "consent_required";
     pub const CONTACT_LINEAGE_CONFLICT: &'static str = "contact_lineage_conflict";
     pub const CONTACT_SCOPE_STALE: &'static str = "contact_scope_stale";
     pub const CURRENT_DID_AUTHORITY_UNAVAILABLE: &'static str = "current_did_authority_unavailable";
@@ -425,13 +393,10 @@ impl ErrorCode {
     pub const DIRECT_CONVERSATION_UNAVAILABLE: &'static str = "direct_conversation_unavailable";
     pub const DISCUSSION_TRACK_DISABLED: &'static str = "discussion_track_disabled";
     pub const DUPLICATE_CONFLICT: &'static str = "duplicate_conflict";
-    pub const E2EE_REQUIRED: &'static str = "e2ee_required";
     pub const EPOCH_MISMATCH: &'static str = "epoch_mismatch";
     pub const FAILED_PRECONDITION: &'static str = "failed_precondition";
     pub const GRANT_ALREADY_CONSUMED: &'static str = "grant_already_consumed";
-    pub const HISTORICAL_DID_EVIDENCE_INVALID: &'static str = "historical_did_evidence_invalid";
     pub const HISTORY_NOT_VISIBLE: &'static str = "history_not_visible";
-    pub const HLC_LOGICAL_OVERFLOW: &'static str = "hlc_logical_overflow";
     pub const HTTP_SIGNATURE_INVALID: &'static str = "http_signature_invalid";
     pub const HTTP_SIGNATURE_REQUIRED: &'static str = "http_signature_required";
     pub const ICE_CONFIG_DENIED: &'static str = "ice_config_denied";
@@ -448,7 +413,6 @@ impl ErrorCode {
     pub const MIMI_ROOM_BINDING_EVENT_INVALID: &'static str = "mimi_room_binding_event_invalid";
     pub const NOT_FOUND: &'static str = "not_found";
     pub const NOT_IMPLEMENTED: &'static str = "not_implemented";
-    pub const NOT_MEMBER: &'static str = "not_member";
     pub const OPERATION_SELECTOR_REQUIRED: &'static str = "operation_selector_required";
     pub const ORGANIZATION_REGISTRATION_CHALLENGE_INVALID: &'static str =
         "organization_registration_challenge_invalid";
@@ -460,15 +424,11 @@ impl ErrorCode {
     pub const ORGANIZATION_REGISTRATION_STALE: &'static str = "organization_registration_stale";
     pub const PARAM_INVALID: &'static str = "param_invalid";
     pub const PARAM_MISSING: &'static str = "param_missing";
-    pub const PAYLOAD_DIGEST_MISMATCH: &'static str = "payload_digest_mismatch";
     pub const PAYLOAD_TOO_LARGE: &'static str = "payload_too_large";
-    pub const PCR_AUTHORITY_STALE: &'static str = "pcr_authority_stale";
     pub const POLICY_DENIED: &'static str = "policy_denied";
     pub const POLICY_REVISION_ROLLBACK: &'static str = "policy_revision_rollback";
-    pub const POLICY_STALE: &'static str = "policy_stale";
     pub const POLICY_VIOLATION: &'static str = "policy_violation";
     pub const PRINCIPAL_UNKNOWN: &'static str = "principal_unknown";
-    pub const PROJECTION_INCOMPLETE: &'static str = "projection_incomplete";
     pub const PUSH_GATEWAY_UNREACHABLE: &'static str = "push_gateway_unreachable";
     pub const PUSH_PAYLOAD_TOO_LARGE: &'static str = "push_payload_too_large";
     pub const PUSH_TARGET_UNKNOWN: &'static str = "push_target_unknown";
@@ -493,7 +453,6 @@ impl ErrorCode {
     pub const REVISION_STALE: &'static str = "revision_stale";
     pub const REVISION_UNAVAILABLE: &'static str = "revision_unavailable";
     pub const SCHEMA_VIOLATION: &'static str = "schema_violation";
-    pub const SELECTOR_TOO_COMPLEX: &'static str = "selector_too_complex";
     pub const SERVICE_IDENTITY_CONFLICT: &'static str = "service_identity_conflict";
     pub const SERVICE_IDENTITY_PROVIDER_UNAVAILABLE: &'static str =
         "service_identity_provider_unavailable";
@@ -518,16 +477,13 @@ impl ErrorCode {
     pub const STREAM_DROPPED: &'static str = "stream_dropped";
     pub const STREAM_RESYNC_REQUIRED: &'static str = "stream_resync_required";
     pub const TEMPORARILY_UNAVAILABLE: &'static str = "temporarily_unavailable";
-    pub const TIMEOUT: &'static str = "timeout";
     pub const TOO_LARGE: &'static str = "too_large";
     pub const TRACK_DISABLED: &'static str = "track_disabled";
     pub const TURN_CREDENTIAL_EXPIRED: &'static str = "turn_credential_expired";
     pub const UNAUTHENTICATED: &'static str = "unauthenticated";
     pub const UNRECOGNIZED_ENDPOINT: &'static str = "unrecognized_endpoint";
-    pub const UNSUPPORTED_CIPHERSUITE: &'static str = "unsupported_ciphersuite";
     pub const UNSUPPORTED_CONTENT_ENCODING: &'static str = "unsupported_content_encoding";
     pub const UNSUPPORTED_DID_METHOD: &'static str = "unsupported_did_method";
-    pub const UNSUPPORTED_DIGEST_ALGORITHM: &'static str = "unsupported_digest_algorithm";
     pub const UNSUPPORTED_EVENT_KIND: &'static str = "unsupported_event_kind";
     pub const UNSUPPORTED_FEATURE: &'static str = "unsupported_feature";
     pub const UNSUPPORTED_HPKE_SUITE: &'static str = "unsupported_hpke_suite";
@@ -538,11 +494,9 @@ impl ErrorCode {
     pub const UNSUPPORTED_PROFILE: &'static str = "unsupported_profile";
     pub const UNSUPPORTED_PROFILE_PATCH_PATH: &'static str = "unsupported_profile_patch_path";
     pub const UNSUPPORTED_PROTOCOL_VERSION: &'static str = "unsupported_protocol_version";
-    pub const UNSUPPORTED_SIGNATURE_ALG: &'static str = "unsupported_signature_alg";
 
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::AadDigestMismatch => "aad_digest_mismatch",
             Self::AccountDeactivated => "account_deactivated",
             Self::AccountErased => "account_erased",
             Self::AccountLocked => "account_locked",
@@ -573,7 +527,6 @@ impl ErrorCode {
             Self::ClaimFailed => "claim_failed",
             Self::ClaimRequired => "claim_required",
             Self::Conflict => "conflict",
-            Self::ConsentRequired => "consent_required",
             Self::ContactLineageConflict => "contact_lineage_conflict",
             Self::ContactScopeStale => "contact_scope_stale",
             Self::CurrentDidAuthorityUnavailable => "current_did_authority_unavailable",
@@ -597,13 +550,10 @@ impl ErrorCode {
             Self::DirectConversationUnavailable => "direct_conversation_unavailable",
             Self::DiscussionTrackDisabled => "discussion_track_disabled",
             Self::DuplicateConflict => "duplicate_conflict",
-            Self::E2eeRequired => "e2ee_required",
             Self::EpochMismatch => "epoch_mismatch",
             Self::FailedPrecondition => "failed_precondition",
             Self::GrantAlreadyConsumed => "grant_already_consumed",
-            Self::HistoricalDidEvidenceInvalid => "historical_did_evidence_invalid",
             Self::HistoryNotVisible => "history_not_visible",
-            Self::HlcLogicalOverflow => "hlc_logical_overflow",
             Self::HttpSignatureInvalid => "http_signature_invalid",
             Self::HttpSignatureRequired => "http_signature_required",
             Self::IceConfigDenied => "ice_config_denied",
@@ -620,7 +570,6 @@ impl ErrorCode {
             Self::MimiRoomBindingEventInvalid => "mimi_room_binding_event_invalid",
             Self::NotFound => "not_found",
             Self::NotImplemented => "not_implemented",
-            Self::NotMember => "not_member",
             Self::OperationSelectorRequired => "operation_selector_required",
             Self::OrganizationRegistrationChallengeInvalid => {
                 "organization_registration_challenge_invalid"
@@ -635,15 +584,11 @@ impl ErrorCode {
             Self::OrganizationRegistrationStale => "organization_registration_stale",
             Self::ParamInvalid => "param_invalid",
             Self::ParamMissing => "param_missing",
-            Self::PayloadDigestMismatch => "payload_digest_mismatch",
             Self::PayloadTooLarge => "payload_too_large",
-            Self::PcrAuthorityStale => "pcr_authority_stale",
             Self::PolicyDenied => "policy_denied",
             Self::PolicyRevisionRollback => "policy_revision_rollback",
-            Self::PolicyStale => "policy_stale",
             Self::PolicyViolation => "policy_violation",
             Self::PrincipalUnknown => "principal_unknown",
-            Self::ProjectionIncomplete => "projection_incomplete",
             Self::PushGatewayUnreachable => "push_gateway_unreachable",
             Self::PushPayloadTooLarge => "push_payload_too_large",
             Self::PushTargetUnknown => "push_target_unknown",
@@ -668,7 +613,6 @@ impl ErrorCode {
             Self::RevisionStale => "revision_stale",
             Self::RevisionUnavailable => "revision_unavailable",
             Self::SchemaViolation => "schema_violation",
-            Self::SelectorTooComplex => "selector_too_complex",
             Self::ServiceIdentityConflict => "service_identity_conflict",
             Self::ServiceIdentityProviderUnavailable => "service_identity_provider_unavailable",
             Self::ServiceRegistrationDenied => "service_registration_denied",
@@ -691,16 +635,13 @@ impl ErrorCode {
             Self::StreamDropped => "stream_dropped",
             Self::StreamResyncRequired => "stream_resync_required",
             Self::TemporarilyUnavailable => "temporarily_unavailable",
-            Self::Timeout => "timeout",
             Self::TooLarge => "too_large",
             Self::TrackDisabled => "track_disabled",
             Self::TurnCredentialExpired => "turn_credential_expired",
             Self::Unauthenticated => "unauthenticated",
             Self::UnrecognizedEndpoint => "unrecognized_endpoint",
-            Self::UnsupportedCiphersuite => "unsupported_ciphersuite",
             Self::UnsupportedContentEncoding => "unsupported_content_encoding",
             Self::UnsupportedDidMethod => "unsupported_did_method",
-            Self::UnsupportedDigestAlgorithm => "unsupported_digest_algorithm",
             Self::UnsupportedEventKind => "unsupported_event_kind",
             Self::UnsupportedFeature => "unsupported_feature",
             Self::UnsupportedHpkeSuite => "unsupported_hpke_suite",
@@ -712,13 +653,11 @@ impl ErrorCode {
             Self::UnsupportedProfile => "unsupported_profile",
             Self::UnsupportedProfilePatchPath => "unsupported_profile_patch_path",
             Self::UnsupportedProtocolVersion => "unsupported_protocol_version",
-            Self::UnsupportedSignatureAlg => "unsupported_signature_alg",
         }
     }
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
-            "aad_digest_mismatch" => Some(Self::AadDigestMismatch),
             "account_deactivated" => Some(Self::AccountDeactivated),
             "account_erased" => Some(Self::AccountErased),
             "account_locked" => Some(Self::AccountLocked),
@@ -749,7 +688,6 @@ impl ErrorCode {
             "claim_failed" => Some(Self::ClaimFailed),
             "claim_required" => Some(Self::ClaimRequired),
             "conflict" => Some(Self::Conflict),
-            "consent_required" => Some(Self::ConsentRequired),
             "contact_lineage_conflict" => Some(Self::ContactLineageConflict),
             "contact_scope_stale" => Some(Self::ContactScopeStale),
             "current_did_authority_unavailable" => Some(Self::CurrentDidAuthorityUnavailable),
@@ -773,13 +711,10 @@ impl ErrorCode {
             "direct_conversation_unavailable" => Some(Self::DirectConversationUnavailable),
             "discussion_track_disabled" => Some(Self::DiscussionTrackDisabled),
             "duplicate_conflict" => Some(Self::DuplicateConflict),
-            "e2ee_required" => Some(Self::E2eeRequired),
             "epoch_mismatch" => Some(Self::EpochMismatch),
             "failed_precondition" => Some(Self::FailedPrecondition),
             "grant_already_consumed" => Some(Self::GrantAlreadyConsumed),
-            "historical_did_evidence_invalid" => Some(Self::HistoricalDidEvidenceInvalid),
             "history_not_visible" => Some(Self::HistoryNotVisible),
-            "hlc_logical_overflow" => Some(Self::HlcLogicalOverflow),
             "http_signature_invalid" => Some(Self::HttpSignatureInvalid),
             "http_signature_required" => Some(Self::HttpSignatureRequired),
             "ice_config_denied" => Some(Self::IceConfigDenied),
@@ -796,7 +731,6 @@ impl ErrorCode {
             "mimi_room_binding_event_invalid" => Some(Self::MimiRoomBindingEventInvalid),
             "not_found" => Some(Self::NotFound),
             "not_implemented" => Some(Self::NotImplemented),
-            "not_member" => Some(Self::NotMember),
             "operation_selector_required" => Some(Self::OperationSelectorRequired),
             "organization_registration_challenge_invalid" => {
                 Some(Self::OrganizationRegistrationChallengeInvalid)
@@ -811,15 +745,11 @@ impl ErrorCode {
             "organization_registration_stale" => Some(Self::OrganizationRegistrationStale),
             "param_invalid" => Some(Self::ParamInvalid),
             "param_missing" => Some(Self::ParamMissing),
-            "payload_digest_mismatch" => Some(Self::PayloadDigestMismatch),
             "payload_too_large" => Some(Self::PayloadTooLarge),
-            "pcr_authority_stale" => Some(Self::PcrAuthorityStale),
             "policy_denied" => Some(Self::PolicyDenied),
             "policy_revision_rollback" => Some(Self::PolicyRevisionRollback),
-            "policy_stale" => Some(Self::PolicyStale),
             "policy_violation" => Some(Self::PolicyViolation),
             "principal_unknown" => Some(Self::PrincipalUnknown),
-            "projection_incomplete" => Some(Self::ProjectionIncomplete),
             "push_gateway_unreachable" => Some(Self::PushGatewayUnreachable),
             "push_payload_too_large" => Some(Self::PushPayloadTooLarge),
             "push_target_unknown" => Some(Self::PushTargetUnknown),
@@ -844,7 +774,6 @@ impl ErrorCode {
             "revision_stale" => Some(Self::RevisionStale),
             "revision_unavailable" => Some(Self::RevisionUnavailable),
             "schema_violation" => Some(Self::SchemaViolation),
-            "selector_too_complex" => Some(Self::SelectorTooComplex),
             "service_identity_conflict" => Some(Self::ServiceIdentityConflict),
             "service_identity_provider_unavailable" => {
                 Some(Self::ServiceIdentityProviderUnavailable)
@@ -869,16 +798,13 @@ impl ErrorCode {
             "stream_dropped" => Some(Self::StreamDropped),
             "stream_resync_required" => Some(Self::StreamResyncRequired),
             "temporarily_unavailable" => Some(Self::TemporarilyUnavailable),
-            "timeout" => Some(Self::Timeout),
             "too_large" => Some(Self::TooLarge),
             "track_disabled" => Some(Self::TrackDisabled),
             "turn_credential_expired" => Some(Self::TurnCredentialExpired),
             "unauthenticated" => Some(Self::Unauthenticated),
             "unrecognized_endpoint" => Some(Self::UnrecognizedEndpoint),
-            "unsupported_ciphersuite" => Some(Self::UnsupportedCiphersuite),
             "unsupported_content_encoding" => Some(Self::UnsupportedContentEncoding),
             "unsupported_did_method" => Some(Self::UnsupportedDidMethod),
-            "unsupported_digest_algorithm" => Some(Self::UnsupportedDigestAlgorithm),
             "unsupported_event_kind" => Some(Self::UnsupportedEventKind),
             "unsupported_feature" => Some(Self::UnsupportedFeature),
             "unsupported_hpke_suite" => Some(Self::UnsupportedHpkeSuite),
@@ -890,7 +816,6 @@ impl ErrorCode {
             "unsupported_profile" => Some(Self::UnsupportedProfile),
             "unsupported_profile_patch_path" => Some(Self::UnsupportedProfilePatchPath),
             "unsupported_protocol_version" => Some(Self::UnsupportedProtocolVersion),
-            "unsupported_signature_alg" => Some(Self::UnsupportedSignatureAlg),
             _ => None,
         }
     }
@@ -932,16 +857,6 @@ impl std::fmt::Display for ErrorCode {
 }
 
 pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
-    ErrorCodeDescriptor {
-        code: ErrorCode::AadDigestMismatch,
-        type_uri: "https://arkret.org/problems/aad_digest_mismatch",
-        title: "Aad digest mismatch",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "Encrypted envelope AAD digest does not match the canonical normalized AAD.",
-    },
     ErrorCodeDescriptor {
         code: ErrorCode::AccountDeactivated,
         type_uri: "https://arkret.org/problems/account_deactivated",
@@ -1229,16 +1144,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "A generic state conflict occurred.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::ConsentRequired,
-        type_uri: "https://arkret.org/problems/consent_required",
-        title: "Consent required",
-        http_status: 403,
-        http_status_by_context: &[],
-        scope: "service_call",
-        applies_to: &[],
-        description: "The holder requires explicit consent before disclosing the requested information or accepting the requested interaction.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::ContactLineageConflict,
         type_uri: "https://arkret.org/problems/contact_lineage_conflict",
         title: "Contact lineage conflict",
@@ -1469,16 +1374,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "The same idempotency key, non-Event stable identifier or Event identity was reused with different canonical content or canonical Event bytes. An Event Envelope whose carried event_id does not match its own digest uses event_id_digest_mismatch; confirmed full-hash collision evidence uses witness_disagreement.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::E2eeRequired,
-        type_uri: "https://arkret.org/problems/e2ee_required",
-        title: "E2ee required",
-        http_status: 403,
-        http_status_by_context: &[],
-        scope: "service_call",
-        applies_to: &[],
-        description: "Realm or call policy requires E2EE and the requested media path did not satisfy it.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::EpochMismatch,
         type_uri: "https://arkret.org/problems/epoch_mismatch",
         title: "Epoch mismatch",
@@ -1509,16 +1404,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "Session-grant rotation targeted a grant that was already single-use consumed (rotated). Treated as a credential-compromise signal; the rotation chain SHOULD be terminated. See account-lifecycle §4.1.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::HistoricalDidEvidenceInvalid,
-        type_uri: "https://arkret.org/problems/historical_did_evidence_invalid",
-        title: "Historical did evidence invalid",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "Registration-time or Event accepted-at DID evidence cannot be replayed at its frozen historical boundary. Current DID state MUST NOT be substituted.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::HistoryNotVisible,
         type_uri: "https://arkret.org/problems/history_not_visible",
         title: "History not visible",
@@ -1527,16 +1412,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "The requested Event range, backfill window, or preview field is not visible to the caller under the target Event's T0 history_access and the current safety policy. Non-enumerating surfaces MAY map this to not_found. See zh/governance/history-visibility.md.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::HlcLogicalOverflow,
-        type_uri: "https://arkret.org/problems/hlc_logical_overflow",
-        title: "Hlc logical overflow",
-        http_status: 503,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "The producer cannot allocate a fresh HLC logical counter in the current millisecond without violating monotonicity.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::HttpSignatureInvalid,
@@ -1699,16 +1574,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "The operation is registered but this deployment has not implemented the endpoint or binding.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::NotMember,
-        type_uri: "https://arkret.org/problems/not_member",
-        title: "Not member",
-        http_status: 403,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "Actor is not a member of the target Realm or scoped membership set for this operation.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::OperationSelectorRequired,
         type_uri: "https://arkret.org/problems/operation_selector_required",
         title: "Operation selector required",
@@ -1789,16 +1654,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "A required parameter is missing.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::PayloadDigestMismatch,
-        type_uri: "https://arkret.org/problems/payload_digest_mismatch",
-        title: "Payload digest mismatch",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "Encrypted payload digest does not match the declared encrypted envelope content.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::PayloadTooLarge,
         type_uri: "https://arkret.org/problems/payload_too_large",
         title: "Payload too large",
@@ -1807,16 +1662,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "The request or blob exceeds declared size limits.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::PcrAuthorityStale,
-        type_uri: "https://arkret.org/problems/pcr_authority_stale",
-        title: "Pcr authority stale",
-        http_status: 409,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "The accepted PCR authority checkpoint, device generation, recovery-policy version or account-local-lineage binding is stale. DID freshness cannot repair this failure.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PolicyDenied,
@@ -1839,16 +1684,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "A reducer rejected a Realm policy update because policy_revision is older than the current accepted revision.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::PolicyStale,
-        type_uri: "https://arkret.org/problems/policy_stale",
-        title: "Policy stale",
-        http_status: 409,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The request depends on policy state older than the freshness window required for this operation or risk tier.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::PolicyViolation,
         type_uri: "https://arkret.org/problems/policy_violation",
         title: "Policy violation",
@@ -1867,16 +1702,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The referenced principal DID or account principal is unknown or not visible to the caller.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::ProjectionIncomplete,
-        type_uri: "https://arkret.org/problems/projection_incomplete",
-        title: "Projection incomplete",
-        http_status: 409,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The requested projection cannot be claimed complete under the current supported feature set or dependency checkpoint.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PushGatewayUnreachable,
@@ -2099,16 +1924,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "Parsed input does not satisfy the declared schema contract.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::SelectorTooComplex,
-        type_uri: "https://arkret.org/problems/selector_too_complex",
-        title: "Selector too complex",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &["service_call", "delivery"],
-        description: "Resource selector or constraint exceeds parser hard limits defined in resource-selector-grammar.md §3.3 (string length, resources[] length, token count, nesting depth, single-field length, required_claims item count, constraint nesting). Dual-registered as a service code and a reason_code (see reason_codes[]) so it can be emitted as a top-level error and audit / abuse-detection can separate suspected parser-DoS attempts from ordinary format errors. See zh/authz/resource-selector-grammar.md §5.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::ServiceIdentityConflict,
         type_uri: "https://arkret.org/problems/service_identity_conflict",
         title: "Service identity conflict",
@@ -2329,16 +2144,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "The service is temporarily unavailable or cannot currently satisfy the request.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::Timeout,
-        type_uri: "https://arkret.org/problems/timeout",
-        title: "Timeout",
-        http_status: 504,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "A wait-for, long-poll, or upstream dependency timed out.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::TooLarge,
         type_uri: "https://arkret.org/problems/too_large",
         title: "Too large",
@@ -2389,16 +2194,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "The path is inside the protocol namespace but not implemented by the service.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::UnsupportedCiphersuite,
-        type_uri: "https://arkret.org/problems/unsupported_ciphersuite",
-        title: "Unsupported ciphersuite",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "An MLS ciphersuite selector is not an active row of artifacts/registry/mls-ciphersuite-registry.json (unknown, inactive, or reserved-but-not-activated) during KeyPackage publish, claim or Commit submission. One of the four algorithm-agility fail-closed errors; dual-registered as a service code and a reason_code (see unsupported_digest_algorithm). Receivers MUST fail closed even if the underlying MLS library supports the suite. See zh/crypto-media/encryption-and-audit.md §2.1.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedContentEncoding,
         type_uri: "https://arkret.org/problems/unsupported_content_encoding",
         title: "Unsupported content encoding",
@@ -2417,16 +2212,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The DID method is syntactically valid but not supported by the active identity registry or resolver policy.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::UnsupportedDigestAlgorithm,
-        type_uri: "https://arkret.org/problems/unsupported_digest_algorithm",
-        title: "Unsupported digest algorithm",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "The digest suite prefix in a typed digest value (e.g. sha256:<hex>, cbor.sha256:<hex>) is not an active row of artifacts/registry/digest-suite-registry.json supported by the receiver (unknown id, unregistered tuple, or reserved suite) on a critical field. See zh/conformance/encoding.md §3.1-§3.2. Dual-registered (also a reason_code): all four algorithm-agility fail-closed errors (unsupported_digest_algorithm / unsupported_signature_alg / unsupported_hpke_suite / unsupported_ciphersuite) appear in both `codes` (top-level service error) and `reason_codes` (per-item sub-reason); see zh/conformance/schema-registry.md §1.1.1.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedEventKind,
@@ -2517,16 +2302,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "A syntactically well-formed protocol-family bootstrap discriminator is not supported by the receiver. For v1 ServiceDescribe and equivalent ping surfaces, a protocol_version string other than the canonical value 1.0 makes the complete service unusable before capability intersection or route caching. Missing or non-string values remain schema_violation. A binding that implements Arkret-Protocol-Version header or equivalent media-type negotiation returns this code for an unsupported requested version. Dual-registered as a top-level service code and a reason_code. See zh/overview/current-contract.md §1 and §4.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::UnsupportedSignatureAlg,
-        type_uri: "https://arkret.org/problems/unsupported_signature_alg",
-        title: "Unsupported signature alg",
-        http_status: 422,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "Proof / event signature `alg` is not in the conformance signature-algorithm allowlist (artifacts/registry/signature-alg-registry.json) on a critical field. One of the four algorithm-agility fail-closed errors; dual-registered as a service code and a reason_code (see unsupported_digest_algorithm). See zh/conformance/encoding.md §6.1.",
     },
 ];
 

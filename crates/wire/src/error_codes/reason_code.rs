@@ -1,12 +1,13 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=279, reserved_not_emitted=57
+// Entries: reason_codes=290, reserved_not_emitted=45
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ReasonCode {
+    AadDigestMismatch,
     AccountBindingPrincipalMismatch,
     AccountStatusBindingRollback,
     AccountStatusRecordFork,
@@ -37,6 +38,7 @@ pub enum ReasonCode {
     ApprovalRequired,
     AudienceMismatch,
     AuthorityExpiryWidening,
+    AuthorityRegrantDenied,
     BackendUnavailable,
     BackupRevisionStale,
     BlobRedacted,
@@ -82,6 +84,7 @@ pub enum ReasonCode {
     DirectDownloadDisallowedPresignForbidden,
     DuplicateConflict,
     E2eeKeySourceUnauthorised,
+    E2eeRequired,
     EffectiveScopeReducerManaged,
     EgressPolicyDenied,
     EpochUpdateRequired,
@@ -102,7 +105,9 @@ pub enum ReasonCode {
     GrantRelinquishNotSubject,
     GrantValidityWindowEmpty,
     HandleHomographForbidden,
+    HistoricalDidEvidenceInvalid,
     HistoricalOnly,
+    HlcLogicalOverflow,
     HumanApprovalRequired,
     IdentityCreationAlreadyAccepted,
     IdentityCreationChallengeAlreadyConsumed,
@@ -155,6 +160,7 @@ pub enum ReasonCode {
     MlsGovernanceBindingStale,
     ModerationControlSplit,
     ModerationStateConflict,
+    NotMember,
     ObjectIdNotEventDerived,
     Ok,
     OperatorRejected,
@@ -165,6 +171,7 @@ pub enum ReasonCode {
     PatchPathInvalid,
     PatchPathReducerManaged,
     PatchUnsetRedactableField,
+    PayloadDigestMismatch,
     PcrGenesisConflict,
     PcrGenesisUnitInvalid,
     PermissionDenied,
@@ -213,6 +220,7 @@ pub enum ReasonCode {
     RecoveryPrincipalIsolation,
     RecoveryProofKindUnknown,
     RecoveryReceiptCompletedAtAfterCommit,
+    RecoveryRequired,
     RecoverySessionChallengeMismatch,
     ReducerProjectionFailed,
     RelationKindContainsDerived,
@@ -224,6 +232,7 @@ pub enum ReasonCode {
     RsvpOccurrenceNotCanonical,
     RuntimeKeyMissing,
     ScopeRefMismatch,
+    SegmentAeadFailed,
     SegmentBoundsInvalid,
     SegmentReplay,
     SegmentSequenceInvalid,
@@ -246,6 +255,7 @@ pub enum ReasonCode {
     SpaceHasLiveDependents,
     SpaceNotActive,
     SpaceNotArchived,
+    SpaceParentCycle,
     SpaceParentMismatch,
     SpaceParentUnreadable,
     SpaceRealmMismatch,
@@ -278,6 +288,7 @@ pub enum ReasonCode {
     UnsupportedSignatureAlg,
     UntrustedBackupSignature,
     VerificationMethodPrincipalMismatch,
+    WebvhCacheTooStale,
     WebvhWitnessControllingOrganizationUnverified,
     WebvhWitnessEvidenceStale,
     WebvhWitnessParameterMalformed,
@@ -297,6 +308,7 @@ pub struct ReasonCodeDescriptor {
 }
 
 impl ReasonCode {
+    pub const AAD_DIGEST_MISMATCH: &'static str = "aad_digest_mismatch";
     pub const ACCOUNT_BINDING_PRINCIPAL_MISMATCH: &'static str =
         "account_binding_principal_mismatch";
     pub const ACCOUNT_STATUS_BINDING_ROLLBACK: &'static str = "account_status_binding_rollback";
@@ -337,6 +349,7 @@ impl ReasonCode {
     pub const APPROVAL_REQUIRED: &'static str = "approval_required";
     pub const AUDIENCE_MISMATCH: &'static str = "audience_mismatch";
     pub const AUTHORITY_EXPIRY_WIDENING: &'static str = "authority_expiry_widening";
+    pub const AUTHORITY_REGRANT_DENIED: &'static str = "authority_regrant_denied";
     pub const BACKEND_UNAVAILABLE: &'static str = "backend_unavailable";
     pub const BACKUP_REVISION_STALE: &'static str = "backup_revision_stale";
     pub const BLOB_REDACTED: &'static str = "blob_redacted";
@@ -395,6 +408,7 @@ impl ReasonCode {
         "direct_download_disallowed_presign_forbidden";
     pub const DUPLICATE_CONFLICT: &'static str = "duplicate_conflict";
     pub const E2EE_KEY_SOURCE_UNAUTHORISED: &'static str = "e2ee_key_source_unauthorised";
+    pub const E2EE_REQUIRED: &'static str = "e2ee_required";
     pub const EFFECTIVE_SCOPE_REDUCER_MANAGED: &'static str = "effective_scope_reducer_managed";
     pub const EGRESS_POLICY_DENIED: &'static str = "egress_policy_denied";
     pub const EPOCH_UPDATE_REQUIRED: &'static str = "epoch_update_required";
@@ -418,7 +432,9 @@ impl ReasonCode {
     pub const GRANT_RELINQUISH_NOT_SUBJECT: &'static str = "grant_relinquish_not_subject";
     pub const GRANT_VALIDITY_WINDOW_EMPTY: &'static str = "grant_validity_window_empty";
     pub const HANDLE_HOMOGRAPH_FORBIDDEN: &'static str = "handle_homograph_forbidden";
+    pub const HISTORICAL_DID_EVIDENCE_INVALID: &'static str = "historical_did_evidence_invalid";
     pub const HISTORICAL_ONLY: &'static str = "historical_only";
+    pub const HLC_LOGICAL_OVERFLOW: &'static str = "hlc_logical_overflow";
     pub const HUMAN_APPROVAL_REQUIRED: &'static str = "human_approval_required";
     pub const IDENTITY_CREATION_ALREADY_ACCEPTED: &'static str =
         "identity_creation_already_accepted";
@@ -481,6 +497,7 @@ impl ReasonCode {
     pub const MLS_GOVERNANCE_BINDING_STALE: &'static str = "mls_governance_binding_stale";
     pub const MODERATION_CONTROL_SPLIT: &'static str = "moderation_control_split";
     pub const MODERATION_STATE_CONFLICT: &'static str = "moderation_state_conflict";
+    pub const NOT_MEMBER: &'static str = "not_member";
     pub const OBJECT_ID_NOT_EVENT_DERIVED: &'static str = "object_id_not_event_derived";
     pub const OK: &'static str = "ok";
     pub const OPERATOR_REJECTED: &'static str = "operator_rejected";
@@ -491,6 +508,7 @@ impl ReasonCode {
     pub const PATCH_PATH_INVALID: &'static str = "patch_path_invalid";
     pub const PATCH_PATH_REDUCER_MANAGED: &'static str = "patch_path_reducer_managed";
     pub const PATCH_UNSET_REDACTABLE_FIELD: &'static str = "patch_unset_redactable_field";
+    pub const PAYLOAD_DIGEST_MISMATCH: &'static str = "payload_digest_mismatch";
     pub const PCR_GENESIS_CONFLICT: &'static str = "pcr_genesis_conflict";
     pub const PCR_GENESIS_UNIT_INVALID: &'static str = "pcr_genesis_unit_invalid";
     pub const PERMISSION_DENIED: &'static str = "permission_denied";
@@ -548,6 +566,7 @@ impl ReasonCode {
     pub const RECOVERY_PROOF_KIND_UNKNOWN: &'static str = "recovery_proof_kind_unknown";
     pub const RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT: &'static str =
         "recovery_receipt_completed_at_after_commit";
+    pub const RECOVERY_REQUIRED: &'static str = "recovery_required";
     pub const RECOVERY_SESSION_CHALLENGE_MISMATCH: &'static str =
         "recovery_session_challenge_mismatch";
     pub const REDUCER_PROJECTION_FAILED: &'static str = "reducer_projection_failed";
@@ -562,6 +581,7 @@ impl ReasonCode {
     pub const RSVP_OCCURRENCE_NOT_CANONICAL: &'static str = "rsvp_occurrence_not_canonical";
     pub const RUNTIME_KEY_MISSING: &'static str = "runtime_key_missing";
     pub const SCOPE_REF_MISMATCH: &'static str = "scope_ref_mismatch";
+    pub const SEGMENT_AEAD_FAILED: &'static str = "segment_aead_failed";
     pub const SEGMENT_BOUNDS_INVALID: &'static str = "segment_bounds_invalid";
     pub const SEGMENT_REPLAY: &'static str = "segment_replay";
     pub const SEGMENT_SEQUENCE_INVALID: &'static str = "segment_sequence_invalid";
@@ -584,6 +604,7 @@ impl ReasonCode {
     pub const SPACE_HAS_LIVE_DEPENDENTS: &'static str = "space_has_live_dependents";
     pub const SPACE_NOT_ACTIVE: &'static str = "space_not_active";
     pub const SPACE_NOT_ARCHIVED: &'static str = "space_not_archived";
+    pub const SPACE_PARENT_CYCLE: &'static str = "space_parent_cycle";
     pub const SPACE_PARENT_MISMATCH: &'static str = "space_parent_mismatch";
     pub const SPACE_PARENT_UNREADABLE: &'static str = "space_parent_unreadable";
     pub const SPACE_REALM_MISMATCH: &'static str = "space_realm_mismatch";
@@ -618,6 +639,7 @@ impl ReasonCode {
     pub const UNTRUSTED_BACKUP_SIGNATURE: &'static str = "untrusted_backup_signature";
     pub const VERIFICATION_METHOD_PRINCIPAL_MISMATCH: &'static str =
         "verification_method_principal_mismatch";
+    pub const WEBVH_CACHE_TOO_STALE: &'static str = "webvh_cache_too_stale";
     pub const WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED: &'static str =
         "webvh_witness_controlling_organization_unverified";
     pub const WEBVH_WITNESS_EVIDENCE_STALE: &'static str = "webvh_witness_evidence_stale";
@@ -630,6 +652,7 @@ impl ReasonCode {
 
     pub fn as_str(&self) -> &str {
         match self {
+            Self::AadDigestMismatch => Self::AAD_DIGEST_MISMATCH,
             Self::AccountBindingPrincipalMismatch => Self::ACCOUNT_BINDING_PRINCIPAL_MISMATCH,
             Self::AccountStatusBindingRollback => Self::ACCOUNT_STATUS_BINDING_ROLLBACK,
             Self::AccountStatusRecordFork => Self::ACCOUNT_STATUS_RECORD_FORK,
@@ -670,6 +693,7 @@ impl ReasonCode {
             Self::ApprovalRequired => Self::APPROVAL_REQUIRED,
             Self::AudienceMismatch => Self::AUDIENCE_MISMATCH,
             Self::AuthorityExpiryWidening => Self::AUTHORITY_EXPIRY_WIDENING,
+            Self::AuthorityRegrantDenied => Self::AUTHORITY_REGRANT_DENIED,
             Self::BackendUnavailable => Self::BACKEND_UNAVAILABLE,
             Self::BackupRevisionStale => Self::BACKUP_REVISION_STALE,
             Self::BlobRedacted => Self::BLOB_REDACTED,
@@ -733,6 +757,7 @@ impl ReasonCode {
             }
             Self::DuplicateConflict => Self::DUPLICATE_CONFLICT,
             Self::E2eeKeySourceUnauthorised => Self::E2EE_KEY_SOURCE_UNAUTHORISED,
+            Self::E2eeRequired => Self::E2EE_REQUIRED,
             Self::EffectiveScopeReducerManaged => Self::EFFECTIVE_SCOPE_REDUCER_MANAGED,
             Self::EgressPolicyDenied => Self::EGRESS_POLICY_DENIED,
             Self::EpochUpdateRequired => Self::EPOCH_UPDATE_REQUIRED,
@@ -753,7 +778,9 @@ impl ReasonCode {
             Self::GrantRelinquishNotSubject => Self::GRANT_RELINQUISH_NOT_SUBJECT,
             Self::GrantValidityWindowEmpty => Self::GRANT_VALIDITY_WINDOW_EMPTY,
             Self::HandleHomographForbidden => Self::HANDLE_HOMOGRAPH_FORBIDDEN,
+            Self::HistoricalDidEvidenceInvalid => Self::HISTORICAL_DID_EVIDENCE_INVALID,
             Self::HistoricalOnly => Self::HISTORICAL_ONLY,
+            Self::HlcLogicalOverflow => Self::HLC_LOGICAL_OVERFLOW,
             Self::HumanApprovalRequired => Self::HUMAN_APPROVAL_REQUIRED,
             Self::IdentityCreationAlreadyAccepted => Self::IDENTITY_CREATION_ALREADY_ACCEPTED,
             Self::IdentityCreationChallengeAlreadyConsumed => {
@@ -816,6 +843,7 @@ impl ReasonCode {
             Self::MlsGovernanceBindingStale => Self::MLS_GOVERNANCE_BINDING_STALE,
             Self::ModerationControlSplit => Self::MODERATION_CONTROL_SPLIT,
             Self::ModerationStateConflict => Self::MODERATION_STATE_CONFLICT,
+            Self::NotMember => Self::NOT_MEMBER,
             Self::ObjectIdNotEventDerived => Self::OBJECT_ID_NOT_EVENT_DERIVED,
             Self::Ok => Self::OK,
             Self::OperatorRejected => Self::OPERATOR_REJECTED,
@@ -826,6 +854,7 @@ impl ReasonCode {
             Self::PatchPathInvalid => Self::PATCH_PATH_INVALID,
             Self::PatchPathReducerManaged => Self::PATCH_PATH_REDUCER_MANAGED,
             Self::PatchUnsetRedactableField => Self::PATCH_UNSET_REDACTABLE_FIELD,
+            Self::PayloadDigestMismatch => Self::PAYLOAD_DIGEST_MISMATCH,
             Self::PcrGenesisConflict => Self::PCR_GENESIS_CONFLICT,
             Self::PcrGenesisUnitInvalid => Self::PCR_GENESIS_UNIT_INVALID,
             Self::PermissionDenied => Self::PERMISSION_DENIED,
@@ -882,6 +911,7 @@ impl ReasonCode {
             Self::RecoveryReceiptCompletedAtAfterCommit => {
                 Self::RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT
             }
+            Self::RecoveryRequired => Self::RECOVERY_REQUIRED,
             Self::RecoverySessionChallengeMismatch => Self::RECOVERY_SESSION_CHALLENGE_MISMATCH,
             Self::ReducerProjectionFailed => Self::REDUCER_PROJECTION_FAILED,
             Self::RelationKindContainsDerived => Self::RELATION_KIND_CONTAINS_DERIVED,
@@ -895,6 +925,7 @@ impl ReasonCode {
             Self::RsvpOccurrenceNotCanonical => Self::RSVP_OCCURRENCE_NOT_CANONICAL,
             Self::RuntimeKeyMissing => Self::RUNTIME_KEY_MISSING,
             Self::ScopeRefMismatch => Self::SCOPE_REF_MISMATCH,
+            Self::SegmentAeadFailed => Self::SEGMENT_AEAD_FAILED,
             Self::SegmentBoundsInvalid => Self::SEGMENT_BOUNDS_INVALID,
             Self::SegmentReplay => Self::SEGMENT_REPLAY,
             Self::SegmentSequenceInvalid => Self::SEGMENT_SEQUENCE_INVALID,
@@ -917,6 +948,7 @@ impl ReasonCode {
             Self::SpaceHasLiveDependents => Self::SPACE_HAS_LIVE_DEPENDENTS,
             Self::SpaceNotActive => Self::SPACE_NOT_ACTIVE,
             Self::SpaceNotArchived => Self::SPACE_NOT_ARCHIVED,
+            Self::SpaceParentCycle => Self::SPACE_PARENT_CYCLE,
             Self::SpaceParentMismatch => Self::SPACE_PARENT_MISMATCH,
             Self::SpaceParentUnreadable => Self::SPACE_PARENT_UNREADABLE,
             Self::SpaceRealmMismatch => Self::SPACE_REALM_MISMATCH,
@@ -953,6 +985,7 @@ impl ReasonCode {
             Self::VerificationMethodPrincipalMismatch => {
                 Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH
             }
+            Self::WebvhCacheTooStale => Self::WEBVH_CACHE_TOO_STALE,
             Self::WebvhWitnessControllingOrganizationUnverified => {
                 Self::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED
             }
@@ -969,6 +1002,7 @@ impl ReasonCode {
 
     pub fn from_wire(value: &str) -> Self {
         match value {
+            Self::AAD_DIGEST_MISMATCH => Self::AadDigestMismatch,
             Self::ACCOUNT_BINDING_PRINCIPAL_MISMATCH => Self::AccountBindingPrincipalMismatch,
             Self::ACCOUNT_STATUS_BINDING_ROLLBACK => Self::AccountStatusBindingRollback,
             Self::ACCOUNT_STATUS_RECORD_FORK => Self::AccountStatusRecordFork,
@@ -1009,6 +1043,7 @@ impl ReasonCode {
             Self::APPROVAL_REQUIRED => Self::ApprovalRequired,
             Self::AUDIENCE_MISMATCH => Self::AudienceMismatch,
             Self::AUTHORITY_EXPIRY_WIDENING => Self::AuthorityExpiryWidening,
+            Self::AUTHORITY_REGRANT_DENIED => Self::AuthorityRegrantDenied,
             Self::BACKEND_UNAVAILABLE => Self::BackendUnavailable,
             Self::BACKUP_REVISION_STALE => Self::BackupRevisionStale,
             Self::BLOB_REDACTED => Self::BlobRedacted,
@@ -1072,6 +1107,7 @@ impl ReasonCode {
             }
             Self::DUPLICATE_CONFLICT => Self::DuplicateConflict,
             Self::E2EE_KEY_SOURCE_UNAUTHORISED => Self::E2eeKeySourceUnauthorised,
+            Self::E2EE_REQUIRED => Self::E2eeRequired,
             Self::EFFECTIVE_SCOPE_REDUCER_MANAGED => Self::EffectiveScopeReducerManaged,
             Self::EGRESS_POLICY_DENIED => Self::EgressPolicyDenied,
             Self::EPOCH_UPDATE_REQUIRED => Self::EpochUpdateRequired,
@@ -1092,7 +1128,9 @@ impl ReasonCode {
             Self::GRANT_RELINQUISH_NOT_SUBJECT => Self::GrantRelinquishNotSubject,
             Self::GRANT_VALIDITY_WINDOW_EMPTY => Self::GrantValidityWindowEmpty,
             Self::HANDLE_HOMOGRAPH_FORBIDDEN => Self::HandleHomographForbidden,
+            Self::HISTORICAL_DID_EVIDENCE_INVALID => Self::HistoricalDidEvidenceInvalid,
             Self::HISTORICAL_ONLY => Self::HistoricalOnly,
+            Self::HLC_LOGICAL_OVERFLOW => Self::HlcLogicalOverflow,
             Self::HUMAN_APPROVAL_REQUIRED => Self::HumanApprovalRequired,
             Self::IDENTITY_CREATION_ALREADY_ACCEPTED => Self::IdentityCreationAlreadyAccepted,
             Self::IDENTITY_CREATION_CHALLENGE_ALREADY_CONSUMED => {
@@ -1155,6 +1193,7 @@ impl ReasonCode {
             Self::MLS_GOVERNANCE_BINDING_STALE => Self::MlsGovernanceBindingStale,
             Self::MODERATION_CONTROL_SPLIT => Self::ModerationControlSplit,
             Self::MODERATION_STATE_CONFLICT => Self::ModerationStateConflict,
+            Self::NOT_MEMBER => Self::NotMember,
             Self::OBJECT_ID_NOT_EVENT_DERIVED => Self::ObjectIdNotEventDerived,
             Self::OK => Self::Ok,
             Self::OPERATOR_REJECTED => Self::OperatorRejected,
@@ -1165,6 +1204,7 @@ impl ReasonCode {
             Self::PATCH_PATH_INVALID => Self::PatchPathInvalid,
             Self::PATCH_PATH_REDUCER_MANAGED => Self::PatchPathReducerManaged,
             Self::PATCH_UNSET_REDACTABLE_FIELD => Self::PatchUnsetRedactableField,
+            Self::PAYLOAD_DIGEST_MISMATCH => Self::PayloadDigestMismatch,
             Self::PCR_GENESIS_CONFLICT => Self::PcrGenesisConflict,
             Self::PCR_GENESIS_UNIT_INVALID => Self::PcrGenesisUnitInvalid,
             Self::PERMISSION_DENIED => Self::PermissionDenied,
@@ -1221,6 +1261,7 @@ impl ReasonCode {
             Self::RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT => {
                 Self::RecoveryReceiptCompletedAtAfterCommit
             }
+            Self::RECOVERY_REQUIRED => Self::RecoveryRequired,
             Self::RECOVERY_SESSION_CHALLENGE_MISMATCH => Self::RecoverySessionChallengeMismatch,
             Self::REDUCER_PROJECTION_FAILED => Self::ReducerProjectionFailed,
             Self::RELATION_KIND_CONTAINS_DERIVED => Self::RelationKindContainsDerived,
@@ -1234,6 +1275,7 @@ impl ReasonCode {
             Self::RSVP_OCCURRENCE_NOT_CANONICAL => Self::RsvpOccurrenceNotCanonical,
             Self::RUNTIME_KEY_MISSING => Self::RuntimeKeyMissing,
             Self::SCOPE_REF_MISMATCH => Self::ScopeRefMismatch,
+            Self::SEGMENT_AEAD_FAILED => Self::SegmentAeadFailed,
             Self::SEGMENT_BOUNDS_INVALID => Self::SegmentBoundsInvalid,
             Self::SEGMENT_REPLAY => Self::SegmentReplay,
             Self::SEGMENT_SEQUENCE_INVALID => Self::SegmentSequenceInvalid,
@@ -1256,6 +1298,7 @@ impl ReasonCode {
             Self::SPACE_HAS_LIVE_DEPENDENTS => Self::SpaceHasLiveDependents,
             Self::SPACE_NOT_ACTIVE => Self::SpaceNotActive,
             Self::SPACE_NOT_ARCHIVED => Self::SpaceNotArchived,
+            Self::SPACE_PARENT_CYCLE => Self::SpaceParentCycle,
             Self::SPACE_PARENT_MISMATCH => Self::SpaceParentMismatch,
             Self::SPACE_PARENT_UNREADABLE => Self::SpaceParentUnreadable,
             Self::SPACE_REALM_MISMATCH => Self::SpaceRealmMismatch,
@@ -1292,6 +1335,7 @@ impl ReasonCode {
             Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH => {
                 Self::VerificationMethodPrincipalMismatch
             }
+            Self::WEBVH_CACHE_TOO_STALE => Self::WebvhCacheTooStale,
             Self::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED => {
                 Self::WebvhWitnessControllingOrganizationUnverified
             }
@@ -1373,6 +1417,11 @@ impl salvo_oapi::ComposeSchema for ReasonCode {
 }
 
 pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
+    ReasonCodeDescriptor {
+        code: ReasonCode::AAD_DIGEST_MISMATCH,
+        applies_to: &["crypto"],
+        description: "The local verifier recomputed a different AAD digest before attempting decryption.",
+    },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_BINDING_PRINCIPAL_MISMATCH,
         applies_to: &["identity_creation", "client_validation"],
@@ -1522,6 +1571,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::AUTHORITY_EXPIRY_WIDENING,
         applies_to: &["event_envelope", "auth_decision"],
         description: "For an exact action-resource pair this grant claims, its effective window exceeds the union of the real windows supplied by its covering issuer authority sources. Gaps cannot be filled by a convex hull or another action/resource. A new explicit finite root authorization uses its own accepting RealmCommit.committed_at plus effective L; finite upstream windows do not renew. See zh/authz/capabilities.md section 10.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::AUTHORITY_REGRANT_DENIED,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "A grant was issued from a ref carrying authority_regrant_allowed=false, or declares a max_authority_depth above what its refs leave. With authority_regrant_allowed=false the child's max_authority_depth MUST be 0 and no further grant may name it. See zh/authz/capabilities.md §6 / §10.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKEND_UNAVAILABLE,
@@ -1749,6 +1803,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A backend media SDK supplied an SFrame / frame encryption key from a source other than the Arkret MLS exporter (label `ak.rtc-frame-key/v1`). Clients MUST reject and refuse to publish / subscribe media. Closes the attack where backend cloud key escrow could intercept ostensibly-E2EE media. See zh/crypto-media/media-service-binding.md §8.1.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::E2EE_REQUIRED,
+        applies_to: &["realtime_signaling"],
+        description: "The Realm requires end-to-end encryption and the selected media path cannot provide it.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::EFFECTIVE_SCOPE_REDUCER_MANAGED,
         applies_to: &["schema_validation"],
         description: "Sub-reason for schema_violation when an actor-supplied payload illegally carries `effective_scope` where the object schema reserves that name for a read-only materialized projection. Both surfaces are decided by schema: the create shape bans the member (event-payload.schema.json#/$defs/relation_create_object), and the update shape bans the `effective_scope` / `effective_scope.*` patch paths (#/$defs/relation_update_payload), registered in registry/reducer-managed-path-registry.json. The Event envelope instead requires producer-signed `scope_ref`; the receiver derives the scope from payload and frozen pre-state, verifies exact equality, and only then may copy it into the object's effective_scope projection. See zh/models/relation.md.",
@@ -1853,9 +1912,19 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Handle registration collided with the same authority-local handle-namespace UTS #39 skeleton index or failed the authority's declared Highly Restrictive registration policy. This is registration policy, not canonical equality; the skeleton never enters wire or proof bytes. See zh/identity/identity-handles.md §17.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::HISTORICAL_DID_EVIDENCE_INVALID,
+        applies_to: &["identity_resolution", "event_envelope"],
+        description: "Frozen registration-time or Event accepted-at DID evidence could not be replayed. The verifier never substitutes current DID state.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::HISTORICAL_ONLY,
         applies_to: &["push_notify_request"],
         description: "Historical-only diagnostic for endpoints that explicitly register this outcome; it does not bypass current authentication and is not emitted by the closed peer event submit path after origin service-key revocation.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::HLC_LOGICAL_OVERFLOW,
+        applies_to: &["local_clock"],
+        description: "A local HLC allocator reached ffff without an advance of the physical clock. No signed bytes may be emitted with a wrapped counter.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::HUMAN_APPROVAL_REQUIRED,
@@ -2118,6 +2187,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The referenced moderation state cannot be verified as a complete valid projection. Read, write, and distribute paths MUST fail closed. See zh/governance/content-moderation.md.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::NOT_MEMBER,
+        applies_to: &["auth_decision"],
+        description: "The actor is not a joined Realm member for the evaluated action. Where revealing membership is forbidden, the endpoint uses its ordinary opaque refusal.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::OBJECT_ID_NOT_EVENT_DERIVED,
         applies_to: &["event_envelope"],
         description: "Sub-reason for schema_violation when a create Event carries an object identifier in its payload for an object kind whose id MUST be derived from the create Event's event_id. Create payloads MUST omit the id; the reducer materialises it by retyping the complete event-derived EventId token. See zh/models/common-fields.md.",
@@ -2166,6 +2240,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::PATCH_UNSET_REDACTABLE_FIELD,
         applies_to: &["event_envelope"],
         description: "An `ak.schema.patch.v1` `$op=\"unset\"` addressed a redactable content-carrier slot. The normative path set is registry/redactable-field-registry.json (Message content pairs; Strand Description and synthesis content pairs) plus any Realm-schema field marked `redactable: true`; the description here is not the criterion. Absence of a content slot on the materialized object is reserved for `never authored` and `cleared by redaction`, so an ordinary update MUST NOT remove it. This is a slot-existence rule, not a capability boundary: `$op=\"set\"` on the same path is ordinary authoring and MUST be accepted even when the new value carries an empty body, and no patch op can reproduce the whole-object, terminal, audit-committed effect of redaction. `metadata`, `encrypted_metadata`, `metadata.title`, `metadata.summary` and paths under `metadata.fields` are NOT covered and MUST accept `$op=\"unset\"`. See zh/models/event-and-patch.md §4.2.4.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::PAYLOAD_DIGEST_MISMATCH,
+        applies_to: &["crypto"],
+        description: "The local verifier recomputed a different digest for the ciphertext bytes before attempting decryption.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PCR_GENESIS_CONFLICT,
@@ -2413,6 +2492,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A RecoveryTerminalCommit carries a recovery_receipt whose completed_at is later than the Station's own linearized commit time for commit_recovery_unit. The receipt's completed_at is the replacement device's authoring time for \"completed if every check passes\", so it can never be later than the commit that would make it true. The Station MUST reject the whole submission with this deterministic reason and perform zero authoritative writes: no accepted step, no terminal result, no accepted Event, no committed RealmCommit, no generation advance, no activated device and no consumed recovery session. v1 defines no skew allowance, the Station MUST NOT sign a future-dated completion attestation and MUST NOT block waiting for the client clock. The rejected request was never accepted, so a corrected submission MUST use a new receipt; bytes already frozen as a step outcome still return duplicate_conflict. See zh/identity/security-transactions.md section 2.2.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::RECOVERY_REQUIRED,
+        applies_to: &["device_recovery", "state_resolution"],
+        description: "An existing account endpoint lacks the durable account MLS root, dependent snapshot/reference unit, or material claimed by its emitted marker. Ordinary feature APIs MUST stop and enter the existing recovery/pairing path; they MUST NOT mint a replacement root or tree. See zh/identity/key-management.md section 7.3.1.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_SESSION_CHALLENGE_MISMATCH,
         applies_to: &["device_recovery", "schema_validation"],
         description: "A recovery proof echoes a challenge value that does not exactly match the server-issued challenge for the referenced recovery_session_id. Servers MUST reject the proof before completing device recovery. See artifacts/schemas/recovery-session.schema.json and zh/identity/security-transactions.md §2.",
@@ -2468,6 +2552,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The signed Event `scope_ref` does not equal the security scope deterministically resolved from the target or referenced accepted object state. Receiver MUST reject the Event and MUST NOT rewrite or reducer-stamp the signed scope. See zh/models/event-and-patch.md.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::SEGMENT_AEAD_FAILED,
+        applies_to: &["crypto"],
+        description: "Streaming-chunked AEAD attachment: a per-segment AEAD tag fails to verify. Receivers MUST reject the segment and abort the stream. See zh/crypto-media/media-and-blob.md §3.3.6.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::SEGMENT_BOUNDS_INVALID,
         applies_to: &["schema_validation", "service_call"],
         description: "Streaming-chunked AEAD attachment: a segment index is out of range, a segment length violates `segment_bytes`, or `segment_count` disagrees with the observed stream. Receivers MUST reject. See zh/crypto-media/media-and-blob.md §3.3.",
@@ -2495,7 +2584,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::SELECTOR_TOO_COMPLEX,
         applies_to: &["auth_decision", "service_call"],
-        description: "Resource selector or constraint exceeds parser hard limits defined in resource-selector-grammar.md §3.3 (string length, resources[] length, token count, nesting depth, single-field length, required_claims item count, constraint nesting). Distinct from param_invalid so audit / abuse-detection can separate suspected parser-DoS attempts from ordinary format errors. Dual-registered as a reason_code and a top-level service code (see codes[]).",
+        description: "The selector parser refused a resource selector or constraint for exceeding a registered byte, token, field or nesting bound. Local validation reports this reason directly. HTTP validation carries it in reason_code under schema_violation.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SERIES_CHAIN_BROKEN,
@@ -2576,6 +2665,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::SPACE_NOT_ARCHIVED,
         applies_to: &["event_envelope", "auth_decision"],
         description: "`ak.space.restore` rejected because the target Space is not in `archived` state; `tombstoned` is a terminal state and MUST NOT be restored.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::SPACE_PARENT_CYCLE,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "`ak.space.parent` would create a cycle in the Space ancestor chain (self-loop or chain loop). Reducer MUST reject (zh/models/realm-and-space.md §3.5).",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_PARENT_MISMATCH,
@@ -2695,12 +2789,12 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_CIPHERSUITE,
         applies_to: &["service_call", "auth_decision", "keypackage_lifecycle"],
-        description: "An MLS ciphersuite selector is not an active row of artifacts/registry/mls-ciphersuite-registry.json (unknown, inactive, or reserved-but-not-activated) during KeyPackage publish, claim or Commit submission. Receivers MUST fail closed even if the underlying MLS library supports the suite. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/crypto-media/encryption-and-audit.md §2.1.",
+        description: "An MLS ciphersuite selector is not an active row of artifacts/registry/mls-ciphersuite-registry.json (unknown, inactive, or reserved-but-not-activated) during KeyPackage publish, claim or Commit submission. Receivers MUST fail closed even if the underlying MLS library supports the suite. See zh/crypto-media/encryption-and-audit.md §2.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_DIGEST_ALGORITHM,
         applies_to: &["schema_validation", "batch_item", "event_envelope"],
-        description: "Per-item algorithm-agility failure: a critical digest prefix is not an active digest-suite registry row. Receiver MUST fail closed. Dual-registered with the top-level service code.",
+        description: "Per-item algorithm-agility failure: a critical digest prefix is not an active digest-suite registry row. Receiver MUST fail closed.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_EVENT_KIND,
@@ -2730,7 +2824,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::UNSUPPORTED_SIGNATURE_ALG,
         applies_to: &["event_envelope", "auth_decision"],
-        description: "Proof / event signature `alg` is not in the conformance signature-algorithm allowlist. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/conformance/encoding.md.",
+        description: "Proof / event signature `alg` is not in the conformance signature-algorithm allowlist. See zh/conformance/encoding.md.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNTRUSTED_BACKUP_SIGNATURE,
@@ -2741,6 +2835,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::VERIFICATION_METHOD_PRINCIPAL_MISMATCH,
         applies_to: &["auth_decision", "service_call"],
         description: "A request supplied a `verification_method` whose DID component does not bit-identically match the target principal id after stripping fragment/query. Surfaces in two places. (1) `ak.gate.account.command.pair_agent_key.v1`: `verification_method` vs `agent_id`. (2) `ak.gate.account.command.issue_session_grant.v1` agent branch (`proof.proof_kind=\"agent_key_proof\"`): `proof.verification_method` vs request `principal_id`. Endpoints MUST fail closed before invoking the proof validator so that mismatch is reported as this code rather than as a generic signature failure. See zh/identity/key-management.md §3.6.1.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::WEBVH_CACHE_TOO_STALE,
+        applies_to: &["auth_decision", "service_call"],
+        description: "A did:webvh resolver cache entry exceeded the per-entry maximum evidence age, even if the global cache-only outage window has not expired. High-risk writes, service delegation, capability reconstruction, and snapshot witness acceptance MUST fail closed. See zh/identity/identity-did.md §5.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED,
