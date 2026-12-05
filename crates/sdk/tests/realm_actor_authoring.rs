@@ -115,7 +115,7 @@ fn candidate() -> (RealmActorCreatePayload, Ed25519PayloadSigner) {
         "schema": RealmActorCreatePayload::SCHEMA,
         "actor_id": {"kind":"realm", "realm_actor_id": {"realm_id":realm,"principal_id":project_did_to_core_id(&document.id).unwrap()}},
         "applet_id":"ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb", "service_id":service,
-        "actor_role":"ghost", "request_id":"0123456789012345678901",
+        "actor_role":"ghost", "request_id":"ak:request:01904100-0000-7000-8000-aaaaaaaaaaaa",
         "creation_scope":{"kind":"realm","realm_id":realm},
         "registration_ref":EventId::from_digest(DigestSuite::Sha256,[36;32]),
         "creation_authorization_ref":GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256,[37;32])),
@@ -461,7 +461,9 @@ fn creation_rejects_changed_actor_scope_proof_and_native_history() {
     let (candidate, signer) = candidate();
     let at = candidate.control_signature.created_at;
     let mut altered = candidate.clone();
-    altered.request_id.push('a');
+    altered.request_id = "ak:request:01904100-0000-7000-8000-aaaaaaaaaaab"
+        .parse()
+        .unwrap();
     assert!(arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer).is_err());
     let mut altered = candidate.clone();
     altered.creation_scope = ScopeRef::Realm {
@@ -709,7 +711,7 @@ fn recovery_plan() -> (
         stream_position: 0,
     };
     let mut value = json!({
-        "target_actor_id":creation.actor_id,"request_id":"0123456789012345678901",
+        "target_actor_id":creation.actor_id,"request_id":"ak:request:01904100-0000-7000-8000-aaaaaaaaaaaa",
         "manager_ref":source,"recovery_ref":source,"expected_control_commit_id":revision.commit_id,
         "expected_owner_status_commit_id":revision.commit_id,"expected_governance_status_commit_id":revision.commit_id,
         "expected_device_generation_commit_id":revision.commit_id,"expected_generation":1,"new_generation":2,
@@ -787,7 +789,9 @@ fn recovery_verifies_native_successor_without_old_control_signature_and_finishes
     )
     .unwrap();
     let mut wrong = plan.clone();
-    wrong.request_id.push('x');
+    wrong.request_id = "ak:request:01904100-0000-7000-8000-aaaaaaaaaaab"
+        .parse()
+        .unwrap();
     assert!(
         arkret_identity::verify_realm_actor_recovery_plan(
             &creation.applet_id,

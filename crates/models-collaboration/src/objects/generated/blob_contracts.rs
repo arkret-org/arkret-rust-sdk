@@ -5,7 +5,7 @@
 // sha256=22ea9fba9b25f14681d440a87a556beed4b74611057513e66a5178d01fdfa094
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=e6590ca5a8a16fe72024419e7a363e0c595cb15fa64bb2c8b17e429e4bcd3f02
+// sha256=740de1ee9f9db587f28e189fed7f0c16c746633b2232220c6c9660205d897d94
 
 /// Counterpart: `blob-operations.schema.json#/$defs/signature`.
 /// Counterpart for `spec/v1/artifacts/schemas/blob-operations.schema.json#/$defs/upload_receipt`.

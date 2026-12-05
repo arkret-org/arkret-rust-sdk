@@ -462,7 +462,7 @@ pub fn verify_realm_actor_archive_inventory(
                                 "archive recipient differs from its original creation",
                             ));
                         }
-                        crate::verify_realm_actor_initial_resolution(
+                        crate::verify_realm_actor_creation_identity(
                             &payload,
                             entry.declaration.commit.committed_at,
                         )?;

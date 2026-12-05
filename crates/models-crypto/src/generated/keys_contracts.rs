@@ -8,7 +8,7 @@
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=e6590ca5a8a16fe72024419e7a363e0c595cb15fa64bb2c8b17e429e4bcd3f02
+// sha256=740de1ee9f9db587f28e189fed7f0c16c746633b2232220c6c9660205d897d94
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/device_projection_attestation_core/properties/

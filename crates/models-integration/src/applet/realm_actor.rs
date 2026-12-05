@@ -98,11 +98,6 @@ impl RealmActorCreatePayload {
             || actor.principal_id == self.service_id
             || self.creation_scope.realm_id_opt() != Some(&actor.realm_id)
             || !matches!(&self.creation_scope, ScopeRef::Realm { .. })
-            || !(22..=128).contains(&self.request_id.len())
-            || !self
-                .request_id
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
             || (self.actor_role == RealmActorCreatePayloadActorRole::Ghost)
                 != self.external_ref.is_some()
             || !self.recovery.enabled

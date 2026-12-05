@@ -2,19 +2,19 @@
 //! Generator: tools/generate-closed-models.py
 //!
 //! Input: schemas/realm-actor.schema.json
-//! sha256=61c5e64619b36a92bd52168fefe55f7643dbee653acdca81f37cde5e0398c420
+//! sha256=ad4cb7fb2422f4a147c19b31bb30a9bded2c364ce3812492116cb7a4ca7faca9
 //!
 //! Input: schemas/current-state.schema.json
 //! sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
 //!
 //! Input: schemas/event-payload.schema.json
-//! sha256=b8cb13a94d34257122aac8ec0dbd0234322c4fb04b31f591b5aaf2e1097c04ef
+//! sha256=4bc67b2b0d609f0bdaa0e5dd6d955c5ca751aec1d058266375d53c36220ccc55
 //!
 //! Input: schemas/account-operations.schema.json
 //! sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
 //!
 //! Bindings: tools/closed-model-bindings.json
-//! sha256=e6590ca5a8a16fe72024419e7a363e0c595cb15fa64bb2c8b17e429e4bcd3f02
+//! sha256=740de1ee9f9db587f28e189fed7f0c16c746633b2232220c6c9660205d897d94
 
 /// Counterpart: `realm-actor.schema.json#/$defs/control_scope/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -66,7 +66,7 @@ pub struct RealmActorCreatePayload {
     pub applet_id: arkret_wire::AppletId,
     pub service_id: arkret_wire::DidCoreId,
     pub actor_role: RealmActorCreatePayloadActorRole,
-    pub request_id: String,
+    pub request_id: arkret_wire::RequestId,
     pub creation_scope: arkret_wire::ScopeRef,
     pub registration_ref: arkret_wire::EventId,
     pub creation_authorization_ref: arkret_wire::GrantId,
@@ -120,7 +120,7 @@ pub struct RealmActorCreationTranscript {
     pub applet_id: arkret_wire::AppletId,
     pub service_id: arkret_wire::DidCoreId,
     pub actor_role: RealmActorCreationTranscriptActorRole,
-    pub request_id: String,
+    pub request_id: arkret_wire::RequestId,
     pub creation_scope: arkret_wire::ScopeRef,
     pub registration_ref: arkret_wire::EventId,
     pub creation_authorization_ref: arkret_wire::GrantId,
@@ -269,7 +269,7 @@ pub struct RealmActorResource {
 #[serde(deny_unknown_fields)]
 pub struct RealmActorRecoveryBeginPayload {
     pub target_actor_id: arkret_wire::ActorId,
-    pub request_id: String,
+    pub request_id: arkret_wire::RequestId,
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub expected_control_commit_id: arkret_wire::RealmCommitId,
@@ -299,7 +299,7 @@ pub struct RealmActorRecoveryBeginPayload {
 #[serde(deny_unknown_fields)]
 pub struct RealmActorRecoveryAcceptanceTranscriptPayloadWithoutControlSignature {
     pub target_actor_id: arkret_wire::ActorId,
-    pub request_id: String,
+    pub request_id: arkret_wire::RequestId,
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub expected_control_commit_id: arkret_wire::RealmCommitId,

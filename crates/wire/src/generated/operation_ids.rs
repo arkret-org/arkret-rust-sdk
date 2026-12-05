@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=5dfed03a299af96d6e4988fb4f074a90864e241c090ede5e3bc784acbe54854f Entries: registered=217
+//! sha256=be7387c4d04b1deef78ba9fa72c04eec1d58b18520e000e8e8c046b8bc883b2b Entries: registered=217
 
 use serde::{Deserialize, Serialize};
 
@@ -2885,19 +2885,21 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_submit_message_request_body",
         ),
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_submit_message_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"manual_confirmation\"}"),
+        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            kind: DurableEffectKind::EventLog,
+            target: Some(DurableEventTarget::Dynamic(
+                "$request.event_submission.event.kind",
+            )),
+            rationale: None,
             branch_contract_json: None,
         }),
     },

@@ -21,7 +21,7 @@
   "repositories": {
     "arkret": {
       "repository": "arkret-org/arkret",
-      "commit": "1ba95ff3a73e2d0715daf39ec8d737b9145589bf",
+      "commit": "0174f903261e2c2e834a99df72c15534ce7bb1b9",
       "checkout_path": "arkret",
       "roles": [
         "normative-artifacts",

@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=5dfed03a299af96d6e4988fb4f074a90864e241c090ede5e3bc784acbe54854f Input: registry/
+//! sha256=be7387c4d04b1deef78ba9fa72c04eec1d58b18520e000e8e8c046b8bc883b2b Input: registry/
 //! account-data-key-registry.json;
 //! sha256=fd12f4ba38a8ee1e9189339dc7808325981e53defc1ea6748c5bcc0330dcb1ae Entries: id_kinds=36,
 //! special_forms=15, actions=147, approval_carriers=4, schemas=231, account_data_patterns=23

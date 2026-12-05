@@ -29,6 +29,7 @@ fn complete(submission: &EventAdmissionSubmission) -> MlsCommitSubmission {
     serde_json::from_value(json!({
         "commit_event": submission.event,
         "welcomes": [],
+        "mls_group_state_material":MlsGroupStateMaterial::from_bytes(&[0,1], &[2,3]),
         "idempotency_key": "0196419b-0000-7000-8000-000000000001"
     }))
     .unwrap()
@@ -108,21 +109,24 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
             // Genesis remains a normal Event at all usage boundaries. Its
             // payload/RFC/authority checks remain separate from these gates.
             submission.event.kind = EventKind::MlsGenesis;
+            assert!(
+                AuthoritySubmitRequestBody::Event(submission.clone())
+                    .validate()
+                    .is_err()
+            );
+            submission.mls_group_state_material =
+                Some(MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]));
             AuthoritySubmitRequestBody::Event(submission.clone())
                 .validate()
                 .unwrap();
             SelfAuthoritySubmitRequestBody::Event(submission.clone())
                 .validate()
                 .unwrap();
-            PeerAuthorityForwardEventRequestBody::new(
-                submission,
-                Some(MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3])),
-                None,
-                None,
-            )
-            .unwrap()
-            .validate()
-            .unwrap();
+            let public = submission.mls_group_state_material.take();
+            PeerAuthorityForwardEventRequestBody::new(submission, public, None, None)
+                .unwrap()
+                .validate()
+                .unwrap();
         }
     }
     // First-admission refusal must not poison the shared Event DTO or accepted

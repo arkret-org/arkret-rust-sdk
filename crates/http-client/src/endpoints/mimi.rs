@@ -293,15 +293,44 @@ impl Client {
         request: &MimiSubmitMessageRequestBody,
     ) -> Result<MimiSubmitMessageResponseBody> {
         crate::reject_path_segment(strand_id)?;
-        let outcome: MimiSubmitMessageResponseBody = self
-            .mimi_post(
-                &format!("/_arkret/open/mimi/strands/{strand_id}/messages"),
+        let (source, destination) = self.service_signature_identity.as_ref().ok_or_else(|| {
+            Error::Protocol("MIMI submission requires authenticated Station identities".into())
+        })?;
+        request.validate_for_stations(source, destination)?;
+        let (_, room) = self
+            .mimi_provider_identity
+            .as_ref()
+            .ok_or_else(|| Error::Protocol("MIMI provider identity required".into()))?;
+        let room = room
+            .as_ref()
+            .ok_or_else(|| Error::Protocol("MIMI room required".into()))?;
+        let builder = self
+            .canonical_json_body(
+                self.service_request(
+                    Method::POST,
+                    &format!("/_arkret/open/mimi/strands/{strand_id}/messages"),
+                )?,
                 request,
-                true,
-                false,
+            )?
+            .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
+            .header(HEADER_DESTINATION_SERVICE_ID, destination.as_str())
+            .header("Provider-ID", source.as_str())
+            .header("MIMI-Room-URI", room.as_str());
+        let outcome: MimiSubmitMessageResponseBody = self
+            .send_json_protocol_replay_safe_for_scenario(
+                builder,
+                HttpSignatureScenario::MimiProviderV1,
             )
             .await?;
         outcome.validate()?;
+        if outcome.delivery.status
+            == arkret_models_collaboration::objects::mimi::MimiDeliveryStatus::Accepted
+            && outcome.event_ref.as_ref() != Some(&request.event_submission.event.event_id)
+        {
+            return Err(Error::Protocol(
+                "MIMI acceptance does not bind the submitted Event".into(),
+            ));
+        }
         Ok(outcome)
     }
 

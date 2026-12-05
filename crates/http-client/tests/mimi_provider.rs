@@ -276,7 +276,7 @@ fn server(responses: Vec<(u16, Value)>) -> (Client, std::thread::JoinHandle<Vec<
 }
 #[tokio::test]
 async fn non_replayable_operations_are_signed_once_even_on_transient_failure() {
-    for operation in [0, 2, 3, 4, 5, 6] {
+    for operation in [0, 2, 3, 4, 5] {
         let (client, handle) = server(vec![(503, json!({}))]);
         let client = client
             .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
@@ -286,15 +286,14 @@ async fn non_replayable_operations_are_signed_once_even_on_transient_failure() {
             2=>client.mimi_update_room(STRAND,&room_request()).await.is_err(),
             3=>client.mimi_notify(STRAND,&serde_json::from_value(json!({"notification":{"kind":"delivery"}})).unwrap()).await.is_err(),
             4=>client.mimi_identifier_query(&serde_json::from_value(json!({"identifiers":[{"kind":"handle","identifier_commitment":format!("sha256:{}","1".repeat(64))}],"privacy_profile":"private_identifier_query"})).unwrap()).await.is_err(),
-            5=>client.mimi_proxy_download(&serde_json::from_value(json!({"asset_ref":"opaque","requester_id":core("source")})).unwrap()).await.is_err(),
-            _=>client.mimi_submit_message(STRAND,&serde_json::from_value(json!({"sender_actor_id":actor(),"device_id":"ak:device:0198ff00-0000-7000-8000-000000000001","ciphertext":{"content_type":"application/mimi-content","payload":"eA","ciphertext_digest":arkret_canonical::sha256_digest(b"x")}})).unwrap()).await.is_err(),
+            _=>client.mimi_proxy_download(&serde_json::from_value(json!({"asset_ref":"opaque","requester_id":core("source")})).unwrap()).await.is_err(),
         };
         assert!(failed);
         let captured = handle.join().unwrap();
         assert_eq!(captured.len(), 1, "operation {operation}");
         let request = &captured[0];
         assert!(
-            request.verify(matches!(operation, 2 | 3 | 6)),
+            request.verify(matches!(operation, 2 | 3)),
             "operation {operation}: {request:?}"
         );
         assert_eq!(request.header("provider-id"), Some(PROVIDER));
@@ -315,6 +314,72 @@ async fn non_replayable_operations_are_signed_once_even_on_transient_failure() {
             .unwrap()
         );
     }
+}
+#[tokio::test]
+async fn submit_message_retries_the_same_original_with_the_home_provider_signature() {
+    let device = "ak:device:0198ff00-0000-7000-8000-000000000001";
+    let method = arkret_wire::DidUrl::new(format!("did:web:alice.example#{device}")).unwrap();
+    let event = arkret_wire::test_support::raw_event(
+        EventKind::MessageCreate.as_str(),
+        scope(),
+        core("alice"),
+        core("source"),
+        json!({"strand_id":STRAND,"content":{"text":"hello"}}),
+    )
+    .unwrap();
+    let mut event = arkret_wire::AuthoredEvent::finalize_with_digest_suite(
+        event,
+        arkret_canonical::DigestSuite::Sha256,
+    )
+    .unwrap();
+    let signer = arkret_signatures::Ed25519PayloadSigner::from_did_key_seed(
+        [4; 32],
+        "did:web:alice.example".parse().unwrap(),
+        method,
+    );
+    let at = event.created_at;
+    arkret_signatures::sign_event(
+        &mut event,
+        &signer,
+        arkret_signatures::SignEventOptions::new().with_created_at(at),
+    )
+    .unwrap();
+    let event = event.into_event();
+    let request = serde_json::from_value(json!({
+        "sender_actor_id":event.actual_signer(),"sender_endpoint":{"kind":"device","device_id":device},
+        "event_submission":{"event":event}
+    })).unwrap();
+    let response = json!({"event_ref":event.event_id,"delivery":{"status":"accepted","delivered_to_ids":[]},"rejections":[]});
+    let (client, handle) = server(vec![(503, json!({})), (200, response)]);
+    let client = client
+        .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
+        .unwrap();
+    assert!(client.mimi_submit_message(STRAND, &request).await.is_err());
+    let client = client
+        .with_mimi_provider_http_signer(
+            core("source"),
+            core("source"),
+            arkret_wire::MimiUri::new(PROVIDER).unwrap(),
+            HttpMessageSigner::new(
+                "did:web:source.example#provider",
+                SigningKey::from_bytes(&[9; 32]),
+            ),
+        )
+        .unwrap()
+        .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
+        .unwrap();
+    client.mimi_submit_message(STRAND, &request).await.unwrap();
+    let captured = handle.join().unwrap();
+    assert_eq!(captured.len(), 2);
+    for request in &captured {
+        assert!(request.verify(true));
+        assert_eq!(request.header("provider-id"), Some(core("source").as_str()));
+        assert_eq!(
+            serde_json::from_slice::<Value>(&request.body).unwrap()["event_submission"]["event"],
+            json!(event)
+        );
+    }
+    assert_eq!(captured[0].body, captured[1].body);
 }
 #[tokio::test]
 async fn room_signature_authenticates_destination_namespace_and_exact_body() {

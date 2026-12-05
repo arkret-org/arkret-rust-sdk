@@ -1,17 +1,17 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 //
+// Input: schemas/authority-commit-operations.schema.json
+// sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
+//
 // Input: schemas/realm-read-operations.schema.json
 // sha256=42278e7c05317c7629724c1cbbe5ab019e87da08d73d014d915898fce20012ab
-//
-// Input: schemas/authority-commit-operations.schema.json
-// sha256=99f36b65b6284f6fedd1a2a33a8ebf74db4919a6e50efaff2434e2bef8981f54
 //
 // Input: schemas/authorization-operations.schema.json
 // sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
 //
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=1ac5d421af814ac5ed7c3d48492885c982756392a142c28b8d561ea6e4deb30d
+// sha256=c50a17c718bd54c4b628f847a36de959876d4f5b66135f7af6f9aaf568b9ab8b
 //
 // Input: schemas/current-state.schema.json
 // sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
@@ -29,7 +29,18 @@
 // sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=e6590ca5a8a16fe72024419e7a363e0c595cb15fa64bb2c8b17e429e4bcd3f02
+// sha256=740de1ee9f9db587f28e189fed7f0c16c746633b2232220c6c9660205d897d94
+
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/mls_group_state_material`.
+/// Raw public material of one MLS Genesis or Commit
+/// (`authority-commit-operations.schema.json#/$defs/mls_group_state_material`).
+/// The signed Event refs are the only digest carrier.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MlsGroupStateMaterial {
+    pub group_info_base64url: String,
+    pub ratchet_tree_base64url: String,
+}
 
 /// Counterpart: `realm-read-operations.schema.json#/$defs/realm_stream_view`.
 /// One established authority stream the caller may know exists

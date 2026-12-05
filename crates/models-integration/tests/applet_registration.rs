@@ -848,7 +848,9 @@ fn sample_authoring_request() -> AppletManagedActorAuthoringRequest {
         registration_epoch_evidence,
         package_digest: package.package_digest.unwrap(),
         effective_scope: scope,
-        request_id: "bot-create-001".into(),
+        request_id: "ak:request:01904100-0000-7000-8000-aaaaaaaaaaaa"
+            .parse()
+            .unwrap(),
     };
     let signer = StubSigner {
         did: did("station"),

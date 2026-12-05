@@ -10,7 +10,7 @@
 //! invariants only.
 
 #[cfg(feature = "openapi")]
-mod canonical_openapi;
+use arkret_models_collaboration::canonical_openapi;
 
 pub mod applet;
 pub mod applet_audit_payload;

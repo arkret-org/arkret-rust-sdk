@@ -21,6 +21,9 @@ pub mod applet_installation_authority;
 pub mod authority_commit;
 pub mod call_invitation;
 pub mod call_signal;
+#[cfg(feature = "openapi")]
+#[doc(hidden)]
+pub mod canonical_openapi;
 pub mod consent_operations;
 pub mod consent_private;
 pub mod contact_operations;

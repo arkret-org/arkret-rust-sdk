@@ -188,11 +188,6 @@ pub fn verify_realm_actor_recovery_plan(
         || payload.control_signature.verification_method != payload.next_control_method_kid
         || payload.expected_generation.checked_add(1) != Some(payload.new_generation)
         || payload.expected_generation == 0
-        || !(22..=128).contains(&payload.request_id.len())
-        || !payload
-            .request_id
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || b"_-".contains(&c))
     {
         return Err(invalid(
             "recovery intent identity, generation or lifetime differs",
