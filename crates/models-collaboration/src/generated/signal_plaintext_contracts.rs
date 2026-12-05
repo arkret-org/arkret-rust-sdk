@@ -14,7 +14,7 @@
 // sha256=2fd58eb93927c214efea57a9e00b84968a85b0c8481195c93c8643f5bb6b0e8b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
+// sha256=dac008c17f2354534a8e22851402bb0cc06bda2132113ecc11bbba43a3df3169
 
 /// Counterpart: `signal-presence.schema.json`.
 /// Counterpart for `spec/v1/artifacts/schemas/signal-presence.schema.json`

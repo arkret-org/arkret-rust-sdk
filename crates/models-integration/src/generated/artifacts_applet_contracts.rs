@@ -17,7 +17,7 @@
 // sha256=ebc564531f9d1ad36387fd7792f8e3ab7e4a6f6ddd8e868fe960f9bb0e79a70d
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
+// sha256=dac008c17f2354534a8e22851402bb0cc06bda2132113ecc11bbba43a3df3169
 
 /// Counterpart: `applet-edge-operations.schema.json#/$defs/field_definition`.
 /// Counterpart for

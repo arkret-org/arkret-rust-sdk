@@ -8,10 +8,10 @@
 // sha256=6531a160938267207388e432e7bc92aa1b888635d08be9ab7b70e9d0585ffa96
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
+// sha256=99f36b65b6284f6fedd1a2a33a8ebf74db4919a6e50efaff2434e2bef8981f54
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=a7b2a3cb895ce2715807d5d9637fe00ba33a8aa108011b21e32b0d29630c90f1
+// sha256=dac008c17f2354534a8e22851402bb0cc06bda2132113ecc11bbba43a3df3169
 
 /// Counterpart: `invite-delivery.schema.json`.
 /// Strong cell value for the `ak.account.invite_delivery` account-data key

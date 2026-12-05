@@ -2171,6 +2171,7 @@
         "ContentRecoveryCheckpoint",
         "ContentProtection",
         "ContentRecoveryPreparationState",
+        "ContentAgentRecoveryDelivery",
         "ContentRecoveryPreparation",
         "HistoryRequest",
         "ContentHistoryBackupAccess",

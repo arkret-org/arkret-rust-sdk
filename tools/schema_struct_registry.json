@@ -1,6 +1,10 @@
 {
   "mappings": [
     {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentAgentRecoveryDelivery",
+      "schema": "content-encryption.schema.json#/$defs/agent_recovery_delivery"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/generated/agent_operations_contracts.rs::AgentOperationStatusView",
       "schema": "agent-operations.schema.json#/$defs/operation_status_view"
     },

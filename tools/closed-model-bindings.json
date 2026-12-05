@@ -1606,6 +1606,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "recipient_hpke_key_base64url": {
+                "name": "recipient_hpke_key_base64url",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -18208,6 +18216,32 @@
           "schema": "content-encryption.schema.json#/$defs/recovery_preparation/properties/state"
         },
         {
+          "name": "ContentAgentRecoveryDelivery",
+          "schema": "content-encryption.schema.json#/$defs/agent_recovery_delivery",
+          "rust": {
+            "signature": "pub struct ContentAgentRecoveryDelivery",
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "custodian_commit": {
+                "name": "custodian_commit",
+                "visibility": "pub",
+                "type": "arkret_wire::CommittedEventRef",
+                "attributes": []
+              },
+              "sealed_manifest_ref": {
+                "name": "sealed_manifest_ref",
+                "visibility": "pub",
+                "type": "arkret_wire::BlobRef",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
           "name": "ContentRecoveryPreparation",
           "schema": "content-encryption.schema.json#/$defs/recovery_preparation",
           "rust": {
@@ -18242,6 +18276,14 @@
                 "type": "Option<arkret_wire::BlobRef>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
+              },
+              "agent_delivery": {
+                "name": "agent_delivery",
+                "visibility": "pub",
+                "type": "Option<ContentAgentRecoveryDelivery>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               }
             }
