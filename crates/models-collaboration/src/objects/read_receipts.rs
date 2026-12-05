@@ -9,6 +9,7 @@ use arkret_wire::{
     OpaqueLocalId, OrdinaryNotificationKind, ReadCursorScope, RealmId, RelationId, Result,
     SchemaId, StrandId, WireError, canonical,
 };
+pub use arkret_wire::{ReadCursorPosition, ReadMarkerResponseBody};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -158,23 +159,6 @@ impl ReadCursor {
     }
 }
 
-/// The position one read cursor stands at.
-///
-/// `read-cursor.schema.json#/$defs/position` carries exactly the Event
-/// identity plus the authoring HLC. It is a single point on the actor's own
-/// stream, not a set: the multi-device merge rule below compares two positions
-/// by causal reachability between those two Event ids, and the HLC is a
-/// tie-break input only.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// Field declaration order is byte-for-byte the `properties` order of
-// `read-cursor.schema.json#/$defs/position`.
-pub struct ReadCursorPosition {
-    pub event_id: EventId,
-    pub hlc: Hlc,
-}
-
 /// Causal relationship between an incoming cursor position and the currently
 /// stored position.
 ///
@@ -246,29 +230,6 @@ pub fn merge_read_cursors<'a>(
         winner,
         provisional,
     })
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ReadCursorAdvanceRequestBody {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub advance_event: arkret_wire::EventAdmissionSubmission,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// Field declaration order is byte-for-byte the `properties` order of
-// `read-cursor-operations.schema.json#/$defs/read_marker_response_body`.
-pub struct ReadMarkerResponseBody {
-    pub realm_id: RealmId,
-    pub actor_id: ActorId,
-    pub device_id: DeviceId,
-    pub read_scope: ReadCursorScope,
-    pub position: ReadCursorPosition,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

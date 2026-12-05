@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=207
+// Entries: registered=204
 
 use serde::{Deserialize, Serialize};
 
@@ -112,9 +112,7 @@ pub enum ServiceOperationId {
     SelfAccountReadViewerV1,
     SelfAccountStreamSubscribeV1,
     SelfAccountDataReadListV1,
-    SelfAccountDataResourceDeleteV1,
     SelfAccountDataResourceGetV1,
-    SelfAccountDataResourceReplaceV1,
     SelfActorPrivateEventsCommandSubmitV1,
     SelfActorProfileReadResolveV1,
     SelfAgentCommandProvisionV1,
@@ -194,7 +192,6 @@ pub enum ServiceOperationId {
     SelfMlsContentRecoveryResourceGetV1,
     SelfMlsReadGroupStateMaterialV1,
     SelfMlsReadRosterAuthorityV1,
-    SelfReadCursorCommandAdvanceV1,
     SelfReadCursorReadListV1,
     SelfRealmReadStreamsV1,
     SelfRealmActorReadMaterialV1,
@@ -322,9 +319,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_ACCOUNT_READ_VIEWER_V1,
     ServiceOperationId::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
     ServiceOperationId::SELF_ACCOUNT_DATA_READ_LIST_V1,
-    ServiceOperationId::SELF_ACCOUNT_DATA_RESOURCE_DELETE_V1,
     ServiceOperationId::SELF_ACCOUNT_DATA_RESOURCE_GET_V1,
-    ServiceOperationId::SELF_ACCOUNT_DATA_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_ACTOR_PROFILE_READ_RESOLVE_V1,
     ServiceOperationId::SELF_AGENT_COMMAND_PROVISION_V1,
@@ -404,7 +399,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
     ServiceOperationId::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
-    ServiceOperationId::SELF_READ_CURSOR_COMMAND_ADVANCE_V1,
     ServiceOperationId::SELF_READ_CURSOR_READ_LIST_V1,
     ServiceOperationId::SELF_REALM_READ_STREAMS_V1,
     ServiceOperationId::SELF_REALM_ACTOR_READ_MATERIAL_V1,
@@ -572,9 +566,7 @@ impl ServiceOperationId {
         Self::SelfAccountReadViewerV1,
         Self::SelfAccountStreamSubscribeV1,
         Self::SelfAccountDataReadListV1,
-        Self::SelfAccountDataResourceDeleteV1,
         Self::SelfAccountDataResourceGetV1,
-        Self::SelfAccountDataResourceReplaceV1,
         Self::SelfActorPrivateEventsCommandSubmitV1,
         Self::SelfActorProfileReadResolveV1,
         Self::SelfAgentCommandProvisionV1,
@@ -654,7 +646,6 @@ impl ServiceOperationId {
         Self::SelfMlsContentRecoveryResourceGetV1,
         Self::SelfMlsReadGroupStateMaterialV1,
         Self::SelfMlsReadRosterAuthorityV1,
-        Self::SelfReadCursorCommandAdvanceV1,
         Self::SelfReadCursorReadListV1,
         Self::SelfRealmReadStreamsV1,
         Self::SelfRealmActorReadMaterialV1,
@@ -863,12 +854,8 @@ impl ServiceOperationId {
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
     pub const SELF_ACCOUNT_DATA_READ_LIST_V1: &'static str = "ak.self.account_data.read.list.v1";
-    pub const SELF_ACCOUNT_DATA_RESOURCE_DELETE_V1: &'static str =
-        "ak.self.account_data.resource.delete.v1";
     pub const SELF_ACCOUNT_DATA_RESOURCE_GET_V1: &'static str =
         "ak.self.account_data.resource.get.v1";
-    pub const SELF_ACCOUNT_DATA_RESOURCE_REPLACE_V1: &'static str =
-        "ak.self.account_data.resource.replace.v1";
     pub const SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1: &'static str =
         "ak.self.actor_private_events.command.submit.v1";
     pub const SELF_ACTOR_PROFILE_READ_RESOLVE_V1: &'static str =
@@ -1004,8 +991,6 @@ impl ServiceOperationId {
         "ak.self.mls.read.group_state_material.v1";
     pub const SELF_MLS_READ_ROSTER_AUTHORITY_V1: &'static str =
         "ak.self.mls.read.roster_authority.v1";
-    pub const SELF_READ_CURSOR_COMMAND_ADVANCE_V1: &'static str =
-        "ak.self.read_cursor.command.advance.v1";
     pub const SELF_READ_CURSOR_READ_LIST_V1: &'static str = "ak.self.read_cursor.read.list.v1";
     pub const SELF_REALM_READ_STREAMS_V1: &'static str = "ak.self.realm.read.streams.v1";
     pub const SELF_REALM_ACTOR_READ_MATERIAL_V1: &'static str =
@@ -1220,9 +1205,7 @@ impl ServiceOperationId {
             Self::SelfAccountReadViewerV1 => Self::SELF_ACCOUNT_READ_VIEWER_V1,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
             Self::SelfAccountDataReadListV1 => Self::SELF_ACCOUNT_DATA_READ_LIST_V1,
-            Self::SelfAccountDataResourceDeleteV1 => Self::SELF_ACCOUNT_DATA_RESOURCE_DELETE_V1,
             Self::SelfAccountDataResourceGetV1 => Self::SELF_ACCOUNT_DATA_RESOURCE_GET_V1,
-            Self::SelfAccountDataResourceReplaceV1 => Self::SELF_ACCOUNT_DATA_RESOURCE_REPLACE_V1,
             Self::SelfActorPrivateEventsCommandSubmitV1 => {
                 Self::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1
             }
@@ -1340,7 +1323,6 @@ impl ServiceOperationId {
             }
             Self::SelfMlsReadGroupStateMaterialV1 => Self::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
             Self::SelfMlsReadRosterAuthorityV1 => Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
-            Self::SelfReadCursorCommandAdvanceV1 => Self::SELF_READ_CURSOR_COMMAND_ADVANCE_V1,
             Self::SelfReadCursorReadListV1 => Self::SELF_READ_CURSOR_READ_LIST_V1,
             Self::SelfRealmReadStreamsV1 => Self::SELF_REALM_READ_STREAMS_V1,
             Self::SelfRealmActorReadMaterialV1 => Self::SELF_REALM_ACTOR_READ_MATERIAL_V1,
@@ -1598,13 +1580,7 @@ impl ServiceOperationId {
             Self::SELF_ACCOUNT_READ_VIEWER_V1 => Some(Self::SelfAccountReadViewerV1),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
             Self::SELF_ACCOUNT_DATA_READ_LIST_V1 => Some(Self::SelfAccountDataReadListV1),
-            Self::SELF_ACCOUNT_DATA_RESOURCE_DELETE_V1 => {
-                Some(Self::SelfAccountDataResourceDeleteV1)
-            }
             Self::SELF_ACCOUNT_DATA_RESOURCE_GET_V1 => Some(Self::SelfAccountDataResourceGetV1),
-            Self::SELF_ACCOUNT_DATA_RESOURCE_REPLACE_V1 => {
-                Some(Self::SelfAccountDataResourceReplaceV1)
-            }
             Self::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1 => {
                 Some(Self::SelfActorPrivateEventsCommandSubmitV1)
             }
@@ -1766,7 +1742,6 @@ impl ServiceOperationId {
                 Some(Self::SelfMlsReadGroupStateMaterialV1)
             }
             Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1 => Some(Self::SelfMlsReadRosterAuthorityV1),
-            Self::SELF_READ_CURSOR_COMMAND_ADVANCE_V1 => Some(Self::SelfReadCursorCommandAdvanceV1),
             Self::SELF_READ_CURSOR_READ_LIST_V1 => Some(Self::SelfReadCursorReadListV1),
             Self::SELF_REALM_READ_STREAMS_V1 => Some(Self::SelfRealmReadStreamsV1),
             Self::SELF_REALM_ACTOR_READ_MATERIAL_V1 => Some(Self::SelfRealmActorReadMaterialV1),
@@ -4059,29 +4034,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAccountDataResourceDeleteV1,
-        http_method: "DELETE",
-        http_path: "/_arkret/self/account-data/{account_data_key}",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("protocol_sequence"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/account-data-operations.schema.json#/$defs/account_data_delete_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/account-data-operations.schema.json#/$defs/account_data_delete_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::ActorPrivateEvent,
-            target: Some(DurableEventTarget::Static(&["ak.account_data.set"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAccountDataResourceGetV1,
         http_method: "GET",
         http_path: "/_arkret/self/account-data/{account_data_key}",
@@ -4096,29 +4048,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAccountDataResourceReplaceV1,
-        http_method: "PUT",
-        http_path: "/_arkret/self/account-data/{account_data_key}",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("protocol_sequence"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/account-data-operations.schema.json#/$defs/account_data_replace_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/account-data-operations.schema.json#/$defs/account_data_entry",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::ActorPrivateEvent,
-            target: Some(DurableEventTarget::Static(&["ak.account_data.set"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
@@ -4141,7 +4070,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"The kind of the submitted actor-private Event; each branch writes only that kind's registered private effect.\",\"request_path\":\"/event/kind\"},\"effect_branches\":[{\"effect\":{\"event_kind\":\"ak.agent.action_reject\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_reject\"},{\"effect\":{\"event_kind\":\"ak.agent.action_request\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_request\"},{\"effect\":{\"event_kind\":\"ak.agent.draft.propose\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.draft.propose\"},{\"effect\":{\"event_kind\":\"ak.device.push_route\",\"kind\":\"actor_private_event\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"The kind of the submitted actor-private Event; each branch writes only that kind's registered private effect.\",\"request_path\":\"/event/kind\"},\"effect_branches\":[{\"effect\":{\"event_kind\":\"ak.account_data.set\",\"kind\":\"actor_private_event\",\"rationale\":\"state_transition: atomically replace a holder register value or its tombstone under the registered per-key CAS.\"},\"equals\":\"ak.account_data.set\"},{\"effect\":{\"event_kind\":\"ak.agent.action_reject\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_reject\"},{\"effect\":{\"event_kind\":\"ak.agent.action_request\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_request\"},{\"effect\":{\"event_kind\":\"ak.agent.draft.propose\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.draft.propose\"},{\"effect\":{\"event_kind\":\"ak.read_cursor.advance\",\"kind\":\"actor_private_event\",\"rationale\":\"monotonic_progress: accept the candidate and retain the deterministic winning cursor, including an accepted no-op.\"},\"equals\":\"ak.read_cursor.advance\"},{\"effect\":{\"event_kind\":\"ak.device.push_route\",\"kind\":\"actor_private_event\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -5772,29 +5701,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfReadCursorCommandAdvanceV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/read-cursors",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("protocol_sequence"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/read-cursor-operations.schema.json#/$defs/read_cursor_advance_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/read-cursor-operations.schema.json#/$defs/read_marker_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::ActorPrivateEvent,
-            target: Some(DurableEventTarget::Static(&["ak.read_cursor.advance"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfReadCursorReadListV1,

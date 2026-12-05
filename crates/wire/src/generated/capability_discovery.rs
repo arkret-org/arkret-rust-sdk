@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=40 features=12
+// Entries: operation_bundles=39 features=12
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -381,14 +381,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.actor_private_events.v1",
-        service_kind: ServiceKind::Station,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.agent_pairing_handoff.v1",
         service_kind: ServiceKind::Station,
         members: &[
@@ -715,15 +707,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAccountDataResourceDeleteV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfAccountDataResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAccountDataResourceReplaceV1,
+                operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -944,10 +932,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfMlsReadRosterAuthorityV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfReadCursorCommandAdvanceV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -1437,8 +1421,6 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.station.account_authority_support.v1";
     pub const STATION_ACCOUNT_GATE_PAIRING_V1: &'static str =
         "ak.operation_bundle.station.account_gate_pairing.v1";
-    pub const STATION_ACTOR_PRIVATE_EVENTS_V1: &'static str =
-        "ak.operation_bundle.station.actor_private_events.v1";
     pub const STATION_AGENT_PAIRING_HANDOFF_V1: &'static str =
         "ak.operation_bundle.station.agent_pairing_handoff.v1";
     pub const STATION_AGENT_RUNTIME_V1: &'static str =

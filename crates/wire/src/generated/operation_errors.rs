@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=207
+// Entries: operations=204
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -508,15 +508,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[],
-    &[
-        OperationSpecificError::Code(ErrorCode::CasConflict),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-    ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[
-        OperationSpecificError::Code(ErrorCode::CasConflict),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-    ],
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::CasConflict),
@@ -852,7 +844,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
-    &[OperationSpecificError::Code(ErrorCode::DuplicateConflict)],
     &[],
     &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),

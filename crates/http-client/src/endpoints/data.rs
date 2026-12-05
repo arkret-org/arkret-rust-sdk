@@ -1,7 +1,6 @@
 //! Blob, key, key-backup, and device-message endpoint methods on [`Client`].
 
 use arkret_canonical::base64url::base64_standard_encode;
-use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::device_messages::{
     DeviceMessagesAcknowledgementRequestBody, DeviceMessagesAcknowledgementResponseBody,
     DeviceMessagesGetResponseBody, DeviceMessagesSendRequestBody, DeviceMessagesSendResponseBody,
@@ -17,10 +16,7 @@ use arkret_models_crypto::{
     KeysQueryRequestBody, KeysQueryResponseBody,
 };
 use arkret_models_discovery::{ServiceDescribe, TransportBinding};
-use arkret_models_identity::account::{
-    AccountDataDeleteRequestBody, AccountDataDeleteResponseBody, AccountDataEntry, AccountDataList,
-    AccountDataReplaceRequestBody,
-};
+use arkret_models_identity::account::{AccountDataEntry, AccountDataList};
 use arkret_wire::BlobRef;
 use reqwest::Method;
 use reqwest::header::RANGE;
@@ -610,40 +606,6 @@ impl Client {
         reject_path_segment(account_data_key)?;
         self.get(&format!("/_arkret/self/account-data/{account_data_key}"))
             .await
-    }
-
-    /// Replace one account-data value with the holder-signed `ak.account_data.set`.
-    ///
-    /// `expected_revision`, the key and the value all live inside
-    /// `set_event.event.payload`, so the CAS precondition is covered by the
-    /// holder's signature rather than restated beside it.
-    pub async fn account_data_replace(
-        &self,
-        account_data_key: &str,
-        request: &VerifiedSubmission<AccountDataReplaceRequestBody>,
-    ) -> Result<AccountDataEntry> {
-        reject_path_segment(account_data_key)?;
-        self.put(
-            &format!("/_arkret/self/account-data/{account_data_key}"),
-            request,
-        )
-        .await
-    }
-
-    /// Erase one account-data entry with the holder-signed tombstone.
-    ///
-    /// The DELETE carries a body because that is the only place the holder's
-    /// signature can go; `delete_key_backup` above already shows a DELETE may
-    /// carry one.
-    pub async fn account_data_delete(
-        &self,
-        account_data_key: &str,
-        request: &VerifiedSubmission<AccountDataDeleteRequestBody>,
-    ) -> Result<AccountDataDeleteResponseBody> {
-        reject_path_segment(account_data_key)?;
-        let path = format!("/_arkret/self/account-data/{account_data_key}");
-        let builder = self.canonical_json_body(self.request(Method::DELETE, &path)?, request)?;
-        self.send_json(builder).await
     }
 
     pub async fn send_device_messages(

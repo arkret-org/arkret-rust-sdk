@@ -2516,11 +2516,7 @@
       "schema": "read-cursor.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorAdvanceRequestBody",
-      "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_advance_request_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadMarkerResponseBody",
+      "rust_type": "crates/wire/src/authority_commit.rs::ReadMarkerResponseBody",
       "schema": "read-cursor-operations.schema.json#/$defs/read_marker_response_body"
     },
     {
@@ -2816,24 +2812,12 @@
       "schema": "account-operations.schema.json#/$defs/account_registration_audit"
     },
     {
-      "rust_type": "crates/models-identity/src/account.rs::AccountDataReplaceRequestBody",
-      "schema": "account-data-operations.schema.json#/$defs/account_data_replace_request_body"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountDataDeleteRequestBody",
-      "schema": "account-data-operations.schema.json#/$defs/account_data_delete_request_body"
-    },
-    {
       "rust_type": "crates/models-identity/src/account.rs::AccountDataEntry",
       "schema": "account-data-operations.schema.json#/$defs/account_data_entry"
     },
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountDataList",
       "schema": "account-data-operations.schema.json#/$defs/account_data_list"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountDataDeleteResponseBody",
-      "schema": "account-data-operations.schema.json#/$defs/account_data_delete_response_body"
     },
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountHandoffAuthenticationProof",
@@ -3578,7 +3562,7 @@
       "schema": "event-payload.schema.json#/$defs/realm_policy_bundle_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorPosition",
+      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorPosition",
       "schema": "read-cursor.schema.json#/$defs/position"
     },
     {

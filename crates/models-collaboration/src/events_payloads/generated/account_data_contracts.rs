@@ -11,8 +11,7 @@
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/account_data_set_payload`.
 ///
 /// This is the canonical Event payload for `ak.account_data.set`. The
-/// self-service HTTP `account_data_replace_request_body` is a separate
-/// transport DTO.
+/// unified actor-private submit operation carries the exact signed Event.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AccountDataSetPayload {
     pub key: NonEmptyString,

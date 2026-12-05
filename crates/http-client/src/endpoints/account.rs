@@ -25,9 +25,6 @@ use arkret_models_collaboration::direct_conversation::{
     DirectConversationResolveRequestBody, DirectConversationResolveResponseBody,
 };
 use arkret_models_collaboration::governance::invite_addressing::InviteReceivePolicy;
-use arkret_models_collaboration::objects::read_receipts::{
-    ReadCursorAdvanceRequestBody, ReadMarkerResponseBody,
-};
 #[cfg(all(test, not(target_arch = "wasm32")))]
 use arkret_models_collaboration::session_grants::{
     AgentSessionGrantProofInput, AgentSessionGrantSigningInput, RequestedAgentSessionGrantScope,
@@ -130,12 +127,6 @@ impl Client {
         Ok(outcome)
     }
 
-    pub async fn advance_read_cursor(
-        &self,
-        request: &VerifiedSubmission<ReadCursorAdvanceRequestBody>,
-    ) -> Result<ReadMarkerResponseBody> {
-        self.post("/_arkret/self/read-cursors", request).await
-    }
 
 }
 

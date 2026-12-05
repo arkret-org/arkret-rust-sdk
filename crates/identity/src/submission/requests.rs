@@ -15,13 +15,9 @@ use arkret_models_collaboration::contact_operations::{
 };
 use arkret_models_collaboration::device_pairing::AccountDevicePairRequestBody;
 use arkret_models_collaboration::message_authoring::MessageSubmitRequestBody;
-use arkret_models_collaboration::objects::read_receipts::ReadCursorAdvanceRequestBody;
 use arkret_models_collaboration::sidecar_operations::SidecarEnsureRequestBody;
 use arkret_models_collaboration::strand_watch_operations::{
     PeerWatchAuditReadRequestBody, WatchAuditReadRequestBody,
-};
-use arkret_models_identity::account::{
-    AccountDataDeleteRequestBody, AccountDataReplaceRequestBody,
 };
 use arkret_models_integration::{
     AppletInstallRequestBody, AppletRevokeRequestBody, AppletTransactionRequestBody,
@@ -90,12 +86,6 @@ request!(
     vec![&self.consent_event.event],
     self.validate()
 );
-request!(
-    ReadCursorAdvanceRequestBody,
-    self,
-    vec![&self.advance_event.event],
-    self.advance_event.validate()
-);
 
 request!(
     EventAdmissionSubmission,
@@ -143,18 +133,6 @@ request!(
     self.validate()
 );
 
-request!(
-    AccountDataReplaceRequestBody,
-    self,
-    vec![&self.set_event.event],
-    canonical_shape(self)
-);
-request!(
-    AccountDataDeleteRequestBody,
-    self,
-    vec![&self.set_event.event],
-    canonical_shape(self)
-);
 request!(
     AccountUpdateProfileRequestBody,
     self,

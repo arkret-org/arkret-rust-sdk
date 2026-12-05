@@ -221,6 +221,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                         operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
                         binding_kind: BindingKind::HttpJson,
                     },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
                 ],
                 required_event_kinds: &[
                     event_kind_str::AGENT_ACTION_APPROVE,
@@ -1091,6 +1096,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                         operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
                         binding_kind: BindingKind::HttpJson,
                     },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
                 ],
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
@@ -1225,11 +1235,18 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Consume,
-                    operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
+                operation_requirements: &[
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                ],
                 required_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.draft_sync.v1"],
@@ -1492,6 +1509,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                         operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1,
                         binding_kind: BindingKind::HttpJson,
                     },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
                 ],
                 required_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
                 realm_event_kind_allowlist: None,
@@ -1557,6 +1579,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -2298,6 +2325,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                         operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
                         binding_kind: BindingKind::HttpJson,
                     },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
                 ],
                 required_event_kinds: &[
                     event_kind_str::ACCOUNT_DATA_SET,
@@ -2338,6 +2370,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -2583,6 +2620,11 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],

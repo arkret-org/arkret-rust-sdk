@@ -27,7 +27,7 @@ pub enum PinScope {
 
 use crate::{
     AccountId, AccountabilityScopeSet, ActorId, AgentKeyId, Base64UrlString, CapabilityActionId,
-    DeviceId, DidUrl, Event, HistoryAccess, MimiRoomUri, Result, ScopeRef, WireError,
+    DeviceId, DidUrl, Event, HistoryAccess, Hlc, MimiRoomUri, ReadCursorScope, Result, ScopeRef, WireError,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -1362,13 +1362,14 @@ impl EventAdmissionSubmission {
 }
 
 impl ActorPrivateEventSubmitRequestBody {
-    /// The only kinds this operation admits. `ak.account_data.set` and
-    /// `ak.read_cursor.advance` keep their dedicated operations.
-    pub const SUBMIT_KINDS: [crate::EventKind; 4] = [
+    /// All registered actor-private Event kinds.
+    pub const SUBMIT_KINDS: [crate::EventKind; 6] = [
+        crate::EventKind::AccountDataSet,
         crate::EventKind::AgentActionReject,
         crate::EventKind::AgentActionRequest,
         crate::EventKind::AgentDraftPropose,
         crate::EventKind::DevicePushRoute,
+        crate::EventKind::ReadCursorAdvance,
     ];
 
     #[must_use]
@@ -1387,6 +1388,38 @@ impl ActorPrivateEventSubmitRequestBody {
     }
 }
 
+/// The position one read cursor stands at.
+///
+/// `read-cursor.schema.json#/$defs/position` carries exactly the Event
+/// identity plus the authoring HLC. It is a single point on the actor's own
+/// stream, not a set: the multi-device merge rule below compares two positions
+/// by causal reachability between those two Event ids, and the HLC is a
+/// tie-break input only.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+// Field declaration order is byte-for-byte the `properties` order of
+// `read-cursor.schema.json#/$defs/position`.
+pub struct ReadCursorPosition {
+    pub event_id: EventId,
+    pub hlc: Hlc,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+// Field declaration order is byte-for-byte the `properties` order of
+// `read-cursor-operations.schema.json#/$defs/read_marker_response_body`.
+pub struct ReadMarkerResponseBody {
+    pub realm_id: RealmId,
+    pub actor_id: ActorId,
+    pub device_id: DeviceId,
+    pub read_scope: ReadCursorScope,
+    pub position: ReadCursorPosition,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub updated_at: DateTime<Utc>,
+}
+
 /// Outcome of `ak.self.actor_private_events.command.submit.v1`, discriminated
 /// by `event_kind`. An exact retry returns the first stored outcome; no
 /// RealmCommit exists for these writes.
@@ -1395,6 +1428,13 @@ impl ActorPrivateEventSubmitRequestBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "event_kind", deny_unknown_fields)]
 pub enum ActorPrivateEventSubmitResponseBody {
+    #[serde(rename = "ak.account_data.set")]
+    AccountDataSet {
+        accepted_event_id: EventId,
+        revision: u64,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        updated_at: DateTime<Utc>,
+    },
     #[serde(rename = "ak.agent.action_reject")]
     AgentActionReject { accepted_event_id: EventId },
     #[serde(rename = "ak.agent.action_request")]
@@ -1408,6 +1448,11 @@ pub enum ActorPrivateEventSubmitResponseBody {
         accepted_event_id: EventId,
         revision: u64,
     },
+    #[serde(rename = "ak.read_cursor.advance")]
+    ReadCursorAdvance {
+        accepted_event_id: EventId,
+        marker: ReadMarkerResponseBody,
+    },
 }
 
 impl ActorPrivateEventSubmitResponseBody {
@@ -1419,6 +1464,12 @@ impl ActorPrivateEventSubmitResponseBody {
             | Self::AgentDraftPropose { accepted_event_id }
             | Self::DevicePushRoute {
                 accepted_event_id, ..
+            }
+            | Self::AccountDataSet {
+                accepted_event_id, ..
+            }
+            | Self::ReadCursorAdvance {
+                accepted_event_id, ..
             } => accepted_event_id,
         }
     }
@@ -1426,6 +1477,8 @@ impl ActorPrivateEventSubmitResponseBody {
     #[must_use]
     pub fn event_kind(&self) -> crate::EventKind {
         match self {
+            Self::AccountDataSet { .. } => crate::EventKind::AccountDataSet,
+            Self::ReadCursorAdvance { .. } => crate::EventKind::ReadCursorAdvance,
             Self::AgentActionReject { .. } => crate::EventKind::AgentActionReject,
             Self::AgentActionRequest { .. } => crate::EventKind::AgentActionRequest,
             Self::AgentDraftPropose { .. } => crate::EventKind::AgentDraftPropose,
@@ -1435,9 +1488,12 @@ impl ActorPrivateEventSubmitResponseBody {
 
     /// Shape check plus the binding to the exact submitted Event.
     pub fn validate_for_request(&self, request: &ActorPrivateEventSubmitRequestBody) -> Result<()> {
-        if let Self::DevicePushRoute { revision: 0, .. } = self {
+        if matches!(
+            self,
+            Self::DevicePushRoute { revision: 0, .. } | Self::AccountDataSet { revision: 0, .. }
+        ) {
             return Err(WireError::Protocol(
-                "push route outcome revision must be at least 1".to_owned(),
+                "actor-private outcome revision must be at least 1".to_owned(),
             ));
         }
         if self.event_kind() != request.event.kind

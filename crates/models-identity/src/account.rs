@@ -162,41 +162,6 @@ pub struct AccountRegistrationAudit {
     pub retry_after_ms: Option<u64>,
 }
 
-/// Body of `ak.self.account_data.resource.replace.v1`.
-///
-/// `ak.account_data.set` is actor-private and therefore bypasses RealmCommit.
-/// Its logical key is `(envelope.actor_id, payload.key)`, so only the holder may
-/// sign it and each holder keeps an independent `server_revision_cas` counter.
-///
-/// So the body carries the signed Event and nothing else. `expected_server_revision`,
-/// `key` and the value (`body` or `encrypted_payload`) all live in
-/// `set_event.event.payload`, which is where the CAS precondition has its one
-/// source. A tombstone payload is rejected here; erasure goes through
-/// [`AccountDataDeleteRequestBody`], which enforces the registered
-/// `deletion_mode`.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AccountDataReplaceRequestBody {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub set_event: arkret_wire::EventAdmissionSubmission,
-}
-
-/// Body of `ak.self.account_data.resource.delete.v1`.
-///
-/// Same signer rule as [`AccountDataReplaceRequestBody`]; the payload MUST carry
-/// `tombstone`. The DELETE takes a body because that is the only place the
-/// holder's signature can go — `ak.self.keys.backups.resource.delete.v1` already
-/// shows a DELETE may carry one — and `expected_server_revision` lives in the payload
-/// rather than staying a query parameter, so one CAS precondition has one source.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AccountDataDeleteRequestBody {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub set_event: arkret_wire::EventAdmissionSubmission,
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -254,14 +219,6 @@ impl AccountDataList {
         }
         Ok(())
     }
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AccountDataDeleteResponseBody {
-    pub account_data_key: String,
-    pub revision: u64,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

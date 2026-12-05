@@ -11693,7 +11693,7 @@
             "signature": "pub struct ActorPrivateEventSubmitRequestBody",
             "attributes": [
               "/// Request of `ak.self.actor_private_events.command.submit.v1`: one",
-              "/// caller-signed actor-private Event that has no dedicated submit operation.",
+              "/// caller-signed Event of a registered actor-private kind.",
               "///",
               "/// Spec: `service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitRequestBody`.",
               "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
@@ -13428,8 +13428,7 @@
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/account_data_set_payload`.",
               "///",
               "/// This is the canonical Event payload for `ak.account_data.set`. The",
-              "/// self-service HTTP `account_data_replace_request_body` is a separate",
-              "/// transport DTO.",
+              "/// unified actor-private submit operation carries the exact signed Event.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize)]"
             ],
             "members": {
@@ -23025,13 +23024,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorAdvanceRequestBody",
-      "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_advance_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadMarkerResponseBody",
+      "rust_type": "crates/wire/src/authority_commit.rs::ReadMarkerResponseBody",
       "schema": "read-cursor-operations.schema.json#/$defs/read_marker_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -23471,18 +23464,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/account.rs::AccountDataReplaceRequestBody",
-      "schema": "account-data-operations.schema.json#/$defs/account_data_replace_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountDataDeleteRequestBody",
-      "schema": "account-data-operations.schema.json#/$defs/account_data_delete_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-identity/src/account.rs::AccountDataEntry",
       "schema": "account-data-operations.schema.json#/$defs/account_data_entry",
       "category": "domain_semantics",
@@ -23491,12 +23472,6 @@
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountDataList",
       "schema": "account-data-operations.schema.json#/$defs/account_data_list",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountDataDeleteResponseBody",
-      "schema": "account-data-operations.schema.json#/$defs/account_data_delete_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -24607,7 +24582,7 @@
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorPosition",
+      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorPosition",
       "schema": "read-cursor.schema.json#/$defs/position",
       "category": "domain_semantics",
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."

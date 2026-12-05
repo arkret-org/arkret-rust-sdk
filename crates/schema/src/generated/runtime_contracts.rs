@@ -476,22 +476,17 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         operations: &[
             ServiceOperationId::SelfAccountDataReadListV1,
             ServiceOperationId::SelfAccountDataResourceGetV1,
-            ServiceOperationId::SelfAccountDataResourceReplaceV1,
-            ServiceOperationId::SelfAccountDataResourceDeleteV1,
         ],
     },
     OperationSurfaceGroupDescriptor {
         surface: "read_cursor",
         surface_class: "extension",
         profile: None,
-        operations: &[
-            ServiceOperationId::SelfReadCursorCommandAdvanceV1,
-            ServiceOperationId::SelfReadCursorReadListV1,
-        ],
+        operations: &[ServiceOperationId::SelfReadCursorReadListV1],
     },
     OperationSurfaceGroupDescriptor {
         surface: "actor_private_events",
-        surface_class: "extension",
+        surface_class: "core",
         profile: None,
         operations: &[ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1],
     },

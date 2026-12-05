@@ -52,7 +52,7 @@ pub struct RealmStreamPage {
 
 /// Counterpart: `service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitRequestBody`.
 /// Request of `ak.self.actor_private_events.command.submit.v1`: one
-/// caller-signed actor-private Event that has no dedicated submit operation.
+/// caller-signed Event of a registered actor-private kind.
 ///
 /// Spec: `service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitRequestBody`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
