@@ -8,9 +8,9 @@ pub use arkret_models_identity::AgentLifecycleState;
 use arkret_models_identity::{AuthenticatedSignerResolutionEvidence, ResolutionCommitment};
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
-    AccountId, AuditReasonText, BlobRef, Did, DidCoreId, DidUrl, EventAdmissionSubmission, EventId,
-    Hash, IdempotencyKey, NonEmptyString, OpaqueLocalId, ProtocolOpaqueId, ProtocolOperationId,
-    RealmId, Result, SignerEvidenceRef, WireError, canonical,
+    AccountId, BlobRef, Did, DidCoreId, DidUrl, EventAdmissionSubmission, EventId, Hash,
+    IdempotencyKey, NonEmptyString, OpaqueLocalId, ProtocolOpaqueId, ProtocolOperationId, RealmId,
+    Result, SignerEvidenceRef, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -198,34 +198,6 @@ pub struct AgentRenewPairingResponseBody {
     pub pairing_code: String,
     #[serde(with = "canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentPauseRequestBody {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<AuditReasonText>,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub lifecycle_event: EventAdmissionSubmission,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentResumeRequestBody {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub lifecycle_event: EventAdmissionSubmission,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentDeactivateRequestBody {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<AuditReasonText>,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub lifecycle_event: EventAdmissionSubmission,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

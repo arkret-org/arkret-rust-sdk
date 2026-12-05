@@ -2,7 +2,7 @@
 //! Generator: tools/spec-codegen
 //! Input: registry/agent-runtime-scope-registry.json;
 //! sha256=c19999dee0337692d6415cb6631373e0fec3b60cf47e6aa892afab259ab3d995 Input: registry/
-//! contract-registry.json; sha256=be7387c4d04b1deef78ba9fa72c04eec1d58b18520e000e8e8c046b8bc883b2b
+//! contract-registry.json; sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6
 //! Input: deployment-probes.json;
 //! sha256=d460713a703e79c05fe21df3844650be21b201c32e5673df81460ea132d48c89
 //! Entries: capability_sets=2, layers=3, feature_additions=1, bootstrap_profiles=2,
@@ -542,10 +542,8 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfDeviceMessagesCommandSendV1,
             ServiceOperationId::SelfDeviceMessagesReadListV1,
             ServiceOperationId::SelfDeviceMessagesCommandAckV1,
-            ServiceOperationId::SelfKeysUploadCreateV1,
             ServiceOperationId::SelfKeysReadLookupV1,
             ServiceOperationId::SelfSignerKeysReadResolveV1,
-            ServiceOperationId::SelfKeysCommandClaimV1,
             ServiceOperationId::SelfKeysKeypackagesUploadCreateV1,
             ServiceOperationId::SelfKeysKeypackagesCommandClaimV1,
             ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
@@ -709,9 +707,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfAgentCommandRenewPairingV1,
             ServiceOperationId::SelfAgentReadListV1,
             ServiceOperationId::SelfAgentResourceGetV1,
-            ServiceOperationId::SelfAgentCommandPauseV1,
-            ServiceOperationId::SelfAgentCommandResumeV1,
-            ServiceOperationId::SelfAgentCommandDeactivateV1,
             ServiceOperationId::SelfAgentSidecarCommandEnsureV1,
             ServiceOperationId::SelfAgentSidecarResourceGetV1,
             ServiceOperationId::SelfAgentSidecarReadListV1,

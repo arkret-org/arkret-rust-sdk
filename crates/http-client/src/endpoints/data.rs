@@ -14,8 +14,7 @@ use arkret_models_crypto::{
     KeyPackagesClaimQueryRequestBody, KeyPackagesClaimRequestBody, KeyPackagesClaimResponseBody,
     KeyPackagesConsumeRequestBody, KeyPackagesConsumeResponseBody, KeyPackagesRevokeRequestBody,
     KeyPackagesRevokeResponseBody, KeyPackagesUploadRequestBody, KeyPackagesUploadResponseBody,
-    KeysClaimRequestBody, KeysClaimResponseBody, KeysQueryRequestBody, KeysQueryResponseBody,
-    KeysUploadRequestBody, KeysUploadResponseBody,
+    KeysQueryRequestBody, KeysQueryResponseBody,
 };
 use arkret_models_discovery::{ServiceDescribe, TransportBinding};
 use arkret_models_identity::account::{
@@ -541,14 +540,6 @@ impl Client {
             .ok_or_else(|| Error::Protocol("resume probe returned no Upload-Offset".to_owned()))
     }
 
-    pub async fn keys_upload(
-        &self,
-        request: &KeysUploadRequestBody,
-    ) -> Result<KeysUploadResponseBody> {
-        request.validate_key_ids()?;
-        self.post("/_arkret/self/keys/upload", request).await
-    }
-
     pub async fn keys_query(
         &self,
         request: &KeysQueryRequestBody,
@@ -557,13 +548,6 @@ impl Client {
         let outcome: KeysQueryResponseBody = self.post("/_arkret/self/keys/query", request).await?;
         outcome.validate()?;
         Ok(outcome)
-    }
-
-    pub async fn keys_claim(
-        &self,
-        request: &KeysClaimRequestBody,
-    ) -> Result<KeysClaimResponseBody> {
-        self.post("/_arkret/self/keys/claim", request).await
     }
 
     pub async fn keypackages_upload(

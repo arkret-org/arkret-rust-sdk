@@ -1,8 +1,8 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/error-code-registry.json;
-//! sha256=ee81161592a4cb656b90759804cafbc7543514a73d91290f29ec382c23ec0b87
-//! Entries: error_codes=157, reserved_not_emitted=90
+//! sha256=bca2584b1510646371a0b7bd3999f692e10b0564514634a7f794bc37c4ba2eec
+//! Entries: error_codes=153, reserved_not_emitted=90
 
 use serde::{Deserialize, Serialize};
 
@@ -64,7 +64,6 @@ pub enum ErrorCode {
     ConsentRequired,
     ContactLineageConflict,
     ContactScopeStale,
-    ControllerSignedEventRequired,
     CurrentDidAuthorityUnavailable,
     CursorExpired,
     CursorIntegrityInvalid,
@@ -76,7 +75,6 @@ pub enum ErrorCode {
     DeviceRevocationPending,
     DeviceRevoked,
     DeviceUnauthorized,
-    DeviceUnknown,
     DidAlreadyExists,
     DidMethodSuccessorInvalid,
     DidNotFound,
@@ -99,7 +97,6 @@ pub enum ErrorCode {
     IceConfigDenied,
     InternalError,
     JsonInvalid,
-    KeyReplay,
     KeyTransparencyProofMissing,
     KeypackageAlreadyConsumed,
     KeypackageUnknown,
@@ -112,7 +109,6 @@ pub enum ErrorCode {
     NotFound,
     NotImplemented,
     NotMember,
-    OneTimeKeysExhausted,
     OperationSelectorRequired,
     OrganizationRegistrationChallengeInvalid,
     OrganizationRegistrationControlProofInvalid,
@@ -237,7 +233,6 @@ impl ErrorCode {
         Self::ConsentRequired,
         Self::ContactLineageConflict,
         Self::ContactScopeStale,
-        Self::ControllerSignedEventRequired,
         Self::CurrentDidAuthorityUnavailable,
         Self::CursorExpired,
         Self::CursorIntegrityInvalid,
@@ -249,7 +244,6 @@ impl ErrorCode {
         Self::DeviceRevocationPending,
         Self::DeviceRevoked,
         Self::DeviceUnauthorized,
-        Self::DeviceUnknown,
         Self::DidAlreadyExists,
         Self::DidMethodSuccessorInvalid,
         Self::DidNotFound,
@@ -272,7 +266,6 @@ impl ErrorCode {
         Self::IceConfigDenied,
         Self::InternalError,
         Self::JsonInvalid,
-        Self::KeyReplay,
         Self::KeyTransparencyProofMissing,
         Self::KeypackageAlreadyConsumed,
         Self::KeypackageUnknown,
@@ -285,7 +278,6 @@ impl ErrorCode {
         Self::NotFound,
         Self::NotImplemented,
         Self::NotMember,
-        Self::OneTimeKeysExhausted,
         Self::OperationSelectorRequired,
         Self::OrganizationRegistrationChallengeInvalid,
         Self::OrganizationRegistrationControlProofInvalid,
@@ -397,7 +389,6 @@ impl ErrorCode {
     pub const CONSENT_REQUIRED: &'static str = "consent_required";
     pub const CONTACT_LINEAGE_CONFLICT: &'static str = "contact_lineage_conflict";
     pub const CONTACT_SCOPE_STALE: &'static str = "contact_scope_stale";
-    pub const CONTROLLER_SIGNED_EVENT_REQUIRED: &'static str = "controller_signed_event_required";
     pub const CURRENT_DID_AUTHORITY_UNAVAILABLE: &'static str = "current_did_authority_unavailable";
     pub const CURSOR_EXPIRED: &'static str = "cursor_expired";
     pub const CURSOR_INTEGRITY_INVALID: &'static str = "cursor_integrity_invalid";
@@ -410,7 +401,6 @@ impl ErrorCode {
     pub const DEVICE_REVOCATION_PENDING: &'static str = "device_revocation_pending";
     pub const DEVICE_REVOKED: &'static str = "device_revoked";
     pub const DEVICE_UNAUTHORIZED: &'static str = "device_unauthorized";
-    pub const DEVICE_UNKNOWN: &'static str = "device_unknown";
     pub const DID_ALREADY_EXISTS: &'static str = "did_already_exists";
     pub const DID_METHOD_SUCCESSOR_INVALID: &'static str = "did_method_successor_invalid";
     pub const DID_NOT_FOUND: &'static str = "did_not_found";
@@ -433,7 +423,6 @@ impl ErrorCode {
     pub const ICE_CONFIG_DENIED: &'static str = "ice_config_denied";
     pub const INTERNAL_ERROR: &'static str = "internal_error";
     pub const JSON_INVALID: &'static str = "json_invalid";
-    pub const KEY_REPLAY: &'static str = "key_replay";
     pub const KEY_TRANSPARENCY_PROOF_MISSING: &'static str = "key_transparency_proof_missing";
     pub const KEYPACKAGE_ALREADY_CONSUMED: &'static str = "keypackage_already_consumed";
     pub const KEYPACKAGE_UNKNOWN: &'static str = "keypackage_unknown";
@@ -447,7 +436,6 @@ impl ErrorCode {
     pub const NOT_FOUND: &'static str = "not_found";
     pub const NOT_IMPLEMENTED: &'static str = "not_implemented";
     pub const NOT_MEMBER: &'static str = "not_member";
-    pub const ONE_TIME_KEYS_EXHAUSTED: &'static str = "one_time_keys_exhausted";
     pub const OPERATION_SELECTOR_REQUIRED: &'static str = "operation_selector_required";
     pub const ORGANIZATION_REGISTRATION_CHALLENGE_INVALID: &'static str =
         "organization_registration_challenge_invalid";
@@ -568,7 +556,6 @@ impl ErrorCode {
             Self::ConsentRequired => "consent_required",
             Self::ContactLineageConflict => "contact_lineage_conflict",
             Self::ContactScopeStale => "contact_scope_stale",
-            Self::ControllerSignedEventRequired => "controller_signed_event_required",
             Self::CurrentDidAuthorityUnavailable => "current_did_authority_unavailable",
             Self::CursorExpired => "cursor_expired",
             Self::CursorIntegrityInvalid => "cursor_integrity_invalid",
@@ -580,7 +567,6 @@ impl ErrorCode {
             Self::DeviceRevocationPending => "device_revocation_pending",
             Self::DeviceRevoked => "device_revoked",
             Self::DeviceUnauthorized => "device_unauthorized",
-            Self::DeviceUnknown => "device_unknown",
             Self::DidAlreadyExists => "did_already_exists",
             Self::DidMethodSuccessorInvalid => "did_method_successor_invalid",
             Self::DidNotFound => "did_not_found",
@@ -603,7 +589,6 @@ impl ErrorCode {
             Self::IceConfigDenied => "ice_config_denied",
             Self::InternalError => "internal_error",
             Self::JsonInvalid => "json_invalid",
-            Self::KeyReplay => "key_replay",
             Self::KeyTransparencyProofMissing => "key_transparency_proof_missing",
             Self::KeypackageAlreadyConsumed => "keypackage_already_consumed",
             Self::KeypackageUnknown => "keypackage_unknown",
@@ -616,7 +601,6 @@ impl ErrorCode {
             Self::NotFound => "not_found",
             Self::NotImplemented => "not_implemented",
             Self::NotMember => "not_member",
-            Self::OneTimeKeysExhausted => "one_time_keys_exhausted",
             Self::OperationSelectorRequired => "operation_selector_required",
             Self::OrganizationRegistrationChallengeInvalid => {
                 "organization_registration_challenge_invalid"
@@ -742,7 +726,6 @@ impl ErrorCode {
             "consent_required" => Some(Self::ConsentRequired),
             "contact_lineage_conflict" => Some(Self::ContactLineageConflict),
             "contact_scope_stale" => Some(Self::ContactScopeStale),
-            "controller_signed_event_required" => Some(Self::ControllerSignedEventRequired),
             "current_did_authority_unavailable" => Some(Self::CurrentDidAuthorityUnavailable),
             "cursor_expired" => Some(Self::CursorExpired),
             "cursor_integrity_invalid" => Some(Self::CursorIntegrityInvalid),
@@ -754,7 +737,6 @@ impl ErrorCode {
             "device_revocation_pending" => Some(Self::DeviceRevocationPending),
             "device_revoked" => Some(Self::DeviceRevoked),
             "device_unauthorized" => Some(Self::DeviceUnauthorized),
-            "device_unknown" => Some(Self::DeviceUnknown),
             "did_already_exists" => Some(Self::DidAlreadyExists),
             "did_method_successor_invalid" => Some(Self::DidMethodSuccessorInvalid),
             "did_not_found" => Some(Self::DidNotFound),
@@ -777,7 +759,6 @@ impl ErrorCode {
             "ice_config_denied" => Some(Self::IceConfigDenied),
             "internal_error" => Some(Self::InternalError),
             "json_invalid" => Some(Self::JsonInvalid),
-            "key_replay" => Some(Self::KeyReplay),
             "key_transparency_proof_missing" => Some(Self::KeyTransparencyProofMissing),
             "keypackage_already_consumed" => Some(Self::KeypackageAlreadyConsumed),
             "keypackage_unknown" => Some(Self::KeypackageUnknown),
@@ -792,7 +773,6 @@ impl ErrorCode {
             "not_found" => Some(Self::NotFound),
             "not_implemented" => Some(Self::NotImplemented),
             "not_member" => Some(Self::NotMember),
-            "one_time_keys_exhausted" => Some(Self::OneTimeKeysExhausted),
             "operation_selector_required" => Some(Self::OperationSelectorRequired),
             "organization_registration_challenge_invalid" => {
                 Some(Self::OrganizationRegistrationChallengeInvalid)
@@ -1231,16 +1211,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "An existing Contact binding is discoverable but the source-signed issuer head checkpoint/current lease is stale, unknown or incomplete. Contact-based create/send fails closed while coordinates remain visible to authorized participants.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::ControllerSignedEventRequired,
-        type_uri: "https://arkret.org/problems/controller_signed_event_required",
-        title: "Controller signed event required",
-        http_status: 400,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "An Agent operation that must preserve controller authorship omitted the required controller-signed durable Event proof. The service MUST NOT synthesize, service-sign, or directly project the missing controller fact. The controller must author and submit the exact closed Event required by the operation. See zh/identity/key-management.md §3.6.1 Lifecycle.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::CurrentDidAuthorityUnavailable,
         type_uri: "https://arkret.org/problems/current_did_authority_unavailable",
         title: "Current did authority unavailable",
@@ -1349,16 +1319,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The device is not authorized for the requested operation. This is the typed local/self-surface outcome when no complete current accepted device authorization can be derived; anti-enumerating peer device-revocation checks instead return a signed authority_mismatch decision. A malformed row that claims current verified authorization while omitting its required Event/generation binding is an internal projection-integrity failure, not this ordinary authorization outcome.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::DeviceUnknown,
-        type_uri: "https://arkret.org/problems/device_unknown",
-        title: "Device unknown",
-        http_status: 404,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The referenced device id is unknown, not visible, or no longer active for the target principal.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DidAlreadyExists,
@@ -1581,16 +1541,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "JSON body cannot be parsed.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::KeyReplay,
-        type_uri: "https://arkret.org/problems/key_replay",
-        title: "Key replay",
-        http_status: 409,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "A key upload, claim, consume, or device-message operation reuses one-time key material or a claim nonce outside the allowed single-use window.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::KeyTransparencyProofMissing,
         type_uri: "https://arkret.org/problems/key_transparency_proof_missing",
         title: "Key transparency proof missing",
@@ -1709,16 +1659,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "Actor is not a member of the target Realm or scoped membership set for this operation.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::OneTimeKeysExhausted,
-        type_uri: "https://arkret.org/problems/one_time_keys_exhausted",
-        title: "One time keys exhausted",
-        http_status: 409,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "No suitable one-time key or KeyPackage remains available for the requested device, principal, cipher suite, or profile.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::OperationSelectorRequired,

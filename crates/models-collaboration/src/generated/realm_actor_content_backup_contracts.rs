@@ -5,7 +5,7 @@
 // sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
+// sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333
 
 /// Counterpart: `current-state.schema.json#/$defs/current_realm_actor_key_backup_active_series`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

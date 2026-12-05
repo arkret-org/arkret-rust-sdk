@@ -8,16 +8,16 @@
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/common-ids.schema.json
-// sha256=f562e409be55cfeb8a380557ff3599788788999ecf9862c7f216c6b8fcaad55e
+// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
 //
 // Input: schemas/realm-join-intake.schema.json
-// sha256=69a278535fc5d72264cce60111b918e9f1710368898b0eb06a919c08ac8f6886
+// sha256=7d242cde882521a36acbc744af21055708cb47bd4c19b20a6a46e22c69aeffb7
 //
 // Input: schemas/event-payload.schema.json
-// sha256=4bc67b2b0d609f0bdaa0e5dd6d955c5ca751aec1d058266375d53c36220ccc55
+// sha256=d1232103456208ca3b21c58cbd7e511b93e3f0f51fd5ae66ee941f0aab9863fe
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
+// sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333
 
 /// Counterpart: `realm-invite-link.schema.json#/$defs/proof/properties/signature_algorithm`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

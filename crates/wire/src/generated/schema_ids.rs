@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=be7387c4d04b1deef78ba9fa72c04eec1d58b18520e000e8e8c046b8bc883b2b Entries: schema_ids=231,
+//! sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6 Entries: schema_ids=231,
 //! active=231
 
 use serde::{Deserialize, Serialize};
@@ -884,8 +884,8 @@ impl SchemaId {
     pub const AUTHORITY_SET_POLICY_V1: &'static str = "ak.schema.authority_set_policy.v1";
     /// Closed response DTO bundle for authorization query operations.
     pub const AUTHORIZATION_OPERATIONS_V1: &'static str = "ak.schema.authorization_operations.v1";
-    /// Immutable transaction-bound completion artifact proving all planned old secret_storage
-    /// backup objects were erased after authoritative pointer switch.
+    /// Closed request/response DTO bundle for ak.self.keys.read.lookup.v1,
+    /// ak.peer.keys.read.lookup.v1, and key backup put/list/delete/unlock operations.
     pub const BACKUP_SERIES_ERASE_CONFIRMATION_V1: &'static str =
         "ak.schema.backup_series_erase_confirmation.v1";
     pub const BLOB_V1: &'static str = "ak.schema.blob.v1";
@@ -1087,8 +1087,8 @@ impl SchemaId {
     /// Closed request/response DTO bundle for self KeyPackage
     /// upload/claim/consume/revoke/claim-query and atomic peer claim/outcome-query operations.
     pub const KEYPACKAGE_OPERATIONS_V1: &'static str = "ak.schema.keypackage_operations.v1";
-    /// Closed request/response DTO bundle for ak.self.keys.upload.create.v1, query, claim, and key
-    /// backup put/list/delete responses.
+    /// Closed request/response DTO bundle for ak.self.keys.read.lookup.v1,
+    /// ak.peer.keys.read.lookup.v1, and key backup put/list/delete/unlock operations.
     pub const KEYS_OPERATIONS_V1: &'static str = "ak.schema.keys_operations.v1";
     /// Private durable management review requests, decisions and outcome; pending carries no
     /// authority.

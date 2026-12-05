@@ -360,7 +360,7 @@ fn read_deliver_and_execute_require_actual_content_action_mapping() {
 fn service_operations_and_owner_aggregates_cannot_substitute_content_actions() {
     let f = Fixture::new();
     for action in [
-        "ak.self.agent.command.pause.v1",
+        "ak.self.agent.command.renew_pairing.v1",
         "ak.realm.owner",
         "ak.not_registered.operation",
     ] {

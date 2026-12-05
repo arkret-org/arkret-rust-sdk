@@ -3,10 +3,7 @@
 use arkret_models_collaboration::account_operations::{
     AccountRegisterRequestBody, AccountUpdateProfileRequestBody,
 };
-use arkret_models_collaboration::agent_operations::{
-    AgentDeactivateRequestBody, AgentPauseRequestBody, AgentProvisionRequestBody,
-    AgentResumeRequestBody,
-};
+use arkret_models_collaboration::agent_operations::AgentProvisionRequestBody;
 use arkret_models_collaboration::agent_scope::AgentKeyPairRequestBody;
 use arkret_models_collaboration::authority_commit::{
     PeerAuthoritySubmitRequestBody, PeerRegisteredAtomicUnit, SelfAuthoritySubmitRequestBody,
@@ -174,24 +171,6 @@ request!(
     AgentKeyPairRequestBody,
     self,
     vec![&self.authorize_event.event],
-    canonical_shape(self)
-);
-request!(
-    AgentPauseRequestBody,
-    self,
-    vec![&self.lifecycle_event.event],
-    canonical_shape(self)
-);
-request!(
-    AgentResumeRequestBody,
-    self,
-    vec![&self.lifecycle_event.event],
-    canonical_shape(self)
-);
-request!(
-    AgentDeactivateRequestBody,
-    self,
-    vec![&self.lifecycle_event.event],
     canonical_shape(self)
 );
 request!(

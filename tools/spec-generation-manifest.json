@@ -544,8 +544,7 @@
         "AgentRuntimeApprovalControllerProjection",
         "AgentSidecarView",
         "AgentSidecarPage",
-        "KeyStateCurrentSignerEvidence",
-        "AgentOperationStatusView"
+        "KeyStateCurrentSignerEvidence"
       ]
     },
     {

@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=be7387c4d04b1deef78ba9fa72c04eec1d58b18520e000e8e8c046b8bc883b2b Entries: registered=217
+//! sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6 Entries: registered=212
 
 use serde::{Deserialize, Serialize};
 
@@ -118,11 +118,8 @@ pub enum ServiceOperationId {
     SelfAccountDataResourceReplaceV1,
     SelfActorPrivateEventsCommandSubmitV1,
     SelfActorProfileReadResolveV1,
-    SelfAgentCommandDeactivateV1,
-    SelfAgentCommandPauseV1,
     SelfAgentCommandProvisionV1,
     SelfAgentCommandRenewPairingV1,
-    SelfAgentCommandResumeV1,
     SelfAgentParticipationResourceGetV1,
     SelfAgentParticipationResourceReplaceV1,
     SelfAgentReadListV1,
@@ -182,7 +179,6 @@ pub enum ServiceOperationId {
     SelfKeysBackupsReadListV1,
     SelfKeysBackupsResourceDeleteV1,
     SelfKeysBackupsResourceReplaceV1,
-    SelfKeysCommandClaimV1,
     SelfKeysKeypackagesCommandClaimV1,
     SelfKeysKeypackagesCommandConsumeV1,
     SelfKeysKeypackagesCommandRevokeV1,
@@ -190,7 +186,6 @@ pub enum ServiceOperationId {
     SelfKeysKeypackagesReadDisposalV1,
     SelfKeysKeypackagesUploadCreateV1,
     SelfKeysReadLookupV1,
-    SelfKeysUploadCreateV1,
     SelfManagementReviewCommandDecideV1,
     SelfManagementReviewCommandRequestV1,
     SelfManagementReviewReadStatusV1,
@@ -338,11 +333,8 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_ACCOUNT_DATA_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_ACTOR_PROFILE_READ_RESOLVE_V1,
-    ServiceOperationId::SELF_AGENT_COMMAND_DEACTIVATE_V1,
-    ServiceOperationId::SELF_AGENT_COMMAND_PAUSE_V1,
     ServiceOperationId::SELF_AGENT_COMMAND_PROVISION_V1,
     ServiceOperationId::SELF_AGENT_COMMAND_RENEW_PAIRING_V1,
-    ServiceOperationId::SELF_AGENT_COMMAND_RESUME_V1,
     ServiceOperationId::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_AGENT_READ_LIST_V1,
@@ -402,7 +394,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_KEYS_BACKUPS_READ_LIST_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_RESOURCE_DELETE_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
-    ServiceOperationId::SELF_KEYS_COMMAND_CLAIM_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_CONSUME_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_REVOKE_V1,
@@ -410,7 +401,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1,
     ServiceOperationId::SELF_KEYS_READ_LOOKUP_V1,
-    ServiceOperationId::SELF_KEYS_UPLOAD_CREATE_V1,
     ServiceOperationId::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1,
     ServiceOperationId::SELF_MANAGEMENT_REVIEW_COMMAND_REQUEST_V1,
     ServiceOperationId::SELF_MANAGEMENT_REVIEW_READ_STATUS_V1,
@@ -598,11 +588,8 @@ impl ServiceOperationId {
         Self::SelfAccountDataResourceReplaceV1,
         Self::SelfActorPrivateEventsCommandSubmitV1,
         Self::SelfActorProfileReadResolveV1,
-        Self::SelfAgentCommandDeactivateV1,
-        Self::SelfAgentCommandPauseV1,
         Self::SelfAgentCommandProvisionV1,
         Self::SelfAgentCommandRenewPairingV1,
-        Self::SelfAgentCommandResumeV1,
         Self::SelfAgentParticipationResourceGetV1,
         Self::SelfAgentParticipationResourceReplaceV1,
         Self::SelfAgentReadListV1,
@@ -662,7 +649,6 @@ impl ServiceOperationId {
         Self::SelfKeysBackupsReadListV1,
         Self::SelfKeysBackupsResourceDeleteV1,
         Self::SelfKeysBackupsResourceReplaceV1,
-        Self::SelfKeysCommandClaimV1,
         Self::SelfKeysKeypackagesCommandClaimV1,
         Self::SelfKeysKeypackagesCommandConsumeV1,
         Self::SelfKeysKeypackagesCommandRevokeV1,
@@ -670,7 +656,6 @@ impl ServiceOperationId {
         Self::SelfKeysKeypackagesReadDisposalV1,
         Self::SelfKeysKeypackagesUploadCreateV1,
         Self::SelfKeysReadLookupV1,
-        Self::SelfKeysUploadCreateV1,
         Self::SelfManagementReviewCommandDecideV1,
         Self::SelfManagementReviewCommandRequestV1,
         Self::SelfManagementReviewReadStatusV1,
@@ -904,13 +889,9 @@ impl ServiceOperationId {
         "ak.self.actor_private_events.command.submit.v1";
     pub const SELF_ACTOR_PROFILE_READ_RESOLVE_V1: &'static str =
         "ak.self.actor_profile.read.resolve.v1";
-    pub const SELF_AGENT_COMMAND_DEACTIVATE_V1: &'static str =
-        "ak.self.agent.command.deactivate.v1";
-    pub const SELF_AGENT_COMMAND_PAUSE_V1: &'static str = "ak.self.agent.command.pause.v1";
     pub const SELF_AGENT_COMMAND_PROVISION_V1: &'static str = "ak.self.agent.command.provision.v1";
     pub const SELF_AGENT_COMMAND_RENEW_PAIRING_V1: &'static str =
         "ak.self.agent.command.renew_pairing.v1";
-    pub const SELF_AGENT_COMMAND_RESUME_V1: &'static str = "ak.self.agent.command.resume.v1";
     pub const SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1: &'static str =
         "ak.self.agent.participation.resource.get.v1";
     pub const SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1: &'static str =
@@ -1007,7 +988,6 @@ impl ServiceOperationId {
         "ak.self.keys.backups.resource.delete.v1";
     pub const SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1: &'static str =
         "ak.self.keys.backups.resource.replace.v1";
-    pub const SELF_KEYS_COMMAND_CLAIM_V1: &'static str = "ak.self.keys.command.claim.v1";
     pub const SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1: &'static str =
         "ak.self.keys.keypackages.command.claim.v1";
     pub const SELF_KEYS_KEYPACKAGES_COMMAND_CONSUME_V1: &'static str =
@@ -1021,7 +1001,6 @@ impl ServiceOperationId {
     pub const SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1: &'static str =
         "ak.self.keys.keypackages.upload.create.v1";
     pub const SELF_KEYS_READ_LOOKUP_V1: &'static str = "ak.self.keys.read.lookup.v1";
-    pub const SELF_KEYS_UPLOAD_CREATE_V1: &'static str = "ak.self.keys.upload.create.v1";
     pub const SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1: &'static str =
         "ak.self.management_review.command.decide.v1";
     pub const SELF_MANAGEMENT_REVIEW_COMMAND_REQUEST_V1: &'static str =
@@ -1269,11 +1248,8 @@ impl ServiceOperationId {
                 Self::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1
             }
             Self::SelfActorProfileReadResolveV1 => Self::SELF_ACTOR_PROFILE_READ_RESOLVE_V1,
-            Self::SelfAgentCommandDeactivateV1 => Self::SELF_AGENT_COMMAND_DEACTIVATE_V1,
-            Self::SelfAgentCommandPauseV1 => Self::SELF_AGENT_COMMAND_PAUSE_V1,
             Self::SelfAgentCommandProvisionV1 => Self::SELF_AGENT_COMMAND_PROVISION_V1,
             Self::SelfAgentCommandRenewPairingV1 => Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1,
-            Self::SelfAgentCommandResumeV1 => Self::SELF_AGENT_COMMAND_RESUME_V1,
             Self::SelfAgentParticipationResourceGetV1 => {
                 Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1
             }
@@ -1353,7 +1329,6 @@ impl ServiceOperationId {
             Self::SelfKeysBackupsReadListV1 => Self::SELF_KEYS_BACKUPS_READ_LIST_V1,
             Self::SelfKeysBackupsResourceDeleteV1 => Self::SELF_KEYS_BACKUPS_RESOURCE_DELETE_V1,
             Self::SelfKeysBackupsResourceReplaceV1 => Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
-            Self::SelfKeysCommandClaimV1 => Self::SELF_KEYS_COMMAND_CLAIM_V1,
             Self::SelfKeysKeypackagesCommandClaimV1 => Self::SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1,
             Self::SelfKeysKeypackagesCommandConsumeV1 => {
                 Self::SELF_KEYS_KEYPACKAGES_COMMAND_CONSUME_V1
@@ -1365,7 +1340,6 @@ impl ServiceOperationId {
             Self::SelfKeysKeypackagesReadDisposalV1 => Self::SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1,
             Self::SelfKeysKeypackagesUploadCreateV1 => Self::SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1,
             Self::SelfKeysReadLookupV1 => Self::SELF_KEYS_READ_LOOKUP_V1,
-            Self::SelfKeysUploadCreateV1 => Self::SELF_KEYS_UPLOAD_CREATE_V1,
             Self::SelfManagementReviewCommandDecideV1 => {
                 Self::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1
             }
@@ -1661,11 +1635,8 @@ impl ServiceOperationId {
                 Some(Self::SelfActorPrivateEventsCommandSubmitV1)
             }
             Self::SELF_ACTOR_PROFILE_READ_RESOLVE_V1 => Some(Self::SelfActorProfileReadResolveV1),
-            Self::SELF_AGENT_COMMAND_DEACTIVATE_V1 => Some(Self::SelfAgentCommandDeactivateV1),
-            Self::SELF_AGENT_COMMAND_PAUSE_V1 => Some(Self::SelfAgentCommandPauseV1),
             Self::SELF_AGENT_COMMAND_PROVISION_V1 => Some(Self::SelfAgentCommandProvisionV1),
             Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1 => Some(Self::SelfAgentCommandRenewPairingV1),
-            Self::SELF_AGENT_COMMAND_RESUME_V1 => Some(Self::SelfAgentCommandResumeV1),
             Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1 => {
                 Some(Self::SelfAgentParticipationResourceGetV1)
             }
@@ -1777,7 +1748,6 @@ impl ServiceOperationId {
             Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1 => {
                 Some(Self::SelfKeysBackupsResourceReplaceV1)
             }
-            Self::SELF_KEYS_COMMAND_CLAIM_V1 => Some(Self::SelfKeysCommandClaimV1),
             Self::SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1 => {
                 Some(Self::SelfKeysKeypackagesCommandClaimV1)
             }
@@ -1795,7 +1765,6 @@ impl ServiceOperationId {
                 Some(Self::SelfKeysKeypackagesUploadCreateV1)
             }
             Self::SELF_KEYS_READ_LOOKUP_V1 => Some(Self::SelfKeysReadLookupV1),
-            Self::SELF_KEYS_UPLOAD_CREATE_V1 => Some(Self::SelfKeysUploadCreateV1),
             Self::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1 => {
                 Some(Self::SelfManagementReviewCommandDecideV1)
             }
@@ -4239,56 +4208,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentCommandDeactivateV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/agents/{agent_id}/deactivate",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_deactivate_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/operation_status_view",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.agent.resource.get.v1\",\"strategy\":\"query_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.self.agent.deactivate"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentCommandPauseV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/agents/{agent_id}/pause",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_pause_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/operation_status_view",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.agent.resource.get.v1\",\"strategy\":\"query_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.self.agent.pause"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAgentCommandProvisionV1,
         http_method: "POST",
         http_path: "/_arkret/self/agents",
@@ -4333,31 +4252,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentCommandResumeV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/agents/{agent_id}/resume",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_resume_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/operation_status_view",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.agent.resource.get.v1\",\"strategy\":\"query_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.self.agent.resume"])),
-            rationale: None,
             branch_contract_json: None,
         }),
     },
@@ -5574,31 +5468,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysCommandClaimV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/keys/claim",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_claim_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_claim_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.read.lookup.v1\",\"strategy\":\"query_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1,
         http_method: "POST",
         http_path: "/_arkret/self/keys/keypackages/claim",
@@ -5751,31 +5620,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysUploadCreateV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/keys/upload",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_upload_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_upload_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.read.lookup.v1\",\"strategy\":\"query_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfManagementReviewCommandDecideV1,

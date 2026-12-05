@@ -2,13 +2,13 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/recovery-receipt.schema.json
-// sha256=0d0cf1f20896bf08eec12e02211bdfda7fca52c5d9130d04c71e5306c462b7be
+// sha256=7ef8d013f095d0ee840133819687ca99c20485777ac894c3a6a5be7317eaf8ba
 //
 // Input: schemas/security-transaction.schema.json
 // sha256=36d2c5ee8b220fadbf7ac0844341f433f4194d7cebb6d588693b551c6a71aaa3
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
+// sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333
 
 /// Counterpart: `recovery-receipt.schema.json#/properties/recovery_unit`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

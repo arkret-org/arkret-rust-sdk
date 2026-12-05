@@ -2,13 +2,6 @@
   "reviews": [
     {
       "owners": [
-        "crates/models-collaboration/src/agent_operations.rs::AgentDeactivateRequestBody",
-        "crates/models-collaboration/src/agent_operations.rs::AgentPauseRequestBody"
-      ],
-      "reason": "The submitted Events have different registered kind constants and lifecycle authorization effects."
-    },
-    {
-      "owners": [
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentDeactivatePayload",
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentPausePayload",
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentResumePayload"
@@ -64,13 +57,6 @@
         "crates/models-collaboration/src/sync_frames/demand_sync.rs::RealmListRemoval"
       ],
       "reason": "Removing list membership and invalidating a retained Realm are distinct account-stream frame actions."
-    },
-    {
-      "owners": [
-        "crates/models-crypto/src/security_transaction.rs::ClientStepAttestationSignatureProof",
-        "crates/models-crypto/src/security_transaction.rs::RecoveryReceiptSignatureProof"
-      ],
-      "reason": "Client step attestations and recovery receipts bind independent purpose-separated signed parents."
     }
   ]
 }

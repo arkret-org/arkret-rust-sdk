@@ -2,16 +2,16 @@
 //! Generator: tools/generate-closed-models.py
 //!
 //! Input: schemas/high-risk-authority-proof.schema.json
-//! sha256=6d932f6f09136f8e1f0abba560eb99392ba91396e3213f2c79a1bcd98b1fe239
+//! sha256=9ae79d5221a33f9fa6bd083a413b7a6381a35ad065e49fe9fb8fccd78335b66f
+//!
+//! Input: schemas/common-ids.schema.json
+//! sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
 //!
 //! Input: schemas/event-envelope.schema.json
 //! sha256=47ce51f19df56afbaa916b3009d81c8eb2d12e537d363431e99f39615c7716d9
 //!
-//! Input: schemas/common-ids.schema.json
-//! sha256=f562e409be55cfeb8a380557ff3599788788999ecf9862c7f216c6b8fcaad55e
-//!
 //! Bindings: tools/closed-model-bindings.json
-//! sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
+//! sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333
 
 /// Counterpart: `high-risk-authority-proof.schema.json#/$defs/recovery_unlock_proof`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

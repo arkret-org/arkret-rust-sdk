@@ -436,6 +436,7 @@ pub enum KeyBackupUnlockAuthority {
 pub struct KeyBackupUnlockSignatureProof {
     pub verification_method: DidUrl,
     pub signature_algorithm: KeyBackupSignatureAlgorithm,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: Base64UrlString,
 }
 

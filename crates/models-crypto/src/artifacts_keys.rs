@@ -1,9 +1,9 @@
 //! Key-operation artifacts and decrypted `secret_storage` keybags.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use arkret_wire::{
-    AccountId, ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, Hash,
+    AccountId, ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId,
     KeypackageClaimId, NonEmptyString, ReasonCode, Result, WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
@@ -474,64 +474,6 @@ where
     bool::deserialize(deserializer).map(Some)
 }
 
-pub type AlgorithmCounts = BTreeMap<NonEmptyString, u64>;
-pub type AlgorithmPrekeys = BTreeMap<NonEmptyString, SignedPrekey>;
-pub type DeviceAlgorithmMap = BTreeMap<DeviceId, NonEmptyString>;
-pub type DevicePrekeys = BTreeMap<DeviceId, AlgorithmPrekeys>;
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SignedPrekey {
-    pub key: Base64UrlString,
-    pub algorithm: NonEmptyString,
-    pub signature: KeyOperationSignature,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier"
-    )]
-    pub key_id: Option<NonEmptyString>,
-    pub key_digest: Option<Hash>,
-    pub fallback: Option<bool>,
-    #[serde(
-        default,
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub expires_at: Option<DateTime<Utc>>,
-    #[serde(
-        default,
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub created_at: Option<DateTime<Utc>>,
-}
-
-impl SignedPrekey {
-    pub fn validate_key_id(&self) -> Result<()> {
-        if let Some(key_id) = &self.key_id {
-            arkret_wire::validate_bounded_non_typed_identifier(key_id.as_str(), 256)
-                .map_err(|reason| WireError::Protocol(reason.into()))?;
-        }
-        Ok(())
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AccountDeviceAlgorithmEntry {
-    pub account_id: AccountId,
-    pub device_algorithms: DeviceAlgorithmMap,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AccountDeviceKeyEntry {
-    pub account_id: AccountId,
-    pub device_keys: DevicePrekeys,
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -560,18 +502,6 @@ where
     Ok(ids)
 }
 
-impl arkret_wire::CanonicalIdentityEntry for AccountDeviceAlgorithmEntry {
-    type Identity = AccountId;
-    fn identity(&self) -> &AccountId {
-        &self.account_id
-    }
-}
-impl arkret_wire::CanonicalIdentityEntry for AccountDeviceKeyEntry {
-    type Identity = AccountId;
-    fn identity(&self) -> &AccountId {
-        &self.account_id
-    }
-}
 impl arkret_wire::CanonicalIdentityEntry for QueryAccountDeviceSelector {
     type Identity = AccountId;
     fn identity(&self) -> &AccountId {

@@ -824,6 +824,7 @@ pub enum RecoveryReceiptOutcome {
 pub struct RecoveryReceiptSignatureProof {
     pub verification_method: DidUrl,
     pub signature_algorithm: String,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: Base64UrlString,
 }
 

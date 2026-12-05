@@ -49,7 +49,7 @@ pub fn signed_config(
         signature: MediaIceConfigurationSignature {
             kid: authority.verification_method.to_string(),
             signature_algorithm: MediaIceSignatureAlgorithm::Ed25519,
-            signature: String::new(),
+            signature: "A".repeat(86),
         },
         extensions: Default::default(),
     };

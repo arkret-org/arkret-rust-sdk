@@ -6,6 +6,40 @@ use serde_json::Value;
 
 use crate::canonical;
 
+/// Canonical, unpadded 64-octet detached signature on the wire.
+pub mod signature_64 {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn valid(value: &str) -> bool {
+        value.len() == 86 && crate::base64url_decode(value).is_ok_and(|bytes| bytes.len() == 64)
+    }
+
+    pub fn serialize<S: Serializer, T: AsRef<str>>(
+        value: &T,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        let value = value.as_ref();
+        if !valid(value) {
+            return Err(serde::ser::Error::custom(
+                "expected a canonical 64-octet signature",
+            ));
+        }
+        serializer.serialize_str(value)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>, T: Deserialize<'de> + AsRef<str>>(
+        deserializer: D,
+    ) -> Result<T, D::Error> {
+        let value = T::deserialize(deserializer)?;
+        if !valid(value.as_ref()) {
+            return Err(serde::de::Error::custom(
+                "expected a canonical 64-octet signature",
+            ));
+        }
+        Ok(value)
+    }
+}
+
 /// Full-width logical integers use canonical decimal strings in JSON and
 /// native unsigned integers in binary formats such as CBOR.
 pub mod uint64_decimal {

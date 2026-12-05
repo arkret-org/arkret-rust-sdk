@@ -112,7 +112,6 @@
     "event-payload.schema.json#/$defs/consent_replace_payload": "crate::events_payloads::consent::ConsentReplacePayload",
     "consent-operations.schema.json#/$defs/consent_current_read_response_body/properties/current": "crate::call_invitation::ConsentCurrentReadState",
     "current-state.schema.json#/$defs/revision": "arkret_wire::CurrentRevision",
-    "agent-operations.schema.json#/$defs/operation_status_view": "arkret_models_collaboration::agent_operations::AgentOperationStatusView",
     "realm-invite-link.schema.json#/$defs/realm_invite_link_id": "arkret_wire::RealmInviteLinkId",
     "realm-join-intake.schema.json#/$defs/request_id": "arkret_wire::RequestId",
     "event-payload.schema.json#/$defs/timestamp": "chrono::DateTime<chrono::Utc>",
@@ -1085,28 +1084,6 @@
                 "name": "authenticated_signer_evidence",
                 "visibility": "pub",
                 "type": "AuthenticatedSignerResolutionEvidence",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentOperationStatusView",
-          "schema": "agent-operations.schema.json#/$defs/operation_status_view",
-          "rust": {
-            "signature": "pub struct AgentOperationStatusView",
-            "attributes": [
-              "/// Closed lifecycle operation response:",
-              "/// `agent-operations.schema.json#/$defs/operation_status_view`.",
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "status": {
-                "name": "status",
-                "visibility": "pub",
-                "type": "AgentLifecycleState",
                 "attributes": []
               }
             }
@@ -6116,14 +6093,6 @@
                 "type": "arkret_wire::SignerEvidenceRef",
                 "attributes": []
               },
-              "algorithms": {
-                "name": "algorithms",
-                "visibility": "pub",
-                "type": "AlgorithmPrekeys",
-                "attributes": [
-                  "#[serde(default)]"
-                ]
-              },
               "trust_algorithms": {
                 "name": "trust_algorithms",
                 "visibility": "pub",
@@ -6163,14 +6132,6 @@
                 "visibility": "pub",
                 "type": "arkret_wire::SignerEvidenceRef",
                 "attributes": []
-              },
-              "algorithms": {
-                "name": "algorithms",
-                "visibility": "pub",
-                "type": "AlgorithmPrekeys",
-                "attributes": [
-                  "#[serde(default)]"
-                ]
               },
               "trust_algorithms": {
                 "name": "trust_algorithms",
@@ -14948,7 +14909,9 @@
                 "name": "signature",
                 "visibility": "pub",
                 "type": "String",
-                "attributes": []
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::signature_64\")]"
+                ]
               }
             }
           }
@@ -21903,24 +21866,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPauseRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_pause_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentResumeRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_resume_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentDeactivateRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_deactivate_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentReadiness",
       "schema": "agent-operations.schema.json#/$defs/agent_readiness",
       "category": "domain_semantics",
@@ -23447,12 +23392,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-crypto/src/artifacts_keys.rs::SignedPrekey",
-      "schema": "keys-operations.schema.json#/$defs/signed_prekey",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-crypto/src/key_backup.rs::KeyBackup",
       "schema": "key-backup.schema.json",
       "comparison": "rust_fields_subset",
@@ -23502,18 +23441,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysUploadRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_upload_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysUploadResponseBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_upload_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-crypto/src/keys.rs::KeysQueryRequestBody",
       "schema": "keys-operations.schema.json#/$defs/keys_query_request_body",
       "category": "domain_semantics",
@@ -23552,18 +23479,6 @@
     {
       "rust_type": "crates/models-crypto/src/keys.rs::PeerKeysQueryResponseBody",
       "schema": "keys-operations.schema.json#/$defs/peer_keys_query_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysClaimRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_claim_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysClaimResponseBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_claim_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },

@@ -542,7 +542,7 @@ mod tests {
         )
         .unwrap();
         attestation.recipient_hpke_key_base64url =
-            Some(arkret_canonical::base64url_encode([2; 32]));
+            Some(Base64UrlString::new(arkret_canonical::base64url_encode([2; 32])).unwrap());
         let after = model_agent_runtime_key_binding_digest(
             &agent_id,
             &pairing,

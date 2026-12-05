@@ -2,13 +2,13 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/mimi-operations.schema.json
-// sha256=5a897abacced7241adb96b930d6683325b02b69d3076743f43ebb90857435437
+// sha256=1f161d8eceb87380321cd5fd1d847b9fa27a333bdbfbc87a84f83219094f4c9c
 //
 // Input: schemas/account-operations.schema.json
-// sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
+// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
+// sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/ciphertext`.
 /// Counterpart for `spec/v1/artifacts/schemas/mimi-operations.schema.json#/$defs/ciphertext`.

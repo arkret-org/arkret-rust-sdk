@@ -158,6 +158,7 @@ pub enum MediaIceSignatureAlgorithm {
 pub struct MediaIceConfigurationSignature {
     pub kid: String,
     pub signature_algorithm: MediaIceSignatureAlgorithm,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: String,
 }
 

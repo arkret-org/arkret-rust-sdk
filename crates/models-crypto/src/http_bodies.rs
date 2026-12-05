@@ -437,6 +437,7 @@ pub struct PeerKeyPackagesClaimFields {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub join_admission_receipt_digest: Option<Hash>,
+    #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     #[serde(
         default,
@@ -562,6 +563,7 @@ pub struct KeyPackagesClaimRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
+    #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     #[serde(
         default,
@@ -785,6 +787,7 @@ fn validate_key_packages_claim_request_shape(
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackageClaimReceipt {
+    #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     pub request_digest: Hash,
     pub claims_digest: Hash,
@@ -808,6 +811,7 @@ pub struct PeerKeyPackageClaimReceipt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimResponseBody {
+    #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
     pub claims: Vec<KeyPackageClaimRecord>,
@@ -878,6 +882,7 @@ pub struct KeyPackagesClaimQueryRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackagesClaimQueryRequestBody {
+    #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     pub request_digest: Hash,
 }
@@ -926,6 +931,7 @@ pub enum KeyPackageClaimTerminalState {
 #[serde(deny_unknown_fields)]
 pub struct KeyPackageClaimTerminalReceipt {
     pub domain: NonEmptyString,
+    #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     pub request_digest: Hash,
     pub terminal_state: KeyPackageClaimTerminalState,
@@ -1001,6 +1007,7 @@ impl KeyPackageClaimTerminalReceipt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackagesClaimQueryResponseBody {
+    #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     pub state: PeerKeyPackagesClaimQueryState,
     #[serde(
@@ -1612,6 +1619,7 @@ pub enum RecipientMlsDurableSigner {
 #[serde(deny_unknown_fields)]
 struct RecipientMlsDurableReceiptWire {
     domain: NonEmptyString,
+    #[serde(with = "arkret_wire::claim_request_id")]
     claim_request_id: Base64UrlString,
 
     keypackage_ref: NonEmptyString,

@@ -30,6 +30,7 @@ pub struct KeyOperationSignature {
 pub struct KeyPackageClaimAttestation {
     pub issuer_station_id: DidCoreId,
     pub source_station_id: DidCoreId,
+    #[serde(with = "crate::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     pub request_digest: Hash,
     pub claim_id: KeypackageClaimId,
@@ -343,6 +344,7 @@ pub enum MlsJoinReceiptIssueRequestBody {
     Reserve {
         event: Event,
         reservation: Box<MlsJoinReservation>,
+        #[serde(with = "crate::claim_request_id")]
         claim_request_id: Base64UrlString,
     },
     Issue {

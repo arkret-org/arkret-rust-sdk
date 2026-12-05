@@ -1,10 +1,6 @@
 {
   "mappings": [
     {
-      "rust_type": "crates/models-collaboration/src/generated/agent_operations_contracts.rs::AgentOperationStatusView",
-      "schema": "agent-operations.schema.json#/$defs/operation_status_view"
-    },
-    {
       "rust_type": "crates/identity/src/generated/binding_contracts.rs::LimitedTrust",
       "schema": "did-binding-contracts.schema.json#/$defs/limited_trust"
     },
@@ -1706,18 +1702,6 @@
       "schema": "agent-operations.schema.json#/$defs/agent_renew_pairing_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPauseRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_pause_request_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentResumeRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_resume_request_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentDeactivateRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_deactivate_request_body"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentReadiness",
       "schema": "agent-operations.schema.json#/$defs/agent_readiness"
     },
@@ -2746,10 +2730,6 @@
       "schema": "keypackage-operations.schema.json#/$defs/failure"
     },
     {
-      "rust_type": "crates/models-crypto/src/artifacts_keys.rs::SignedPrekey",
-      "schema": "keys-operations.schema.json#/$defs/signed_prekey"
-    },
-    {
       "rust_type": "crates/models-crypto/src/key_backup.rs::KeyBackup",
       "schema": "key-backup.schema.json",
       "comparison": "rust_fields_subset",
@@ -2784,14 +2764,6 @@
       "schema": "keys-operations.schema.json#/$defs/keys_backups_delete_request_body"
     },
     {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysUploadRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_upload_request_body"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysUploadResponseBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_upload_response_body"
-    },
-    {
       "rust_type": "crates/models-crypto/src/keys.rs::KeysQueryRequestBody",
       "schema": "keys-operations.schema.json#/$defs/keys_query_request_body"
     },
@@ -2818,14 +2790,6 @@
     {
       "rust_type": "crates/models-crypto/src/keys.rs::PeerKeysQueryResponseBody",
       "schema": "keys-operations.schema.json#/$defs/peer_keys_query_response_body"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysClaimRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_claim_request_body"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/keys.rs::KeysClaimResponseBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_claim_response_body"
     },
     {
       "rust_type": "crates/models-crypto/src/mls_payloads.rs::MlsCommitPayload",

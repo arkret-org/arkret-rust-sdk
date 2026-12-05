@@ -266,7 +266,7 @@ mod tests {
             signature: MediaIceConfigurationSignature {
                 kid: kid.to_owned(),
                 signature_algorithm: MediaIceSignatureAlgorithm::Ed25519,
-                signature: "AAAA".to_owned(),
+                signature: "A".repeat(86),
             },
             extensions: XExtensionMap::default(),
         }

@@ -629,6 +629,37 @@ impl<'de> Deserialize<'de> for OpaqueLocalId {
     }
 }
 
+/// Wire encoding of the MLS claim challenge and idempotency key.
+pub mod claim_request_id {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    use super::Base64UrlString;
+
+    pub fn serialize<S: Serializer>(
+        value: &Base64UrlString,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        if !(22..=128).contains(&value.as_str().len()) {
+            return Err(serde::ser::Error::custom(
+                "claim_request_id must contain 22..128 base64url characters",
+            ));
+        }
+        serializer.serialize_str(value.as_str())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Base64UrlString, D::Error> {
+        let value = Base64UrlString::deserialize(deserializer)?;
+        if !(22..=128).contains(&value.as_str().len()) {
+            return Err(serde::de::Error::custom(
+                "claim_request_id must contain 22..128 base64url characters",
+            ));
+        }
+        Ok(value)
+    }
+}
+
 /// Non-empty unpadded base64url value (`[A-Za-z0-9_-]+`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
@@ -1281,6 +1312,24 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn claim_request_id_bounds_apply_in_both_directions() {
+        #[derive(serde::Serialize, serde::Deserialize)]
+        struct Claim(#[serde(with = "claim_request_id")] Base64UrlString);
+
+        for (length, accepted) in [(21, false), (22, true), (128, true), (129, false)] {
+            let value = "A".repeat(length);
+            assert_eq!(
+                serde_json::from_value::<Claim>(serde_json::json!(value)).is_ok(),
+                accepted
+            );
+            assert_eq!(
+                serde_json::to_value(Claim(Base64UrlString::new(value).unwrap())).is_ok(),
+                accepted
+            );
+        }
+    }
 
     #[test]
     fn device_method_binds_both_controller_and_endpoint() {

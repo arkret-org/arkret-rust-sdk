@@ -1,7 +1,7 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/contract-registry.json;
-//! sha256=be7387c4d04b1deef78ba9fa72c04eec1d58b18520e000e8e8c046b8bc883b2b Entries: registered=147
+//! sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6 Entries: registered=147
 
 use serde::{Deserialize, Serialize};
 
@@ -117,12 +117,12 @@ pub enum CapabilityActionId {
     SchemaDefine,
     SelfAccountReadDescribeV1,
     SelfAccountStreamSubscribeV1,
-    SelfAgentCommandDeactivateV1,
-    SelfAgentCommandPauseV1,
     SelfAgentCommandProvisionV1,
     SelfAgentCommandRenewPairingV1,
-    SelfAgentCommandResumeV1,
+    SelfAgentDeactivate,
     SelfAgentParticipationResourceReplaceV1,
+    SelfAgentPause,
+    SelfAgentResume,
     SelfAgentSidecarCommandEnsureV1,
     SelfBlobCommandPresignV1,
     SelfBlobResourceGetV1,
@@ -268,12 +268,12 @@ impl CapabilityActionId {
         Self::SchemaDefine,
         Self::SelfAccountReadDescribeV1,
         Self::SelfAccountStreamSubscribeV1,
-        Self::SelfAgentCommandDeactivateV1,
-        Self::SelfAgentCommandPauseV1,
         Self::SelfAgentCommandProvisionV1,
         Self::SelfAgentCommandRenewPairingV1,
-        Self::SelfAgentCommandResumeV1,
+        Self::SelfAgentDeactivate,
         Self::SelfAgentParticipationResourceReplaceV1,
+        Self::SelfAgentPause,
+        Self::SelfAgentResume,
         Self::SelfAgentSidecarCommandEnsureV1,
         Self::SelfBlobCommandPresignV1,
         Self::SelfBlobResourceGetV1,
@@ -419,15 +419,14 @@ impl CapabilityActionId {
     pub const SELF_ACCOUNT_READ_DESCRIBE_V1: &'static str = "ak.self.account.read.describe.v1";
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
-    pub const SELF_AGENT_COMMAND_DEACTIVATE_V1: &'static str =
-        "ak.self.agent.command.deactivate.v1";
-    pub const SELF_AGENT_COMMAND_PAUSE_V1: &'static str = "ak.self.agent.command.pause.v1";
     pub const SELF_AGENT_COMMAND_PROVISION_V1: &'static str = "ak.self.agent.command.provision.v1";
     pub const SELF_AGENT_COMMAND_RENEW_PAIRING_V1: &'static str =
         "ak.self.agent.command.renew_pairing.v1";
-    pub const SELF_AGENT_COMMAND_RESUME_V1: &'static str = "ak.self.agent.command.resume.v1";
+    pub const SELF_AGENT_DEACTIVATE: &'static str = "ak.self.agent.deactivate";
     pub const SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1: &'static str =
         "ak.self.agent.participation.resource.replace.v1";
+    pub const SELF_AGENT_PAUSE: &'static str = "ak.self.agent.pause";
+    pub const SELF_AGENT_RESUME: &'static str = "ak.self.agent.resume";
     pub const SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1: &'static str =
         "ak.self.agent.sidecar.command.ensure.v1";
     pub const SELF_BLOB_COMMAND_PRESIGN_V1: &'static str = "ak.self.blob.command.presign.v1";
@@ -580,14 +579,14 @@ impl CapabilityActionId {
             Self::SchemaDefine => Self::SCHEMA_DEFINE,
             Self::SelfAccountReadDescribeV1 => Self::SELF_ACCOUNT_READ_DESCRIBE_V1,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
-            Self::SelfAgentCommandDeactivateV1 => Self::SELF_AGENT_COMMAND_DEACTIVATE_V1,
-            Self::SelfAgentCommandPauseV1 => Self::SELF_AGENT_COMMAND_PAUSE_V1,
             Self::SelfAgentCommandProvisionV1 => Self::SELF_AGENT_COMMAND_PROVISION_V1,
             Self::SelfAgentCommandRenewPairingV1 => Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1,
-            Self::SelfAgentCommandResumeV1 => Self::SELF_AGENT_COMMAND_RESUME_V1,
+            Self::SelfAgentDeactivate => Self::SELF_AGENT_DEACTIVATE,
             Self::SelfAgentParticipationResourceReplaceV1 => {
                 Self::SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1
             }
+            Self::SelfAgentPause => Self::SELF_AGENT_PAUSE,
+            Self::SelfAgentResume => Self::SELF_AGENT_RESUME,
             Self::SelfAgentSidecarCommandEnsureV1 => Self::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1,
             Self::SelfBlobCommandPresignV1 => Self::SELF_BLOB_COMMAND_PRESIGN_V1,
             Self::SelfBlobResourceGetV1 => Self::SELF_BLOB_RESOURCE_GET_V1,
@@ -742,14 +741,14 @@ impl CapabilityActionId {
             Self::SCHEMA_DEFINE => Some(Self::SchemaDefine),
             Self::SELF_ACCOUNT_READ_DESCRIBE_V1 => Some(Self::SelfAccountReadDescribeV1),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
-            Self::SELF_AGENT_COMMAND_DEACTIVATE_V1 => Some(Self::SelfAgentCommandDeactivateV1),
-            Self::SELF_AGENT_COMMAND_PAUSE_V1 => Some(Self::SelfAgentCommandPauseV1),
             Self::SELF_AGENT_COMMAND_PROVISION_V1 => Some(Self::SelfAgentCommandProvisionV1),
             Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1 => Some(Self::SelfAgentCommandRenewPairingV1),
-            Self::SELF_AGENT_COMMAND_RESUME_V1 => Some(Self::SelfAgentCommandResumeV1),
+            Self::SELF_AGENT_DEACTIVATE => Some(Self::SelfAgentDeactivate),
             Self::SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1 => {
                 Some(Self::SelfAgentParticipationResourceReplaceV1)
             }
+            Self::SELF_AGENT_PAUSE => Some(Self::SelfAgentPause),
+            Self::SELF_AGENT_RESUME => Some(Self::SelfAgentResume),
             Self::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1 => {
                 Some(Self::SelfAgentSidecarCommandEnsureV1)
             }

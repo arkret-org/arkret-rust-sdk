@@ -48,6 +48,7 @@ pub struct SdkArtifactSubject {
 pub struct SdkConformanceProof {
     pub kid: DidUrl,
     pub signature_algorithm: SdkConformanceProofAlgorithm,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: String,
 }
 
@@ -432,13 +433,7 @@ impl SdkConformanceClaim {
                 "proof.kid must equal issuer.verification_method".to_owned(),
             ));
         }
-        if !(43..=8192).contains(&self.proof.signature.len())
-            || !self
-                .proof
-                .signature
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-        {
+        if !arkret_canonical::serde_helpers::signature_64::valid(&self.proof.signature) {
             return Err(SdkConformanceClaimError::InvalidField(
                 "proof.signature".to_owned(),
             ));
@@ -816,7 +811,7 @@ mod tests {
                 kid: DidUrl::new("did:webvh:z6mkfixture:release.example#claim-key-1".to_owned())
                     .expect("valid did url"),
                 signature_algorithm: SdkConformanceProofAlgorithm::Ed25519,
-                signature: "A".repeat(43),
+                signature: "A".repeat(86),
             },
         }
     }

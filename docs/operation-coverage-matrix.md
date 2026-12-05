@@ -4,10 +4,10 @@
 > Coverage is credited only from explicit evidence in `tools/operation-coverage-evidence.json`.
 
 - Claimable profiles: 56 (implementation + deployment + hardening profiles)
-- Effective profile/operation requirements: 496
+- Effective profile/operation requirements: 490
 - Complete rows: 5
 - Partial rows: 13
-- Gap rows: 478
+- Gap rows: 472
 
 `gap` is an explicit non-claim: registry recognition or a generated constant is not SDK implementation evidence. Inherited requirements are expanded into every claiming child profile.
 
@@ -177,13 +177,11 @@
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.backups.read.list.v1` | `GET /_arkret/self/keys/backups` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.backups.resource.delete.v1` | `DELETE /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.backups.resource.replace.v1` | `PUT /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
-| `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.command.claim.v1` | `POST /_arkret/self/keys/claim` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.command.claim.v1` | `POST /_arkret/self/keys/keypackages/claim` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.read.lookup.v1` | `POST /_arkret/self/keys/query` | — | — | — | gap |
-| `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.upload.create.v1` | `POST /_arkret/self/keys/upload` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.mls.read.group_state_material.v1` | `POST /_arkret/self/mls/group-state-material/query` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.mls.read.roster_authority.v1` | `POST /_arkret/self/mls/roster-authority/query` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
@@ -253,13 +251,11 @@
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.backups.read.list.v1` | `GET /_arkret/self/keys/backups` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.backups.resource.delete.v1` | `DELETE /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.backups.resource.replace.v1` | `PUT /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
-| `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.command.claim.v1` | `POST /_arkret/self/keys/claim` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.command.claim.v1` | `POST /_arkret/self/keys/keypackages/claim` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.read.lookup.v1` | `POST /_arkret/self/keys/query` | — | — | — | gap |
-| `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.upload.create.v1` | `POST /_arkret/self/keys/upload` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.mls.read.group_state_material.v1` | `POST /_arkret/self/mls/group-state-material/query` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.mls.read.roster_authority.v1` | `POST /_arkret/self/mls/roster-authority/query` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.realm_state_snapshot.read.by_ref.v1` | `GET /_arkret/self/realm-state-snapshot/{snapshot_id}` | — | — | — | gap |
@@ -302,13 +298,11 @@
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.backups.read.list.v1` | `GET /_arkret/self/keys/backups` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.backups.resource.delete.v1` | `DELETE /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.backups.resource.replace.v1` | `PUT /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
-| `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.command.claim.v1` | `POST /_arkret/self/keys/claim` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.command.claim.v1` | `POST /_arkret/self/keys/keypackages/claim` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.read.lookup.v1` | `POST /_arkret/self/keys/query` | — | — | — | gap |
-| `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.upload.create.v1` | `POST /_arkret/self/keys/upload` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.mls.read.group_state_material.v1` | `POST /_arkret/self/mls/group-state-material/query` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.mls.read.roster_authority.v1` | `POST /_arkret/self/mls/roster-authority/query` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.realm_state_snapshot.read.by_ref.v1` | `GET /_arkret/self/realm-state-snapshot/{snapshot_id}` | — | — | — | gap |

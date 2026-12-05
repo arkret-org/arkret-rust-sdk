@@ -2,10 +2,10 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/blob-operations.schema.json
-// sha256=22ea9fba9b25f14681d440a87a556beed4b74611057513e66a5178d01fdfa094
+// sha256=7143b934c5fc04ca5811a3142bfcee4df08eded7fe1b0e1f31cb305b1da4f373
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
+// sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333
 
 /// Counterpart: `blob-operations.schema.json#/$defs/signature`.
 /// Counterpart for `spec/v1/artifacts/schemas/blob-operations.schema.json#/$defs/upload_receipt`.
@@ -15,5 +15,6 @@
 pub struct SignatureValue {
     pub kid: DidUrl,
     pub signature_algorithm: String,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: String,
 }

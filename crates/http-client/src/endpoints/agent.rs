@@ -2,10 +2,9 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::agent_operations::{
-    AgentDeactivateRequestBody, AgentKeyPairRequestBody, AgentKeyPairResponseBody,
-    AgentOperationStatusView, AgentPage, AgentPauseRequestBody, AgentProvisionRequestBody,
+    AgentKeyPairRequestBody, AgentKeyPairResponseBody, AgentPage, AgentProvisionRequestBody,
     AgentProvisionResponseBody, AgentRenewPairingRequestBody, AgentRenewPairingResponseBody,
-    AgentResumeRequestBody, AgentSidecarPage, AgentSidecarView, AgentView,
+    AgentSidecarPage, AgentSidecarView, AgentView,
 };
 use arkret_models_collaboration::governance::agent_participation::{
     AgentParticipationResponseBody, ParticipationReplaceRequestBody,
@@ -150,43 +149,6 @@ impl Client {
     pub async fn agent_get(&self, agent_id: &str) -> Result<AgentView> {
         let path = format!("{}/{}", AGENTS_PATH, agent_path_component(agent_id)?);
         self.get(&path).await
-    }
-
-    /// `POST /_arkret/self/agents/{agent_id}/pause`
-    /// (`ak.self.agent.command.pause.v1`).
-    pub async fn agent_pause(
-        &self,
-        agent_id: &str,
-        request: &VerifiedSubmission<AgentPauseRequestBody>,
-    ) -> Result<AgentOperationStatusView> {
-        let path = format!("{}/{}/pause", AGENTS_PATH, agent_path_component(agent_id)?);
-        self.post(&path, request).await
-    }
-
-    /// `POST /_arkret/self/agents/{agent_id}/resume`
-    /// (`ak.self.agent.command.resume.v1`).
-    pub async fn agent_resume(
-        &self,
-        agent_id: &str,
-        request: &VerifiedSubmission<AgentResumeRequestBody>,
-    ) -> Result<AgentOperationStatusView> {
-        let path = format!("{}/{}/resume", AGENTS_PATH, agent_path_component(agent_id)?);
-        self.post(&path, request).await
-    }
-
-    /// `POST /_arkret/self/agents/{agent_id}/deactivate`
-    /// (`ak.self.agent.command.deactivate.v1`).
-    pub async fn agent_deactivate(
-        &self,
-        agent_id: &str,
-        request: &VerifiedSubmission<AgentDeactivateRequestBody>,
-    ) -> Result<AgentOperationStatusView> {
-        let path = format!(
-            "{}/{}/deactivate",
-            AGENTS_PATH,
-            agent_path_component(agent_id)?
-        );
-        self.post(&path, request).await
     }
 
     /// `GET /_arkret/self/agents/{agent_id}/participation`

@@ -1,10 +1,10 @@
 //! @generated; do not edit by hand.
 //! Generator: tools/spec-codegen
 //! Input: registry/operations-error-mapping.json;
-//! sha256=5ef234119833a7453e3b9d16373a62a30ac67042ea56c88338965115b7ffd254 Input: registry/
-//! contract-registry.json; sha256=be7387c4d04b1deef78ba9fa72c04eec1d58b18520e000e8e8c046b8bc883b2b
+//! sha256=bdff82d53110d67a40f1d7d705940d6870161e2b2ea45608e563b0a596d54f47 Input: registry/
+//! contract-registry.json; sha256=5b27c5761fca67ee09fe99f923561b49da378cfeb037c11a791e117e561041e6
 //! Input: registry/error-code-registry.json;
-//! sha256=ee81161592a4cb656b90759804cafbc7543514a73d91290f29ec382c23ec0b87 Entries: operations=217
+//! sha256=bca2584b1510646371a0b7bd3999f692e10b0564514634a7f794bc37c4ba2eec Entries: operations=212
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -520,19 +520,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
-        OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::ControllerSignedEventRequired),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
-        OperationSpecificError::Reason(ReasonCode::AgentPaused),
-        OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::ControllerSignedEventRequired),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::AccountabilityGrantMissing),
         OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
@@ -544,13 +531,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
         OperationSpecificError::Reason(ReasonCode::AccountabilityGrantMissing),
         OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
-    ],
-    &[
-        OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Reason(ReasonCode::AccountabilityGrantMissing),
-        OperationSpecificError::Code(ErrorCode::ControllerSignedEventRequired),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
     &[],
     &[
@@ -811,10 +791,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::UnsupportedAeadProfile),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::OneTimeKeysExhausted),
-        OperationSpecificError::Code(ErrorCode::DeviceUnknown),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::ClaimFailed),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
@@ -831,10 +807,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[],
     &[],
     &[],
-    &[
-        OperationSpecificError::Code(ErrorCode::DeviceUnknown),
-        OperationSpecificError::Code(ErrorCode::KeyReplay),
-    ],
     &[],
     &[],
     &[],
