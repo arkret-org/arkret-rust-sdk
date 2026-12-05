@@ -6,7 +6,7 @@ use arkret_models_crypto::{
     EncryptedAttachment, EncryptedEnvelope, MlsEncryptedPayload, MlsPayloadType, PlainPayload,
     ProtectedPayload,
 };
-use arkret_wire::{DidCoreId, EventId, Result, StrandId, WireError};
+use arkret_wire::{EventId, Result, StrandId, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -27,27 +27,6 @@ pub enum MessageTrackName {
     Discussion,
 }
 
-/// Auditable attribution for a message authored by a MIMI facade service.
-///
-/// The Event actor remains the facade service DID. These fields attribute the
-/// external sender without granting that sender's authority to the facade.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MimiMessageProvenance {
-    pub provenance: MimiMessageProvenanceKind,
-    pub source_provider_id: DidCoreId,
-    pub attributed_sender_actor_id: ActorId,
-    pub attributed_sender_device_id: DeviceId,
-    pub source_envelope_digest: Hash,
-    pub room_binding_ref: EventId,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MimiMessageProvenanceKind {
-    #[serde(rename = "mimi_facade")]
-    MimiFacade,
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MessageRevisePayloadWire {
@@ -64,8 +43,6 @@ struct MessageRevisePayloadWire {
     encrypted_metadata: Option<EncryptedEnvelope>,
     #[serde(default)]
     reason: Option<String>,
-    #[serde(default)]
-    mimi_provenance: Option<MimiMessageProvenance>,
 }
 
 impl<'de> Deserialize<'de> for MessageRevisePayload {
@@ -92,7 +69,6 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
             metadata: wire.metadata,
             encrypted_metadata: wire.encrypted_metadata,
             reason: wire.reason,
-            mimi_provenance: wire.mimi_provenance,
         })
     }
 }
@@ -938,8 +914,6 @@ pub struct MessageCreatePayload {
     pub blob_refs: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reply_to_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub mimi_provenance: Option<MimiMessageProvenance>,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
@@ -987,7 +961,6 @@ impl MessageCreatePayload {
             encrypted_metadata: None,
             blob_refs: Vec::new(),
             reply_to_id: None,
-            mimi_provenance: None,
             poll_response_heads: Vec::new(),
         }
     }
@@ -1018,7 +991,6 @@ impl MessageCreatePayload {
             encrypted_metadata: None,
             blob_refs: Vec::new(),
             reply_to_id: None,
-            mimi_provenance: None,
             poll_response_heads: Vec::new(),
         }
     }

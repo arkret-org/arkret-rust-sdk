@@ -14,10 +14,10 @@
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
 //
 // Input: schemas/common-ids.schema.json
-// sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
+// sha256=f562e409be55cfeb8a380557ff3599788788999ecf9862c7f216c6b8fcaad55e
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
+// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
 
 /// Counterpart: `recovery-policy.schema.json#/$defs/recovery_key_entry`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

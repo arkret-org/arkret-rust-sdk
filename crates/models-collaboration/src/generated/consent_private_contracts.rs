@@ -5,7 +5,7 @@
 //! sha256=3287e8cd6cf6fba95c82b87ec67eb4ed409e68e81afe14a57acbf2e208872627
 //!
 //! Bindings: tools/closed-model-bindings.json
-//! sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
+//! sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
 
 /// Counterpart:
 /// `consent-private-operations.schema.json#/$defs/holder_session_context/properties/kind`.

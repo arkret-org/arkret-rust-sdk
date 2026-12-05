@@ -2,10 +2,10 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=99f36b65b6284f6fedd1a2a33a8ebf74db4919a6e50efaff2434e2bef8981f54
+// sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
 //
 // Input: schemas/common-ids.schema.json
-// sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
+// sha256=f562e409be55cfeb8a380557ff3599788788999ecf9862c7f216c6b8fcaad55e
 //
 // Input: schemas/keypackage-operations.schema.json
 // sha256=c9d7f4b82d64a65d0f0d91cd9076c16a34773c1d9e6fc859fc376cc4bac2c5a7
@@ -14,18 +14,7 @@
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
-
-/// Counterpart: `authority-commit-operations.schema.json#/$defs/mls_group_state_material`.
-/// Raw public material of one forwarded MLS Genesis or Commit
-/// (`authority-commit-operations.schema.json#/$defs/mls_group_state_material`).
-/// The signed Event refs are the only digest carrier.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsGroupStateMaterial {
-    pub group_info_base64url: String,
-    pub ratchet_tree_base64url: String,
-}
+// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
 
 /// Counterpart:
 /// `authority-commit-operations.schema.json#/$defs/account_device_historical_signer_fact`.

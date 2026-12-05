@@ -5,7 +5,7 @@
 // sha256=82f34183819d7e6cc5983f9f00470d05dbb8a42d6ed087808a89e13e682c726e
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
+// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
 
 /// Counterpart: `identity-resolution.schema.json#/$defs/service_route_projection`.
 /// Derived route projection of one verified service DID state.

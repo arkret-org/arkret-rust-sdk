@@ -7,7 +7,7 @@
 use salvo_oapi::schema::Schema;
 use salvo_oapi::{Components, RefOr};
 
-pub(crate) fn decode_components(input: &str) -> Vec<(String, Schema)> {
+pub fn decode_components(input: &str) -> Vec<(String, Schema)> {
     let components: std::collections::BTreeMap<String, serde_json::Value> =
         serde_json::from_str(input).expect("generated canonical OpenAPI JSON");
     components
@@ -28,7 +28,7 @@ pub(crate) fn decode_components(input: &str) -> Vec<(String, Schema)> {
         .collect()
 }
 
-pub(crate) fn register_components(components: &mut Components, schemas: &[(String, Schema)]) {
+pub fn register_components(components: &mut Components, schemas: &[(String, Schema)]) {
     let mut batch = std::collections::BTreeMap::new();
     for (name, schema) in schemas {
         let value = RefOr::Type(schema.clone());

@@ -1061,7 +1061,7 @@
       "schema": "actor-profile-operations.schema.json#/$defs/account_status_projection"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::MlsGroupStateMaterial",
+      "rust_type": "crates/wire/src/generated/authority_commit_contracts.rs::MlsGroupStateMaterial",
       "schema": "authority-commit-operations.schema.json#/$defs/mls_group_state_material"
     },
     {
@@ -2106,10 +2106,6 @@
       "schema": "key-backup-active-series.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/message.rs::MimiMessageProvenance",
-      "schema": "event-payload.schema.json#/$defs/mimi_message_provenance"
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/message.rs::PollResponseHead",

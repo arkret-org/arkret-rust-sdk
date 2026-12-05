@@ -11,6 +11,21 @@ pub fn verify_realm_actor_initial_resolution(
     payload: &RealmActorCreatePayload,
     accepted_at: DateTime<Utc>,
 ) -> Result<crate::DidDocument> {
+    if accepted_at >= payload.expires_at {
+        return Err(rejected(
+            ErrorCode::SignatureInvalid,
+            "Realm actor creation proof has expired",
+        ));
+    }
+    verify_realm_actor_creation_identity(payload, accepted_at)
+}
+
+/// Verify the native history and proof for an exact creation candidate. Callers
+/// admitting a new identity must enforce freshness or consume its approved review.
+pub fn verify_realm_actor_creation_identity(
+    payload: &RealmActorCreatePayload,
+    accepted_at: DateTime<Utc>,
+) -> Result<crate::DidDocument> {
     payload.validate()?;
     let did = &payload.initial_resolution.did;
     let (receipt, entries, witnesses) = payload.method_history_evidence.webvh_material();
@@ -182,7 +197,7 @@ pub fn verify_realm_actor_initial_resolution(
         &key,
     )
     .map_err(|error| rejected(ErrorCode::SignatureInvalid, &error.to_string()))?;
-    if accepted_at < payload.control_signature.created_at || accepted_at >= payload.expires_at {
+    if accepted_at < payload.control_signature.created_at {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
             "Realm actor creation proof is outside its validity interval",

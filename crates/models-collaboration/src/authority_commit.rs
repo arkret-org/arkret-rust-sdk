@@ -576,6 +576,12 @@ impl CommittedEventSubmission {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if self.event_submission.mls_group_state_material.is_some() {
+            return Err(WireError::ProtocolCode {
+                code: ErrorCode::SchemaViolation,
+                message: "committed replication cannot carry inline MLS material".into(),
+            });
+        }
         let event = &self.event_submission.event;
         if event.kind == EventKind::SidecarCreate
             || matches!(event.scope_ref, arkret_wire::ScopeRef::Sidecar { .. })
@@ -1049,6 +1055,14 @@ impl SelfAuthoritySubmitRequestBody {
         match self {
             Self::Event(value) => {
                 value.validate()?;
+                if value.event.kind == EventKind::MlsGenesis
+                    && value.mls_group_state_material.is_none()
+                {
+                    return Err(WireError::ProtocolCode {
+                        code: ErrorCode::SchemaViolation,
+                        message: "MLS Genesis requires inline public material".into(),
+                    });
+                }
                 if value.event.kind == EventKind::MlsCommit {
                     return Err(WireError::ProtocolCode {
                         code: ErrorCode::SchemaViolation,
@@ -1058,7 +1072,17 @@ impl SelfAuthoritySubmitRequestBody {
                 }
                 Ok(())
             }
-            Self::MlsCommit(value) => value.validate(),
+            Self::MlsCommit(value) => {
+                value
+                    .mls_group_state_material
+                    .as_ref()
+                    .ok_or_else(|| WireError::ProtocolCode {
+                        code: ErrorCode::SchemaViolation,
+                        message: "MLS Commit requires inline public material".into(),
+                    })?
+                    .validate()?;
+                value.validate()
+            }
             Self::OrdinaryRealmBootstrap(value) => value.validate(),
             Self::DirectConversationFounding(value) => value.validate(),
             Self::MembershipCompensation(value) => value.validate(),
@@ -1136,91 +1160,7 @@ pub fn validate_producer_agent_evidence_presence(
     Ok(())
 }
 
-/// Largest decoded size of one Genesis Blob: the bytes whose unpadded
-/// base64url fills `MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS`. Two such Blobs
-/// together are exactly the `ak.peer.mls.read.group_state_material.v1`
-/// response bound, so the carrier has no aggregate bound of its own.
-pub const MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES: usize = 4_194_304;
-const MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS: usize = 5_592_406;
-
-impl MlsGroupStateMaterial {
-    #[must_use]
-    pub fn from_bytes(group_info: &[u8], ratchet_tree: &[u8]) -> Self {
-        Self {
-            group_info_base64url: arkret_wire::base64url::base64url_encode(group_info),
-            ratchet_tree_base64url: arkret_wire::base64url::base64url_encode(ratchet_tree),
-        }
-    }
-
-    /// Decoded GroupInfo and ratchet_tree bytes after the shape checks; every
-    /// failure is `schema_violation`.
-    pub fn decode(&self) -> Result<(Vec<u8>, Vec<u8>)> {
-        Ok((
-            decode_public_group_blob("group_info_base64url", &self.group_info_base64url)?,
-            decode_public_group_blob("ratchet_tree_base64url", &self.ratchet_tree_base64url)?,
-        ))
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        self.decode().map(drop)
-    }
-
-    /// Decode exact publication bytes and authenticate their original signed
-    /// content addresses before the MLS implementation verifies RFC state.
-    pub fn decode_for_event(&self, event: &Event) -> Result<(Vec<u8>, Vec<u8>)> {
-        let value = serde_json::Value::Object(event.payload.clone().into_iter().collect());
-        let (info_ref, tree_ref) = match event.kind {
-            EventKind::MlsGenesis => {
-                let payload: crate::events_payloads::MlsGenesisPayload =
-                    serde_json::from_value(value)?;
-                payload.validate()?;
-                (payload.group_info_ref, payload.ratchet_tree_ref)
-            }
-            EventKind::MlsCommit => {
-                let payload: arkret_models_crypto::MlsCommitPayload =
-                    serde_json::from_value(value)?;
-                payload.validate()?;
-                (
-                    payload.group_info_ref().clone(),
-                    payload.ratchet_tree_ref().clone(),
-                )
-            }
-            _ => {
-                return Err(WireError::ProtocolCode {
-                    code: ErrorCode::SchemaViolation,
-                    message: "MLS publication requires Genesis or Commit".into(),
-                });
-            }
-        };
-        let (info, tree) = self.decode()?;
-        for (reference, bytes) in [(&info_ref, &info), (&tree_ref, &tree)] {
-            let digest = crate::mls_group_state_material::material_digest_from_ref(reference)?;
-            arkret_canonical::verify_digest(bytes, digest.as_str()).map_err(|_| {
-                WireError::ProtocolCode {
-                    code: ErrorCode::DigestMismatch,
-                    message: "MLS publication differs from original signed Blob ref".into(),
-                }
-            })?;
-        }
-        Ok((info, tree))
-    }
-}
-
-fn decode_public_group_blob(field: &str, encoded: &str) -> Result<Vec<u8>> {
-    let schema_violation = || WireError::ProtocolCode {
-        code: ErrorCode::SchemaViolation,
-        message: format!("mls_group_state_material.{field} must be canonical unpadded base64url"),
-    };
-    if encoded.is_empty() || encoded.len() > MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS {
-        return Err(schema_violation());
-    }
-    let bytes =
-        arkret_wire::base64url::base64url_decode(encoded).map_err(|_| schema_violation())?;
-    if arkret_wire::base64url::base64url_encode(&bytes) != encoded {
-        return Err(schema_violation());
-    }
-    Ok(bytes)
-}
+pub use arkret_wire::{MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES, MlsGroupStateMaterial};
 
 // Field order is byte-for-byte the authority_forward branch order of
 // authority-commit-operations.schema.json#/$defs/peer_submit_request_body.
@@ -1352,6 +1292,12 @@ impl PeerAuthorityForwardEventRequestBody {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if self.event_submission.mls_group_state_material.is_some() {
+            return Err(WireError::ProtocolCode {
+                code: ErrorCode::SchemaViolation,
+                message: "nested peer material is forbidden".into(),
+            });
+        }
         if matches!(
             self.event_submission.event.scope_ref,
             arkret_wire::ScopeRef::Sidecar { .. }
@@ -1526,6 +1472,12 @@ impl PeerAuthorityForwardMlsRequestBody {
 
     /// Validate immutable carrier shape without first-admission producer evidence.
     pub fn validate_replay_shape(&self) -> Result<()> {
+        if self.mls_submission.mls_group_state_material.is_some() {
+            return Err(WireError::ProtocolCode {
+                code: ErrorCode::SchemaViolation,
+                message: "nested peer material is forbidden".into(),
+            });
+        }
         if matches!(
             self.mls_submission.commit_event.scope_ref,
             arkret_wire::ScopeRef::Sidecar { .. }

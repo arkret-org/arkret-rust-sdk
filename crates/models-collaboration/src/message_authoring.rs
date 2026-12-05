@@ -160,7 +160,6 @@ impl MessageAuthoringIntent {
             encrypted_metadata: None,
             blob_refs: self.blob_refs.clone(),
             reply_to_id: self.reply_to_id.clone(),
-            mimi_provenance: None,
             poll_response_heads: Vec::new(),
         };
         match &self.content {

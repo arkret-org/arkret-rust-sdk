@@ -1675,15 +1675,12 @@ pub struct AppletBotAuthoringRequestBasis {
     pub registration_epoch_evidence: AppletRegistrationEpochEvidence,
     pub package_digest: Hash,
     pub effective_scope: ScopeRef,
-    pub request_id: String,
+    pub request_id: arkret_wire::RequestId,
 }
 impl AppletBotAuthoringRequestBasis {
     pub const SCHEMA: &'static str = arkret_wire::SchemaId::APPLET_BOT_AUTHORING_REQUEST_BASIS_V1;
     pub fn validate(&self) -> Result<()> {
-        if self.schema != Self::SCHEMA
-            || self.purpose != AppletManagedActorPurpose::ProvisionBot
-            || self.request_id.is_empty()
-        {
+        if self.schema != Self::SCHEMA || self.purpose != AppletManagedActorPurpose::ProvisionBot {
             return Err(WireError::Protocol("invalid Bot authoring basis".into()));
         }
         Ok(())
@@ -1696,7 +1693,7 @@ impl AppletBotAuthoringRequestBasis {
 pub struct AppletBotPreviewRequestBody {
     pub service_id: DidCoreId,
     pub effective_scope: ScopeRef,
-    pub request_id: String,
+    pub request_id: arkret_wire::RequestId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
 }

@@ -110,7 +110,8 @@ mod tests {
     fn digest_matches_the_formal_kat() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../arkret/spec/v1/artifacts/fixtures/canonical-json-digest-kat-fixture.json"
-        )).unwrap();
+        ))
+        .unwrap();
         let case = fixture["cases"]
             .as_array()
             .unwrap()

@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/realm-actor.schema.json
-// sha256=61c5e64619b36a92bd52168fefe55f7643dbee653acdca81f37cde5e0398c420
+// sha256=ad4cb7fb2422f4a147c19b31bb30a9bded2c364ce3812492116cb7a4ca7faca9
 //
 // Input: schemas/key-backup.schema.json
 // sha256=d430800f265129f58204788431b7db26ce08f2583fc434534d48037d7a5f4db2
@@ -23,7 +23,7 @@
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/common-ids.schema.json
-// sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
+// sha256=f562e409be55cfeb8a380557ff3599788788999ecf9862c7f216c6b8fcaad55e
 //
 // Input: schemas/realm-actor-material.schema.json
 // sha256=1c0e4d7bc2303d040259991aa33f767d6fafd434d0cce306ad6ace5f4af25986
@@ -32,7 +32,7 @@
 // sha256=ea8fa14649e43570aecac018e53834b1f5d73e1b18ad01eafb9e514d09646b95
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
+// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
 
 /// Counterpart: `realm-actor.schema.json#/$defs/content_backup_recipient/properties/hpke_suite`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

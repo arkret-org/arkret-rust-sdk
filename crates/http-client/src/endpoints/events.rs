@@ -267,8 +267,7 @@ impl Client {
     }
 
     /// Submit one MLS Commit Event with every Welcome its Add proposals need,
-    /// as the atomic `MlsCommitSubmission { commit_event, welcomes,
-    /// idempotency_key }`.
+    /// together with the signed post-transition public material.
     ///
     /// Commit and Welcomes are one unit on purpose: a Commit accepted without
     /// its Welcomes leaves added members unable to join the epoch they were

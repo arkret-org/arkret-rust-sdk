@@ -643,7 +643,7 @@ fn mls_approval_supplement_matches_normative_transcript() {
         .find(|case| case["name"] == approval["source_replication_case"])
         .unwrap()["instance"];
     let mut body = json!({"commit_event":replica["event_submission"]["event"],
-        "welcomes":replica["welcomes"], "idempotency_key":approval["short_key"]});
+        "welcomes":replica["welcomes"], "mls_group_state_material":approval["mls_group_state_material"], "idempotency_key":approval["short_key"]});
     for digest in ["short_unit_digest", "accepted_unit_digest"] {
         let unit: MlsCommitSubmission = serde_json::from_value(body.clone()).unwrap();
         assert_eq!(

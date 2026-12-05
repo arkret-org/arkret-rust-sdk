@@ -518,6 +518,49 @@ mod tests {
     }
 
     #[test]
+    fn runtime_key_binding_covers_the_recovery_recipient_key() {
+        let vector = runtime_key_binding_vector();
+        let input = &vector["pairing_request_binding_input"];
+        let agent_id = DidCoreId::new(input["agent_id"].as_str().unwrap()).unwrap();
+        let pairing =
+            arkret_wire::OpaqueLocalId::new(input["pairing_request_id"].as_str().unwrap()).unwrap();
+        let method = DidUrl::new(input["verification_method"].as_str().unwrap()).unwrap();
+        let public: PublicKey =
+            serde_json::from_value(vector["source_public_key"].clone()).unwrap();
+        let mut attestation: AgentKeyAuthorizePayloadRuntimeAttestation =
+            serde_json::from_value(json!({
+                "kind": "self_asserted",
+                "recipient_hpke_key_base64url": arkret_canonical::base64url_encode([1; 32]),
+            }))
+            .unwrap();
+        let before = model_agent_runtime_key_binding_digest(
+            &agent_id,
+            &pairing,
+            &method,
+            &public,
+            Some(&attestation),
+        )
+        .unwrap();
+        attestation.recipient_hpke_key_base64url =
+            Some(arkret_canonical::base64url_encode([2; 32]));
+        let after = model_agent_runtime_key_binding_digest(
+            &agent_id,
+            &pairing,
+            &method,
+            &public,
+            Some(&attestation),
+        )
+        .unwrap();
+        assert_ne!(before, after);
+        assert!(
+            serde_json::from_value::<AgentKeyAuthorizePayloadRuntimeAttestation>(json!({
+                "kind": "self_asserted", "recipient_hpke_key_base64url": null,
+            }))
+            .is_err()
+        );
+    }
+
+    #[test]
     fn runtime_key_binding_changes_when_key_material_changes() {
         let agent_id = DidCoreId::new("ak:did_core:webvh:z6mkagent").unwrap();
         let first = json!({

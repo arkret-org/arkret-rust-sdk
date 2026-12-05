@@ -95,7 +95,12 @@ fn preparation_rejects_phase_mismatch_null_extra_and_non_account_subject() {
         changed.as_object_mut().unwrap().remove(name);
         assert!(serde_json::from_value::<ContentRecoveryPreparation>(changed).is_err());
     }
-    for name in ["inventory_blob_ref", "ready", "cleanup_completed"] {
+    for name in [
+        "inventory_blob_ref",
+        "agent_delivery",
+        "ready",
+        "cleanup_completed",
+    ] {
         let mut changed = f["pending"].clone();
         changed[name] = Value::Null;
         assert!(serde_json::from_value::<ContentRecoveryPreparation>(changed).is_err());

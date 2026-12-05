@@ -84,7 +84,7 @@ fn approval_shape_validates_nonce_character_boundaries_and_registered_primitives
     approval.input.operation = "ak.unregistered.command.submit.v1".into();
     assert!(approval.validate().is_err());
     let mut approval = approval_shape_fixture();
-    approval.input.approval_target = ApprovalTarget::Operation;
+    approval.input.approval_target = ApprovalTarget::Operation {};
     approval.validate().unwrap();
     approval.input.operation = "ak.self.account.read.describe.v1".into();
     assert!(crate::ServiceOperationId::from_wire(&approval.input.operation).is_some());
@@ -125,7 +125,7 @@ fn approval_operation_shape_accepts_creation_carriers_without_opening_other_oper
         ),
     ] {
         let mut approval = approval_shape_fixture();
-        approval.input.approval_target = ApprovalTarget::Operation;
+        approval.input.approval_target = ApprovalTarget::Operation {};
         approval.input.operation = operation.into();
         approval.input.action = action;
         approval.input.approval_context = ApprovalContext::Management {
@@ -897,9 +897,8 @@ fn direct_conversation_binding_selector_has_only_pair_key() {
 
 #[test]
 fn relation_current_carrier_reuses_the_exact_primary_domain_and_closed_value() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../../arkret/spec/v1/artifacts/fixtures/exact-current-state-read-fixture.json",
-    );
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../arkret/spec/v1/artifacts/fixtures/exact-current-state-read-fixture.json");
     let fixture: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let entry = fixture["valid_outcomes"]
         .as_array()
@@ -1604,5 +1603,20 @@ fn authority_bundle_request_requires_the_canonical_32_byte_nonce() {
             size == 32,
             "wrong nonce length: {size}"
         );
+    }
+}
+
+#[test]
+fn approval_target_operation_is_a_closed_empty_object() {
+    let raw = json!({"target_kind":"operation"});
+    let operation: ApprovalTarget = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(operation, ApprovalTarget::Operation {});
+    assert_eq!(serde_json::to_value(operation).unwrap(), raw);
+    for value in [
+        json!({"target_kind":"operation","event_id":EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[13;32])}),
+        json!({"target_kind":"operation","event_id":null}),
+        json!({"target_kind":"operation","extra":true}),
+    ] {
+        assert!(serde_json::from_value::<ApprovalTarget>(value).is_err());
     }
 }

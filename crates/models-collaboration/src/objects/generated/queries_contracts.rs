@@ -5,7 +5,7 @@
 // sha256=8b2e1542801ae4137d13b6b273aa16c2da051d68c20ee5329e69bb33ecd89c50
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
+// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
 
 /// Counterpart: `query.schema.json#/$defs/sort_specification`.
 /// Counterpart for `spec/v1/artifacts/schemas/query.schema.json#/$defs/sort_specification`.

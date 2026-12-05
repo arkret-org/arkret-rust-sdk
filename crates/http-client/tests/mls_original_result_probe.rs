@@ -58,6 +58,7 @@ fn original() -> (PeerAuthoritySubmitRequestBody, ProducerVerificationContext) {
     )
     .unwrap();
     let submission = MlsCommitSubmission {
+        mls_group_state_material: None,
         commit_event: authored.into_event(),
         welcomes: Vec::new(),
         idempotency_key: serde_json::from_value(json!("0196419b-0000-7000-8000-000000000099"))

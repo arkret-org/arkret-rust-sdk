@@ -2,13 +2,22 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/mimi-operations.schema.json
-// sha256=0a1bc2ef6c37a0360b157fcc28fd162929d68b8e00cf37fe4654a952da21e46f
+// sha256=5a897abacced7241adb96b930d6683325b02b69d3076743f43ebb90857435437
 //
 // Input: schemas/common-ids.schema.json
-// sha256=dadc47194ca411baa38f3a7f44ae8115bec7cbcd98e68a2fffd389fdfc039713
+// sha256=f562e409be55cfeb8a380557ff3599788788999ecf9862c7f216c6b8fcaad55e
 //
 // Input: schemas/decimal-integers.schema.json
 // sha256=7ea09c46f777e010c72a1fd069b7fbefc7d66924e7b3ad5a5961ce9914858987
+//
+// Input: schemas/content-encryption.schema.json
+// sha256=057eb16d3ec5f319b4dcf86b2112d11ea5b9527195ba1f47722fce78022da6d2
+//
+// Input: schemas/account-device-signer-evidence.schema.json
+// sha256=76f68ead54860463e63b2d6eddb58bf64e022b9af1ba4a1f9e89749132a2957f
+//
+// Input: schemas/agent-authority-evidence.schema.json
+// sha256=bdc461e7492cf7f8ced3959b92d34fc4aaf2ef385ebf70a7cb8c2dd5cfca84bb
 //
 // Input: schemas/account-operations.schema.json
 // sha256=694f553340eeccd86deab4c0bb637d741e62e4babab325d516ffa30352ceb03d
@@ -17,36 +26,52 @@
 // sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
 //
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=1ac5d421af814ac5ed7c3d48492885c982756392a142c28b8d561ea6e4deb30d
+// sha256=c50a17c718bd54c4b628f847a36de959876d4f5b66135f7af6f9aaf568b9ab8b
 //
 // Bindings: tools/closed-model-bindings.json
-// sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e
+// sha256=d44018b0dbe87bd1d6c79b05146970189d45b7a27bf81217d55502348829af61
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_request_body`.
-/// Counterpart for
-/// `mimi-operations.schema.json#/$defs/mimi_submit_message_request_body`.
-///
-/// Operation `ak.open.mimi.command.submit_message.v1`. The facade never sees
-/// plaintext: the Arkret side supplies one already-encrypted MIMI ciphertext
-/// plus the exact sender coordinates, and `associated_data` carries only the
-/// opaque AAD descriptor.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiSubmitMessageRequestBody {
     pub sender_actor_id: ActorId,
-    pub device_id: DeviceId,
-    pub ciphertext: MimiCiphertext,
+    pub sender_endpoint: arkret_wire::MlsWelcomeRecipientEndpoint,
+    pub event_submission: EventAdmissionSubmission,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ciphertext: Option<MimiCiphertext>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub mls_group_id: Option<MlsGroupId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub epoch: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub associated_data: Option<MimiOpaquePayload>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_backup_source: Option<crate::content_history::ContentBackupSource>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub producer_device_evidence:
+        Option<arkret_models_identity::ForwardAccountDeviceSignerEvidence>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub producer_agent_evidence: Option<arkret_models_identity::AgentProducerEvidence>,
 }
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_response_body`.

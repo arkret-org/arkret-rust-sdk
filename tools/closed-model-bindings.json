@@ -143,6 +143,7 @@
     "content-encryption.schema.json#/$defs/custody": "crate::content_history::AgentHistoryCustody",
     "content-encryption.schema.json#/$defs/history_recovery/properties/state": "crate::content_history::ContentRecoveryState",
     "content-encryption.schema.json#/$defs/history_recovery": "crate::content_history::ContentRecoveryCheckpoint",
+    "content-encryption.schema.json#/$defs/agent_recovery_delivery": "crate::content_history::AgentRecoveryDelivery",
     "content-encryption.schema.json#/$defs/recovery_preparation/properties/state": "crate::content_history::ContentRecoveryPreparationState",
     "content-encryption.schema.json#/$defs/recovery_preparation": "crate::content_history::ContentRecoveryPreparation",
     "content-encryption.schema.json#/$defs/protection": "crate::content_history::ContentProtection",
@@ -351,7 +352,8 @@
     "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact": "arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact",
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage": "crate::agent_sidecar::SidecarParticipantAuthorityPreimage",
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items": "crate::agent_sidecar::SidecarParticipantAuthorityAgent",
-    "keys-operations.schema.json#/$defs/sidecar_backup_prepare_response_body": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupPrepareResponseBody"
+    "keys-operations.schema.json#/$defs/sidecar_backup_prepare_response_body": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupPrepareResponseBody",
+    "common-ids.schema.json#/$defs/request_id": "arkret_wire::RequestId"
   },
   "families": [
     {
@@ -2929,14 +2931,6 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
-              },
-              "mimi_provenance": {
-                "name": "mimi_provenance",
-                "visibility": "pub",
-                "type": "Option<MimiMessageProvenance>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
               }
             }
           }
@@ -3006,14 +3000,6 @@
                 "name": "reason",
                 "visibility": "pub",
                 "type": "Option<String>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "mimi_provenance": {
-                "name": "mimi_provenance",
-                "visibility": "pub",
-                "type": "Option<MimiMessageProvenance>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -10663,16 +10649,8 @@
           "rust": {
             "signature": "pub struct MimiSubmitMessageRequestBody",
             "attributes": [
-              "/// Counterpart for",
-              "/// `mimi-operations.schema.json#/$defs/mimi_submit_message_request_body`.",
-              "///",
-              "/// Operation `ak.open.mimi.command.submit_message.v1`. The facade never sees",
-              "/// plaintext: the Arkret side supplies one already-encrypted MIMI ciphertext",
-              "/// plus the exact sender coordinates, and `associated_data` carries only the",
-              "/// opaque AAD descriptor.",
               "#[derive(Clone, Debug, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]",
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
+              "#[serde(deny_unknown_fields)]"
             ],
             "members": {
               "sender_actor_id": {
@@ -10681,16 +10659,10 @@
                 "type": "ActorId",
                 "attributes": []
               },
-              "device_id": {
-                "name": "device_id",
-                "visibility": "pub",
-                "type": "DeviceId",
-                "attributes": []
-              },
               "ciphertext": {
                 "name": "ciphertext",
                 "visibility": "pub",
-                "type": "MimiCiphertext",
+                "type": "Option<MimiCiphertext>",
                 "attributes": []
               },
               "mls_group_id": {
@@ -10716,6 +10688,36 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "sender_endpoint": {
+                "name": "sender_endpoint",
+                "visibility": "pub",
+                "type": "arkret_wire::MlsWelcomeRecipientEndpoint",
+                "attributes": []
+              },
+              "event_submission": {
+                "name": "event_submission",
+                "visibility": "pub",
+                "type": "EventAdmissionSubmission",
+                "attributes": []
+              },
+              "content_backup_source": {
+                "name": "content_backup_source",
+                "visibility": "pub",
+                "type": "Option<crate::content_history::ContentBackupSource>",
+                "attributes": []
+              },
+              "producer_device_evidence": {
+                "name": "producer_device_evidence",
+                "visibility": "pub",
+                "type": "Option<arkret_models_identity::ForwardAccountDeviceSignerEvidence>",
+                "attributes": []
+              },
+              "producer_agent_evidence": {
+                "name": "producer_agent_evidence",
+                "visibility": "pub",
+                "type": "Option<arkret_models_identity::AgentProducerEvidence>",
+                "attributes": []
               }
             }
           }
@@ -11607,6 +11609,34 @@
       "output": "crates/wire/src/generated/authority_commit_contracts.rs",
       "inline": true,
       "types": [
+        {
+          "name": "MlsGroupStateMaterial",
+          "schema": "authority-commit-operations.schema.json#/$defs/mls_group_state_material",
+          "rust": {
+            "signature": "pub struct MlsGroupStateMaterial",
+            "attributes": [
+              "/// Raw public material of one MLS Genesis or Commit",
+              "/// (`authority-commit-operations.schema.json#/$defs/mls_group_state_material`).",
+              "/// The signed Event refs are the only digest carrier.",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "group_info_base64url": {
+                "name": "group_info_base64url",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              },
+              "ratchet_tree_base64url": {
+                "name": "ratchet_tree_base64url",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              }
+            }
+          }
+        },
         {
           "name": "RealmStreamView",
           "schema": "realm-read-operations.schema.json#/$defs/realm_stream_view",
@@ -12616,34 +12646,6 @@
       "output": "crates/models-collaboration/src/generated/authority_commit_contracts.rs",
       "inline": true,
       "types": [
-        {
-          "name": "MlsGroupStateMaterial",
-          "schema": "authority-commit-operations.schema.json#/$defs/mls_group_state_material",
-          "rust": {
-            "signature": "pub struct MlsGroupStateMaterial",
-            "attributes": [
-              "/// Raw public material of one forwarded MLS Genesis or Commit",
-              "/// (`authority-commit-operations.schema.json#/$defs/mls_group_state_material`).",
-              "/// The signed Event refs are the only digest carrier.",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "group_info_base64url": {
-                "name": "group_info_base64url",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "ratchet_tree_base64url": {
-                "name": "ratchet_tree_base64url",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              }
-            }
-          }
-        },
         {
           "name": "AccountDeviceHistoricalSignerFact",
           "schema": "authority-commit-operations.schema.json#/$defs/account_device_historical_signer_fact",
@@ -16544,7 +16546,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "String",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
               "creation_scope": {
@@ -16700,7 +16702,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "String",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
               "creation_scope": {
@@ -17211,7 +17213,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "String",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
               "manager_ref": {
@@ -17330,7 +17332,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "String",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
               "manager_ref": {
@@ -22502,12 +22504,6 @@
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/message.rs::MimiMessageProvenance",
-      "schema": "event-payload.schema.json#/$defs/mimi_message_provenance",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/message.rs::PollResponseHead",
       "schema": "event-payload.schema.json#/$defs/poll_response_head",
       "category": "domain_semantics",
@@ -25158,6 +25154,12 @@
       "roots": {
         "KeysBackupsListResponseBody": "keys-operations.schema.json#/$defs/keys_backups_list_response_body",
         "KeysBackupsUnlockResponseBody": "keys-operations.schema.json#/$defs/keys_backups_unlock_response_body"
+      }
+    },
+    {
+      "output": "crates/models-collaboration/src/generated/mimi_submit_openapi_contract.rs",
+      "roots": {
+        "MimiSubmitMessageRequestBody": "mimi-operations.schema.json#/$defs/mimi_submit_message_request_body"
       }
     }
   ]

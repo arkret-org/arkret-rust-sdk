@@ -1159,6 +1159,84 @@ impl MlsWelcomeDelivery {
     }
 }
 
+/// Largest decoded size of one Genesis Blob: the bytes whose unpadded
+/// base64url fills `MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS`. Two such Blobs
+/// together are exactly the `ak.peer.mls.read.group_state_material.v1`
+/// response bound, so the carrier has no aggregate bound of its own.
+pub const MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES: usize = 4_194_304;
+const MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS: usize = 5_592_406;
+
+impl MlsGroupStateMaterial {
+    #[must_use]
+    pub fn from_bytes(group_info: &[u8], ratchet_tree: &[u8]) -> Self {
+        Self {
+            group_info_base64url: crate::base64url::base64url_encode(group_info),
+            ratchet_tree_base64url: crate::base64url::base64url_encode(ratchet_tree),
+        }
+    }
+
+    /// Decoded GroupInfo and ratchet_tree bytes after the shape checks; every
+    /// failure is `schema_violation`.
+    pub fn decode(&self) -> Result<(Vec<u8>, Vec<u8>)> {
+        Ok((
+            decode_public_group_blob("group_info_base64url", &self.group_info_base64url)?,
+            decode_public_group_blob("ratchet_tree_base64url", &self.ratchet_tree_base64url)?,
+        ))
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        self.decode().map(drop)
+    }
+
+    /// Decode exact publication bytes and authenticate their original signed
+    /// content addresses before the MLS implementation verifies RFC state.
+    pub fn decode_for_event(&self, event: &Event) -> Result<(Vec<u8>, Vec<u8>)> {
+        if !matches!(
+            event.kind,
+            crate::EventKind::MlsGenesis | crate::EventKind::MlsCommit
+        ) {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::SchemaViolation,
+                message: "MLS publication requires Genesis or Commit".into(),
+            });
+        }
+        let (info, tree) = self.decode()?;
+        for (field, bytes) in [("group_info_ref", &info), ("ratchet_tree_ref", &tree)] {
+            let reference = event
+                .payload
+                .get(field)
+                .and_then(Value::as_str)
+                .and_then(|value| crate::BlobRef::new(value).ok())
+                .ok_or_else(|| WireError::ProtocolCode {
+                    code: crate::ErrorCode::SchemaViolation,
+                    message: format!("invalid MLS publication {field}"),
+                })?;
+            if !reference.matches_bytes(bytes) {
+                return Err(WireError::ProtocolCode {
+                    code: crate::ErrorCode::DigestMismatch,
+                    message: "MLS publication differs from original signed Blob ref".into(),
+                });
+            }
+        }
+        Ok((info, tree))
+    }
+}
+
+fn decode_public_group_blob(field: &str, encoded: &str) -> Result<Vec<u8>> {
+    let schema_violation = || WireError::ProtocolCode {
+        code: crate::ErrorCode::SchemaViolation,
+        message: format!("mls_group_state_material.{field} must be canonical unpadded base64url"),
+    };
+    if encoded.is_empty() || encoded.len() > MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS {
+        return Err(schema_violation());
+    }
+    let bytes = crate::base64url::base64url_decode(encoded).map_err(|_| schema_violation())?;
+    if crate::base64url::base64url_encode(&bytes) != encoded {
+        return Err(schema_violation());
+    }
+    Ok(bytes)
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EventAdmissionSubmission {
@@ -1181,6 +1259,12 @@ pub struct EventAdmissionSubmission {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub membership_compensation_delegation: Option<Box<crate::MembershipCompensationDelegation>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
 }
 
 // The registered carrier permits absence or an array, never explicit null.
@@ -1202,11 +1286,29 @@ impl EventAdmissionSubmission {
             approval_signatures: None,
             mls_join_admission_receipt: None,
             membership_compensation_delegation: None,
+            mls_group_state_material: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with_genesis_material(event: Event, material: MlsGroupStateMaterial) -> Self {
+        Self {
+            mls_group_state_material: Some(material),
+            ..Self::new(event)
         }
     }
 
     pub fn validate(&self) -> Result<()> {
         self.event.validate_for_submit_structural()?;
+        if let Some(material) = &self.mls_group_state_material {
+            if self.event.kind != crate::EventKind::MlsGenesis {
+                return Err(WireError::ProtocolCode {
+                    code: crate::ErrorCode::SchemaViolation,
+                    message: "inline public material requires an MLS Genesis Event".into(),
+                });
+            }
+            material.validate()?;
+        }
         if self.approval_signatures.as_ref().is_some_and(Vec::is_empty) {
             return Err(WireError::Protocol(
                 "approval_signatures must be omitted or non-empty".to_owned(),
@@ -1373,7 +1475,7 @@ pub enum ApprovalContext {
 #[serde(tag = "target_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ApprovalTarget {
     Event { event_id: EventId },
-    Operation,
+    Operation {},
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1515,7 +1617,7 @@ impl ApprovalSignature {
                 "approval operation is not registered".into(),
             ));
         }
-        if self.input.approval_target == ApprovalTarget::Operation
+        if matches!(self.input.approval_target, ApprovalTarget::Operation {})
             && !matches!(
                 self.input.operation.as_str(),
                 crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1
@@ -1616,6 +1718,12 @@ pub struct MlsCommitSubmission<Source = NoRecoverySource> {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_present_approval_signatures"
     )]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
@@ -1639,6 +1747,7 @@ impl MlsCommitSubmission<NoRecoverySource> {
             idempotency_key: self.idempotency_key,
             approval_signatures: self.approval_signatures,
             recovery_source,
+            mls_group_state_material: None,
         }
     }
 }
@@ -2900,6 +3009,14 @@ impl AuthoritySubmitRequestBody {
         match self {
             Self::Event(submission) => {
                 submission.validate()?;
+                if submission.event.kind == crate::EventKind::MlsGenesis
+                    && submission.mls_group_state_material.is_none()
+                {
+                    return Err(WireError::ProtocolCode {
+                        code: crate::ErrorCode::SchemaViolation,
+                        message: "MLS Genesis requires inline public material".into(),
+                    });
+                }
                 if submission.event.kind == crate::EventKind::MlsCommit {
                     return Err(WireError::ProtocolCode {
                         code: crate::ErrorCode::SchemaViolation,
@@ -2909,7 +3026,17 @@ impl AuthoritySubmitRequestBody {
                 }
                 Ok(())
             }
-            Self::MlsCommit(submission) => submission.validate(),
+            Self::MlsCommit(submission) => {
+                submission
+                    .mls_group_state_material
+                    .as_ref()
+                    .ok_or_else(|| WireError::ProtocolCode {
+                        code: crate::ErrorCode::SchemaViolation,
+                        message: "MLS Commit requires inline public material".into(),
+                    })?
+                    .validate()?;
+                submission.validate()
+            }
         }
     }
 }

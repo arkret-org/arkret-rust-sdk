@@ -5,8 +5,8 @@ use std::num::NonZeroU64;
 
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
-    AccountId, ActorId, AuditReasonText, ConsentId, DeviceId, DidCoreId, EventAdmissionSubmission,
-    EventId, EventKind, Hash, MlsGroupId, NonEmptyString, PayloadProof, ProofContextId, Result,
+    AccountId, ActorId, AuditReasonText, ConsentId, DidCoreId, EventAdmissionSubmission, EventId,
+    EventKind, Hash, MlsGroupId, NonEmptyString, PayloadProof, ProofContextId, Result,
     ServiceOperationId, StrandId, UnsignedPayloadProof, WireError, canonical, event_kind_str,
 };
 use chrono::{DateTime, Utc};
@@ -768,23 +768,95 @@ mod tests {
     }
 }
 
-// Counterpart for
-// `mimi-operations.schema.json#/$defs/mimi_submit_message_request_body`.
-//
-// Operation `ak.open.mimi.command.submit_message.v1`. The facade never sees
-// plaintext: the Arkret side supplies one already-encrypted MIMI ciphertext
-// plus the exact sender coordinates, and `associated_data` carries only the
-// opaque AAD descriptor.
-// Field declaration order is byte-for-byte the properties order of
-// mimi-operations.schema.json#/$defs/mimi_submit_message_request_body.
-
-// Counterpart for
-// `mimi-operations.schema.json#/$defs/mimi_submit_message_response_body`.
-//
-// `event_ref` is present only when the submission also produced an Arkret
-// Event; a pure outbound relay reports delivery without one.
-// Field declaration order is byte-for-byte the properties order of
-// mimi-operations.schema.json#/$defs/mimi_submit_message_response_body.
+impl MimiSubmitMessageRequestBody {
+    /// Verify all bindings which depend only on the signed original and the two Stations.
+    pub fn validate_for_stations(&self, source: &DidCoreId, governor: &DidCoreId) -> Result<()> {
+        use arkret_wire::MlsWelcomeRecipientEndpoint::{AgentRuntime, Device};
+        self.event_submission.validate()?;
+        let event = &self.event_submission.event;
+        let invalid = |s: &str| WireError::Protocol(s.to_owned());
+        if !matches!(
+            event.kind,
+            EventKind::MessageCreate
+                | EventKind::MessageRevise
+                | EventKind::MessageRedact
+                | EventKind::ReactionAdd
+                | EventKind::ReactionRemove
+                | EventKind::RelationCreate
+                | EventKind::RelationUpdate
+                | EventKind::RelationTombstone
+        ) || event.actual_signer() != &self.sender_actor_id
+        {
+            return Err(invalid("MIMI requires an allowed participant-signed Event"));
+        }
+        let proof = event
+            .producer_proof
+            .as_ref()
+            .ok_or_else(|| invalid("missing MIMI Event proof"))?;
+        let remote = source != governor;
+        if let Some(account) = self.sender_actor_id.as_account_id() {
+            if &account.station_id != source {
+                return Err(invalid("MIMI source differs from the producer Station"));
+            }
+        } else if remote
+            || self.sender_actor_id.as_realm_actor_id().is_none()
+            || !matches!(self.sender_endpoint, Device { .. })
+        {
+            return Err(invalid("MIMI Realm Device requires its local governor"));
+        }
+        let is_device = match &self.sender_endpoint {
+            Device { device_id }
+                if proof
+                    .verification_method
+                    .as_str()
+                    .split_once('#')
+                    .map(|(_, f)| f)
+                    == Some(device_id.as_str()) =>
+            {
+                true
+            }
+            AgentRuntime {
+                verification_method,
+            } if verification_method == &proof.verification_method => false,
+            _ => return Err(invalid("MIMI endpoint differs from the signed Event")),
+        };
+        if self.producer_device_evidence.is_some() != (remote && is_device)
+            || self.producer_agent_evidence.is_some() != (remote && !is_device)
+        {
+            return Err(invalid(
+                "MIMI producer evidence differs from its route or endpoint",
+            ));
+        }
+        let slot = event
+            .payload
+            .get("encrypted_content")
+            .or_else(|| event.payload.get("encrypted_payload"));
+        if self.content_backup_source.is_some() != (remote && slot.is_some())
+            || self.ciphertext.is_some() != slot.is_some()
+            || self.epoch.is_some() != slot.is_some()
+            || (event.payload.contains_key("encrypted_metadata") && slot.is_none())
+        {
+            return Err(invalid(
+                "MIMI encrypted slot carriers differ from the original",
+            ));
+        }
+        if let (Some(slot), Some(ciphertext)) = (slot, self.ciphertext.as_ref()) {
+            let bytes = arkret_canonical::canonical_json_bytes(slot)?;
+            let envelope: arkret_models_crypto::EncryptedEnvelope =
+                serde_json::from_value(slot.clone())?;
+            if self.mls_group_id.as_ref() != Some(&event.scope_ref.canonical_mls_group_id()?)
+                || self.epoch != Some(envelope.encryption_context.epoch())
+                || ciphertext.payload.as_str() != arkret_canonical::base64url_encode(&bytes)
+                || ciphertext.ciphertext_digest.as_str() != arkret_canonical::sha256_digest(&bytes)
+            {
+                return Err(invalid(
+                    "MIMI ciphertext or epoch differs from the original encrypted slot",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
 
 impl MimiSubmitMessageResponseBody {
     /// `accepted` and `rejected` are total statements about the same fan-out,
@@ -1063,7 +1135,12 @@ mod mimi_relay_tests {
     fn submit_body_value() -> Value {
         json!({
             "sender_actor_id": sender(),
-            "device_id": DEVICE,
+            "sender_endpoint": {"kind":"device","device_id":DEVICE},
+            "event_submission": {"event":{
+                "event_id": EVENT, "kind":"ak.message.create","realm_id":"ak:realm:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "scope_ref":{"kind":"realm","realm_id":"ak:realm:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+                "actor_id":sender(),"created_at":"2026-09-16T00:00:00.000Z","payload":{}
+            }},
             "ciphertext": {
                 "content_type": "application/mls",
                 "ciphertext_digest": DIGEST,
@@ -1097,14 +1174,17 @@ mod mimi_relay_tests {
     fn submit_request_round_trips_in_schema_property_order() {
         let body: MimiSubmitMessageRequestBody =
             serde_json::from_value(submit_body_value()).unwrap();
-        assert_eq!(body.device_id.as_str(), DEVICE);
+        assert_eq!(
+            serde_json::to_value(&body.sender_endpoint).unwrap()["device_id"],
+            DEVICE
+        );
         assert_eq!(body.epoch, Some(7));
         assert_eq!(serde_json::to_value(&body).unwrap(), submit_body_value());
     }
 
     #[test]
-    fn only_sender_device_and_ciphertext_are_required() {
-        for member in ["sender_actor_id", "device_id", "ciphertext"] {
+    fn only_sender_endpoint_and_original_submission_are_required() {
+        for member in ["sender_actor_id", "sender_endpoint", "event_submission"] {
             let mut missing = submit_body_value();
             missing.as_object_mut().unwrap().remove(member);
             assert!(
@@ -1114,7 +1194,7 @@ mod mimi_relay_tests {
         }
         let mut minimal = submit_body_value();
         let object = minimal.as_object_mut().unwrap();
-        for member in ["mls_group_id", "epoch", "associated_data"] {
+        for member in ["mls_group_id", "epoch", "ciphertext", "associated_data"] {
             object.remove(member);
         }
         let body: MimiSubmitMessageRequestBody = serde_json::from_value(minimal.clone()).unwrap();
@@ -1339,3 +1419,7 @@ mod mimi_relay_tests {
 }
 
 include!("generated/mimi_operations_contracts.rs");
+
+#[cfg(feature = "openapi")]
+#[path = "generated/mimi_submit_openapi_contract.rs"]
+mod submit_openapi;

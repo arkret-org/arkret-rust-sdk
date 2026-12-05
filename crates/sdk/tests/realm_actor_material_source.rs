@@ -4,10 +4,13 @@ use arkret_signatures::PublicKeyMaterial;
 use serde_json::{Value, json};
 
 fn fixture() -> (Value, PublicKeyMaterial) {
-    let fixture: Value = serde_json::from_str(&std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../arkret/spec/v1/artifacts/fixtures/realm-actor-signature-kat-fixture.json"),
-    ).unwrap()).unwrap();
+    let fixture: Value = serde_json::from_str(
+        &std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../../../arkret/spec/v1/artifacts/fixtures/realm-actor-signature-kat-fixture.json",
+        ))
+        .unwrap(),
+    )
+    .unwrap();
     let case = &fixture["cases"][3];
     let mut value = case["unsigned_projection"].clone();
     value["signature"] = case["signature"].clone();
