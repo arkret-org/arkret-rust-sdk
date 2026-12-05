@@ -10691,9 +10691,6 @@
             "attributes": [
               "/// Counterpart for",
               "/// `mimi-operations.schema.json#/$defs/mimi_submit_message_response_body`.",
-              "///",
-              "/// `event_ref` is present only when the submission also produced an Arkret",
-              "/// Event; a pure outbound relay reports delivery without one.",
               "#[derive(Clone, Debug, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
@@ -10719,6 +10716,14 @@
                 "type": "Vec<MimiFailure>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Vec::is_empty\")]"
+                ]
+              },
+              "content_mapping_receipt": {
+                "name": "content_mapping_receipt",
+                "visibility": "pub",
+                "type": "Option<MimiContentMappingReceipt>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               }
             }

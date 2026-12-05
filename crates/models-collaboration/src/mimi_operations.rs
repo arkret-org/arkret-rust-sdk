@@ -6,8 +6,9 @@ use std::num::NonZeroU64;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     AccountId, ActorId, AuditReasonText, ConsentId, DidCoreId, EventAdmissionSubmission, EventId,
-    EventKind, Hash, MlsGroupId, NonEmptyString, PayloadProof, ProofContextId, Result,
-    ServiceOperationId, StrandId, UnsignedPayloadProof, WireError, canonical, event_kind_str,
+    EventKind, Hash, MimiRoomUri, MlsGroupId, NonEmptyString, PayloadProof, ProfileId,
+    ProofContextId, Result, SchemaId, ServiceOperationId, StrandId, UnsignedPayloadProof,
+    WireError, canonical, event_kind_str,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -858,10 +859,94 @@ impl MimiSubmitMessageRequestBody {
     }
 }
 
+/// The original signed `mimi-interop.schema.json#/$defs/content_mapping_receipt`
+/// carried by a successful inbound submit. Extension members remain signed.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct MimiContentMappingReceipt {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub schema: Option<SchemaId>,
+    pub receipt_kind: String,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub profile: ProfileId,
+    pub mimi_room_uri: MimiRoomUri,
+    pub source_format: String,
+    pub target_format: String,
+    pub original_envelope_digest: Hash,
+    pub mapped_operation_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub mimi_message_id: Option<String>,
+    pub arkret_event_id: EventId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
+    pub accepted_at: Option<DateTime<Utc>>,
+    pub proof: PayloadProof,
+    #[serde(flatten)]
+    pub extensions: BTreeMap<String, Value>,
+}
+
+impl MimiContentMappingReceipt {
+    pub fn signature_bytes(&self) -> Result<Vec<u8>> {
+        mimi_content_mapping_receipt_signature_bytes(&serde_json::to_value(self)?)
+    }
+}
+
+pub fn mimi_content_mapping_receipt_signature_bytes(receipt: &Value) -> Result<Vec<u8>> {
+    let mut receipt = receipt.clone();
+    receipt
+        .as_object_mut()
+        .ok_or_else(|| {
+            WireError::Protocol("MIMI content mapping receipt must be an object".into())
+        })?
+        .remove("proof");
+    Ok(canonical::canonical_json_bytes(&serde_json::json!({
+        "context": ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1,
+        "receipt": receipt,
+    }))?)
+}
+
+/// Hash the exact decoded request as received or prepared by the origin Station.
+pub fn mimi_forward_body_digest(original_request: &Value) -> Result<Hash> {
+    let mut projected = original_request.clone();
+    projected
+        .as_object_mut()
+        .ok_or_else(|| WireError::Protocol("MIMI request must be an object".into()))?
+        .remove("producer_device_evidence");
+    Hash::new(canonical::canonical_sha256(&projected)?).map_err(Into::into)
+}
+
 impl MimiSubmitMessageResponseBody {
     /// `accepted` and `rejected` are total statements about the same fan-out,
     /// so neither can be reported together with evidence of the other.
     pub fn validate(&self) -> Result<()> {
+        let accepted = self.delivery.status != MimiDeliveryStatus::Rejected;
+        if accepted != self.content_mapping_receipt.is_some() {
+            return Err(WireError::Protocol(
+                "MIMI delivery status requires the corresponding receipt presence".into(),
+            ));
+        }
+        if let Some(receipt) = &self.content_mapping_receipt
+            && (receipt.receipt_kind != "content_mapping_receipt"
+                || receipt.profile.as_str() != ProfileId::MIMI_INTEROP_V1
+                || receipt
+                    .schema
+                    .as_ref()
+                    .is_some_and(|schema| schema.as_str() != SchemaId::MIMI_INTEROP_V1)
+                || self
+                    .event_ref
+                    .as_ref()
+                    .is_some_and(|id| id != &receipt.arkret_event_id))
+        {
+            return Err(WireError::Protocol(
+                "invalid MIMI content mapping receipt".into(),
+            ));
+        }
         match self.delivery.status {
             MimiDeliveryStatus::Accepted if !self.rejections.is_empty() => Err(
                 WireError::Protocol("accepted MIMI delivery carries no rejections".to_owned()),
@@ -1166,7 +1251,24 @@ mod mimi_relay_tests {
                 "reason_code": "consent_missing",
                 "target_ref": "ak:did_core:web:other.example",
                 "retry_after_ms": 500
-            }]
+            }],
+            "content_mapping_receipt": {
+                "receipt_kind": "content_mapping_receipt",
+                "profile": "ak.profile.mimi_interop.v1",
+                "mimi_room_uri": "mimi://provider.example/rooms/example",
+                "source_format": "application/mimi-content",
+                "target_format": "ak.message.create",
+                "original_envelope_digest": DIGEST,
+                "mapped_operation_id": "example",
+                "arkret_event_id": EVENT,
+                "proof": {
+                    "kind": "detached_jws",
+                    "verification_method": "did:web:provider.example#notary-key",
+                    "payload_digest": DIGEST,
+                    "created_at": "2026-07-11T00:00:00.000Z",
+                    "jws": "eyJhbGciOiJFZDI1NTE5In0..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                }
+            }
         })
     }
 
@@ -1243,17 +1345,16 @@ mod mimi_relay_tests {
     }
 
     #[test]
-    fn delivery_is_the_only_required_outcome_member() {
+    fn accepted_delivery_requires_a_receipt_and_rejection_omits_it() {
         let mut missing = submit_outcome_value();
         missing.as_object_mut().unwrap().remove("delivery");
         assert!(serde_json::from_value::<MimiSubmitMessageResponseBody>(missing).is_err());
 
-        let relayed_only = json!({ "delivery": { "status": "accepted" } });
-        let outcome: MimiSubmitMessageResponseBody =
-            serde_json::from_value(relayed_only.clone()).unwrap();
-        outcome.validate().unwrap();
-        assert!(outcome.event_ref.is_none());
-        assert_eq!(serde_json::to_value(&outcome).unwrap(), relayed_only);
+        for (status, valid) in [("accepted", false), ("partial", false), ("rejected", true)] {
+            let outcome: MimiSubmitMessageResponseBody =
+                serde_json::from_value(json!({"delivery": {"status": status}})).unwrap();
+            assert_eq!(outcome.validate().is_ok(), valid);
+        }
     }
 
     #[test]

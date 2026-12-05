@@ -6,6 +6,7 @@
 // Input: schemas/common-ids.schema.json
 // Input: schemas/content-encryption.schema.json
 // Input: schemas/decimal-integers.schema.json
+// Input: schemas/mimi-interop.schema.json
 // Input: schemas/mimi-operations.schema.json
 // Input: schemas/service-operation-dtos.schema.json
 // Input: schemas/time.schema.json
@@ -57,9 +58,6 @@ pub struct MimiSubmitMessageRequestBody {
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_response_body`.
 /// Counterpart for
 /// `mimi-operations.schema.json#/$defs/mimi_submit_message_response_body`.
-///
-/// `event_ref` is present only when the submission also produced an Arkret
-/// Event; a pure outbound relay reports delivery without one.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -70,6 +68,9 @@ pub struct MimiSubmitMessageResponseBody {
     pub delivery: MimiDelivery,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rejections: Vec<MimiFailure>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub content_mapping_receipt: Option<MimiContentMappingReceipt>,
 }
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_identifier_query_response_body`.

@@ -8,7 +8,7 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=35, exporter_labels=10, digest_suites=3, signature_algorithms=4,
+// Entries: proof_contexts=36, exporter_labels=10, digest_suites=3, signature_algorithms=4,
 // hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=58, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -33,6 +33,7 @@ pub enum ProofContextId {
     IdentityReceiptProofV1,
     JoinGateProofV1,
     KeyBackupDeleteProofV1,
+    MimiContentMappingReceiptProofV1,
     MimiIdentifierQueryOutcomeProofV1,
     MimiIdentifierQueryRequestProofV1,
     MimiProviderDirectoryProofV1,
@@ -72,6 +73,7 @@ impl ProofContextId {
         Self::IdentityReceiptProofV1,
         Self::JoinGateProofV1,
         Self::KeyBackupDeleteProofV1,
+        Self::MimiContentMappingReceiptProofV1,
         Self::MimiIdentifierQueryOutcomeProofV1,
         Self::MimiIdentifierQueryRequestProofV1,
         Self::MimiProviderDirectoryProofV1,
@@ -116,6 +118,8 @@ impl ProofContextId {
     pub const IDENTITY_RECEIPT_PROOF_V1: &'static str = "ak.identity_receipt_proof.v1";
     pub const JOIN_GATE_PROOF_V1: &'static str = "ak.join_gate_proof.v1";
     pub const KEY_BACKUP_DELETE_PROOF_V1: &'static str = "ak.key_backup_delete_proof.v1";
+    pub const MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1: &'static str =
+        "ak.mimi_content_mapping_receipt_proof.v1";
     pub const MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1: &'static str =
         "ak.mimi_identifier_query_outcome_proof.v1";
     pub const MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1: &'static str =
@@ -176,6 +180,7 @@ impl ProofContextId {
             Self::IdentityReceiptProofV1 => Self::IDENTITY_RECEIPT_PROOF_V1,
             Self::JoinGateProofV1 => Self::JOIN_GATE_PROOF_V1,
             Self::KeyBackupDeleteProofV1 => Self::KEY_BACKUP_DELETE_PROOF_V1,
+            Self::MimiContentMappingReceiptProofV1 => Self::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1,
             Self::MimiIdentifierQueryOutcomeProofV1 => Self::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1,
             Self::MimiIdentifierQueryRequestProofV1 => Self::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1,
             Self::MimiProviderDirectoryProofV1 => Self::MIMI_PROVIDER_DIRECTORY_PROOF_V1,
@@ -238,6 +243,9 @@ impl ProofContextId {
             Self::IDENTITY_RECEIPT_PROOF_V1 => Some(Self::IdentityReceiptProofV1),
             Self::JOIN_GATE_PROOF_V1 => Some(Self::JoinGateProofV1),
             Self::KEY_BACKUP_DELETE_PROOF_V1 => Some(Self::KeyBackupDeleteProofV1),
+            Self::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1 => {
+                Some(Self::MimiContentMappingReceiptProofV1)
+            }
             Self::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1 => {
                 Some(Self::MimiIdentifierQueryOutcomeProofV1)
             }
@@ -1185,6 +1193,23 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "created_at",
         ],
         schema_ref: "schemas/high-risk-authority-proof.schema.json",
+    },
+    ProofContextDescriptor {
+        id: ProofContextId::MimiContentMappingReceiptProofV1,
+        context: "ak.mimi_content_mapping_receipt_proof.v1",
+        object_family: "mimi_content_mapping_receipt",
+        consumer_operation: None,
+        binding_fields: &[
+            "receipt_kind",
+            "profile",
+            "mimi_room_uri",
+            "source_format",
+            "target_format",
+            "original_envelope_digest",
+            "mapped_operation_id",
+            "arkret_event_id",
+        ],
+        schema_ref: "schemas/mimi-interop.schema.json#/$defs/content_mapping_receipt",
     },
     ProofContextDescriptor {
         id: ProofContextId::MimiIdentifierQueryOutcomeProofV1,

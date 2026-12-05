@@ -331,6 +331,47 @@ impl Client {
                 "MIMI acceptance does not bind the submitted Event".into(),
             ));
         }
+        if let Some(receipt) = &outcome.content_mapping_receipt {
+            let original_digest = arkret_canonical::canonical_sha256(request)?;
+            if receipt.mimi_room_uri.as_str() != room.as_str()
+                || receipt.original_envelope_digest.as_str() != original_digest
+                || receipt.arkret_event_id != request.event_submission.event.event_id
+            {
+                return Err(Error::Protocol(
+                    "MIMI receipt does not bind the submitted request".into(),
+                ));
+            }
+            let method = &receipt.proof.verification_method;
+            let did = arkret_identity::verification_method_did(method.as_str())
+                .map_err(|error| Error::Protocol(error.to_string()))?;
+            if &arkret_wire::project_did_to_core_id(&did)? != destination {
+                return Err(Error::Protocol(
+                    "MIMI receipt signer differs from the destination Station".into(),
+                ));
+            }
+            let history = self.open_service_resolution(destination).await?;
+            let document = arkret_identity::authenticated_service_document_at(
+                &history,
+                destination,
+                receipt.proof.created_at,
+            )
+            .map_err(|error| Error::Protocol(error.to_string()))?;
+            arkret_identity::validate_verification_method_relationship(
+                &document,
+                method,
+                &document.id,
+                arkret_identity::DidVerificationRelationship::AssertionMethod,
+            )
+            .map_err(|error| Error::Protocol(error.to_string()))?;
+            let key = arkret_identity::public_key_material_from_document(&document, method)
+                .map_err(|error| Error::Protocol(error.to_string()))?;
+            arkret_signatures::verify_ed25519_detached_jws_payload_proof(
+                &receipt.proof,
+                &receipt.signature_bytes()?,
+                &key,
+            )
+            .map_err(|error| Error::Protocol(error.to_string()))?;
+        }
         Ok(outcome)
     }
 

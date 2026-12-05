@@ -349,7 +349,7 @@ async fn submit_message_retries_the_same_original_with_the_home_provider_signatu
         "sender_actor_id":event.actual_signer(),"sender_endpoint":{"kind":"device","device_id":device},
         "event_submission":{"event":event}
     })).unwrap();
-    let response = json!({"event_ref":event.event_id,"delivery":{"status":"accepted","delivered_to_ids":[]},"rejections":[]});
+    let response = json!({"delivery":{"status":"rejected"}});
     let (client, handle) = server(vec![(503, json!({})), (200, response)]);
     let client = client
         .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
