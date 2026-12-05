@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=156, reserved_not_emitted=75
+// Entries: error_codes=161, reserved_not_emitted=68
 
 use serde::{Deserialize, Serialize};
 
@@ -55,6 +55,8 @@ pub enum ErrorCode {
     BlobPresignInvalid,
     BlobQuotaExceeded,
     CallAlreadyAnswered,
+    CallExpired,
+    CallNotFound,
     CapabilityDenied,
     CasConflict,
     ClaimFailed,
@@ -70,6 +72,7 @@ pub enum ErrorCode {
     CursorRevoked,
     DependencyMissing,
     DeviceGenerationFenced,
+    DeviceReanchorAuthorityMismatch,
     DeviceReanchorAuthorizeMismatch,
     DeviceRevocationPending,
     DeviceRevoked,
@@ -81,10 +84,10 @@ pub enum ErrorCode {
     DidRevoked,
     DigestMismatch,
     DirectConversationUnavailable,
+    DiscussionTrackDisabled,
     DuplicateConflict,
     E2eeRequired,
     EpochMismatch,
-    FailedPlane,
     FailedPrecondition,
     GrantAlreadyConsumed,
     HistoricalDidEvidenceInvalid,
@@ -100,6 +103,7 @@ pub enum ErrorCode {
     KeypackageAlreadyConsumed,
     KeypackageUnknown,
     LimitExceeded,
+    MediaPermissionDenied,
     MembershipCompensationConflict,
     MethodNotAllowed,
     MimiE2eeBoundaryUnmarked,
@@ -158,6 +162,7 @@ pub enum ErrorCode {
     SessionGrantReplayTerminal,
     SessionLoggedOut,
     SessionRevokeSelectorConflict,
+    SfuNotAllowed,
     SignalClassDenied,
     SignalRailUnavailable,
     SignalTtlOutOfRange,
@@ -227,6 +232,8 @@ impl ErrorCode {
         Self::BlobPresignInvalid,
         Self::BlobQuotaExceeded,
         Self::CallAlreadyAnswered,
+        Self::CallExpired,
+        Self::CallNotFound,
         Self::CapabilityDenied,
         Self::CasConflict,
         Self::ClaimFailed,
@@ -242,6 +249,7 @@ impl ErrorCode {
         Self::CursorRevoked,
         Self::DependencyMissing,
         Self::DeviceGenerationFenced,
+        Self::DeviceReanchorAuthorityMismatch,
         Self::DeviceReanchorAuthorizeMismatch,
         Self::DeviceRevocationPending,
         Self::DeviceRevoked,
@@ -253,10 +261,10 @@ impl ErrorCode {
         Self::DidRevoked,
         Self::DigestMismatch,
         Self::DirectConversationUnavailable,
+        Self::DiscussionTrackDisabled,
         Self::DuplicateConflict,
         Self::E2eeRequired,
         Self::EpochMismatch,
-        Self::FailedPlane,
         Self::FailedPrecondition,
         Self::GrantAlreadyConsumed,
         Self::HistoricalDidEvidenceInvalid,
@@ -272,6 +280,7 @@ impl ErrorCode {
         Self::KeypackageAlreadyConsumed,
         Self::KeypackageUnknown,
         Self::LimitExceeded,
+        Self::MediaPermissionDenied,
         Self::MembershipCompensationConflict,
         Self::MethodNotAllowed,
         Self::MimiE2eeBoundaryUnmarked,
@@ -330,6 +339,7 @@ impl ErrorCode {
         Self::SessionGrantReplayTerminal,
         Self::SessionLoggedOut,
         Self::SessionRevokeSelectorConflict,
+        Self::SfuNotAllowed,
         Self::SignalClassDenied,
         Self::SignalRailUnavailable,
         Self::SignalTtlOutOfRange,
@@ -386,6 +396,8 @@ impl ErrorCode {
     pub const BLOB_PRESIGN_INVALID: &'static str = "blob_presign_invalid";
     pub const BLOB_QUOTA_EXCEEDED: &'static str = "blob_quota_exceeded";
     pub const CALL_ALREADY_ANSWERED: &'static str = "call_already_answered";
+    pub const CALL_EXPIRED: &'static str = "call_expired";
+    pub const CALL_NOT_FOUND: &'static str = "call_not_found";
     pub const CAPABILITY_DENIED: &'static str = "capability_denied";
     pub const CAS_CONFLICT: &'static str = "cas_conflict";
     pub const CLAIM_FAILED: &'static str = "claim_failed";
@@ -401,6 +413,8 @@ impl ErrorCode {
     pub const CURSOR_REVOKED: &'static str = "cursor_revoked";
     pub const DEPENDENCY_MISSING: &'static str = "dependency_missing";
     pub const DEVICE_GENERATION_FENCED: &'static str = "device_generation_fenced";
+    pub const DEVICE_REANCHOR_AUTHORITY_MISMATCH: &'static str =
+        "device_reanchor_authority_mismatch";
     pub const DEVICE_REANCHOR_AUTHORIZE_MISMATCH: &'static str =
         "device_reanchor_authorize_mismatch";
     pub const DEVICE_REVOCATION_PENDING: &'static str = "device_revocation_pending";
@@ -413,10 +427,10 @@ impl ErrorCode {
     pub const DID_REVOKED: &'static str = "did_revoked";
     pub const DIGEST_MISMATCH: &'static str = "digest_mismatch";
     pub const DIRECT_CONVERSATION_UNAVAILABLE: &'static str = "direct_conversation_unavailable";
+    pub const DISCUSSION_TRACK_DISABLED: &'static str = "discussion_track_disabled";
     pub const DUPLICATE_CONFLICT: &'static str = "duplicate_conflict";
     pub const E2EE_REQUIRED: &'static str = "e2ee_required";
     pub const EPOCH_MISMATCH: &'static str = "epoch_mismatch";
-    pub const FAILED_PLANE: &'static str = "failed_plane";
     pub const FAILED_PRECONDITION: &'static str = "failed_precondition";
     pub const GRANT_ALREADY_CONSUMED: &'static str = "grant_already_consumed";
     pub const HISTORICAL_DID_EVIDENCE_INVALID: &'static str = "historical_did_evidence_invalid";
@@ -432,6 +446,7 @@ impl ErrorCode {
     pub const KEYPACKAGE_ALREADY_CONSUMED: &'static str = "keypackage_already_consumed";
     pub const KEYPACKAGE_UNKNOWN: &'static str = "keypackage_unknown";
     pub const LIMIT_EXCEEDED: &'static str = "limit_exceeded";
+    pub const MEDIA_PERMISSION_DENIED: &'static str = "media_permission_denied";
     pub const MEMBERSHIP_COMPENSATION_CONFLICT: &'static str = "membership_compensation_conflict";
     pub const METHOD_NOT_ALLOWED: &'static str = "method_not_allowed";
     pub const MIMI_E2EE_BOUNDARY_UNMARKED: &'static str = "mimi_e2ee_boundary_unmarked";
@@ -498,6 +513,7 @@ impl ErrorCode {
     pub const SESSION_GRANT_REPLAY_TERMINAL: &'static str = "session_grant_replay_terminal";
     pub const SESSION_LOGGED_OUT: &'static str = "session_logged_out";
     pub const SESSION_REVOKE_SELECTOR_CONFLICT: &'static str = "session_revoke_selector_conflict";
+    pub const SFU_NOT_ALLOWED: &'static str = "sfu_not_allowed";
     pub const SIGNAL_CLASS_DENIED: &'static str = "signal_class_denied";
     pub const SIGNAL_RAIL_UNAVAILABLE: &'static str = "signal_rail_unavailable";
     pub const SIGNAL_TTL_OUT_OF_RANGE: &'static str = "signal_ttl_out_of_range";
@@ -557,6 +573,8 @@ impl ErrorCode {
             Self::BlobPresignInvalid => "blob_presign_invalid",
             Self::BlobQuotaExceeded => "blob_quota_exceeded",
             Self::CallAlreadyAnswered => "call_already_answered",
+            Self::CallExpired => "call_expired",
+            Self::CallNotFound => "call_not_found",
             Self::CapabilityDenied => "capability_denied",
             Self::CasConflict => "cas_conflict",
             Self::ClaimFailed => "claim_failed",
@@ -572,6 +590,7 @@ impl ErrorCode {
             Self::CursorRevoked => "cursor_revoked",
             Self::DependencyMissing => "dependency_missing",
             Self::DeviceGenerationFenced => "device_generation_fenced",
+            Self::DeviceReanchorAuthorityMismatch => "device_reanchor_authority_mismatch",
             Self::DeviceReanchorAuthorizeMismatch => "device_reanchor_authorize_mismatch",
             Self::DeviceRevocationPending => "device_revocation_pending",
             Self::DeviceRevoked => "device_revoked",
@@ -583,10 +602,10 @@ impl ErrorCode {
             Self::DidRevoked => "did_revoked",
             Self::DigestMismatch => "digest_mismatch",
             Self::DirectConversationUnavailable => "direct_conversation_unavailable",
+            Self::DiscussionTrackDisabled => "discussion_track_disabled",
             Self::DuplicateConflict => "duplicate_conflict",
             Self::E2eeRequired => "e2ee_required",
             Self::EpochMismatch => "epoch_mismatch",
-            Self::FailedPlane => "failed_plane",
             Self::FailedPrecondition => "failed_precondition",
             Self::GrantAlreadyConsumed => "grant_already_consumed",
             Self::HistoricalDidEvidenceInvalid => "historical_did_evidence_invalid",
@@ -602,6 +621,7 @@ impl ErrorCode {
             Self::KeypackageAlreadyConsumed => "keypackage_already_consumed",
             Self::KeypackageUnknown => "keypackage_unknown",
             Self::LimitExceeded => "limit_exceeded",
+            Self::MediaPermissionDenied => "media_permission_denied",
             Self::MembershipCompensationConflict => "membership_compensation_conflict",
             Self::MethodNotAllowed => "method_not_allowed",
             Self::MimiE2eeBoundaryUnmarked => "mimi_e2ee_boundary_unmarked",
@@ -668,6 +688,7 @@ impl ErrorCode {
             Self::SessionGrantReplayTerminal => "session_grant_replay_terminal",
             Self::SessionLoggedOut => "session_logged_out",
             Self::SessionRevokeSelectorConflict => "session_revoke_selector_conflict",
+            Self::SfuNotAllowed => "sfu_not_allowed",
             Self::SignalClassDenied => "signal_class_denied",
             Self::SignalRailUnavailable => "signal_rail_unavailable",
             Self::SignalTtlOutOfRange => "signal_ttl_out_of_range",
@@ -730,6 +751,8 @@ impl ErrorCode {
             "blob_presign_invalid" => Some(Self::BlobPresignInvalid),
             "blob_quota_exceeded" => Some(Self::BlobQuotaExceeded),
             "call_already_answered" => Some(Self::CallAlreadyAnswered),
+            "call_expired" => Some(Self::CallExpired),
+            "call_not_found" => Some(Self::CallNotFound),
             "capability_denied" => Some(Self::CapabilityDenied),
             "cas_conflict" => Some(Self::CasConflict),
             "claim_failed" => Some(Self::ClaimFailed),
@@ -745,6 +768,7 @@ impl ErrorCode {
             "cursor_revoked" => Some(Self::CursorRevoked),
             "dependency_missing" => Some(Self::DependencyMissing),
             "device_generation_fenced" => Some(Self::DeviceGenerationFenced),
+            "device_reanchor_authority_mismatch" => Some(Self::DeviceReanchorAuthorityMismatch),
             "device_reanchor_authorize_mismatch" => Some(Self::DeviceReanchorAuthorizeMismatch),
             "device_revocation_pending" => Some(Self::DeviceRevocationPending),
             "device_revoked" => Some(Self::DeviceRevoked),
@@ -756,10 +780,10 @@ impl ErrorCode {
             "did_revoked" => Some(Self::DidRevoked),
             "digest_mismatch" => Some(Self::DigestMismatch),
             "direct_conversation_unavailable" => Some(Self::DirectConversationUnavailable),
+            "discussion_track_disabled" => Some(Self::DiscussionTrackDisabled),
             "duplicate_conflict" => Some(Self::DuplicateConflict),
             "e2ee_required" => Some(Self::E2eeRequired),
             "epoch_mismatch" => Some(Self::EpochMismatch),
-            "failed_plane" => Some(Self::FailedPlane),
             "failed_precondition" => Some(Self::FailedPrecondition),
             "grant_already_consumed" => Some(Self::GrantAlreadyConsumed),
             "historical_did_evidence_invalid" => Some(Self::HistoricalDidEvidenceInvalid),
@@ -775,6 +799,7 @@ impl ErrorCode {
             "keypackage_already_consumed" => Some(Self::KeypackageAlreadyConsumed),
             "keypackage_unknown" => Some(Self::KeypackageUnknown),
             "limit_exceeded" => Some(Self::LimitExceeded),
+            "media_permission_denied" => Some(Self::MediaPermissionDenied),
             "membership_compensation_conflict" => Some(Self::MembershipCompensationConflict),
             "method_not_allowed" => Some(Self::MethodNotAllowed),
             "mimi_e2ee_boundary_unmarked" => Some(Self::MimiE2eeBoundaryUnmarked),
@@ -845,6 +870,7 @@ impl ErrorCode {
             "session_grant_replay_terminal" => Some(Self::SessionGrantReplayTerminal),
             "session_logged_out" => Some(Self::SessionLoggedOut),
             "session_revoke_selector_conflict" => Some(Self::SessionRevokeSelectorConflict),
+            "sfu_not_allowed" => Some(Self::SfuNotAllowed),
             "signal_class_denied" => Some(Self::SignalClassDenied),
             "signal_rail_unavailable" => Some(Self::SignalRailUnavailable),
             "signal_ttl_out_of_range" => Some(Self::SignalTtlOutOfRange),
@@ -1146,6 +1172,26 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "Call answer was already accepted and the operation is not idempotent for this participant.",
     },
     ErrorCodeDescriptor {
+        code: ErrorCode::CallExpired,
+        type_uri: "https://arkret.org/problems/call_expired",
+        title: "Call expired",
+        http_status: 410,
+        http_status_by_context: &[],
+        scope: "service_call",
+        applies_to: &["service_call"],
+        description: "Call exists but its signaling window has expired.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::CallNotFound,
+        type_uri: "https://arkret.org/problems/call_not_found",
+        title: "Call not found",
+        http_status: 404,
+        http_status_by_context: &[],
+        scope: "service_call",
+        applies_to: &["service_call"],
+        description: "Call does not exist or is not visible to the caller.",
+    },
+    ErrorCodeDescriptor {
         code: ErrorCode::CapabilityDenied,
         type_uri: "https://arkret.org/problems/capability_denied",
         title: "Capability denied",
@@ -1296,6 +1342,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "The receiver knows an authenticated device-generation revocation or the security command fails the current generation revision check. New affected live submissions are fenced; ordinary historical eligibility is recomputed from the signed authority context and authenticated closures, not the receiver arrival time.",
     },
     ErrorCodeDescriptor {
+        code: ErrorCode::DeviceReanchorAuthorityMismatch,
+        type_uri: "https://arkret.org/problems/device_reanchor_authority_mismatch",
+        title: "Device reanchor authority mismatch",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "both",
+        applies_to: &["service_call", "delivery"],
+        description: "A device re-anchor receipt scope, recovery session or transaction snapshot selects an account-local lineage or device generation that does not exactly match the covered ak.device.reanchor payload.",
+    },
+    ErrorCodeDescriptor {
         code: ErrorCode::DeviceReanchorAuthorizeMismatch,
         type_uri: "https://arkret.org/problems/device_reanchor_authorize_mismatch",
         title: "Device reanchor authorize mismatch",
@@ -1406,6 +1462,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "Opaque failed_precondition sub-reason for direct-conversation resolution when the peer, either directional Contact head/scope, trust-domain binding, or no-create binding state cannot be disclosed. Consent is not queried. Requester-visible status, body and timing MUST NOT distinguish those causes; detail is holder-private audit only.",
     },
     ErrorCodeDescriptor {
+        code: ErrorCode::DiscussionTrackDisabled,
+        type_uri: "https://arkret.org/problems/discussion_track_disabled",
+        title: "Discussion track disabled",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "both",
+        applies_to: &["service_call", "delivery"],
+        description: "The target Strand discussion track is disabled.",
+    },
+    ErrorCodeDescriptor {
         code: ErrorCode::DuplicateConflict,
         type_uri: "https://arkret.org/problems/duplicate_conflict",
         title: "Duplicate conflict",
@@ -1434,16 +1500,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "An encrypted authoring request references an epoch, group_state_ref or key_access_revision that differs from the ready current MLS group. HTTP 409. After verifying and acquiring current local MLS state, the sender re-encrypts into a new request; an exact retry of the old request does not re-encrypt. If the current scope itself awaits a winning Commit, failed_precondition with epoch_update_required takes precedence. Historical accepted Event replay and peer committed replication use their accepted historical binding.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::FailedPlane,
-        type_uri: "https://arkret.org/problems/failed_plane",
-        title: "Failed plane",
-        http_status: 412,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "authority-commit plane invariant failed: the registered reducer projection for a Event targeted a data-plane current state, or a Event targeted a control-plane current state. Terminal failure state; the write MUST NOT be bypassed as cas_conflict. See zh/authz/event-auth-state-resolution.md §13 and zh/sync/service-http-binding.md (write outcomes).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::FailedPrecondition,
@@ -1594,6 +1650,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "A semantic protocol limit was exceeded even though the request body itself may be well-formed, such as a bounded recurrence expansion that cannot be returned within the v1 maximum result count.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::MediaPermissionDenied,
+        type_uri: "https://arkret.org/problems/media_permission_denied",
+        title: "Media permission denied",
+        http_status: 403,
+        http_status_by_context: &[],
+        scope: "service_call",
+        applies_to: &["service_call"],
+        description: "Caller lacks permission to create, join, answer, or modify the media session.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::MembershipCompensationConflict,
@@ -2174,6 +2240,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &["schema_validation", "service_call"],
         description: "`ak.gate.account.command.revoke_session.v1` supplied more than one mutually exclusive selector (`target_session_grant_id`, `target_device_id`, `all_sessions=true`) or otherwise failed selector closure. Receivers MUST reject instead of choosing one selector implicitly.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::SfuNotAllowed,
+        type_uri: "https://arkret.org/problems/sfu_not_allowed",
+        title: "Sfu not allowed",
+        http_status: 403,
+        http_status_by_context: &[],
+        scope: "service_call",
+        applies_to: &["service_call"],
+        description: "Requested SFU or media focus is not allowed by Realm policy or media service binding.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SignalClassDenied,

@@ -277,6 +277,9 @@ pub struct IdentityReceiptListResponseBody {
     pub receipts: Vec<IdentityReceiptEvidence>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub threshold_met: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -416,13 +419,15 @@ mod identity_list_contract_tests {
         extra["unexpected"] = json!(true);
         assert!(serde_json::from_value::<IdentityLogListResponseBody>(extra).is_err());
         assert!(
-            serde_json::from_value::<IdentityReceiptListResponseBody>(json!({"receipts":[]}))
-                .is_ok()
+            serde_json::from_value::<IdentityReceiptListResponseBody>(
+                json!({"receipts":[],"has_more":false})
+            )
+            .is_ok()
         );
         assert!(serde_json::from_value::<IdentityReceiptListResponseBody>(json!({})).is_err());
         assert!(
             serde_json::from_value::<IdentityReceiptListResponseBody>(
-                json!({"receipts":[],"unexpected":true})
+                json!({"receipts":[],"has_more":false,"unexpected":true})
             )
             .is_err()
         );

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=275, reserved_not_emitted=61
+// Entries: reason_codes=276, reserved_not_emitted=61
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -200,6 +200,7 @@ pub enum ReasonCode {
     RealmOrganizationScopeMissing,
     RecordingArtifactPipelineBypassed,
     RecordingConsentRequired,
+    RecordingDenied,
     RecordingStateTransitionInvalid,
     RecoveryEvidenceUnbound,
     RecoveryPolicyGenesisNotV1,
@@ -526,6 +527,7 @@ impl ReasonCode {
     pub const RECORDING_ARTIFACT_PIPELINE_BYPASSED: &'static str =
         "recording_artifact_pipeline_bypassed";
     pub const RECORDING_CONSENT_REQUIRED: &'static str = "recording_consent_required";
+    pub const RECORDING_DENIED: &'static str = "recording_denied";
     pub const RECORDING_STATE_TRANSITION_INVALID: &'static str =
         "recording_state_transition_invalid";
     pub const RECOVERY_EVIDENCE_UNBOUND: &'static str = "recovery_evidence_unbound";
@@ -858,6 +860,7 @@ impl ReasonCode {
             Self::RealmOrganizationScopeMissing => Self::REALM_ORGANIZATION_SCOPE_MISSING,
             Self::RecordingArtifactPipelineBypassed => Self::RECORDING_ARTIFACT_PIPELINE_BYPASSED,
             Self::RecordingConsentRequired => Self::RECORDING_CONSENT_REQUIRED,
+            Self::RecordingDenied => Self::RECORDING_DENIED,
             Self::RecordingStateTransitionInvalid => Self::RECORDING_STATE_TRANSITION_INVALID,
             Self::RecoveryEvidenceUnbound => Self::RECOVERY_EVIDENCE_UNBOUND,
             Self::RecoveryPolicyGenesisNotV1 => Self::RECOVERY_POLICY_GENESIS_NOT_V1,
@@ -1193,6 +1196,7 @@ impl ReasonCode {
             Self::REALM_ORGANIZATION_SCOPE_MISSING => Self::RealmOrganizationScopeMissing,
             Self::RECORDING_ARTIFACT_PIPELINE_BYPASSED => Self::RecordingArtifactPipelineBypassed,
             Self::RECORDING_CONSENT_REQUIRED => Self::RecordingConsentRequired,
+            Self::RECORDING_DENIED => Self::RecordingDenied,
             Self::RECORDING_STATE_TRANSITION_INVALID => Self::RecordingStateTransitionInvalid,
             Self::RECOVERY_EVIDENCE_UNBOUND => Self::RecoveryEvidenceUnbound,
             Self::RECOVERY_POLICY_GENESIS_NOT_V1 => Self::RecoveryPolicyGenesisNotV1,
@@ -2329,6 +2333,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::RECORDING_CONSENT_REQUIRED,
         applies_to: &["service_call", "event_envelope"],
         description: "A capture attempted to enter or stay in recording/transcribing without the consent evidence its Realm requires. The reachable trigger is the per-participant consent acknowledgment profile of zh/crypto-media/call-state.md §5.2: a recorded party has no current device-signed acknowledgment, or membership, device or capture epoch changed and the acknowledgment was not re-acquired. This code is NOT how a producer-declared consent value is refused: `call_recording_start_payload.capture_metadata.retention.consent_confirmed` is `const: true`, so any other value is `schema_violation` before the reducer runs, and the capture-kind start-event ref is stamped by the reducer because the payload MUST NOT carry it. Reducer MUST reject before either capture FSM or result current state is written.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::RECORDING_DENIED,
+        applies_to: &["service_call", "auth_decision"],
+        description: "Recording capture is refused because the producer lacks ak.call.record or Realm policy denies capture. This is the authorization reason on the capture-start Event admission surface.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECORDING_STATE_TRANSITION_INVALID,

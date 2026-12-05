@@ -908,7 +908,11 @@ impl RecoveryReceipt {
         let actor = ActorId::account(self.account_id.clone());
         if reanchor.kind != EventKind::DeviceReanchor
             || authorize.kind != EventKind::DeviceAuthorize
-            || reanchor.actor_id != actor
+            || reanchor.event_id == authorize.event_id
+        {
+            return protocol("Recovery unit requires its reanchor/authorize Event pair");
+        }
+        if reanchor.actor_id != actor
             || authorize.actor_id != actor
             || reanchor.realm_id != authorize.realm_id
             || reanchor.scope_ref
@@ -916,11 +920,10 @@ impl RecoveryReceipt {
                     realm_id: reanchor.realm_id.clone(),
                 })
             || authorize.scope_ref != reanchor.scope_ref
-            || reanchor.event_id == authorize.event_id
         {
-            return protocol(
-                "Recovery unit is not the exact account-owned PCR reanchor/authorize pair",
-            );
+            return Err(reanchor_authority_mismatch(
+                "Recovery Events select a different Account or PCR",
+            ));
         }
         for event in [reanchor, authorize] {
             event.validate_for_submit_structural()?;
@@ -938,8 +941,13 @@ impl RecoveryReceipt {
             || r["recovery_session_id"] != serde_json::to_value(&self.recovery_session_id)?
             || r["previous_device_generation"] != self.previous_model_generation_ref
             || r["new_device_generation"] != self.new_model_generation_ref
-            || r["replacement_authorize_payload_digest"]
-                != serde_json::to_value(digest_value(arkret_canonical::DigestSuite::Sha256, &a)?)?
+        {
+            return Err(reanchor_authority_mismatch(
+                "Re-anchor payload differs from receipt authority or generation",
+            ));
+        }
+        if r["replacement_authorize_payload_digest"]
+            != serde_json::to_value(digest_value(arkret_canonical::DigestSuite::Sha256, &a)?)?
             || a["device_id"] != serde_json::to_value(&self.new_device_id)?
             || a["authorized_by"] != serde_json::to_value(&self.account_id.principal_id)?
             || a["authorization_binding_kind"] != "pcr_recovery"
@@ -960,6 +968,16 @@ impl RecoveryReceipt {
     ) -> Result<()> {
         self.validate()?;
         session.validate_shape()?;
+        if self.previous_model_generation_ref != session.current_device_generation_ref
+            || session.realm_stream_head.stream_ref
+                != (CommitStreamRef::Realm {
+                    realm_id: self.recovery_unit.events[0].event.realm_id.clone(),
+                })
+        {
+            return Err(reanchor_authority_mismatch(
+                "Re-anchor does not target the verified PCR or Device generation",
+            ));
+        }
         if session.state != crate::RecoverySessionState::Verified
             || session.transaction_id.is_some()
             || self.account_id != session.account_id
@@ -970,7 +988,6 @@ impl RecoveryReceipt {
             || self.policy_version != session.policy_version
             || self.trust_domain != session.trust_domain
             || self.new_device_id != session.requesting_device_id
-            || self.previous_model_generation_ref != session.current_device_generation_ref
             || self.identity_model != session.identity_model
             || self.expires_at > session.expires_at
             || now >= self.expires_at
@@ -980,10 +997,6 @@ impl RecoveryReceipt {
                     || proof.proof_digest != self.proof_summary.proof_digest
             })
             || self.recovery_unit.predecessor_ref != session.realm_stream_head.commit_id
-            || session.realm_stream_head.stream_ref
-                != (CommitStreamRef::Realm {
-                    realm_id: self.recovery_unit.events[0].event.realm_id.clone(),
-                })
             || serde_json::to_value(&self.recovery_unit.events[1].event.payload)?["device_public_key_did"]
                 != serde_json::to_value(&session.requesting_device_public_key_did)?
         {
@@ -1008,6 +1021,13 @@ impl RecoveryReceipt {
     pub fn receipt_digest(&self) -> Result<Hash> {
         self.validate()?;
         digest_value(arkret_canonical::DigestSuite::Sha256, self)
+    }
+}
+
+fn reanchor_authority_mismatch(message: &str) -> WireError {
+    WireError::ProtocolCode {
+        code: arkret_wire::ErrorCode::DeviceReanchorAuthorityMismatch,
+        message: message.to_owned(),
     }
 }
 

@@ -2,9 +2,9 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::agent_operations::{
-    AgentKeyPairRequestBody, AgentKeyPairResponseBody, AgentPage, AgentProvisionRequestBody,
-    AgentProvisionResponseBody, AgentRenewPairingRequestBody, AgentRenewPairingResponseBody,
-    AgentSidecarPage, AgentSidecarView, AgentView,
+    AgentKeyPairRequestBody, AgentKeyPairResponseBody, AgentPage, AgentProjection,
+    AgentProvisionRequestBody, AgentProvisionResponseBody, AgentRenewPairingRequestBody,
+    AgentRenewPairingResponseBody, AgentSidecarPage, AgentSidecarView, AgentView,
 };
 use arkret_models_collaboration::governance::agent_participation::{
     AgentParticipationResponseBody, ParticipationReplaceRequestBody,
@@ -18,7 +18,7 @@ use arkret_models_identity::signer_key_operations::{
 use arkret_wire::{RealmId, SidecarId};
 use reqwest::Method;
 
-use crate::{Client, Error, Result};
+use crate::{Client, ClientRequestOptions, Error, Result};
 
 const AGENT_KEY_PAIR_PATH: &str = "/_arkret/gate/account/agent-key-pair";
 const AGENTS_PATH: &str = "/_arkret/self/agents";
@@ -131,17 +131,63 @@ impl Client {
         agent_id: &str,
         request: &AgentRenewPairingRequestBody,
     ) -> Result<AgentRenewPairingResponseBody> {
+        let mut nonce = [0_u8; 24];
+        getrandom::fill(&mut nonce).map_err(|error| Error::Protocol(error.to_string()))?;
+        let key = arkret_canonical::base64url_encode(nonce);
+        self.agent_renew_pairing_with_key(agent_id, request, &key)
+            .await
+    }
+
+    /// Reuse the same key when recovering a renewal response across invocations.
+    pub async fn agent_renew_pairing_with_key(
+        &self,
+        agent_id: &str,
+        request: &AgentRenewPairingRequestBody,
+        idempotency_key: &str,
+    ) -> Result<AgentRenewPairingResponseBody> {
         let path = format!(
             "{}/{}/renew-pairing",
             AGENTS_PATH,
             agent_path_component(agent_id)?
         );
-        self.post(&path, request).await
+        let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
+        self.post_with_options(&path, request, &options).await
     }
 
     /// `GET /_arkret/self/agents` (`ak.self.agent.read.list.v1`).
     pub async fn agent_page(&self) -> Result<AgentPage> {
-        self.get(AGENTS_PATH).await
+        self.agent_page_after(None, None).await
+    }
+
+    pub async fn agent_page_after(
+        &self,
+        cursor: Option<&str>,
+        limit: Option<u32>,
+    ) -> Result<AgentPage> {
+        let builder = self
+            .request(Method::GET, AGENTS_PATH)?
+            .query(&[("cursor", cursor)])
+            .query(&[("limit", limit)]);
+        let page: AgentPage = self.send_json(builder).await?;
+        page.validate()?;
+        Ok(page)
+    }
+
+    /// Read all pages for a caller that needs the complete set of owned Agents.
+    pub async fn agent_list(&self) -> Result<Vec<AgentProjection>> {
+        let mut page = self.agent_page().await?;
+        let mut agents = std::mem::take(&mut page.agents);
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(cursor) = page.next_cursor {
+            if !seen.insert(cursor.clone()) {
+                return Err(Error::Protocol(
+                    "Agent listing repeated a continuation".to_owned(),
+                ));
+            }
+            page = self.agent_page_after(Some(&cursor), None).await?;
+            agents.append(&mut page.agents);
+        }
+        Ok(agents)
     }
 
     /// `GET /_arkret/self/agents/{agent_id}`

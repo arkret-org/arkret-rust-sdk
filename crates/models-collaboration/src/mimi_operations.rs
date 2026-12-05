@@ -1383,8 +1383,7 @@ mod mimi_relay_tests {
                 "matched": true,
                 "mimi_uri": "mimi://provider.example",
                 "subject_id": "ak:did_core:web:provider.example"
-            }],
-            "has_more": false
+            }]
         })
     }
 
@@ -1393,7 +1392,6 @@ mod mimi_relay_tests {
         let outcome: MimiIdentifierQueryResponseBody =
             serde_json::from_value(identifier_outcome_value()).unwrap();
         assert_eq!(outcome.matches.len(), 1);
-        assert!(!outcome.has_more);
         assert_eq!(
             serde_json::to_value(&outcome).unwrap(),
             identifier_outcome_value()
@@ -1442,10 +1440,10 @@ mod mimi_relay_tests {
     }
 
     #[test]
-    fn identifier_outcome_requires_has_more() {
-        let mut missing = identifier_outcome_value();
-        missing.as_object_mut().unwrap().remove("has_more");
-        assert!(serde_json::from_value::<MimiIdentifierQueryResponseBody>(missing).is_err());
+    fn identifier_outcome_rejects_retired_has_more() {
+        let mut obsolete = identifier_outcome_value();
+        obsolete["has_more"] = serde_json::json!(false);
+        assert!(serde_json::from_value::<MimiIdentifierQueryResponseBody>(obsolete).is_err());
     }
 
     fn proxy_outcome_value() -> Value {

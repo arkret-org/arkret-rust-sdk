@@ -274,9 +274,23 @@ impl Client {
         did: &str,
         head: &str,
     ) -> Result<IdentityReceiptListResponseBody> {
+        self.identity_receipts_page(did, Some(head), None, None)
+            .await
+    }
+
+    /// Read one witness-receipt page for a DID and optional method version.
+    pub async fn identity_receipts_page(
+        &self,
+        did: &str,
+        version_id: Option<&str>,
+        cursor: Option<&str>,
+        limit: Option<u32>,
+    ) -> Result<IdentityReceiptListResponseBody> {
         let builder = self
-            .request(Method::GET, "/_arkret/root/identity/receipts")?
-            .query(&[("did", did), ("head", head)]);
+            .public_request(Method::GET, "/_arkret/root/identity/receipts")?
+            .query(&[("did", Some(did)), ("version_id", version_id)])
+            .query(&[("cursor", cursor)])
+            .query(&[("limit", limit)]);
         let outcome: IdentityReceiptListResponseBody = self.send_json(builder).await?;
         for receipt in &outcome.receipts {
             receipt.validate_proof_binding()?;

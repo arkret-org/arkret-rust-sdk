@@ -274,8 +274,7 @@ impl Client {
             .collect();
         expected.sort_unstable();
         actual.sort_unstable();
-        if outcome.has_more
-            || actual != expected
+        if actual != expected
             || outcome.matches.iter().any(|found| {
                 found.matched || found.mimi_uri.is_some() || found.subject_id.is_some()
             })

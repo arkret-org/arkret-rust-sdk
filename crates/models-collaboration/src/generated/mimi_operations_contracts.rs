@@ -87,7 +87,6 @@ pub struct MimiIdentifierQueryResponseBody {
     pub matches: Vec<MimiIdentifierMatch>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub proofs: Vec<PayloadProof>,
-    pub has_more: bool,
 }
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_proxy_download_response_body`.
