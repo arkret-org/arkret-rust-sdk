@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/recovery-receipt.schema.json
-// sha256=7ef8d013f095d0ee840133819687ca99c20485777ac894c3a6a5be7317eaf8ba
+// sha256=c3bedb1add188c8e2ee01dc0695d0ba519b93ea4df9ec8c9eaec02af28ee98ca
 //
 // Input: schemas/security-transaction.schema.json
 // sha256=36d2c5ee8b220fadbf7ac0844341f433f4194d7cebb6d588693b551c6a71aaa3

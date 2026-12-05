@@ -29,7 +29,7 @@
 // sha256=1c0e4d7bc2303d040259991aa33f767d6fafd434d0cce306ad6ace5f4af25986
 //
 // Input: schemas/key-backup-unlock-proof.schema.json
-// sha256=f341cced8e20270eb806c7c7e36d6ad0af4d2bc9d9aa6bae5a1e2869ff9c7858
+// sha256=86138906acb949344c2f13e257e3c0f76b97ed0ec8ecc055251a79bfd77d92d4
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333

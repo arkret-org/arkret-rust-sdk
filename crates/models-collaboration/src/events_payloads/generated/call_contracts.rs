@@ -5,7 +5,7 @@
 // sha256=9ba1c589fd39b699197ea8accf07745d87868410f39a3194380062a4700ef48f
 //
 // Input: schemas/blob-operations.schema.json
-// sha256=7143b934c5fc04ca5811a3142bfcee4df08eded7fe1b0e1f31cb305b1da4f373
+// sha256=2b1875c88a3849a7a8edfa45b2c86057aa23609a4ddeae211411026fd5ed532d
 //
 // Input: schemas/event-payload.schema.json
 // sha256=d1232103456208ca3b21c58cbd7e511b93e3f0f51fd5ae66ee941f0aab9863fe

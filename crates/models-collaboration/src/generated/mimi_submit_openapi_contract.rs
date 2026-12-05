@@ -35,7 +35,7 @@
 //! Input: schemas/authority-commit-operations.schema.json
 //! sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
 //! Input: schemas/blob-operations.schema.json
-//! sha256=7143b934c5fc04ca5811a3142bfcee4df08eded7fe1b0e1f31cb305b1da4f373
+//! sha256=2b1875c88a3849a7a8edfa45b2c86057aa23609a4ddeae211411026fd5ed532d
 //! Input: schemas/blob.schema.json
 //! sha256=a243d7cdfdc9ad0bb1b3c459e44c8c246209fee19ae275570c77edfe9cf316c7
 //! Input: schemas/calendar-event.schema.json

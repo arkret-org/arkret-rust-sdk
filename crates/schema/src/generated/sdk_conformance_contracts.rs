@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 //
 // Input: schemas/sdk-conformance-claim.schema.json
-// sha256=26373059ca399557463023faabe253b55a7e381db530d709ed281c7cd89c5d4b
+// sha256=23fa213e8e0bb18bc71cf633dc386cd9942be9e20cffb60698c685a92eeabad7
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=9eaea0878b0b9830c9388a40c86886d508a2dcec27b5d8620fdf8f48f7200333

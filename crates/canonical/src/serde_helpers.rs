@@ -274,6 +274,28 @@ pub mod present_nullable_canonical_timestamp {
 mod tests {
     use super::*;
 
+    #[test]
+    fn detached_signature_serde_enforces_canonical_base64url_tail() {
+        #[derive(Debug, Deserialize, serde::Serialize)]
+        struct Signature(#[serde(with = "signature_64")] String);
+
+        let prefix = "A".repeat(85);
+        for tail in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".chars() {
+            let value = format!("{prefix}{tail}");
+            let wire = serde_json::to_string(&value).unwrap();
+            let accepted = matches!(tail, 'A' | 'Q' | 'g' | 'w');
+            assert_eq!(serde_json::from_str::<Signature>(&wire).is_ok(), accepted);
+            assert_eq!(serde_json::to_string(&Signature(value)).is_ok(), accepted);
+        }
+
+        for suffix in ["A=", "A==", "A\n", ""] {
+            let value = format!("{prefix}{suffix}");
+            let wire = serde_json::to_string(&value).unwrap();
+            assert!(serde_json::from_str::<Signature>(&wire).is_err());
+            assert!(serde_json::to_string(&Signature(value)).is_err());
+        }
+    }
+
     #[derive(Debug, Deserialize, serde::Serialize)]
     struct RequiredTimestamp {
         #[serde(
