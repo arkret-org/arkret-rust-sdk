@@ -4,28 +4,6 @@
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart: `event-payload.schema.json#/$defs/resource_discovery_state_value`.
-/// `resource_discovery_state_value`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ResourceDiscoveryStateValue {
-    pub resource_kind: DiscoveryResourceKind,
-    pub discoverability: Discoverability,
-    pub directory_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub profile_visibility: Option<DiscoveryProfileVisibility>,
-}
-
-/// Counterpart: `event-payload.schema.json#/$defs/applet_discovery_state_payload`.
-/// `ak.applet.discovery` payload (`applet_discovery_state_payload`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AppletDiscoveryStatePayload {
-    pub resource_id: AppletId,
-    pub value: ResourceDiscoveryStateValue,
-}
-
 /// Counterpart: `event-payload.schema.json#/$defs/policy_action_document`.
 /// `policy_action_document`: the sole v1 approval-action document family.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

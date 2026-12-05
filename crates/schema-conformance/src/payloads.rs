@@ -528,14 +528,8 @@ mod tests {
                 schemaid_event_payload_v1 = SchemaId::EVENT_PAYLOAD_V1
             )
         );
-        // The Applet discovery kind resolves to its own exact closed payload.
-        assert_eq!(
-            catalog.rules["ak.applet.discovery"].payload_schema_id,
-            format!(
-                "{schemaid_event_payload_v1}#/$defs/applet_discovery_state_payload",
-                schemaid_event_payload_v1 = SchemaId::EVENT_PAYLOAD_V1
-            )
-        );
+        assert!(!catalog.has_payload_validator("ak.applet.discovery"));
+        assert!(!catalog.has_payload_validator("ak.organization.moderation_policy"));
     }
 
     #[test]

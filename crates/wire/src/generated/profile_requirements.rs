@@ -1379,10 +1379,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     operation_id: ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
                     binding_kind: BindingKind::HttpJson,
                 }],
-                required_event_kinds: &[
-                    event_kind_str::ORGANIZATION_MODERATION_POLICY,
-                    event_kind_str::POLICY_SET,
-                ],
+                required_event_kinds: &[event_kind_str::POLICY_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
                     "ak.schema.handle_claim.v1",
@@ -2236,10 +2233,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     operation_id: ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
                     binding_kind: BindingKind::HttpJson,
                 }],
-                required_event_kinds: &[
-                    event_kind_str::ORGANIZATION_MODERATION_POLICY,
-                    event_kind_str::POLICY_SET,
-                ],
+                required_event_kinds: &[event_kind_str::POLICY_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.policy.v1"],
                 rejected_event_kinds: &[],

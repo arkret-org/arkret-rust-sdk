@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: active_events=128
+// Entries: active_events=126
 
 use arkret_wire::event_kind_str;
 
@@ -70,11 +70,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::APPLET_BRIDGE_ERROR,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::APPLET_DISCOVERY,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -275,11 +270,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::MODERATION_DECISION_LIFT,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::ORGANIZATION_MODERATION_POLICY,
         id_source: None,
         derived_id_kinds: &[],
     },

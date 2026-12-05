@@ -11953,72 +11953,6 @@
       "inline": true,
       "types": [
         {
-          "name": "ResourceDiscoveryStateValue",
-          "schema": "event-payload.schema.json#/$defs/resource_discovery_state_value",
-          "rust": {
-            "signature": "pub struct ResourceDiscoveryStateValue",
-            "attributes": [
-              "/// `resource_discovery_state_value`.",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "resource_kind": {
-                "name": "resource_kind",
-                "visibility": "pub",
-                "type": "DiscoveryResourceKind",
-                "attributes": []
-              },
-              "discoverability": {
-                "name": "discoverability",
-                "visibility": "pub",
-                "type": "Discoverability",
-                "attributes": []
-              },
-              "directory_ids": {
-                "name": "directory_ids",
-                "visibility": "pub",
-                "type": "Vec<DidCoreId>",
-                "attributes": []
-              },
-              "profile_visibility": {
-                "name": "profile_visibility",
-                "visibility": "pub",
-                "type": "Option<DiscoveryProfileVisibility>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "AppletDiscoveryStatePayload",
-          "schema": "event-payload.schema.json#/$defs/applet_discovery_state_payload",
-          "rust": {
-            "signature": "pub struct AppletDiscoveryStatePayload",
-            "attributes": [
-              "/// `ak.applet.discovery` payload (`applet_discovery_state_payload`).",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "resource_id": {
-                "name": "resource_id",
-                "visibility": "pub",
-                "type": "AppletId",
-                "attributes": []
-              },
-              "value": {
-                "name": "value",
-                "visibility": "pub",
-                "type": "ResourceDiscoveryStateValue",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
           "name": "PolicyActionDocument",
           "schema": "event-payload.schema.json#/$defs/policy_action_document",
           "rust": {
@@ -22486,30 +22420,6 @@
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisCreatorLeafAuthority",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_creator_leaf_authority",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyStatePayload",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_state_payload",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyDocument",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_document",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyScope",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_scope",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyRule",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_rule",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },

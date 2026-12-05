@@ -96,7 +96,6 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::SidecarContextAttach
         | EventKind::AgentSidecarExchangeControl => EventProductClass::Sidecar,
         EventKind::AppletBridgeError
-        | EventKind::AppletDiscovery
         | EventKind::RealmActorCreate
         | EventKind::RealmActorControlUpdate
         | EventKind::RealmActorControlReset
@@ -162,7 +161,6 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         EventKind::ModerationDecision | EventKind::ModerationDecisionLift => {
             EventProductClass::Moderation
         }
-        EventKind::OrganizationModerationPolicy => EventProductClass::Organization,
         EventKind::PinAdd | EventKind::PinRemove | EventKind::PinReorder => EventProductClass::Pin,
         EventKind::PolicyAction | EventKind::PolicySet => EventProductClass::Policy,
         EventKind::ProfileCreate | EventKind::ProfileRealmOverride | EventKind::ProfileUpdate => {

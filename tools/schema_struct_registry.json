@@ -989,14 +989,6 @@
       "schema": "realm-read-operations.schema.json#/$defs/realm_stream_page"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs::ResourceDiscoveryStateValue",
-      "schema": "event-payload.schema.json#/$defs/resource_discovery_state_value"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs::AppletDiscoveryStatePayload",
-      "schema": "event-payload.schema.json#/$defs/applet_discovery_state_payload"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs::PolicyActionDocument",
       "schema": "event-payload.schema.json#/$defs/policy_action_document"
     },
@@ -2114,22 +2106,6 @@
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisCreatorLeafAuthority",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_creator_leaf_authority"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyStatePayload",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_state_payload"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyDocument",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_document"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyScope",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_scope"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::OrganizationModerationPolicyRule",
-      "schema": "event-payload.schema.json#/$defs/organization_moderation_policy_rule"
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::ModerationDecisionLiftPayload",

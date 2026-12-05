@@ -1585,8 +1585,6 @@
         "schemas/event-payload.schema.json"
       ],
       "provides": [
-        "ResourceDiscoveryStateValue",
-        "AppletDiscoveryStatePayload",
         "PolicyActionDocument",
         "SchemaDefineStatePayload",
         "PolicyActionStatePayload"

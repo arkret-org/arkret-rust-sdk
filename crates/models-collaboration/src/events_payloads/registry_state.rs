@@ -1,102 +1,15 @@
-//! Closed state payloads for the Applet discovery, policy-action and
-//! schema-definition Event kinds.
+//! Closed state payloads for policy-action and schema-definition Events.
 //!
 //! Each type mirrors one `event-payload.schema.json` definition field for
 //! field, in schema property order, so a standard Event of these kinds has an
 //! SDK-owned typed contract instead of being refused for lack of a binding.
 
-use std::collections::{BTreeMap, BTreeSet};
-
-use arkret_wire::{AppletId, DidCoreId, Discoverability, PolicyId, Result, WireError};
+use arkret_wire::{PolicyId, Result, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-const MAX_DIRECTORY_IDS: usize = 64;
-
 fn invalid(reason: impl Into<String>) -> WireError {
     WireError::Protocol(reason.into())
-}
-
-fn ensure_unique<T: Ord>(values: &[T], what: &str) -> Result<()> {
-    let mut seen = BTreeSet::new();
-    if values.iter().all(|value| seen.insert(value)) {
-        Ok(())
-    } else {
-        Err(invalid(format!("{what} must not repeat an item")))
-    }
-}
-
-/// Maximum directory disclosure class of one profile field
-/// (`discovery_profile_visibility` values).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DiscoveryProfileFieldVisibility {
-    Public,
-    Listed,
-    Restricted,
-    Hidden,
-}
-
-/// `discovery_profile_visibility`: declared profile field name to its maximum
-/// directory disclosure class.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct DiscoveryProfileVisibility(pub BTreeMap<String, DiscoveryProfileFieldVisibility>);
-
-impl DiscoveryProfileVisibility {
-    pub fn validate(&self) -> Result<()> {
-        for field in self.0.keys() {
-            let bytes = field.as_bytes();
-            let valid = !bytes.is_empty()
-                && bytes.len() <= 64
-                && bytes[0].is_ascii_lowercase()
-                && bytes.iter().all(|byte| {
-                    byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'_'
-                });
-            if !valid {
-                return Err(invalid(format!(
-                    "profile_visibility field `{field}` is not a declared profile field name"
-                )));
-            }
-        }
-        Ok(())
-    }
-}
-
-fn validate_directory_ids(directory_ids: &[DidCoreId]) -> Result<()> {
-    if directory_ids.len() > MAX_DIRECTORY_IDS {
-        return Err(invalid(format!(
-            "directory_ids carries more than {MAX_DIRECTORY_IDS} Directory services"
-        )));
-    }
-    ensure_unique(directory_ids, "directory_ids")
-}
-
-/// `resource_discovery_state_value.resource_kind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DiscoveryResourceKind {
-    Applet,
-}
-
-impl ResourceDiscoveryStateValue {
-    fn validate_for(&self, kind: DiscoveryResourceKind) -> Result<()> {
-        if self.resource_kind != kind {
-            return Err(invalid(
-                "discovery value resource_kind differs from the Event kind's resource",
-            ));
-        }
-        validate_directory_ids(&self.directory_ids)?;
-        self.profile_visibility
-            .as_ref()
-            .map_or(Ok(()), DiscoveryProfileVisibility::validate)
-    }
-}
-
-impl AppletDiscoveryStatePayload {
-    pub fn validate(&self) -> Result<()> {
-        self.value.validate_for(DiscoveryResourceKind::Applet)
-    }
 }
 
 impl PolicyActionDocument {
@@ -212,57 +125,6 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-
-    const DIRECTORY: &str = "ak:did_core:web:directory.example";
-
-    fn discovery_value(kind: &str) -> Value {
-        json!({
-            "resource_kind": kind,
-            "discoverability": "listed",
-            "directory_ids": [DIRECTORY],
-            "profile_visibility": {"display_name": "public", "biography": "hidden"}
-        })
-    }
-
-    #[test]
-    fn discovery_payloads_bind_their_resource_kind_and_directory_bounds() {
-        let applet: AppletDiscoveryStatePayload = serde_json::from_value(json!({
-            "resource_id": "ak:applet:01904100-0000-7000-8000-aaaaaaaaaaaa",
-            "value": discovery_value("applet")
-        }))
-        .unwrap();
-        applet.validate().unwrap();
-
-        for value in [
-            json!({"resource_kind": "applet", "discoverability": "listed"}),
-            json!({"resource_kind": "applet", "discoverability": "listed",
-                   "directory_ids": [DIRECTORY], "extra": true}),
-            json!({"resource_kind": "applet", "discoverability": "everyone",
-                   "directory_ids": [DIRECTORY]}),
-            json!({"resource_kind": "actor", "discoverability": "listed",
-                   "directory_ids": [DIRECTORY]}),
-        ] {
-            assert!(
-                serde_json::from_value::<AppletDiscoveryStatePayload>(json!({
-                    "resource_id": "ak:applet:01904100-0000-7000-8000-aaaaaaaaaaaa",
-                    "value": value
-                }))
-                .is_err()
-            );
-        }
-        let mut duplicate = applet.clone();
-        duplicate
-            .value
-            .directory_ids
-            .push(duplicate.value.directory_ids[0].clone());
-        assert!(duplicate.validate().is_err());
-        let mut bad_field = applet;
-        bad_field.value.profile_visibility = Some(DiscoveryProfileVisibility(BTreeMap::from([(
-            "Display".to_owned(),
-            DiscoveryProfileFieldVisibility::Public,
-        )])));
-        assert!(bad_field.validate().is_err());
-    }
 
     #[test]
     fn policy_action_selects_exactly_one_tagged_subject() {

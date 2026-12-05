@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::events::kinds::{EventProductClass, event_product_class, event_wire_scope};
 
 /// Count of active standard `ak.*` Event kinds.
-pub const EVENT_KIND_COUNT: usize = 128;
+pub const EVENT_KIND_COUNT: usize = 126;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventRegistryCategory {
@@ -27,7 +27,6 @@ pub enum EventRegistryCategory {
     Message,
     Mimi,
     Moderation,
-    Organization,
     Policy,
     Profile,
     Read,
@@ -94,7 +93,6 @@ pub mod event_kind_str {
     pub const AGENT_PROVISION: &'static str = "ak.agent.provision";
     pub const AGENT_SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.agent.sidecar.exchange.control";
     pub const APPLET_BRIDGE_ERROR: &'static str = "ak.applet.bridge_error";
-    pub const APPLET_DISCOVERY: &'static str = "ak.applet.discovery";
     pub const APPLET_REGISTRATION: &'static str = "ak.applet.registration";
     pub const AUDIT_ACCESSED: &'static str = "ak.audit.accessed";
     pub const AUDIT_ERASURE_RECEIPT: &'static str = "ak.audit.erasure_receipt";
@@ -135,7 +133,6 @@ pub mod event_kind_str {
     pub const MLS_HISTORY_REQUEST: &'static str = "ak.mls.history_request";
     pub const MODERATION_DECISION: &'static str = "ak.moderation.decision";
     pub const MODERATION_DECISION_LIFT: &'static str = "ak.moderation.decision.lift";
-    pub const ORGANIZATION_MODERATION_POLICY: &'static str = "ak.organization.moderation_policy";
     pub const PIN_ADD: &'static str = "ak.pin.add";
     pub const PIN_REMOVE: &'static str = "ak.pin.remove";
     pub const PIN_REORDER: &'static str = "ak.pin.reorder";
@@ -240,8 +237,6 @@ pub enum EventKind {
     AgentSidecarExchangeControl,
     /// `ak.applet.bridge_error`
     AppletBridgeError,
-    /// `ak.applet.discovery`
-    AppletDiscovery,
     /// `ak.applet.registration`
     AppletRegistration,
     /// `ak.audit.accessed`
@@ -322,8 +317,6 @@ pub enum EventKind {
     ModerationDecision,
     /// `ak.moderation.decision.lift`
     ModerationDecisionLift,
-    /// `ak.organization.moderation_policy`
-    OrganizationModerationPolicy,
     /// `ak.pin.add`
     PinAdd,
     /// `ak.pin.remove`
@@ -490,7 +483,6 @@ impl EventKind {
         Self::AgentProvision,
         Self::AgentSidecarExchangeControl,
         Self::AppletBridgeError,
-        Self::AppletDiscovery,
         Self::AppletRegistration,
         Self::AuditAccessed,
         Self::AuditErasureReceipt,
@@ -531,7 +523,6 @@ impl EventKind {
         Self::MlsHistoryRequest,
         Self::ModerationDecision,
         Self::ModerationDecisionLift,
-        Self::OrganizationModerationPolicy,
         Self::PinAdd,
         Self::PinRemove,
         Self::PinReorder,
@@ -622,7 +613,6 @@ impl EventKind {
             Self::AgentProvision => event_kind_str::AGENT_PROVISION,
             Self::AgentSidecarExchangeControl => event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
             Self::AppletBridgeError => event_kind_str::APPLET_BRIDGE_ERROR,
-            Self::AppletDiscovery => event_kind_str::APPLET_DISCOVERY,
             Self::AppletRegistration => event_kind_str::APPLET_REGISTRATION,
             Self::AuditAccessed => event_kind_str::AUDIT_ACCESSED,
             Self::AuditErasureReceipt => event_kind_str::AUDIT_ERASURE_RECEIPT,
@@ -663,7 +653,6 @@ impl EventKind {
             Self::MlsHistoryRequest => event_kind_str::MLS_HISTORY_REQUEST,
             Self::ModerationDecision => event_kind_str::MODERATION_DECISION,
             Self::ModerationDecisionLift => event_kind_str::MODERATION_DECISION_LIFT,
-            Self::OrganizationModerationPolicy => event_kind_str::ORGANIZATION_MODERATION_POLICY,
             Self::PinAdd => event_kind_str::PIN_ADD,
             Self::PinRemove => event_kind_str::PIN_REMOVE,
             Self::PinReorder => event_kind_str::PIN_REORDER,
@@ -756,7 +745,6 @@ impl EventKind {
             event_kind_str::AGENT_PROVISION => Self::AgentProvision,
             event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL => Self::AgentSidecarExchangeControl,
             event_kind_str::APPLET_BRIDGE_ERROR => Self::AppletBridgeError,
-            event_kind_str::APPLET_DISCOVERY => Self::AppletDiscovery,
             event_kind_str::APPLET_REGISTRATION => Self::AppletRegistration,
             event_kind_str::AUDIT_ACCESSED => Self::AuditAccessed,
             event_kind_str::AUDIT_ERASURE_RECEIPT => Self::AuditErasureReceipt,
@@ -797,7 +785,6 @@ impl EventKind {
             event_kind_str::MLS_HISTORY_REQUEST => Self::MlsHistoryRequest,
             event_kind_str::MODERATION_DECISION => Self::ModerationDecision,
             event_kind_str::MODERATION_DECISION_LIFT => Self::ModerationDecisionLift,
-            event_kind_str::ORGANIZATION_MODERATION_POLICY => Self::OrganizationModerationPolicy,
             event_kind_str::PIN_ADD => Self::PinAdd,
             event_kind_str::PIN_REMOVE => Self::PinRemove,
             event_kind_str::PIN_REORDER => Self::PinReorder,
@@ -1061,12 +1048,6 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::APPLET_BRIDGE_ERROR;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct AppletDiscovery;
-    impl AppletDiscovery {
-        pub const KIND: EventKind = EventKind::AppletDiscovery;
-        pub const KIND_STR: &'static str = event_kind_str::APPLET_DISCOVERY;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AppletRegistration;
     impl AppletRegistration {
         pub const KIND: EventKind = EventKind::AppletRegistration;
@@ -1305,12 +1286,6 @@ pub mod event_spec {
     impl ModerationDecisionLift {
         pub const KIND: EventKind = EventKind::ModerationDecisionLift;
         pub const KIND_STR: &'static str = event_kind_str::MODERATION_DECISION_LIFT;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct OrganizationModerationPolicy;
-    impl OrganizationModerationPolicy {
-        pub const KIND: EventKind = EventKind::OrganizationModerationPolicy;
-        pub const KIND_STR: &'static str = event_kind_str::ORGANIZATION_MODERATION_POLICY;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct PinAdd;
@@ -1776,7 +1751,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::AgentProvision,
     EventKind::AgentSidecarExchangeControl,
     EventKind::AppletBridgeError,
-    EventKind::AppletDiscovery,
     EventKind::AppletRegistration,
     EventKind::AuditAccessed,
     EventKind::AuditErasureReceipt,
@@ -1817,7 +1791,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::MlsHistoryRequest,
     EventKind::ModerationDecision,
     EventKind::ModerationDecisionLift,
-    EventKind::OrganizationModerationPolicy,
     EventKind::PinAdd,
     EventKind::PinRemove,
     EventKind::PinReorder,
@@ -1907,7 +1880,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::AGENT_PROVISION,
     event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
     event_kind_str::APPLET_BRIDGE_ERROR,
-    event_kind_str::APPLET_DISCOVERY,
     event_kind_str::APPLET_REGISTRATION,
     event_kind_str::AUDIT_ACCESSED,
     event_kind_str::AUDIT_ERASURE_RECEIPT,
@@ -1948,7 +1920,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::MLS_HISTORY_REQUEST,
     event_kind_str::MODERATION_DECISION,
     event_kind_str::MODERATION_DECISION_LIFT,
-    event_kind_str::ORGANIZATION_MODERATION_POLICY,
     event_kind_str::PIN_ADD,
     event_kind_str::PIN_REMOVE,
     event_kind_str::PIN_REORDER,
@@ -2224,24 +2195,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/extensions/applet-integration.md"),
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::APPLET_DISCOVERY,
-        category: EventRegistryCategory::Applet,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("service_attested"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/applet_discovery_state_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["applet_discovery"],
-            service_contract_id: None,
-            defined_in: None,
             owner_report: None,
             closure_condition: None,
         }),
@@ -2958,24 +2911,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &["moderation_state"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::ORGANIZATION_MODERATION_POLICY,
-        category: EventRegistryCategory::Organization,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("capability_gated"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/organization_moderation_policy_state_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["organization_moderation_policy"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,
