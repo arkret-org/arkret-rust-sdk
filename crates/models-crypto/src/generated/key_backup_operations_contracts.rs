@@ -1,26 +1,12 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/keys-operations.schema.json
-// sha256=51995bf6429340c4b6dadff4418665ffad18a04c9d7baaaeb0ae6c59e26e24d5
-//
-// Input: schemas/authorization-operations.schema.json
-// sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
-// Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
 // Input: schemas/agent-operations.schema.json
-// sha256=577c56821c07968a5461908fc7fab586a3da0ff30952b96139e18ca3d96ddb92
-//
+// Input: schemas/authorization-operations.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/keys-operations.schema.json
 // Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `keys-operations.schema.json#/$defs/backup_active_series_state`.
 /// `keys-operations.schema.json#/$defs/backup_active_series_state`.

@@ -1,11 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/did-binding-contracts.schema.json
-// sha256=500bc0d7d460f4902b8c063aec7e961e751880e502f62d4c96f3c66da456f3c8
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `did-binding-contracts.schema.json#/$defs/evidence_dependencies`.
 /// The structured dependency record a binding carries so witness-level

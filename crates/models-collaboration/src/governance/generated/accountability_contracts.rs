@@ -1,14 +1,8 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/accountability-grant.schema.json
-// sha256=422d77a7750de6f6c7a974b75936d2663a5d07d1377056bb1d9f1d2fc9627728
-//
 // Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `accountability-grant.schema.json#/$defs/accountability_projection`.
 /// Canonical business value of the `identity_accountability` typed current

@@ -1,23 +1,11 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/recovery-policy.schema.json
-// sha256=b047ddf80f2b3f99d8c53a8a6e1dbfff6406cfce76c1e3afdae4ec6ae1d7677e
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
-// Input: schemas/call-recording-artifact.schema.json
-// sha256=9ba1c589fd39b699197ea8accf07745d87868410f39a3194380062a4700ef48f
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
+// Input: schemas/call-recording-artifact.schema.json
 // Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
+// Input: schemas/recovery-policy.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `recovery-policy.schema.json#/$defs/recovery_key_entry`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

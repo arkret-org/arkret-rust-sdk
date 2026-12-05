@@ -1,8 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/reducer-managed-path-registry.json;
-//! sha256=6ba48094c40854566d30ac82d2e9f97f230d97071c3aec516a05abe5219841b1 Entries: objects=4,
-//! effective_paths=44, universal_paths=9
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/reducer-managed-path-registry.json
+// Entries: objects=4, effective_paths=44, universal_paths=9
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReducerManagedPatchPath {

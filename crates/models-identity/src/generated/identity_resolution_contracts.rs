@@ -1,11 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/identity-resolution.schema.json
-// sha256=82f34183819d7e6cc5983f9f00470d05dbb8a42d6ed087808a89e13e682c726e
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `identity-resolution.schema.json#/$defs/service_route_projection`.
 /// Derived route projection of one verified service DID state.

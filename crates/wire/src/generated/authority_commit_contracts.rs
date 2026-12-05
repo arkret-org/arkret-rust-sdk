@@ -1,35 +1,15 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/authority-commit-operations.schema.json
-// sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
-//
-// Input: schemas/realm-read-operations.schema.json
-// sha256=42278e7c05317c7629724c1cbbe5ab019e87da08d73d014d915898fce20012ab
-//
-// Input: schemas/authorization-operations.schema.json
-// sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
-//
-// Input: schemas/service-operation-dtos.schema.json
-// sha256=beace14a6b01d4c6bf5f37cf3091110af5e0ef67e37cfa444ea471683d28a212
-//
-// Input: schemas/current-state.schema.json
-// sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
-//
-// Input: schemas/realm-authority-handoff.schema.json
-// sha256=1379db598ae47a1c71f0258d633e446efeaa3a412348d222a747cc09e55b00e1
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
+// Input: schemas/authority-commit-operations.schema.json
+// Input: schemas/authorization-operations.schema.json
+// Input: schemas/current-state.schema.json
+// Input: schemas/realm-authority-handoff.schema.json
 // Input: schemas/realm-commit.schema.json
-// sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19
-//
+// Input: schemas/realm-read-operations.schema.json
+// Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `authority-commit-operations.schema.json#/$defs/mls_group_state_material`.
 /// Raw public material of one MLS Genesis or Commit

@@ -1,41 +1,17 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/content-encryption.schema.json
-// sha256=057eb16d3ec5f319b4dcf86b2112d11ea5b9527195ba1f47722fce78022da6d2
-//
-// Input: schemas/event-payload.schema.json
-// sha256=d1232103456208ca3b21c58cbd7e511b93e3f0f51fd5ae66ee941f0aab9863fe
-//
-// Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
-// Input: schemas/decimal-integers.schema.json
-// sha256=7ea09c46f777e010c72a1fd069b7fbefc7d66924e7b3ad5a5961ce9914858987
-//
-// Input: schemas/mls-welcome-delivery.schema.json
-// sha256=734acbd160b1f7cf05a971cfc53a81a83990704c8e3d144c8fd7796767b57394
-//
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
-//
-// Input: schemas/event-envelope.schema.json
-// sha256=47ce51f19df56afbaa916b3009d81c8eb2d12e537d363431e99f39615c7716d9
-//
+// Input: schemas/common-ids.schema.json
+// Input: schemas/content-encryption.schema.json
 // Input: schemas/current-state.schema.json
-// sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/event-envelope.schema.json
+// Input: schemas/event-payload.schema.json
 // Input: schemas/key-backup.schema.json
-// sha256=d430800f265129f58204788431b7db26ce08f2583fc434534d48037d7a5f4db2
-//
 // Input: schemas/keypackage-operations.schema.json
-// sha256=58680d0e90e3a60459703ee9ab31c27a9537f3aa32792f68100b2cede3eb1f4c
-//
+// Input: schemas/mls-welcome-delivery.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

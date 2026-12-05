@@ -1,17 +1,9 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/generate-closed-models.py
-//!
-//! Input: schemas/high-risk-authority-proof.schema.json
-//! sha256=9ae79d5221a33f9fa6bd083a413b7a6381a35ad065e49fe9fb8fccd78335b66f
-//!
-//! Input: schemas/common-ids.schema.json
-//! sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//!
-//! Input: schemas/event-envelope.schema.json
-//! sha256=47ce51f19df56afbaa916b3009d81c8eb2d12e537d363431e99f39615c7716d9
-//!
-//! Bindings: tools/closed-model-bindings.json
-//! sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
+// @generated; do not edit by hand.
+// Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
+// Input: schemas/event-envelope.schema.json
+// Input: schemas/high-risk-authority-proof.schema.json
+// Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `high-risk-authority-proof.schema.json#/$defs/recovery_unlock_proof`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

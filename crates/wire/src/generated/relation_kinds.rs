@@ -1,7 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/relation-kind-registry.json;
-//! sha256=afef6cf80b11565de6dd5c8b771be8de06b705643c70b1cf2c61e192ed88cf5c Entries: standard=11
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/relation-kind-registry.json
+// Entries: standard=11
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 

@@ -1,8 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/contract-registry.json;
-//! sha256=3b12de115691baa41276942b847bb3f2feb04124788f7ec9bc49e0693103cb28 Entries: schema_ids=231,
-//! active=231
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/contract-registry.json
+// Entries: schema_ids=231, active=231
 
 use serde::{Deserialize, Serialize};
 

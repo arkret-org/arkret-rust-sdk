@@ -1,38 +1,16 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/realm-actor.schema.json
-// sha256=ad4cb7fb2422f4a147c19b31bb30a9bded2c364ce3812492116cb7a4ca7faca9
-//
-// Input: schemas/key-backup.schema.json
-// sha256=d430800f265129f58204788431b7db26ce08f2583fc434534d48037d7a5f4db2
-//
-// Input: schemas/keys-operations.schema.json
-// sha256=51995bf6429340c4b6dadff4418665ffad18a04c9d7baaaeb0ae6c59e26e24d5
-//
-// Input: schemas/authorization-operations.schema.json
-// sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
 // Input: schemas/agent-operations.schema.json
-// sha256=577c56821c07968a5461908fc7fab586a3da0ff30952b96139e18ca3d96ddb92
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
+// Input: schemas/authorization-operations.schema.json
 // Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
-// Input: schemas/realm-actor-material.schema.json
-// sha256=1c0e4d7bc2303d040259991aa33f767d6fafd434d0cce306ad6ace5f4af25986
-//
 // Input: schemas/key-backup-unlock-proof.schema.json
-// sha256=86138906acb949344c2f13e257e3c0f76b97ed0ec8ecc055251a79bfd77d92d4
-//
+// Input: schemas/key-backup.schema.json
+// Input: schemas/keys-operations.schema.json
+// Input: schemas/realm-actor-material.schema.json
+// Input: schemas/realm-actor.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `realm-actor.schema.json#/$defs/content_backup_recipient/properties/hpke_suite`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

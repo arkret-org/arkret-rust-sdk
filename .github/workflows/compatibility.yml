@@ -7,6 +7,10 @@ on:
         description: Exact arkret-rust-sdk ref containing the candidate manifest
         required: false
         default: main
+      sibling_ref:
+        description: Branch to resolve for sibling repositories
+        required: false
+        default: main
 
 permissions:
   contents: read
@@ -44,6 +48,9 @@ jobs:
         working-directory: ${{ github.workspace }}
         id: manifest
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.CI_REPO_TOKEN || github.token }}
+          SIBLING_REF: ${{ inputs.sibling_ref || 'main' }}
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/arkret-org"
@@ -55,6 +62,7 @@ jobs:
           python "$gate_source/tools/compatibility_gate.py" resolve \
             --manifest "$gate_source/compatibility/manifest.json" \
             --candidate "arkret-rust-sdk=$sdk_source_sha" \
+            --ref "$SIBLING_REF" \
             --output "${{ runner.temp }}/resolved-compatibility-manifest.json" \
             --github-output "$GITHUB_OUTPUT"
 

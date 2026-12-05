@@ -1,8 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/account-data-key-registry.json;
-//! sha256=fd12f4ba38a8ee1e9189339dc7808325981e53defc1ea6748c5bcc0330dcb1ae
-//! Entries: account_data_keys=23
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/account-data-key-registry.json
+// Entries: account_data_keys=23
 
 use serde::{Deserialize, Serialize};
 

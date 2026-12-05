@@ -1,23 +1,11 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/account-blocklist.schema.json
-// sha256=b8ff86553e660cc671db516597984cb9a27dc88da77b423869bb2aaaaf1ed452
-//
-// Input: schemas/event-payload.schema.json
-// sha256=d1232103456208ca3b21c58cbd7e511b93e3f0f51fd5ae66ee941f0aab9863fe
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
 // Input: schemas/calendar-event.schema.json
-// sha256=0d2cfc5291ce27be8aa7651beeb7692f9c6714823dae17fda78bbdbbfb7dc938
-//
 // Input: schemas/encrypted-envelope.schema.json
-// sha256=79f44b93062a197a5ed0854fa6ae7b113f028dd8e38369f40276457d00d93e0b
-//
+// Input: schemas/event-payload.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `account-blocklist.schema.json`.
 /// Decrypted plaintext value of the holder-private `ak.account.blocklist`

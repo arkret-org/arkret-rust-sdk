@@ -1,11 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/recovery-authority.schema.json
-// sha256=cb347374d3fde68e8881b5db85a7866c2732d81ccf83e609d9f0114d138d62cf
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `recovery-authority.schema.json#/$defs/recovery_completion_grant_request_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

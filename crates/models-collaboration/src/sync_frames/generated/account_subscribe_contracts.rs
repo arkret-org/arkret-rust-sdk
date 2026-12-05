@@ -1,11 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/account-subscribe-frame.schema.json
-// sha256=7e63865ce7f77068c5655c27f2a8bcaf17ccdedbbc4d3c7cf399840f97fee775
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `account-subscribe-frame.schema.json#/$defs/account_filter`.
 /// The Account subscribe filter,

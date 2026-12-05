@@ -1,23 +1,11 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/identity-link.schema.json
-// sha256=290ceb17aae10a0e049b79a8ae3d108b24cabc9f232d290dc1303634576b84e9
-//
-// Input: schemas/strand.schema.json
-// sha256=f8ca36fa202314c4e11a5fc96e470ba7051c942c6007524c0cd6d5fc2e8a67d6
-//
 // Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
+// Input: schemas/identity-link.schema.json
 // Input: schemas/policy.schema.json
-// sha256=f31a32e76dd6026205c48226af03e5b860c147c87335da0ff60ea481c9755729
-//
+// Input: schemas/strand.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `identity-link.schema.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

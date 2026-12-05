@@ -1,8 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/authority-set-policy-registry.json;
-//! sha256=a570c510c9fbcdfad67a303dc39f4482f59ca28da0ad34a380ed42b0735cd7e2
-//! Entries: authority_sets=3
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/authority-set-policy-registry.json
+// Entries: authority_sets=3
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AuthoritySetId {

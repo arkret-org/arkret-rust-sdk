@@ -1,14 +1,8 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/keys-operations.schema.json
-// sha256=51995bf6429340c4b6dadff4418665ffad18a04c9d7baaaeb0ae6c59e26e24d5
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
+// Input: schemas/keys-operations.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/device_projection_attestation_core/properties/

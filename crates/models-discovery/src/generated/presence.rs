@@ -1,17 +1,9 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/generate-closed-models.py
-//!
-//! Input: schemas/presence-preference.schema.json
-//! sha256=bebb15edd614d8aebd8077333b232caa907f11f8ab4be12b1179dd0caaa5739d
-//!
-//! Input: schemas/time.schema.json
-//! sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//!
-//! Input: schemas/presence-visibility.schema.json
-//! sha256=da26ef46bdde72ca1bb3cafe972642d595d75cff14ca03331bd0b1c44dd85e67
-//!
-//! Bindings: tools/closed-model-bindings.json
-//! sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
+// @generated; do not edit by hand.
+// Generator: tools/generate-closed-models.py
+// Input: schemas/presence-preference.schema.json
+// Input: schemas/presence-visibility.schema.json
+// Input: schemas/time.schema.json
+// Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `presence-preference.schema.json#/properties/manual_state`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

@@ -1,11 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/query.schema.json
-// sha256=8b2e1542801ae4137d13b6b273aa16c2da051d68c20ee5329e69bb33ecd89c50
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `query.schema.json#/$defs/sort_specification`.
 /// Counterpart for `spec/v1/artifacts/schemas/query.schema.json#/$defs/sort_specification`.

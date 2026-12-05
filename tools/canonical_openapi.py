@@ -48,7 +48,7 @@ class CanonicalClosure:
     def __init__(self, schemas: Path):
         self.schemas = schemas.resolve()
         self.documents = {}
-        self.inputs = {}
+        self.inputs: set[str] = set()
         self.pending = set()
         self.components = {}
         self.sources = {}
@@ -62,7 +62,7 @@ class CanonicalClosure:
             if data.get("$id") != SCHEMA_BASE + file:
                 raise ValueError(f"canonical schema URI differs from its owning file: {file}")
             self.documents[file] = data
-            self.inputs[file] = raw
+            self.inputs.add(file)
         return self.documents[file]
 
     def reference_parts(self, owner, reference):
@@ -205,9 +205,8 @@ def raw_rust_string(value):
 def generate_bundle(schemas: Path, bundle):
     closure = CanonicalClosure(schemas)
     data = closure.build(bundle["roots"])
-    lines = ["//! @generated; do not edit.", "//! Generator: tools/generate-closed-models.py (canonical OpenAPI closure)."]
-    for file, raw in sorted(closure.inputs.items()):
-        lines += [f"//! Input: schemas/{file}", f"//! sha256={hashlib.sha256(raw).hexdigest()}"]
+    lines = ["// @generated; do not edit.", "// Generator: tools/generate-closed-models.py (canonical OpenAPI closure)."]
+    lines.extend(f"// Input: schemas/{file}" for file in sorted(closure.inputs))
     lines += [
         "",
         "static SCHEMAS: std::sync::OnceLock<Vec<(String, salvo_oapi::schema::Schema)>> = std::sync::OnceLock::new();",

@@ -1,14 +1,8 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/strand.schema.json
-// sha256=f8ca36fa202314c4e11a5fc96e470ba7051c942c6007524c0cd6d5fc2e8a67d6
-//
 // Input: schemas/encrypted-envelope.schema.json
-// sha256=79f44b93062a197a5ed0854fa6ae7b113f028dd8e38369f40276457d00d93e0b
-//
+// Input: schemas/strand.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `strand.schema.json#/$defs/strand_track`.
 /// Counterpart for `spec/v1/artifacts/schemas/strand.schema.json#/$defs/strand_track`.

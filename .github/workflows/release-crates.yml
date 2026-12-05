@@ -57,9 +57,12 @@ jobs:
           path: arkret-org/arkret-rust-sdk
       - name: Resolve pinned specification
         id: spec
-        run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
-          >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            python -c 'import json,re; ref=json.load(open(".ci/release-sources.json"))["spec"]; assert re.fullmatch("[0-9a-f]{40}", ref); print("revision=" + ref)' >> "$GITHUB_OUTPUT"
+          else
+            echo "revision=main" >> "$GITHUB_OUTPUT"
+          fi
       - name: Checkout arkret
         uses: actions/checkout@v6
         with:

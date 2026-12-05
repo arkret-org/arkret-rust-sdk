@@ -1,20 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/actor-profile.schema.json
-// sha256=6a394d61732ab65b33f9c1451e3b6dc6f452e9e1e3996a484ec2973fffacc291
-//
 // Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
-// Input: schemas/string-profiles.schema.json
-// sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
-//
 // Input: schemas/encrypted-envelope.schema.json
-// sha256=79f44b93062a197a5ed0854fa6ae7b113f028dd8e38369f40276457d00d93e0b
-//
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `actor-profile.schema.json#/$defs/actor_profile_definition`.
 /// The closed author region of `ak.profile.create`

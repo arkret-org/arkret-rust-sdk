@@ -1,23 +1,15 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/proof-context-registry.json;
-//! sha256=60736865638854b1408f170f352121d42e381952eef7d5b7cc524dc25c041b98 Input: registry/
-//! exporter-label-registry.json;
-//! sha256=99383803ea8d87be955f9d8785d46c20bd98348e59739c73af31505ab76f3391 Input: registry/
-//! digest-suite-registry.json;
-//! sha256=6b9b7550f45a079a6f68cedadf331309baf338d55d9abae347712f698d1c0a37 Input: registry/
-//! signature-alg-registry.json;
-//! sha256=04cd8b284cae951995e5e9aab071cfdf42fdb3bd1da53ba63e8239a5f66a1107 Input: registry/
-//! hpke-suite-registry.json;
-//! sha256=3511e9f27b66cbf59cfb53a349cf1797572df454dc18334de3545f9e40abb045 Input: registry/
-//! mls-ciphersuite-registry.json;
-//! sha256=0713ff9e2585645cb9526d366aabbd30fe92a672b891d2ba5f9c035d637bc098 Input: registry/
-//! mls-extension-registry.json;
-//! sha256=b7db7985a12c230b25619a30fc0fbe29a9e7826f54b148a45c78605df1581e9d Input: registry/
-//! aead-profile-registry.json;
-//! sha256=273e1225d568d3d4c39fe2f19c2397b96dfc3e256b6ec1b5b852b43c16550343
-//! Entries: proof_contexts=35, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-//! hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=58, aead_profiles=2
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/proof-context-registry.json
+// Input: registry/exporter-label-registry.json
+// Input: registry/digest-suite-registry.json
+// Input: registry/signature-alg-registry.json
+// Input: registry/hpke-suite-registry.json
+// Input: registry/mls-ciphersuite-registry.json
+// Input: registry/mls-extension-registry.json
+// Input: registry/aead-profile-registry.json
+// Entries: proof_contexts=35, exporter_labels=10, digest_suites=3, signature_algorithms=4,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=58, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]

@@ -1,7 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/did-freshness-profile-registry.json;
-//! sha256=bc54d4a6154a174362806fa94cb119a8f9f46ef3ff0b9c802ff138b26456c2ed Entries: registered=6
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/did-freshness-profile-registry.json
+// Entries: registered=6
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DidFreshnessProfileId {

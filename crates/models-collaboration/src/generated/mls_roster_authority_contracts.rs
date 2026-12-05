@@ -1,11 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
 // Input: schemas/mls-roster-authority.schema.json
-// sha256=726e343f84980e05a6c0d0032fd59f662dd6afe032b751a3d20a53899b33f60c
-//
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `mls-roster-authority.schema.json#/$defs/roster_recovery_signing_key`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

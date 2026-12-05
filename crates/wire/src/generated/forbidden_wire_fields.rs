@@ -1,8 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/forbidden-wire-fields.json;
-//! sha256=4e1dfa46e8573eaabadfb641917de05a4d45a9e5c0e4da7c27e6cfefe5520e1b
-//! Entries: forbidden_wire_fields=224
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/forbidden-wire-fields.json
+// Entries: forbidden_wire_fields=224
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ForbiddenWireSelector {

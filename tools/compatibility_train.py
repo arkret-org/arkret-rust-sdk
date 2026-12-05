@@ -177,7 +177,7 @@ def dispatch_exact_gate(evidence: dict[str, Any], client: GitHubApi) -> None:
         f"repos/{sdk['repository']}/actions/workflows/compatibility.yml/dispatches",
         {
             "ref": sdk["stage_ref"],
-            "inputs": {"manifest_ref": sdk["stage_ref"]},
+            "inputs": {"manifest_ref": sdk["stage_ref"], "sibling_ref": sdk["stage_ref"]},
         },
     )
 
@@ -352,6 +352,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     stage = subparsers.add_parser("stage")
     stage.add_argument("--manifest", type=Path, default=gate.default_manifest_path())
+    stage.add_argument("--candidate", action="append", default=[])
     stage.add_argument("--run-id", required=True)
     stage.add_argument("--evidence", type=Path, required=True)
     stage.add_argument("--execute", action="store_true")
@@ -364,12 +365,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def exact_train_manifest(
+    document: dict[str, Any], candidates: dict[str, str], client: GitHubApi,
+) -> dict[str, Any]:
+    gate.validate_manifest(document)
+    for name, entry in document["repositories"].items():
+        if name not in candidates and "commit" not in entry:
+            candidates[name] = ref_sha(client, entry["repository"], "main")
+    exact = gate.resolve_manifest(document, candidates)
+    exact.pop("resolved_candidates", None)
+    return exact
+
+
 def main(argv: list[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     client = GhClient()
     try:
         document = gate.load_manifest(arguments.manifest)
         if arguments.command == "stage":
+            document = exact_train_manifest(document, gate.parse_candidates(arguments.candidate), client)
             evidence = preflight_stage(document, client, arguments.run_id)
             if arguments.execute:
                 evidence = create_staged_refs(evidence, client)
@@ -378,6 +392,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"compatibility train {evidence['phase']} evidence written to {arguments.evidence}")
         elif arguments.command == "promote":
             evidence = gate.load_manifest(arguments.evidence)
+            candidates = gate.parse_candidates(
+                f"{row['name']}={row['candidate']}" for row in evidence["repositories"]
+            )
+            if set(candidates) != set(document["repositories"]):
+                raise gate.CompatibilityError("train evidence repository set is incomplete")
+            document = exact_train_manifest(document, candidates, client)
             verify_successful_gate_run(evidence, client, arguments.workflow_run_id)
             sdk_repository = document["repositories"]["arkret-rust-sdk"]["repository"]
             resolved = download_resolved_manifest(sdk_repository, arguments.workflow_run_id)

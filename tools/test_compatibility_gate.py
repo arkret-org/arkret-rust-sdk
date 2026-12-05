@@ -71,12 +71,13 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
 
     def test_candidate_resolution_only_changes_named_repository(self) -> None:
         candidate = "a" * 40
-        resolved = gate.resolve_manifest(self.manifest, {"garth": candidate})
+        head = "b" * 40
+        with patch.object(gate, "resolve_repository_head", return_value=head) as resolve_head:
+            resolved = gate.resolve_manifest(self.manifest, {"garth": candidate}, ref="compatibility/test")
+        resolve_head.assert_any_call(self.manifest["repositories"]["coland"]["repository"], "compatibility/test")
+        self.assertEqual(resolve_head.call_count, len(self.manifest["repositories"]) - 1)
         self.assertEqual(resolved["repositories"]["garth"]["commit"], candidate)
-        self.assertEqual(
-            resolved["repositories"]["coland"]["commit"],
-            self.manifest["repositories"]["coland"]["commit"],
-        )
+        self.assertEqual(resolved["repositories"]["coland"]["commit"], head)
         self.assertEqual(
             resolved["resolved_candidates"],
             [{"repository": "garth", "commit": candidate}],
@@ -88,11 +89,12 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
         candidates = gate.parse_candidates([
             f"garth={consumer_candidate}", f"arkret-rust-sdk={sdk_candidate}",
         ])
-        resolved = gate.resolve_manifest(self.manifest, candidates)
-        for repository, entry in self.manifest["repositories"].items():
+        with patch.object(gate, "resolve_repository_head", return_value="c" * 40):
+            resolved = gate.resolve_manifest(self.manifest, candidates)
+        for repository in self.manifest["repositories"]:
             self.assertEqual(
                 resolved["repositories"][repository]["commit"],
-                candidates.get(repository, entry["commit"]),
+                candidates.get(repository, "c" * 40),
             )
         self.assertEqual(resolved["resolved_candidates"], [
             {"repository": "arkret-rust-sdk", "commit": sdk_candidate},
@@ -360,11 +362,14 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
         self.assertIn("ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret/spec/v1/artifacts", workflow)
 
     def test_github_outputs_are_exact_pins(self) -> None:
+        self.assertTrue(all("commit" not in entry for entry in self.manifest["repositories"].values()))
+        with patch.object(gate, "resolve_repository_head", return_value="c" * 40):
+            exact = gate.resolve_manifest(self.manifest, {})
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "github-output.txt"
-            gate.write_github_outputs(self.manifest, output)
+            gate.write_github_outputs(exact, output)
             lines = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
-        self.assertEqual(lines["arkret_rust_sdk"], self.manifest["repositories"]["arkret-rust-sdk"]["commit"])
+        self.assertEqual(lines["arkret_rust_sdk"], "c" * 40)
 
 
 class CompatibilityWorkspaceTests(ManifestFixture, unittest.TestCase):

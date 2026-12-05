@@ -5,12 +5,10 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use sha2::{Digest, Sha256};
 
 #[derive(Clone, Debug)]
 pub struct LoadedArtifact {
     pub relative_path: &'static str,
-    pub digest: String,
 }
 
 impl LoadedArtifact {
@@ -24,13 +22,7 @@ impl LoadedArtifact {
             serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
         let typed =
             serde_json::from_value(value).with_context(|| format!("decode {}", path.display()))?;
-        Ok((
-            Self {
-                relative_path,
-                digest: hex::encode(Sha256::digest(bytes)),
-            },
-            typed,
-        ))
+        Ok((Self { relative_path }, typed))
     }
 }
 

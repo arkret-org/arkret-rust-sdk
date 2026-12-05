@@ -1,23 +1,11 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/contact-operations.schema.json
-// sha256=5396876b9db1b4d695f0dcbfe32713c2353f72d300bfb60ed6de92f21a988524
-//
-// Input: schemas/authorization-operations.schema.json
-// sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
-//
-// Input: schemas/string-profiles.schema.json
-// sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
-//
 // Input: schemas/agent-operations.schema.json
-// sha256=577c56821c07968a5461908fc7fab586a3da0ff30952b96139e18ca3d96ddb92
-//
+// Input: schemas/authorization-operations.schema.json
 // Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
+// Input: schemas/contact-operations.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `contact-operations.schema.json#/$defs/contact_page`.
 /// Viewer-specific current Contact rows.

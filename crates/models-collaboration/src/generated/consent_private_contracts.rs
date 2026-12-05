@@ -1,11 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/generate-closed-models.py
-//!
-//! Input: schemas/consent-private-operations.schema.json
-//! sha256=3287e8cd6cf6fba95c82b87ec67eb4ed409e68e81afe14a57acbf2e208872627
-//!
-//! Bindings: tools/closed-model-bindings.json
-//! sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
+// @generated; do not edit by hand.
+// Generator: tools/generate-closed-models.py
+// Input: schemas/consent-private-operations.schema.json
+// Bindings: tools/closed-model-bindings.json
 
 /// Counterpart:
 /// `consent-private-operations.schema.json#/$defs/holder_session_context/properties/kind`.

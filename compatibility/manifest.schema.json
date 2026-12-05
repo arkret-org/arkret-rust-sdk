@@ -46,7 +46,6 @@
         "additionalProperties": false,
         "required": [
           "repository",
-          "commit",
           "checkout_path",
           "roles"
         ],

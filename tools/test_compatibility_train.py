@@ -62,6 +62,19 @@ class CompatibilityTrainTests(unittest.TestCase):
         cls.manifest = json.loads(
             (cls.sdk_root / "compatibility" / "manifest.json").read_text(encoding="utf-8")
         )
+        for index, entry in enumerate(cls.manifest["repositories"].values(), 1):
+            entry["commit"] = f"{index:040x}"
+
+    def test_unpinned_train_template_can_be_rebuilt_from_exact_candidates(self) -> None:
+        template = copy.deepcopy(self.manifest)
+        for entry in template["repositories"].values():
+            del entry["commit"]
+        client = FakeGitHub(self.manifest)
+        candidates = {name: entry["commit"] for name, entry in self.manifest["repositories"].items()}
+        resolved = train.exact_train_manifest(template, candidates, client)
+        self.assertEqual(resolved, self.manifest)
+        evidence = train.preflight_stage(resolved, client, "run-from-template")
+        train.validate_evidence(resolved, evidence)
 
     def test_stage_plan_consumes_manifest_merge_order(self) -> None:
         client = FakeGitHub(self.manifest)

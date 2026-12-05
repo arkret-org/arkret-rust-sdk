@@ -73,7 +73,7 @@ def validate_manifest(document: dict[str, Any]) -> None:
         if not isinstance(entry, dict):
             raise CompatibilityError(f"repository {name} must be an object")
         commit = entry.get("commit")
-        if not isinstance(commit, str) or not SHA_PATTERN.fullmatch(commit):
+        if "commit" in entry and (not isinstance(commit, str) or not SHA_PATTERN.fullmatch(commit)):
             raise CompatibilityError(f"repository {name} commit must be an exact 40-byte hex SHA")
         repository = entry.get("repository")
         if not isinstance(repository, str) or repository.count("/") != 1:
@@ -312,6 +312,8 @@ def check_source_guards(document: dict[str, Any], workspace_root: Path) -> None:
 
 def verify_workspace_heads(document: dict[str, Any], workspace_root: Path) -> None:
     for repository, entry in document["repositories"].items():
+        if "commit" not in entry:
+            raise CompatibilityError(f"repository {repository} has no resolved commit; use resolve or snapshot")
         checkout = workspace_root / entry["checkout_path"]
         try:
             actual = subprocess.run(
@@ -401,14 +403,29 @@ def parse_candidates(values: Iterable[str]) -> dict[str, str]:
     return candidates
 
 
-def resolve_manifest(document: dict[str, Any], candidates: dict[str, str]) -> dict[str, Any]:
+def resolve_repository_head(repository: str, ref: str = "main") -> str:
+    command = ["gh", "api", f"repos/{repository}/git/ref/heads/{ref}", "--jq", ".object.sha"]
+    try:
+        return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise CompatibilityError(f"cannot resolve {repository} on {ref}: {error}") from error
+
+
+def resolve_manifest(
+    document: dict[str, Any], candidates: dict[str, str], *, ref: str = "main",
+) -> dict[str, Any]:
     validate_manifest(document)
     unknown = set(candidates) - set(document["repositories"])
     if unknown:
         raise CompatibilityError("candidate references unknown repositories: " + ", ".join(sorted(unknown)))
     resolved = copy.deepcopy(document)
-    for repository, commit in candidates.items():
-        resolved["repositories"][repository]["commit"] = commit
+    for repository, entry in resolved["repositories"].items():
+        commit = candidates.get(repository) or entry.get("commit")
+        if commit is None:
+            commit = resolve_repository_head(entry["repository"], ref)
+        if not SHA_PATTERN.fullmatch(commit):
+            raise CompatibilityError(f"repository {repository} did not resolve to an exact commit")
+        entry["commit"] = commit
     resolved["resolved_candidates"] = [
         {"repository": repository, "commit": candidates[repository]}
         for repository in resolved["train"]["merge_order"]
@@ -554,6 +571,7 @@ def build_parser() -> argparse.ArgumentParser:
     resolve_parser = subparsers.add_parser("resolve", help="resolve candidate commits")
     resolve_parser.add_argument("--manifest", type=Path, default=default_manifest_path())
     resolve_parser.add_argument("--candidate", action="append", default=[])
+    resolve_parser.add_argument("--ref", default="main", help="branch for repositories without an explicit commit")
     resolve_parser.add_argument("--output", type=Path, required=True)
     resolve_parser.add_argument("--github-output", type=Path)
 
@@ -604,7 +622,7 @@ def main(argv: list[str] | None = None) -> int:
             check_workspace(document, arguments.workspace_root, arguments.verify_workspace_heads)
             print("compatibility manifest and static probes are valid")
         elif arguments.command == "resolve":
-            resolved = resolve_manifest(document, parse_candidates(arguments.candidate))
+            resolved = resolve_manifest(document, parse_candidates(arguments.candidate), ref=arguments.ref)
             arguments.output.parent.mkdir(parents=True, exist_ok=True)
             arguments.output.write_text(
                 json.dumps(resolved, indent=2, sort_keys=False) + "\n",

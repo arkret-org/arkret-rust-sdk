@@ -21,7 +21,6 @@
   "repositories": {
     "arkret": {
       "repository": "arkret-org/arkret",
-      "commit": "0174f903261e2c2e834a99df72c15534ce7bb1b9",
       "checkout_path": "arkret",
       "roles": [
         "normative-artifacts",
@@ -31,7 +30,6 @@
     },
     "arkret-rust-sdk": {
       "repository": "arkret-org/arkret-rust-sdk",
-      "commit": "01454341764ff32d33a4187ff8a92f23cf022f0e",
       "checkout_path": "arkret-rust-sdk",
       "roles": [
         "public-models",
@@ -41,7 +39,6 @@
     },
     "floria": {
       "repository": "arkret-org/floria",
-      "commit": "50ac03fa1d146857603f8a4fcde7904e43cfa9bb",
       "checkout_path": "floria",
       "roles": [
         "coland-build-dependency"
@@ -49,7 +46,6 @@
     },
     "coland": {
       "repository": "arkret-org/coland",
-      "commit": "c0c705a61a2f1672c0b01891d30d24720da15845",
       "checkout_path": "coland",
       "roles": [
         "protocol-producer",
@@ -58,7 +54,6 @@
     },
     "coauth": {
       "repository": "arkret-org/coauth",
-      "commit": "7e103692b86a5e5ca963919c26a74145e8c8816d",
       "checkout_path": "coauth",
       "roles": [
         "identity-producer",
@@ -67,7 +62,6 @@
     },
     "garth": {
       "repository": "arkret-org/garth",
-      "commit": "1bd65ebd0e58cd6db93e739f18a083b4c0bdb5bd",
       "checkout_path": "garth",
       "roles": [
         "runtime-consumer"
@@ -75,7 +69,6 @@
     },
     "chime": {
       "repository": "arkret-org/chime",
-      "commit": "d68bf9965a669269fc00d8daf1fc9eaba47ed40e",
       "checkout_path": "chime",
       "roles": [
         "inkson-build-dependency"
@@ -83,7 +76,6 @@
     },
     "inkson": {
       "repository": "arkret-org/inkson",
-      "commit": "f848ca22a51bc9babdcb4da9548a1707b06ed0ae",
       "checkout_path": "inkson",
       "roles": [
         "application-consumer"
@@ -91,7 +83,6 @@
     },
     "cotest": {
       "repository": "arkret-org/cotest",
-      "commit": "1aa4b769d54c1a7d04d40a4f2c5a21a12e3b58a3",
       "checkout_path": "cotest",
       "roles": [
         "joint-contract-tests",
@@ -100,7 +91,6 @@
     },
     "bridges": {
       "repository": "arkret-org/bridges",
-      "commit": "9c5b9136df74d1420f8377c830f932f9c6b28a29",
       "checkout_path": "bridges",
       "roles": [
         "sdk-openapi-consumer"
@@ -108,7 +98,6 @@
     },
     "flagon": {
       "repository": "arkret-org/flagon",
-      "commit": "73246e33f73ef4022609a61180012d9b9e8c9e1a",
       "checkout_path": "flagon",
       "roles": [
         "sdk-openapi-consumer"
@@ -116,7 +105,6 @@
     },
     "savfox": {
       "repository": "savfox-ai/savfox",
-      "commit": "343814c77c308705036b46b0f0f23e473d4c386d",
       "checkout_path": "../savfox-ai/savfox",
       "roles": [
         "coland-native-agent-build-dependency"
@@ -124,7 +112,6 @@
     },
     "codmin": {
       "repository": "arkret-org/codmin",
-      "commit": "fb9ed7790fb88a12b0d446e20004a4c0de147c87",
       "checkout_path": "codmin",
       "roles": [
         "admin-consumer",

@@ -1,20 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/keys-operations.schema.json
-// sha256=51995bf6429340c4b6dadff4418665ffad18a04c9d7baaaeb0ae6c59e26e24d5
-//
-// Input: schemas/authorization-operations.schema.json
-// sha256=b367d60aeb13aa9e524c5201cc1857d8ac9defd5c78293f696a4f4c0a5d4450b
-//
-// Input: schemas/realm-actor-material.schema.json
-// sha256=1c0e4d7bc2303d040259991aa33f767d6fafd434d0cce306ad6ace5f4af25986
-//
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
-//
+// Input: schemas/authorization-operations.schema.json
+// Input: schemas/keys-operations.schema.json
+// Input: schemas/realm-actor-material.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_response_body`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

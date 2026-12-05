@@ -1,8 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/contract-registry.json;
-//! sha256=3b12de115691baa41276942b847bb3f2feb04124788f7ec9bc49e0693103cb28
-//! Entries: protocol_time_tolerances=2, protocol_time_tolerance_scenarios=3
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/contract-registry.json
+// Entries: protocol_time_tolerances=2, protocol_time_tolerance_scenarios=3
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProtocolTimeToleranceDirection {

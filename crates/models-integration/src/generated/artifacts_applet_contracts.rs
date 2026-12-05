@@ -1,26 +1,12 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/applet-edge-operations.schema.json
-// sha256=fdcff0e07acae11e5a4e2762a068c2f8c57ff78d808c14a5946664e75a9d0c9a
-//
-// Input: schemas/string-profiles.schema.json
-// sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
-// Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
+// Input: schemas/applet-edge-operations.schema.json
 // Input: schemas/applet-install-authoring.schema.json
-// sha256=f94822f77f1bfecc07cacb63ba4e65a132fa5423401721fba8559573dc2746a2
-//
 // Input: schemas/applet-install-plan.schema.json
-// sha256=ebc564531f9d1ad36387fd7792f8e3ab7e4a6f6ddd8e868fe960f9bb0e79a70d
-//
+// Input: schemas/common-ids.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `applet-edge-operations.schema.json#/$defs/field_definition`.
 /// Counterpart for

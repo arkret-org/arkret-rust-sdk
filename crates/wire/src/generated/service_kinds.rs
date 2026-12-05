@@ -1,7 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/service-kind-registry.json;
-//! sha256=92a6cdd29381642ad4995b4821fe3de58c635ad69b20be94701d8bb619652670 Entries: active=13
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/service-kind-registry.json
+// Entries: active=13
 
 use serde::{Deserialize, Serialize};
 

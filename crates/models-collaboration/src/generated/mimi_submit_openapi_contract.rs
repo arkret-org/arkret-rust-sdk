@@ -1,137 +1,71 @@
-//! @generated; do not edit.
-//! Generator: tools/generate-closed-models.py (canonical OpenAPI closure).
-//! Input: schemas/account-device-signer-evidence.schema.json
-//! sha256=76f68ead54860463e63b2d6eddb58bf64e022b9af1ba4a1f9e89749132a2957f
-//! Input: schemas/account-operations.schema.json
-//! sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//! Input: schemas/accountability-grant.schema.json
-//! sha256=422d77a7750de6f6c7a974b75936d2663a5d07d1377056bb1d9f1d2fc9627728
-//! Input: schemas/actor-profile.schema.json
-//! sha256=6a394d61732ab65b33f9c1451e3b6dc6f452e9e1e3996a484ec2973fffacc291
-//! Input: schemas/agent-authority-evidence.schema.json
-//! sha256=bdc461e7492cf7f8ced3959b92d34fc4aaf2ef385ebf70a7cb8c2dd5cfca84bb
-//! Input: schemas/agent-draft-private.schema.json
-//! sha256=e6147e907122167a8508f61447213db99f752a00791fab1f44a851515fec88f1
-//! Input: schemas/agent-membership-cascade.schema.json
-//! sha256=0aeb76477ec3d0ff335ea072a019a0b7d4371ff5890add72cf986fe5167e8de3
-//! Input: schemas/agent-operations.schema.json
-//! sha256=577c56821c07968a5461908fc7fab586a3da0ff30952b96139e18ca3d96ddb92
-//! Input: schemas/agent-provision.schema.json
-//! sha256=9fd05ffd6b0ea5ee7437f17c2883c0d1811fe7e77e1cfc46c3405c63b4788e27
-//! Input: schemas/applet-install-plan.schema.json
-//! sha256=ebc564531f9d1ad36387fd7792f8e3ab7e4a6f6ddd8e868fe960f9bb0e79a70d
-//! Input: schemas/applet-package.schema.json
-//! sha256=03d30bb5296cadf066631142d656c42390da18019fd6c09b4e00e5c4179f2f53
-//! Input: schemas/applet-registration-epoch-evidence.schema.json
-//! sha256=4b3f70151b981ebc878afc584d5ad3d0e8a07d87c180747fcd4f35eff3bd67e6
-//! Input: schemas/applet-registration-epoch-transcript.schema.json
-//! sha256=a0103ec29a9c5dbfe919b3cd8a72b37bda027e3af1438cc57d05052fba4ce94d
-//! Input: schemas/applet-widget-declaration.schema.json
-//! sha256=c07eb219e04ec0cf5d4f462a8b24d5dd1379cd80dc89acdc8f30073898097685
-//! Input: schemas/approval-signature.schema.json
-//! sha256=77133a188e56f1f9e021a41239d0f5c362276a840c78ea052b0cc85cdb8c04e1
-//! Input: schemas/authenticated-signer-resolution-evidence.schema.json
-//! sha256=8503a7d8aa20534b337f7ef622a6828cd89b4910c342ba52d76c6033b80cb38d
-//! Input: schemas/authority-commit-operations.schema.json
-//! sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
-//! Input: schemas/blob-operations.schema.json
-//! sha256=2b1875c88a3849a7a8edfa45b2c86057aa23609a4ddeae211411026fd5ed532d
-//! Input: schemas/blob.schema.json
-//! sha256=a243d7cdfdc9ad0bb1b3c459e44c8c246209fee19ae275570c77edfe9cf316c7
-//! Input: schemas/calendar-event.schema.json
-//! sha256=0d2cfc5291ce27be8aa7651beeb7692f9c6714823dae17fda78bbdbbfb7dc938
-//! Input: schemas/call-recording-artifact.schema.json
-//! sha256=9ba1c589fd39b699197ea8accf07745d87868410f39a3194380062a4700ef48f
-//! Input: schemas/capability-grant.schema.json
-//! sha256=0e50a23ee38519d805799c4f511744f2c54ec4fb397640090c5c65e2cb66432c
-//! Input: schemas/common-ids.schema.json
-//! sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//! Input: schemas/contact-operations.schema.json
-//! sha256=5396876b9db1b4d695f0dcbfe32713c2353f72d300bfb60ed6de92f21a988524
-//! Input: schemas/content-encryption.schema.json
-//! sha256=057eb16d3ec5f319b4dcf86b2112d11ea5b9527195ba1f47722fce78022da6d2
-//! Input: schemas/current-state.schema.json
-//! sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
-//! Input: schemas/decimal-integers.schema.json
-//! sha256=7ea09c46f777e010c72a1fd069b7fbefc7d66924e7b3ad5a5961ce9914858987
-//! Input: schemas/detached-object-signature.schema.json
-//! sha256=256f59edfa708cac5663f75d3691e8641eccffa15383c51783d748bb113ae2c3
-//! Input: schemas/did-binding-contracts.schema.json
-//! sha256=500bc0d7d460f4902b8c063aec7e961e751880e502f62d4c96f3c66da456f3c8
-//! Input: schemas/encrypted-envelope.schema.json
-//! sha256=79f44b93062a197a5ed0854fa6ae7b113f028dd8e38369f40276457d00d93e0b
-//! Input: schemas/erasure-receipt.schema.json
-//! sha256=08eddb4648dd9b05e0442a12af61f84a511f507cb8f3e182eaa6e567807a23c1
-//! Input: schemas/erasure-verification-stub.schema.json
-//! sha256=53c23edafbae9524e182221cf7754e38ce070b74114b6de43e51dc4282176319
-//! Input: schemas/event-envelope.schema.json
-//! sha256=47ce51f19df56afbaa916b3009d81c8eb2d12e537d363431e99f39615c7716d9
-//! Input: schemas/event-payload.schema.json
-//! sha256=d1232103456208ca3b21c58cbd7e511b93e3f0f51fd5ae66ee941f0aab9863fe
-//! Input: schemas/grant-constraint.schema.json
-//! sha256=2748cf5ebe8f326f8045cc79da17f5af30de623e74b641ccb7d21d9cb0ad6fdc
-//! Input: schemas/identity-resolution.schema.json
-//! sha256=82f34183819d7e6cc5983f9f00470d05dbb8a42d6ed087808a89e13e682c726e
-//! Input: schemas/key-backup-active-series.schema.json
-//! sha256=75f9267a5c4194e0b366613b9d4d120dfcfe852a0c685f31413bf9946e07cbf8
-//! Input: schemas/key-backup.schema.json
-//! sha256=d430800f265129f58204788431b7db26ce08f2583fc434534d48037d7a5f4db2
-//! Input: schemas/keypackage-operations.schema.json
-//! sha256=58680d0e90e3a60459703ee9ab31c27a9537f3aa32792f68100b2cede3eb1f4c
-//! Input: schemas/keys-operations.schema.json
-//! sha256=51995bf6429340c4b6dadff4418665ffad18a04c9d7baaaeb0ae6c59e26e24d5
-//! Input: schemas/member-identity.schema.json
-//! sha256=f86db0fc7c6cb9689968a277cc9e3a99d1a8d13da8dc1f8e99dc75134a03d81d
-//! Input: schemas/mimi-interop.schema.json
-//! sha256=8402e01d19e0bdac021a79207055fe5afd0ad66d248bf23ffce92c5090b7dce7
-//! Input: schemas/mimi-operations.schema.json
-//! sha256=1f161d8eceb87380321cd5fd1d847b9fa27a333bdbfbc87a84f83219094f4c9c
-//! Input: schemas/mls-welcome-delivery.schema.json
-//! sha256=734acbd160b1f7cf05a971cfc53a81a83990704c8e3d144c8fd7796767b57394
-//! Input: schemas/patch.schema.json
-//! sha256=70bd0a715850de96cb48519112bc03a5bec30fb72410ff5165998f29c9e3ac8b
-//! Input: schemas/policy.schema.json
-//! sha256=f31a32e76dd6026205c48226af03e5b860c147c87335da0ff60ea481c9755729
-//! Input: schemas/principal-operations.schema.json
-//! sha256=d20daf5798bec9d03e5c36c21b63f77844c021e545c55d3d7f85ddb2377d2217
-//! Input: schemas/read-cursor.schema.json
-//! sha256=74308dc86ce8d7e2bdbc602c8e0fd5e51587de9027a63ae398229076ec8200ea
-//! Input: schemas/realm-actor.schema.json
-//! sha256=ad4cb7fb2422f4a147c19b31bb30a9bded2c364ce3812492116cb7a4ca7faca9
-//! Input: schemas/realm-commit.schema.json
-//! sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19
-//! Input: schemas/realm-genesis.schema.json
-//! sha256=df706423e4a6f175b98108262df2ff6d90c209f581b22414a7ebe53b66bec3b6
-//! Input: schemas/realm-invite-link.schema.json
-//! sha256=4bccbdd7a32c47075fc9149d869d29849a478f24596443c04efee231175375fb
-//! Input: schemas/realm-join-intake.schema.json
-//! sha256=7d242cde882521a36acbc744af21055708cb47bd4c19b20a6a46e22c69aeffb7
-//! Input: schemas/realm-profile.schema.json
-//! sha256=8fdd2a4fa6e60a5bfd53bc9e31047cb020379e8b92c341030b092bfd83b245a7
-//! Input: schemas/realm.schema.json
-//! sha256=6c54f96fef6152f72c4f69985d7e35acaaba6677e45fee5172c3e8a96138ffc7
-//! Input: schemas/recovery-authority.schema.json
-//! sha256=cb347374d3fde68e8881b5db85a7866c2732d81ccf83e609d9f0114d138d62cf
-//! Input: schemas/recovery-policy.schema.json
-//! sha256=b047ddf80f2b3f99d8c53a8a6e1dbfff6406cfce76c1e3afdae4ec6ae1d7677e
-//! Input: schemas/recovery-session.schema.json
-//! sha256=27dc4a0a1f21f50b71870454cd5968623d9f96f0d1b6c7458cee69f90ddd9b2c
-//! Input: schemas/relation.schema.json
-//! sha256=77723d4525e14e960ca2b27c4ace89af90746980a24f14c30e71ceade29c66ec
-//! Input: schemas/resource-selector.schema.json
-//! sha256=8e30bb0f6095916e5a2644091c411f3f655cc10620498e37e4463c6f833284fd
-//! Input: schemas/search-service.schema.json
-//! sha256=c130137d4b3f619d9edbd5aa1b74a35506768a458048f14a1b17ef5dc4576d83
-//! Input: schemas/service-operation-dtos.schema.json
-//! sha256=beace14a6b01d4c6bf5f37cf3091110af5e0ef67e37cfa444ea471683d28a212
-//! Input: schemas/space.schema.json
-//! sha256=ea9d03a6fdb5bdd9ea3b0746a4962119834ffe0d44875fe2d42d717605ffc6cf
-//! Input: schemas/strand.schema.json
-//! sha256=f8ca36fa202314c4e11a5fc96e470ba7051c942c6007524c0cd6d5fc2e8a67d6
-//! Input: schemas/string-profiles.schema.json
-//! sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
-//! Input: schemas/time.schema.json
-//! sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
+// @generated; do not edit.
+// Generator: tools/generate-closed-models.py (canonical OpenAPI closure).
+// Input: schemas/account-device-signer-evidence.schema.json
+// Input: schemas/account-operations.schema.json
+// Input: schemas/accountability-grant.schema.json
+// Input: schemas/actor-profile.schema.json
+// Input: schemas/agent-authority-evidence.schema.json
+// Input: schemas/agent-draft-private.schema.json
+// Input: schemas/agent-membership-cascade.schema.json
+// Input: schemas/agent-operations.schema.json
+// Input: schemas/agent-provision.schema.json
+// Input: schemas/applet-install-plan.schema.json
+// Input: schemas/applet-package.schema.json
+// Input: schemas/applet-registration-epoch-evidence.schema.json
+// Input: schemas/applet-registration-epoch-transcript.schema.json
+// Input: schemas/applet-widget-declaration.schema.json
+// Input: schemas/approval-signature.schema.json
+// Input: schemas/authenticated-signer-resolution-evidence.schema.json
+// Input: schemas/authority-commit-operations.schema.json
+// Input: schemas/blob-operations.schema.json
+// Input: schemas/blob.schema.json
+// Input: schemas/calendar-event.schema.json
+// Input: schemas/call-recording-artifact.schema.json
+// Input: schemas/capability-grant.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/contact-operations.schema.json
+// Input: schemas/content-encryption.schema.json
+// Input: schemas/current-state.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/detached-object-signature.schema.json
+// Input: schemas/did-binding-contracts.schema.json
+// Input: schemas/encrypted-envelope.schema.json
+// Input: schemas/erasure-receipt.schema.json
+// Input: schemas/erasure-verification-stub.schema.json
+// Input: schemas/event-envelope.schema.json
+// Input: schemas/event-payload.schema.json
+// Input: schemas/grant-constraint.schema.json
+// Input: schemas/identity-resolution.schema.json
+// Input: schemas/key-backup-active-series.schema.json
+// Input: schemas/key-backup.schema.json
+// Input: schemas/keypackage-operations.schema.json
+// Input: schemas/keys-operations.schema.json
+// Input: schemas/member-identity.schema.json
+// Input: schemas/mimi-interop.schema.json
+// Input: schemas/mimi-operations.schema.json
+// Input: schemas/mls-welcome-delivery.schema.json
+// Input: schemas/patch.schema.json
+// Input: schemas/policy.schema.json
+// Input: schemas/principal-operations.schema.json
+// Input: schemas/read-cursor.schema.json
+// Input: schemas/realm-actor.schema.json
+// Input: schemas/realm-commit.schema.json
+// Input: schemas/realm-genesis.schema.json
+// Input: schemas/realm-invite-link.schema.json
+// Input: schemas/realm-join-intake.schema.json
+// Input: schemas/realm-profile.schema.json
+// Input: schemas/realm.schema.json
+// Input: schemas/recovery-authority.schema.json
+// Input: schemas/recovery-policy.schema.json
+// Input: schemas/recovery-session.schema.json
+// Input: schemas/relation.schema.json
+// Input: schemas/resource-selector.schema.json
+// Input: schemas/search-service.schema.json
+// Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/space.schema.json
+// Input: schemas/strand.schema.json
+// Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 
 static SCHEMAS: std::sync::OnceLock<Vec<(String, salvo_oapi::schema::Schema)>> =
     std::sync::OnceLock::new();

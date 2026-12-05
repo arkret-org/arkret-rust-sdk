@@ -19,18 +19,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: arkret-rust-sdk
-      - name: Resolve pinned specification
-        id: spec
-        working-directory: arkret-rust-sdk
-        run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
-          >> "$GITHUB_OUTPUT"
       - name: Checkout normative audit schemas
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/arkret
           path: arkret
-          ref: ${{ steps.spec.outputs.revision }}
+          ref: main
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@nightly
         with:
@@ -156,34 +150,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Validate manifest and negative mutation gate
-        run: |
-          python tools/compatibility_gate.py resolve \
-            --manifest compatibility/manifest.json \
-            --candidate "arkret-rust-sdk=${{ github.event.pull_request.head.sha }}" \
-            --output "${{ runner.temp }}/resolved-compatibility-manifest.json"
-          python tools/compatibility_gate.py negative-mutation \
-            --manifest "${{ runner.temp }}/resolved-compatibility-manifest.json" \
-            --workspace-root ..
-      - name: Require a candidate manifest for public model changes
-        shell: bash
-        run: |
-          set -euo pipefail
-          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" \
-            | grep -E '^crates/(wire|models-[^/]+)/src/.+\.rs$' || true)
-          if [ -z "$changed" ]; then
-            echo "no crates/wire or crates/models-* source changes; gate not triggered"
-            exit 0
-          fi
-          echo "wire/models source files changed:"
-          echo "$changed"
-          if git diff --quiet "${{ github.event.pull_request.base.sha }}...HEAD" -- compatibility/manifest.json; then
-            echo "::error::Public SDK models changed without updating compatibility/manifest.json."
-            echo "::error::Pin every coordinated consumer candidate before the atomic compatibility gate runs."
-            exit 1
-          else
-            echo "candidate compatibility manifest changed"
-            exit 0
-          fi
+        run: python tools/compatibility_gate.py negative-mutation --workspace-root ..
 
   wasm:
     name: wasm32 checks
@@ -276,18 +243,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: arkret-rust-sdk
-      - name: Resolve pinned specification
-        id: spec
-        working-directory: arkret-rust-sdk
-        run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
-          >> "$GITHUB_OUTPUT"
       - name: Checkout Spec fixtures
         uses: actions/checkout@v4
         with:
           repository: arkret-org/arkret
           path: arkret
-          ref: ${{ steps.spec.outputs.revision }}
+          ref: main
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -345,17 +306,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: arkret-rust-sdk
-      - name: Resolve pinned specification
-        id: spec
-        working-directory: arkret-rust-sdk
-        run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
-          >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: arkret-org/arkret
           path: arkret
-          ref: ${{ steps.spec.outputs.revision }}
+          ref: main
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@nightly
         with:

@@ -1,7 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/digest-suite-registry.json;
-//! sha256=6b9b7550f45a079a6f68cedadf331309baf338d55d9abae347712f698d1c0a37 Entries: active=2
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/digest-suite-registry.json
+// Entries: active=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]

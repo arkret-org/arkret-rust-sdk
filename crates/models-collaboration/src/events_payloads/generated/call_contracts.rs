@@ -1,26 +1,12 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/call-recording-artifact.schema.json
-// sha256=9ba1c589fd39b699197ea8accf07745d87868410f39a3194380062a4700ef48f
-//
-// Input: schemas/blob-operations.schema.json
-// sha256=2b1875c88a3849a7a8edfa45b2c86057aa23609a4ddeae211411026fd5ed532d
-//
-// Input: schemas/event-payload.schema.json
-// sha256=d1232103456208ca3b21c58cbd7e511b93e3f0f51fd5ae66ee941f0aab9863fe
-//
-// Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
-// Input: schemas/current-state.schema.json
-// sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
-//
 // Input: schemas/../registry/contract-registry.json
-// sha256=3b12de115691baa41276942b847bb3f2feb04124788f7ec9bc49e0693103cb28
-//
+// Input: schemas/account-operations.schema.json
+// Input: schemas/blob-operations.schema.json
+// Input: schemas/call-recording-artifact.schema.json
+// Input: schemas/current-state.schema.json
+// Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `call-recording-artifact.schema.json`.
 /// Counterpart for `spec/v1/artifacts/schemas/call-recording-artifact.schema.json`.

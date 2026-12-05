@@ -1,23 +1,11 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/generate-closed-models.py
-//!
-//! Input: schemas/call-invitation-operations.schema.json
-//! sha256=6f64731fa6418ea2ccc5b7cd379f359c98e0f2f5a319a458d256fd7af06ed6ab
-//!
-//! Input: schemas/string-profiles.schema.json
-//! sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
-//!
-//! Input: schemas/current-state.schema.json
-//! sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
-//!
-//! Input: schemas/consent-operations.schema.json
-//! sha256=a367b21ca191391ab7a62c8b1413a48f9866b7cdca5692c65e5bd58c5a330b09
-//!
-//! Input: schemas/common-ids.schema.json
-//! sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//!
-//! Bindings: tools/closed-model-bindings.json
-//! sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
+// @generated; do not edit by hand.
+// Generator: tools/generate-closed-models.py
+// Input: schemas/call-invitation-operations.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/consent-operations.schema.json
+// Input: schemas/current-state.schema.json
+// Input: schemas/string-profiles.schema.json
+// Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/media`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

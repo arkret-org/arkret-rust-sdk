@@ -1,17 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/realm-join-intake.schema.json
-// sha256=7d242cde882521a36acbc744af21055708cb47bd4c19b20a6a46e22c69aeffb7
-//
-// Input: schemas/realm-commit.schema.json
-// sha256=6619ed2e2fa0e9e7c8620a7d0a53426240b5cd3cf82f1fa7f086834a355eea19
-//
 // Input: schemas/agent-operations.schema.json
-// sha256=577c56821c07968a5461908fc7fab586a3da0ff30952b96139e18ca3d96ddb92
-//
+// Input: schemas/realm-commit.schema.json
+// Input: schemas/realm-join-intake.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `realm-join-intake.schema.json#/$defs/peer_bootstrap_request_body`.
 /// A candidate names the authority-signed RealmCommit that admitted its

@@ -1,38 +1,16 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/event-payload.schema.json
-// sha256=d1232103456208ca3b21c58cbd7e511b93e3f0f51fd5ae66ee941f0aab9863fe
-//
-// Input: schemas/string-profiles.schema.json
-// sha256=7c7522a769204b050b9711b53c1b911bc660645962ed6c0243f95fae72473f78
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
-// Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
-// Input: schemas/content-encryption.schema.json
-// sha256=057eb16d3ec5f319b4dcf86b2112d11ea5b9527195ba1f47722fce78022da6d2
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
-// Input: schemas/current-state.schema.json
-// sha256=7d52399bc70b7a30f255333d895459b102ff31177e44aa3bf50fd677d2e8676f
-//
-// Input: schemas/agent-provision.schema.json
-// sha256=9fd05ffd6b0ea5ee7437f17c2883c0d1811fe7e77e1cfc46c3405c63b4788e27
-//
-// Input: schemas/agent-operations.schema.json
-// sha256=577c56821c07968a5461908fc7fab586a3da0ff30952b96139e18ca3d96ddb92
-//
 // Input: schemas/agent-draft-private.schema.json
-// sha256=e6147e907122167a8508f61447213db99f752a00791fab1f44a851515fec88f1
-//
+// Input: schemas/agent-operations.schema.json
+// Input: schemas/agent-provision.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/content-encryption.schema.json
+// Input: schemas/current-state.schema.json
+// Input: schemas/event-payload.schema.json
+// Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_action_approve_payload`.
 /// Counterpart for

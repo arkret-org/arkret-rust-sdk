@@ -1,8 +1,7 @@
-//! @generated; do not edit by hand.
-//! Generator: tools/spec-codegen
-//! Input: registry/redactable-field-registry.json;
-//! sha256=95e284d634b2f7b4c5a18232e2571e01d3fbc5865ce26e532cb6a371f399998e
-//! Entries: redactable_fields=6, distinct_paths=4
+// @generated; do not edit by hand.
+// Generator: tools/spec-codegen
+// Input: registry/redactable-field-registry.json
+// Entries: redactable_fields=6, distinct_paths=4
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RedactableFieldDescriptor {

@@ -1,20 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/signal-presence.schema.json
-// sha256=564bb16a63b97cead164817cb9789d57c8ff86a2e92efb35a2d5a15030cbfce4
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
-// Input: schemas/signal-typing.schema.json
-// sha256=b0e915e473b900ebcaf808aef0f3543a3cbe50a0cb06e15ce3b230f3c49adc8d
-//
 // Input: schemas/read-receipt.schema.json
-// sha256=2fd58eb93927c214efea57a9e00b84968a85b0c8481195c93c8643f5bb6b0e8b
-//
+// Input: schemas/signal-presence.schema.json
+// Input: schemas/signal-typing.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `signal-presence.schema.json`.
 /// Counterpart for `spec/v1/artifacts/schemas/signal-presence.schema.json`

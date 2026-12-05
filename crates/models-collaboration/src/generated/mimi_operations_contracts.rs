@@ -1,35 +1,15 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/mimi-operations.schema.json
-// sha256=1f161d8eceb87380321cd5fd1d847b9fa27a333bdbfbc87a84f83219094f4c9c
-//
-// Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
-// Input: schemas/decimal-integers.schema.json
-// sha256=7ea09c46f777e010c72a1fd069b7fbefc7d66924e7b3ad5a5961ce9914858987
-//
-// Input: schemas/content-encryption.schema.json
-// sha256=057eb16d3ec5f319b4dcf86b2112d11ea5b9527195ba1f47722fce78022da6d2
-//
 // Input: schemas/account-device-signer-evidence.schema.json
-// sha256=76f68ead54860463e63b2d6eddb58bf64e022b9af1ba4a1f9e89749132a2957f
-//
-// Input: schemas/agent-authority-evidence.schema.json
-// sha256=bdc461e7492cf7f8ced3959b92d34fc4aaf2ef385ebf70a7cb8c2dd5cfca84bb
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
-// Input: schemas/time.schema.json
-// sha256=7d4e6b177c7028caef664ddbb893c09cef4ffab791f19fbff1d7d710a2104a61
-//
+// Input: schemas/agent-authority-evidence.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/content-encryption.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/mimi-operations.schema.json
 // Input: schemas/service-operation-dtos.schema.json
-// sha256=beace14a6b01d4c6bf5f37cf3091110af5e0ef67e37cfa444ea471683d28a212
-//
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_request_body`.
 #[derive(Clone, Debug, Serialize, Deserialize)]

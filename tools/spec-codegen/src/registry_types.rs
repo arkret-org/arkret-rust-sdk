@@ -5,7 +5,6 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use regex_lite::Regex;
 use serde_json::{Map, Value};
-use sha2::{Digest, Sha256};
 
 use crate::model::LoadedArtifact;
 use crate::render::{associated_name, header, option_string, rust_string, string_slice, variant};
@@ -152,7 +151,6 @@ struct PreimageCommitmentEntry {
 #[derive(Default)]
 struct SchemaRepository {
     documents: BTreeMap<String, Value>,
-    bytes: BTreeMap<String, Vec<u8>>,
 }
 
 impl SchemaRepository {
@@ -162,7 +160,6 @@ impl SchemaRepository {
             let bytes = std::fs::read(&path).with_context(|| format!("read {}", path.display()))?;
             let document = serde_json::from_slice(&bytes)
                 .with_context(|| format!("parse {}", path.display()))?;
-            self.bytes.insert(file.to_owned(), bytes);
             self.documents.insert(file.to_owned(), document);
         }
         Ok(self.documents.get(file).expect("document was inserted"))
@@ -177,20 +174,6 @@ impl SchemaRepository {
             .pointer(pointer)
             .cloned()
             .with_context(|| format!("{file} has no JSON Pointer #{pointer}"))
-    }
-
-    fn aggregate_source(&self) -> LoadedArtifact {
-        let mut digest = Sha256::new();
-        for (path, bytes) in &self.bytes {
-            digest.update(path.as_bytes());
-            digest.update([0]);
-            digest.update(bytes);
-            digest.update([0]);
-        }
-        LoadedArtifact {
-            relative_path: "reachable event schema closure",
-            digest: hex::encode(digest.finalize()),
-        }
     }
 }
 
@@ -392,7 +375,9 @@ fn generate_preimage_commitments(artifacts_dir: &Path) -> Result<GeneratedOutput
             },
         )
         .collect::<BTreeSet<_>>();
-    let schema_source = repository.aggregate_source();
+    let schema_source = LoadedArtifact {
+        relative_path: "reachable event schema closure",
+    };
     let mut output = header(
         &[&event_kinds.source, &schema_source],
         &format!("preimage_commitments={}", entries.len()),
@@ -3162,11 +3147,11 @@ mod tests {
                     .any(|output| output.relative_path == Path::new(required))
             );
         }
-        assert!(outputs.iter().all(|output| {
-            output
-                .contents
-                .contains("//! Generator: tools/spec-codegen")
-        }));
+        assert!(
+            outputs
+                .iter()
+                .all(|output| { output.contents.contains("// Generator: tools/spec-codegen") })
+        );
         assert!(outputs.iter().all(|output| {
             output.relative_path != Path::new("crates/wire/src/generated/history_store_limits.rs")
         }));

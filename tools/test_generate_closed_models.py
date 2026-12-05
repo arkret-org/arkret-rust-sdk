@@ -120,7 +120,13 @@ class ClosedModelsTests(unittest.TestCase):
         self.assertIn("pub first: Option<u8>", output)
         self.assertIn("deserialize_non_null_optional", output)
         self.assertNotIn("= 20", output)
-        self.assertIn("sha256=", output)
+        self.assertNotIn("sha256=", output)
+        self.assertTrue(output.startswith("// @generated"))
+
+    def test_unrelated_schema_metadata_leaves_output_unchanged(self):
+        original = self.generate()
+        self.schema["description"] = "Independently edited documentation."
+        self.assertEqual(self.generate(), original)
 
     def test_selected_output_matches_full_generation_including_provenance(self):
         full = self.generate()

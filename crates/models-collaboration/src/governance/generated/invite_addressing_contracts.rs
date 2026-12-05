@@ -1,17 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/invite-delivery.schema.json
-// sha256=c5fc0f581533d3d37e53da70f81e4ac2288f56f6685789f7c4c95cb5f3bed720
-//
-// Input: schemas/invite-delivery-request.schema.json
-// sha256=6531a160938267207388e432e7bc92aa1b888635d08be9ab7b70e9d0585ffa96
-//
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
-//
+// Input: schemas/invite-delivery-request.schema.json
+// Input: schemas/invite-delivery.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart: `invite-delivery.schema.json`.
 /// Strong cell value for the `ak.account.invite_delivery` account-data key

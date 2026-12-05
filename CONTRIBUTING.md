@@ -61,10 +61,9 @@ Verify the generated surfaces with the matching check mode:
 The entry point delegates to `sync-spec-generated.ps1`, which runs the Rust
 contract generator and the remaining specialized generators, formats their
 committed outputs, and performs byte-for-byte drift checks. Runtime crates do
-not package the source JSON, fixtures, or canonical OpenAPI document. The
-`sha256=` in a generated file's header is the digest of the input at generation
-time, not of the current spec, so recompute it against the spec file rather than
-trusting the `version:` line.
+not package the source JSON, fixtures, or canonical OpenAPI document. Generated
+Rust headers identify their input files. Run the generation check to verify that
+the committed output matches the current specification.
 
 Nothing above runs in the pre-commit hook (it needs a spec checkout the hook
 cannot assume). GitHub Actions are currently disabled by workspace decision;
@@ -97,9 +96,10 @@ dependencies by sibling repositories — including *indirect* consumers that
 reach a wire type through `arkret` re-exports and never appear in this repo's
 build graph. (2026-08-18: the `StrandTrackConfig` → `StrandTrack` rename was
 green here and broke `bridges` and `cotest` at HEAD, which nothing compiled.)
-Any change that touches the public surface of `crates/wire` or
-`crates/models-*` MUST update `compatibility/manifest.json` with every
-coordinated candidate SHA. The `atomic compatibility / exact manifest gate`
+Use an exact candidate set to validate changes to the public surface of
+`crates/wire` or `crates/models-*`. The tracked compatibility manifest defines
+the checks and repository topology. `resolve` freezes explicit candidates
+and the heads of the selected sibling branch for the duration of the run. The `atomic compatibility / exact manifest gate`
 workflow is manually dispatched in the SDK repository for a coordinated train.
 It resolves the selected manifest source to its exact SDK SHA, records the
 fully resolved manifest as CI evidence, and checks that exact set before promotion.

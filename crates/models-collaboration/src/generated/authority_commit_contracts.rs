@@ -1,20 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-//
-// Input: schemas/authority-commit-operations.schema.json
-// sha256=647a8276cba95209386429d58b5b50eb8865b827ff58a48e692d11d880aeb534
-//
-// Input: schemas/common-ids.schema.json
-// sha256=ae6baf950ed498eca1dd09dead1981d034269b2a6621d17e38826870ecf86bc3
-//
-// Input: schemas/keypackage-operations.schema.json
-// sha256=58680d0e90e3a60459703ee9ab31c27a9537f3aa32792f68100b2cede3eb1f4c
-//
 // Input: schemas/account-operations.schema.json
-// sha256=2279e4933fbe2814097a09c0e19066a001f82d99f875ecbb2d520d60527b6de9
-//
+// Input: schemas/authority-commit-operations.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/keypackage-operations.schema.json
 // Bindings: tools/closed-model-bindings.json
-// sha256=6d36ef861db2f8d9264f02c80c33ebb1ac0bd77762f89540022b9ec58d4d03c0
 
 /// Counterpart:
 /// `authority-commit-operations.schema.json#/$defs/account_device_historical_signer_fact`.
