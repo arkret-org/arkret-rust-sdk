@@ -7467,52 +7467,6 @@
           }
         },
         {
-          "name": "RecoveryPolicyPublishResponseBody",
-          "schema": "recovery-policy.schema.json#/$defs/recovery_policy_publish_response_body",
-          "rust": {
-            "signature": "pub struct RecoveryPolicyPublishResponseBody",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "policy_id": {
-                "name": "policy_id",
-                "visibility": "pub",
-                "type": "PolicyId",
-                "attributes": []
-              },
-              "account_id": {
-                "name": "account_id",
-                "visibility": "pub",
-                "type": "AccountId",
-                "attributes": []
-              },
-              "version": {
-                "name": "version",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": []
-              },
-              "acceptance_basis_ref": {
-                "name": "acceptance_basis_ref",
-                "visibility": "pub",
-                "type": "RealmCommitId",
-                "attributes": []
-              },
-              "accepted_at": {
-                "name": "accepted_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
           "name": "RecoveryPolicySignatureProof",
           "schema": "recovery-policy.schema.json#/properties/signature_proof",
           "rust": {
@@ -24780,14 +24734,27 @@
       "schema": "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact",
       "category": "domain_semantics",
       "reason": "The native Org source owns role XOR, bounded original evidence, exact Event/Commit binding and the existing fact digest. Retain this SDK owner with the shared exact field-set/scalar-encoding gate; generated models must not duplicate it."
+    },
+    {
+      "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApprovalRequestBody",
+      "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval_request_body",
+      "category": "domain_semantics",
+      "reason": "The exact recovery-policy approval carries canonical signatures and validates its cross-field trust binding."
+    },
+    {
+      "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApprovalCore",
+      "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval_core",
+      "category": "domain_semantics",
+      "reason": "The exact recovery-policy approval carries canonical signatures and validates its cross-field trust binding."
+    },
+    {
+      "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApproval",
+      "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval",
+      "category": "domain_semantics",
+      "reason": "The exact recovery-policy approval carries canonical signatures and validates its cross-field trust binding."
     }
   ],
   "retained_exemptions": [
-    {
-      "rust_type": "crates/models-crypto/src/recovery_policy.rs::RecoveryPolicyPublishRequestBody",
-      "reason": "struct-level serde conversion/transparent representation is not an object field set",
-      "category": "domain_semantics"
-    },
     {
       "rust_type": "crates/models-identity/src/handle.rs::Handle",
       "reason": "struct-level serde conversion/transparent representation is not an object field set",

@@ -1,6 +1,18 @@
 {
   "mappings": [
     {
+      "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApprovalRequestBody",
+      "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval_request_body"
+    },
+    {
+      "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApprovalCore",
+      "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval_core"
+    },
+    {
+      "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApproval",
+      "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval"
+    },
+    {
       "rust_type": "crates/identity/src/generated/binding_contracts.rs::LimitedTrust",
       "schema": "did-binding-contracts.schema.json#/$defs/limited_trust"
     },
@@ -629,10 +641,6 @@
     {
       "rust_type": "crates/models-crypto/src/generated/recovery_policy_contracts.rs::RecoveryPolicyStatusView",
       "schema": "recovery-policy.schema.json#/$defs/recovery_policy_status_view"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/recovery_policy_contracts.rs::RecoveryPolicyPublishResponseBody",
-      "schema": "recovery-policy.schema.json#/$defs/recovery_policy_publish_response_body"
     },
     {
       "rust_type": "crates/models-crypto/src/generated/recovery_policy_contracts.rs::RecoveryPolicySignatureProof",
@@ -4192,10 +4200,6 @@
     }
   ],
   "exemptions": [
-    {
-      "rust_type": "crates/models-crypto/src/recovery_policy.rs::RecoveryPolicyPublishRequestBody",
-      "reason": "struct-level serde conversion/transparent representation is not an object field set"
-    },
     {
       "rust_type": "crates/models-identity/src/handle.rs::Handle",
       "reason": "struct-level serde conversion/transparent representation is not an object field set"

@@ -328,7 +328,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::RootIdentityOrganizationRegistrationResourceGetV1,
             ServiceOperationId::RootIdentityOrganizationRegistrationCommandRefreshV1,
             ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1,
-            ServiceOperationId::RootIdentityRecoveryPolicyCommandPublishV1,
         ],
     },
     OperationSurfaceGroupDescriptor {
@@ -670,6 +669,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::GateAccountCommandPairDeviceV1,
             ServiceOperationId::GateAccountReadClaimDevicePairingCodeV1,
             ServiceOperationId::GateAccountCommandIssueSessionGrantV1,
+            ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
             ServiceOperationId::GateAccountCommandRefreshSessionGrantV1,
             ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
             ServiceOperationId::GateAccountCommandLogoutV1,

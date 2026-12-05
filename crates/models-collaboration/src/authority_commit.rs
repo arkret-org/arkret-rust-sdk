@@ -576,6 +576,12 @@ impl CommittedEventSubmission {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if self.event_submission.recovery_policy_approval.is_some() {
+            return Err(WireError::ProtocolCode {
+                code: ErrorCode::SchemaViolation,
+                message: "committed replication cannot carry a private recovery-policy approval".into(),
+            });
+        }
         if self.event_submission.mls_group_state_material.is_some() {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
@@ -1292,6 +1298,12 @@ impl PeerAuthorityForwardEventRequestBody {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if self.event_submission.recovery_policy_approval.is_some() {
+            return Err(WireError::ProtocolCode {
+                code: ErrorCode::SchemaViolation,
+                message: "peer forwarding cannot carry a private recovery-policy approval".into(),
+            });
+        }
         if self.event_submission.mls_group_state_material.is_some() {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,

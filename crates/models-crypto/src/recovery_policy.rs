@@ -6,9 +6,8 @@
 //! DID-root factor the currently accepted policy does not allow.
 
 use arkret_wire::{
-    AccountId, Base64UrlString, DeviceId, DidCoreId, DidUrl, Event, EventAdmissionSubmission,
-    EventId, EventKind, Hash, PolicyId, RealmCommitId, Result, SchemaId, TrustDomainId, WireError,
-    XExtensionMap,
+    AccountId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, Hash, PolicyId,
+    RealmCommitId, Result, SchemaId, TrustDomainId, WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -321,96 +320,10 @@ impl RecoveryPolicyStatusView {
     }
 }
 
-// Field declaration order is byte-for-byte the properties order of
-// recovery-policy.schema.json#/$defs/recovery_policy_publish_response_body.
-
 #[cfg(test)]
 pub(crate) mod fixtures;
 
 #[cfg(test)]
 mod tests;
-
-/// Counterpart for
-/// `recovery-policy.schema.json#/$defs/recovery_policy_publish_request_body`.
-///
-/// The schema is `EventAdmissionSubmission` narrowed to `ak.policy.set` carrying
-/// a `recovery_policy_set_payload`, so publication uses the ordinary
-/// first-publication Event ingress rather than a dedicated recovery endpoint.
-/// The newtype keeps that narrowing on the deserialization path: a submission
-/// of any other kind, or one whose payload is not a recovery policy, never
-/// becomes a publish request.
-// The single member is the `EventAdmissionSubmission` the schema composes with;
-// `recovery-policy.schema.json#/$defs/recovery_policy_publish_request_body` adds no
-// property of its own.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(transparent)]
-pub struct RecoveryPolicyPublishRequestBody {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    submission: EventAdmissionSubmission,
-}
-
-impl RecoveryPolicyPublishRequestBody {
-    pub fn new(submission: EventAdmissionSubmission) -> Result<Self> {
-        let request = Self { submission };
-        request.validate()?;
-        Ok(request)
-    }
-
-    #[must_use]
-    pub fn submission(&self) -> &EventAdmissionSubmission {
-        &self.submission
-    }
-
-    #[must_use]
-    pub fn event(&self) -> &Event {
-        &self.submission.event
-    }
-
-    pub fn into_submission(self) -> EventAdmissionSubmission {
-        self.submission
-    }
-
-    /// Decode the carried recovery policy payload. The payload is re-read from
-    /// the Event rather than mirrored beside it, so the signed Event bytes stay
-    /// the only source of the published document.
-    pub fn payload(&self) -> Result<RecoveryPolicySetPayload> {
-        let value =
-            serde_json::Value::Object(self.submission.event.payload.clone().into_iter().collect());
-        serde_json::from_value(value).map_err(|source| {
-            WireError::Protocol(format!(
-                "recovery policy publish payload is not a recovery_policy_set_payload: {source}"
-            ))
-        })
-    }
-
-    /// The published document's account, which authorization must bind to the
-    /// exact Principal Control Realm of that account.
-    pub fn account_id(&self) -> Result<AccountId> {
-        Ok(self.payload()?.value.account_id)
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        if self.submission.event.kind != EventKind::PolicySet {
-            return Err(WireError::Protocol(
-                "recovery policy publication requires an ak.policy.set Event".to_owned(),
-            ));
-        }
-        self.payload()?.validate_shape()
-    }
-}
-
-impl<'de> Deserialize<'de> for RecoveryPolicyPublishRequestBody {
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        Self::new(EventAdmissionSubmission::deserialize(deserializer)?)
-            .map_err(serde::de::Error::custom)
-    }
-}
-
-#[cfg(test)]
-mod recovery_policy_publish_tests;
 
 include!("generated/recovery_policy_contracts.rs");

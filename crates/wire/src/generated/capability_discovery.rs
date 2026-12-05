@@ -207,10 +207,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityRecoveryPolicyCommandPublishV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::RootIdentityRegistryReadDescribeV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -318,6 +314,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

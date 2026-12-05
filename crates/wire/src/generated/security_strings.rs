@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=36, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=60, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=61, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -351,6 +351,7 @@ pub enum DomainSeparationId {
     RealmCommitSignatureV1,
     RealmOwnerTransferAcceptanceSignatureV1,
     RealmSnapshotSignatureV1,
+    RecoveryPolicyApprovalSignatureV1,
     WebsocketAuthV1,
 }
 
@@ -415,6 +416,7 @@ impl DomainSeparationId {
         Self::RealmCommitSignatureV1,
         Self::RealmOwnerTransferAcceptanceSignatureV1,
         Self::RealmSnapshotSignatureV1,
+        Self::RecoveryPolicyApprovalSignatureV1,
         Self::WebsocketAuthV1,
     ];
 
@@ -507,6 +509,8 @@ impl DomainSeparationId {
     pub const REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1: &'static str =
         "ak.realm_owner_transfer_acceptance_signature.v1";
     pub const REALM_SNAPSHOT_SIGNATURE_V1: &'static str = "ak.realm_snapshot_signature.v1";
+    pub const RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static str =
+        "ak.recovery_policy_approval.signature.v1";
     pub const WEBSOCKET_AUTH_V1: &'static str = "ak.websocket_auth.v1";
 
     pub const fn as_str(self) -> &'static str {
@@ -602,6 +606,7 @@ impl DomainSeparationId {
                 Self::REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1
             }
             Self::RealmSnapshotSignatureV1 => Self::REALM_SNAPSHOT_SIGNATURE_V1,
+            Self::RecoveryPolicyApprovalSignatureV1 => Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1,
             Self::WebsocketAuthV1 => Self::WEBSOCKET_AUTH_V1,
         }
     }
@@ -709,6 +714,9 @@ impl DomainSeparationId {
                 Some(Self::RealmOwnerTransferAcceptanceSignatureV1)
             }
             Self::REALM_SNAPSHOT_SIGNATURE_V1 => Some(Self::RealmSnapshotSignatureV1),
+            Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1 => {
+                Some(Self::RecoveryPolicyApprovalSignatureV1)
+            }
             Self::WEBSOCKET_AUTH_V1 => Some(Self::WebsocketAuthV1),
             _ => None,
         }

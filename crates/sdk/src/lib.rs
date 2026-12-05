@@ -436,6 +436,7 @@ pub use arkret_wire::receive_policy::{
     NewSourceQuotaOverride, ReceivePolicyConstraints, ReceivePolicySurface, UnknownInviteAction,
 };
 pub use arkret_wire::recovery_authority::*;
+pub use arkret_wire::recovery_policy_approval::*;
 pub use arkret_wire::request_digest::framed_request_digest;
 pub use arkret_wire::resource_selector::ObjectRef;
 pub use arkret_wire::self_contact_paths::*;

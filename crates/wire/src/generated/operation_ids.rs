@@ -30,6 +30,7 @@ pub enum ServiceOperationId {
     GateAccountCommandIssueDidBindingChallengeV1,
     GateAccountCommandIssueIdentityBindingChallengeV1,
     GateAccountCommandIssueRecoveryCompletionGrantV1,
+    GateAccountCommandIssueRecoveryPolicyApprovalV1,
     GateAccountCommandIssueSessionGrantV1,
     GateAccountCommandLogoutV1,
     GateAccountCommandPairAgentKeyV1,
@@ -100,7 +101,6 @@ pub enum ServiceOperationId {
     RootIdentityOrganizationRegistrationResourceGetV1,
     RootIdentityReadResolveV1,
     RootIdentityReceiptsReadListV1,
-    RootIdentityRecoveryPolicyCommandPublishV1,
     RootIdentityRegistryReadDescribeV1,
     RootIdentityServiceRegistrationCommandEnsureV1,
     RootIdentityServiceRegistrationResourceGetV1,
@@ -235,6 +235,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_DID_BINDING_CHALLENGE_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_IDENTITY_BINDING_CHALLENGE_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1,
+    ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_LOGOUT_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1,
@@ -305,7 +306,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::ROOT_IDENTITY_ORGANIZATION_REGISTRATION_RESOURCE_GET_V1,
     ServiceOperationId::ROOT_IDENTITY_READ_RESOLVE_V1,
     ServiceOperationId::ROOT_IDENTITY_RECEIPTS_READ_LIST_V1,
-    ServiceOperationId::ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1,
     ServiceOperationId::ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1,
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1,
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1,
@@ -480,6 +480,7 @@ impl ServiceOperationId {
         Self::GateAccountCommandIssueDidBindingChallengeV1,
         Self::GateAccountCommandIssueIdentityBindingChallengeV1,
         Self::GateAccountCommandIssueRecoveryCompletionGrantV1,
+        Self::GateAccountCommandIssueRecoveryPolicyApprovalV1,
         Self::GateAccountCommandIssueSessionGrantV1,
         Self::GateAccountCommandLogoutV1,
         Self::GateAccountCommandPairAgentKeyV1,
@@ -550,7 +551,6 @@ impl ServiceOperationId {
         Self::RootIdentityOrganizationRegistrationResourceGetV1,
         Self::RootIdentityReadResolveV1,
         Self::RootIdentityReceiptsReadListV1,
-        Self::RootIdentityRecoveryPolicyCommandPublishV1,
         Self::RootIdentityRegistryReadDescribeV1,
         Self::RootIdentityServiceRegistrationCommandEnsureV1,
         Self::RootIdentityServiceRegistrationResourceGetV1,
@@ -702,6 +702,8 @@ impl ServiceOperationId {
         "ak.gate.account.command.issue_identity_binding_challenge.v1";
     pub const GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1: &'static str =
         "ak.gate.account.command.issue_recovery_completion_grant.v1";
+    pub const GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1: &'static str =
+        "ak.gate.account.command.issue_recovery_policy_approval.v1";
     pub const GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1: &'static str =
         "ak.gate.account.command.issue_session_grant.v1";
     pub const GATE_ACCOUNT_COMMAND_LOGOUT_V1: &'static str = "ak.gate.account.command.logout.v1";
@@ -825,8 +827,6 @@ impl ServiceOperationId {
     pub const ROOT_IDENTITY_READ_RESOLVE_V1: &'static str = "ak.root.identity.read.resolve.v1";
     pub const ROOT_IDENTITY_RECEIPTS_READ_LIST_V1: &'static str =
         "ak.root.identity.receipts.read.list.v1";
-    pub const ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1: &'static str =
-        "ak.root.identity.recovery_policy.command.publish.v1";
     pub const ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1: &'static str =
         "ak.root.identity.registry.read.describe.v1";
     pub const ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1: &'static str =
@@ -1058,6 +1058,9 @@ impl ServiceOperationId {
             Self::GateAccountCommandIssueRecoveryCompletionGrantV1 => {
                 Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1
             }
+            Self::GateAccountCommandIssueRecoveryPolicyApprovalV1 => {
+                Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1
+            }
             Self::GateAccountCommandIssueSessionGrantV1 => {
                 Self::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1
             }
@@ -1168,9 +1171,6 @@ impl ServiceOperationId {
             }
             Self::RootIdentityReadResolveV1 => Self::ROOT_IDENTITY_READ_RESOLVE_V1,
             Self::RootIdentityReceiptsReadListV1 => Self::ROOT_IDENTITY_RECEIPTS_READ_LIST_V1,
-            Self::RootIdentityRecoveryPolicyCommandPublishV1 => {
-                Self::ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1
-            }
             Self::RootIdentityRegistryReadDescribeV1 => {
                 Self::ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1
             }
@@ -1397,6 +1397,9 @@ impl ServiceOperationId {
             Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1 => {
                 Some(Self::GateAccountCommandIssueRecoveryCompletionGrantV1)
             }
+            Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1 => {
+                Some(Self::GateAccountCommandIssueRecoveryPolicyApprovalV1)
+            }
             Self::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1 => {
                 Some(Self::GateAccountCommandIssueSessionGrantV1)
             }
@@ -1533,9 +1536,6 @@ impl ServiceOperationId {
             }
             Self::ROOT_IDENTITY_READ_RESOLVE_V1 => Some(Self::RootIdentityReadResolveV1),
             Self::ROOT_IDENTITY_RECEIPTS_READ_LIST_V1 => Some(Self::RootIdentityReceiptsReadListV1),
-            Self::ROOT_IDENTITY_RECOVERY_POLICY_COMMAND_PUBLISH_V1 => {
-                Some(Self::RootIdentityRecoveryPolicyCommandPublishV1)
-            }
             Self::ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1 => {
                 Some(Self::RootIdentityRegistryReadDescribeV1)
             }
@@ -2280,6 +2280,29 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/recovery-authority.schema.json#/$defs/issue_recovery_completion_grant_response_body",
         ),
         uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+        http_method: "POST",
+        http_path: "/_arkret/gate/account/recovery-policy-approvals",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("none"),
+        retry_safe: Some(false),
+        request_schema_ref: Some(
+            "schemas/recovery-policy.schema.json#/$defs/recovery_policy_approval_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/recovery-policy.schema.json#/$defs/recovery_policy_approval",
+        ),
+        uncertain_outcome: Some("{\"strategy\":\"manual_confirmation\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
@@ -3785,29 +3808,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::RootIdentityRecoveryPolicyCommandPublishV1,
-        http_method: "POST",
-        http_path: "/_arkret/root/identity/recovery-policy",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("protocol_sequence"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/recovery-policy.schema.json#/$defs/recovery_policy_publish_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/recovery-policy.schema.json#/$defs/recovery_policy_publish_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.policy.set"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::RootIdentityRegistryReadDescribeV1,

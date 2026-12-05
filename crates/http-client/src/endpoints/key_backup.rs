@@ -111,21 +111,55 @@ impl Client {
         Ok(value)
     }
 
-    pub async fn publish_recovery_policy(
+    /// Request approval on the configured Account Authority using the same
+    /// issuer credential and DPoP signer that will submit the Event.
+    pub async fn issue_recovery_policy_approval(
+        &self,
+        request: &arkret_wire::recovery_policy_approval::RecoveryPolicyApprovalRequestBody,
+    ) -> Result<arkret_wire::recovery_policy_approval::RecoveryPolicyApproval> {
+        request.validate()?;
+        let approval: arkret_wire::recovery_policy_approval::RecoveryPolicyApproval = self
+            .post("/_arkret/gate/account/recovery-policy-approvals", request)
+            .await?;
+        if approval.core.target != *request {
+            return Err(crate::Error::Protocol(
+                "Account Authority approved another Event".into(),
+            ));
+        }
+        Ok(approval)
+    }
+
+    pub async fn submit_recovery_policy(
         &self,
         request: &arkret_identity::VerifiedSubmission<arkret_wire::EventAdmissionSubmission>,
-    ) -> Result<arkret_models_crypto::RecoveryPolicyPublishResponseBody> {
-        arkret_models_crypto::RecoveryPolicyPublishRequestBody::new(request.wire().clone())?;
-        self.post("/_arkret/root/identity/recovery-policy", request)
-            .await
+    ) -> Result<arkret_wire::RealmCommit> {
+        let wire = request.wire();
+        let target =
+            arkret_wire::recovery_policy_approval::RecoveryPolicyApprovalRequestBody::for_event(
+                &wire.event,
+            )?;
+        if wire
+            .recovery_policy_approval
+            .as_ref()
+            .is_none_or(|approval| approval.core.target != target)
+        {
+            return Err(crate::Error::Protocol(
+                "recovery policy requires approval for the exact Event".into(),
+            ));
+        }
+        match self.submit_event(request).await? {
+            arkret_wire::AuthoritySubmitResponseBody::Accepted { commit, .. } => Ok(commit),
+            arkret_wire::AuthoritySubmitResponseBody::Rejected { reason_code, .. } => Err(
+                crate::Error::Protocol(format!("recovery policy Event refused: {reason_code}")),
+            ),
+        }
     }
 
     pub async fn create_recovery_session(
         &self,
         request: &arkret_models_crypto::RecoverySessionCreateRequestBody,
     ) -> Result<arkret_models_crypto::RecoverySession> {
-        self.post("/_arkret/self/recovery-sessions", request)
-            .await
+        self.post("/_arkret/self/recovery-sessions", request).await
     }
 
     pub async fn submit_recovery_proof(

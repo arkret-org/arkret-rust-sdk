@@ -27,7 +27,8 @@ pub enum PinScope {
 
 use crate::{
     AccountId, AccountabilityScopeSet, ActorId, AgentKeyId, Base64UrlString, CapabilityActionId,
-    DeviceId, DidUrl, Event, HistoryAccess, Hlc, MimiRoomUri, ReadCursorScope, Result, ScopeRef, WireError,
+    DeviceId, DidUrl, Event, HistoryAccess, Hlc, MimiRoomUri, ReadCursorScope, Result, ScopeRef,
+    WireError,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -1244,6 +1245,13 @@ pub struct EventAdmissionSubmission {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub recovery_policy_approval:
+        Option<Box<crate::recovery_policy_approval::RecoveryPolicyApproval>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_present_approval_signatures"
     )]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
@@ -1283,6 +1291,7 @@ impl EventAdmissionSubmission {
     pub fn new(event: Event) -> Self {
         Self {
             event,
+            recovery_policy_approval: None,
             approval_signatures: None,
             mls_join_admission_receipt: None,
             membership_compensation_delegation: None,
@@ -1300,6 +1309,14 @@ impl EventAdmissionSubmission {
 
     pub fn validate(&self) -> Result<()> {
         self.event.validate_for_submit_structural()?;
+        if self.recovery_policy_approval.is_some()
+            && (!crate::recovery_policy_approval::is_recovery_policy_event(&self.event)
+                || self.approval_signatures.is_some())
+        {
+            return Err(WireError::Protocol(
+                "recovery-policy approval is exclusive to its single Event branch".into(),
+            ));
+        }
         if let Some(material) = &self.mls_group_state_material {
             if self.event.kind != crate::EventKind::MlsGenesis {
                 return Err(WireError::ProtocolCode {

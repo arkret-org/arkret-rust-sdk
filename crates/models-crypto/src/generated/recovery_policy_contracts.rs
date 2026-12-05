@@ -148,19 +148,6 @@ pub struct RecoveryPolicyStatusView {
     pub authority_stream_head: Option<RecoveryAuthorityStreamHead>,
 }
 
-/// Counterpart: `recovery-policy.schema.json#/$defs/recovery_policy_publish_response_body`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RecoveryPolicyPublishResponseBody {
-    pub policy_id: PolicyId,
-    pub account_id: AccountId,
-    pub version: u64,
-    pub acceptance_basis_ref: RealmCommitId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
-}
-
 /// Counterpart: `recovery-policy.schema.json#/properties/signature_proof`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

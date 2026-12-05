@@ -243,28 +243,3 @@ fn authority_stream_head_is_closed_and_fully_optional() {
             .is_err()
     );
 }
-
-#[test]
-fn publish_outcome_round_trips_and_is_closed() {
-    let value = json!({
-        "policy_id": fixtures::POLICY_ID,
-        "account_id": fixtures::account_id(),
-        "version": 2,
-        "acceptance_basis_ref": RealmCommitId::from_digest([5; 32]),
-        "accepted_at": "2026-08-02T00:00:00.000Z"
-    });
-    let parsed: RecoveryPolicyPublishResponseBody =
-        serde_json::from_value(value.clone()).expect("closed outcome");
-    assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
-
-    let mut unknown = value.clone();
-    unknown
-        .as_object_mut()
-        .unwrap()
-        .insert("accepted_frontier".to_owned(), json!([]));
-    assert!(serde_json::from_value::<RecoveryPolicyPublishResponseBody>(unknown).is_err());
-
-    let mut missing = value;
-    missing.as_object_mut().unwrap().remove("version");
-    assert!(serde_json::from_value::<RecoveryPolicyPublishResponseBody>(missing).is_err());
-}
