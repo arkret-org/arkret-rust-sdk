@@ -73,7 +73,7 @@ pub enum TusExtension {
 }
 
 /// Closed transport endpoint union. Operation membership is intentionally
-/// absent and comes only from registered operation bundles.
+/// absent and comes from the bootstrap binding and registered bundles.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -438,37 +438,17 @@ impl ServiceDescribe {
                 ErrorCode::SCHEMA_VIOLATION
             )));
         }
-        if self.supported_operation_bundles.is_empty()
-            || self
-                .supported_operation_bundles
+        if self
+            .supported_operation_bundles
                 .windows(2)
                 .any(|pair| pair[0] >= pair[1])
         {
             return Err(WireError::Protocol(format!(
-                "ServiceDescribe: supported_operation_bundles must be non-empty, unique and canonical-sorted ({})",
+                "ServiceDescribe: supported_operation_bundles must be unique and canonical-sorted ({})",
                 ErrorCode::SCHEMA_VIOLATION
             )));
         }
-        let describe_bundle_id = role_describe_bundle_descriptor(self.service_kind)
-            .map(|bundle| bundle.operation_bundle_id)
-            .ok_or_else(|| {
-                WireError::Protocol(format!(
-                    "ServiceDescribe: service kind {} has no registered describe bundle ({})",
-                    self.service_kind,
-                    ErrorCode::SCHEMA_VIOLATION
-                ))
-            })?;
-        if !self
-            .supported_operation_bundles
-            .iter()
-            .any(|bundle_id| bundle_id == describe_bundle_id)
-        {
-            return Err(WireError::Protocol(format!(
-                "ServiceDescribe: missing mandatory role describe bundle {describe_bundle_id} ({})",
-                ErrorCode::SCHEMA_VIOLATION
-            )));
-        }
-        let mut operation_pairs = BTreeSet::new();
+        let mut operation_pairs = BTreeSet::from([DISCOVERY_BOOTSTRAP_BINDING]);
         for bundle_id in &self.supported_operation_bundles {
             let bundle = operation_bundle_descriptor(bundle_id).ok_or_else(|| {
                 WireError::Protocol(format!(
@@ -515,7 +495,7 @@ impl ServiceDescribe {
             })
         {
             return Err(WireError::Protocol(format!(
-                "ServiceDescribe: transport_bindings must exactly cover bundle binding kinds ({})",
+                "ServiceDescribe: transport_bindings must exactly cover advertised and bootstrap binding kinds ({})",
                 ErrorCode::SCHEMA_VIOLATION
             )));
         }
@@ -658,13 +638,14 @@ impl ServiceDescribe {
         Ok(())
     }
 
-    /// Whether any advertised bundle contains this operation.
+    /// Whether the bootstrap binding or an advertised bundle provides this operation.
     pub fn supports_operation(&self, operation_id: ServiceOperationId) -> bool {
-        self.supported_operation_bundles
-            .iter()
-            .filter_map(|id| operation_bundle_descriptor(id))
-            .flat_map(|bundle| bundle.members)
-            .any(|pair| pair.operation_id == operation_id)
+        DISCOVERY_BOOTSTRAP_BINDING.operation_id == operation_id
+            || self.supported_operation_bundles
+                .iter()
+                .filter_map(|id| operation_bundle_descriptor(id))
+                .flat_map(|bundle| bundle.members)
+                .any(|pair| pair.operation_id == operation_id)
     }
 
     pub fn supports_operation_binding(
@@ -672,11 +653,12 @@ impl ServiceDescribe {
         operation_id: ServiceOperationId,
         binding_kind: BindingKind,
     ) -> bool {
-        self.supported_operation_bundles
-            .iter()
-            .filter_map(|id| operation_bundle_descriptor(id))
-            .flat_map(|bundle| bundle.members)
-            .any(|pair| pair.operation_id == operation_id && pair.binding_kind == binding_kind)
+        DISCOVERY_BOOTSTRAP_BINDING == (OperationBindingPair { operation_id, binding_kind })
+            || self.supported_operation_bundles
+                .iter()
+                .filter_map(|id| operation_bundle_descriptor(id))
+                .flat_map(|bundle| bundle.members)
+                .any(|pair| pair.operation_id == operation_id && pair.binding_kind == binding_kind)
     }
 
     /// Select the first server-preferred transport which both the exact
@@ -715,7 +697,6 @@ mod tests {
             TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             ServiceKind::Station,
             vec![
-                "ak.operation_bundle.station.describe.v1".to_owned(),
                 "ak.operation_bundle.station.http_core_current.v1".to_owned(),
             ],
             vec![TransportBinding::HttpJson {
@@ -731,7 +712,6 @@ mod tests {
             TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             ServiceKind::Station,
             vec![
-                "ak.operation_bundle.station.describe.v1".to_owned(),
                 "ak.operation_bundle.station.account_authority_support.v1".to_owned(),
                 "ak.operation_bundle.station.http_core_current.v1".to_owned(),
             ],
@@ -811,7 +791,6 @@ mod tests {
             ServiceKind::AppletService,
             vec![
                 "ak.operation_bundle.applet_service.applet.v1".to_owned(),
-                "ak.operation_bundle.applet_service.describe.v1".to_owned(),
             ],
             vec![TransportBinding::HttpJson {
                 base_url: "https://applet.example".to_owned(),
@@ -976,7 +955,6 @@ mod tests {
             supported_profiles: vec![],
             profile_bindings: BTreeMap::new(),
             supported_operation_bundles: vec![
-                "ak.operation_bundle.directory_service.describe.v1".to_owned(),
                 "ak.operation_bundle.directory_service.public_read.v1".to_owned(),
             ],
             transport_bindings: vec![TransportBinding::HttpJson {
@@ -1045,7 +1023,6 @@ mod tests {
     fn directory_public_read_bundle_advertises_only_current_read_operations() {
         let mut description = directory_description();
         description.supported_operation_bundles = vec![
-            "ak.operation_bundle.directory_service.describe.v1".to_owned(),
             "ak.operation_bundle.directory_service.public_read.v1".to_owned(),
         ];
 

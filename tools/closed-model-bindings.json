@@ -5016,12 +5016,12 @@
       "inline": true,
       "types": [
         {
-          "name": "RealmLinkList",
-          "schema": "realm-link-operations.schema.json#/$defs/realm_link_list",
+          "name": "RealmLinkPage",
+          "schema": "realm-link-operations.schema.json#/$defs/realm_link_page",
           "rust": {
-            "signature": "pub struct RealmLinkList",
+            "signature": "pub struct RealmLinkPage",
             "attributes": [
-              "/// `realm-link-operations.schema.json#/$defs/realm_link_list`.",
+              "/// `realm-link-operations.schema.json#/$defs/realm_link_page`.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[serde(deny_unknown_fields)]"
@@ -5046,6 +5046,20 @@
                 "attributes": [
                   "#[serde(default)]"
                 ]
+              },
+              "next_cursor": {
+                "name": "next_cursor",
+                "visibility": "pub",
+                "type": "Option<Cursor>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "has_more": {
+                "name": "has_more",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
               }
             }
           }
@@ -5103,13 +5117,13 @@
           }
         },
         {
-          "name": "RealmOrganizationRelationshipList",
-          "schema": "realm-organization-operations.schema.json#/$defs/realm_organization_relationship_list",
+          "name": "RealmOrganizationRelationshipPage",
+          "schema": "realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page",
           "rust": {
-            "signature": "pub struct RealmOrganizationRelationshipList",
+            "signature": "pub struct RealmOrganizationRelationshipPage",
             "attributes": [
               "/// Response DTO for `ak.self.realm_organization.read.list.v1`",
-              "/// (`realm-organization-operations.schema.json#/$defs/realm_organization_relationship_list`).",
+              "/// (`realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page`).",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[serde(deny_unknown_fields)]"
@@ -5136,6 +5150,20 @@
                 "attributes": [
                   "#[serde(default)]"
                 ]
+              },
+              "next_cursor": {
+                "name": "next_cursor",
+                "visibility": "pub",
+                "type": "Option<Cursor>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "has_more": {
+                "name": "has_more",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
               }
             }
           }
@@ -19026,7 +19054,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "arkret_wire::NonEmptyString",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
               "issued_at": {
@@ -19473,7 +19501,7 @@
               "request_id": {
                 "name": "request_id",
                 "visibility": "pub",
-                "type": "arkret_wire::Base64UrlString",
+                "type": "arkret_wire::RequestId",
                 "attributes": []
               },
               "kind": {

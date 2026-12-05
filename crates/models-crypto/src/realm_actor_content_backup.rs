@@ -391,7 +391,6 @@ impl RealmActorBackupIssueUnlockChallengeRequestBody {
             )
         );
         if !roles_match
-            || !(22..=128).contains(&self.request_id.as_str().len())
             || !self.envelope_digest.as_str().starts_with("sha256:")
         {
             return Err(WireError::Protocol(
@@ -413,7 +412,7 @@ impl RealmActorBackupUnlockChallenge {
             || self.effective_scope != request.effective_scope
             || self.kind != request.kind
             || self.purpose != request.purpose
-            || self.request_id.as_str() != request.request_id.as_str()
+            || self.request_id != request.request_id
             || &self.backup_id != backup_id
             || self.envelope_digest != request.envelope_digest
         {
@@ -441,7 +440,6 @@ impl RealmActorBackupUnlockChallenge {
             || now < self.issued_at
             || now >= self.expires_at
             || self.expires_at <= self.issued_at
-            || !(22..=128).contains(&self.request_id.as_str().len())
             || self.expires_at - self.issued_at > chrono::Duration::seconds(300)
         {
             return Err(WireError::Protocol(

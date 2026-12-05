@@ -7,7 +7,7 @@ fn description() -> ServiceDescribe {
         Did::new("did:webvh:z6mkfixture:station.example").unwrap(),
         TrustDomainId::new("ak:trust_domain:station.example").unwrap(),
         ServiceKind::Station,
-        vec!["ak.operation_bundle.station.describe.v1".into()],
+        Vec::new(),
         vec![TransportBinding::HttpJson {
             base_url: "https://station.example/".into(),
             extension_profile_required: (),

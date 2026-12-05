@@ -5680,7 +5680,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some(
-            "schemas/realm-link-operations.schema.json#/$defs/realm_link_list",
+            "schemas/realm-link-operations.schema.json#/$defs/realm_link_page",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -5696,7 +5696,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some(
-            "schemas/realm-organization-operations.schema.json#/$defs/realm_organization_relationship_list",
+            "schemas/realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page",
         ),
         uncertain_outcome: None,
         durable_effect: None,

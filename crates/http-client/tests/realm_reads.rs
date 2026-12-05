@@ -84,7 +84,7 @@ async fn links_canonicalize_filters_and_bind_direction_endpoints_and_uniqueness(
                 "/_arkret/self/realms/{REALM}/links?direction=outbound&allowed_link_kinds=governed_by"
             ),
             "ak.self.realm_link.read.list.v1",
-            json!({"realm_id":REALM,"direction":direction,"links":links}),
+            json!({"realm_id":REALM,"direction":direction,"has_more":false,"links":links}),
         );
         let result = client
             .realm_links_list(

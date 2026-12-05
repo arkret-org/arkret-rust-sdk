@@ -16,7 +16,7 @@ fn service_describe_value() -> Value {
         Did::new("did:webvh:z6mkfixture:service.example").unwrap(),
         TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
         ServiceKind::Station,
-        vec!["ak.operation_bundle.station.describe.v1".to_owned()],
+        Vec::new(),
         vec![arkret_models_discovery::TransportBinding::HttpJson {
             base_url: "https://service.example".to_owned(),
             extension_profile_required: (),
@@ -38,7 +38,7 @@ fn identity_service_describe_value() -> Value {
         Did::new("did:webvh:z6mkfixture:identity.example").unwrap(),
         TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
         ServiceKind::IdentityRegistry,
-        vec!["ak.operation_bundle.identity_registry.describe.v1".to_owned()],
+        Vec::new(),
         vec![arkret_models_discovery::TransportBinding::HttpJson {
             base_url: "https://identity.example".to_owned(),
             extension_profile_required: (),

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=161, reserved_not_emitted=62
+// Entries: error_codes=159, reserved_not_emitted=62
 
 use serde::{Deserialize, Serialize};
 
@@ -91,7 +91,6 @@ pub enum ErrorCode {
     FailedPrecondition,
     GrantAlreadyConsumed,
     HistoricalDidEvidenceInvalid,
-    HistoricalOnly,
     HistoryNotVisible,
     HlcLogicalOverflow,
     HttpSignatureInvalid,
@@ -108,7 +107,6 @@ pub enum ErrorCode {
     MethodNotAllowed,
     MimiE2eeBoundaryUnmarked,
     MimiRoomBindingEventInvalid,
-    MlsGenesisBindingProposalMismatch,
     NotFound,
     NotImplemented,
     NotMember,
@@ -268,7 +266,6 @@ impl ErrorCode {
         Self::FailedPrecondition,
         Self::GrantAlreadyConsumed,
         Self::HistoricalDidEvidenceInvalid,
-        Self::HistoricalOnly,
         Self::HistoryNotVisible,
         Self::HlcLogicalOverflow,
         Self::HttpSignatureInvalid,
@@ -285,7 +282,6 @@ impl ErrorCode {
         Self::MethodNotAllowed,
         Self::MimiE2eeBoundaryUnmarked,
         Self::MimiRoomBindingEventInvalid,
-        Self::MlsGenesisBindingProposalMismatch,
         Self::NotFound,
         Self::NotImplemented,
         Self::NotMember,
@@ -434,7 +430,6 @@ impl ErrorCode {
     pub const FAILED_PRECONDITION: &'static str = "failed_precondition";
     pub const GRANT_ALREADY_CONSUMED: &'static str = "grant_already_consumed";
     pub const HISTORICAL_DID_EVIDENCE_INVALID: &'static str = "historical_did_evidence_invalid";
-    pub const HISTORICAL_ONLY: &'static str = "historical_only";
     pub const HISTORY_NOT_VISIBLE: &'static str = "history_not_visible";
     pub const HLC_LOGICAL_OVERFLOW: &'static str = "hlc_logical_overflow";
     pub const HTTP_SIGNATURE_INVALID: &'static str = "http_signature_invalid";
@@ -451,8 +446,6 @@ impl ErrorCode {
     pub const METHOD_NOT_ALLOWED: &'static str = "method_not_allowed";
     pub const MIMI_E2EE_BOUNDARY_UNMARKED: &'static str = "mimi_e2ee_boundary_unmarked";
     pub const MIMI_ROOM_BINDING_EVENT_INVALID: &'static str = "mimi_room_binding_event_invalid";
-    pub const MLS_GENESIS_BINDING_PROPOSAL_MISMATCH: &'static str =
-        "mls_genesis_binding_proposal_mismatch";
     pub const NOT_FOUND: &'static str = "not_found";
     pub const NOT_IMPLEMENTED: &'static str = "not_implemented";
     pub const NOT_MEMBER: &'static str = "not_member";
@@ -609,7 +602,6 @@ impl ErrorCode {
             Self::FailedPrecondition => "failed_precondition",
             Self::GrantAlreadyConsumed => "grant_already_consumed",
             Self::HistoricalDidEvidenceInvalid => "historical_did_evidence_invalid",
-            Self::HistoricalOnly => "historical_only",
             Self::HistoryNotVisible => "history_not_visible",
             Self::HlcLogicalOverflow => "hlc_logical_overflow",
             Self::HttpSignatureInvalid => "http_signature_invalid",
@@ -626,7 +618,6 @@ impl ErrorCode {
             Self::MethodNotAllowed => "method_not_allowed",
             Self::MimiE2eeBoundaryUnmarked => "mimi_e2ee_boundary_unmarked",
             Self::MimiRoomBindingEventInvalid => "mimi_room_binding_event_invalid",
-            Self::MlsGenesisBindingProposalMismatch => "mls_genesis_binding_proposal_mismatch",
             Self::NotFound => "not_found",
             Self::NotImplemented => "not_implemented",
             Self::NotMember => "not_member",
@@ -787,7 +778,6 @@ impl ErrorCode {
             "failed_precondition" => Some(Self::FailedPrecondition),
             "grant_already_consumed" => Some(Self::GrantAlreadyConsumed),
             "historical_did_evidence_invalid" => Some(Self::HistoricalDidEvidenceInvalid),
-            "historical_only" => Some(Self::HistoricalOnly),
             "history_not_visible" => Some(Self::HistoryNotVisible),
             "hlc_logical_overflow" => Some(Self::HlcLogicalOverflow),
             "http_signature_invalid" => Some(Self::HttpSignatureInvalid),
@@ -804,9 +794,6 @@ impl ErrorCode {
             "method_not_allowed" => Some(Self::MethodNotAllowed),
             "mimi_e2ee_boundary_unmarked" => Some(Self::MimiE2eeBoundaryUnmarked),
             "mimi_room_binding_event_invalid" => Some(Self::MimiRoomBindingEventInvalid),
-            "mls_genesis_binding_proposal_mismatch" => {
-                Some(Self::MlsGenesisBindingProposalMismatch)
-            }
             "not_found" => Some(Self::NotFound),
             "not_implemented" => Some(Self::NotImplemented),
             "not_member" => Some(Self::NotMember),
@@ -1532,16 +1519,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "Registration-time or Event accepted-at DID evidence cannot be replayed at its frozen historical boundary. Current DID state MUST NOT be substituted.",
     },
     ErrorCodeDescriptor {
-        code: ErrorCode::HistoricalOnly,
-        type_uri: "https://arkret.org/problems/historical_only",
-        title: "Historical only",
-        http_status: 200,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "Historical-only diagnostic for endpoints that explicitly register this outcome; it does not bypass current authentication and is not emitted by the closed peer event submit path after origin service-key revocation.",
-    },
-    ErrorCodeDescriptor {
         code: ErrorCode::HistoryNotVisible,
         type_uri: "https://arkret.org/problems/history_not_visible",
         title: "History not visible",
@@ -1700,16 +1677,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The caller-authored room binding Event is missing, unexpected, semantically inconsistent, or does not exactly bind the authenticated MIMI room update. These pre-admission causes deliberately share one outward envelope; the precise reason is audit-only.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::MlsGenesisBindingProposalMismatch,
-        type_uri: "https://arkret.org/problems/mls_genesis_binding_proposal_mismatch",
-        title: "MLS genesis binding proposal mismatch",
-        http_status: 409,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The proposed_group_genesis_binding differs from the signed Genesis binding, from the winning concurrently accepted Genesis binding, or is supplied after an accepted Genesis already exists. The losing caller MUST discard the proposal-bound proof, re-query without a proposal against the winning immutable binding, and MUST NOT reuse the old query/cache entry.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::NotFound,

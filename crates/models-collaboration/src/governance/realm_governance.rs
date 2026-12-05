@@ -9,7 +9,9 @@
 //!
 //! Realm links do not propagate membership, policy, or capability state.
 
-use arkret_wire::{DidCoreId, ErrorCode, RealmCommitId, RealmId, ReasonCode, Result, WireError};
+use arkret_wire::{
+    Cursor, DidCoreId, ErrorCode, RealmCommitId, RealmId, ReasonCode, Result, WireError,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -333,39 +335,55 @@ impl RealmLinkList {
         direction: RealmLinkDirection,
         allow: Option<&[RealmLinkKind]>,
     ) -> Result<()> {
-        if self.realm_id != *realm || self.direction != direction {
+        validate_realm_links(
+            &self.realm_id,
+            self.direction,
+            &self.links,
+            realm,
+            direction,
+            allow,
+        )
+    }
+}
+
+fn validate_realm_links(
+    response_realm: &RealmId,
+    response_direction: RealmLinkDirection,
+    links: &[RealmLinkView],
+    realm: &RealmId,
+    direction: RealmLinkDirection,
+    allow: Option<&[RealmLinkKind]>,
+) -> Result<()> {
+    if response_realm != realm || response_direction != direction {
+        return Err(WireError::Protocol(
+            "Realm link response binding differs".into(),
+        ));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for link in links {
+        if let Some(label) = &link.label {
+            arkret_wire::validate_single_line_display_text(label, 256)?;
+        }
+        let related = match direction {
+            RealmLinkDirection::Outbound => &link.realm_id == realm,
+            RealmLinkDirection::Inbound => &link.target_realm_id == realm,
+            RealmLinkDirection::Both => &link.realm_id == realm || &link.target_realm_id == realm,
+        };
+        if !related
+            || link.realm_id == link.target_realm_id
+            || allow.is_some_and(|allow| !allow.contains(&link.link_kind))
+            || !seen.insert((
+                link.realm_id.clone(),
+                link.target_realm_id.clone(),
+                link.link_kind,
+            ))
+        {
             return Err(WireError::Protocol(
-                "Realm link response binding differs".into(),
+                "Realm link response edge differs".into(),
             ));
         }
-        let mut seen = std::collections::BTreeSet::new();
-        for link in &self.links {
-            if let Some(label) = &link.label {
-                arkret_wire::validate_single_line_display_text(label, 256)?;
-            }
-            let related = match direction {
-                RealmLinkDirection::Outbound => &link.realm_id == realm,
-                RealmLinkDirection::Inbound => &link.target_realm_id == realm,
-                RealmLinkDirection::Both => {
-                    &link.realm_id == realm || &link.target_realm_id == realm
-                }
-            };
-            if !related
-                || link.realm_id == link.target_realm_id
-                || allow.is_some_and(|allow| !allow.contains(&link.link_kind))
-                || !seen.insert((
-                    link.realm_id.clone(),
-                    link.target_realm_id.clone(),
-                    link.link_kind,
-                ))
-            {
-                return Err(WireError::Protocol(
-                    "Realm link response edge differs".into(),
-                ));
-            }
-        }
-        Ok(())
     }
+    Ok(())
 }
 
 impl RealmAliasTombstonePayload {
@@ -477,6 +495,66 @@ pub struct RealmOrganizationRelationshipView {
 
 include!("generated/realm_governance_contracts.rs");
 
+/// An assembled Realm Link projection.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct RealmLinkList {
+    pub realm_id: RealmId,
+    pub direction: RealmLinkDirection,
+    pub links: Vec<RealmLinkView>,
+}
+
+/// An assembled Realm Organization projection.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct RealmOrganizationRelationshipList {
+    pub realm_id: RealmId,
+    pub relationships: Vec<RealmOrganizationRelationshipView>,
+    pub declared_organization_hint_ids: Vec<DidCoreId>,
+}
+
+impl RealmLinkPage {
+    pub fn validate_for_request(
+        &self,
+        realm: &RealmId,
+        direction: RealmLinkDirection,
+        allow: Option<&[RealmLinkKind]>,
+    ) -> Result<()> {
+        self.validate()?;
+        validate_realm_links(
+            &self.realm_id,
+            self.direction,
+            &self.links,
+            realm,
+            direction,
+            allow,
+        )
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        validate_navigation_page(self.links.len(), self.has_more, self.next_cursor.is_some())
+    }
+}
+
+impl RealmOrganizationRelationshipPage {
+    pub fn validate(&self) -> Result<()> {
+        validate_navigation_page(
+            self.relationships.len() + self.declared_organization_hint_ids.len(),
+            self.has_more,
+            self.next_cursor.is_some(),
+        )
+    }
+}
+
+fn validate_navigation_page(row_count: usize, has_more: bool, has_cursor: bool) -> Result<()> {
+    if row_count > 500 || has_more != has_cursor || (has_more && row_count == 0) {
+        return Err(WireError::Protocol("invalid Realm navigation page".into()));
+    }
+    Ok(())
+}
+
 /// Shared closed query for the canonical Realm link list operation.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -485,6 +563,10 @@ pub struct RealmLinkListQuery {
     pub direction: RealmLinkDirection,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allowed_link_kinds: Option<Vec<RealmLinkKind>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<Cursor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u16>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -497,6 +579,10 @@ pub enum RealmLinkListQueryError {
     InvalidDirection,
     #[error("allowed_link_kinds must contain known nonempty comma-separated kinds")]
     InvalidAllowedLinkKinds,
+    #[error("invalid Realm link cursor")]
+    InvalidCursor,
+    #[error("Realm link limit must be a decimal integer in 1..=500")]
+    InvalidLimit,
 }
 
 impl RealmLinkListQuery {
@@ -511,7 +597,7 @@ impl RealmLinkListQuery {
         let mut seen = std::collections::BTreeSet::new();
         for (key, value) in pairs {
             let key = key.as_ref();
-            if !matches!(key, "direction" | "allowed_link_kinds") {
+            if !matches!(key, "direction" | "allowed_link_kinds" | "cursor" | "limit") {
                 return Err(RealmLinkListQueryError::UnknownParameter(key.to_owned()));
             }
             if !seen.insert(key.to_owned()) {
@@ -533,6 +619,21 @@ impl RealmLinkListQuery {
                         .collect::<std::result::Result<Vec<_>, _>>()?;
                     query.allowed_link_kinds = Some(kinds);
                 }
+                "cursor" => {
+                    query.cursor = Some(
+                        Cursor::new(value.as_ref())
+                            .map_err(|_| RealmLinkListQueryError::InvalidCursor)?,
+                    );
+                }
+                "limit" => {
+                    let raw = value.as_ref();
+                    let limit = raw
+                        .parse::<u16>()
+                        .ok()
+                        .filter(|limit| limit.to_string() == raw)
+                        .ok_or(RealmLinkListQueryError::InvalidLimit)?;
+                    query.limit = Some(limit);
+                }
                 _ => unreachable!(),
             }
         }
@@ -543,6 +644,9 @@ impl RealmLinkListQuery {
     pub fn validate(&self) -> std::result::Result<(), RealmLinkListQueryError> {
         if self.allowed_link_kinds.as_ref().is_some_and(Vec::is_empty) {
             return Err(RealmLinkListQueryError::InvalidAllowedLinkKinds);
+        }
+        if self.limit.is_some_and(|limit| !(1..=500).contains(&limit)) {
+            return Err(RealmLinkListQueryError::InvalidLimit);
         }
         Ok(())
     }
@@ -562,6 +666,12 @@ impl RealmLinkListQuery {
             names.sort_unstable();
             names.dedup();
             pairs.push(("allowed_link_kinds", names.join(",")));
+        }
+        if let Some(cursor) = &self.cursor {
+            pairs.push(("cursor", cursor.to_string()));
+        }
+        if let Some(limit) = self.limit {
+            pairs.push(("limit", limit.to_string()));
         }
         Ok(pairs)
     }

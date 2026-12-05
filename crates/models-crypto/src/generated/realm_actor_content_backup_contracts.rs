@@ -276,7 +276,7 @@ pub struct RealmActorBackupUnlockChallenge {
     pub backup_id: arkret_wire::BackupId,
     pub audience: arkret_wire::NonEmptyString,
     pub service_id: arkret_wire::DidCoreId,
-    pub request_id: arkret_wire::NonEmptyString,
+    pub request_id: arkret_wire::RequestId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: chrono::DateTime<chrono::Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -393,7 +393,7 @@ pub struct RealmActorBackupPutResponseBody {
 #[serde(deny_unknown_fields)]
 #[serde(remote = "Self")]
 pub struct RealmActorBackupIssueUnlockChallengeRequestBody {
-    pub request_id: arkret_wire::Base64UrlString,
+    pub request_id: arkret_wire::RequestId,
     pub kind: RealmActorBackupUnlockChallengeKind,
     pub purpose: RealmActorBackupUnlockChallengePurpose,
     pub realm_actor_id: arkret_wire::RealmActorId,

@@ -403,16 +403,14 @@ impl StrandPage {
     }
 }
 
-/// A projection page reports the whole matching population in `total`, so a
-/// page that already carries every row cannot also claim more, and a page that
-/// claims more has to name where reading resumes.
+/// Validate the slice and its continuation against the current matching population.
 fn validate_projection_page(
     row_count: usize,
     total: u64,
     has_more: bool,
     has_cursor: bool,
 ) -> Result<()> {
-    if row_count as u64 > total {
+    if row_count > 500 || row_count as u64 > total {
         return Err(WireError::Protocol(
             "projection page carries more rows than it reports in total".to_owned(),
         ));
@@ -422,9 +420,9 @@ fn validate_projection_page(
             "projection page must carry next_cursor exactly when has_more is set".to_owned(),
         ));
     }
-    if !has_more && (row_count as u64) != total {
+    if has_more && (row_count == 0 || row_count as u64 == total) {
         return Err(WireError::Protocol(
-            "a terminal projection page must carry every counted row".to_owned(),
+            "a continued projection page must carry a proper nonempty slice".to_owned(),
         ));
     }
     Ok(())
@@ -499,8 +497,8 @@ mod projection_list_tests {
             .insert("total_count".to_owned(), json!(3));
         let parsed: SpacePage = serde_json::from_value(undercounts).expect("closed space list");
         assert!(
-            parsed.validate().is_err(),
-            "a terminal page cannot drop counted rows"
+            parsed.validate().is_ok(),
+            "an exhausted continuation can follow previously counted rows"
         );
     }
 }

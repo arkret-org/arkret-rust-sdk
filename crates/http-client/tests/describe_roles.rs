@@ -16,16 +16,11 @@ use arkret_wire::{Did, DidCoreId, EventId, RealmId, ServiceKind, TrustDomainId};
 use ed25519_dalek::SigningKey;
 
 fn description(kind: ServiceKind) -> ServiceDescribe {
-    let bundle = match kind {
-        ServiceKind::DirectoryService => "ak.operation_bundle.directory_service.describe.v1",
-        ServiceKind::Station => "ak.operation_bundle.station.describe.v1",
-        _ => unreachable!("test fixture only covers Directory and Station"),
-    };
     let mut description = ServiceDescribe::development(
         Did::new("did:web:directory.example").unwrap(),
         TrustDomainId::new("ak:trust_domain:directory.example").unwrap(),
         kind,
-        vec![bundle.to_owned()],
+        Vec::new(),
         vec![TransportBinding::HttpJson {
             base_url: "https://directory.example".to_owned(),
             extension_profile_required: (),

@@ -16,10 +16,10 @@ fn challenge(delete: bool) -> Value {
     let now = chrono::Utc::now();
     let mut value = json!({
         "challenge_id":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "operation": if delete {"ak.self.keys.backups.resource.delete.v1"} else {"ak.self.keys.backups.command.unlock.v1"},
+        "operation": if delete {"ak.self.keys.backups.command.delete.v1"} else {"ak.self.keys.backups.command.unlock.v1"},
         "account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"},
         "backup_id":BACKUP, "audience":null, "service_id":"ak:did_core:web:station.example",
-        "request_id":"BBBBBBBBBBBBBBBBBBBBBB",
+        "request_id":"ak:request:01964137-0000-7000-8000-000000000002",
         "issued_at":arkret_canonical::canonical::format_timestamp_canonical(now),
         "expires_at":arkret_canonical::canonical::format_timestamp_canonical(now+chrono::Duration::seconds(300)),
     });
@@ -85,7 +85,7 @@ fn server(mut value: Value, delete: bool) -> (Client, std::thread::JoinHandle<()
             wire.extend_from_slice(&chunk[..count]);
         }
         let request: Value = serde_json::from_slice(&wire[boundary..boundary + length]).unwrap();
-        assert_eq!(request, json!({"request_id":"BBBBBBBBBBBBBBBBBBBBBB"}));
+        assert_eq!(request, json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000002"}));
         let body = value.to_string();
         write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
     });
@@ -99,6 +99,7 @@ async fn received_unlock_and_delete_challenges_are_closed_fresh_and_object_bound
         for mutation in [
             "valid",
             "retired_nonce",
+            "legacy_request_id",
             "noncanonical",
             "wrong_request",
             "wrong_backup",
@@ -109,8 +110,9 @@ async fn received_unlock_and_delete_challenges_are_closed_fresh_and_object_bound
             let mut value = challenge(delete);
             match mutation {
                 "retired_nonce" => value["nonce"] = json!("AAAAAAAAAAAAAAAAAAAAAA"),
+                "legacy_request_id" => value["request_id"] = json!("BBBBBBBBBBBBBBBBBBBBBB"),
                 "noncanonical" => value["challenge"] = json!(format!("{}B", "A".repeat(42))),
-                "wrong_request" => value["request_id"] = json!("CCCCCCCCCCCCCCCCCCCCCC"),
+                "wrong_request" => value["request_id"] = json!("ak:request:01964137-0000-7000-8000-000000000003"),
                 "wrong_backup" => {
                     value["backup_id"] = json!("ak:backup:01964137-1000-7000-8000-000000000002")
                 }
@@ -139,14 +141,14 @@ async fn received_unlock_and_delete_challenges_are_closed_fresh_and_object_bound
             let (client, server) = server(value, delete);
             let valid = if delete {
                 let request: KeysBackupsIssueDeleteChallengeRequestBody =
-                    serde_json::from_value(json!({"request_id":"BBBBBBBBBBBBBBBBBBBBBB"})).unwrap();
+                    serde_json::from_value(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000002"})).unwrap();
                 client
                     .issue_key_backup_delete_challenge(&backup, &request)
                     .await
                     .is_ok()
             } else {
                 let request: KeysBackupsIssueUnlockChallengeRequestBody =
-                    serde_json::from_value(json!({"request_id":"BBBBBBBBBBBBBBBBBBBBBB"})).unwrap();
+                    serde_json::from_value(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000002"})).unwrap();
                 client
                     .issue_key_backup_unlock_challenge(&backup, &request)
                     .await

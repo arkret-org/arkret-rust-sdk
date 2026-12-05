@@ -717,7 +717,6 @@ mod tests {
             "trust_domain": "ak:trust_domain:server.local",
             "supported_profiles": [],
             "supported_operation_bundles": [
-                "ak.operation_bundle.station.describe.v1",
                 "ak.operation_bundle.station.tus_upload.v1"
             ],
             "transport_bindings": [{

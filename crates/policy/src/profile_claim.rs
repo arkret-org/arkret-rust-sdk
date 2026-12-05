@@ -287,8 +287,7 @@ impl ProfileValidator {
         let mut roles = match service_kind {
             ServiceKind::Station
             | ServiceKind::AppletService
-            | ServiceKind::AgentRuntime
-            | ServiceKind::RecoveryService => {
+            | ServiceKind::AgentRuntime => {
                 vec![ProfileRole::Server]
             }
             ServiceKind::DirectoryService => {
@@ -299,15 +298,10 @@ impl ProfileValidator {
             }
             ServiceKind::PushGateway
             | ServiceKind::BlobNode
-            | ServiceKind::MediaService
-            | ServiceKind::SfuService
-            | ServiceKind::TurnService => {
+            | ServiceKind::MediaService => {
                 vec![ProfileRole::Gateway]
             }
             ServiceKind::MimiProviderFacade => vec![ProfileRole::Interop],
-            ServiceKind::KeyRecoveryService => {
-                vec![ProfileRole::Server, ProfileRole::Directory]
-            }
         };
         roles.push(ProfileRole::Admin);
         roles.push(ProfileRole::Interop);
@@ -488,8 +482,6 @@ mod tests {
             ServiceKind::AppletService,
             ServiceKind::AgentRuntime,
             ServiceKind::MediaService,
-            ServiceKind::SfuService,
-            ServiceKind::TurnService,
         ] {
             let roles = ProfileValidator::permitted_roles(service);
             assert!(roles.contains(&ProfileRole::Interop));

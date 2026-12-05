@@ -37,7 +37,7 @@ fn current_device_challenge_binds_history_selection_and_freshness_exactly() {
     let history = json!({"source":fixture["hpke_grant"]["grant"]["history_cut"],
         "root_refs":[fixture["kat"]["content_context"]["root_ref"]]});
     let request: KeysBackupsIssueUnlockChallengeRequestBody = serde_json::from_value(json!({
-        "request_id":"AAAAAAAAAAAAAAAAAAAAAA", "content_history":history,
+        "request_id":"ak:request:01964137-0000-7000-8000-000000000001", "content_history":history,
     }))
     .unwrap();
     let challenge: KeysBackupsUnlockChallenge = serde_json::from_value(json!({

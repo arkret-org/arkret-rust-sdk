@@ -1,27 +1,16 @@
 use arkret_wire::{
     BindingKind, ServiceKind, ServiceOperationId, operation_binding_is_registered,
-    operation_bundle_descriptor, role_describe_bundle_descriptor,
+    operation_bundle_descriptor, DISCOVERY_BOOTSTRAP_BINDING,
 };
 
 #[test]
-fn every_describable_role_has_its_exact_mandatory_bundle() {
-    for &service_kind in ServiceKind::ALL {
-        let bundle = role_describe_bundle_descriptor(service_kind);
-        if service_kind.valid_in("service_describe") {
-            let bundle = bundle.expect("every describable role has a describe bundle");
-            assert_eq!(bundle.service_kind, service_kind);
-            assert_eq!(
-                bundle.operation_bundle_id,
-                format!("ak.operation_bundle.{}.describe.v1", service_kind.as_str())
-            );
-            assert!(bundle.contains(
-                ServiceOperationId::ServerReadDescribeV1,
-                BindingKind::HttpJson
-            ));
-        } else {
-            assert!(bundle.is_none());
-        }
-    }
+fn root_describe_is_the_only_implicit_bootstrap() {
+    assert_eq!(DISCOVERY_BOOTSTRAP_BINDING.operation_id, ServiceOperationId::ServerReadDescribeV1);
+    assert_eq!(DISCOVERY_BOOTSTRAP_BINDING.binding_kind, BindingKind::HttpJson);
+    assert!(operation_binding_is_registered(ServiceOperationId::ServerReadDescribeV1, BindingKind::HttpJson));
+    assert!(arkret_wire::OPERATION_BUNDLES.iter().all(|bundle|
+        !bundle.contains(ServiceOperationId::ServerReadDescribeV1, BindingKind::HttpJson)
+    ));
 }
 
 #[test]

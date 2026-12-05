@@ -238,7 +238,6 @@ mod tests {
             supported_features: vec![],
             calendar_tzdb_versions: vec![],
             supported_operation_bundles: vec![
-                "ak.operation_bundle.directory_service.describe.v1".to_owned(),
                 "ak.operation_bundle.directory_service.public_read.v1".to_owned(),
             ],
             transport_bindings: vec![TransportBinding::HttpJson {

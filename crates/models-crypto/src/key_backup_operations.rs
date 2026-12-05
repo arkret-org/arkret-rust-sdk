@@ -2,7 +2,7 @@
 
 use arkret_wire::{
     AccountId, ActorId, AuditReasonText, BackupId, BackupSeriesId, Base64UrlString, Cursor,
-    DeviceId, DidCoreId, DidUrl, Hash, NonEmptyString, RealmCommitId, RecoverySessionId,
+    DeviceId, DidCoreId, DidUrl, Hash, NonEmptyString, RealmCommitId, RecoverySessionId, RequestId,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -245,7 +245,7 @@ where
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeysBackupsIssueUnlockChallengeRequestBody {
-    pub request_id: Base64UrlString,
+    pub request_id: RequestId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -268,15 +268,14 @@ pub struct KeysBackupsIssueUnlockChallengeRequestBody {
 
 impl KeysBackupsIssueUnlockChallengeRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if !(22..=128).contains(&self.request_id.as_str().len())
-            || self.subject_actor_id.is_some() != self.custody_authorization_ref.is_some()
+        if self.subject_actor_id.is_some() != self.custody_authorization_ref.is_some()
             || self
                 .subject_actor_id
                 .as_ref()
                 .is_some_and(|actor| actor.as_account_id().is_none())
         {
             return Err(arkret_wire::WireError::Protocol(
-                "invalid unlock challenge request subject or idempotency binding".into(),
+                "invalid unlock challenge request subject binding".into(),
             ));
         }
         if let Some(history) = &self.content_history {
@@ -300,7 +299,7 @@ pub struct KeysBackupsUnlockChallenge {
     pub ciphertext_digest: Hash,
     pub audience: NonEmptyString,
     pub service_id: DidCoreId,
-    pub request_id: Base64UrlString,
+    pub request_id: RequestId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -696,16 +695,11 @@ pub struct KeysBackupsReplaceResponseBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeysBackupsIssueDeleteChallengeRequestBody {
-    pub request_id: Base64UrlString,
+    pub request_id: RequestId,
 }
 
 impl KeysBackupsIssueDeleteChallengeRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if !(22..=128).contains(&self.request_id.as_str().len()) {
-            return Err(arkret_wire::WireError::Protocol(
-                "backup delete request_id must contain 22 to 128 base64url characters".into(),
-            ));
-        }
         Ok(())
     }
 }
@@ -721,7 +715,7 @@ pub struct KeysBackupsDeleteChallenge {
     pub backup_id: BackupId,
     pub audience: NonEmptyString,
     pub service_id: DidCoreId,
-    pub request_id: Base64UrlString,
+    pub request_id: RequestId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -759,7 +753,6 @@ impl KeysBackupsDeleteChallenge {
             || self.service_id != self.account_id.station_id
             || !is_canonical_backup_challenge(&self.challenge)
             || !(22..=128).contains(&self.challenge_id.as_str().len())
-            || !(22..=128).contains(&self.request_id.as_str().len())
             || self.expires_at <= self.issued_at
             || self.expires_at - self.issued_at > chrono::Duration::seconds(300)
         {
@@ -804,7 +797,7 @@ impl KeysBackupsDeleteChallenge {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeysBackupsDeleteRequestBody {
-    pub request_id: Base64UrlString,
+    pub request_id: RequestId,
     pub challenge_id: Base64UrlString,
     pub proof: crate::HighRiskAuthorityProof,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -813,11 +806,6 @@ pub struct KeysBackupsDeleteRequestBody {
 
 impl KeysBackupsDeleteRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if !(22..=128).contains(&self.request_id.as_str().len()) {
-            return Err(arkret_wire::WireError::Protocol(
-                "backup delete request_id must contain 22 to 128 base64url characters".into(),
-            ));
-        }
         if !(22..=128).contains(&self.challenge_id.as_str().len()) {
             return Err(arkret_wire::WireError::Protocol(
                 "backup delete challenge_id must contain 22 to 128 base64url characters".into(),

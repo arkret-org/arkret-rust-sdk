@@ -134,6 +134,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
         OperationSpecificError::Code(ErrorCode::DeviceRevoked),
         OperationSpecificError::Code(ErrorCode::DeviceGenerationFenced),
+        OperationSpecificError::Code(ErrorCode::PolicyDenied),
     ],
     &[],
     &[
@@ -500,6 +501,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::CasConflict),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::PolicyViolation),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
@@ -871,8 +873,18 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
     ],
-    &[],
-    &[],
+    &[
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorRevoked),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorRevoked),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+    ],
     &[
         OperationSpecificError::Code(ErrorCode::RealmStateSnapshotUnavailable),
         OperationSpecificError::Code(ErrorCode::RealmStateSnapshotAuthorityUnverified),
@@ -924,8 +936,18 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
         OperationSpecificError::Code(ErrorCode::LimitExceeded),
     ],
-    &[],
-    &[],
+    &[
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorRevoked),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorRevoked),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+    ],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),

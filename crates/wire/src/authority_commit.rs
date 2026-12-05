@@ -1940,6 +1940,17 @@ pub enum RealmOrganizationRelationship {
     DirectoryCertifier,
 }
 
+impl RealmOrganizationRelationship {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Owner => "owner",
+            Self::Governance => "governance",
+            Self::Sponsor => "sponsor",
+            Self::DirectoryCertifier => "directory_certifier",
+        }
+    }
+}
+
 /// The sole v1 full MemberIdentity replacement segment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

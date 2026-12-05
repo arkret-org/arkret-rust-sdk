@@ -1054,6 +1054,20 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
         ),
     );
     output.push_str("use crate::{BindingKind, ServiceKind, ServiceOperationId};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub struct OperationBindingPair { pub operation_id: ServiceOperationId, pub binding_kind: BindingKind }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct OperationBundleDescriptor { pub operation_bundle_id: &'static str, pub service_kind: ServiceKind, pub members: &'static [OperationBindingPair] }\nimpl OperationBundleDescriptor { pub fn contains(&self, operation_id: ServiceOperationId, binding_kind: BindingKind) -> bool { self.members.iter().any(|pair| pair.operation_id == operation_id && pair.binding_kind == binding_kind) } }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum FeatureStatus { Active, Experimental, TestOnly }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct FeatureDescriptor { pub feature_id: &'static str, pub status: FeatureStatus, pub defined_in: &'static str, pub service_kinds: &'static [ServiceKind], pub required_operation_pairs: &'static [OperationBindingPair], pub required_profiles: &'static [&'static str], pub required_limits: &'static [&'static str], pub semantic_guarantees: &'static [&'static str], pub conflicts: &'static [&'static str] }\n\npub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[\n");
+    let bootstrap = artifact
+        .value
+        .pointer("/operation_registry/discovery_bootstrap_binding")
+        .and_then(Value::as_object)
+        .context("contract registry missing the discovery bootstrap binding")?;
+    let bootstrap_operation = variant(string(bootstrap, "operation_id")?, &["ak."]);
+    let bootstrap_kind = binding_variant(string(bootstrap, "binding_kind")?)?;
+    let bundle_start = output
+        .find("pub const OPERATION_BUNDLES:")
+        .context("missing bundle output declaration")?;
+    output.insert_str(
+        bundle_start,
+        &format!("pub const DISCOVERY_BOOTSTRAP_BINDING: OperationBindingPair = OperationBindingPair {{ operation_id: ServiceOperationId::{bootstrap_operation}, binding_kind: {bootstrap_kind} }};\n\n"),
+    );
     let mut bundle_constants = String::from("\nimpl OperationBundleDescriptor {\n");
     for bundle in &bundles {
         let id = string(bundle, "operation_bundle_id")?;
@@ -1086,7 +1100,7 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
         }
         output.push_str("    ] },\n");
     }
-    output.push_str("];\n\npub fn operation_bundle_descriptor(operation_bundle_id: &str) -> Option<&'static OperationBundleDescriptor> { OPERATION_BUNDLES.binary_search_by_key(&operation_bundle_id, |row| row.operation_bundle_id).ok().map(|index| &OPERATION_BUNDLES[index]) }\npub fn operation_bundles_for_service_kind(service_kind: ServiceKind) -> impl Iterator<Item = &'static OperationBundleDescriptor> { OPERATION_BUNDLES.iter().filter(move |bundle| bundle.service_kind == service_kind) }\npub fn role_describe_bundle_descriptor(service_kind: ServiceKind) -> Option<&'static OperationBundleDescriptor> { operation_bundles_for_service_kind(service_kind).find(|bundle| bundle.operation_bundle_id.ends_with(\".describe.v1\")) }\npub fn operation_binding_is_registered(operation_id: ServiceOperationId, binding_kind: BindingKind) -> bool { OPERATION_BUNDLES.iter().any(|bundle| bundle.contains(operation_id, binding_kind)) }\n\npub const FEATURES: &[FeatureDescriptor] = &[\n");
+    output.push_str("];\n\npub fn operation_bundle_descriptor(operation_bundle_id: &str) -> Option<&'static OperationBundleDescriptor> { OPERATION_BUNDLES.binary_search_by_key(&operation_bundle_id, |row| row.operation_bundle_id).ok().map(|index| &OPERATION_BUNDLES[index]) }\npub fn operation_bundles_for_service_kind(service_kind: ServiceKind) -> impl Iterator<Item = &'static OperationBundleDescriptor> { OPERATION_BUNDLES.iter().filter(move |bundle| bundle.service_kind == service_kind) }\npub fn operation_binding_is_registered(operation_id: ServiceOperationId, binding_kind: BindingKind) -> bool { DISCOVERY_BOOTSTRAP_BINDING == OperationBindingPair { operation_id, binding_kind } || OPERATION_BUNDLES.iter().any(|bundle| bundle.contains(operation_id, binding_kind)) }\n\npub const FEATURES: &[FeatureDescriptor] = &[\n");
     // Feature identifiers share the descriptor owner and canonical input.
     let mut feature_constants = String::from("\nimpl FeatureDescriptor {\n");
     for feature in &features {

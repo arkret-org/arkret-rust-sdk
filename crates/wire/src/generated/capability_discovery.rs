@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=40 features=12
+// Entries: operation_bundles=28 features=12
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -45,15 +45,12 @@ pub struct FeatureDescriptor {
     pub conflicts: &'static [&'static str],
 }
 
+pub const DISCOVERY_BOOTSTRAP_BINDING: OperationBindingPair = OperationBindingPair {
+    operation_id: ServiceOperationId::ServerReadDescribeV1,
+    binding_kind: BindingKind::HttpJson,
+};
+
 pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.agent_runtime.describe.v1",
-        service_kind: ServiceKind::AgentRuntime,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.applet_service.applet.v1",
         service_kind: ServiceKind::AppletService,
@@ -101,34 +98,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.applet_service.describe.v1",
-        service_kind: ServiceKind::AppletService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.applet_service.service_resolution.v1",
         service_kind: ServiceKind::AppletService,
         members: &[OperationBindingPair {
             operation_id: ServiceOperationId::OpenServiceReadResolutionV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.blob_node.describe.v1",
-        service_kind: ServiceKind::BlobNode,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.directory_service.describe.v1",
-        service_kind: ServiceKind::DirectoryService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
             binding_kind: BindingKind::HttpJson,
         }],
     },
@@ -149,14 +122,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
         ],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.identity_registry.describe.v1",
-        service_kind: ServiceKind::IdentityRegistry,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.identity_registry.http_core.v1",
@@ -221,30 +186,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.key_recovery_service.describe.v1",
-        service_kind: ServiceKind::KeyRecoveryService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.media_service.describe.v1",
-        service_kind: ServiceKind::MediaService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.push_gateway.describe.v1",
-        service_kind: ServiceKind::PushGateway,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.push_gateway.http_notify.v1",
         service_kind: ServiceKind::PushGateway,
         members: &[OperationBindingPair {
@@ -265,22 +206,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
         ],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.recovery_service.describe.v1",
-        service_kind: ServiceKind::RecoveryService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.sfu_service.describe.v1",
-        service_kind: ServiceKind::SfuService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.account_authority.v1",
@@ -501,14 +426,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
         ],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.describe.v1",
-        service_kind: ServiceKind::Station,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.device_pairing_handoff.v1",
@@ -1144,14 +1061,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
         ],
     },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.turn_service.describe.v1",
-        service_kind: ServiceKind::TurnService,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::ServerReadDescribeV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
 ];
 
 pub fn operation_bundle_descriptor(
@@ -1169,19 +1078,18 @@ pub fn operation_bundles_for_service_kind(
         .iter()
         .filter(move |bundle| bundle.service_kind == service_kind)
 }
-pub fn role_describe_bundle_descriptor(
-    service_kind: ServiceKind,
-) -> Option<&'static OperationBundleDescriptor> {
-    operation_bundles_for_service_kind(service_kind)
-        .find(|bundle| bundle.operation_bundle_id.ends_with(".describe.v1"))
-}
 pub fn operation_binding_is_registered(
     operation_id: ServiceOperationId,
     binding_kind: BindingKind,
 ) -> bool {
-    OPERATION_BUNDLES
-        .iter()
-        .any(|bundle| bundle.contains(operation_id, binding_kind))
+    DISCOVERY_BOOTSTRAP_BINDING
+        == OperationBindingPair {
+            operation_id,
+            binding_kind,
+        }
+        || OPERATION_BUNDLES
+            .iter()
+            .any(|bundle| bundle.contains(operation_id, binding_kind))
 }
 
 pub const FEATURES: &[FeatureDescriptor] = &[
@@ -1383,36 +1291,18 @@ impl FeatureDescriptor {
 }
 
 impl OperationBundleDescriptor {
-    pub const AGENT_RUNTIME_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.agent_runtime.describe.v1";
     pub const APPLET_SERVICE_APPLET_V1: &'static str =
         "ak.operation_bundle.applet_service.applet.v1";
-    pub const APPLET_SERVICE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.applet_service.describe.v1";
     pub const APPLET_SERVICE_SERVICE_RESOLUTION_V1: &'static str =
         "ak.operation_bundle.applet_service.service_resolution.v1";
-    pub const BLOB_NODE_DESCRIBE_V1: &'static str = "ak.operation_bundle.blob_node.describe.v1";
-    pub const DIRECTORY_SERVICE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.directory_service.describe.v1";
     pub const DIRECTORY_SERVICE_PUBLIC_READ_V1: &'static str =
         "ak.operation_bundle.directory_service.public_read.v1";
-    pub const IDENTITY_REGISTRY_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.identity_registry.describe.v1";
     pub const IDENTITY_REGISTRY_HTTP_CORE_V1: &'static str =
         "ak.operation_bundle.identity_registry.http_core.v1";
-    pub const KEY_RECOVERY_SERVICE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.key_recovery_service.describe.v1";
-    pub const MEDIA_SERVICE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.media_service.describe.v1";
-    pub const PUSH_GATEWAY_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.push_gateway.describe.v1";
     pub const PUSH_GATEWAY_HTTP_NOTIFY_V1: &'static str =
         "ak.operation_bundle.push_gateway.http_notify.v1";
     pub const PUSH_GATEWAY_REGISTRATION_HANDOFF_V1: &'static str =
         "ak.operation_bundle.push_gateway.registration_handoff.v1";
-    pub const RECOVERY_SERVICE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.recovery_service.describe.v1";
-    pub const SFU_SERVICE_DESCRIBE_V1: &'static str = "ak.operation_bundle.sfu_service.describe.v1";
     pub const STATION_ACCOUNT_AUTHORITY_V1: &'static str =
         "ak.operation_bundle.station.account_authority.v1";
     pub const STATION_ACCOUNT_AUTHORITY_SUPPORT_V1: &'static str =
@@ -1427,7 +1317,6 @@ impl OperationBundleDescriptor {
     pub const STATION_APPLET_GHOST_V1: &'static str = "ak.operation_bundle.station.applet_ghost.v1";
     pub const STATION_APPLET_INSTALL_V1: &'static str =
         "ak.operation_bundle.station.applet_install.v1";
-    pub const STATION_DESCRIBE_V1: &'static str = "ak.operation_bundle.station.describe.v1";
     pub const STATION_DEVICE_PAIRING_HANDOFF_V1: &'static str =
         "ak.operation_bundle.station.device_pairing_handoff.v1";
     pub const STATION_HTTP_AUDIT_OPERATIONS_V1: &'static str =
@@ -1451,6 +1340,4 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.station.snapshot_exact_read.v1";
     pub const STATION_TUS_UPLOAD_V1: &'static str = "ak.operation_bundle.station.tus_upload.v1";
     pub const STATION_WEBSOCKET_V1: &'static str = "ak.operation_bundle.station.websocket.v1";
-    pub const TURN_SERVICE_DESCRIBE_V1: &'static str =
-        "ak.operation_bundle.turn_service.describe.v1";
 }

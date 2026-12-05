@@ -569,7 +569,7 @@ async fn malformed_successes_are_rejected() {
     let request=serde_json::from_value(json!({"identifiers":[{"kind":"handle","identifier_commitment":digest}],"privacy_profile":"private_identifier_query"})).unwrap();
     let (client, handle) = server(vec![(
         200,
-        json!({"matches":[{"identifier_commitment":digest,"matched":true}],"has_more":false}),
+        json!({"matches":[{"identifier_commitment":digest,"matched":true}]}),
     )]);
     assert!(matches!(
         client.mimi_identifier_query(&request).await,
@@ -591,7 +591,7 @@ async fn identifier_receipt_binds_commitment_multiplicity_without_imposing_order
             .iter()
             .map(|v| json!({"identifier_commitment":v,"matched":false}))
             .collect();
-        let (client, handle) = server(vec![(200, json!({"matches":matches,"has_more":false}))]);
+        let (client, handle) = server(vec![(200, json!({"matches":matches}))]);
         assert_eq!(client.mimi_identifier_query(&request).await.is_ok(), valid);
         handle.join().unwrap();
     }

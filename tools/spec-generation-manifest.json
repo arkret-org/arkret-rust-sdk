@@ -931,10 +931,10 @@
         "schemas/realm-organization-operations.schema.json"
       ],
       "provides": [
-        "RealmLinkList",
+        "RealmLinkPage",
         "RealmAliasDeclarationPayload",
         "RealmAliasTombstonePayload",
-        "RealmOrganizationRelationshipList"
+        "RealmOrganizationRelationshipPage"
       ]
     },
     {

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=277, reserved_not_emitted=57
+// Entries: reason_codes=279, reserved_not_emitted=57
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -102,6 +102,7 @@ pub enum ReasonCode {
     GrantRelinquishNotSubject,
     GrantValidityWindowEmpty,
     HandleHomographForbidden,
+    HistoricalOnly,
     HumanApprovalRequired,
     IdentityCreationAlreadyAccepted,
     IdentityCreationChallengeAlreadyConsumed,
@@ -150,6 +151,7 @@ pub enum ReasonCode {
     MimiRoomStateIncompatible,
     MlsActivationIrreversible,
     MlsActivationRequired,
+    MlsGenesisBindingProposalMismatch,
     MlsGovernanceBindingStale,
     ModerationControlSplit,
     ModerationStateConflict,
@@ -416,6 +418,7 @@ impl ReasonCode {
     pub const GRANT_RELINQUISH_NOT_SUBJECT: &'static str = "grant_relinquish_not_subject";
     pub const GRANT_VALIDITY_WINDOW_EMPTY: &'static str = "grant_validity_window_empty";
     pub const HANDLE_HOMOGRAPH_FORBIDDEN: &'static str = "handle_homograph_forbidden";
+    pub const HISTORICAL_ONLY: &'static str = "historical_only";
     pub const HUMAN_APPROVAL_REQUIRED: &'static str = "human_approval_required";
     pub const IDENTITY_CREATION_ALREADY_ACCEPTED: &'static str =
         "identity_creation_already_accepted";
@@ -473,6 +476,8 @@ impl ReasonCode {
     pub const MIMI_ROOM_STATE_INCOMPATIBLE: &'static str = "mimi_room_state_incompatible";
     pub const MLS_ACTIVATION_IRREVERSIBLE: &'static str = "mls_activation_irreversible";
     pub const MLS_ACTIVATION_REQUIRED: &'static str = "mls_activation_required";
+    pub const MLS_GENESIS_BINDING_PROPOSAL_MISMATCH: &'static str =
+        "mls_genesis_binding_proposal_mismatch";
     pub const MLS_GOVERNANCE_BINDING_STALE: &'static str = "mls_governance_binding_stale";
     pub const MODERATION_CONTROL_SPLIT: &'static str = "moderation_control_split";
     pub const MODERATION_STATE_CONFLICT: &'static str = "moderation_state_conflict";
@@ -748,6 +753,7 @@ impl ReasonCode {
             Self::GrantRelinquishNotSubject => Self::GRANT_RELINQUISH_NOT_SUBJECT,
             Self::GrantValidityWindowEmpty => Self::GRANT_VALIDITY_WINDOW_EMPTY,
             Self::HandleHomographForbidden => Self::HANDLE_HOMOGRAPH_FORBIDDEN,
+            Self::HistoricalOnly => Self::HISTORICAL_ONLY,
             Self::HumanApprovalRequired => Self::HUMAN_APPROVAL_REQUIRED,
             Self::IdentityCreationAlreadyAccepted => Self::IDENTITY_CREATION_ALREADY_ACCEPTED,
             Self::IdentityCreationChallengeAlreadyConsumed => {
@@ -806,6 +812,7 @@ impl ReasonCode {
             Self::MimiRoomStateIncompatible => Self::MIMI_ROOM_STATE_INCOMPATIBLE,
             Self::MlsActivationIrreversible => Self::MLS_ACTIVATION_IRREVERSIBLE,
             Self::MlsActivationRequired => Self::MLS_ACTIVATION_REQUIRED,
+            Self::MlsGenesisBindingProposalMismatch => Self::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH,
             Self::MlsGovernanceBindingStale => Self::MLS_GOVERNANCE_BINDING_STALE,
             Self::ModerationControlSplit => Self::MODERATION_CONTROL_SPLIT,
             Self::ModerationStateConflict => Self::MODERATION_STATE_CONFLICT,
@@ -1085,6 +1092,7 @@ impl ReasonCode {
             Self::GRANT_RELINQUISH_NOT_SUBJECT => Self::GrantRelinquishNotSubject,
             Self::GRANT_VALIDITY_WINDOW_EMPTY => Self::GrantValidityWindowEmpty,
             Self::HANDLE_HOMOGRAPH_FORBIDDEN => Self::HandleHomographForbidden,
+            Self::HISTORICAL_ONLY => Self::HistoricalOnly,
             Self::HUMAN_APPROVAL_REQUIRED => Self::HumanApprovalRequired,
             Self::IDENTITY_CREATION_ALREADY_ACCEPTED => Self::IdentityCreationAlreadyAccepted,
             Self::IDENTITY_CREATION_CHALLENGE_ALREADY_CONSUMED => {
@@ -1143,6 +1151,7 @@ impl ReasonCode {
             Self::MIMI_ROOM_STATE_INCOMPATIBLE => Self::MimiRoomStateIncompatible,
             Self::MLS_ACTIVATION_IRREVERSIBLE => Self::MlsActivationIrreversible,
             Self::MLS_ACTIVATION_REQUIRED => Self::MlsActivationRequired,
+            Self::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH => Self::MlsGenesisBindingProposalMismatch,
             Self::MLS_GOVERNANCE_BINDING_STALE => Self::MlsGovernanceBindingStale,
             Self::MODERATION_CONTROL_SPLIT => Self::ModerationControlSplit,
             Self::MODERATION_STATE_CONFLICT => Self::ModerationStateConflict,
@@ -1844,6 +1853,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Handle registration collided with the same authority-local handle-namespace UTS #39 skeleton index or failed the authority's declared Highly Restrictive registration policy. This is registration policy, not canonical equality; the skeleton never enters wire or proof bytes. See zh/identity/identity-handles.md §17.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::HISTORICAL_ONLY,
+        applies_to: &["push_notify_request"],
+        description: "Historical-only diagnostic for endpoints that explicitly register this outcome; it does not bypass current authentication and is not emitted by the closed peer event submit path after origin service-key revocation.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::HUMAN_APPROVAL_REQUIRED,
         applies_to: &["auth_decision", "service_call"],
         description: "The sole missing explicit owned-Agent content grant can be supplied by the controller while all other current gates are satisfied. The top-level service error is HTTP403 claim_required; RFC9457 direct extensions carry reason_code=human_approval_required and an opaque approval_request_id. The identifier is correlation only, not a bearer, authority source or private-intent lookup. The controller supplies an accepted capability/delegation Event and the runtime retries with signed accepted Event references. No CAPTCHA, OTP, browser challenge or independent approval permission system is introduced. See zh/authz/owned-agent-authority.md section 2.",
@@ -2082,6 +2096,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::MLS_ACTIVATION_REQUIRED,
         applies_to: &["state_resolution"],
         description: "Sub-reason for failed_precondition when a Strand, Message or Blob content or metadata write, or a plaintext ak.rsvp.set entry.response, is submitted to a scope whose ak.mls.genesis is already accepted. See zh/models/realm-and-space.md section 2.5.1, zh/models/calendar-event.md section 8.2 and zh/crypto-media/encryption-and-audit.md.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH,
+        applies_to: &["mls_validation"],
+        description: "The proposed_group_genesis_binding differs from the signed Genesis binding, from the winning concurrently accepted Genesis binding, or is supplied after an accepted Genesis already exists. The losing caller MUST discard the proposal-bound proof, re-query without a proposal against the winning immutable binding, and MUST NOT reuse the old query/cache entry.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,

@@ -43,12 +43,6 @@ impl ServiceKind {
                 "ak.self.agent.",
                 crate::ServiceOperationId::GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1,
             ],
-            Self::SfuService => &["ak.self.call.media.", "ak.self.media."],
-            Self::TurnService => &[crate::ServiceOperationId::SELF_MEDIA_READ_ICE_CONFIG_V1],
-            Self::KeyRecoveryService | Self::RecoveryService => &[
-                "ak.root.identity.recovery_policy.",
-                "ak.root.identity.recovery_session.",
-            ],
         }
     }
 

@@ -2,7 +2,7 @@
 
 pub use arkret_models_collaboration::events_payloads::MlsGenesisBindingProposalCarrier;
 use arkret_models_crypto::MlsGovernanceBindingPayload;
-use arkret_wire::{ErrorCode, EventId, EventKind, MlsGroupId, ReasonCode, ScopeRef};
+use arkret_wire::{EventId, EventKind, MlsGroupId, ReasonCode, ScopeRef};
 
 /// Stable rejection produced after a carrier has passed structural decoding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,7 +19,7 @@ impl MlsGovernanceBindingRejection {
             Self::GovernanceBindingMismatch => ReasonCode::GOVERNANCE_BINDING_MISMATCH,
             Self::EpochUpdateRequired => ReasonCode::EPOCH_UPDATE_REQUIRED,
             Self::MlsGenesisBindingProposalMismatch => {
-                ErrorCode::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH
+                ReasonCode::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH
             }
         }
     }

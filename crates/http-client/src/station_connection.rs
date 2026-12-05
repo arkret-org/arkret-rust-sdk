@@ -183,7 +183,7 @@ mod tests {
                 arkret_wire::Did::new("did:webvh:z6mkfixture:station.example").unwrap(),
                 arkret_wire::TrustDomainId::new("ak:trust_domain:station.example").unwrap(),
                 arkret_wire::ServiceKind::Station,
-                vec!["ak.operation_bundle.station.describe.v1".into()],
+                Vec::new(),
                 vec![arkret_models_discovery::TransportBinding::HttpJson {
                     base_url: base.to_string(), extension_profile_required: (),
                 }],

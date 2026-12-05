@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/service-kind-registry.json
-// Entries: active=13
+// Entries: active=9
 
 use serde::{Deserialize, Serialize};
 
@@ -15,14 +15,10 @@ pub enum ServiceKind {
     BlobNode,
     DirectoryService,
     IdentityRegistry,
-    KeyRecoveryService,
     MediaService,
     MimiProviderFacade,
     PushGateway,
-    RecoveryService,
-    SfuService,
     Station,
-    TurnService,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,14 +35,10 @@ impl ServiceKind {
         Self::BlobNode,
         Self::DirectoryService,
         Self::IdentityRegistry,
-        Self::KeyRecoveryService,
         Self::MediaService,
         Self::MimiProviderFacade,
         Self::PushGateway,
-        Self::RecoveryService,
-        Self::SfuService,
         Self::Station,
-        Self::TurnService,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -56,14 +48,10 @@ impl ServiceKind {
             Self::BlobNode => "blob_node",
             Self::DirectoryService => "directory_service",
             Self::IdentityRegistry => "identity_registry",
-            Self::KeyRecoveryService => "key_recovery_service",
             Self::MediaService => "media_service",
             Self::MimiProviderFacade => "mimi_provider_facade",
             Self::PushGateway => "push_gateway",
-            Self::RecoveryService => "recovery_service",
-            Self::SfuService => "sfu_service",
             Self::Station => "station",
-            Self::TurnService => "turn_service",
         }
     }
 
@@ -103,11 +91,6 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
         description: "Standalone did:webvh registry: DID documents, key logs, receipts, watcher/mirror. Self-hosts its own service DID through its local store.",
     },
     ServiceKindDescriptor {
-        service_kind: ServiceKind::KeyRecoveryService,
-        valid_in: &["service_describe"],
-        description: "Cryptographic key backup and recovery surface.",
-    },
-    ServiceKindDescriptor {
         service_kind: ServiceKind::MediaService,
         valid_in: &["service_describe"],
         description: "Media upload / transform / delivery surface.",
@@ -123,16 +106,6 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
         description: "Push provider dispatch gateway.",
     },
     ServiceKindDescriptor {
-        service_kind: ServiceKind::RecoveryService,
-        valid_in: &["service_describe"],
-        description: "Account recovery orchestration surface.",
-    },
-    ServiceKindDescriptor {
-        service_kind: ServiceKind::SfuService,
-        valid_in: &["service_describe"],
-        description: "Selective forwarding unit for calls.",
-    },
-    ServiceKindDescriptor {
         service_kind: ServiceKind::Station,
         valid_in: &[
             "service_describe",
@@ -140,10 +113,5 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
             "service_registration_key",
         ],
         description: "Authoritative Station for closed AccountId pairs: business data, account and Event admission, client sync, federation, authz, device/key state, queues, cursors, and Account Authority discovery. Internal Auth, policy, sync, federation, and key processes do not acquire separate service kinds. A Station may also act as an embedded did:webvh host for identities it serves.",
-    },
-    ServiceKindDescriptor {
-        service_kind: ServiceKind::TurnService,
-        valid_in: &["service_describe"],
-        description: "TURN / ICE relay surface.",
     },
 ];
