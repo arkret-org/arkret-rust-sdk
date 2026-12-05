@@ -205,7 +205,7 @@ pub fn verify_realm_actor_backup_packet(
 mod tests {
     use super::*;
     fn fixture() -> serde_json::Value {
-        serde_json::from_str(include_str!("../../../../arkret-spec/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json")).unwrap()
+        serde_json::from_str(include_str!("../../../../arkret/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json")).unwrap()
     }
 
     fn native_challenge(manager: bool) -> arkret_models_crypto::RealmActorBackupUnlockChallenge {

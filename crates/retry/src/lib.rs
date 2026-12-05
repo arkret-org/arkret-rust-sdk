@@ -8,7 +8,7 @@
 //!
 //! # Normative source
 //!
-//! `arkret-spec/spec/v1/zh/sync/api-conventions.md` §9 is the truth source for
+//! `arkret/spec/v1/zh/sync/api-conventions.md` §9 is the truth source for
 //! the default curve. Two clauses are normative:
 //!
 //! * §9 (`api-conventions.md:554`) — clients and peer services MUST apply exponential backoff per

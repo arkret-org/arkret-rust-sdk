@@ -29,7 +29,7 @@ except ModuleNotFoundError:  # Keep the audit runnable with the Python standard 
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = ROOT.parent
-DEFAULT_SPEC_ROOT = ROOT.parent / "arkret-spec" / "spec" / "v1" / "artifacts" / "schemas"
+DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_ALLOWLIST = ROOT / "tools" / "wire_value_allowlist.json"
 DEFAULT_INVENTORY = ROOT / "tools" / "wire_value_inventory.json"
 VALUE_RE = re.compile(r"(?<![A-Za-z0-9_])(?:serde_json::)?Value(?![A-Za-z0-9_])")
@@ -115,7 +115,7 @@ SKIP_PATH_PARTS = {
 # output. They are not tracked production source, so scanning them would make
 # the inventory depend on whichever developer tools last ran in the checkout.
 GITIGNORED_GENERATED_DIRECTORIES = {"artifacts", "tools/spec-struct-proto/out"}
-NON_PRODUCTION_REPOSITORIES = {"arkret-spec", "arkret-work", "cotest"}
+NON_PRODUCTION_REPOSITORIES = {"arkret", "arkret-work", "cotest"}
 VALID_CLASSIFICATIONS = {
     "closed_discriminated",
     "independent",
@@ -1366,8 +1366,8 @@ def authority_for_finding(entry: dict[str, Any]) -> str:
     if entry["category"] == "public_value_field":
         return entry.get("spec_pointer") or entry.get("rust_type") or entry["symbol"]
     if fields:
-        return f"arkret-spec closed union selected by {','.join(sorted(fields))}"
-    return f"arkret-spec protocol schema owning {','.join(sorted(data_fields))}"
+        return f"arkret closed union selected by {','.join(sorted(fields))}"
+    return f"arkret protocol schema owning {','.join(sorted(data_fields))}"
 
 
 def is_external_adapter_finding(entry: dict[str, Any]) -> bool:

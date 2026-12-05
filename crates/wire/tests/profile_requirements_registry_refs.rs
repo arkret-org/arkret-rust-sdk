@@ -1,7 +1,7 @@
 //! Cross-registry referential integrity for the generated conformance-profile
 //! requirement table.
 //!
-//! `arkret-spec/tools/artifact_lint/schemas.py` already checks these references
+//! `arkret/tools/artifact_lint/schemas.py` already checks these references
 //! inside `conformance-profiles.json`. This test is the SDK-side counterpart:
 //! the requirement table and the id registries come out of *different*
 //! generators, so a partially-run or stale sync can leave the table pointing at

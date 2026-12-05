@@ -4,7 +4,7 @@
     "id": "arkret-pr21-naming-20261115",
     "merge_order": [
       "savfox",
-      "arkret-spec",
+      "arkret",
       "arkret-rust-sdk",
       "floria",
       "coland",
@@ -19,10 +19,10 @@
     ]
   },
   "repositories": {
-    "arkret-spec": {
-      "repository": "arkret-org/arkret-spec",
+    "arkret": {
+      "repository": "arkret-org/arkret",
       "commit": "1ba95ff3a73e2d0715daf39ec8d737b9145589bf",
-      "checkout_path": "arkret-spec",
+      "checkout_path": "arkret",
       "roles": [
         "normative-artifacts",
         "operation-registry",
@@ -151,19 +151,19 @@
   ],
   "artifact_probes": [
     {
-      "repository": "arkret-spec",
+      "repository": "arkret",
       "kind": "operation",
       "name": "canonical operation registry",
       "path": "spec/v1/artifacts/registry/operation-registry.json"
     },
     {
-      "repository": "arkret-spec",
+      "repository": "arkret",
       "kind": "registry",
       "name": "registry manifest",
       "path": "spec/v1/artifacts/registry/registry-manifest.json"
     },
     {
-      "repository": "arkret-spec",
+      "repository": "arkret",
       "kind": "schema",
       "name": "event envelope",
       "path": "spec/v1/artifacts/schemas/event-envelope.schema.json"
@@ -534,7 +534,7 @@
         "tools/generate-operation-coverage-matrix.py",
         "--check",
         "--artifacts",
-        "../arkret-spec/spec/v1/artifacts"
+        "../arkret/spec/v1/artifacts"
       ]
     },
     {
@@ -550,7 +550,7 @@
         "python",
         "tools/schema_struct_gate.py",
         "--spec-root",
-        "../arkret-spec/spec/v1/artifacts/schemas"
+        "../arkret/spec/v1/artifacts/schemas"
       ]
     },
     {

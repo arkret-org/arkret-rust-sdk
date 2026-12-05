@@ -97,7 +97,7 @@ mod tests {
     #[test]
     fn executable_dispatch_matches_the_configured_profile_registry() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-            "../../../arkret-spec/spec/v1/artifacts/registry/payload-validator-profile-registry.json",
+            "../../../arkret/spec/v1/artifacts/registry/payload-validator-profile-registry.json",
         );
         let registry: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         let profiles = registry["profiles"].as_array().unwrap();

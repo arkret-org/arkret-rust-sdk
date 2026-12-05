@@ -898,7 +898,7 @@ fn direct_conversation_binding_selector_has_only_pair_key() {
 #[test]
 fn relation_current_carrier_reuses_the_exact_primary_domain_and_closed_value() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../../arkret-spec/spec/v1/artifacts/fixtures/exact-current-state-read-fixture.json",
+        "../../../arkret/spec/v1/artifacts/fixtures/exact-current-state-read-fixture.json",
     );
     let fixture: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let entry = fixture["valid_outcomes"]

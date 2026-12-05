@@ -661,7 +661,7 @@ mod tests {
 
     fn schema_registry() -> (ProtocolSchemaRegistry, String) {
         let artifacts = arkret_schema_conformance::default_spec_artifacts_dir()
-            .expect("the arkret-spec artifacts checkout must be reachable for conformance");
+            .expect("the arkret artifacts checkout must be reachable for conformance");
         let mut registry = schema_registry_from_spec_artifacts(&artifacts)
             .expect("the spec artifacts must produce a schema registry");
         let path = artifacts

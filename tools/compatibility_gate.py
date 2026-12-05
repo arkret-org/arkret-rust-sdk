@@ -17,7 +17,7 @@ from typing import Any, Iterable
 
 
 REQUIRED_REPOSITORIES = {
-    "arkret-spec",
+    "arkret",
     "arkret-rust-sdk",
     "coland",
     "coauth",
@@ -97,7 +97,7 @@ def validate_manifest(document: dict[str, Any]) -> None:
     if set(merge_order) != set(repositories):
         raise CompatibilityError("train.merge_order must list every repository exactly once")
     ordering_constraints = [
-        ("arkret-spec", "arkret-rust-sdk"),
+        ("arkret", "arkret-rust-sdk"),
         ("arkret-rust-sdk", "coland"),
         ("arkret-rust-sdk", "coauth"),
         ("arkret-rust-sdk", "garth"),

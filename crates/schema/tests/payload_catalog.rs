@@ -11,7 +11,7 @@ fn live_payload_catalog() -> Option<EventPayloadValidatorCatalog> {
     let artifacts_dir = default_spec_artifacts_dir().or_else(|| {
         let candidate = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../..")
-            .join("arkret-spec")
+            .join("arkret")
             .join("spec")
             .join("v1")
             .join("artifacts");

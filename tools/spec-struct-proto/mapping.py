@@ -27,7 +27,7 @@ from schema_index import SchemaIndex  # noqa: E402
 
 TOOLS_ROOT = Path(__file__).resolve().parents[1]
 SDK_ROOT = TOOLS_ROOT.parent
-DEFAULT_SPEC_ROOT = SDK_ROOT.parent / "arkret-spec" / "spec" / "v1" / "artifacts" / "schemas"
+DEFAULT_SPEC_ROOT = SDK_ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_REGISTRY = TOOLS_ROOT / "schema_struct_registry.json"
 
 

@@ -1222,7 +1222,7 @@ mod managed_scope_tests {
     fn canonical_spec_scope_vectors_are_consumed_without_cross_pair_expansion() {
         let fixture: Value = serde_json::from_str(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../arkret-spec/spec/v1/artifacts/fixtures/applet-device-scope-fixture.json"
+            "/../../../arkret/spec/v1/artifacts/fixtures/applet-device-scope-fixture.json"
         )))
         .unwrap();
         for case in fixture["cases"].as_array().unwrap() {
@@ -1257,7 +1257,7 @@ mod managed_scope_tests {
             applet_managed_device_scope_rule,
         };
         let registry: Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
-            "/../../../arkret-spec/spec/v1/artifacts/registry/applet-managed-authority-registry.json"))).unwrap();
+            "/../../../arkret/spec/v1/artifacts/registry/applet-managed-authority-registry.json"))).unwrap();
         let rules = registry["device_authentication"]["operation_scope_rules"]
             .as_array()
             .unwrap();

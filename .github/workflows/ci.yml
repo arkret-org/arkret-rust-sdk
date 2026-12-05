@@ -23,13 +23,13 @@ jobs:
         id: spec
         working-directory: arkret-rust-sdk
         run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret-spec"]["commit"])'
+          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
           >> "$GITHUB_OUTPUT"
       - name: Checkout normative audit schemas
         uses: actions/checkout@v4
         with:
-          repository: ${{ github.repository_owner }}/arkret-spec
-          path: arkret-spec
+          repository: ${{ github.repository_owner }}/arkret
+          path: arkret
           ref: ${{ steps.spec.outputs.revision }}
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@nightly
@@ -280,13 +280,13 @@ jobs:
         id: spec
         working-directory: arkret-rust-sdk
         run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret-spec"]["commit"])'
+          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
           >> "$GITHUB_OUTPUT"
       - name: Checkout Spec fixtures
         uses: actions/checkout@v4
         with:
-          repository: arkret-org/arkret-spec
-          path: arkret-spec
+          repository: arkret-org/arkret
+          path: arkret
           ref: ${{ steps.spec.outputs.revision }}
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@master
@@ -349,12 +349,12 @@ jobs:
         id: spec
         working-directory: arkret-rust-sdk
         run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret-spec"]["commit"])'
+          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
           >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          repository: arkret-org/arkret-spec
-          path: arkret-spec
+          repository: arkret-org/arkret
+          path: arkret
           ref: ${{ steps.spec.outputs.revision }}
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@nightly
@@ -393,11 +393,11 @@ jobs:
       - name: Verify all spec-derived SDK surfaces
         working-directory: arkret-rust-sdk
         shell: pwsh
-        run: ./tools/sync-spec.ps1 -ArtifactsDir ${{ github.workspace }}/arkret-spec/spec/v1/artifacts -Check
+        run: ./tools/sync-spec.ps1 -ArtifactsDir ${{ github.workspace }}/arkret/spec/v1/artifacts -Check
       # Cross-checks generated SDK coverage against the live registries in both
       # directions through the explicit conformance crate.
       - name: Run spec_drift_report
         working-directory: arkret-rust-sdk
         env:
-          ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret-spec/spec/v1/artifacts
+          ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret/spec/v1/artifacts
         run: cargo run -p arkret-schema-conformance --example spec_drift_report

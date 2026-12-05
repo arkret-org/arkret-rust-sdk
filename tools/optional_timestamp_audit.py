@@ -53,7 +53,7 @@ _LINT_SPEC.loader.exec_module(LINT)
 ROOT = Path(__file__).resolve().parents[1]
 CRATES = ROOT / "crates"
 DEFAULT_SPEC_ROOT = (
-    ROOT.parent / "arkret-spec" / "spec" / "v1" / "artifacts" / "schemas"
+    ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 )
 DEFAULT_INVENTORY = ROOT / "tools" / "optional_timestamp_inventory.json"
 

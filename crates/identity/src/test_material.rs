@@ -196,7 +196,7 @@ mod tests {
 
     fn registry() -> Value {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../arkret-spec/spec/v1/artifacts/registry/test-material-registry.json");
+            .join("../../../arkret/spec/v1/artifacts/registry/test-material-registry.json");
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
     }
 
@@ -235,7 +235,7 @@ mod tests {
             "derived_positive",
         ];
         let spec_root =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret-spec");
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret");
         let registry = registry();
         let rows = registry["identity_examples"].as_array().unwrap();
         assert!(!rows.is_empty());
@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn algorithm_defined_bytes_recompute_all_published_fingerprints() {
         let artifacts = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../arkret-spec/spec/v1/artifacts");
+            .join("../../../arkret/spec/v1/artifacts");
         let fixture: Value = serde_json::from_slice(
             &std::fs::read(artifacts.join("fixtures/crypto-signature-fixture.json")).unwrap(),
         )
@@ -466,7 +466,7 @@ mod tests {
         assert_eq!(fingerprint, PUBLISHED_TEST_KEY_FINGERPRINTS[0]);
         let fixture: Value = serde_json::from_slice(
             &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret-spec/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
+                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
             ))
             .unwrap(),
         )

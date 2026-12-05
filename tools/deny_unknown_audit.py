@@ -43,7 +43,7 @@ from wire_value_audit import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SPEC_ROOT = ROOT.parent / "arkret-spec" / "spec" / "v1" / "artifacts" / "schemas"
+DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_ALLOWLIST = ROOT / "tools" / "deny_unknown_allowlist.json"
 DEFAULT_INVENTORY = ROOT / "tools" / "deny_unknown_inventory.json"
 

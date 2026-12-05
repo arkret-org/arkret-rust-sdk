@@ -154,7 +154,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # The issuing-service `Cursor` mint/validate surface is a wire sync token
     # owned by arkret-wire; arkret-hlc re-exports it, hence the wire edge.
     "arkret-hlc": _WIRE,
-    # Dev-only spec drift/conformance tooling: it loads arkret-spec artifacts
+    # Dev-only spec drift/conformance tooling: it loads arkret artifacts
     # and decodes them through the wire vocabulary. `publish = false`, and it is
     # excluded from `default-members`.
     "arkret-schema-conformance": {"arkret-schema", "arkret-wire"},

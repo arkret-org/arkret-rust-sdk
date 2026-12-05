@@ -9,7 +9,7 @@
 //! still fires. A bug that widened the exemption into "ignore anything the SDK
 //! did not generate" fails these tests rather than passing quietly.
 //!
-//! The bundles are synthetic rather than loaded from `arkret-spec`, so the
+//! The bundles are synthetic rather than loaded from `arkret`, so the
 //! matrix stays complete even for combinations the live spec does not currently
 //! contain, and the test needs no co-checkout.
 

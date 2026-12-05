@@ -26,7 +26,7 @@
 //! `arkret_models_collaboration::governance::grant_constraint::CapabilityGrant`, then projects down
 //! to a `Grant` for fast in-memory authority enforcement. The
 //! fields critical to re-granting live in `issuer_authority_refs` and temporal constraints per
-//! `arkret-spec/spec/v1/zh/authz/capabilities.md` §3 + §10.
+//! `arkret/spec/v1/zh/authz/capabilities.md` §3 + §10.
 //!
 //! All functions in this module are **pure**: they take a slice of grants
 //! and a `now` instant and return a decision. No interior mutability, no

@@ -5,7 +5,7 @@ use arkret_signatures::{PublicKeyMaterial, verify_detached_ed25519_signature};
 use serde_json::Value;
 
 fn artifacts_root() -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret-spec/spec/v1/artifacts")
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret/spec/v1/artifacts")
 }
 
 fn contract() -> SdkConformanceContract {

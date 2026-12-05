@@ -14,7 +14,7 @@ A removed source file is acceptable only when its entire contract belongs to the
 removed protocol machinery. Mixed modules are split and migrated, never dropped
 whole.
 
-The only source of truth is arkret-spec. Normative prose lives in
+The only source of truth is arkret. Normative prose lives in
 `spec/v1/zh`; machine-readable artifacts live in `spec/v1/artifacts`. Every row
 below cites one of them.
 
@@ -327,7 +327,7 @@ count or a green minimal workspace.
 | `python tools/check-layering.py` | pass |
 | `python tools/check-publish-order.py` | pass |
 | `python tools/lint-type-names.py` | fail — 7 `*Result` / `*Candidate` names, all pre-existing at `36f73eb0` and all spec-derived DTO names |
-| `./tools/sync-spec.ps1 -ArtifactsDir <arkret-spec>/spec/v1/artifacts -Check` | drift on one generated file (see below) |
+| `./tools/sync-spec.ps1 -ArtifactsDir <arkret>/spec/v1/artifacts -Check` | drift on one generated file (see below) |
 
 `--no-fail-fast` is mandatory on the test run: the default fail-fast prints
 neither the `---- ` lines nor a failure count when a test target fails to
@@ -341,9 +341,9 @@ metadata only: the generated body is byte-identical after the generator's own
 formatting is normalised, and both sides report `Entries: active=2`. What changed
 is the recorded input `sha256` of `registry/digest-suite-registry.json`
 (`ed95ff0b…` checked in, `4d8bab90…` now) while the registry's own `version`
-label stayed at `2026-09-16.7` — arkret-spec rewrote those bytes without bumping
+label stayed at `2026-09-16.7` — arkret rewrote those bytes without bumping
 the version. Re-running the writing sync would only rewrite the header hash, so
-it is deliberately deferred until arkret-spec stops moving.
+it is deliberately deferred until arkret stops moving.
 
 ### `lint-type-names.py` offenders
 

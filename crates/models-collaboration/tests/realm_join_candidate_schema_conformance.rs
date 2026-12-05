@@ -17,7 +17,7 @@ const SCHEMA_FILE: &str = "realm-join-candidate.schema.json";
 
 fn registry() -> (ProtocolSchemaRegistry, Value) {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir()
-        .expect("the arkret-spec artifacts checkout must be reachable");
+        .expect("the arkret artifacts checkout must be reachable");
     let path = artifacts.join("schemas").join(SCHEMA_FILE);
     let schema: Value = serde_json::from_str(
         &fs::read_to_string(&path)
@@ -131,7 +131,7 @@ fn join_target_requires_strict_service_id_order_and_unique_identity() {
 
 fn intake_definition(name: &str) -> Value {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir()
-        .expect("the arkret-spec artifacts checkout must be reachable");
+        .expect("the arkret artifacts checkout must be reachable");
     let path = artifacts
         .join("schemas")
         .join("realm-join-intake.schema.json");

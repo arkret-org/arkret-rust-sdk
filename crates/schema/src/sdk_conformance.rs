@@ -940,7 +940,7 @@ mod tests {
     #[test]
     fn fixture_schema_cases_match_the_published_schema() {
         let artifacts = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../arkret-spec/spec/v1/artifacts");
+            .join("../../../arkret/spec/v1/artifacts");
         let path = artifacts.join("fixtures/sdk-conformance-claim-fixture.json");
         let fixture: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         let schema: Value = serde_json::from_slice(
@@ -1004,7 +1004,7 @@ mod tests {
     #[test]
     fn formal_contract_digest_and_vector_evidence_are_generated_from_artifacts() {
         let artifacts = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../arkret-spec/spec/v1/artifacts");
+            .join("../../../arkret/spec/v1/artifacts");
         let profiles: Value = serde_json::from_slice(
             &std::fs::read(artifacts.join("profiles/conformance-profiles.json")).unwrap(),
         )

@@ -13,7 +13,7 @@ use model::SpecInputs;
 #[cfg(test)]
 fn spec_artifacts() -> PathBuf {
     env::var_os("ARKRET_SPEC_ARTIFACTS").map_or_else(
-        || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../arkret-spec/spec/v1/artifacts"),
+        || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../arkret/spec/v1/artifacts"),
         PathBuf::from,
     )
 }
