@@ -1,7 +1,7 @@
 //! Profile claim validator.
 //!
 //! Wraps [`arkret_wire::ProfileId::role`] (the generated mirror of
-//! `arkret-spec/spec/v1/artifacts/profiles/conformance-profiles.json#/profile_roles`)
+//! `arkret/spec/v1/artifacts/profiles/conformance-profiles.json#/profile_roles`)
 //! with a typed API that SDK consumers, conformance harnesses, and capability
 //! manifests can use to refuse role-mismatched profile claims at construction
 //! time.

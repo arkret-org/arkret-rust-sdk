@@ -1,6 +1,6 @@
 //! Schema conformance for the sync / subscription frame family.
 //!
-//! Two independent checks run against the live `arkret-spec` artifacts, not
+//! Two independent checks run against the live `arkret` artifacts, not
 //! against a copy vendored into this repository:
 //!
 //! 1. **Shape** — a representative document is validated by the spec schema (or the exact `$defs`
@@ -52,7 +52,7 @@ use serde_json::{Value, json};
 
 fn artifacts_dir() -> PathBuf {
     arkret_schema_conformance::default_spec_artifacts_dir()
-        .expect("the arkret-spec artifacts checkout must be reachable for conformance")
+        .expect("the arkret artifacts checkout must be reachable for conformance")
 }
 
 fn schema_text(file: &str) -> String {

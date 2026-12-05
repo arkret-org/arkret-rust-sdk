@@ -17,7 +17,7 @@ reproduces, so a *valid* signature verifies as invalid:
   * `inkson/src/views/chat/tests.rs` -- fixture signer with its own copy;
   * `coland/crates/server/tests/http_api/common.rs` -- kept `event_id` and
     stripped slots that do not exist on the envelope;
-  * `arkret-spec` crypto-signature vector -- hashed the envelope, not the
+  * `arkret` crypto-signature vector -- hashed the envelope, not the
     preimage.
 
 So the guard does not look for "a wrong preimage" (undecidable in text); it

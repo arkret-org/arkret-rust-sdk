@@ -629,7 +629,7 @@ pub fn default_spec_artifacts_dir() -> Option<PathBuf> {
     }
     let co_checkout = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../..")
-        .join("arkret-spec")
+        .join("arkret")
         .join("spec")
         .join("v1")
         .join("artifacts");
@@ -1408,7 +1408,7 @@ mod tests {
         }
         let candidate = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../..")
-            .join("arkret-spec")
+            .join("arkret")
             .join("spec")
             .join("v1")
             .join("artifacts");

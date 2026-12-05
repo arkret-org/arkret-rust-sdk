@@ -9,7 +9,7 @@ import shutil
 import subprocess
 
 REPOSITORIES = (
-    "arkret-spec", "arkret-rust-sdk", "floria", "coland", "coauth",
+    "arkret", "arkret-rust-sdk", "floria", "coland", "coauth",
     "garth", "chime", "inkson", "cotest", "codmin",
 )
 

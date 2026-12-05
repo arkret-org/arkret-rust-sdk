@@ -5,7 +5,7 @@ use arkret_wire::event_spec;
 #[test]
 fn native_series_typed_spec_rejects_programmatic_mixed_authority_and_zero_version() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../arkret-spec/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json"
+        "../../../../arkret/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json"
     ))
     .unwrap();
     let record: KeyBackupActiveSeries =

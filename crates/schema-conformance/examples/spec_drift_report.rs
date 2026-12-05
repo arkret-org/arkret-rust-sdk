@@ -49,6 +49,6 @@ fn load_bundle() -> Result<(SpecArtifactBundle, String), String> {
     }
 
     Err("no spec artifacts available; set \
-         ARKRET_SPEC_ARTIFACTS=<arkret-spec>/spec/v1/artifacts"
+         ARKRET_SPEC_ARTIFACTS=<arkret>/spec/v1/artifacts"
         .to_owned())
 }

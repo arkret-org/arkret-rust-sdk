@@ -38,7 +38,7 @@ behavior being changed.
 ## Spec-derived surfaces
 
 The Rust outputs listed in `tools/spec-generation-manifest.json` are generated
-from `arkret-spec/spec/v1/artifacts` and committed. Generated Rust files carry
+from `arkret/spec/v1/artifacts` and committed. Generated Rust files carry
 an `@generated` header and must never be hand-edited; the manifest is the
 authoritative list of Rust outputs and their input artifacts. Production crates
 consume these typed descriptors and do not package the source JSON or OpenAPI
@@ -49,13 +49,13 @@ Use the single synchronization entry point so every static surface is
 regenerated against the same artifact tree in the same commit:
 
 ```sh
-./tools/sync-spec.ps1 -ArtifactsDir ../arkret-spec/spec/v1/artifacts
+./tools/sync-spec.ps1 -ArtifactsDir ../arkret/spec/v1/artifacts
 ```
 
 Verify the generated surfaces with the matching check mode:
 
 ```sh
-./tools/sync-spec.ps1 -ArtifactsDir ../arkret-spec/spec/v1/artifacts -Check
+./tools/sync-spec.ps1 -ArtifactsDir ../arkret/spec/v1/artifacts -Check
 ```
 
 The entry point delegates to `sync-spec-generated.ps1`, which runs the Rust
@@ -152,7 +152,7 @@ dual reads, or permissive extra fields to make an intermediate commit green.
 
 Wire shape ownership is strict:
 
-- The protocol wire shape source of truth is `arkret-spec/spec/v1/artifacts/schemas/*.schema.json`
+- The protocol wire shape source of truth is `arkret/spec/v1/artifacts/schemas/*.schema.json`
   and the matching registry artifacts.
 - The Rust expression of shared protocol types belongs in
   `arkret-rust-sdk/crates/{identifiers,wire,models-*}`. Product crates should import

@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn private_profile_whole_set_survives_display_updates_without_rebinding_original() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../../arkret-spec/spec/v1/artifacts/fixtures/content-history-fixture.json"
+            "../../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json"
         ))
         .unwrap();
         let mut current = created();

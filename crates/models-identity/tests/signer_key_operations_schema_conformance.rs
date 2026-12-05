@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 fn artifacts_dir() -> PathBuf {
     arkret_schema_conformance::default_spec_artifacts_dir()
-        .expect("the arkret-spec artifacts checkout must be reachable")
+        .expect("the arkret artifacts checkout must be reachable")
 }
 
 fn schema_value() -> Value {

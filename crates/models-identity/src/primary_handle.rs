@@ -1,4 +1,4 @@
-//! R3.2 (arkret-spec @ b56cab1) — §3.2.1 primary handle selection,
+//! R3.2 (arkret @ b56cab1) — §3.2.1 primary handle selection,
 //! `claim_digest(c)`, and §3.8.2 mention rendering.
 //!
 //! These helpers are shared across inkson / codmin / coland / cotest so

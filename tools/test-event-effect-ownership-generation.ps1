@@ -1,5 +1,5 @@
 param(
-    [string]$ArtifactsDir = (Join-Path $PSScriptRoot '..\..\arkret-spec\spec\v1\artifacts')
+    [string]$ArtifactsDir = (Join-Path $PSScriptRoot '..\..\arkret\spec\v1\artifacts')
 )
 
 $ErrorActionPreference = 'Stop'

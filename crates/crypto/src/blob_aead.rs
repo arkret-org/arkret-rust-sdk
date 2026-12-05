@@ -890,7 +890,7 @@ mod tests {
 
     fn test_content_context() -> AttachmentContentKeyContext {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../arkret-spec/spec/v1/artifacts/fixtures/blob-content-key-fixture.json"
+            "../../../../arkret/spec/v1/artifacts/fixtures/blob-content-key-fixture.json"
         ))
         .unwrap();
         let mut context: AttachmentContentKeyContext =

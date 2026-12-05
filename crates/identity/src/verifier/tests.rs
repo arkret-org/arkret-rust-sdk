@@ -33,7 +33,7 @@ fn published_fixture_signing_key() -> SigningKey {
     let fixture: serde_json::Value =
         serde_json::from_slice(
             &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret-spec/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
+                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
             ))
             .unwrap(),
         )
@@ -116,7 +116,7 @@ fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
     let fixture: serde_json::Value =
         serde_json::from_slice(
             &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret-spec/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
+                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
             ))
             .unwrap(),
         )
@@ -566,7 +566,7 @@ mod event_proof {
     fn published_fixture_key_cannot_authorize_a_valid_event_proof_after_rehosting() {
         let fixture: serde_json::Value = serde_json::from_slice(
             &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret-spec/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
+                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
             ))
             .unwrap(),
         )
@@ -1055,7 +1055,7 @@ fn authority_checks_the_registered_p256_and_mldsa_public_key_encodings() {
     let fixture: serde_json::Value =
         serde_json::from_slice(
             &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret-spec/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
+                "../../../arkret/spec/v1/artifacts/fixtures/crypto-signature-fixture.json",
             ))
             .unwrap(),
         )

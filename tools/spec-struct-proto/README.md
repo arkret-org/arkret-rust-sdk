@@ -7,7 +7,7 @@ by `tools/deny_unknown_audit.py --check` as a forward schema/serde-shape gate.
 The experiment and its generated snapshot remain tooling, not production DTOs.
 It measures the following question:
 
-> If we generated `crates/models-discovery` from `arkret-spec`, how much of the
+> If we generated `crates/models-discovery` from `arkret`, how much of the
 > hand-written crate would the generator reproduce, and what would be left?
 
 Run it:

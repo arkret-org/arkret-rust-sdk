@@ -1,7 +1,7 @@
 # Arkret spec code generator
 
 This unpublished Rust binary converts canonical machine contracts from
-`arkret-spec/spec/v1/artifacts` into committed, static Rust descriptors. It is
+`arkret/spec/v1/artifacts` into committed, static Rust descriptors. It is
 not a build script and is not a dependency of any runtime crate.
 
 The generator follows a strict three-stage pipeline:

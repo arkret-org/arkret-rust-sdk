@@ -67,10 +67,10 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          repository: ${{ github.repository_owner }}/arkret-spec
+          repository: ${{ github.repository_owner }}/arkret
           fetch-depth: 0
-          path: arkret-org/arkret-spec
-          ref: ${{ steps.manifest.outputs.arkret_spec }}
+          path: arkret-org/arkret
+          ref: ${{ steps.manifest.outputs.arkret }}
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: actions/checkout@v4
         with:
@@ -146,6 +146,8 @@ jobs:
           ref: ${{ steps.manifest.outputs.savfox }}
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
 
+      - name: Provide the spec checkout expected by pinned consumers
+        run: git -C arkret worktree add --detach ../arkret-spec HEAD
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"

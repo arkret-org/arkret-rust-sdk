@@ -1,6 +1,6 @@
 //! `ak.schema.patch.v1` — canonical field-patch grammar.
 //!
-//! Mirrors `arkret-spec/spec/v1/artifacts/schemas/patch.schema.json`. A
+//! Mirrors `arkret/spec/v1/artifacts/schemas/patch.schema.json`. A
 //! patch is an object whose property names are dotted field paths
 //! (snake_case identifiers, optional stable-key selectors
 //! `field[<key>=<canonical-json-string>]`, backtick-quoted literals for

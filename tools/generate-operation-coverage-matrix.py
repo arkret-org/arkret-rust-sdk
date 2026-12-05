@@ -17,7 +17,7 @@ from typing import Any
 
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_ARTIFACTS = REPO.parent / "arkret-spec" / "spec" / "v1" / "artifacts"
+DEFAULT_ARTIFACTS = REPO.parent / "arkret" / "spec" / "v1" / "artifacts"
 DEFAULT_EVIDENCE = REPO / "tools" / "operation-coverage-evidence.json"
 DEFAULT_OUTPUT = REPO / "docs" / "operation-coverage-matrix.md"
 AUDITED_CLAIMABLE_PROFILES = 56

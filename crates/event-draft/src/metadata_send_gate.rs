@@ -200,7 +200,7 @@ mod tests {
 
     fn envelope() -> EncryptedEnvelope {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../arkret-spec/spec/v1/artifacts/fixtures/content-history-fixture.json"
+            "../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json"
         ))
         .unwrap();
         serde_json::from_value(fixture["kat"]["envelope"].clone()).unwrap()

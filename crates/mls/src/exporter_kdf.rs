@@ -301,7 +301,7 @@ mod tests {
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| {
                 std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../../arkret-spec/spec/v1/artifacts")
+                    .join("../../../arkret/spec/v1/artifacts")
             });
         let fixture: serde_json::Value = serde_json::from_slice(
             &std::fs::read(artifacts.join("fixtures/blob-content-key-fixture.json")).unwrap(),

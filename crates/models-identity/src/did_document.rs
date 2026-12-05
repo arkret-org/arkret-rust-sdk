@@ -92,7 +92,7 @@ pub struct HandleAttestation {
 /// Equality is semantic, not representational: two documents are equal when
 /// their Arkret v1 normalized DID Document projections
 /// ([`normalized_did_document`]) are equal, i.e. exactly when they share the
-/// same `document_digest` (arkret-spec `did-usage-and-verification.md` §5.1).
+/// same `document_digest` (arkret `did-usage-and-verification.md` §5.1).
 /// `raw_properties` is retained wire input and `updated_at` is resolver
 /// convenience metadata; neither participates beyond what the projection binds.
 /// A document that has no valid projection is only equal to a document that is

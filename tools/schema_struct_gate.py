@@ -37,7 +37,7 @@ from wire_value_audit import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SPEC_ROOT = ROOT.parent / "arkret-spec" / "spec" / "v1" / "artifacts" / "schemas"
+DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_REGISTRY = ROOT / "tools" / "schema_struct_registry.json"
 SERDE_RE = re.compile(r"#\s*\[\s*serde\s*\((.*?)\)\s*\]", re.DOTALL)
 RENAME_RE = re.compile(r'\brename\s*=\s*"([^"]+)"')

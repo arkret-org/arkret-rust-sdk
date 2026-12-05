@@ -430,7 +430,7 @@ mod tests {
         let strand_id = StrandId::from_event_id(&event_id(0x6c));
         let group_state_ref = event_id(4);
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../arkret-spec/spec/v1/artifacts/fixtures/content-history-fixture.json"
+            "../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json"
         ))
         .unwrap();
         let mut encrypted = fixture["kat"]["envelope"].clone();

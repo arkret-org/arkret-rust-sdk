@@ -1010,7 +1010,7 @@ fn authoring_request_signing_is_byte_identical_for_exact_basis_replay() {
 
 fn artifacts_dir() -> PathBuf {
     arkret_schema_conformance::default_spec_artifacts_dir()
-        .expect("the arkret-spec artifacts checkout must be reachable for conformance")
+        .expect("the arkret artifacts checkout must be reachable for conformance")
 }
 
 fn schema_text(file: &str) -> String {
