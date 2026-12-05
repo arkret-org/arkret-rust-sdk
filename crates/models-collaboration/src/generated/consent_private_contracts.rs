@@ -64,30 +64,6 @@ pub struct ConsentPrivateListCommand {
     pub body: ConsentPrivateEmptyBody,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/version_command/properties/body`.
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConsentPrivateVersionBody {
-    pub peer: crate::events_payloads::consent::ConsentPeer,
-    pub event_id: arkret_wire::EventId,
-    pub commit_id: arkret_wire::RealmCommitId,
-}
-
-/// Counterpart: `consent-private-operations.schema.json#/$defs/version_command/properties/kind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum ConsentPrivateVersionCommandKind {
-    #[serde(rename = "version")]
-    Version,
-}
-
-/// Counterpart: `consent-private-operations.schema.json#/$defs/version_command`.
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConsentPrivateVersionCommand {
-    pub kind: ConsentPrivateVersionCommandKind,
-    pub body: ConsentPrivateVersionBody,
-}
-
 /// Counterpart: `consent-private-operations.schema.json#/$defs/effects_command/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateEffectsCommandKind {
@@ -176,7 +152,6 @@ pub struct ConsentPrivateRequestCommand {
 #[serde(untagged)]
 pub enum ConsentPrivateCommand {
     List(ConsentPrivateListCommand),
-    Version(ConsentPrivateVersionCommand),
     Effects(ConsentPrivateEffectsCommand),
     InvitePolicy(ConsentPrivateInvitePolicyCommand),
     InviteDelivery(ConsentPrivateInviteDeliveryCommand),
@@ -242,22 +217,6 @@ pub enum ConsentPrivateListOutcomeKind {
 pub struct ConsentPrivateListResponseBody {
     pub kind: ConsentPrivateListOutcomeKind,
     pub body: crate::consent_operations::ConsentList,
-}
-
-/// Counterpart:
-/// `consent-private-operations.schema.json#/$defs/version_response_body/properties/kind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum ConsentPrivateVersionOutcomeKind {
-    #[serde(rename = "version")]
-    Version,
-}
-
-/// Counterpart: `consent-private-operations.schema.json#/$defs/version_response_body`.
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConsentPrivateVersionResponseBody {
-    pub kind: ConsentPrivateVersionOutcomeKind,
-    pub body: crate::consent_operations::ConsentView,
 }
 
 /// Counterpart:
@@ -329,7 +288,6 @@ pub struct ConsentPrivateRequestResponseBody {
 #[serde(untagged)]
 pub enum ConsentPrivateCommandResponseBody {
     List(ConsentPrivateListResponseBody),
-    Version(ConsentPrivateVersionResponseBody),
     Effects(ConsentPrivateEffectsResponseBody),
     InvitePolicy(ConsentPrivateInvitePolicyResponseBody),
     InviteDelivery(ConsentPrivateInviteDeliveryResponseBody),

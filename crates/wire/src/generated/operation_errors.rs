@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=205
+// Entries: operations=202
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -476,14 +476,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
     ],
-    &[
-        OperationSpecificError::Code(ErrorCode::AvatarBlobRefInvalid),
-        OperationSpecificError::Code(ErrorCode::UnsupportedProfilePatchPath),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
     &[OperationSpecificError::Code(
         ErrorCode::SourceRefsUnverifiable,
     )],
@@ -629,16 +621,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
     ],
-    &[OperationSpecificError::Reason(
-        ReasonCode::SnapshotCapacityExceeded,
-    )],
     &[OperationSpecificError::Code(ErrorCode::DuplicateConflict)],
     &[],
     &[],
-    &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-    ],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -702,28 +687,30 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DirectConversationUnavailable),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::EpochMismatch),
-        OperationSpecificError::Reason(ReasonCode::DirectConversationFoundingUnitInvalid),
-        OperationSpecificError::Reason(ReasonCode::DirectConversationSlotAlreadyCommitted),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::MembershipCompensationConflict),
-        OperationSpecificError::Code(ErrorCode::RealmFrozen),
-        OperationSpecificError::Code(ErrorCode::Quarantine),
-        OperationSpecificError::Reason(ReasonCode::UnknownEventKind),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
         OperationSpecificError::Reason(ReasonCode::ApprovalCarrierUnregistered),
-        OperationSpecificError::Code(ErrorCode::DeviceUnauthorized),
-        OperationSpecificError::Code(ErrorCode::DeviceRevoked),
-        OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
-        OperationSpecificError::Code(ErrorCode::DeviceGenerationFenced),
-        OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
-        OperationSpecificError::Reason(ReasonCode::IdentityMethodEvidenceInvalid),
-        OperationSpecificError::Code(ErrorCode::DependencyMissing),
+        OperationSpecificError::Reason(ReasonCode::ApprovalNonceReused),
+        OperationSpecificError::Reason(ReasonCode::ApprovalRequired),
+        OperationSpecificError::Code(ErrorCode::AvatarBlobRefInvalid),
         OperationSpecificError::Code(ErrorCode::CallAlreadyAnswered),
         OperationSpecificError::Code(ErrorCode::ClaimRequired),
-        OperationSpecificError::Reason(ReasonCode::ApprovalRequired),
-        OperationSpecificError::Reason(ReasonCode::ApprovalNonceReused),
+        OperationSpecificError::Code(ErrorCode::DependencyMissing),
+        OperationSpecificError::Code(ErrorCode::DeviceGenerationFenced),
+        OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
+        OperationSpecificError::Code(ErrorCode::DeviceRevoked),
+        OperationSpecificError::Code(ErrorCode::DeviceUnauthorized),
+        OperationSpecificError::Reason(ReasonCode::DirectConversationFoundingUnitInvalid),
+        OperationSpecificError::Reason(ReasonCode::DirectConversationSlotAlreadyCommitted),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::EpochMismatch),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::IdentityMethodEvidenceInvalid),
+        OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
+        OperationSpecificError::Code(ErrorCode::MembershipCompensationConflict),
+        OperationSpecificError::Code(ErrorCode::Quarantine),
+        OperationSpecificError::Code(ErrorCode::RealmFrozen),
+        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::UnknownEventKind),
+        OperationSpecificError::Code(ErrorCode::UnsupportedProfilePatchPath),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[

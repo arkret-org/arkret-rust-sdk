@@ -1,14 +1,11 @@
 //! Typed traversal of SDK-owned publication requests, never a JSON classifier.
 
-use arkret_models_collaboration::account_operations::{
-    AccountRegisterRequestBody, AccountUpdateProfileRequestBody,
-};
+use arkret_models_collaboration::account_operations::AccountRegisterRequestBody;
 use arkret_models_collaboration::agent_operations::AgentProvisionRequestBody;
 use arkret_models_collaboration::agent_scope::AgentKeyPairRequestBody;
 use arkret_models_collaboration::authority_commit::{
     PeerAuthoritySubmitRequestBody, PeerRegisteredAtomicUnit, SelfAuthoritySubmitRequestBody,
 };
-use arkret_models_collaboration::consent_operations::ConsentReplaceRequestBody;
 use arkret_models_collaboration::contact_operations::{
     ContactAcceptRequestBody, ContactCommitRequestBody, ContactOperationRequestBody,
     ContactRejectRequestBody, ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
@@ -80,12 +77,6 @@ request!(
     },
     canonical_shape(self)
 );
-request!(
-    ConsentReplaceRequestBody,
-    self,
-    vec![&self.consent_event.event],
-    self.validate()
-);
 
 request!(
     EventAdmissionSubmission,
@@ -133,12 +124,6 @@ request!(
     self.validate()
 );
 
-request!(
-    AccountUpdateProfileRequestBody,
-    self,
-    vec![&self.profile_event.event],
-    self.validate()
-);
 request!(
     AccountDevicePairRequestBody,
     self,

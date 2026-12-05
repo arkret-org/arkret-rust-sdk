@@ -352,7 +352,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfCommittedEventReadScanV1,
             ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
             ServiceOperationId::SelfAccountReadViewerV1,
-            ServiceOperationId::SelfAccountCommandUpdateProfileV1,
             ServiceOperationId::SelfActorProfileReadResolveV1,
             ServiceOperationId::SelfAccountStreamSubscribeV1,
             ServiceOperationId::SelfAccountCommandRevokeCursorV1,
@@ -456,8 +455,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         profile: None,
         operations: &[
             ServiceOperationId::SelfConsentReadListV1,
-            ServiceOperationId::SelfConsentResourceGetV1,
-            ServiceOperationId::SelfConsentCommandReplaceV1,
             ServiceOperationId::SelfConsentCommandRequestV1,
             ServiceOperationId::SelfConsentReadCurrentV1,
             ServiceOperationId::PeerConsentReadCurrentV1,

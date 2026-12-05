@@ -3,11 +3,11 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::account_operations::{
-    AccountRegisterRequestBody, AccountRegisterResponseBody, AccountUpdateProfileRequestBody,
+    AccountRegisterRequestBody, AccountRegisterResponseBody,
     AccountView,
 };
 use arkret_models_collaboration::consent_operations::{
-    ConsentReplaceRequestBody, ConsentRequestRequestBody, ConsentRequestResponseBody, ConsentView,
+    ConsentRequestRequestBody, ConsentRequestResponseBody,
 };
 use arkret_models_collaboration::contact_operations::{
     ContactAcceptRequestBody, ContactCommitRequestBody, ContactOperationRequestBody,
@@ -41,7 +41,7 @@ use arkret_models_collaboration::sync_frames::account_subscribe::{
 use arkret_models_identity::{
     AccountCursorRevokeRequestBody, AccountCursorRevokeResponseBody, AccountHandoffRequestBody,
     AccountHandoffResponseBody, AccountLogoutRequestBody, AccountLogoutResponseBody,
-    AccountOnboardingState, AccountUpdateProfileResponseBody, IdentityAbandonmentRequestBody,
+    AccountOnboardingState, IdentityAbandonmentRequestBody,
     IdentityAbandonmentResponseBody, IdentityBindingChallengeRequestBody,
     IdentityBindingChallengeResponseBody,
 };
@@ -113,17 +113,6 @@ impl Client {
             .await
     }
 
-    pub async fn consent_replace(
-        &self,
-        request: &VerifiedSubmission<ConsentReplaceRequestBody>,
-    ) -> Result<ConsentView> {
-        request.validate()?;
-        let outcome: ConsentView = self
-            .post(arkret_wire::PATH_SELF_CONSENT_RESULTS_REPLACE, request)
-            .await?;
-        outcome.validate()?;
-        Ok(outcome)
-    }
 
     pub async fn consent_request(
         &self,
@@ -289,13 +278,6 @@ impl Client {
             .await
     }
 
-    pub async fn account_update_profile(
-        &self,
-        request: &VerifiedSubmission<AccountUpdateProfileRequestBody>,
-    ) -> Result<AccountUpdateProfileResponseBody> {
-        request.validate()?;
-        self.post("/_arkret/self/account/profile", request).await
-    }
 
     pub async fn account_device_pair(
         &self,

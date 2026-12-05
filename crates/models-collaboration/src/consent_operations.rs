@@ -6,8 +6,8 @@
 //! never co-signs, rebuilds or synthesizes the Event.
 
 use arkret_wire::{
-    AccountId, ConsentRequestScope, ConsentScope, CurrentRevision, EventAdmissionSubmission,
-    EventKind, Result, WireError,
+    AccountId, ConsentRequestScope, ConsentScope, CurrentRevision,
+    Result, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -59,27 +59,6 @@ impl ConsentList {
             }
         }
         Ok(())
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConsentReplaceRequestBody {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub consent_event: EventAdmissionSubmission,
-}
-impl ConsentReplaceRequestBody {
-    pub fn validate(&self) -> Result<()> {
-        self.consent_event.validate()?;
-        if self.consent_event.event.kind != EventKind::ConsentReplace {
-            return Err(WireError::Protocol(
-                "Consent replacement requires ak.consent.replace".into(),
-            ));
-        }
-        let payload: crate::events_payloads::consent::ConsentReplacePayload =
-            serde_json::from_value(serde_json::to_value(&self.consent_event.event.payload)?)?;
-        payload.validate_minimal()
     }
 }
 

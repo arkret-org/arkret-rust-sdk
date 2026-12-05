@@ -1322,14 +1322,6 @@
       "schema": "consent-private-operations.schema.json#/$defs/list_command"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/consent_private_contracts.rs::ConsentPrivateVersionBody",
-      "schema": "consent-private-operations.schema.json#/$defs/version_command/properties/body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/generated/consent_private_contracts.rs::ConsentPrivateVersionCommand",
-      "schema": "consent-private-operations.schema.json#/$defs/version_command"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/generated/consent_private_contracts.rs::ConsentPrivateEffectsCommand",
       "schema": "consent-private-operations.schema.json#/$defs/effects_command"
     },
@@ -1372,10 +1364,6 @@
     {
       "rust_type": "crates/models-collaboration/src/generated/consent_private_contracts.rs::ConsentPrivateListResponseBody",
       "schema": "consent-private-operations.schema.json#/$defs/list_response_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/generated/consent_private_contracts.rs::ConsentPrivateVersionResponseBody",
-      "schema": "consent-private-operations.schema.json#/$defs/version_response_body"
     },
     {
       "rust_type": "crates/models-collaboration/src/generated/consent_private_contracts.rs::ConsentPrivateEffectsResponseBody",
@@ -1670,10 +1658,6 @@
       "schema": "account-operations.schema.json#/$defs/account_register_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountUpdateProfileRequestBody",
-      "schema": "account-operations.schema.json#/$defs/account_update_profile_request_body"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/account_status.rs::AccountStatusRecord",
       "schema": "account-operations.schema.json#/$defs/account_status_record"
     },
@@ -1840,10 +1824,6 @@
     {
       "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentList",
       "schema": "consent-operations.schema.json#/$defs/consent_list"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentReplaceRequestBody",
-      "schema": "consent-operations.schema.json#/$defs/consent_replace_request_body"
     },
     {
       "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentRequestRequestBody",
@@ -2870,10 +2850,6 @@
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountBindingReceipt",
       "schema": "account-operations.schema.json#/$defs/account_binding_receipt"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountUpdateProfileResponseBody",
-      "schema": "account-operations.schema.json#/$defs/account_update_profile_response_body"
     },
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountCursorRevokeRequestBody",

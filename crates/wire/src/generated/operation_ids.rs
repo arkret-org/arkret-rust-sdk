@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=205
+// Entries: registered=202
 
 use serde::{Deserialize, Serialize};
 
@@ -105,7 +105,6 @@ pub enum ServiceOperationId {
     RootIdentityServiceRegistrationCommandEnsureV1,
     RootIdentityServiceRegistrationResourceGetV1,
     SelfAccountCommandRevokeCursorV1,
-    SelfAccountCommandUpdateProfileV1,
     SelfAccountReadViewerV1,
     SelfAccountStreamSubscribeV1,
     SelfAccountDataReadListV1,
@@ -139,11 +138,9 @@ pub enum ServiceOperationId {
     SelfCommittedEventReadScanV1,
     SelfCommittedEventResourceGetV1,
     SelfCommittedEventStreamSubscribeV1,
-    SelfConsentCommandReplaceV1,
     SelfConsentCommandRequestV1,
     SelfConsentReadCurrentV1,
     SelfConsentReadListV1,
-    SelfConsentResourceGetV1,
     SelfContactCommandRejectV1,
     SelfContactCommandRequestV1,
     SelfContactCommandRespondV1,
@@ -313,7 +310,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1,
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1,
-    ServiceOperationId::SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1,
     ServiceOperationId::SELF_ACCOUNT_READ_VIEWER_V1,
     ServiceOperationId::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
     ServiceOperationId::SELF_ACCOUNT_DATA_READ_LIST_V1,
@@ -347,11 +343,9 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_COMMITTED_EVENT_READ_SCAN_V1,
     ServiceOperationId::SELF_COMMITTED_EVENT_RESOURCE_GET_V1,
     ServiceOperationId::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1,
-    ServiceOperationId::SELF_CONSENT_COMMAND_REPLACE_V1,
     ServiceOperationId::SELF_CONSENT_COMMAND_REQUEST_V1,
     ServiceOperationId::SELF_CONSENT_READ_CURRENT_V1,
     ServiceOperationId::SELF_CONSENT_READ_LIST_V1,
-    ServiceOperationId::SELF_CONSENT_RESOURCE_GET_V1,
     ServiceOperationId::SELF_CONTACT_COMMAND_REJECT_V1,
     ServiceOperationId::SELF_CONTACT_COMMAND_REQUEST_V1,
     ServiceOperationId::SELF_CONTACT_COMMAND_RESPOND_V1,
@@ -561,7 +555,6 @@ impl ServiceOperationId {
         Self::RootIdentityServiceRegistrationCommandEnsureV1,
         Self::RootIdentityServiceRegistrationResourceGetV1,
         Self::SelfAccountCommandRevokeCursorV1,
-        Self::SelfAccountCommandUpdateProfileV1,
         Self::SelfAccountReadViewerV1,
         Self::SelfAccountStreamSubscribeV1,
         Self::SelfAccountDataReadListV1,
@@ -595,11 +588,9 @@ impl ServiceOperationId {
         Self::SelfCommittedEventReadScanV1,
         Self::SelfCommittedEventResourceGetV1,
         Self::SelfCommittedEventStreamSubscribeV1,
-        Self::SelfConsentCommandReplaceV1,
         Self::SelfConsentCommandRequestV1,
         Self::SelfConsentReadCurrentV1,
         Self::SelfConsentReadListV1,
-        Self::SelfConsentResourceGetV1,
         Self::SelfContactCommandRejectV1,
         Self::SelfContactCommandRequestV1,
         Self::SelfContactCommandRespondV1,
@@ -844,8 +835,6 @@ impl ServiceOperationId {
         "ak.root.identity.service_registration.resource.get.v1";
     pub const SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1: &'static str =
         "ak.self.account.command.revoke_cursor.v1";
-    pub const SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1: &'static str =
-        "ak.self.account.command.update_profile.v1";
     pub const SELF_ACCOUNT_READ_VIEWER_V1: &'static str = "ak.self.account.read.viewer.v1";
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
@@ -900,11 +889,9 @@ impl ServiceOperationId {
         "ak.self.committed_event.resource.get.v1";
     pub const SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.committed_event.stream.subscribe.v1";
-    pub const SELF_CONSENT_COMMAND_REPLACE_V1: &'static str = "ak.self.consent.command.replace.v1";
     pub const SELF_CONSENT_COMMAND_REQUEST_V1: &'static str = "ak.self.consent.command.request.v1";
     pub const SELF_CONSENT_READ_CURRENT_V1: &'static str = "ak.self.consent.read.current.v1";
     pub const SELF_CONSENT_READ_LIST_V1: &'static str = "ak.self.consent.read.list.v1";
-    pub const SELF_CONSENT_RESOURCE_GET_V1: &'static str = "ak.self.consent.resource.get.v1";
     pub const SELF_CONTACT_COMMAND_REJECT_V1: &'static str = "ak.self.contact.command.reject.v1";
     pub const SELF_CONTACT_COMMAND_REQUEST_V1: &'static str = "ak.self.contact.command.request.v1";
     pub const SELF_CONTACT_COMMAND_RESPOND_V1: &'static str = "ak.self.contact.command.respond.v1";
@@ -1194,7 +1181,6 @@ impl ServiceOperationId {
                 Self::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1
             }
             Self::SelfAccountCommandRevokeCursorV1 => Self::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1,
-            Self::SelfAccountCommandUpdateProfileV1 => Self::SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1,
             Self::SelfAccountReadViewerV1 => Self::SELF_ACCOUNT_READ_VIEWER_V1,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
             Self::SelfAccountDataReadListV1 => Self::SELF_ACCOUNT_DATA_READ_LIST_V1,
@@ -1240,11 +1226,9 @@ impl ServiceOperationId {
             Self::SelfCommittedEventStreamSubscribeV1 => {
                 Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1
             }
-            Self::SelfConsentCommandReplaceV1 => Self::SELF_CONSENT_COMMAND_REPLACE_V1,
             Self::SelfConsentCommandRequestV1 => Self::SELF_CONSENT_COMMAND_REQUEST_V1,
             Self::SelfConsentReadCurrentV1 => Self::SELF_CONSENT_READ_CURRENT_V1,
             Self::SelfConsentReadListV1 => Self::SELF_CONSENT_READ_LIST_V1,
-            Self::SelfConsentResourceGetV1 => Self::SELF_CONSENT_RESOURCE_GET_V1,
             Self::SelfContactCommandRejectV1 => Self::SELF_CONTACT_COMMAND_REJECT_V1,
             Self::SelfContactCommandRequestV1 => Self::SELF_CONTACT_COMMAND_REQUEST_V1,
             Self::SelfContactCommandRespondV1 => Self::SELF_CONTACT_COMMAND_RESPOND_V1,
@@ -1564,9 +1548,6 @@ impl ServiceOperationId {
             Self::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1 => {
                 Some(Self::SelfAccountCommandRevokeCursorV1)
             }
-            Self::SELF_ACCOUNT_COMMAND_UPDATE_PROFILE_V1 => {
-                Some(Self::SelfAccountCommandUpdateProfileV1)
-            }
             Self::SELF_ACCOUNT_READ_VIEWER_V1 => Some(Self::SelfAccountReadViewerV1),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
             Self::SELF_ACCOUNT_DATA_READ_LIST_V1 => Some(Self::SelfAccountDataReadListV1),
@@ -1626,11 +1607,9 @@ impl ServiceOperationId {
             Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1 => {
                 Some(Self::SelfCommittedEventStreamSubscribeV1)
             }
-            Self::SELF_CONSENT_COMMAND_REPLACE_V1 => Some(Self::SelfConsentCommandReplaceV1),
             Self::SELF_CONSENT_COMMAND_REQUEST_V1 => Some(Self::SelfConsentCommandRequestV1),
             Self::SELF_CONSENT_READ_CURRENT_V1 => Some(Self::SelfConsentReadCurrentV1),
             Self::SELF_CONSENT_READ_LIST_V1 => Some(Self::SelfConsentReadListV1),
-            Self::SELF_CONSENT_RESOURCE_GET_V1 => Some(Self::SelfConsentResourceGetV1),
             Self::SELF_CONTACT_COMMAND_REJECT_V1 => Some(Self::SelfContactCommandRejectV1),
             Self::SELF_CONTACT_COMMAND_REQUEST_V1 => Some(Self::SelfContactCommandRequestV1),
             Self::SELF_CONTACT_COMMAND_RESPOND_V1 => Some(Self::SelfContactCommandRespondV1),
@@ -3909,32 +3888,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAccountCommandUpdateProfileV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/account/profile",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/account_update_profile_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/account_update_profile_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&[
-                "ak.profile.create",
-                "ak.profile.update",
-            ])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAccountReadViewerV1,
         http_method: "GET",
         http_path: "/_arkret/self/account/viewer",
@@ -4593,29 +4546,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfConsentCommandReplaceV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/consent/results/replace",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/consent-operations.schema.json#/$defs/consent_replace_request_body",
-        ),
-        response_schema_ref: Some("schemas/consent-operations.schema.json#/$defs/consent_view"),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.consent.command.replace.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.consent.replace"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfConsentCommandRequestV1,
         http_method: "POST",
         http_path: "/_arkret/self/consent/request",
@@ -4674,20 +4604,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/consent-operations.schema.json#/$defs/consent_list"),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfConsentResourceGetV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/consent/result",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/consent-operations.schema.json#/$defs/consent_view"),
         uncertain_outcome: None,
         durable_effect: None,
     },

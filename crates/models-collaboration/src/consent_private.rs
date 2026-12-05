@@ -14,7 +14,6 @@ impl ConsentPrivateCommand {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::List(_) => "list",
-            Self::Version(_) => "version",
             Self::Effects(_) => "effects",
             Self::InvitePolicy(_) => "invite_policy",
             Self::InviteDelivery(_) => "invite_delivery",
@@ -34,7 +33,6 @@ impl ConsentPrivateCommand {
                 if matches!(
                     command,
                     ConsentPrivateCommand::List(_)
-                        | ConsentPrivateCommand::Version(_)
                         | ConsentPrivateCommand::Effects(_)
                         | ConsentPrivateCommand::InvitePolicy(_)
                 ) && context.actor_id.as_account_id() == Some(holder) => {}
@@ -84,7 +82,6 @@ impl ConsentPrivateCommandResponseBody {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::List(_) => "list",
-            Self::Version(_) => "version",
             Self::Effects(_) => "effects",
             Self::InvitePolicy(_) => "invite_policy",
             Self::InviteDelivery(_) => "invite_delivery",

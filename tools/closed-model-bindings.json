@@ -47,9 +47,6 @@
     "consent-private-operations.schema.json#/$defs/list_command/properties/body": "crate::consent_private::ConsentPrivateEmptyBody",
     "consent-private-operations.schema.json#/$defs/list_command/properties/kind": "crate::consent_private::ConsentPrivateListCommandKind",
     "consent-private-operations.schema.json#/$defs/list_command": "crate::consent_private::ConsentPrivateListCommand",
-    "consent-private-operations.schema.json#/$defs/version_command/properties/body": "crate::consent_private::ConsentPrivateVersionBody",
-    "consent-private-operations.schema.json#/$defs/version_command/properties/kind": "crate::consent_private::ConsentPrivateVersionCommandKind",
-    "consent-private-operations.schema.json#/$defs/version_command": "crate::consent_private::ConsentPrivateVersionCommand",
     "consent-private-operations.schema.json#/$defs/effects_command/properties/kind": "crate::consent_private::ConsentPrivateEffectsCommandKind",
     "consent-private-operations.schema.json#/$defs/effects_command": "crate::consent_private::ConsentPrivateEffectsCommand",
     "consent-private-operations.schema.json#/$defs/invite_policy_command/properties/kind": "crate::consent_private::ConsentPrivateInvitePolicyCommandKind",
@@ -67,8 +64,6 @@
     "consent-private-operations.schema.json#/$defs/effects_response_body/properties/body": "crate::consent_private::ConsentPrivateEffects",
     "consent-private-operations.schema.json#/$defs/list_response_body/properties/kind": "crate::consent_private::ConsentPrivateListOutcomeKind",
     "consent-private-operations.schema.json#/$defs/list_response_body": "crate::consent_private::ConsentPrivateListResponseBody",
-    "consent-private-operations.schema.json#/$defs/version_response_body/properties/kind": "crate::consent_private::ConsentPrivateVersionOutcomeKind",
-    "consent-private-operations.schema.json#/$defs/version_response_body": "crate::consent_private::ConsentPrivateVersionResponseBody",
     "consent-private-operations.schema.json#/$defs/effects_response_body/properties/kind": "crate::consent_private::ConsentPrivateEffectsOutcomeKind",
     "consent-private-operations.schema.json#/$defs/effects_response_body": "crate::consent_private::ConsentPrivateEffectsResponseBody",
     "consent-private-operations.schema.json#/$defs/invite_policy_response_body/properties/kind": "crate::consent_private::ConsentPrivateInvitePolicyOutcomeKind",
@@ -15574,68 +15569,6 @@
           }
         },
         {
-          "name": "ConsentPrivateVersionBody",
-          "schema": "consent-private-operations.schema.json#/$defs/version_command/properties/body",
-          "rust": {
-            "signature": "pub struct ConsentPrivateVersionBody",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "commit_id": {
-                "name": "commit_id",
-                "visibility": "pub",
-                "type": "arkret_wire::RealmCommitId",
-                "attributes": []
-              },
-              "event_id": {
-                "name": "event_id",
-                "visibility": "pub",
-                "type": "arkret_wire::EventId",
-                "attributes": []
-              },
-              "peer": {
-                "name": "peer",
-                "visibility": "pub",
-                "type": "crate::events_payloads::consent::ConsentPeer",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "ConsentPrivateVersionCommandKind",
-          "schema": "consent-private-operations.schema.json#/$defs/version_command/properties/kind",
-          "openapi": false,
-          "copy": true
-        },
-        {
-          "name": "ConsentPrivateVersionCommand",
-          "schema": "consent-private-operations.schema.json#/$defs/version_command",
-          "rust": {
-            "signature": "pub struct ConsentPrivateVersionCommand",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "kind": {
-                "name": "kind",
-                "visibility": "pub",
-                "type": "ConsentPrivateVersionCommandKind",
-                "attributes": []
-              },
-              "body": {
-                "name": "body",
-                "visibility": "pub",
-                "type": "ConsentPrivateVersionBody",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
           "name": "ConsentPrivateEffectsCommandKind",
           "schema": "consent-private-operations.schema.json#/$defs/effects_command/properties/kind",
           "openapi": false,
@@ -15948,37 +15881,6 @@
                 "name": "body",
                 "visibility": "pub",
                 "type": "crate::consent_operations::ConsentList",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "ConsentPrivateVersionOutcomeKind",
-          "schema": "consent-private-operations.schema.json#/$defs/version_response_body/properties/kind",
-          "openapi": false,
-          "copy": true
-        },
-        {
-          "name": "ConsentPrivateVersionResponseBody",
-          "schema": "consent-private-operations.schema.json#/$defs/version_response_body",
-          "rust": {
-            "signature": "pub struct ConsentPrivateVersionResponseBody",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "kind": {
-                "name": "kind",
-                "visibility": "pub",
-                "type": "ConsentPrivateVersionOutcomeKind",
-                "attributes": []
-              },
-              "body": {
-                "name": "body",
-                "visibility": "pub",
-                "type": "crate::consent_operations::ConsentView",
                 "attributes": []
               }
             }
@@ -21769,12 +21671,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountUpdateProfileRequestBody",
-      "schema": "account-operations.schema.json#/$defs/account_update_profile_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/account_status.rs::AccountStatusRecord",
       "schema": "account-operations.schema.json#/$defs/account_status_record",
       "category": "domain_semantics",
@@ -22023,12 +21919,6 @@
     {
       "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentList",
       "schema": "consent-operations.schema.json#/$defs/consent_list",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentReplaceRequestBody",
-      "schema": "consent-operations.schema.json#/$defs/consent_replace_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -23550,12 +23440,6 @@
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountBindingReceipt",
       "schema": "account-operations.schema.json#/$defs/account_binding_receipt",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountUpdateProfileResponseBody",
-      "schema": "account-operations.schema.json#/$defs/account_update_profile_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
