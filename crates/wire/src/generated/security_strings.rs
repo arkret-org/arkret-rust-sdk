@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=36, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=58, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=60, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -319,6 +319,8 @@ pub enum DomainSeparationId {
     IdentityRecoveryReceiptSignatureV1,
     IdentityCreationControlProofV1,
     IdentityLinkV1,
+    KeyTransparencyLeafV1,
+    KeyTransparencyLogHeadV1,
     KeypackageClaimTerminalReceiptV1,
     KeypackageConsumeReceiptV1,
     KeypackageClaimAttestationV1,
@@ -381,6 +383,8 @@ impl DomainSeparationId {
         Self::IdentityRecoveryReceiptSignatureV1,
         Self::IdentityCreationControlProofV1,
         Self::IdentityLinkV1,
+        Self::KeyTransparencyLeafV1,
+        Self::KeyTransparencyLogHeadV1,
         Self::KeypackageClaimTerminalReceiptV1,
         Self::KeypackageConsumeReceiptV1,
         Self::KeypackageClaimAttestationV1,
@@ -455,6 +459,8 @@ impl DomainSeparationId {
     pub const IDENTITY_CREATION_CONTROL_PROOF_V1: &'static str =
         "ak.identity_creation_control_proof.v1";
     pub const IDENTITY_LINK_V1: &'static str = "ak.identity_link.v1";
+    pub const KEY_TRANSPARENCY_LEAF_V1: &'static str = "ak.key_transparency_leaf.v1";
+    pub const KEY_TRANSPARENCY_LOG_HEAD_V1: &'static str = "ak.key_transparency_log_head.v1";
     pub const KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
         "ak.keypackage.claim_terminal_receipt.v1";
     pub const KEYPACKAGE_CONSUME_RECEIPT_V1: &'static str = "ak.keypackage.consume_receipt.v1";
@@ -544,6 +550,8 @@ impl DomainSeparationId {
             }
             Self::IdentityCreationControlProofV1 => Self::IDENTITY_CREATION_CONTROL_PROOF_V1,
             Self::IdentityLinkV1 => Self::IDENTITY_LINK_V1,
+            Self::KeyTransparencyLeafV1 => Self::KEY_TRANSPARENCY_LEAF_V1,
+            Self::KeyTransparencyLogHeadV1 => Self::KEY_TRANSPARENCY_LOG_HEAD_V1,
             Self::KeypackageClaimTerminalReceiptV1 => Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
             Self::KeypackageConsumeReceiptV1 => Self::KEYPACKAGE_CONSUME_RECEIPT_V1,
             Self::KeypackageClaimAttestationV1 => Self::KEYPACKAGE_CLAIM_ATTESTATION_V1,
@@ -647,6 +655,8 @@ impl DomainSeparationId {
             }
             Self::IDENTITY_CREATION_CONTROL_PROOF_V1 => Some(Self::IdentityCreationControlProofV1),
             Self::IDENTITY_LINK_V1 => Some(Self::IdentityLinkV1),
+            Self::KEY_TRANSPARENCY_LEAF_V1 => Some(Self::KeyTransparencyLeafV1),
+            Self::KEY_TRANSPARENCY_LOG_HEAD_V1 => Some(Self::KeyTransparencyLogHeadV1),
             Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1 => {
                 Some(Self::KeypackageClaimTerminalReceiptV1)
             }

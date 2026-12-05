@@ -263,8 +263,8 @@ pub use arkret_models_crypto::http_bodies::*;
 pub use arkret_models_crypto::key_backup::*;
 pub use arkret_models_crypto::key_backup_operations::*;
 pub use arkret_models_crypto::key_transparency::{
-    KeyTransparencyEvidence, TransparencyConsistencyProof, TransparencyInclusionProof,
-    TransparencyLogHead, TransparencyWitnessSignature,
+    KeyTransparencyEvidence, KeyTransparencySubject, TransparencyConsistencyProof,
+    TransparencyInclusionProof, TransparencyLogHead, TransparencyWitnessSignature,
 };
 pub use arkret_models_crypto::keypackage_capabilities::*;
 pub use arkret_models_crypto::keys::*;

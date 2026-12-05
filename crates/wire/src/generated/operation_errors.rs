@@ -204,7 +204,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::KeyTransparencyProofMissing),
+    ],
     &[],
     &[
         OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
@@ -347,7 +350,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::ClaimFailed),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
-    &[],
+    &[OperationSpecificError::Code(
+        ErrorCode::KeyTransparencyProofMissing,
+    )],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
@@ -440,6 +445,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::UnsupportedDidMethod),
         OperationSpecificError::Code(ErrorCode::DidNotFound),
         OperationSpecificError::Code(ErrorCode::DidRevoked),
+        OperationSpecificError::Code(ErrorCode::KeyTransparencyProofMissing),
     ],
     &[],
     &[
@@ -805,7 +811,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[OperationSpecificError::Code(ErrorCode::KeypackageUnknown)],
     &[],
     &[],
-    &[],
+    &[OperationSpecificError::Code(
+        ErrorCode::KeyTransparencyProofMissing,
+    )],
     &[],
     &[],
     &[],
