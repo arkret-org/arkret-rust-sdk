@@ -100,6 +100,25 @@ impl ConsentRequestRequestBody {
     }
 }
 
+/// One-hop request from the authenticated requester's hosting Station.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerConsentRequestBody {
+    pub requester_actor_id: arkret_wire::ActorId,
+    pub holder_account_id: AccountId,
+    pub consent_scope: ConsentRequestScope,
+}
+
+impl PeerConsentRequestBody {
+    pub fn request(&self) -> ConsentRequestRequestBody {
+        ConsentRequestRequestBody {
+            holder_account_id: self.holder_account_id.clone(),
+            consent_scope: self.consent_scope,
+        }
+    }
+}
+
 /// Constant anti-enumeration response. Missing holder, denial, rate-limit drop
 /// and quarantine acceptance all return this exact shape.
 // Field declaration order is byte-for-byte the properties order of

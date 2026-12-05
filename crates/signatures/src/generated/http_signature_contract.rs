@@ -151,6 +151,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         freshness_profile_id: "ak.http_signature.freshness.v1",
         operations: &[
             "ak.peer.consent.command.proxy.v1",
+            "ak.peer.consent.command.request.v1",
             "ak.peer.consent.command.publish_effects.v1",
             "ak.peer.keys.read.lookup.v1",
             "ak.peer.mls.read.roster_authority.v1",

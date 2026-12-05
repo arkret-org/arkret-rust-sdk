@@ -1,13 +1,13 @@
 {
   "summary": {
-    "total": 1607,
+    "total": 1608,
     "by_classification": {
       "A": 7,
-      "B": 992,
+      "B": 993,
       "needs_review": 608
     },
     "by_openness": {
-      "closed": 999,
+      "closed": 1000,
       "unresolved": 605,
       "unspecified": 3
     },
@@ -18,7 +18,7 @@
       "identifiers": 1,
       "identity": 13,
       "mls": 29,
-      "models-collaboration": 835,
+      "models-collaboration": 836,
       "models-crypto": 216,
       "models-discovery": 13,
       "models-identity": 170,
@@ -2048,10 +2048,23 @@
       "flatten_extra": false
     },
     {
+      "rust_type": "crates/models-collaboration/src/consent_operations.rs::PeerConsentRequestBody",
+      "crate": "models-collaboration",
+      "file": "crates/models-collaboration/src/consent_operations.rs",
+      "line": 106,
+      "kind": "struct",
+      "value_kind": "PeerConsentRequestBody",
+      "spec_pointer": "consent-operations.schema.json#/$defs/peer_consent_request_body",
+      "schema_openness": "closed",
+      "classification": "B",
+      "cfg_gated": false,
+      "flatten_extra": false
+    },
+    {
       "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentRequestResponseBody",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/consent_operations.rs",
-      "line": 108,
+      "line": 127,
       "kind": "struct",
       "value_kind": "ConsentRequestResponseBody",
       "spec_pointer": "consent-operations.schema.json#/$defs/consent_request_response_body",

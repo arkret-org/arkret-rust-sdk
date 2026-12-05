@@ -466,6 +466,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfConsentReadCurrentV1,
             ServiceOperationId::PeerConsentReadCurrentV1,
             ServiceOperationId::PeerConsentCommandProxyV1,
+            ServiceOperationId::PeerConsentCommandRequestV1,
             ServiceOperationId::PeerConsentCommandPublishEffectsV1,
         ],
     },

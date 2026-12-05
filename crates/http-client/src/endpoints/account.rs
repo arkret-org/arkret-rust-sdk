@@ -128,10 +128,12 @@ impl Client {
     pub async fn consent_request(
         &self,
         request: &ConsentRequestRequestBody,
+        idempotency_key: &arkret_wire::IdempotencyKey,
     ) -> Result<ConsentRequestResponseBody> {
         request.validate()?;
+        let options = ClientRequestOptions::new().idempotency_key(idempotency_key.as_str());
         let outcome: ConsentRequestResponseBody = self
-            .post(arkret_wire::PATH_SELF_CONSENT_REQUEST, request)
+            .post_with_options(arkret_wire::PATH_SELF_CONSENT_REQUEST, request, &options)
             .await?;
         outcome.validate()?;
         Ok(outcome)

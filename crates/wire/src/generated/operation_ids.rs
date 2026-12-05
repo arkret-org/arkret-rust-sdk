@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=204
+// Entries: registered=205
 
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +69,7 @@ pub enum ServiceOperationId {
     PeerCommittedEventReadScanV1,
     PeerConsentCommandProxyV1,
     PeerConsentCommandPublishEffectsV1,
+    PeerConsentCommandRequestV1,
     PeerConsentReadCurrentV1,
     PeerContactsCommandSubmitV1,
     PeerErasureReceiptCommandSubmitV1,
@@ -276,6 +277,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_COMMITTED_EVENT_READ_SCAN_V1,
     ServiceOperationId::PEER_CONSENT_COMMAND_PROXY_V1,
     ServiceOperationId::PEER_CONSENT_COMMAND_PUBLISH_EFFECTS_V1,
+    ServiceOperationId::PEER_CONSENT_COMMAND_REQUEST_V1,
     ServiceOperationId::PEER_CONSENT_READ_CURRENT_V1,
     ServiceOperationId::PEER_CONTACTS_COMMAND_SUBMIT_V1,
     ServiceOperationId::PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1,
@@ -523,6 +525,7 @@ impl ServiceOperationId {
         Self::PeerCommittedEventReadScanV1,
         Self::PeerConsentCommandProxyV1,
         Self::PeerConsentCommandPublishEffectsV1,
+        Self::PeerConsentCommandRequestV1,
         Self::PeerConsentReadCurrentV1,
         Self::PeerContactsCommandSubmitV1,
         Self::PeerErasureReceiptCommandSubmitV1,
@@ -780,6 +783,7 @@ impl ServiceOperationId {
     pub const PEER_CONSENT_COMMAND_PROXY_V1: &'static str = "ak.peer.consent.command.proxy.v1";
     pub const PEER_CONSENT_COMMAND_PUBLISH_EFFECTS_V1: &'static str =
         "ak.peer.consent.command.publish_effects.v1";
+    pub const PEER_CONSENT_COMMAND_REQUEST_V1: &'static str = "ak.peer.consent.command.request.v1";
     pub const PEER_CONSENT_READ_CURRENT_V1: &'static str = "ak.peer.consent.read.current.v1";
     pub const PEER_CONTACTS_COMMAND_SUBMIT_V1: &'static str = "ak.peer.contacts.command.submit.v1";
     pub const PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1: &'static str =
@@ -1128,6 +1132,7 @@ impl ServiceOperationId {
             Self::PeerConsentCommandPublishEffectsV1 => {
                 Self::PEER_CONSENT_COMMAND_PUBLISH_EFFECTS_V1
             }
+            Self::PeerConsentCommandRequestV1 => Self::PEER_CONSENT_COMMAND_REQUEST_V1,
             Self::PeerConsentReadCurrentV1 => Self::PEER_CONSENT_READ_CURRENT_V1,
             Self::PeerContactsCommandSubmitV1 => Self::PEER_CONTACTS_COMMAND_SUBMIT_V1,
             Self::PeerErasureReceiptCommandSubmitV1 => Self::PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1,
@@ -1489,6 +1494,7 @@ impl ServiceOperationId {
             Self::PEER_CONSENT_COMMAND_PUBLISH_EFFECTS_V1 => {
                 Some(Self::PeerConsentCommandPublishEffectsV1)
             }
+            Self::PEER_CONSENT_COMMAND_REQUEST_V1 => Some(Self::PeerConsentCommandRequestV1),
             Self::PEER_CONSENT_READ_CURRENT_V1 => Some(Self::PeerConsentReadCurrentV1),
             Self::PEER_CONTACTS_COMMAND_SUBMIT_V1 => Some(Self::PeerContactsCommandSubmitV1),
             Self::PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1 => {
@@ -3164,6 +3170,31 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerConsentCommandRequestV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/consent/request",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: Some(65536),
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/consent-operations.schema.json#/$defs/peer_consent_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/consent-operations.schema.json#/$defs/consent_request_response_body",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.peer.consent.command.request.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"verification_operations\":[]}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::PeerConsentReadCurrentV1,
         http_method: "POST",
         http_path: "/_arkret/peer/consent/current",
@@ -4677,8 +4708,8 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/consent-operations.schema.json#/$defs/consent_request_request_body",
         ),
@@ -4686,7 +4717,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/consent-operations.schema.json#/$defs/consent_request_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.consent.read.list.v1\",\"strategy\":\"query_operation\"}",
+            "{\"operation_id\":\"ak.self.consent.command.request.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"verification_operations\":[]}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -5342,7 +5373,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_claim_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.keys.keypackages.read.claim.v1\",\"strategy\":\"query_operation\"}",
+            "{\"strategy\":\"query_operation\",\"verification_operations\":[\"ak.self.keys.keypackages.read.claim.v1\"]}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -5367,7 +5398,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_consume_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.read.lookup.v1\",\"strategy\":\"query_operation\"}",
+            "{\"strategy\":\"query_operation\",\"verification_operations\":[\"ak.self.keys.keypackages.read.disposal.v1\",\"ak.self.keys.keypackages.read.claim.v1\"]}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -5392,7 +5423,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_revoke_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.read.lookup.v1\",\"strategy\":\"query_operation\"}",
+            "{\"strategy\":\"query_operation\",\"verification_operations\":[\"ak.self.keys.keypackages.read.disposal.v1\"]}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
