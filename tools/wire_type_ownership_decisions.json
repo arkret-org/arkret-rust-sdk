@@ -28,12 +28,6 @@
     },
     {
       "repository": "coland",
-      "path": "crates/http/src/routing/spaces/space.rs",
-      "pattern": "struct\\s+RealmExport(Event|Operation|Outcome)\\b",
-      "owner": "arkret_models_collaboration::governance::realm_governance::RealmExport"
-    },
-    {
-      "repository": "coland",
       "path_glob": "crates/**/*.rs",
       "pattern": "(?:struct|enum|type)\\s+(?:MlsAttestAdd(?:HttpRequest|HttpOutcome|RequestBody|ResponseBody|Status)|MlsAddAuthorityAttestation)\\b",
       "owner": "arkret_models_collaboration::mls_roster_authority",

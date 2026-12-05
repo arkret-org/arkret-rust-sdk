@@ -459,7 +459,7 @@ fn device_query_fixture(
         "device_keys": [{"account_id": intent.owner_actor_id().as_account_id().unwrap(), "device_keys": {
             intent.creator_device_id().as_str(): {
                 "signer_evidence_ref": "ak:signer_evidence:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "algorithms": {}, "trust_algorithms": [],
+                "trust_algorithms": [],
                 "device_projection": {
                     "device_signing_key_did": "did:key:z6MkhHrTbtosB4xyyJM217fS4ry35F7JhZ5oA9uVHErBJDL5",
                     "hpke_key": "hpke-test", "device_authorize_event_id": intent.scope_create_event_id(),

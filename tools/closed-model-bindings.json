@@ -22817,18 +22817,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmLifecycleView",
-      "schema": "realm-read-operations.schema.json#/$defs/realm_lifecycle_view",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmExport",
-      "schema": "realm-read-operations.schema.json#/$defs/realm_export",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmOrganizationRelationshipView",
       "schema": "realm-organization-operations.schema.json#/$defs/realm_organization_relationship_view",
       "category": "domain_semantics",

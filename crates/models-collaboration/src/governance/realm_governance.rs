@@ -9,11 +9,7 @@
 //!
 //! Realm links do not propagate membership, policy, or capability state.
 
-use std::collections::BTreeMap;
-
-use arkret_wire::{
-    ActorId, DidCoreId, ErrorCode, RealmCommitId, RealmId, ReasonCode, Result, WireError,
-};
+use arkret_wire::{DidCoreId, ErrorCode, RealmCommitId, RealmId, ReasonCode, Result, WireError};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -328,79 +324,6 @@ pub struct RealmLinkView {
     pub created_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: DateTime<Utc>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmLifecycleView {
-    pub realm_id: RealmId,
-    pub owner_id: DidCoreId,
-    pub member_ids: Vec<ActorId>,
-    pub deleted: bool,
-    #[serde(default)]
-    pub archived: bool,
-    #[serde(default)]
-    pub frozen: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub terminal_state: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub successor_realm_id: Option<RealmId>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmExport {
-    pub schema: RealmExportSchema,
-    pub realm_id: RealmId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub generated_at: DateTime<Utc>,
-    pub operations: Vec<BTreeMap<String, Value>>,
-    pub events: Vec<BTreeMap<String, Value>>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum RealmExportSchema {
-    #[serde(rename = "ak.export.realm.v1")]
-    V1,
-}
-
-impl RealmLifecycleView {
-    pub fn validate_for_realm(&self, realm: &RealmId) -> Result<()> {
-        if &self.realm_id != realm
-            || self
-                .member_ids
-                .iter()
-                .collect::<std::collections::BTreeSet<_>>()
-                .len()
-                != self.member_ids.len()
-            || self
-                .terminal_state
-                .as_deref()
-                .is_some_and(|state| !matches!(state, "tombstoned" | "destroyed"))
-        {
-            return Err(WireError::Protocol(
-                "Realm lifecycle response binding differs".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-impl RealmExport {
-    pub fn validate_for_realm(&self, realm: &RealmId) -> Result<()> {
-        if &self.realm_id != realm {
-            return Err(WireError::Protocol(
-                "Realm export response binding differs".into(),
-            ));
-        }
-        Ok(())
-    }
 }
 
 impl RealmLinkList {

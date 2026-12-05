@@ -450,8 +450,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface_class: "extension",
         profile: None,
         operations: &[
-            ServiceOperationId::SelfRealmResourceGetV1,
-            ServiceOperationId::SelfRealmReadExportV1,
             ServiceOperationId::SelfMlsReadGroupStateMaterialV1,
             ServiceOperationId::SelfMlsReadRosterAuthorityV1,
             ServiceOperationId::SelfMlsCommandReconcileRecoveryScopeV1,

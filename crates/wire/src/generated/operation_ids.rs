@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=212
+// Entries: registered=210
 
 use serde::{Deserialize, Serialize};
 
@@ -199,9 +199,7 @@ pub enum ServiceOperationId {
     SelfMlsReadRosterAuthorityV1,
     SelfReadCursorCommandAdvanceV1,
     SelfReadCursorReadListV1,
-    SelfRealmReadExportV1,
     SelfRealmReadStreamsV1,
-    SelfRealmResourceGetV1,
     SelfRealmActorReadMaterialV1,
     SelfRealmJoinCommandPrepareV1,
     SelfRealmJoinReadPreviewV1,
@@ -414,9 +412,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
     ServiceOperationId::SELF_READ_CURSOR_COMMAND_ADVANCE_V1,
     ServiceOperationId::SELF_READ_CURSOR_READ_LIST_V1,
-    ServiceOperationId::SELF_REALM_READ_EXPORT_V1,
     ServiceOperationId::SELF_REALM_READ_STREAMS_V1,
-    ServiceOperationId::SELF_REALM_RESOURCE_GET_V1,
     ServiceOperationId::SELF_REALM_ACTOR_READ_MATERIAL_V1,
     ServiceOperationId::SELF_REALM_JOIN_COMMAND_PREPARE_V1,
     ServiceOperationId::SELF_REALM_JOIN_READ_PREVIEW_V1,
@@ -669,9 +665,7 @@ impl ServiceOperationId {
         Self::SelfMlsReadRosterAuthorityV1,
         Self::SelfReadCursorCommandAdvanceV1,
         Self::SelfReadCursorReadListV1,
-        Self::SelfRealmReadExportV1,
         Self::SelfRealmReadStreamsV1,
-        Self::SelfRealmResourceGetV1,
         Self::SelfRealmActorReadMaterialV1,
         Self::SelfRealmJoinCommandPrepareV1,
         Self::SelfRealmJoinReadPreviewV1,
@@ -1025,9 +1019,7 @@ impl ServiceOperationId {
     pub const SELF_READ_CURSOR_COMMAND_ADVANCE_V1: &'static str =
         "ak.self.read_cursor.command.advance.v1";
     pub const SELF_READ_CURSOR_READ_LIST_V1: &'static str = "ak.self.read_cursor.read.list.v1";
-    pub const SELF_REALM_READ_EXPORT_V1: &'static str = "ak.self.realm.read.export.v1";
     pub const SELF_REALM_READ_STREAMS_V1: &'static str = "ak.self.realm.read.streams.v1";
-    pub const SELF_REALM_RESOURCE_GET_V1: &'static str = "ak.self.realm.resource.get.v1";
     pub const SELF_REALM_ACTOR_READ_MATERIAL_V1: &'static str =
         "ak.self.realm_actor.read.material.v1";
     pub const SELF_REALM_JOIN_COMMAND_PREPARE_V1: &'static str =
@@ -1365,9 +1357,7 @@ impl ServiceOperationId {
             Self::SelfMlsReadRosterAuthorityV1 => Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
             Self::SelfReadCursorCommandAdvanceV1 => Self::SELF_READ_CURSOR_COMMAND_ADVANCE_V1,
             Self::SelfReadCursorReadListV1 => Self::SELF_READ_CURSOR_READ_LIST_V1,
-            Self::SelfRealmReadExportV1 => Self::SELF_REALM_READ_EXPORT_V1,
             Self::SelfRealmReadStreamsV1 => Self::SELF_REALM_READ_STREAMS_V1,
-            Self::SelfRealmResourceGetV1 => Self::SELF_REALM_RESOURCE_GET_V1,
             Self::SelfRealmActorReadMaterialV1 => Self::SELF_REALM_ACTOR_READ_MATERIAL_V1,
             Self::SelfRealmJoinCommandPrepareV1 => Self::SELF_REALM_JOIN_COMMAND_PREPARE_V1,
             Self::SelfRealmJoinReadPreviewV1 => Self::SELF_REALM_JOIN_READ_PREVIEW_V1,
@@ -1796,9 +1786,7 @@ impl ServiceOperationId {
             Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1 => Some(Self::SelfMlsReadRosterAuthorityV1),
             Self::SELF_READ_CURSOR_COMMAND_ADVANCE_V1 => Some(Self::SelfReadCursorCommandAdvanceV1),
             Self::SELF_READ_CURSOR_READ_LIST_V1 => Some(Self::SelfReadCursorReadListV1),
-            Self::SELF_REALM_READ_EXPORT_V1 => Some(Self::SelfRealmReadExportV1),
             Self::SELF_REALM_READ_STREAMS_V1 => Some(Self::SelfRealmReadStreamsV1),
-            Self::SELF_REALM_RESOURCE_GET_V1 => Some(Self::SelfRealmResourceGetV1),
             Self::SELF_REALM_ACTOR_READ_MATERIAL_V1 => Some(Self::SelfRealmActorReadMaterialV1),
             Self::SELF_REALM_JOIN_COMMAND_PREPARE_V1 => Some(Self::SelfRealmJoinCommandPrepareV1),
             Self::SELF_REALM_JOIN_READ_PREVIEW_V1 => Some(Self::SelfRealmJoinReadPreviewV1),
@@ -5891,20 +5879,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfRealmReadExportV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/realms/{realm_id}/export",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/realm-read-operations.schema.json#/$defs/realm_export"),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfRealmReadStreamsV1,
         http_method: "GET",
         http_path: "/_arkret/self/realms/{realm_id}/streams",
@@ -5916,22 +5890,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         request_schema_ref: None,
         response_schema_ref: Some(
             "schemas/realm-read-operations.schema.json#/$defs/realm_stream_page",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfRealmResourceGetV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/realms/{realm_id}",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/realm-read-operations.schema.json#/$defs/realm_lifecycle_view",
         ),
         uncertain_outcome: None,
         durable_effect: None,

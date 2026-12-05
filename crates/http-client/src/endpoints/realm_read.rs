@@ -1,27 +1,12 @@
 //! Registered, caller-authorized Realm reads using the shared wire DTOs.
 use arkret_models_collaboration::governance::realm_governance::{
-    RealmExport, RealmLifecycleView, RealmLinkDirection, RealmLinkKind, RealmLinkList,
-    RealmLinkListQuery,
+    RealmLinkDirection, RealmLinkKind, RealmLinkList, RealmLinkListQuery,
 };
 use arkret_wire::RealmId;
 
 use crate::{Client, Error, Result};
 
 impl Client {
-    pub async fn realm_get(&self, realm: &RealmId) -> Result<RealmLifecycleView> {
-        let view: RealmLifecycleView = self.get(&format!("/_arkret/self/realms/{realm}")).await?;
-        view.validate_for_realm(realm)?;
-        Ok(view)
-    }
-
-    pub async fn realm_export(&self, realm: &RealmId) -> Result<RealmExport> {
-        let export: RealmExport = self
-            .get(&format!("/_arkret/self/realms/{realm}/export"))
-            .await?;
-        export.validate_for_realm(realm)?;
-        Ok(export)
-    }
-
     pub async fn realm_links_list(
         &self,
         realm: &RealmId,

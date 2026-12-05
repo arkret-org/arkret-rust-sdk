@@ -1239,9 +1239,8 @@ impl SchemaId {
     pub const REALM_ORGANIZATION_OPERATIONS_V1: &'static str =
         "ak.schema.realm_organization_operations.v1";
     pub const REALM_PROFILE_V1: &'static str = "ak.schema.realm_profile.v1";
-    /// Closed request/response DTO bundle for self-surface Realm read and moderation-policy
-    /// operations (ak.self.realm.*); see zh/models/realm-and-space.md and
-    /// zh/governance/content-moderation.md.
+    /// Closed response DTOs for ACL-filtered enumeration of one Realm authority streams; see
+    /// zh/sync/service-surface.md section 4.6.
     pub const REALM_READ_OPERATIONS_V1: &'static str = "ak.schema.realm_read_operations.v1";
     pub const REALM_STATE_SNAPSHOT_V1: &'static str = "ak.schema.realm_state_snapshot.v1";
     /// Paginated ACL-filtered enumeration outcome of one Realm's authority streams: per-stream

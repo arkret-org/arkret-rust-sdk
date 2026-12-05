@@ -52,57 +52,6 @@ fn server(
     (client, handle)
 }
 #[tokio::test]
-async fn lifecycle_requires_closed_shape_unique_members_and_exact_realm() {
-    let realm = RealmId::new(REALM).unwrap();
-    let valid = json!({"realm_id":REALM,"owner_id":"ak:did_core:web:owner.example","member_ids":[],"deleted":false});
-    let mut foreign = valid.clone();
-    foreign["realm_id"] = json!(OTHER);
-    let mut invalid = valid.clone();
-    invalid["terminal_state"] = json!("invented");
-    let mut missing = valid.clone();
-    missing.as_object_mut().unwrap().remove("member_ids");
-    let member = json!({"kind":"account","account_id":{"principal_id":"ak:did_core:web:owner.example","station_id":"ak:did_core:web:station.example"}});
-    let mut duplicated = valid.clone();
-    duplicated["member_ids"] = json!([member.clone(), member]);
-    let mut null_terminal = valid.clone();
-    null_terminal["terminal_state"] = Value::Null;
-    let mut null_successor = valid.clone();
-    null_successor["successor_realm_id"] = Value::Null;
-    for (body, expected) in [
-        (valid, true),
-        (foreign, false),
-        (invalid, false),
-        (missing, false),
-        (duplicated, false),
-        (null_terminal, false),
-        (null_successor, false),
-    ] {
-        let (client, handle) = server(
-            format!("/_arkret/self/realms/{REALM}"),
-            "ak.self.realm.resource.get.v1",
-            body,
-        );
-        let result = client.realm_get(&realm).await;
-        handle.join().unwrap();
-        assert_eq!(result.is_ok(), expected, "{result:?}");
-    }
-}
-#[tokio::test]
-async fn export_binds_realm_and_preserves_withheld_rows() {
-    let realm = RealmId::new(REALM).unwrap();
-    for (id, expected) in [(REALM, true), (OTHER, false)] {
-        let body = json!({"schema":"ak.export.realm.v1","realm_id":id,"generated_at":"2026-10-20T00:00:00.000Z","operations":[],"events":[{"event_disclosure":{"status":"withheld"}}]});
-        let (client, handle) = server(
-            format!("/_arkret/self/realms/{REALM}/export"),
-            "ak.self.realm.read.export.v1",
-            body,
-        );
-        let result = client.realm_export(&realm).await;
-        handle.join().unwrap();
-        assert_eq!(result.is_ok(), expected, "{result:?}");
-    }
-}
-#[tokio::test]
 async fn links_canonicalize_filters_and_bind_direction_endpoints_and_uniqueness() {
     let realm = RealmId::new(REALM).unwrap();
     let link = json!({"realm_id":REALM,"target_realm_id":OTHER,"link_kind":"governed_by","status":"active","created_at":"2026-10-20T00:00:00.000Z","updated_at":"2026-10-20T00:00:00.000Z"});

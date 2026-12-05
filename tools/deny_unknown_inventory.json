@@ -8184,32 +8184,6 @@
       "flatten_extra": false
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmLifecycleView",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/governance/realm_governance.rs",
-      "line": 335,
-      "kind": "struct",
-      "value_kind": "RealmLifecycleView",
-      "spec_pointer": "realm-read-operations.schema.json#/$defs/realm_lifecycle_view",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmExport",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/governance/realm_governance.rs",
-      "line": 355,
-      "kind": "struct",
-      "value_kind": "RealmExport",
-      "spec_pointer": "realm-read-operations.schema.json#/$defs/realm_export",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
       "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmOrganizationRelationshipView",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/governance/realm_governance.rs",
