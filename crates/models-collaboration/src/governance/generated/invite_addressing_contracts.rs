@@ -8,7 +8,7 @@
 // sha256=6531a160938267207388e432e7bc92aa1b888635d08be9ab7b70e9d0585ffa96
 //
 // Input: schemas/authority-commit-operations.schema.json
-// sha256=28931a539bdee61fae2179b0973566971f6bf68e174859d0479506382b58d28b
+// sha256=99f36b65b6284f6fedd1a2a33a8ebf74db4919a6e50efaff2434e2bef8981f54
 //
 // Bindings: tools/closed-model-bindings.json
 // sha256=5867f33da00955132a7cd1895861ecf3455768b230848d32f821b0e6a1a75e5e

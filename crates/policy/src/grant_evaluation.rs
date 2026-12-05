@@ -60,6 +60,8 @@ pub struct IssuanceBudgetFacts {
 /// names are read from the selector when the fact is absent.
 #[derive(Clone, Debug, Default)]
 pub struct OperationFacts {
+    /// Owning Realm and measured body length of the canonical Blob upload.
+    pub blob_upload: Option<(arkret_wire::RealmId, u64)>,
     /// Issuer observation bound by the consumer to this single operation.
     pub session_budget:
         Option<std::sync::Arc<arkret_models_collaboration::session_grants::SessionBudgetCheck>>,
@@ -791,6 +793,22 @@ fn admits(
         }
         GrantConstraintKind::AuthorityControl => Tri::Yes,
         GrantConstraintKind::Quota
+            if constraint.constraint_subkind == Some(GrantConstraintSubkind::Resource) =>
+        {
+            let Some((realm, bytes)) = &operation.facts.blob_upload else {
+                return Tri::Unknown;
+            };
+            if action != arkret_wire::ServiceOperationId::SELF_BLOB_UPLOAD_CREATE_V1
+                || operation.target != &WireResourceSelector::realm(realm.clone())
+            {
+                return Tri::Unknown;
+            }
+            match constraint.blob_max_bytes {
+                Some(limit) => Tri::from_bool(*bytes <= limit),
+                None => Tri::Unknown,
+            }
+        }
+        GrantConstraintKind::Quota
         | GrantConstraintKind::ClaimBased
         | GrantConstraintKind::Confidentiality => Tri::Unknown,
     }
@@ -811,6 +829,18 @@ fn constraint_is_evaluable(constraint: &GrantConstraint) -> bool {
         return false;
     }
     match (constraint.constraint_kind, constraint.constraint_subkind) {
+        (GrantConstraintKind::Quota, Some(GrantConstraintSubkind::Resource)) => {
+            // Cumulative budgets, reservations and other predicates need different facts.
+            let mut supported =
+                GrantConstraint::new(GrantConstraintKind::Quota, GrantConstraintEffect::Allow);
+            supported
+                .constraint_id
+                .clone_from(&constraint.constraint_id);
+            supported.constraint_subkind = Some(GrantConstraintSubkind::Resource);
+            supported.evaluation_class = constraint.evaluation_class;
+            supported.blob_max_bytes = constraint.blob_max_bytes;
+            constraint.blob_max_bytes.is_some() && &supported == constraint
+        }
         (GrantConstraintKind::Temporal, None | Some(GrantConstraintSubkind::Window))
         | (
             GrantConstraintKind::Temporal,
@@ -839,10 +869,7 @@ fn canonical_evaluation_class(constraint: &GrantConstraint) -> Option<Evaluation
     use GrantConstraintSubkind as Subkind;
     Some(
         match (constraint.constraint_kind, constraint.constraint_subkind) {
-            (Kind::Temporal, _)
-                if constraint.max_session_duration.is_some()
-                    || constraint.inactivity_timeout.is_some() =>
-            {
+            (Kind::Temporal, _) if constraint.max_session_duration.is_some() => {
                 EvaluationClass::External
             }
             (Kind::Temporal, _) if constraint.max_duration.is_some() => EvaluationClass::RealmState,
@@ -935,7 +962,7 @@ fn temporal_matches(
             },
         );
     if sessionless
-        && (constraint.max_session_duration.is_some() || constraint.inactivity_timeout.is_some())
+        && constraint.max_session_duration.is_some()
         && constraint.max_duration.is_none()
         && constraint.expires_after.is_none()
         && constraint.not_before.is_none()
@@ -946,46 +973,33 @@ fn temporal_matches(
     {
         return Tri::from_bool(constraint.effect == GrantConstraintEffect::Allow);
     }
-    for (duration, idle) in [
-        (&constraint.max_session_duration, false),
-        (&constraint.inactivity_timeout, true),
-    ] {
-        if let Some(duration) = duration
-            && !sessionless
-        {
-            let anchors = match operation.facts.session_budget.as_deref() {
-                Some(
-                    arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
-                        operation: binding,
-                        started_at,
-                        activity_at,
-                        checked_at,
-                        expires_at,
-                    },
-                ) if started_at <= activity_at && activity_at <= checked_at => Some((
-                    &binding.account_id,
-                    if idle { activity_at } else { started_at },
-                    checked_at,
-                    expires_at,
-                )),
-                None if !idle => operation
-                    .facts
-                    .issuance_budget
-                    .as_ref()
-                    .map(|b| (&b.account, &b.started_at, &b.checked_at, &b.expires_at)),
-                _ => None,
-            };
-            let budget = anchors
-                .filter(|&(account, start, checked, expiry)| {
-                    operation.actor.as_account_id() == Some(account)
-                        && start <= checked
-                        && *checked <= now
-                        && now < *expiry
-                })
-                .and_then(|(_, start, ..)| budget_deadline(*start, duration))
-                .map_or(Tri::Unknown, |end| Tri::from_bool(now < end));
-            result = result.and(budget);
-        }
+    if let Some(duration) = &constraint.max_session_duration
+        && !sessionless
+    {
+        let anchors = match operation.facts.session_budget.as_deref() {
+            Some(arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
+                operation: binding,
+                started_at,
+                checked_at,
+                expires_at,
+            }) => Some((&binding.account_id, started_at, checked_at, expires_at)),
+            None => operation
+                .facts
+                .issuance_budget
+                .as_ref()
+                .map(|b| (&b.account, &b.started_at, &b.checked_at, &b.expires_at)),
+            _ => None,
+        };
+        let budget = anchors
+            .filter(|&(account, start, checked, expiry)| {
+                operation.actor.as_account_id() == Some(account)
+                    && start <= checked
+                    && *checked <= now
+                    && now < *expiry
+            })
+            .and_then(|(_, start, ..)| budget_deadline(*start, duration))
+            .map_or(Tri::Unknown, |end| Tri::from_bool(now < end));
+        result = result.and(budget);
     }
     if let Some(duration) = &constraint.max_duration {
         let accepted = grant.and_then(|id| operation.facts.grant_accepted_at.get(id));
@@ -1347,6 +1361,12 @@ impl SensitiveReadFields {
         self.paths.is_empty()
     }
 
+    /// Paths carrying a disclosure obligation in this operation. A view with
+    /// flattened fields can withhold a row whose aliases it cannot map.
+    pub fn paths(&self) -> impl Iterator<Item = &str> {
+        self.paths.keys().map(String::as_str)
+    }
+
     /// Project one named object field before flattening it into a response.
     /// Nested restrictions apply inside serialized objects and arrays.
     pub fn project(&self, path: &str, value: &mut serde_json::Value) -> bool {
@@ -1430,7 +1450,6 @@ fn condition_holds(
             Some(owner) => Tri::from_bool(owner == operation.actor),
             None => Tri::Unknown,
         },
-        _ => Tri::Unknown,
     }
 }
 
@@ -1943,10 +1962,7 @@ pub fn capability_grant_temporal_horizon(
             continue;
         }
         // This horizon has neither original acceptance nor issuer session evidence.
-        if constraint.max_duration.is_some()
-            || constraint.max_session_duration.is_some()
-            || constraint.inactivity_timeout.is_some()
-        {
+        if constraint.max_duration.is_some() || constraint.max_session_duration.is_some() {
             return at;
         }
         for boundary in [constraint.not_before, constraint.expires_at]

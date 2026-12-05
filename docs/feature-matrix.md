@@ -2,7 +2,7 @@
 
 > **Authoritative source.** The conformance-profile requirement surface is
 > defined by the generated `arkret_wire::generated::profile_requirements` table
-> (derived from `arkret-spec` `conformance-profiles.json`). The profile tables
+> (derived from `arkret` `conformance-profiles.json`). The profile tables
 > in this document are a **human-readable mirror only** — when they disagree,
 > the generated table wins. The `feature_matrix_profiles_subset_of_generated`
 > test in `crates/schema/tests/feature_matrix_doc.rs` fails if any profile ID

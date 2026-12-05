@@ -39,7 +39,7 @@ fn encrypted_control_current_is_closed_sorted_and_context_bound() {
             "sidecar_id": sidecar_id(),
             "source_context_ref": {"kind":"strand","strand_id":strand_id()},
             "encrypted_payload": ({
-                let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../arkret-spec/spec/v1/artifacts/fixtures/content-history-fixture.json")).unwrap();
+                let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json")).unwrap();
                 let mut envelope = fixture["kat"]["envelope"].clone();
                 envelope["content_type"] = json!("application/vnd.arkret.agent-sidecar-exchange-control+json");
                 envelope

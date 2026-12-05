@@ -920,7 +920,29 @@ fn install_preview_has_only_package_and_authoring_basis() {
             .get("registration_epoch_evidence")
             .is_none()
     );
-    serde_json::from_value::<AppletInstallPreviewRequestBody>(value.clone()).unwrap();
+    assert_eq!(
+        value["authoring_request_basis"]["purpose"],
+        "install_applet"
+    );
+    let mut historical = value.clone();
+    historical["authoring_request_basis"]["purpose"] = json!("install_service");
+    let old =
+        serde_json::from_value::<AppletInstallPreviewRequestBody>(historical.clone()).unwrap();
+    assert_eq!(
+        old.authoring_request_basis.purpose,
+        AppletManagedActorPurpose::LegacyInstallService
+    );
+    assert!(old.authoring_request_basis.validate().is_err());
+    assert_eq!(serde_json::to_value(old).unwrap(), historical);
+    assert_ne!(
+        arkret_canonical::canonical_sha256(&historical).unwrap(),
+        arkret_canonical::canonical_sha256(&value).unwrap()
+    );
+    serde_json::from_value::<AppletInstallPreviewRequestBody>(value.clone())
+        .unwrap()
+        .authoring_request_basis
+        .validate()
+        .unwrap();
 
     for station in ["station", "other-station"] {
         let install_actor =
@@ -988,7 +1010,7 @@ fn authoring_request_signing_is_byte_identical_for_exact_basis_replay() {
 
 fn artifacts_dir() -> PathBuf {
     arkret_schema_conformance::default_spec_artifacts_dir()
-        .expect("the arkret-spec artifacts checkout must be reachable for conformance")
+        .expect("the arkret artifacts checkout must be reachable for conformance")
 }
 
 fn schema_text(file: &str) -> String {

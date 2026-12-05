@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SPEC_ARTIFACTS = REPO_ROOT.parent / "arkret-spec" / "spec" / "v1" / "artifacts"
+SPEC_ARTIFACTS = REPO_ROOT.parent / "arkret" / "spec" / "v1" / "artifacts"
 MODULE_PATH = REPO_ROOT / "tools" / "generate-sdk-profile-requirements.py"
 SPEC = importlib.util.spec_from_file_location(
     "generate_sdk_profile_requirements", MODULE_PATH

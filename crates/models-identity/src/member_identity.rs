@@ -1,6 +1,6 @@
 //! R3.2 — Realm-scoped `MemberIdentity` segment + replacement event payload.
 //!
-//! Spec source (arkret-spec @ b56cab1, 2026-05-28):
+//! Spec source (arkret @ b56cab1, 2026-05-28):
 //! * `artifacts/schemas/member-identity.schema.json`
 //! * `artifacts/schemas/event-payload.schema.json#/$defs/member_identity_update_payload`
 //! * `artifacts/schemas/account-subscribe-frame.schema.json#/$defs/member_roster_entry`

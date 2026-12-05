@@ -41,7 +41,7 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
             output = repository.replace("-", "_")
             self.assertIn(f"path: {path}\n          ref: ${{{{ steps.manifest.outputs.{output} }}}}", workflow)
         for repository in self.manifest["repositories"]:
-            if repository == "arkret-spec":
+            if repository == "arkret":
                 continue
             checks = [row for row in self.manifest["checks"]
                       if row["repository"] == repository and row["category"] == "compile"]
@@ -65,8 +65,8 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
         mutated = copy.deepcopy(self.manifest)
         order = mutated["train"]["merge_order"]
         order.remove("arkret-rust-sdk")
-        order.insert(order.index("arkret-spec"), "arkret-rust-sdk")
-        with self.assertRaisesRegex(gate.CompatibilityError, "arkret-spec before arkret-rust-sdk"):
+        order.insert(order.index("arkret"), "arkret-rust-sdk")
+        with self.assertRaisesRegex(gate.CompatibilityError, "arkret before arkret-rust-sdk"):
             gate.validate_manifest(mutated)
 
     def test_candidate_resolution_only_changes_named_repository(self) -> None:
@@ -331,7 +331,7 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
             "sdk.utf8-byte-order": ["pwsh", "-NoProfile", "-File", "tools/test-utf8-byte-order.ps1"],
             "sdk.operation-coverage-regression": ["python", "-m", "unittest", "tools.tests.test_operation_coverage_matrix"],
             "sdk.operation-coverage": ["python", "tools/generate-operation-coverage-matrix.py", "--check",
-                                       "--artifacts", "../arkret-spec/spec/v1/artifacts"],
+                                       "--artifacts", "../arkret/spec/v1/artifacts"],
         }
         expected["sdk.independent-wire-kats"] = ["python", "tools/regenerate-independent-wire-kats.py", "--check"]
         checks = {check["id"]: check for check in self.manifest["checks"]}
@@ -357,7 +357,7 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
         self.assertEqual(workflow.count("run: ./tools/sync-spec.ps1 -ArtifactsDir"), 1)
         self.assertIn("run: cargo test --manifest-path tools/spec-codegen/Cargo.toml", workflow)
         self.assertIn("run: cargo run -p arkret-schema-conformance --example spec_drift_report", workflow)
-        self.assertIn("ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret-spec/spec/v1/artifacts", workflow)
+        self.assertIn("ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret/spec/v1/artifacts", workflow)
 
     def test_github_outputs_are_exact_pins(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

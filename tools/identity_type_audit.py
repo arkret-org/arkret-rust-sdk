@@ -33,7 +33,7 @@ from wire_value_audit import (
     split_top_level_fields,
 )
 
-DEFAULT_SPEC_ROOT = ROOT.parent / "arkret-spec" / "spec" / "v1" / "artifacts" / "schemas"
+DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 IDENTITY_TYPES = {
     "DidCoreId",
     "Did",

@@ -74,7 +74,7 @@ def authority(data):
 
 
 def native_backup_unlock(_data):
-    fixture_path = ROOT.parent / 'arkret-spec/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json'
+    fixture_path = ROOT.parent / 'arkret/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json'
     fixture_bytes = fixture_path.read_bytes()
     fixture = json.loads(fixture_bytes)
     admission = fixture['native_put_response']['admission']

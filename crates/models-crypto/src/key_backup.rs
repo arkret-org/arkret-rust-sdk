@@ -519,7 +519,7 @@ mod key_backup_extension_tests {
     #[test]
     fn envelope_accepts_only_registered_extension_keys() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../arkret-spec/spec/v1/artifacts/fixtures/key-backup-hardening-fixture.json"
+            "../../../../arkret/spec/v1/artifacts/fixtures/key-backup-hardening-fixture.json"
         ))
         .unwrap();
         let mut envelope = fixture["cases"][1]["envelope"].clone();

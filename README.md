@@ -21,7 +21,7 @@ centered on:
 - MLS RFC 9420 group E2EE based on OpenMLS behind the `mls` feature
 - Station account, Event, index and authorization capabilities, plus optional Blob and Directory services
 
-The active v1 wire contract follows `arkret-spec/spec/v1/zh` plus `arkret-spec/spec/v1/artifacts`.
+The active v1 wire contract follows `arkret/spec/v1/zh` plus `arkret/spec/v1/artifacts`.
 All public SDK surfaces are expected to use `strand`, `track`, relation and
 message semantics directly.
 
@@ -111,7 +111,7 @@ validation alone does not establish that authority.
 
 ## Protocol review closures
 
-Spec review closure `arkret-spec` range `2a4d39b..a77b995` (8 commits)
+Spec review closure `arkret` range `2a4d39b..a77b995` (8 commits)
 lands in the SDK as domain-named model modules re-exported from the
 umbrella crate.
 See [`CHANGELOG.md`](CHANGELOG.md) `[Unreleased]` for the canonical
@@ -144,7 +144,7 @@ Headline additions:
 ## Project documents
 
 - [Changelog](CHANGELOG.md) — release notes and unreleased SDK changes.
-  Normative protocol changes remain sourced from the sibling `arkret-spec`
+  Normative protocol changes remain sourced from the sibling `arkret`
   repository and its machine-readable registries.
 - [Security policy](SECURITY.md) — supported versions and how to report
   vulnerabilities responsibly.

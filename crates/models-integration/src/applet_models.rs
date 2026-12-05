@@ -111,8 +111,8 @@ impl AppletTransactionResponseBody {
     }
 }
 
-/// Current Applet edge transaction. Producer submissions and committed
-/// deliveries are separate directional branches.
+/// Current Applet edge transaction. Producer submissions and authoring
+/// management material are separate directional branches.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -150,31 +150,70 @@ impl AppletTransactionRequestBody {
 pub struct AppletEventTransactionRequestBody {
     pub applet_id: AppletId,
     pub source_id: DidCoreId,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "nonempty_applet_items"
+    )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub events: Vec<Event>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub committed_events: Vec<AppletCommittedEvent>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "nonempty_applet_items"
+    )]
     pub signals: Vec<SignalEnvelope>,
+}
+
+fn nonempty_applet_items<'de, D, T>(deserializer: D) -> std::result::Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    let items = Vec::<T>::deserialize(deserializer)?;
+    if items.is_empty() {
+        return Err(serde::de::Error::custom(
+            "present Applet item arrays must be nonempty",
+        ));
+    }
+    Ok(items)
 }
 
 impl AppletEventTransactionRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if self.events.is_empty() && self.committed_events.is_empty() && self.signals.is_empty() {
+        if self.events.is_empty() && self.signals.is_empty() {
             return Err(WireError::Protocol(
                 "applet transaction requires at least one Event or Signal".into(),
             ));
         }
-        if !self.events.is_empty() && !self.committed_events.is_empty() {
+        self.owning_realm()?;
+        Ok(())
+    }
+
+    /// Select the HTTP signer registration from the common explicit Realm,
+    /// including Signal-only batches. This does not authorize any producer.
+    pub fn owning_realm(&self) -> Result<&RealmId> {
+        let mut scopes = self
+            .events
+            .iter()
+            .map(|event| (&event.realm_id, &event.scope_ref))
+            .chain(
+                self.signals
+                    .iter()
+                    .map(|signal| (&signal.realm_id, &signal.scope_ref)),
+            );
+        let (realm, scope) = scopes.next().ok_or_else(|| {
+            WireError::Protocol("applet transaction requires at least one Event or Signal".into())
+        })?;
+        if scope.realm_id_opt() != Some(realm)
+            || scopes
+                .any(|(candidate, scope)| candidate != realm || scope.realm_id_opt() != Some(realm))
+        {
             return Err(WireError::Protocol(
-                "applet transaction cannot mix producer Events and committed Events".into(),
+                "one Applet transaction requires one common Realm".into(),
             ));
         }
-        for pair in &self.committed_events {
-            pair.validate_shape()?;
-        }
-        Ok(())
+        Ok(realm)
     }
 }
 
@@ -381,6 +420,42 @@ pub struct AppletInstallResponseBody {
     pub widget_policy_ref: Option<EventId>,
     pub effective_status: AppletInstallEffectiveStatus,
     pub rejections: Vec<AppletScopeRejection>,
+}
+
+impl AppletInstallResponseBody {
+    /// Bind an observed receipt to the submitted originals. Current authority
+    /// and original Event disclosure still require their own verified reads.
+    pub fn validate_for_request(&self, request: &AppletInstallRequestBody) -> Result<()> {
+        let basis = &request.authoring_request_basis;
+        let requested = basis
+            .capability_grant_events
+            .iter()
+            .map(|event| GrantId::from_event_id(&event.event_id))
+            .collect::<std::collections::BTreeSet<_>>();
+        let accepted = self
+            .capability_grant_refs
+            .iter()
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>();
+        if self.applet_id != request.applet_package.applet_id
+            || self.applet_id != basis.applet_id
+            || self.service_id != basis.service_id
+            || self.service_id != request.applet_package.service_id
+            || self.registration_epoch != request.applet_package.registration_epoch
+            || self.registration_event_ref != basis.registration_event.event_id
+            || accepted.len() != self.capability_grant_refs.len()
+            || !accepted.is_subset(&requested)
+            || (basis.widget_policy.is_none() && self.widget_policy_ref.is_some())
+            || self.e2ee_authorization_refs != request.e2ee_join_authorization_refs()?
+            || (self.effective_status == AppletInstallEffectiveStatus::Installed
+                && (!self.rejections.is_empty() || accepted != requested))
+        {
+            return Err(WireError::Protocol(
+                "Applet installation receipt differs from its request".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -672,6 +747,154 @@ pub struct AppletRevokeResponseBody {
     pub rejections: Vec<AppletScopeRejection>,
 }
 
+impl AppletRevokeResponseBody {
+    pub fn validate_for_applet(
+        &self,
+        applet: &AppletId,
+        request: &AppletRevokeRequestBody,
+    ) -> Result<()> {
+        self.validate_for_request(request)?;
+        if self.steps.iter().any(|step| matches!(step, AppletRevokeStep::LocalEffect(step)
+            if step.effect_kind == AppletRevokeLocalEffectKind::LocalAppletFence && step.effect_ref.as_str() != applet.as_str())) {
+            return Err(WireError::Protocol("Applet revoke fence belongs to another Applet".into()));
+        }
+        Ok(())
+    }
+
+    pub fn validate_for_plan(
+        &self,
+        plan: &AppletRevokePlan,
+        request: &AppletRevokeRequestBody,
+    ) -> Result<()> {
+        self.validate_for_applet(&plan.applet_id, request)?;
+        let widget_refs = self
+            .steps
+            .iter()
+            .filter_map(|step| match step {
+                AppletRevokeStep::LocalEffect(step)
+                    if step.effect_kind == AppletRevokeLocalEffectKind::WidgetTokenInvalidation =>
+                {
+                    Some(step.effect_ref.as_str())
+                }
+                _ => None,
+            })
+            .collect::<std::collections::BTreeSet<_>>();
+        if plan.service_id != request.service_id
+            || plan.effective_scope != request.effective_scope
+            || plan.reason_code != request.reason_code
+            || plan.revoke_mode != request.revoke_mode
+            || canonical::canonical_sha256(plan)? != request.revoke_plan_digest.as_str()
+            || widget_refs != plan.widget_token_refs.iter().map(String::as_str).collect()
+        {
+            return Err(WireError::Protocol(
+                "Applet revoke receipt differs from its selected plan".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Validate all returned effect coordinates against the frozen producer
+    /// request. A response is a receipt, not independent current authority.
+    pub fn validate_for_request(&self, request: &AppletRevokeRequestBody) -> Result<()> {
+        let invalid =
+            || WireError::Protocol("Applet revoke receipt differs from its request".into());
+        if self.revoke_plan_digest != request.revoke_plan_digest {
+            return Err(invalid());
+        }
+        let expected = request
+            .capability_revoke_events
+            .iter()
+            .map(|submission| {
+                (
+                    &submission.event.event_id,
+                    AppletRevokeEventEffectKind::CapabilityRevokeEvent,
+                )
+            })
+            .chain(request.membership_state_events.iter().map(|submission| {
+                (
+                    &submission.event.event_id,
+                    AppletRevokeEventEffectKind::MembershipStateEvent,
+                )
+            }))
+            .collect::<BTreeMap<_, _>>();
+        let mut seen = std::collections::BTreeSet::new();
+        let mut accepted = Vec::new();
+        let mut local_refs = std::collections::BTreeSet::new();
+        let mut fences = 0;
+        let mut unfinished = false;
+        for step in &self.steps {
+            match step {
+                AppletRevokeStep::SubmittedEvent(step) => {
+                    if expected.get(&step.submitted_event_id) != Some(&step.effect_kind)
+                        || !seen.insert(&step.submitted_event_id)
+                    {
+                        return Err(invalid());
+                    }
+                    unfinished = true;
+                }
+                AppletRevokeStep::CommittedEvent(step) => {
+                    let reference = &step.committed_event_ref;
+                    if expected.get(&reference.event_id) != Some(&step.effect_kind)
+                        || !seen.insert(&reference.event_id)
+                        || reference.stream_ref
+                            != arkret_wire::CommitStreamRef::from_scope(
+                                &request
+                                    .capability_revoke_events
+                                    .iter()
+                                    .chain(&request.membership_state_events)
+                                    .find(|submission| {
+                                        submission.event.event_id == reference.event_id
+                                    })
+                                    .ok_or_else(invalid)?
+                                    .event
+                                    .scope_ref,
+                                Some(request.effective_scope.realm_id().clone()),
+                            )?
+                    {
+                        return Err(invalid());
+                    }
+                    accepted.push(AppletRevokeEffectRef::CommittedEvent(reference.clone()));
+                }
+                AppletRevokeStep::LocalEffect(step) => {
+                    if !local_refs.insert(&step.effect_ref) {
+                        return Err(invalid());
+                    }
+                    if step.effect_kind == AppletRevokeLocalEffectKind::LocalAppletFence {
+                        fences += 1;
+                    }
+                    match step.status {
+                        AppletRevokeLocalEffectStatus::Accepted
+                        | AppletRevokeLocalEffectStatus::Duplicate => accepted.push(
+                            AppletRevokeEffectRef::TypedResource(step.effect_ref.clone()),
+                        ),
+                        _ => unfinished = true,
+                    }
+                }
+            }
+        }
+        let expected_fences = usize::from(matches!(
+            request.revoke_mode,
+            AppletRevokeMode::RevokeAll | AppletRevokeMode::RevokeRuntimeOnly
+        ));
+        if fences != expected_fences
+            || seen.len() != expected.len()
+            || accepted.len() != self.revoked_refs.len()
+            || accepted.iter().any(|reference| {
+                self.revoked_refs
+                    .iter()
+                    .filter(|actual| *actual == reference)
+                    .count()
+                    != 1
+            })
+            || (self.status == AppletRevokeSagaStatus::Complete
+                && (unfinished || !self.rejections.is_empty()))
+        {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -947,7 +1170,11 @@ pub struct AppletInstallPreviewRequestBody {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AppletManagedActorPurpose {
+    #[serde(rename = "install_applet")]
     InstallService,
+    /// Retains the original bytes and digests of installations from older SDKs.
+    #[serde(rename = "install_service")]
+    LegacyInstallService,
     ProvisionBot,
     ProvisionGhost,
 }
@@ -984,9 +1211,24 @@ impl AppletInstallAuthoringRequestBasis {
     pub const SCHEMA: &'static str =
         arkret_wire::SchemaId::APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1;
 
+    /// Validate a newly presented installation request.
     pub fn validate(&self) -> Result<()> {
+        if self.purpose != AppletManagedActorPurpose::InstallService {
+            return Err(WireError::Protocol(
+                "a new Applet install requires purpose install_applet".into(),
+            ));
+        }
+        self.validate_original_shape()
+    }
+
+    // Retained installations must round-trip to their original request digest.
+    fn validate_original_shape(&self) -> Result<()> {
         if self.schema != Self::SCHEMA
-            || self.purpose != AppletManagedActorPurpose::InstallService
+            || !matches!(
+                self.purpose,
+                AppletManagedActorPurpose::InstallService
+                    | AppletManagedActorPurpose::LegacyInstallService
+            )
             || self.capability_grant_events.is_empty()
         {
             return Err(WireError::Protocol(
@@ -1057,7 +1299,9 @@ impl<'de> Deserialize<'de> for AppletInstallAuthoringRequestBasis {
             registration_event: wire.registration_event,
             capability_grant_events: wire.capability_grant_events,
         };
-        basis.validate().map_err(serde::de::Error::custom)?;
+        basis
+            .validate_original_shape()
+            .map_err(serde::de::Error::custom)?;
         Ok(basis)
     }
 }
@@ -1385,7 +1629,7 @@ impl AppletInstallRequestBody {
             return Ok(Vec::new());
         }
         let basis = &self.authoring_request_basis;
-        basis.validate()?;
+        basis.validate_original_shape()?;
         if !package.e2ee_policy.enabled
             || !package
                 .claimed_profiles

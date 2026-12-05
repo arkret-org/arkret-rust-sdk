@@ -521,7 +521,7 @@ class CanonicalOpenApiTests(unittest.TestCase):
 
     def test_formal_roots_have_complete_local_reference_closure(self):
         tools = Path(__file__).resolve().parent
-        artifacts = tools.parent.parent / "arkret-spec/spec/v1/artifacts"
+        artifacts = tools.parent.parent / "arkret/spec/v1/artifacts"
         bindings = json.loads((tools / "closed-model-bindings.json").read_text(encoding="utf-8"))
         manifest = json.loads((tools / "spec-generation-manifest.json").read_text(encoding="utf-8"))
         for bundle in bindings["openapi_bundles"]:

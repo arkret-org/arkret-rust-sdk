@@ -1751,7 +1751,7 @@ impl ContactRemark {
 /// and a client extension MUST use a reverse-domain `<vendor>.*` prefix. An
 /// unrecognised `ak.*` tag is preserved rather than dropped, so this accepts
 /// any well-formed reserved tag. Contract:
-/// `arkret-spec/spec/v1/zh/discovery/client-preferences.md` (Contact Remark).
+/// `arkret/spec/v1/zh/discovery/client-preferences.md` (Contact Remark).
 fn validate_contact_remark_tag(tag: &str) -> Result<()> {
     let invalid =
         |reason: &str| WireError::Protocol(format!("contact remark tag {tag:?} {reason}"));

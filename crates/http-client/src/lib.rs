@@ -6,7 +6,7 @@
 //! the deploying service picks its own (`reqwest/rustls-tls` or the
 //! `tls-rustls` passthrough feature here / on the umbrella `arkret` crate).
 //!
-//! **PQ-hybrid TLS is a protocol MUST**: `arkret-spec`
+//! **PQ-hybrid TLS is a protocol MUST**: `arkret`
 //! `transport-bindings` §5 (2026-06-13 ruling) requires post-quantum hybrid
 //! key exchange (X25519MLKEM768) for **all** profiles, fail-closed — a
 //! deployment MUST NOT fall back to classical-only key exchange. When using

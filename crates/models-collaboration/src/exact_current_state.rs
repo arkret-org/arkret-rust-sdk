@@ -868,7 +868,7 @@ mod calendar_current_pair_tests {
     fn encrypted_calendar_context_binds_ciphertext_kind_and_unique_pair() {
         let (realm, mut rows) = rows();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../arkret-spec/spec/v1/artifacts/fixtures/content-history-fixture.json"
+            "../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json"
         ))
         .unwrap();
         let mut envelope: arkret_models_crypto::EncryptedEnvelope =

@@ -983,7 +983,7 @@ mod tests {
 
         let fixture: serde_json::Value = serde_json::from_slice(
             &std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                "../../../arkret-spec/spec/v1/artifacts/fixtures/did-webvh-witness-fixture.json",
+                "../../../arkret/spec/v1/artifacts/fixtures/did-webvh-witness-fixture.json",
             ))
             .unwrap(),
         )

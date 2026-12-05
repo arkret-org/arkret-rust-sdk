@@ -383,6 +383,7 @@ impl Client {
         &self,
         request: &AppletInstallPreviewRequestBody,
     ) -> Result<AppletInstallPreviewResponseBody> {
+        request.authoring_request_basis.validate()?;
         self.post("/_arkret/self/applets/install/preview", request)
             .await
     }
@@ -418,8 +419,13 @@ impl Client {
         request: &VerifiedSubmission<AppletInstallRequestBody>,
     ) -> Result<AppletInstallResponseBody> {
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
-        self.post_with_options("/_arkret/self/applets/install", request, &options)
-            .await
+        let outcome: AppletInstallResponseBody = self
+            .post_with_options("/_arkret/self/applets/install", request, &options)
+            .await?;
+        outcome
+            .validate_for_request(request)
+            .map_err(|error| crate::Error::Protocol(error.to_string()))?;
+        Ok(outcome)
     }
 
     pub async fn applet_revoke_preview(
@@ -441,7 +447,12 @@ impl Client {
         reject_path_segment(applet_id)?;
         let path = format!("/_arkret/self/applets/{applet_id}/revoke");
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
-        self.post_with_options(&path, request, &options).await
+        let outcome: AppletRevokeResponseBody =
+            self.post_with_options(&path, request, &options).await?;
+        outcome
+            .validate_for_applet(&applet_id.parse()?, request)
+            .map_err(|error| crate::Error::Protocol(error.to_string()))?;
+        Ok(outcome)
     }
 
     pub async fn ghost_actor_preview(

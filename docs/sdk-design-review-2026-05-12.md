@@ -6,8 +6,8 @@
 > repository state at the original review date.
 
 Scope: `D:\Works\arkret\arkret-rust-sdk` checked against
-`D:\Works\arkret\arkret-spec\spec\v1\zh` and
-`D:\Works\arkret\arkret-spec\spec\v1\artifacts`.
+`D:\Works\arkret-org\arkret\spec\v1\zh` and
+`D:\Works\arkret-org\arkret\spec\v1\artifacts`.
 
 ## Summary
 

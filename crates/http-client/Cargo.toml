@@ -21,7 +21,7 @@ default = []
 # Convenience TLS backend passthrough: enables reqwest's rustls backend so a
 # fresh downstream gets a working https client out of the box. This crate
 # stays TLS-neutral by default (downstream services pick their own backend /
-# crypto provider). NOTE: arkret-spec transport-bindings section 5 makes
+# crypto provider). NOTE: arkret transport-bindings section 5 makes
 # PQ-hybrid TLS (X25519MLKEM768) a MUST for ALL profiles, fail-closed — see
 # the crate docs for the recommended rustls provider configuration.
 tls-rustls = ["reqwest/rustls", "arkret-egress-reqwest/tls-rustls"]

@@ -658,7 +658,7 @@ mod policy_set_state_tests {
     fn rule_id_validation_matches_the_original_policy_schema() {
         let schema: Value = serde_json::from_str(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../arkret-spec/spec/v1/artifacts/schemas/policy.schema.json"
+            "/../../../arkret/spec/v1/artifacts/schemas/policy.schema.json"
         )))
         .unwrap();
         let pattern = schema["$defs"]["policy_rule"]["properties"]["rule_id"]["pattern"]

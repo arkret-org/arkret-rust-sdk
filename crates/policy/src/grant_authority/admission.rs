@@ -10,9 +10,7 @@ use arkret_models_collaboration::governance::grant_constraint::{
 use arkret_wire::{CommitStreamRef, GrantId, RealmCommit};
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::{
-    AuthorityError, active, constraint_window, contributes, current_sources, root_from_source,
-};
+use super::{AuthorityError, active, constraint_window, contributes, root_from_source};
 
 /// Receiver-owned facts loaded under the accepting authority transaction.
 /// `creation_commit` covers the immutable original grant Event, never its
@@ -38,6 +36,7 @@ pub struct GrantAdmissionContext<'a> {
     pub current_root: &'a AuthorityRootRef,
     pub max_lifetime_ms: u64,
     pub shorter_lifetime: Option<GrantPairLifetimeLimit<'a>>,
+    pub session_budget: Option<&'a arkret_models_collaboration::session_grants::SessionBudgetCheck>,
     pub managed_role: Option<ManagedActorRole>,
 }
 
@@ -113,6 +112,7 @@ fn simple_window(
     constraints: &[GrantConstraint],
     action: &str,
     source_accepted_at: Option<DateTime<Utc>>,
+    issuer_session_start: Option<DateTime<Utc>>,
     now: DateTime<Utc>,
 ) -> Result<GrantWindow, AuthorityError> {
     let mut result = GrantWindow::from(constraint_window(constraints, action));
@@ -121,8 +121,7 @@ fn simple_window(
             && c.effect == GrantConstraintEffect::Allow
             && (c.applies_to_actions.is_empty() || c.applies_to_actions.iter().any(|a| a == action))
     }) {
-        if (source_accepted_at.is_some() && (constraint.max_session_duration.is_some() || constraint.inactivity_timeout.is_some()))
-            || constraint.expires_after.is_some()
+        if constraint.expires_after.is_some()
             // A bounded daily UTC child window only narrows its outer interval.
             // A recurring source cannot prove uninterrupted coverage of that interval.
             || constraint.recurrence.as_ref().is_some_and(|recurrence| {
@@ -131,6 +130,14 @@ fn simple_window(
             })
         {
             return Err(AuthorityError::Unproved);
+        }
+        if let Some(duration) = &constraint.max_session_duration
+            && source_accepted_at.is_some()
+        {
+            let start = issuer_session_start.ok_or(AuthorityError::Unproved)?;
+            let end = crate::grant_evaluation::budget_deadline(start, duration)
+                .ok_or(AuthorityError::Unproved)?;
+            result.expires_at = Some(result.expires_at.map_or(end, |current| current.min(end)));
         }
         if let Some(duration) = &constraint.max_duration {
             let accepted_at = source_accepted_at.unwrap_or(now);
@@ -186,10 +193,6 @@ pub(super) fn check_delegation_scope(
                     .any(|a| rule.applies_to_actions.contains(a)))
         {
             continue;
-        }
-        if !rule.authority_path_ids.is_empty() {
-            // Admission cannot witness this DID path from a list of grant references.
-            return Err(AuthorityError::Unproved);
         }
         match rule.authority_scope.as_deref() {
             None | Some("narrowing_only") => continue,
@@ -401,13 +404,36 @@ pub fn validate_grant_admission(
         .iter()
         .map(|(id, source)| (id.clone(), (*source.current).clone()))
         .collect::<BTreeMap<_, _>>();
+    let issuer_session_start = match context.session_budget {
+        Some(arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
+            operation,
+            started_at,
+            checked_at,
+            expires_at,
+        }) if operation.event_id == accepting.event_ref
+            && operation.event_kind == arkret_wire::EventKind::CapabilityGrant
+            && child.issuer_id.as_account_id() == Some(&operation.account_id)
+            && started_at <= checked_at
+            && *checked_at <= accepting.committed_at
+            && accepting.committed_at < *expires_at =>
+        {
+            Some(*started_at)
+        }
+        _ => None,
+    };
     let mut used = BTreeSet::new();
     for action in &child.actions {
         let rule = issuer_rule(action)?;
         let parent_action = rule.map_or(action.as_str(), |rule| rule.issuer_action);
         let finite = require_finite(action)?;
         let declared = GrantWindow::from(constraint_window(&child.constraints, action));
-        let effective = simple_window(&child.constraints, action, None, accepting.committed_at)?;
+        let effective = simple_window(
+            &child.constraints,
+            action,
+            None,
+            None,
+            accepting.committed_at,
+        )?;
         if finite && declared.expires_at.is_none() {
             return Err(AuthorityError::Window);
         }
@@ -426,6 +452,7 @@ pub fn validate_grant_admission(
                             &parent.constraints,
                             parent_action,
                             Some(sources[grant_id].creation_commit.committed_at),
+                            issuer_session_start,
                             accepting.committed_at,
                         )?;
                         if !active(parent, accepting.committed_at, parent_action)
@@ -435,15 +462,35 @@ pub fn validate_grant_admission(
                         {
                             return Err(AuthorityError::Closed);
                         }
-                        current_sources(
+                        let ancestors = super::sources_with_window(
                             parent,
                             parent_action,
                             resource,
                             &grants,
                             accepting.committed_at,
                             &source_current,
+                            super::SourceWindow::Action,
+                            Some(&child.issuer_id),
                         )?;
                         budget_end = bounds.expires_at;
+                        for ancestor in ancestors {
+                            let original =
+                                sources.get(&ancestor.id).ok_or(AuthorityError::Unproved)?;
+                            let window = simple_window(
+                                &ancestor.constraints,
+                                parent_action,
+                                Some(original.creation_commit.committed_at),
+                                issuer_session_start,
+                                accepting.committed_at,
+                            )?;
+                            if let Some(end) = window.expires_at {
+                                if end <= accepting.committed_at {
+                                    return Err(AuthorityError::Closed);
+                                }
+                                budget_end =
+                                    Some(budget_end.map_or(end, |previous| previous.min(end)));
+                            }
+                        }
                         GrantWindow::from(constraint_window(&parent.constraints, parent_action))
                     }
                     IssuerAuthorityRef::RealmRoot { .. } => {

@@ -575,7 +575,7 @@ mod tests {
     use super::*;
     #[test]
     fn formal_private_transfer_uses_registered_hpke_domains_and_real_challenge_response() {
-        let f:serde_json::Value=serde_json::from_str(include_str!("../../../../arkret-spec/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json")).unwrap();
+        let f:serde_json::Value=serde_json::from_str(include_str!("../../../../arkret/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json")).unwrap();
         let sealed: RealmActorContentBackupSealedHandover =
             serde_json::from_value(f["private_handover"]["sealed"].clone()).unwrap();
         assert_eq!(
@@ -698,7 +698,7 @@ mod tests {
         DidDocument,
     ) {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../arkret-spec/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json"
+            "../../../../arkret/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json"
         )).unwrap();
         let sealed: RealmActorContentBackupSealedHandover =
             serde_json::from_value(fixture["private_handover"]["sealed"].clone()).unwrap();

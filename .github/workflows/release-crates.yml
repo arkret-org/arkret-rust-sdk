@@ -58,13 +58,13 @@ jobs:
       - name: Resolve pinned specification
         id: spec
         run: >-
-          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret-spec"]["commit"])'
+          python -c 'import json; print("revision=" + json.load(open("compatibility/manifest.json"))["repositories"]["arkret"]["commit"])'
           >> "$GITHUB_OUTPUT"
-      - name: Checkout arkret-spec
+      - name: Checkout arkret
         uses: actions/checkout@v6
         with:
-          repository: ${{ github.repository_owner }}/arkret-spec
-          path: arkret-org/arkret-spec
+          repository: ${{ github.repository_owner }}/arkret
+          path: arkret-org/arkret
           ref: ${{ steps.spec.outputs.revision }}
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: actions/setup-python@v7

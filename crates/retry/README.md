@@ -9,7 +9,7 @@ one implementation instead of each deriving its own ladder.
 
 ## Normative source
 
-`arkret-spec/spec/v1/zh/sync/api-conventions.md` §9 is the truth source:
+`arkret/spec/v1/zh/sync/api-conventions.md` §9 is the truth source:
 
 | Constraint | Value | Where |
 | --- | --- | --- |

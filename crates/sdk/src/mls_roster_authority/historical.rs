@@ -167,6 +167,38 @@ impl VerifiedMlsHistoricalContentRoster {
         Ok(endpoint)
     }
 
+    /// Public leaf selection only. Current native runtime and disclosure
+    /// authority must still be qualified independently by the caller.
+    pub fn content_endpoint_for_runtime(
+        &self,
+        actor: &arkret_wire::ActorId,
+        method: &arkret_wire::DidUrl,
+    ) -> Result<ContentEndpoint, String> {
+        let mut matching = self.bindings.iter().filter(|binding| binding.actor_id == *actor
+            && matches!(&binding.endpoint, arkret_models_crypto::MlsEndpointIdentity::AgentRuntime { verification_method, .. } if verification_method == method));
+        let binding = matching.next().ok_or("runtime has no accepted leaf")?;
+        if matching.next().is_some() {
+            return Err("runtime has ambiguous accepted leaves".into());
+        }
+        let arkret_models_crypto::MlsEndpointIdentity::AgentRuntime {
+            agent_key_authorize_event_id,
+            ..
+        } = &binding.endpoint
+        else {
+            return Err("runtime leaf has another endpoint kind".into());
+        };
+        let endpoint = ContentEndpoint {
+            actor_id: actor.clone(),
+            endpoint: arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+                verification_method: method.clone(),
+            },
+            authorization_event_ref: agent_key_authorize_event_id.clone(),
+            signature_key_base64url: binding.signature_key.as_str().to_owned(),
+        };
+        endpoint.validate().map_err(|error| error.to_string())?;
+        Ok(endpoint)
+    }
+
     pub fn content_endpoint(&self, original: &Event) -> Result<ContentEndpoint, String> {
         arkret_mls::content_endpoint_from_verified_roster(
             &self.root_context.effective_scope,
