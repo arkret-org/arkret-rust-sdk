@@ -342,6 +342,7 @@ fn verify_roster_page_set(
         .map_err(|error| WireError::Protocol(error.to_string()))?;
     let mut records = Vec::new();
     for (index, page) in pages.iter().enumerate() {
+        page.validate_continuation()?;
         let response_bytes = arkret_canonical::canonical_json_bytes(page)
             .map_err(|error| WireError::Protocol(error.to_string()))?;
         if page.page_index != index as u64
@@ -352,7 +353,6 @@ fn verify_roster_page_set(
             || page.records.len() > 8
             || response_bytes.len() > 2_097_152
             || (index + 1 < pages.len()) != page.has_more
-            || page.has_more != page.next_cursor.is_some()
         {
             return Err(WireError::Protocol(
                 "MLS roster page is missing, reordered or from another cut".to_owned(),
@@ -593,11 +593,11 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
         expected_head,
         resolution,
     )?;
+    page.validate_continuation()?;
     if page.records.is_empty()
         || page.records.len() > 8
         || page.page_index >= page.manifest.page_count
         || page.has_more != (page.page_index + 1 < page.manifest.page_count)
-        || page.has_more != page.next_cursor.is_some()
     {
         return Err(roster_error("MLS roster page shape is invalid"));
     }

@@ -390,7 +390,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-        OperationSpecificError::Code(ErrorCode::CursorInvalid),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[
@@ -871,7 +874,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-        OperationSpecificError::Code(ErrorCode::CursorInvalid),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[],

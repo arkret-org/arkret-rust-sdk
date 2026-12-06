@@ -573,6 +573,44 @@ pub(super) fn signed_two_page_roster() -> (
 }
 
 #[test]
+fn roster_requests_and_signed_pages_share_the_opaque_cursor_bound() {
+    let (mut request, mut pages, _) = signed_two_page_roster();
+    let mut member = arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
+        realm_id: request.realm_id.clone(),
+        effective_scope: request.effective_scope.clone(),
+        mls_group_id: request.mls_group_id.clone(),
+        target_commit_event_ref: request.target_commit_event_ref.clone(),
+        target_epoch: request.target_epoch,
+        caller_actor_id: request.caller_actor_id.clone(),
+        cursor: None,
+    };
+    for (cursor, valid) in [
+        (
+            format!(
+                "ak:cursor:{}",
+                "A".repeat(arkret_wire::CURSOR_MAX_SUFFIX_LEN)
+            ),
+            true,
+        ),
+        (
+            format!(
+                "ak:cursor:{}",
+                "A".repeat(arkret_wire::CURSOR_MAX_SUFFIX_LEN + 1)
+            ),
+            false,
+        ),
+        ("AQ".to_owned(), false),
+    ] {
+        request.cursor = Some(cursor.clone());
+        member.cursor = Some(cursor.clone());
+        pages[0].next_cursor = Some(cursor);
+        assert_eq!(request.validate().is_ok(), valid);
+        assert_eq!(member.validate().is_ok(), valid);
+        assert_eq!(pages[0].validate_continuation().is_ok(), valid);
+    }
+}
+
+#[test]
 fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitution() {
     let (request, pages, resolution) = signed_two_page_roster();
     let governance = &pages[0].manifest.governance_station_id;

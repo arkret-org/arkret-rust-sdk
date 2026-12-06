@@ -2,6 +2,7 @@
 
 use arkret_models_crypto::KeyOperationSignature;
 use arkret_models_identity::AuthenticatedServiceResolution;
+use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::{
     ActorId, Base64UrlString, BlobRef, DidCoreId, EventId, Hash, MlsGroupId,
     MlsWelcomeRecipientEndpoint, RealmId, ScopeRef,
@@ -38,7 +39,11 @@ pub struct MlsMemberRosterAuthorityReadRequestBody {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub target_epoch: u64,
     pub caller_actor_id: ActorId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub cursor: Option<String>,
 }
 
@@ -49,14 +54,13 @@ impl MlsMemberRosterAuthorityReadRequestBody {
                 &self.effective_scope,
                 ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. }
             )
-            || self
-                .cursor
-                .as_ref()
-                .is_some_and(|cursor| cursor.is_empty() || cursor.len() > 1024)
         {
             return Err(WireError::Protocol(
                 "MLS member roster selectors are inconsistent".to_owned(),
             ));
+        }
+        if let Some(cursor) = &self.cursor {
+            validate_stream_cursor(cursor, "MLS member roster cursor")?;
         }
         Ok(())
     }
@@ -91,7 +95,11 @@ pub struct MlsRosterAuthorityReadRequestBody {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub target_epoch: u64,
     pub caller_actor_id: ActorId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub cursor: Option<String>,
 }
 
@@ -103,14 +111,13 @@ impl MlsRosterAuthorityReadRequestBody {
                 ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. }
             )
             || (self.target_epoch == 0 && self.target_commit_event_ref != self.genesis_event_ref)
-            || self
-                .cursor
-                .as_ref()
-                .is_some_and(|cursor| cursor.is_empty() || cursor.len() > 1024)
         {
             return Err(WireError::Protocol(
                 "MLS roster request selectors are inconsistent".to_owned(),
             ));
+        }
+        if let Some(cursor) = &self.cursor {
+            validate_stream_cursor(cursor, "MLS governor roster cursor")?;
         }
         Ok(())
     }
@@ -339,9 +346,27 @@ pub struct MlsRosterAuthorityReadResponseBody {
     pub manifest: MlsRosterAuthorityManifest,
     pub page_index: u64,
     pub records: Vec<MlsRosterRecord>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub next_cursor: Option<String>,
     pub has_more: bool,
+}
+
+impl MlsRosterAuthorityReadResponseBody {
+    pub fn validate_continuation(&self) -> Result<()> {
+        if self.has_more != self.next_cursor.is_some() {
+            return Err(WireError::Protocol(
+                "MLS roster has_more must agree with next_cursor".to_owned(),
+            ));
+        }
+        if let Some(cursor) = &self.next_cursor {
+            validate_stream_cursor(cursor, "MLS roster next_cursor")?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -183,7 +183,10 @@ impl Client {
         request: &MlsRosterAuthorityReadRequestBody,
     ) -> Result<MlsRosterAuthorityReadResponseBody> {
         request.validate()?;
-        self.post(PATH_PEER_MLS_ROSTER_AUTHORITY, request).await
+        let page: MlsRosterAuthorityReadResponseBody =
+            self.post(PATH_PEER_MLS_ROSTER_AUTHORITY, request).await?;
+        page.validate_continuation()?;
+        Ok(page)
     }
 
     /// Fetch one signed page through the caller's Account Station.
@@ -194,6 +197,9 @@ impl Client {
         arkret_models_collaboration::mls_roster_authority::MlsSelfRosterAuthorityReadResponseBody,
     > {
         request.validate()?;
-        self.post(PATH_SELF_MLS_ROSTER_AUTHORITY, request).await
+        let page: arkret_models_collaboration::mls_roster_authority::MlsSelfRosterAuthorityReadResponseBody =
+            self.post(PATH_SELF_MLS_ROSTER_AUTHORITY, request).await?;
+        page.roster.validate_continuation()?;
+        Ok(page)
     }
 }
