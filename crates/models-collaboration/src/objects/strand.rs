@@ -81,6 +81,7 @@ const STRAND_METADATA_FORBIDDEN_KEYS: &[&str] = &[
     "created_at",
     "updated_by",
     "updated_at",
+    "synthesis_revision",
     "content",
     "encrypted_content",
     "encrypted_payload",
@@ -132,10 +133,20 @@ impl Serialize for StrandMetadata {
         if let Some(summary) = &self.summary {
             map.serialize_entry("summary", summary)?;
         }
+        if let Some(rank) = self.extra.get("chat_rank") {
+            let rank = rank
+                .as_str()
+                .ok_or_else(|| serde::ser::Error::custom("chat_rank must be a string"))?;
+            validate_chat_rank(rank).map_err(serde::ser::Error::custom)?;
+            map.serialize_entry("chat_rank", rank)?;
+        }
         if !self.fields.is_empty() {
             map.serialize_entry("fields", &self.fields)?;
         }
         for (key, value) in &self.extra {
+            if key == "chat_rank" {
+                continue;
+            }
             map.serialize_entry(key, value)?;
         }
         map.end()
@@ -286,10 +297,55 @@ pub struct Strand {
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
     pub updated_at: Option<DateTime<Utc>>,
+    /// Last explicit write to either Synthesis body representation.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub synthesis_revision: Option<arkret_wire::CurrentRevision>,
 }
 
 impl Strand {
     pub const SCHEMA: &'static str = SchemaId::STRAND_V1;
+
+    /// Derive the independent body slot from an accepted intent, including
+    /// same-valued sets and explicit unsets. Admission checks its CAS separately.
+    pub fn accepted_synthesis_revision(
+        event: &arkret_wire::Event,
+        commit: &arkret_wire::RealmCommit,
+        previous: Option<&arkret_wire::CurrentRevision>,
+    ) -> Result<Option<arkret_wire::CurrentRevision>> {
+        if commit.event_ref != event.event_id || commit.realm_id != event.realm_id {
+            return Err(WireError::Protocol(
+                "Synthesis revision has no matching accepted source".into(),
+            ));
+        }
+        let writes = match event.kind {
+            arkret_wire::EventKind::StrandCreate => {
+                let payload: crate::events_payloads::StrandCreatePayload =
+                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                payload.object.tracks.get("synthesis").is_some_and(|track| {
+                    track.content.is_some() || track.encrypted_content.is_some()
+                })
+            }
+            arkret_wire::EventKind::StrandUpdate => {
+                let payload: crate::events_payloads::StrandPatchPayload =
+                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                payload.validate()?;
+                payload.writes_synthesis()
+            }
+            _ => false,
+        };
+        Ok(if writes {
+            Some(arkret_wire::CurrentRevision {
+                commit_id: commit.commit_id.clone(),
+                stream_position: commit.stream_position,
+            })
+        } else {
+            previous.cloned()
+        })
+    }
 
     /// Build the object carried by an `ak.strand.create` payload.
     ///
@@ -325,6 +381,7 @@ impl Strand {
             created_at: Utc::now(),
             updated_by: None,
             updated_at: None,
+            synthesis_revision: None,
         }
     }
 

@@ -194,15 +194,28 @@ pub struct AccountDataRevisionProblemExtensions {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AccountDataList {
+pub struct AccountDataPage {
     pub account_data_entries: Vec<AccountDataEntry>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
 }
 
-impl AccountDataList {
+impl AccountDataPage {
     /// Reject ambiguous register identities before exposing a recovery snapshot.
     /// Content stays opaque here; each registered key has its own consumer.
     pub fn validate(&self) -> Result<()> {
-        let mut keys = std::collections::BTreeSet::new();
+        arkret_wire::cursor::validate_page_boundary(
+            self.account_data_entries.len(),
+            200,
+            self.has_more,
+            self.next_cursor.as_deref(),
+        )?;
+        let mut previous: Option<&str> = None;
         for row in &self.account_data_entries {
             let key = &row.account_data_key;
             if key.is_empty()
@@ -210,13 +223,15 @@ impl AccountDataList {
                 || key
                     .chars()
                     .any(|c| c.is_control() || c.is_whitespace() || "/\\?#".contains(c))
-                || !keys.insert(key)
+                || previous.is_some_and(|value| value >= key.as_str())
             {
                 return Err(WireError::Protocol(
                     "account-data list has an invalid or duplicate key".into(),
                 ));
             }
+            previous = Some(key.as_str());
         }
+        arkret_wire::cursor::validate_self_read_page_bytes(self)?;
         Ok(())
     }
 }
@@ -1801,7 +1816,6 @@ impl AccountBindingReceipt {
         .map_err(Into::into)
     }
 }
-
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

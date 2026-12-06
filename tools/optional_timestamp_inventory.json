@@ -1639,7 +1639,7 @@
       "classification": "internal"
     },
     {
-      "file": "crates/models-integration/src/applet/registration.rs",
+      "file": "crates/models-collaboration/src/applet/registration.rs",
       "line": 1307,
       "struct_name": "AppletPackage",
       "field_name": "expires_at",

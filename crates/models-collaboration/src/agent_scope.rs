@@ -17,13 +17,10 @@ pub const AGENT_RUNTIME_KEY_POSSESSION_PROOF_CONTEXT: &str =
     ProofContextId::AGENT_RUNTIME_KEY_POSSESSION_PROOF_V1;
 pub const AGENT_RUNTIME_KEY_BINDING_KIND: &str = "ak.agent.runtime_key_binding.v1";
 
-/// A runtime key may narrow the immutable provision actions and selectors,
-/// and must preserve every mandatory provision constraint. Service-only
+/// A session may narrow its accepted key actions and selectors,
+/// and must preserve every mandatory key constraint. Service-only
 /// selection does not manufacture a content-resource ceiling.
-pub fn agent_key_scope_within_provision(
-    ceiling: &AgentKeyScope,
-    key_scope: &AgentKeyScope,
-) -> bool {
+pub fn agent_session_scope_within_key(ceiling: &AgentKeyScope, key_scope: &AgentKeyScope) -> bool {
     use crate::events_payloads::agent::AgentKeyScopeResourceKind;
     let content = |kind| {
         !matches!(
@@ -82,10 +79,10 @@ pub fn agent_key_scope_within_provision(
     })
 }
 
-/// A durable grant may only narrow the immutable provision actions/resources
-/// and must preserve every provision constraint. Service-only selectors do
+/// A durable grant may only narrow the accepted key actions/resources
+/// and must preserve every key constraint. Service-only selectors do
 /// not manufacture a content resource ceiling (capabilities.md section 9.1).
-pub fn agent_grant_scope_within_provision(
+pub fn agent_grant_scope_within_key(
     ceiling: &AgentKeyScope,
     actions: &[String],
     resources: &[arkret_wire::WireResourceSelector],

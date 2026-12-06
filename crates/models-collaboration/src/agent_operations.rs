@@ -913,3 +913,24 @@ mod tests {
 }
 
 include!("generated/agent_operations_contracts.rs");
+
+impl AgentSidecarPage {
+    pub fn validate(&self) -> Result<()> {
+        arkret_wire::cursor::validate_page_boundary(
+            self.sidecars.len(),
+            100,
+            self.has_more,
+            self.next_cursor.as_ref().map(|cursor| cursor.as_str()),
+        )?;
+        if self
+            .sidecars
+            .windows(2)
+            .any(|pair| pair[0].sidecar.id.as_str() >= pair[1].sidecar.id.as_str())
+        {
+            return Err(WireError::Protocol(
+                "Sidecar page identifiers are not in unique UTF-8 order".into(),
+            ));
+        }
+        arkret_wire::cursor::validate_self_read_page_bytes(self)
+    }
+}

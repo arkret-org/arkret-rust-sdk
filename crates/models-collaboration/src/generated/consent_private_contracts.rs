@@ -1,5 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
 // Input: schemas/consent-private-operations.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -47,6 +48,18 @@ pub enum ConsentPrivateContext {
 /// Counterpart: `consent-private-operations.schema.json#/$defs/list_command/properties/body`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ConsentPrivateListBody {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub cursor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub limit: Option<u32>,
+}
+
+/// Counterpart: `consent-private-operations.schema.json#/$defs/effects_command/properties/body`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ConsentPrivateEmptyBody {}
 
 /// Counterpart: `consent-private-operations.schema.json#/$defs/list_command/properties/kind`.
@@ -61,7 +74,7 @@ pub enum ConsentPrivateListCommandKind {
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateListCommand {
     pub kind: ConsentPrivateListCommandKind,
-    pub body: ConsentPrivateEmptyBody,
+    pub body: ConsentPrivateListBody,
 }
 
 /// Counterpart: `consent-private-operations.schema.json#/$defs/effects_command/properties/kind`.
@@ -216,7 +229,7 @@ pub enum ConsentPrivateListOutcomeKind {
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateListResponseBody {
     pub kind: ConsentPrivateListOutcomeKind,
-    pub body: crate::consent_operations::ConsentList,
+    pub body: crate::consent_operations::ConsentPage,
 }
 
 /// Counterpart:

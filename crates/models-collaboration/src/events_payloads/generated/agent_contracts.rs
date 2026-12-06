@@ -1,7 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
-// Input: schemas/agent-draft-private.schema.json
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/agent-provision.schema.json
 // Input: schemas/common-ids.schema.json
@@ -23,16 +22,10 @@ pub struct AgentActionApprovePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
     pub request_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
-    pub draft_id: Option<String>,
     pub agent_id: DidCoreId,
     pub proposed_action: String,
     pub target: AgentActionTarget,
     pub approved_event_id: EventId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub draft_content_digest: Option<Hash>,
     pub approval_nonce: String,
     #[serde(with = "canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
@@ -87,35 +80,12 @@ pub struct AgentActionRequestPayload {
 #[serde(deny_unknown_fields)]
 pub struct AgentDeactivatePayload {
     pub transition: String,
-    pub previous_status: String,
+    pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
-}
-
-/// Counterpart: `event-payload.schema.json#/$defs/agent_draft_propose_payload`.
-/// Counterpart for
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_draft_propose_payload`.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentDraftProposePayload {
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub draft_id: String,
-    pub agent_id: DidCoreId,
-    pub controller_account_id: AccountId,
-    pub proposed_action: String,
-    pub target: AgentActionTarget,
-    pub content_digest: Hash,
-    pub content_handoff: AgentDraftContentHandoff,
-    #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    #[serde(with = "canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub summary: Option<String>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_key_scope`.
@@ -221,7 +191,7 @@ pub struct AgentKeyRevokePayload {
 #[serde(deny_unknown_fields)]
 pub struct AgentPausePayload {
     pub transition: String,
-    pub previous_status: String,
+    pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -236,7 +206,7 @@ pub struct AgentPausePayload {
 #[serde(deny_unknown_fields)]
 pub struct AgentResumePayload {
     pub transition: String,
-    pub previous_status: String,
+    pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -357,77 +327,4 @@ pub struct AgentKeyScopeResource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub service_id: Option<DidCoreId>,
-}
-
-/// Counterpart:
-/// `agent-draft-private.schema.json#/$defs/agent_draft_content_handoff_plaintext/properties/
-/// schema`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum AgentDraftContentHandoffPlaintextSchema {
-    #[serde(rename = "ak.schema.agent_draft_content_handoff_plaintext.v1")]
-    V1,
-}
-
-/// Counterpart: `agent-draft-private.schema.json#/$defs/agent_draft_content_handoff_plaintext`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentDraftContentHandoffPlaintext {
-    pub schema: AgentDraftContentHandoffPlaintextSchema,
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub draft_id: String,
-    pub agent_id: DidCoreId,
-    pub content: Value,
-    pub content_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
-}
-
-/// Counterpart:
-/// `agent-draft-private.schema.json#/$defs/agent_draft_account_data_value/properties/schema`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum AgentDraftAccountDataValueSchema {
-    #[serde(rename = "ak.schema.agent_draft.v1")]
-    V1,
-}
-
-/// Counterpart: `agent-draft-private.schema.json#/$defs/agent_draft_account_data_value`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentDraftAccountDataValue {
-    pub schema: AgentDraftAccountDataValueSchema,
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub draft_id: String,
-    pub agent_id: DidCoreId,
-    pub proposed_action: NonEmptyString,
-    pub target: AgentActionTarget,
-    pub content: Value,
-    pub content_digest: Hash,
-    pub source_pending_event_id: EventId,
-    pub workflow_state: AgentDraftWorkflowState,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
-}
-
-/// Counterpart:
-/// `agent-draft-private.schema.json#/$defs/agent_draft_account_data_value/properties/
-/// workflow_state`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum AgentDraftWorkflowState {
-    #[serde(rename = "proposed")]
-    Proposed,
-    #[serde(rename = "approved")]
-    Approved,
-    #[serde(rename = "published")]
-    Published,
-    #[serde(rename = "rejected")]
-    Rejected,
 }

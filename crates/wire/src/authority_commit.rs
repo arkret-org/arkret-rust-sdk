@@ -1161,9 +1161,9 @@ impl MlsWelcomeDelivery {
 }
 
 /// Largest decoded size of one Genesis Blob: the bytes whose unpadded
-/// base64url fills `MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS`. Two such Blobs
-/// together are exactly the `ak.peer.mls.read.group_state_material.v1`
-/// response bound, so the carrier has no aggregate bound of its own.
+/// base64url fills `MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS`. The complete
+/// encoded publication request independently retains its 8 MiB canonical
+/// operation-body bound; two maximum-sized Blobs cannot fit that request.
 pub const MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES: usize = 4_194_304;
 const MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS: usize = 5_592_406;
 
@@ -1380,11 +1380,10 @@ impl EventAdmissionSubmission {
 
 impl ActorPrivateEventSubmitRequestBody {
     /// All registered actor-private Event kinds.
-    pub const SUBMIT_KINDS: [crate::EventKind; 6] = [
+    pub const SUBMIT_KINDS: [crate::EventKind; 5] = [
         crate::EventKind::AccountDataSet,
         crate::EventKind::AgentActionReject,
         crate::EventKind::AgentActionRequest,
-        crate::EventKind::AgentDraftPropose,
         crate::EventKind::DevicePushRoute,
         crate::EventKind::ReadCursorAdvance,
     ];
@@ -1456,8 +1455,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
     AgentActionReject { accepted_event_id: EventId },
     #[serde(rename = "ak.agent.action_request")]
     AgentActionRequest { accepted_event_id: EventId },
-    #[serde(rename = "ak.agent.draft.propose")]
-    AgentDraftPropose { accepted_event_id: EventId },
+
     /// `revision` is what the next write of this route names as
     /// `expected_server_revision`.
     #[serde(rename = "ak.device.push_route")]
@@ -1478,7 +1476,6 @@ impl ActorPrivateEventSubmitResponseBody {
         match self {
             Self::AgentActionReject { accepted_event_id }
             | Self::AgentActionRequest { accepted_event_id }
-            | Self::AgentDraftPropose { accepted_event_id }
             | Self::DevicePushRoute {
                 accepted_event_id, ..
             }
@@ -1498,7 +1495,7 @@ impl ActorPrivateEventSubmitResponseBody {
             Self::ReadCursorAdvance { .. } => crate::EventKind::ReadCursorAdvance,
             Self::AgentActionReject { .. } => crate::EventKind::AgentActionReject,
             Self::AgentActionRequest { .. } => crate::EventKind::AgentActionRequest,
-            Self::AgentDraftPropose { .. } => crate::EventKind::AgentDraftPropose,
+
             Self::DevicePushRoute { .. } => crate::EventKind::DevicePushRoute,
         }
     }

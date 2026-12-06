@@ -10,14 +10,11 @@
 mod configuration;
 mod delivery_authentication;
 mod ghost;
-mod namespace_match;
-mod registration;
 
+pub use arkret_models_collaboration::applet::*;
 pub use configuration::*;
 pub use delivery_authentication::*;
 pub use ghost::*;
-pub use namespace_match::*;
-pub use registration::*;
 
 mod realm_actor;
 pub use realm_actor::*;

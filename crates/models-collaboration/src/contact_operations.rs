@@ -1105,7 +1105,9 @@ pub struct ContactCommitRequestBody {
 
 impl ContactCommitRequestBody {
     /// Generate a stable retry key for the commit of an exact Contact reservation.
-    pub fn idempotency_key_for(operation_id: &ProtocolOperationId) -> arkret_wire::Result<IdempotencyKey> {
+    pub fn idempotency_key_for(
+        operation_id: &ProtocolOperationId,
+    ) -> arkret_wire::Result<IdempotencyKey> {
         IdempotencyKey::new(format!("contact-commit:{operation_id}"))
             .map_err(|error| arkret_wire::WireError::Protocol(error.to_owned()))
     }

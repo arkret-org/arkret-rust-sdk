@@ -19,9 +19,6 @@ pub struct AuditAccessedPayload {
     pub target_ref: ObjectRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub paired_event_id: Option<EventId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub late_recovery_original_event_id: Option<EventId>,
     pub purpose: NonEmptyString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

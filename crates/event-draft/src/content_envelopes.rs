@@ -260,6 +260,20 @@ fn strand_metadata(value: &Value, path: &str, out: &mut Vec<EventContentEnvelope
     if let Some(location) = value.pointer("/fields/calendar/location") {
         calendar_location(location, format!("{path}/fields/calendar/location"), out)?;
     }
+    if let Some(overrides) = value
+        .pointer("/fields/calendar/occurrence_overrides")
+        .and_then(Value::as_array)
+    {
+        for (index, occurrence) in overrides.iter().enumerate() {
+            if let Some(location) = occurrence.get("location") {
+                calendar_location(
+                    location,
+                    format!("{path}/fields/calendar/occurrence_overrides/{index}/location"),
+                    out,
+                )?;
+            }
+        }
+    }
     Ok(())
 }
 
@@ -275,7 +289,7 @@ fn project(kind: &EventKind, payload: &Value) -> Result<Vec<EventContentEnvelope
         | EventKind::AgentSidecarExchangeControl => {
             optional(payload, "encrypted_payload", "/payload", &mut out)?;
         }
-        EventKind::PinAdd => optional(payload, "note", "/payload", &mut out)?,
+        EventKind::PinAdd => optional(payload, "encrypted_note", "/payload", &mut out)?,
         EventKind::RsvpSet => optional(
             &payload["entry"],
             "encrypted_response",
@@ -424,8 +438,8 @@ mod tests {
             ),
             (
                 EventKind::PinAdd,
-                json!({"note": encrypted()}),
-                "/payload/note",
+                json!({"encrypted_note": encrypted()}),
+                "/payload/encrypted_note",
             ),
             (
                 EventKind::RsvpSet,
@@ -527,7 +541,7 @@ mod tests {
         ] {
             assert!(project(&EventKind::StrandUpdate, &json!({"patch":patch})).is_err());
         }
-        assert!(project(&EventKind::PinAdd, &json!({"note":null})).is_err());
+        assert!(project(&EventKind::PinAdd, &json!({"encrypted_note":null})).is_err());
     }
 
     #[test]
@@ -625,5 +639,25 @@ mod tests {
                     .is_none()
             );
         }
+    }
+    #[test]
+    fn plaintext_pin_note_is_not_an_encrypted_slot() {
+        assert!(
+            project(&EventKind::PinAdd, &json!({"note":"A readable note"}))
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn instance_override_location_preserves_its_original_index() {
+        let metadata = json!({"fields":{"calendar":{"occurrence_overrides":[{"location":{"title":"Plain"}},{"location":encrypted()}]}}});
+        let mut slots = Vec::new();
+        strand_metadata(&metadata, "/payload/object/metadata", &mut slots).unwrap();
+        assert_eq!(slots.len(), 1);
+        assert_eq!(
+            slots[0].content_path,
+            "/payload/object/metadata/fields/calendar/occurrence_overrides/1/location"
+        );
     }
 }

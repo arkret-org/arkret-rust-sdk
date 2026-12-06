@@ -501,14 +501,6 @@ use crate::{MembershipCompensationAction, MembershipCompensationDelegationRef};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct OperationSignature {
-    pub verification_method: DidUrl,
-    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
-    pub jws: String,
-}
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct MembershipCompensationDelegationCore {
     pub admission_id: Uuid,
     pub join_event_ref: EventId,
@@ -539,7 +531,7 @@ pub struct MembershipCompensationDelegationCore {
 pub struct MembershipCompensationDelegation {
     pub delegation_id: MembershipCompensationDelegationRef,
     pub core: MembershipCompensationDelegationCore,
-    pub proof: OperationSignature,
+    pub proof: crate::ProtocolSignature,
 }
 
 impl MembershipCompensationDelegation {

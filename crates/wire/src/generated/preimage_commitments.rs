@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=52
+// Entries: preimage_commitments=51
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -129,11 +129,6 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
-        json_pointer: "/$defs/account_data_set_payload/properties/source_pending_event_id",
-        commitment: PreimageCommitment::LaterSubmission,
-    },
-    PreimageCommitmentField {
-        schema_file: "schemas/event-payload.schema.json",
         json_pointer: "/$defs/agent_action_approve_payload/properties/approved_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
@@ -145,11 +140,6 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
         json_pointer: "/$defs/audit_accessed_payload/properties/late_recovery_original_event_id",
-        commitment: PreimageCommitment::FixedEvent,
-    },
-    PreimageCommitmentField {
-        schema_file: "schemas/event-payload.schema.json",
-        json_pointer: "/$defs/audit_accessed_payload/properties/paired_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -230,6 +220,11 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
         json_pointer: "/$defs/poll_response_head/properties/response_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/reaction_remove_payload/properties/expected_reaction_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

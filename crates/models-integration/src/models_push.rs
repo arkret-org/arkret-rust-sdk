@@ -984,7 +984,6 @@ pub const AGENT_LIFECYCLE_SILENT_KINDS: &[&str] = &[
 ];
 
 pub const AGENT_ACTOR_PRIVATE_KINDS: &[&str] = &[
-    arkret_wire::event_kind_str::AGENT_DRAFT_PROPOSE,
     arkret_wire::event_kind_str::AGENT_ACTION_REQUEST,
     arkret_wire::event_kind_str::AGENT_ACTION_APPROVE,
     arkret_wire::event_kind_str::AGENT_ACTION_REJECT,

@@ -346,9 +346,8 @@ impl AppletAuthorityMaterialResponseBody {
                     ..
                 } = &self.current_binding
                 {
-                    if row.value.get("registration_epoch")
-                        != Some(&serde_json::json!(registration_epoch))
-                        || row.value.get("service_id") != Some(&serde_json::json!(service_id))
+                    if &row.value.registration_epoch != registration_epoch
+                        || &row.value.service_id != service_id
                     {
                         return Err(WireError::Protocol(
                             "Applet current registration differs from active binding".into(),

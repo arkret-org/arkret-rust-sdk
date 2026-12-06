@@ -86,11 +86,11 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::AgentInteractionSet
         | EventKind::AgentProvision
         | EventKind::SelfAgentDeactivate
-        | EventKind::AgentDraftPropose
         | EventKind::AgentKeyAuthorize
         | EventKind::AgentKeyRevoke
         | EventKind::SelfAgentPause
         | EventKind::SelfAgentResume => EventProductClass::Agent,
+
         EventKind::SidecarCreate
         | EventKind::SidecarMemberState
         | EventKind::SidecarContextAttach

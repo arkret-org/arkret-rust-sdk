@@ -82,7 +82,7 @@ fn sdk_models_follow_the_formal_protocol_simplification_shape_vectors() {
 
 #[test]
 fn replacement_preserves_explicit_empty_and_rejects_noncanonical_scope_order() {
-    let value = serde_json::json!({"peer":{"kind":"actor","actor_id":{"kind":"service","service_id":"ak:did_core:web:peer.example"}},"expected_current":{"state":"never_written"},"permissions":[]});
+    let value = serde_json::json!({"peer":{"kind":"actor","actor_id":{"kind":"service","service_id":"ak:did_core:web:peer.example"}},"expected_commit_id":null,"permissions":[]});
     let mut payload: ConsentReplacePayload = serde_json::from_value(value.clone()).unwrap();
     payload.validate().unwrap();
     assert_eq!(serde_json::to_value(&payload).unwrap(), value);
@@ -96,18 +96,6 @@ fn replacement_preserves_explicit_empty_and_rejects_noncanonical_scope_order() {
 #[test]
 fn consent_state_branches_reject_extra_members_and_explicit_nulls() {
     use arkret_models_collaboration::call_invitation::ConsentCurrentReadState;
-    use arkret_models_collaboration::events_payloads::consent::ConsentExpectedCurrent;
-    for value in [
-        serde_json::json!({"state":"never_written","commit_id":arkret_wire::RealmCommitId::from_digest([7;32])}),
-        serde_json::json!({"state":"never_written","commit_id":null}),
-        serde_json::json!({"state":"present","commit_id":null}),
-        serde_json::json!({"state":"never_written","revision":{"commit_id":arkret_wire::RealmCommitId::from_digest([7;32]),"stream_position":1}}),
-        serde_json::json!({"state":"never_written","revision":null}),
-        serde_json::json!({"state":"never_written","extra":true}),
-        serde_json::json!({"state":"present"}),
-    ] {
-        assert!(serde_json::from_value::<ConsentExpectedCurrent>(value).is_err());
-    }
     for value in [
         serde_json::json!({"state":"never_written","result":{}}),
         serde_json::json!({"state":"never_written","result":null}),
@@ -116,12 +104,6 @@ fn consent_state_branches_reject_extra_members_and_explicit_nulls() {
     ] {
         assert!(serde_json::from_value::<ConsentCurrentReadState>(value).is_err());
     }
-    assert!(
-        serde_json::from_value::<ConsentExpectedCurrent>(
-            serde_json::json!({"state":"never_written"})
-        )
-        .is_ok()
-    );
     assert!(
         serde_json::from_value::<ConsentCurrentReadState>(
             serde_json::json!({"state":"never_written"})

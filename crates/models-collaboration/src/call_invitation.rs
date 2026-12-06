@@ -46,8 +46,16 @@ pub fn domain_signing_input<T: serde::Serialize>(
         .as_object_mut()
         .ok_or_else(|| invalid("signed carrier must be an object"))?
         .remove(omitted);
-    let mut bytes = domain.as_bytes().to_vec();
-    bytes.push(0);
+    use arkret_canonical::generated::binding_prefixes::DomainPrefix;
+    let prefix = match domain {
+        DomainSeparationId::CALL_INVITATION_V1 => DomainPrefix::AK_CALL_INVITATION_V1,
+        DomainSeparationId::CALL_INVITATION_ADMISSION_V1 => {
+            DomainPrefix::AK_CALL_INVITATION_ADMISSION_V1
+        }
+        DomainSeparationId::CONSENT_CURRENT_READ_V1 => DomainPrefix::AK_CONSENT_CURRENT_READ_V1,
+        _ => return Err(invalid("unregistered call or Consent signing domain")),
+    };
+    let mut bytes = prefix.to_vec();
     bytes.extend(
         arkret_canonical::canonical_json_bytes(&value)
             .map_err(|error| invalid(&error.to_string()))?,
@@ -127,7 +135,7 @@ pub fn voluntary_join_signing_input_from_value(
         .and_then(serde_json::Value::as_object_mut)
         .ok_or_else(|| invalid("voluntary join context is absent"))?
         .remove("proof");
-    let mut bytes = b"ak.call.voluntary_join.v1\0".to_vec();
+    let mut bytes = b"ak.call.voluntary_join.v1\n".to_vec();
     bytes.extend(
         arkret_canonical::canonical_json_bytes(&unsigned).map_err(|e| invalid(&e.to_string()))?,
     );
@@ -199,16 +207,12 @@ impl ConsentCurrentReadResponseBody {
             ConsentCurrentReadState::NeverWritten => None,
         }
     }
-    pub fn expected_current(&self) -> crate::events_payloads::consent::ConsentExpectedCurrent {
+    pub fn expected_commit_id(&self) -> Option<arkret_wire::RealmCommitId> {
         match &self.current {
             ConsentCurrentReadState::Present { current_state } => {
-                crate::events_payloads::consent::ConsentExpectedCurrent::Present {
-                    commit_id: current_state.revision.commit_id.clone(),
-                }
+                Some(current_state.revision.commit_id.clone())
             }
-            ConsentCurrentReadState::NeverWritten => {
-                crate::events_payloads::consent::ConsentExpectedCurrent::NeverWritten
-            }
+            ConsentCurrentReadState::NeverWritten => None,
         }
     }
 

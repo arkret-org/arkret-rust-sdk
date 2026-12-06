@@ -299,7 +299,7 @@ pub enum InviteCancelTargetState {
 /// Closed source states for accept and cancel transitions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum InvitePreviousState {
+pub enum InviteExpectedState {
     Pending,
 }
 
@@ -313,7 +313,7 @@ pub enum InvitePreviousState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InviteCancelPayload {
     pub invite_id: InviteId,
-    pub previous_state: InvitePreviousState,
+    pub expected_state: InviteExpectedState,
     pub invitee_account_id: AccountId,
     pub target_state: InviteCancelTargetState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -328,13 +328,13 @@ pub struct InviteCancelPayload {
 impl InviteCancelPayload {
     pub fn new(
         invite_id: InviteId,
-        previous_state: InvitePreviousState,
+        expected_state: InviteExpectedState,
         invitee_account_id: AccountId,
         target_state: InviteCancelTargetState,
     ) -> Self {
         Self {
             invite_id,
-            previous_state,
+            expected_state,
             invitee_account_id,
             target_state,
             reason_code: None,
@@ -374,7 +374,7 @@ pub enum InviteRevokeTargetState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InviteRevokePayload {
     pub invite_id: InviteId,
-    pub previous_state: InvitePreviousState,
+    pub expected_state: InviteExpectedState,
     /// Exact stored target, used to derive the live-target slot release.
     pub invitee_account_id: AccountId,
     pub target_state: InviteRevokeTargetState,
@@ -390,13 +390,13 @@ pub struct InviteRevokePayload {
 impl InviteRevokePayload {
     pub fn new(
         invite_id: InviteId,
-        previous_state: InvitePreviousState,
+        expected_state: InviteExpectedState,
         invitee_account_id: AccountId,
         target_state: InviteRevokeTargetState,
     ) -> Self {
         Self {
             invite_id,
-            previous_state,
+            expected_state,
             invitee_account_id,
             target_state,
             reason_code: None,
@@ -434,7 +434,7 @@ impl InviteRevokePayload {
 pub struct InviteAcceptPayload {
     pub invite_id: InviteId,
     /// Exact invite_lifecycle state observed before this transition.
-    pub previous_state: InvitePreviousState,
+    pub expected_state: InviteExpectedState,
     /// Exact stored directed invitee.
     ///
     /// It exists only so the `ak.component.invite.live_target.v1` subject can be
@@ -458,11 +458,11 @@ impl InviteAcceptPayload {
     pub fn directed(
         invite_id: InviteId,
         invitee_account_id: AccountId,
-        previous_state: InvitePreviousState,
+        expected_state: InviteExpectedState,
     ) -> Self {
         Self {
             invite_id,
-            previous_state,
+            expected_state,
             invitee_account_id,
             gate_proofs: None,
             extensions: XExtensionMap::default(),
@@ -524,7 +524,7 @@ mod invite_accept_payload_tests {
         let invite_id =
             InviteId::new("ak:invite:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7").unwrap();
         {
-            let (state, wire) = (InvitePreviousState::Pending, "pending");
+            let (state, wire) = (InviteExpectedState::Pending, "pending");
             let payload = InviteAcceptPayload::directed(
                 invite_id.clone(),
                 AccountId::new(
@@ -534,7 +534,7 @@ mod invite_accept_payload_tests {
                 state,
             );
             let value = payload.to_value().unwrap();
-            assert_eq!(value["previous_state"], wire);
+            assert_eq!(value["expected_state"], wire);
             assert_eq!(
                 serde_json::from_value::<InviteAcceptPayload>(value).unwrap(),
                 payload
@@ -543,7 +543,7 @@ mod invite_accept_payload_tests {
         for invalid in [None, Some("accepted"), Some("send_failed")] {
             let mut value = serde_json::json!({"invite_id": invite_id});
             if let Some(state) = invalid {
-                value["previous_state"] = serde_json::json!(state);
+                value["expected_state"] = serde_json::json!(state);
             }
             assert!(serde_json::from_value::<InviteAcceptPayload>(value).is_err());
         }
@@ -558,7 +558,7 @@ mod invite_accept_payload_tests {
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         );
         {
-            let state = InvitePreviousState::Pending;
+            let state = InviteExpectedState::Pending;
             let payload = InviteCancelPayload::new(
                 invite_id.clone(),
                 state,
@@ -577,11 +577,11 @@ mod invite_accept_payload_tests {
             "target_state": "revoked"
         });
         assert!(serde_json::from_value::<InviteCancelPayload>(missing.clone()).is_err());
-        missing["previous_state"] = serde_json::json!("send_failed");
+        missing["expected_state"] = serde_json::json!("send_failed");
         assert!(serde_json::from_value::<InviteCancelPayload>(missing).is_err());
 
         {
-            let state = InvitePreviousState::Pending;
+            let state = InviteExpectedState::Pending;
             let payload = InviteRevokePayload::new(
                 invite_id.clone(),
                 state,
@@ -599,7 +599,7 @@ mod invite_accept_payload_tests {
             "target_state": "revoked"
         });
         assert!(serde_json::from_value::<InviteRevokePayload>(missing.clone()).is_err());
-        missing["previous_state"] = serde_json::json!("accepted");
+        missing["expected_state"] = serde_json::json!("accepted");
         assert!(serde_json::from_value::<InviteRevokePayload>(missing).is_err());
 
         for retired in [
@@ -610,7 +610,7 @@ mod invite_accept_payload_tests {
         ] {
             assert!(
                 serde_json::from_value::<InviteRevokePayload>(serde_json::json!({
-                    "invite_id": invite_id, "previous_state": "pending", "target_state": retired
+                    "invite_id": invite_id, "expected_state": "pending", "target_state": retired
                 }))
                 .is_err()
             );
@@ -627,7 +627,7 @@ mod invite_accept_payload_tests {
         );
         let cancel = serde_json::json!({
             "invite_id": invite_id,
-            "previous_state": "pending",
+            "expected_state": "pending",
             "invitee_account_id": invitee,
             "target_state": "revoked",
             "reason_code": "invite_already_terminal",
@@ -641,7 +641,7 @@ mod invite_accept_payload_tests {
 
         let revoke = serde_json::json!({
             "invite_id": invite_id,
-            "previous_state": "pending",
+            "expected_state": "pending",
             "invitee_account_id": invitee,
             "target_state": "expired",
             "reason_code": "delivery_target_unreachable"

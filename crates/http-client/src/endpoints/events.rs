@@ -519,17 +519,6 @@ impl Client {
         outcome
             .validate_for_request(request, expected_governance_generation)
             .map_err(|error| Error::Protocol(error.to_string()))?;
-        if let ExactCurrentStateReadResponseBody::Present {
-            current_state:
-                arkret_models_collaboration::exact_current_state::ExactCurrentState::AppletRegistration(
-                    row,
-                ),
-            ..
-        } = &outcome
-        {
-            let _payload: arkret_models_integration::AppletRegistrationPayload =
-                serde_json::from_value(row.value.clone())?;
-        }
         Ok(outcome)
     }
 
@@ -640,26 +629,7 @@ impl Client {
     }
 }
 
-impl Client {
-    /// Commit an authorized audit and obtain its frozen exact Watch observation.
-    pub async fn strand_watch_audit_read(
-        &self,
-        request: &VerifiedSubmission<
-            arkret_models_collaboration::strand_watch_operations::WatchAuditReadRequestBody,
-        >,
-        expected_governance_generation: u64,
-    ) -> Result<arkret_models_collaboration::strand_watch_operations::WatchAuditReadResponseBody>
-    {
-        use arkret_models_collaboration::strand_watch_operations::{
-            SELF_STRAND_WATCH_AUDIT_PATH, WatchAuditReadResponseBody,
-        };
-        request.validate()?;
-        let outcome: WatchAuditReadResponseBody =
-            self.post(SELF_STRAND_WATCH_AUDIT_PATH, request).await?;
-        outcome.validate_for_request(request, expected_governance_generation)?;
-        Ok(outcome)
-    }
-}
+impl Client {}
 
 #[cfg(test)]
 mod tests {

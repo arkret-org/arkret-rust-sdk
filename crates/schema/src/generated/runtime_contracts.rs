@@ -16,7 +16,7 @@ pub enum AgentRuntimeCapability {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AgentRuntimeCapabilitySelectionRule {
-    AnyActivationOperationPresentInImmutableProvisionActions,
+    AnyActivationOperationPresentInAuthorizingKeyActions,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,8 +28,8 @@ pub struct AgentRuntimeCapabilityDescriptor {
 }
 
 pub const AGENT_RUNTIME_CAPABILITIES: &[AgentRuntimeCapabilityDescriptor] = &[
-    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::E2ee, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInImmutableProvisionActions, activation_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1], mandatory_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1] },
-    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::InteractiveChat, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInImmutableProvisionActions, activation_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1], mandatory_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1] },
+    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::E2ee, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1], mandatory_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1] },
+    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::InteractiveChat, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1], mandatory_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1] },
 ];
 
 pub const fn agent_runtime_capability_descriptor(
@@ -58,18 +58,18 @@ pub struct AgentRuntimeScopeLayerDescriptor {
 pub const AGENT_RUNTIME_SCOPE_LAYERS: &[AgentRuntimeScopeLayerDescriptor] = &[
     AgentRuntimeScopeLayerDescriptor {
         layer: AgentRuntimeScopeLayer::Provision,
-        missing_reason: "agent_provision_scope_migration_required",
-        recovery: "provision_new_agent",
+        missing_reason: "agent_key_scope_reauthorization_required",
+        recovery: "complete_initial_scope_before_provision",
     },
     AgentRuntimeScopeLayerDescriptor {
         layer: AgentRuntimeScopeLayer::KeyAuthorization,
         missing_reason: "agent_key_scope_reauthorization_required",
-        recovery: "reauthorize_key_within_provision_ceiling",
+        recovery: "controller_sign_new_explicit_key_authorization_same_agent",
     },
     AgentRuntimeScopeLayerDescriptor {
         layer: AgentRuntimeScopeLayer::Session,
         missing_reason: "agent_session_scope_refresh_required",
-        recovery: "issue_session_within_provision_and_key_ceilings",
+        recovery: "fresh_issue_within_current_key_ceiling_refresh_only_narrows_predecessor",
     },
 ];
 
@@ -360,7 +360,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfCurrentPrincipalReadResolveV1,
             ServiceOperationId::SelfCurrentStateReadExactV1,
             ServiceOperationId::SelfRealmReadStreamsV1,
-            ServiceOperationId::SelfStrandWatchCommandAuditReadV1,
         ],
     },
     OperationSurfaceGroupDescriptor {
@@ -383,9 +382,9 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::PeerKeysReadLookupV1,
             ServiceOperationId::PeerSignalCommandRelayV1,
             ServiceOperationId::PeerStrandWatchReadCurrentV1,
-            ServiceOperationId::PeerStrandWatchCommandAuditReadV1,
             ServiceOperationId::PeerMlsCommandReconcileRecoveryScopeV1,
             ServiceOperationId::PeerMlsReadClaimFinalityV1,
+            ServiceOperationId::PeerCurrentStateReadExactV1,
         ],
     },
     OperationSurfaceGroupDescriptor {
@@ -582,7 +581,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface_class: "extension",
         profile: None,
         operations: &[
-            ServiceOperationId::SelfAppletInstallCommandPreviewV1,
+            ServiceOperationId::SelfAppletInstallCommandPrepareV1,
             ServiceOperationId::SelfAppletCommandInstallV1,
             ServiceOperationId::SelfAppletRevokeCommandPreviewV1,
             ServiceOperationId::SelfAppletCommandRevokeV1,
@@ -598,8 +597,8 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface_class: "interop_bridge",
         profile: None,
         operations: &[
-            ServiceOperationId::SelfAppletGhostCommandPreviewV1,
-            ServiceOperationId::SelfAppletBotCommandPreviewV1,
+            ServiceOperationId::SelfAppletGhostCommandPrepareV1,
+            ServiceOperationId::SelfAppletBotCommandPrepareV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

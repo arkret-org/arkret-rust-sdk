@@ -211,6 +211,21 @@ impl CallModerationCurrentValue {
         }
         let mut entries = previous.map(|p| p.entries.clone()).unwrap_or_default();
         match &source.value {
+            CallModerationDelta::StopTrack {
+                actor_id,
+                device_id,
+                media,
+                ..
+            } => {
+                entries.retain(|entry| !matches!(&entry.value,
+                    CallModerationDelta::StopTrack { actor_id: old_actor, device_id: old_device, media: old_media, .. }
+                    if old_actor == actor_id && old_device == device_id && old_media == media));
+                entries.push(CallModerationEntry {
+                    tag_id: source.tag_id.clone(),
+                    source_commit: source.source_commit.clone(),
+                    value: source.value.clone(),
+                });
+            }
             CallModerationDelta::RemoveParticipant { removal } => {
                 entries.retain(|entry|!matches!(&entry.value, CallModerationDelta::RemoveParticipant { removal:old } if old.actor_id==removal.actor_id && old.device_id==removal.device_id && old.action==removal.action));
                 entries.push(CallModerationEntry {
@@ -252,6 +267,31 @@ impl CallModerationCurrentValue {
     pub(crate) fn validate_effective_entries(&self) -> Result<()> {
         let mut identities = BTreeSet::new();
         for entry in &self.entries {
+            if let CallModerationDelta::StopTrack {
+                actor_id,
+                device_id,
+                media,
+                track_id,
+            } = &entry.value
+            {
+                if track_id.is_empty()
+                    || track_id.len() > 128
+                    || !track_id
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"._~-".contains(&byte))
+                    || !identities.insert(arkret_canonical::canonical_json_bytes(&(
+                        "stop_track",
+                        actor_id,
+                        device_id,
+                        media,
+                    ))?)
+                {
+                    return Err(invalid(
+                        "Call moderation has an invalid or duplicate stopped track",
+                    ));
+                }
+                continue;
+            }
             let CallModerationDelta::RemoveParticipant { removal } = &entry.value else {
                 return Err(invalid("Call moderation entry is not a removal"));
             };
@@ -260,11 +300,12 @@ impl CallModerationCurrentValue {
                     .map_err(|error| invalid(&error.to_string()))?;
             }
             if (removal.action == CallParticipantRemovalAction::Kick) != removal.device_id.is_some()
-                || !identities.insert((
+                || !identities.insert(arkret_canonical::canonical_json_bytes(&(
+                    "remove_participant",
                     removal.actor_id.clone(),
                     removal.device_id.clone(),
                     removal.action == CallParticipantRemovalAction::Kick,
-                ))
+                ))?)
             {
                 return Err(invalid(
                     "Call moderation has an invalid or duplicate target",
@@ -272,7 +313,8 @@ impl CallModerationCurrentValue {
             }
         }
         match &self.last_source.value {
-            CallModerationDelta::RemoveParticipant { .. } => {
+            CallModerationDelta::RemoveParticipant { .. }
+            | CallModerationDelta::StopTrack { .. } => {
                 let entry = self
                     .entries
                     .iter()
@@ -310,9 +352,10 @@ impl CallModerationCurrentValue {
         self.validate_effective_entries()?;
         self.entries
             .iter()
-            .map(|entry| match &entry.value {
-                CallModerationDelta::RemoveParticipant { removal } => Ok(removal.clone()),
-                _ => Err(invalid("Call moderation contains a non-removal entry")),
+            .filter_map(|entry| match &entry.value {
+                CallModerationDelta::RemoveParticipant { removal } => Some(Ok(removal.clone())),
+                CallModerationDelta::StopTrack { .. } => None,
+                _ => Some(Err(invalid("Call moderation contains a restore entry"))),
             })
             .collect()
     }

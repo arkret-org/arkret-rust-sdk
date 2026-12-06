@@ -1,7 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/../registry/contract-registry.json
-// Input: schemas/account-operations.schema.json
 // Input: schemas/blob-operations.schema.json
 // Input: schemas/call-recording-artifact.schema.json
 // Input: schemas/current-state.schema.json
@@ -170,6 +169,17 @@ pub struct CallRecordingArtifactCurrentValue {
 pub struct CallTranscriptArtifactCurrentValue {
     pub status: CallCaptureResultStatus,
     pub details: CallTranscriptMetadata,
+}
+
+/// Counterpart:
+/// `event-payload.schema.json#/$defs/call_state_payload/properties/moderation_delta/oneOf/2/
+/// properties/media`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CallModeratedTrackMedia {
+    #[serde(rename = "audio")]
+    Audio,
+    #[serde(rename = "screen_share")]
+    ScreenShare,
 }
 
 pub const CALL_ROSTER_WRITE_INDEX: usize = 7;

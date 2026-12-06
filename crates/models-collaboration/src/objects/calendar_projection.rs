@@ -55,6 +55,8 @@ impl CalendarScheduleProjection {
 pub enum RsvpBasisClass {
     /// Answered against the current schedule.
     Current,
+    /// The original occurrence was explicitly cancelled; retain its response for audit.
+    Cancelled,
     /// Still counts, but a significant field changed since, so the UI must ask
     /// the responder to confirm.
     EffectiveNeedsReconfirmation,
@@ -105,6 +107,52 @@ pub struct CalendarRsvpWinner {
 }
 
 impl CalendarRsvpWinner {
+    pub fn classify_for_schedule(
+        schedule_basis_refs: &[EventId],
+        known_schedule_revisions: &[Hash],
+        occurrence: Option<&str>,
+        basis: &super::productivity::CalendarEventFields,
+        current: &super::productivity::CalendarEventFields,
+    ) -> RsvpBasisClass {
+        let identity = basis.start != current.start
+            || basis.timezone != current.timezone
+            || basis.all_day != current.all_day
+            || basis.recurrence != current.recurrence;
+        let mut significant = basis.end != current.end
+            || basis.status != current.status
+            || basis.location != current.location
+            || basis.call_id != current.call_id;
+        let mut cancelled = false;
+        if let Some(key) = occurrence {
+            let old = basis
+                .occurrence_overrides
+                .iter()
+                .flatten()
+                .find(|entry| entry.occurrence_key == key);
+            let new = current
+                .occurrence_overrides
+                .iter()
+                .flatten()
+                .find(|entry| entry.occurrence_key == key);
+            significant |= old != new;
+            cancelled = new.is_some_and(|entry| {
+                entry.status == super::productivity::CalendarOccurrenceOverrideStatus::Cancelled
+            });
+        }
+        let class = Self::classify_basis(
+            schedule_basis_refs,
+            known_schedule_revisions,
+            occurrence.is_some(),
+            identity,
+            significant,
+        );
+        if cancelled && class.participates() {
+            RsvpBasisClass::Cancelled
+        } else {
+            class
+        }
+    }
+
     pub fn participates(&self) -> bool {
         self.basis_class.participates() && self.response_class.participates()
     }

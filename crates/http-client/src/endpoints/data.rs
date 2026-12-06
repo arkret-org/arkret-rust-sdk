@@ -16,7 +16,7 @@ use arkret_models_crypto::{
     KeysQueryRequestBody, KeysQueryResponseBody,
 };
 use arkret_models_discovery::{ServiceDescribe, TransportBinding};
-use arkret_models_identity::account::{AccountDataEntry, AccountDataList};
+use arkret_models_identity::account::{AccountDataEntry, AccountDataPage};
 use arkret_wire::BlobRef;
 use reqwest::Method;
 use reqwest::header::RANGE;
@@ -134,6 +134,38 @@ impl BlobDownloadOptions {
 }
 
 impl Client {
+    pub async fn consent_list(
+        &self,
+        query: &arkret_wire::cursor::PageQuery,
+    ) -> Result<arkret_models_collaboration::consent_operations::ConsentPage> {
+        query.validate(200)?;
+        let builder = self
+            .request(Method::GET, "/_arkret/self/consent/results")?
+            .query(query);
+        let page: arkret_models_collaboration::consent_operations::ConsentPage =
+            self.send_json(builder).await?;
+        page.validate()?;
+        Ok(page)
+    }
+
+    pub async fn read_cursor_list(
+        &self,
+        realm_id: Option<&arkret_wire::RealmId>,
+        query: &arkret_wire::cursor::PageQuery,
+    ) -> Result<arkret_models_collaboration::objects::read_receipts::ReadCursorPage> {
+        query.validate(200)?;
+        let mut builder = self
+            .request(Method::GET, "/_arkret/self/read-cursors")?
+            .query(query);
+        if let Some(realm_id) = realm_id {
+            builder = builder.query(&[("realm_id", realm_id.as_str())]);
+        }
+        let page: arkret_models_collaboration::objects::read_receipts::ReadCursorPage =
+            self.send_json(builder).await?;
+        page.validate()?;
+        Ok(page)
+    }
+
     fn tus_request(&self, method: Method, url: Url) -> Result<reqwest::RequestBuilder> {
         validate_base_url(&url, self.allow_insecure_localhost)?;
         if url.origin() != self.base_url.origin() {
@@ -595,8 +627,15 @@ impl Client {
     /// Read the holder's live registers, including Station-CAS-only entries.
     /// This diagnostic snapshot never advances a subscription cursor or grants
     /// write authority over a service-owned register (account-data section 5.5).
-    pub async fn account_data_list(&self) -> Result<AccountDataList> {
-        let list: AccountDataList = self.get("/_arkret/self/account-data").await?;
+    pub async fn account_data_list(
+        &self,
+        query: &arkret_wire::cursor::PageQuery,
+    ) -> Result<AccountDataPage> {
+        query.validate(200)?;
+        let builder = self
+            .request(Method::GET, "/_arkret/self/account-data")?
+            .query(query);
+        let list: AccountDataPage = self.send_json(builder).await?;
         list.validate()?;
         Ok(list)
     }

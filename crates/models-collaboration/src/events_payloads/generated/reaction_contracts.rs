@@ -1,5 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/encrypted-envelope.schema.json
 // Input: schemas/event-payload.schema.json
@@ -39,4 +40,26 @@ pub struct ReactionPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub encrypted_payload: Option<EncryptedEnvelope>,
+}
+
+/// Counterpart: `event-payload.schema.json#/$defs/reaction_remove_payload`.
+/// Counterpart for
+/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/reaction_remove_payload`.
+#[derive(Clone, Debug, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReactionRemovePayload {
+    pub target_ref: ObjectRef,
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub annotation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub encrypted_payload: Option<EncryptedEnvelope>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub reaction_actor_id: Option<ActorId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub expected_reaction_event_id: Option<EventId>,
 }

@@ -13,9 +13,6 @@ use arkret_models_collaboration::contact_operations::{
 use arkret_models_collaboration::device_pairing::AccountDevicePairRequestBody;
 use arkret_models_collaboration::message_authoring::MessageSubmitRequestBody;
 use arkret_models_collaboration::sidecar_operations::SidecarEnsureRequestBody;
-use arkret_models_collaboration::strand_watch_operations::{
-    PeerWatchAuditReadRequestBody, WatchAuditReadRequestBody,
-};
 use arkret_models_integration::{
     AppletInstallRequestBody, AppletRevokeRequestBody, AppletTransactionRequestBody,
 };
@@ -84,12 +81,7 @@ request!(
     vec![&self.event],
     self.validate()
 );
-request!(
-    PeerWatchAuditReadRequestBody,
-    self,
-    vec![&self.audit_submission.event],
-    self.validate()
-);
+
 request!(
     MlsCommitSubmission,
     self,
@@ -136,12 +128,7 @@ request!(
     vec![&self.authorize_event.event],
     canonical_shape(self)
 );
-request!(
-    WatchAuditReadRequestBody,
-    self,
-    vec![&self.audit_submission.event],
-    self.validate()
-);
+
 request!(
     AgentProvisionRequestBody,
     self,
@@ -258,7 +245,6 @@ request!(
         Self::DirectConversationFounding(value) =>
             value.events.iter().map(|slot| &slot.event).collect(),
         Self::MembershipCompensation(value) => vec![&value.event_submission.event],
-        Self::AuditPairedEvent(value) => value.events.iter().map(|slot| &slot.event).collect(),
     },
     self.validate()
 );
@@ -273,12 +259,7 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
             Self::AuthorityForwardCompensation(value) => {
                 vec![&value.atomic_submission.event_submission.event]
             }
-            Self::AuthorityForwardAtomic(value) => value
-                .atomic_submission
-                .events
-                .iter()
-                .map(|slot| &slot.event)
-                .collect(),
+
             Self::CommittedReplication(value) => value
                 .replications
                 .iter()
@@ -293,11 +274,6 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
                 PeerRegisteredAtomicUnit::MembershipCompensation(value) => {
                     vec![&value.committed_event.event_submission.event]
                 }
-                PeerRegisteredAtomicUnit::AuditPairedEvent(value) => value
-                    .committed_events
-                    .iter()
-                    .map(|slot| &slot.event_submission.event)
-                    .collect(),
             },
         }
     }
@@ -306,7 +282,8 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
         match self {
             Self::AuthorityForwardEvent(_) => Vec::new(),
             Self::AuthorityForwardMls(_) => Vec::new(),
-            Self::AuthorityForwardAtomic(_) | Self::AuthorityForwardCompensation(_) => Vec::new(),
+            Self::AuthorityForwardCompensation(_) => Vec::new(),
+
             Self::CommittedReplication(value) => value
                 .replications
                 .iter()
@@ -321,11 +298,6 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
                 PeerRegisteredAtomicUnit::MembershipCompensation(value) => {
                     vec![&value.committed_event.source_commit]
                 }
-                PeerRegisteredAtomicUnit::AuditPairedEvent(value) => value
-                    .committed_events
-                    .iter()
-                    .map(|slot| &slot.source_commit)
-                    .collect(),
             },
         }
     }

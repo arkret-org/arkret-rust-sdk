@@ -25,49 +25,12 @@ impl ReactionPayload {
     /// beside an `encrypted_payload`. Encrypted routing metadata must bind
     /// the same key and Message create Event as the outer payload.
     pub fn validate(&self) -> Result<()> {
-        if !is_object_ref(&self.target_ref) {
-            return Err(WireError::Protocol(
-                "reaction target_ref is not a formal object_ref".to_owned(),
-            ));
-        }
-        if !(1..=128).contains(&self.key.chars().count()) {
-            return Err(WireError::Protocol(
-                "reaction key must be 1..=128 characters".to_owned(),
-            ));
-        }
-        if self
-            .annotation
-            .as_ref()
-            .is_some_and(|annotation| annotation.chars().count() > 2048)
-        {
-            return Err(WireError::Protocol(
-                "reaction annotation exceeds 2048 characters".to_owned(),
-            ));
-        }
-        if self.encrypted_payload.is_some() && self.annotation.is_some() {
-            return Err(WireError::Protocol(
-                "an encrypted reaction carries its annotation inside encrypted_payload".to_owned(),
-            ));
-        }
-        if let Some(envelope) = &self.encrypted_payload {
-            envelope.validate()?;
-            let routing = envelope
-                .encryption_context
-                .routing_context()
-                .ok_or_else(|| {
-                    WireError::Protocol(
-                        "an encrypted reaction requires its routing context".to_owned(),
-                    )
-                })?;
-            let message = MessageId::new(self.target_ref.as_str())?;
-            if self.key != routing.routing_tag || message.event_id() != routing.target_ref {
-                return Err(WireError::Protocol(
-                    "encrypted reaction routing metadata differs from its outer key or target"
-                        .to_owned(),
-                ));
-            }
-        }
-        Ok(())
+        validate_reaction_fields(
+            &self.target_ref,
+            &self.key,
+            &self.annotation,
+            &self.encrypted_payload,
+        )
     }
 }
 
@@ -260,3 +223,131 @@ impl<'de> Deserialize<'de> for MessageReactionsCurrentValue {
 }
 
 include!("generated/reaction_contracts.rs");
+
+fn validate_reaction_fields(
+    target_ref: &ObjectRef,
+    key: &str,
+    annotation: &Option<String>,
+    encrypted_payload: &Option<EncryptedEnvelope>,
+) -> Result<()> {
+    if !is_object_ref(&target_ref) {
+        return Err(WireError::Protocol(
+            "reaction target_ref is not a formal object_ref".to_owned(),
+        ));
+    }
+    if !(1..=128).contains(&key.chars().count()) {
+        return Err(WireError::Protocol(
+            "reaction key must be 1..=128 characters".to_owned(),
+        ));
+    }
+    if annotation
+        .as_ref()
+        .is_some_and(|annotation| annotation.chars().count() > 2048)
+    {
+        return Err(WireError::Protocol(
+            "reaction annotation exceeds 2048 characters".to_owned(),
+        ));
+    }
+    if encrypted_payload.is_some() && annotation.is_some() {
+        return Err(WireError::Protocol(
+            "an encrypted reaction carries its annotation inside encrypted_payload".to_owned(),
+        ));
+    }
+    if let Some(envelope) = &encrypted_payload {
+        envelope.validate()?;
+        let routing = envelope
+            .encryption_context
+            .routing_context()
+            .ok_or_else(|| {
+                WireError::Protocol("an encrypted reaction requires its routing context".to_owned())
+            })?;
+        let message = MessageId::new(target_ref.as_str())?;
+        if key != routing.routing_tag.as_str() || message.event_id() != routing.target_ref {
+            return Err(WireError::Protocol(
+                "encrypted reaction routing metadata differs from its outer key or target"
+                    .to_owned(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReactionRemovePayloadWire {
+    target_ref: ObjectRef,
+    key: String,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    annotation: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    encrypted_payload: Option<EncryptedEnvelope>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    reaction_actor_id: Option<ActorId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    expected_reaction_event_id: Option<EventId>,
+}
+
+impl ReactionRemovePayload {
+    pub fn validate(&self) -> Result<()> {
+        validate_reaction_fields(
+            &self.target_ref,
+            &self.key,
+            &self.annotation,
+            &self.encrypted_payload,
+        )?;
+        if self.reaction_actor_id.is_some() != self.expected_reaction_event_id.is_some() {
+            return Err(WireError::Protocol("moderated reaction removal requires both the original actor and accepted add Event".into()));
+        }
+        if self.reaction_actor_id.is_some()
+            && (self.annotation.is_some() || self.encrypted_payload.is_some())
+        {
+            return Err(WireError::Protocol(
+                "moderated reaction removal references an exact active source and carries no new reaction content".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl From<ReactionPayload> for ReactionRemovePayload {
+    fn from(value: ReactionPayload) -> Self {
+        Self {
+            target_ref: value.target_ref,
+            key: value.key,
+            annotation: value.annotation,
+            encrypted_payload: value.encrypted_payload,
+            reaction_actor_id: None,
+            expected_reaction_event_id: None,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ReactionRemovePayload {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let wire = ReactionRemovePayloadWire::deserialize(deserializer)?;
+        let value = Self {
+            target_ref: wire.target_ref,
+            key: wire.key,
+            annotation: wire.annotation,
+            encrypted_payload: wire.encrypted_payload,
+            reaction_actor_id: wire.reaction_actor_id,
+            expected_reaction_event_id: wire.expected_reaction_event_id,
+        };
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}

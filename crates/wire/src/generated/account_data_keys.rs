@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/account-data-key-registry.json
-// Entries: account_data_keys=23
+// Entries: account_data_keys=22
 
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +15,6 @@ pub enum AccountDataKey {
     AccountBlocklist,
     AccountHolderQuarantine,
     AccountInviteDelivery,
-    AgentDraftV1,
     AgentSidecarViewStateV1,
     ClientUiState,
     CollectionsStickers,
@@ -42,7 +41,6 @@ impl AccountDataKey {
         Self::AccountBlocklist,
         Self::AccountHolderQuarantine,
         Self::AccountInviteDelivery,
-        Self::AgentDraftV1,
         Self::AgentSidecarViewStateV1,
         Self::ClientUiState,
         Self::CollectionsStickers,
@@ -91,18 +89,6 @@ impl AccountDataKey {
     ///
     /// Key pattern: `ak.account.invite_delivery`.
     pub const ACCOUNT_INVITE_DELIVERY: &'static str = "ak.account.invite_delivery";
-    /// Controller-owned encrypted draft created only by the controller holder's ak.account_data.set
-    /// CAS. Both key components are fixed 43-character unpadded-base64url SHA-256 digests under
-    /// distinct registered domains; they are not reversible literals. ak.agent.draft.propose is not
-    /// a writer: it creates a Station-private pending intent whose HPKE handoff the holder
-    /// decrypts, validates and re-encrypts with the account secret. The initial create must
-    /// atomically consume that exact intent after Station recomputes the complete signed key from
-    /// the source row; Station never sees plaintext or generates the encrypted value. Draft MUST
-    /// NOT enter shared Realm history; publishing produces a new shared event referencing only an
-    /// opaque digest. See actor-private-effects.md §3.2 and private-objects.md §4.1.
-    ///
-    /// Key pattern: `ak.agent.draft.v1:<agent_id_sha256_b64u43>:<draft_id_sha256_b64u43>`.
-    pub const AGENT_DRAFT_V1: &'static str = "ak.agent.draft.v1";
     /// Controller-private per-context Sidecar hosted-view state. controller_account_key is
     /// derive_account_data_key(RFC8785_JCS(controller_account_id)) from models/account-data.md
     /// section 2; the structured AccountId is never inserted directly into the colon-delimited key.
@@ -217,7 +203,6 @@ impl AccountDataKey {
             Self::AccountBlocklist => Self::ACCOUNT_BLOCKLIST,
             Self::AccountHolderQuarantine => Self::ACCOUNT_HOLDER_QUARANTINE,
             Self::AccountInviteDelivery => Self::ACCOUNT_INVITE_DELIVERY,
-            Self::AgentDraftV1 => Self::AGENT_DRAFT_V1,
             Self::AgentSidecarViewStateV1 => Self::AGENT_SIDECAR_VIEW_STATE_V1,
             Self::ClientUiState => Self::CLIENT_UI_STATE,
             Self::CollectionsStickers => Self::COLLECTIONS_STICKERS,
@@ -255,7 +240,6 @@ impl AccountDataKey {
             Self::ACCOUNT_BLOCKLIST => Some(Self::AccountBlocklist),
             Self::ACCOUNT_HOLDER_QUARANTINE => Some(Self::AccountHolderQuarantine),
             Self::ACCOUNT_INVITE_DELIVERY => Some(Self::AccountInviteDelivery),
-            Self::AGENT_DRAFT_V1 => Some(Self::AgentDraftV1),
             Self::AGENT_SIDECAR_VIEW_STATE_V1 => Some(Self::AgentSidecarViewStateV1),
             Self::CLIENT_UI_STATE => Some(Self::ClientUiState),
             Self::COLLECTIONS_STICKERS => Some(Self::CollectionsStickers),

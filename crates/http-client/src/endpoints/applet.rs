@@ -253,14 +253,6 @@ impl Client {
                 "Applet material belongs to another authenticated Service".into(),
             ));
         }
-        for result in &material.current_states {
-            if let arkret_models_collaboration::exact_current_state::ExactCurrentStateReadResponseBody::Present {
-                current_state: arkret_models_collaboration::exact_current_state::ExactCurrentState::AppletRegistration(row), ..
-            } = result {
-                let _: arkret_models_integration::AppletRegistrationPayload =
-                    serde_json::from_value(row.value.clone())?;
-            }
-        }
         let registration: arkret_models_integration::AppletRegistrationPayload =
             serde_json::from_value(serde_json::to_value(&material.registration.event.payload)?)?;
         if registration.applet_id != applet || registration.service_id != material.service_id {
@@ -343,7 +335,7 @@ impl Client {
     ) -> Result<arkret_models_integration::AppletBotPreviewResponseBody> {
         reject_path_segment(applet_id)?;
         self.post(
-            &format!("/_arkret/self/applets/{applet_id}/bots/provision/preview"),
+            &format!("/_arkret/self/applets/{applet_id}/bots/provision/prepare"),
             request,
         )
         .await
@@ -384,7 +376,7 @@ impl Client {
         request: &AppletInstallPreviewRequestBody,
     ) -> Result<AppletInstallPreviewResponseBody> {
         request.authoring_request_basis.validate()?;
-        self.post("/_arkret/self/applets/install/preview", request)
+        self.post("/_arkret/self/applets/install/prepare", request)
             .await
     }
 
@@ -461,7 +453,7 @@ impl Client {
         request: &GhostPreviewRequestBody,
     ) -> Result<GhostPreviewResponseBody> {
         reject_path_segment(applet_id)?;
-        let path = format!("/_arkret/self/applets/{applet_id}/ghosts/provision/preview");
+        let path = format!("/_arkret/self/applets/{applet_id}/ghosts/provision/prepare");
         self.post(&path, request).await
     }
 

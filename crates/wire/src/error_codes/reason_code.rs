@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=290, reserved_not_emitted=45
+// Entries: reason_codes=301, reserved_not_emitted=29
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -17,7 +17,7 @@ pub enum ReasonCode {
     AeadNonceCounterReplay,
     AeadNonceDerivationInvalid,
     AgentDeactivated,
-    AgentGrantExceedsRequestedScope,
+    AgentGrantExceedsKeyScope,
     AgentKeyAuthorizationExpired,
     AgentKeyScopeReauthorizationRequired,
     AgentParticipationCeilingUnresolved,
@@ -25,7 +25,6 @@ pub enum ReasonCode {
     AgentPaused,
     AgentPcrGenesisDeclarationConflict,
     AgentPcrGenesisDeclarationMissing,
-    AgentProvisionScopeMigrationRequired,
     AgentProvisioningAlreadyDeclared,
     AgentReplyNotPermitted,
     AgentRequestedScopeCommitmentInvalid,
@@ -39,6 +38,8 @@ pub enum ReasonCode {
     AudienceMismatch,
     AuthorityExpiryWidening,
     AuthorityRegrantDenied,
+    AuthorityScopeCustomUnsupported,
+    AuthorityScopeMismatch,
     BackendUnavailable,
     BackupRevisionStale,
     BlobRedacted,
@@ -104,6 +105,7 @@ pub enum ReasonCode {
     GrantExceedsIssuerAuthority,
     GrantRelinquishNotSubject,
     GrantValidityWindowEmpty,
+    HandleHolderAcceptanceMissing,
     HandleHomographForbidden,
     HistoricalDidEvidenceInvalid,
     HistoricalOnly,
@@ -168,6 +170,7 @@ pub enum ReasonCode {
     PairingRequestExpired,
     ParticipantBindingInvalid,
     ParticipantIdUnrecognised,
+    PatchAtomicConflict,
     PatchPathInvalid,
     PatchPathReducerManaged,
     PatchUnsetRedactableField,
@@ -182,6 +185,7 @@ pub enum ReasonCode {
     PresignExpired,
     PresignInvalid,
     PresignScopeMismatch,
+    PrimaryTrackRequired,
     PrincipalControlEventKindForbidden,
     PrincipalDeactivated,
     PrivateAttachment,
@@ -192,6 +196,7 @@ pub enum ReasonCode {
     PushGatewayUnreachable,
     PushPayloadTooLarge,
     PushRouteLimitExceeded,
+    PushRouteRegistrationRateLimited,
     PushTargetUnknown,
     PushTokenInvalid,
     PushTokenUnknown,
@@ -199,7 +204,12 @@ pub enum ReasonCode {
     QueueFull,
     RateLimited,
     RealmAliasAuthorityMismatch,
+    RealmAliasHomographForbidden,
+    RealmAliasTaken,
+    RealmAlreadyExists,
+    RealmAuthorityControllerMismatch,
     RealmAuthorityRootConflict,
+    RealmAuthorityRootMissing,
     RealmIdNotEventDerived,
     RealmLinkInvalidTransition,
     RealmLinkSelfReference,
@@ -288,6 +298,7 @@ pub enum ReasonCode {
     UnsupportedSignatureAlg,
     UntrustedBackupSignature,
     VerificationMethodPrincipalMismatch,
+    WatchMustBeSelf,
     WebvhCacheTooStale,
     WebvhWitnessControllingOrganizationUnverified,
     WebvhWitnessEvidenceStale,
@@ -319,8 +330,7 @@ impl ReasonCode {
     pub const AEAD_NONCE_COUNTER_REPLAY: &'static str = "aead_nonce_counter_replay";
     pub const AEAD_NONCE_DERIVATION_INVALID: &'static str = "aead_nonce_derivation_invalid";
     pub const AGENT_DEACTIVATED: &'static str = "agent_deactivated";
-    pub const AGENT_GRANT_EXCEEDS_REQUESTED_SCOPE: &'static str =
-        "agent_grant_exceeds_requested_scope";
+    pub const AGENT_GRANT_EXCEEDS_KEY_SCOPE: &'static str = "agent_grant_exceeds_key_scope";
     pub const AGENT_KEY_AUTHORIZATION_EXPIRED: &'static str = "agent_key_authorization_expired";
     pub const AGENT_KEY_SCOPE_REAUTHORIZATION_REQUIRED: &'static str =
         "agent_key_scope_reauthorization_required";
@@ -332,8 +342,6 @@ impl ReasonCode {
         "agent_pcr_genesis_declaration_conflict";
     pub const AGENT_PCR_GENESIS_DECLARATION_MISSING: &'static str =
         "agent_pcr_genesis_declaration_missing";
-    pub const AGENT_PROVISION_SCOPE_MIGRATION_REQUIRED: &'static str =
-        "agent_provision_scope_migration_required";
     pub const AGENT_PROVISIONING_ALREADY_DECLARED: &'static str =
         "agent_provisioning_already_declared";
     pub const AGENT_REPLY_NOT_PERMITTED: &'static str = "agent_reply_not_permitted";
@@ -350,6 +358,9 @@ impl ReasonCode {
     pub const AUDIENCE_MISMATCH: &'static str = "audience_mismatch";
     pub const AUTHORITY_EXPIRY_WIDENING: &'static str = "authority_expiry_widening";
     pub const AUTHORITY_REGRANT_DENIED: &'static str = "authority_regrant_denied";
+    pub const AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED: &'static str =
+        "authority_scope_custom_unsupported";
+    pub const AUTHORITY_SCOPE_MISMATCH: &'static str = "authority_scope_mismatch";
     pub const BACKEND_UNAVAILABLE: &'static str = "backend_unavailable";
     pub const BACKUP_REVISION_STALE: &'static str = "backup_revision_stale";
     pub const BLOB_REDACTED: &'static str = "blob_redacted";
@@ -431,6 +442,7 @@ impl ReasonCode {
     pub const GRANT_EXCEEDS_ISSUER_AUTHORITY: &'static str = "grant_exceeds_issuer_authority";
     pub const GRANT_RELINQUISH_NOT_SUBJECT: &'static str = "grant_relinquish_not_subject";
     pub const GRANT_VALIDITY_WINDOW_EMPTY: &'static str = "grant_validity_window_empty";
+    pub const HANDLE_HOLDER_ACCEPTANCE_MISSING: &'static str = "handle_holder_acceptance_missing";
     pub const HANDLE_HOMOGRAPH_FORBIDDEN: &'static str = "handle_homograph_forbidden";
     pub const HISTORICAL_DID_EVIDENCE_INVALID: &'static str = "historical_did_evidence_invalid";
     pub const HISTORICAL_ONLY: &'static str = "historical_only";
@@ -505,6 +517,7 @@ impl ReasonCode {
     pub const PAIRING_REQUEST_EXPIRED: &'static str = "pairing_request_expired";
     pub const PARTICIPANT_BINDING_INVALID: &'static str = "participant_binding_invalid";
     pub const PARTICIPANT_ID_UNRECOGNISED: &'static str = "participant_id_unrecognised";
+    pub const PATCH_ATOMIC_CONFLICT: &'static str = "patch_atomic_conflict";
     pub const PATCH_PATH_INVALID: &'static str = "patch_path_invalid";
     pub const PATCH_PATH_REDUCER_MANAGED: &'static str = "patch_path_reducer_managed";
     pub const PATCH_UNSET_REDACTABLE_FIELD: &'static str = "patch_unset_redactable_field";
@@ -519,6 +532,7 @@ impl ReasonCode {
     pub const PRESIGN_EXPIRED: &'static str = "presign_expired";
     pub const PRESIGN_INVALID: &'static str = "presign_invalid";
     pub const PRESIGN_SCOPE_MISMATCH: &'static str = "presign_scope_mismatch";
+    pub const PRIMARY_TRACK_REQUIRED: &'static str = "primary_track_required";
     pub const PRINCIPAL_CONTROL_EVENT_KIND_FORBIDDEN: &'static str =
         "principal_control_event_kind_forbidden";
     pub const PRINCIPAL_DEACTIVATED: &'static str = "principal_deactivated";
@@ -530,6 +544,8 @@ impl ReasonCode {
     pub const PUSH_GATEWAY_UNREACHABLE: &'static str = "push_gateway_unreachable";
     pub const PUSH_PAYLOAD_TOO_LARGE: &'static str = "push_payload_too_large";
     pub const PUSH_ROUTE_LIMIT_EXCEEDED: &'static str = "push_route_limit_exceeded";
+    pub const PUSH_ROUTE_REGISTRATION_RATE_LIMITED: &'static str =
+        "push_route_registration_rate_limited";
     pub const PUSH_TARGET_UNKNOWN: &'static str = "push_target_unknown";
     pub const PUSH_TOKEN_INVALID: &'static str = "push_token_invalid";
     pub const PUSH_TOKEN_UNKNOWN: &'static str = "push_token_unknown";
@@ -537,7 +553,13 @@ impl ReasonCode {
     pub const QUEUE_FULL: &'static str = "queue_full";
     pub const RATE_LIMITED: &'static str = "rate_limited";
     pub const REALM_ALIAS_AUTHORITY_MISMATCH: &'static str = "realm_alias_authority_mismatch";
+    pub const REALM_ALIAS_HOMOGRAPH_FORBIDDEN: &'static str = "realm_alias_homograph_forbidden";
+    pub const REALM_ALIAS_TAKEN: &'static str = "realm_alias_taken";
+    pub const REALM_ALREADY_EXISTS: &'static str = "realm_already_exists";
+    pub const REALM_AUTHORITY_CONTROLLER_MISMATCH: &'static str =
+        "realm_authority_controller_mismatch";
     pub const REALM_AUTHORITY_ROOT_CONFLICT: &'static str = "realm_authority_root_conflict";
+    pub const REALM_AUTHORITY_ROOT_MISSING: &'static str = "realm_authority_root_missing";
     pub const REALM_ID_NOT_EVENT_DERIVED: &'static str = "realm_id_not_event_derived";
     pub const REALM_LINK_INVALID_TRANSITION: &'static str = "realm_link_invalid_transition";
     pub const REALM_LINK_SELF_REFERENCE: &'static str = "realm_link_self_reference";
@@ -639,6 +661,7 @@ impl ReasonCode {
     pub const UNTRUSTED_BACKUP_SIGNATURE: &'static str = "untrusted_backup_signature";
     pub const VERIFICATION_METHOD_PRINCIPAL_MISMATCH: &'static str =
         "verification_method_principal_mismatch";
+    pub const WATCH_MUST_BE_SELF: &'static str = "watch_must_be_self";
     pub const WEBVH_CACHE_TOO_STALE: &'static str = "webvh_cache_too_stale";
     pub const WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED: &'static str =
         "webvh_witness_controlling_organization_unverified";
@@ -662,7 +685,7 @@ impl ReasonCode {
             Self::AeadNonceCounterReplay => Self::AEAD_NONCE_COUNTER_REPLAY,
             Self::AeadNonceDerivationInvalid => Self::AEAD_NONCE_DERIVATION_INVALID,
             Self::AgentDeactivated => Self::AGENT_DEACTIVATED,
-            Self::AgentGrantExceedsRequestedScope => Self::AGENT_GRANT_EXCEEDS_REQUESTED_SCOPE,
+            Self::AgentGrantExceedsKeyScope => Self::AGENT_GRANT_EXCEEDS_KEY_SCOPE,
             Self::AgentKeyAuthorizationExpired => Self::AGENT_KEY_AUTHORIZATION_EXPIRED,
             Self::AgentKeyScopeReauthorizationRequired => {
                 Self::AGENT_KEY_SCOPE_REAUTHORIZATION_REQUIRED
@@ -676,9 +699,6 @@ impl ReasonCode {
                 Self::AGENT_PCR_GENESIS_DECLARATION_CONFLICT
             }
             Self::AgentPcrGenesisDeclarationMissing => Self::AGENT_PCR_GENESIS_DECLARATION_MISSING,
-            Self::AgentProvisionScopeMigrationRequired => {
-                Self::AGENT_PROVISION_SCOPE_MIGRATION_REQUIRED
-            }
             Self::AgentProvisioningAlreadyDeclared => Self::AGENT_PROVISIONING_ALREADY_DECLARED,
             Self::AgentReplyNotPermitted => Self::AGENT_REPLY_NOT_PERMITTED,
             Self::AgentRequestedScopeCommitmentInvalid => {
@@ -694,6 +714,8 @@ impl ReasonCode {
             Self::AudienceMismatch => Self::AUDIENCE_MISMATCH,
             Self::AuthorityExpiryWidening => Self::AUTHORITY_EXPIRY_WIDENING,
             Self::AuthorityRegrantDenied => Self::AUTHORITY_REGRANT_DENIED,
+            Self::AuthorityScopeCustomUnsupported => Self::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED,
+            Self::AuthorityScopeMismatch => Self::AUTHORITY_SCOPE_MISMATCH,
             Self::BackendUnavailable => Self::BACKEND_UNAVAILABLE,
             Self::BackupRevisionStale => Self::BACKUP_REVISION_STALE,
             Self::BlobRedacted => Self::BLOB_REDACTED,
@@ -777,6 +799,7 @@ impl ReasonCode {
             Self::GrantExceedsIssuerAuthority => Self::GRANT_EXCEEDS_ISSUER_AUTHORITY,
             Self::GrantRelinquishNotSubject => Self::GRANT_RELINQUISH_NOT_SUBJECT,
             Self::GrantValidityWindowEmpty => Self::GRANT_VALIDITY_WINDOW_EMPTY,
+            Self::HandleHolderAcceptanceMissing => Self::HANDLE_HOLDER_ACCEPTANCE_MISSING,
             Self::HandleHomographForbidden => Self::HANDLE_HOMOGRAPH_FORBIDDEN,
             Self::HistoricalDidEvidenceInvalid => Self::HISTORICAL_DID_EVIDENCE_INVALID,
             Self::HistoricalOnly => Self::HISTORICAL_ONLY,
@@ -851,6 +874,7 @@ impl ReasonCode {
             Self::PairingRequestExpired => Self::PAIRING_REQUEST_EXPIRED,
             Self::ParticipantBindingInvalid => Self::PARTICIPANT_BINDING_INVALID,
             Self::ParticipantIdUnrecognised => Self::PARTICIPANT_ID_UNRECOGNISED,
+            Self::PatchAtomicConflict => Self::PATCH_ATOMIC_CONFLICT,
             Self::PatchPathInvalid => Self::PATCH_PATH_INVALID,
             Self::PatchPathReducerManaged => Self::PATCH_PATH_REDUCER_MANAGED,
             Self::PatchUnsetRedactableField => Self::PATCH_UNSET_REDACTABLE_FIELD,
@@ -865,6 +889,7 @@ impl ReasonCode {
             Self::PresignExpired => Self::PRESIGN_EXPIRED,
             Self::PresignInvalid => Self::PRESIGN_INVALID,
             Self::PresignScopeMismatch => Self::PRESIGN_SCOPE_MISMATCH,
+            Self::PrimaryTrackRequired => Self::PRIMARY_TRACK_REQUIRED,
             Self::PrincipalControlEventKindForbidden => {
                 Self::PRINCIPAL_CONTROL_EVENT_KIND_FORBIDDEN
             }
@@ -877,6 +902,7 @@ impl ReasonCode {
             Self::PushGatewayUnreachable => Self::PUSH_GATEWAY_UNREACHABLE,
             Self::PushPayloadTooLarge => Self::PUSH_PAYLOAD_TOO_LARGE,
             Self::PushRouteLimitExceeded => Self::PUSH_ROUTE_LIMIT_EXCEEDED,
+            Self::PushRouteRegistrationRateLimited => Self::PUSH_ROUTE_REGISTRATION_RATE_LIMITED,
             Self::PushTargetUnknown => Self::PUSH_TARGET_UNKNOWN,
             Self::PushTokenInvalid => Self::PUSH_TOKEN_INVALID,
             Self::PushTokenUnknown => Self::PUSH_TOKEN_UNKNOWN,
@@ -884,7 +910,12 @@ impl ReasonCode {
             Self::QueueFull => Self::QUEUE_FULL,
             Self::RateLimited => Self::RATE_LIMITED,
             Self::RealmAliasAuthorityMismatch => Self::REALM_ALIAS_AUTHORITY_MISMATCH,
+            Self::RealmAliasHomographForbidden => Self::REALM_ALIAS_HOMOGRAPH_FORBIDDEN,
+            Self::RealmAliasTaken => Self::REALM_ALIAS_TAKEN,
+            Self::RealmAlreadyExists => Self::REALM_ALREADY_EXISTS,
+            Self::RealmAuthorityControllerMismatch => Self::REALM_AUTHORITY_CONTROLLER_MISMATCH,
             Self::RealmAuthorityRootConflict => Self::REALM_AUTHORITY_ROOT_CONFLICT,
+            Self::RealmAuthorityRootMissing => Self::REALM_AUTHORITY_ROOT_MISSING,
             Self::RealmIdNotEventDerived => Self::REALM_ID_NOT_EVENT_DERIVED,
             Self::RealmLinkInvalidTransition => Self::REALM_LINK_INVALID_TRANSITION,
             Self::RealmLinkSelfReference => Self::REALM_LINK_SELF_REFERENCE,
@@ -985,6 +1016,7 @@ impl ReasonCode {
             Self::VerificationMethodPrincipalMismatch => {
                 Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH
             }
+            Self::WatchMustBeSelf => Self::WATCH_MUST_BE_SELF,
             Self::WebvhCacheTooStale => Self::WEBVH_CACHE_TOO_STALE,
             Self::WebvhWitnessControllingOrganizationUnverified => {
                 Self::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED
@@ -1012,7 +1044,7 @@ impl ReasonCode {
             Self::AEAD_NONCE_COUNTER_REPLAY => Self::AeadNonceCounterReplay,
             Self::AEAD_NONCE_DERIVATION_INVALID => Self::AeadNonceDerivationInvalid,
             Self::AGENT_DEACTIVATED => Self::AgentDeactivated,
-            Self::AGENT_GRANT_EXCEEDS_REQUESTED_SCOPE => Self::AgentGrantExceedsRequestedScope,
+            Self::AGENT_GRANT_EXCEEDS_KEY_SCOPE => Self::AgentGrantExceedsKeyScope,
             Self::AGENT_KEY_AUTHORIZATION_EXPIRED => Self::AgentKeyAuthorizationExpired,
             Self::AGENT_KEY_SCOPE_REAUTHORIZATION_REQUIRED => {
                 Self::AgentKeyScopeReauthorizationRequired
@@ -1026,9 +1058,6 @@ impl ReasonCode {
                 Self::AgentPcrGenesisDeclarationConflict
             }
             Self::AGENT_PCR_GENESIS_DECLARATION_MISSING => Self::AgentPcrGenesisDeclarationMissing,
-            Self::AGENT_PROVISION_SCOPE_MIGRATION_REQUIRED => {
-                Self::AgentProvisionScopeMigrationRequired
-            }
             Self::AGENT_PROVISIONING_ALREADY_DECLARED => Self::AgentProvisioningAlreadyDeclared,
             Self::AGENT_REPLY_NOT_PERMITTED => Self::AgentReplyNotPermitted,
             Self::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID => {
@@ -1044,6 +1073,8 @@ impl ReasonCode {
             Self::AUDIENCE_MISMATCH => Self::AudienceMismatch,
             Self::AUTHORITY_EXPIRY_WIDENING => Self::AuthorityExpiryWidening,
             Self::AUTHORITY_REGRANT_DENIED => Self::AuthorityRegrantDenied,
+            Self::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED => Self::AuthorityScopeCustomUnsupported,
+            Self::AUTHORITY_SCOPE_MISMATCH => Self::AuthorityScopeMismatch,
             Self::BACKEND_UNAVAILABLE => Self::BackendUnavailable,
             Self::BACKUP_REVISION_STALE => Self::BackupRevisionStale,
             Self::BLOB_REDACTED => Self::BlobRedacted,
@@ -1127,6 +1158,7 @@ impl ReasonCode {
             Self::GRANT_EXCEEDS_ISSUER_AUTHORITY => Self::GrantExceedsIssuerAuthority,
             Self::GRANT_RELINQUISH_NOT_SUBJECT => Self::GrantRelinquishNotSubject,
             Self::GRANT_VALIDITY_WINDOW_EMPTY => Self::GrantValidityWindowEmpty,
+            Self::HANDLE_HOLDER_ACCEPTANCE_MISSING => Self::HandleHolderAcceptanceMissing,
             Self::HANDLE_HOMOGRAPH_FORBIDDEN => Self::HandleHomographForbidden,
             Self::HISTORICAL_DID_EVIDENCE_INVALID => Self::HistoricalDidEvidenceInvalid,
             Self::HISTORICAL_ONLY => Self::HistoricalOnly,
@@ -1201,6 +1233,7 @@ impl ReasonCode {
             Self::PAIRING_REQUEST_EXPIRED => Self::PairingRequestExpired,
             Self::PARTICIPANT_BINDING_INVALID => Self::ParticipantBindingInvalid,
             Self::PARTICIPANT_ID_UNRECOGNISED => Self::ParticipantIdUnrecognised,
+            Self::PATCH_ATOMIC_CONFLICT => Self::PatchAtomicConflict,
             Self::PATCH_PATH_INVALID => Self::PatchPathInvalid,
             Self::PATCH_PATH_REDUCER_MANAGED => Self::PatchPathReducerManaged,
             Self::PATCH_UNSET_REDACTABLE_FIELD => Self::PatchUnsetRedactableField,
@@ -1215,6 +1248,7 @@ impl ReasonCode {
             Self::PRESIGN_EXPIRED => Self::PresignExpired,
             Self::PRESIGN_INVALID => Self::PresignInvalid,
             Self::PRESIGN_SCOPE_MISMATCH => Self::PresignScopeMismatch,
+            Self::PRIMARY_TRACK_REQUIRED => Self::PrimaryTrackRequired,
             Self::PRINCIPAL_CONTROL_EVENT_KIND_FORBIDDEN => {
                 Self::PrincipalControlEventKindForbidden
             }
@@ -1227,6 +1261,7 @@ impl ReasonCode {
             Self::PUSH_GATEWAY_UNREACHABLE => Self::PushGatewayUnreachable,
             Self::PUSH_PAYLOAD_TOO_LARGE => Self::PushPayloadTooLarge,
             Self::PUSH_ROUTE_LIMIT_EXCEEDED => Self::PushRouteLimitExceeded,
+            Self::PUSH_ROUTE_REGISTRATION_RATE_LIMITED => Self::PushRouteRegistrationRateLimited,
             Self::PUSH_TARGET_UNKNOWN => Self::PushTargetUnknown,
             Self::PUSH_TOKEN_INVALID => Self::PushTokenInvalid,
             Self::PUSH_TOKEN_UNKNOWN => Self::PushTokenUnknown,
@@ -1234,7 +1269,12 @@ impl ReasonCode {
             Self::QUEUE_FULL => Self::QueueFull,
             Self::RATE_LIMITED => Self::RateLimited,
             Self::REALM_ALIAS_AUTHORITY_MISMATCH => Self::RealmAliasAuthorityMismatch,
+            Self::REALM_ALIAS_HOMOGRAPH_FORBIDDEN => Self::RealmAliasHomographForbidden,
+            Self::REALM_ALIAS_TAKEN => Self::RealmAliasTaken,
+            Self::REALM_ALREADY_EXISTS => Self::RealmAlreadyExists,
+            Self::REALM_AUTHORITY_CONTROLLER_MISMATCH => Self::RealmAuthorityControllerMismatch,
             Self::REALM_AUTHORITY_ROOT_CONFLICT => Self::RealmAuthorityRootConflict,
+            Self::REALM_AUTHORITY_ROOT_MISSING => Self::RealmAuthorityRootMissing,
             Self::REALM_ID_NOT_EVENT_DERIVED => Self::RealmIdNotEventDerived,
             Self::REALM_LINK_INVALID_TRANSITION => Self::RealmLinkInvalidTransition,
             Self::REALM_LINK_SELF_REFERENCE => Self::RealmLinkSelfReference,
@@ -1335,6 +1375,7 @@ impl ReasonCode {
             Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH => {
                 Self::VerificationMethodPrincipalMismatch
             }
+            Self::WATCH_MUST_BE_SELF => Self::WatchMustBeSelf,
             Self::WEBVH_CACHE_TOO_STALE => Self::WebvhCacheTooStale,
             Self::WEBVH_WITNESS_CONTROLLING_ORGANIZATION_UNVERIFIED => {
                 Self::WebvhWitnessControllingOrganizationUnverified
@@ -1468,9 +1509,9 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A request targeted an Agent principal whose current `agent_status` current state is `deactivated` (terminal). The endpoint MUST fail closed and no resume path exists. The accepted parent lifecycle witness is sufficient to make all subordinate authorization ineffective; asynchronous cleanup need not synthesize key/grant revoke Events and cannot restore authority. Callers MUST NOT treat this as transient. See zh/identity/key-management.md §3.6.1.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::AGENT_GRANT_EXCEEDS_REQUESTED_SCOPE,
+        code: ReasonCode::AGENT_GRANT_EXCEEDS_KEY_SCOPE,
         applies_to: &["event_envelope", "auth_decision", "service_call"],
-        description: "A Agent Realm grant contains an action or resource not covered by the Agent's immutable provision requested_scope, or attempts to omit or relax a mandatory provision constraint. Grant attach and reducer admission MUST fail closed with failed_precondition; Realm membership, policy, participation, pairing or key authorization cannot restore authority omitted at provision time. See zh/authz/capabilities.md section 9.1 and zh/identity/key-management.md section 3.6.1.",
+        description: "The requested grant or execution scope exceeds the exact current controller-signed authorizing key scope. The immutable birth requested_scope commitment is an identity binding only; a new explicit controller-signed key authorization may widen scope on the same Agent DID/PCR.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_KEY_AUTHORIZATION_EXPIRED,
@@ -1480,7 +1521,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_KEY_SCOPE_REAUTHORIZATION_REQUIRED,
         applies_to: &["auth_decision", "service_call"],
-        description: "The immutable provision ceiling contains every operation required by the selected runtime capability, but the accepted Agent key authorization omits one or more of them. The operation fails with failed_precondition; the controller may re-authorize or rotate the key only within the immutable provision ceiling. See zh/identity/key-management.md §3.6.1 and agent-runtime-scope-registry.json.",
+        description: "The exact accepted key authorization omits operations required by its selected runtime capability. Reject with failed_precondition; the controller may explicitly authorize a new key scope, including widening on the same Agent DID/PCR. Initial provision completeness is checked independently.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PARTICIPATION_CEILING_UNRESOLVED,
@@ -1508,14 +1549,9 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A agent_control ak.realm.create was submitted without an already accepted ak.agent.provision in the controller PCR whose payload.principal_control_realm_id equals retype(this genesis event_id). The genesis carries no ref to its provision, so this reverse look-up is the whole binding: no match MUST fail closed with zero writes, and the receiver MUST NOT materialize the Realm, the agent-status transition or any partial projection. See zh/identity/key-management.md §3.6.3.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::AGENT_PROVISION_SCOPE_MIGRATION_REQUIRED,
-        applies_to: &["auth_decision", "service_call"],
-        description: "The Agent's immutable provision requested_scope omits an operation mandatory for the selected runtime capability. The operation fails with failed_precondition and recovery requires provisioning a new Agent principal; key re-pairing, Realm grants and session issuance MUST NOT widen this ceiling. See zh/identity/key-management.md §3.6.1 and agent-runtime-scope-registry.json.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PROVISIONING_ALREADY_DECLARED,
         applies_to: &["event_envelope", "service_call"],
-        description: "A second ak.agent.provision declared an agent_id that an accepted provision in this controller PCR already carries in the agent_provisioning family. The write set is empty and the earlier fact is untouched. The realm-id claim cannot catch this case: a second provision freezes a different genesis create, so it declares a different principal_control_realm_id and conflicts with nothing. Re-declaring one agent_id is how the immutable requested_scope ceiling would be widened, which zh/identity/key-management.md section 3.6.1 answers with provisioning a new Agent principal instead. See zh/identity/key-management.md section 3.6.3.",
+        description: "An accepted provision already declares the Agent in this controller PCR. Reject the second provision with zero writes. Preserve the immutable birth binding; later explicit scope widening uses a new controller-signed key authorization on the same identity.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REPLY_NOT_PERMITTED,
@@ -1535,7 +1571,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_SESSION_SCOPE_REFRESH_REQUIRED,
         applies_to: &["auth_decision", "service_call"],
-        description: "The immutable provision ceiling and accepted Agent key authorization both contain every operation required by the selected runtime capability, but the requested or current session scope omits one or more. The operation fails with failed_precondition and recovery is a new session constrained by both upper ceilings. See zh/identity/key-management.md §3.6.1 and agent-runtime-scope-registry.json.",
+        description: "The accepted key contains the required operation, but the requested/current session omits it. Reject with failed_precondition; use fresh issue within that exact key ceiling. Refresh only preserves or narrows its predecessor.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::APPLET_NAMESPACE_MISMATCH,
@@ -1576,6 +1612,16 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::AUTHORITY_REGRANT_DENIED,
         applies_to: &["event_envelope", "auth_decision"],
         description: "A grant was issued from a ref carrying authority_regrant_allowed=false, or declares a max_authority_depth above what its refs leave. With authority_regrant_allowed=false the child's max_authority_depth MUST be 0 and no further grant may name it. See zh/authz/capabilities.md §6 / §10.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "A grant declared `authority_scope=custom`, which v1 does not define an evaluable semantics for. The reducer MUST reject (schema_violation) until a future profile assigns custom-scope evaluation rules. See zh/authz/constraint-schema.md §7.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::AUTHORITY_SCOPE_MISMATCH,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "A child grant violated its issuer authority's `authority_scope`: `narrowing_only` requires the child resources/actions to be a strict-or-equal subset that narrows at least one axis, and `same_scope` requires the child to match the issuer authority's scope exactly. The reducer MUST reject a child that exceeds or fails to satisfy the declared narrowing discipline. See zh/authz/constraint-schema.md §7.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKEND_UNAVAILABLE,
@@ -1907,6 +1953,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A capability grant's normalized effective validity window is empty: effective_not_before >= effective_expires_at after intersecting its temporal constraints. Reducer MUST reject the grant. See zh/authz/capabilities.md §6.1.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::HANDLE_HOLDER_ACCEPTANCE_MISSING,
+        applies_to: &["auth_decision", "service_call"],
+        description: "A restricted HandleClaim status view was presented as status=verified while its immutable claim core omitted or invalidated the required holder_acceptance proof over the exact claim_digest (including claim.subject_account_id, claim.handle and claim.audience). Verifiers MUST reject the entire status view: it MUST NOT enter the verified candidate set, be displayed as verified, or drive grant conditions, roster strong attribution or AccountId targeting. This closes issuer-unilateral impersonation within the issuer's audience. See zh/identity/identity-handles.md §6.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::HANDLE_HOMOGRAPH_FORBIDDEN,
         applies_to: &["schema_validation", "service_call"],
         description: "Handle registration collided with the same authority-local handle-namespace UTS #39 skeleton index or failed the authority's declared Highly Restrictive registration policy. This is registration policy, not canonical equality; the skeleton never enters wire or proof bytes. See zh/identity/identity-handles.md §17.",
@@ -2227,6 +2278,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Backend (LiveKit / SFU / etc.) signalled `ParticipantConnected` with a `participant_id` that has no matching value in the accepted call roster effective authority-ordered keyed set (or matches a value whose `participant_binding` fails verification). Client MUST refuse to establish media streams for that participant â€” this closes the attack where a compromised backend tries to inject unauthorized participants into the conference. See zh/crypto-media/media-service-binding.md §7.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::PATCH_ATOMIC_CONFLICT,
+        applies_to: &["event_envelope", "state_resolution"],
+        description: "A single payload.patch contains parent/child writes, duplicate target paths, selector-affecting writes, or another multi-path combination that cannot be applied as one deterministic atomic Event. Reducer MUST reject the whole patch rather than partially applying paths. See zh/models/event-and-patch.md §4.3.1.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::PATCH_PATH_INVALID,
         applies_to: &["event_envelope"],
         description: "An `ak.schema.patch.v1` patch path violates the ABNF grammar in zh/models/event-and-patch.md §4.2.1 (malformed identifier, quoted identifier, selector or numeric-index form, path > 1024 bytes, or nesting > 16 segments). Parser MUST NOT attempt fallback recovery; reducer rejects with this reason.",
@@ -2297,6 +2353,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A ak.self.blob.command.presign.v1 envelope scope does not match the requested blob_ref, method, byte range, purpose, Realm, issuer trust state, or current blob visibility. Wire response remains non-enumerating not_found where required; audit logs may record this reason. See zh/crypto-media/media-and-blob.md §5.4.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::PRIMARY_TRACK_REQUIRED,
+        applies_to: &["event_envelope", "state_resolution"],
+        description: "An ak.strand.tracks.update patch attempted to disable or remove the current primary track without atomically transferring primary status to another active track. Carried under failed_precondition; the patch is rejected atomically. See zh/models/strand-and-message.md section 4.7.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::PRINCIPAL_CONTROL_EVENT_KIND_FORBIDDEN,
         applies_to: &["event_envelope", "auth_decision"],
         description: "A Realm claiming ak.profile.principal_control_realm.v1 received a collaboration / media / content event kind outside its allowlist-only control-plane event policy. Reducers MUST reject instead of treating the Realm as ordinary collaboration history. See zh/models/realm-and-space.md §2.8.1 and artifacts/profiles/conformance-profiles.json#profile_requirements.",
@@ -2352,6 +2413,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A `ak.device.push_route` registration would exceed the v1 wire limit of 16 active push_route entries per `(recipient_id, principal_id, device_id)`. The server MUST reject the new registration. See zh/crypto-media/device-lifecycle.md §5.6.2 and zh/conformance/scalability-constraints.md §6.1.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::PUSH_ROUTE_REGISTRATION_RATE_LIMITED,
+        applies_to: &["service_call"],
+        description: "Internal audit reason recorded when push-route registration / rotation writes for a `(recipient_id, principal_id, device_id)` exceed the default rate (8 writes per 60s). The outward response uses a generic rate-limited envelope; this reason is for server-side abuse detection only. See zh/crypto-media/device-lifecycle.md §5.6.2 and zh/conformance/scalability-constraints.md §6.1.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::PUSH_TARGET_UNKNOWN,
         applies_to: &["push_notify_response_body"],
         description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the push target is unknown or no longer visible. Target-level, so the gateway MUST expand it into one same-reason rejected outcome per input device. Terminal; not caller-retryable and MUST NOT carry retry_after_ms. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
@@ -2387,9 +2453,34 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "An ak.realm.alias declaration carried an alias whose <domain> is not an authority domain of this Realm's trust_domain, so the RealmCommit signature from the governance Station is not evidence that the domain's alias issuer authorized the claim. Domain reducers and directories MUST fail closed instead of registering a foreign-domain alias. See zh/discovery/object-addressing.md §3.3.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::REALM_ALIAS_HOMOGRAPH_FORBIDDEN,
+        applies_to: &["schema_validation", "service_call"],
+        description: "Realm alias registration collided with the same authority-local realm-alias-namespace UTS #39 skeleton index or failed its declared Highly Restrictive registration policy. Skeletons do not define canonical equality; cross-namespace handle/realm-alias homographs are disambiguated by sigil and type context. See zh/discovery/object-addressing.md §3.3.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::REALM_ALIAS_TAKEN,
+        applies_to: &["state_resolution", "service_call"],
+        description: "An ak.realm.alias declaration requested a canonical alias already held by a different Realm in the same issuing authority's realm-alias namespace. The alias registrar MUST reject the later claim rather than re-pointing the alias; releasing an alias requires the holding Realm to publish an ak.realm.alias tombstone first. Handle namespace occupancy is NOT a collision (the two namespaces are disjoint). See zh/discovery/object-addressing.md §3.3.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::REALM_ALREADY_EXISTS,
+        applies_to: &["event_envelope", "state_resolution"],
+        description: "A ak.realm.create event attempted to create a Realm id whose genesis current state is already set. Reducer MUST reject the duplicate create without rewriting create-locked fields.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::REALM_AUTHORITY_CONTROLLER_MISMATCH,
+        applies_to: &["event_envelope", "state_resolution", "auth_decision"],
+        description: "An Event presented ak:result:realm_authority_root:null as its authorization_ref but the current state's current controller_actor_id is not the authorizing ActorId, or the epoch / authority_generation bound at issuance no longer matches the current state in that basis. Includes replaying a staged genesis-batch root proof outside its atomic bootstrap unit. See zh/authz/capabilities.md section 3.2.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::REALM_AUTHORITY_ROOT_CONFLICT,
         applies_to: &["event_envelope", "state_resolution"],
         description: "The authority-root current state value was author-supplied or otherwise diverges from the registered value_projection: controller_actor_id not equal to the create envelope actor_id, a non-zero controller_epoch or authority_generation at genesis, or members beyond the closed three-field shape. Reducer MUST reject the whole unit. See zh/models/realm-and-space.md section 2.5.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::REALM_AUTHORITY_ROOT_MISSING,
+        applies_to: &["event_envelope", "state_resolution", "auth_decision"],
+        description: "The Realm has no registered realm_authority_root current state in the authorization basis, or an ak.realm.create bootstrap unit failed to materialize it. Reducer MUST reject the entire bootstrap unit atomically without leaving genesis, profile, policy, or membership facets, and MUST NOT fall back to membership or a realm_state.owner projection mirror. See zh/models/realm-and-space.md section 2.5.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ID_NOT_EVENT_DERIVED,
@@ -2835,6 +2926,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::VERIFICATION_METHOD_PRINCIPAL_MISMATCH,
         applies_to: &["auth_decision", "service_call"],
         description: "A request supplied a `verification_method` whose DID component does not bit-identically match the target principal id after stripping fragment/query. Surfaces in two places. (1) `ak.gate.account.command.pair_agent_key.v1`: `verification_method` vs `agent_id`. (2) `ak.gate.account.command.issue_session_grant.v1` agent branch (`proof.proof_kind=\"agent_key_proof\"`): `proof.verification_method` vs request `principal_id`. Endpoints MUST fail closed before invoking the proof validator so that mismatch is reported as this code rather than as a generic signature failure. See zh/identity/key-management.md §3.6.1.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::WATCH_MUST_BE_SELF,
+        applies_to: &["auth_decision"],
+        description: "Watch writes require watcher_actor_id equal to the complete Event actor_id. Cross-actor writes are rejected after authenticated scope checks; no delegated others branch.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WEBVH_CACHE_TOO_STALE,

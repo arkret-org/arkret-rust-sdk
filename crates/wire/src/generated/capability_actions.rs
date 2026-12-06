@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=139
+// Entries: registered=138
 
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +11,6 @@ pub enum CapabilityActionId {
     AgentActionApprove,
     AgentActionReject,
     AgentActionRequest,
-    AgentDraftPropose,
     AgentEnsureSidecar,
     AgentJoin,
     AgentKeyAuthorize,
@@ -80,6 +79,7 @@ pub enum CapabilityActionId {
     PolicySet,
     ReactionAdd,
     ReactionRemove,
+    ReactionRemoveOthers,
     ReadCursorAdvance,
     RealmActorAudit,
     RealmActorManage,
@@ -145,7 +145,6 @@ pub enum CapabilityActionId {
     StrandTracksUpdate,
     StrandUpdate,
     StrandWatchSet,
-    StrandWatchSetOthers,
     TypingBroadcast,
 }
 
@@ -154,7 +153,6 @@ impl CapabilityActionId {
         Self::AgentActionApprove,
         Self::AgentActionReject,
         Self::AgentActionRequest,
-        Self::AgentDraftPropose,
         Self::AgentEnsureSidecar,
         Self::AgentJoin,
         Self::AgentKeyAuthorize,
@@ -223,6 +221,7 @@ impl CapabilityActionId {
         Self::PolicySet,
         Self::ReactionAdd,
         Self::ReactionRemove,
+        Self::ReactionRemoveOthers,
         Self::ReadCursorAdvance,
         Self::RealmActorAudit,
         Self::RealmActorManage,
@@ -288,14 +287,12 @@ impl CapabilityActionId {
         Self::StrandTracksUpdate,
         Self::StrandUpdate,
         Self::StrandWatchSet,
-        Self::StrandWatchSetOthers,
         Self::TypingBroadcast,
     ];
 
     pub const AGENT_ACTION_APPROVE: &'static str = "ak.agent.action_approve";
     pub const AGENT_ACTION_REJECT: &'static str = "ak.agent.action_reject";
     pub const AGENT_ACTION_REQUEST: &'static str = "ak.agent.action_request";
-    pub const AGENT_DRAFT_PROPOSE: &'static str = "ak.agent.draft.propose";
     pub const AGENT_ENSURE_SIDECAR: &'static str = "ak.agent.ensure_sidecar";
     pub const AGENT_JOIN: &'static str = "ak.agent.join";
     pub const AGENT_KEY_AUTHORIZE: &'static str = "ak.agent.key.authorize";
@@ -364,6 +361,7 @@ impl CapabilityActionId {
     pub const POLICY_SET: &'static str = "ak.policy.set";
     pub const REACTION_ADD: &'static str = "ak.reaction.add";
     pub const REACTION_REMOVE: &'static str = "ak.reaction.remove";
+    pub const REACTION_REMOVE_OTHERS: &'static str = "ak.reaction.remove.others";
     pub const READ_CURSOR_ADVANCE: &'static str = "ak.read_cursor.advance";
     pub const REALM_ACTOR_AUDIT: &'static str = "ak.realm.actor.audit";
     pub const REALM_ACTOR_MANAGE: &'static str = "ak.realm.actor.manage";
@@ -438,7 +436,6 @@ impl CapabilityActionId {
     pub const STRAND_TRACKS_UPDATE: &'static str = "ak.strand.tracks.update";
     pub const STRAND_UPDATE: &'static str = "ak.strand.update";
     pub const STRAND_WATCH_SET: &'static str = "ak.strand.watch.set";
-    pub const STRAND_WATCH_SET_OTHERS: &'static str = "ak.strand.watch.set.others";
     pub const TYPING_BROADCAST: &'static str = "ak.typing.broadcast";
 
     pub const fn as_str(self) -> &'static str {
@@ -446,7 +443,6 @@ impl CapabilityActionId {
             Self::AgentActionApprove => Self::AGENT_ACTION_APPROVE,
             Self::AgentActionReject => Self::AGENT_ACTION_REJECT,
             Self::AgentActionRequest => Self::AGENT_ACTION_REQUEST,
-            Self::AgentDraftPropose => Self::AGENT_DRAFT_PROPOSE,
             Self::AgentEnsureSidecar => Self::AGENT_ENSURE_SIDECAR,
             Self::AgentJoin => Self::AGENT_JOIN,
             Self::AgentKeyAuthorize => Self::AGENT_KEY_AUTHORIZE,
@@ -515,6 +511,7 @@ impl CapabilityActionId {
             Self::PolicySet => Self::POLICY_SET,
             Self::ReactionAdd => Self::REACTION_ADD,
             Self::ReactionRemove => Self::REACTION_REMOVE,
+            Self::ReactionRemoveOthers => Self::REACTION_REMOVE_OTHERS,
             Self::ReadCursorAdvance => Self::READ_CURSOR_ADVANCE,
             Self::RealmActorAudit => Self::REALM_ACTOR_AUDIT,
             Self::RealmActorManage => Self::REALM_ACTOR_MANAGE,
@@ -588,7 +585,6 @@ impl CapabilityActionId {
             Self::StrandTracksUpdate => Self::STRAND_TRACKS_UPDATE,
             Self::StrandUpdate => Self::STRAND_UPDATE,
             Self::StrandWatchSet => Self::STRAND_WATCH_SET,
-            Self::StrandWatchSetOthers => Self::STRAND_WATCH_SET_OTHERS,
             Self::TypingBroadcast => Self::TYPING_BROADCAST,
         }
     }
@@ -598,7 +594,6 @@ impl CapabilityActionId {
             Self::AGENT_ACTION_APPROVE => Some(Self::AgentActionApprove),
             Self::AGENT_ACTION_REJECT => Some(Self::AgentActionReject),
             Self::AGENT_ACTION_REQUEST => Some(Self::AgentActionRequest),
-            Self::AGENT_DRAFT_PROPOSE => Some(Self::AgentDraftPropose),
             Self::AGENT_ENSURE_SIDECAR => Some(Self::AgentEnsureSidecar),
             Self::AGENT_JOIN => Some(Self::AgentJoin),
             Self::AGENT_KEY_AUTHORIZE => Some(Self::AgentKeyAuthorize),
@@ -667,6 +662,7 @@ impl CapabilityActionId {
             Self::POLICY_SET => Some(Self::PolicySet),
             Self::REACTION_ADD => Some(Self::ReactionAdd),
             Self::REACTION_REMOVE => Some(Self::ReactionRemove),
+            Self::REACTION_REMOVE_OTHERS => Some(Self::ReactionRemoveOthers),
             Self::READ_CURSOR_ADVANCE => Some(Self::ReadCursorAdvance),
             Self::REALM_ACTOR_AUDIT => Some(Self::RealmActorAudit),
             Self::REALM_ACTOR_MANAGE => Some(Self::RealmActorManage),
@@ -742,7 +738,6 @@ impl CapabilityActionId {
             Self::STRAND_TRACKS_UPDATE => Some(Self::StrandTracksUpdate),
             Self::STRAND_UPDATE => Some(Self::StrandUpdate),
             Self::STRAND_WATCH_SET => Some(Self::StrandWatchSet),
-            Self::STRAND_WATCH_SET_OTHERS => Some(Self::StrandWatchSetOthers),
             Self::TYPING_BROADCAST => Some(Self::TypingBroadcast),
             _ => None,
         }

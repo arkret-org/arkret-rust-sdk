@@ -3,8 +3,8 @@
 use std::collections::BTreeSet;
 
 use arkret_wire::{
-    AccountId, ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId,
-    KeypackageClaimId, NonEmptyString, ReasonCode, Result, WireError, XExtensionMap,
+    AccountId, ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, KeypackageClaimId,
+    NonEmptyString, ReasonCode, Result, WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

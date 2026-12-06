@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: active_events=126
+// Entries: active_events=125
 
 use arkret_wire::event_kind_str;
 
@@ -35,11 +35,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::AGENT_ACTION_REQUEST,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::AGENT_DRAFT_PROPOSE,
         id_source: None,
         derived_id_kinds: &[],
     },

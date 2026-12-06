@@ -326,7 +326,7 @@ fn actor_resource_matches_the_complete_identity() {
 #[test]
 fn exact_actor_resource_ceiling_narrows_grants_keys_and_content() {
     use arkret_models_collaboration::agent_scope::{
-        agent_grant_scope_within_provision, agent_key_scope_within_provision,
+        agent_grant_scope_within_key, agent_session_scope_within_key,
     };
     use arkret_models_collaboration::events_payloads::agent::AgentKeyScopeResource;
     use serde_json::json;
@@ -350,15 +350,10 @@ fn exact_actor_resource_ceiling_narrows_grants_keys_and_content() {
     for (id, expected) in [(&identity, true), (&other, false)] {
         let resource = serde_json::from_value(json!({"kind": "actor", "actor_id": id})).unwrap();
         let key = ceiling(id);
-        assert_eq!(agent_key_scope_within_provision(&scope, &key), expected);
+        assert_eq!(agent_session_scope_within_key(&scope, &key), expected);
         assert_eq!(
-            agent_grant_scope_within_provision(
-                &scope,
-                &actions,
-                std::slice::from_ref(&resource),
-                &[]
-            )
-            .unwrap(),
+            agent_grant_scope_within_key(&scope, &actions, std::slice::from_ref(&resource), &[])
+                .unwrap(),
             expected
         );
         assert_eq!(

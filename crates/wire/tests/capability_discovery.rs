@@ -1,16 +1,30 @@
 use arkret_wire::{
-    BindingKind, ServiceKind, ServiceOperationId, operation_binding_is_registered,
-    operation_bundle_descriptor, DISCOVERY_BOOTSTRAP_BINDING,
+    BindingKind, DISCOVERY_BOOTSTRAP_BINDING, ServiceKind, ServiceOperationId,
+    operation_binding_is_registered, operation_bundle_descriptor,
 };
 
 #[test]
 fn root_describe_is_the_only_implicit_bootstrap() {
-    assert_eq!(DISCOVERY_BOOTSTRAP_BINDING.operation_id, ServiceOperationId::ServerReadDescribeV1);
-    assert_eq!(DISCOVERY_BOOTSTRAP_BINDING.binding_kind, BindingKind::HttpJson);
-    assert!(operation_binding_is_registered(ServiceOperationId::ServerReadDescribeV1, BindingKind::HttpJson));
-    assert!(arkret_wire::OPERATION_BUNDLES.iter().all(|bundle|
-        !bundle.contains(ServiceOperationId::ServerReadDescribeV1, BindingKind::HttpJson)
+    assert_eq!(
+        DISCOVERY_BOOTSTRAP_BINDING.operation_id,
+        ServiceOperationId::ServerReadDescribeV1
+    );
+    assert_eq!(
+        DISCOVERY_BOOTSTRAP_BINDING.binding_kind,
+        BindingKind::HttpJson
+    );
+    assert!(operation_binding_is_registered(
+        ServiceOperationId::ServerReadDescribeV1,
+        BindingKind::HttpJson
     ));
+    assert!(
+        arkret_wire::OPERATION_BUNDLES
+            .iter()
+            .all(|bundle| !bundle.contains(
+                ServiceOperationId::ServerReadDescribeV1,
+                BindingKind::HttpJson
+            ))
+    );
 }
 
 #[test]

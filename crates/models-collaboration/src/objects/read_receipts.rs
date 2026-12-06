@@ -235,8 +235,42 @@ pub fn merge_read_cursors<'a>(
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ReadCursorList {
+pub struct ReadCursorPage {
     pub markers: Vec<ReadMarkerResponseBody>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+}
+
+impl ReadCursorPage {
+    pub fn validate(&self) -> Result<()> {
+        arkret_wire::cursor::validate_page_boundary(
+            self.markers.len(),
+            200,
+            self.has_more,
+            self.next_cursor.as_deref(),
+        )?;
+        let mut previous: Option<Vec<u8>> = None;
+        for marker in &self.markers {
+            marker.read_scope.validate()?;
+            let key = arkret_canonical::canonical_json_bytes(&(
+                marker.realm_id.as_str(),
+                &marker.read_scope,
+            ))?;
+            if previous.as_ref().is_some_and(|value| value >= &key) {
+                return Err(WireError::Protocol(
+                    "read-cursor page scopes are not in unique canonical UTF-8 order".into(),
+                ));
+            }
+            previous = Some(key);
+        }
+        arkret_wire::cursor::validate_self_read_page_bytes(self)?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

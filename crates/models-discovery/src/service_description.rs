@@ -440,8 +440,8 @@ impl ServiceDescribe {
         }
         if self
             .supported_operation_bundles
-                .windows(2)
-                .any(|pair| pair[0] >= pair[1])
+            .windows(2)
+            .any(|pair| pair[0] >= pair[1])
         {
             return Err(WireError::Protocol(format!(
                 "ServiceDescribe: supported_operation_bundles must be unique and canonical-sorted ({})",
@@ -641,7 +641,8 @@ impl ServiceDescribe {
     /// Whether the bootstrap binding or an advertised bundle provides this operation.
     pub fn supports_operation(&self, operation_id: ServiceOperationId) -> bool {
         DISCOVERY_BOOTSTRAP_BINDING.operation_id == operation_id
-            || self.supported_operation_bundles
+            || self
+                .supported_operation_bundles
                 .iter()
                 .filter_map(|id| operation_bundle_descriptor(id))
                 .flat_map(|bundle| bundle.members)
@@ -653,8 +654,13 @@ impl ServiceDescribe {
         operation_id: ServiceOperationId,
         binding_kind: BindingKind,
     ) -> bool {
-        DISCOVERY_BOOTSTRAP_BINDING == (OperationBindingPair { operation_id, binding_kind })
-            || self.supported_operation_bundles
+        DISCOVERY_BOOTSTRAP_BINDING
+            == (OperationBindingPair {
+                operation_id,
+                binding_kind,
+            })
+            || self
+                .supported_operation_bundles
                 .iter()
                 .filter_map(|id| operation_bundle_descriptor(id))
                 .flat_map(|bundle| bundle.members)
@@ -696,9 +702,7 @@ mod tests {
             Did::new("did:webvh:z6mkfixture:service.example").unwrap(),
             TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             ServiceKind::Station,
-            vec![
-                "ak.operation_bundle.station.http_core_current.v1".to_owned(),
-            ],
+            vec!["ak.operation_bundle.station.http_core_current.v1".to_owned()],
             vec![TransportBinding::HttpJson {
                 base_url: "https://service.example".to_owned(),
                 extension_profile_required: (),
@@ -789,9 +793,7 @@ mod tests {
             Did::new("did:webvh:z6mkfixture:applet.example").unwrap(),
             TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             ServiceKind::AppletService,
-            vec![
-                "ak.operation_bundle.applet_service.applet.v1".to_owned(),
-            ],
+            vec!["ak.operation_bundle.applet_service.applet.v1".to_owned()],
             vec![TransportBinding::HttpJson {
                 base_url: "https://applet.example".to_owned(),
                 extension_profile_required: (),
@@ -1022,9 +1024,8 @@ mod tests {
     #[test]
     fn directory_public_read_bundle_advertises_only_current_read_operations() {
         let mut description = directory_description();
-        description.supported_operation_bundles = vec![
-            "ak.operation_bundle.directory_service.public_read.v1".to_owned(),
-        ];
+        description.supported_operation_bundles =
+            vec!["ak.operation_bundle.directory_service.public_read.v1".to_owned()];
 
         description.validate().unwrap();
         assert!(description.supports_operation(ServiceOperationId::FindDirectoryReadDescribeV1));

@@ -2,7 +2,7 @@
 
 use arkret_models_identity::handle::HandleVisibility;
 use arkret_wire::serde_helpers::{canonical_timestamp, optional_canonical_timestamp};
-use arkret_wire::{AccountId, AuditReasonText, DeviceId, DidCoreId};
+use arkret_wire::{AccountId, AuditReasonText, DidCoreId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -222,12 +222,6 @@ impl AgentKeyRevokePayload {
     }
 }
 
-impl AgentDraftProposePayload {
-    pub fn validate(&self) -> Result<()> {
-        validate_scoped_agent_handles([self.draft_id.as_str()])
-    }
-}
-
 impl AgentActionRequestPayload {
     pub fn validate(&self) -> Result<()> {
         validate_scoped_agent_handles(
@@ -245,9 +239,7 @@ impl AgentActionRejectPayload {
 impl AgentActionApprovePayload {
     pub fn validate(&self) -> Result<()> {
         validate_scoped_agent_handles(
-            std::iter::once(self.approval_id.as_str())
-                .chain(self.request_id.as_deref())
-                .chain(self.draft_id.as_deref()),
+            std::iter::once(self.approval_id.as_str()).chain(self.request_id.as_deref()),
         )
     }
 
@@ -261,33 +253,6 @@ impl AgentActionApprovePayload {
     pub fn admits_commit_at(&self, committed_at: DateTime<Utc>) -> bool {
         committed_at <= self.expires_at
     }
-}
-
-/// One accepted controller device's HPKE delivery of an Agent draft body.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentDraftContentHandoffRecipient {
-    pub recipient_device_id: DeviceId,
-    pub recipient_hpke_key_digest: Hash,
-    pub enc: String,
-    pub ciphertext: String,
-    pub ciphertext_digest: Hash,
-}
-
-/// Closed HPKE handoff carried by `ak.agent.draft.propose`.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentDraftContentHandoff {
-    pub scheme: AgentDraftContentHandoffScheme,
-    pub recipients: Vec<AgentDraftContentHandoffRecipient>,
-}
-
-/// The sole v1 HPKE suite permitted for Agent draft handoff.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AgentDraftContentHandoffScheme {
-    #[default]
-    #[serde(rename = "ak.hpke_x25519_aead_chacha20poly1305.v1")]
-    V1,
 }
 
 /// Counterpart for

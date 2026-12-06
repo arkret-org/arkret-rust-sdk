@@ -1,61 +1,9 @@
-use arkret_models_collaboration::events_payloads::agent::{
-    AgentDraftAccountDataValue, AgentDraftContentHandoffPlaintext,
-};
 use arkret_models_collaboration::events_payloads::preview::PreviewPolicyPayloadValueToken;
 use arkret_models_collaboration::governance::realm_governance::{
     RealmLinkDirection, RealmLinkKind, RealmLinkListQuery,
 };
 use arkret_wire::{EventId, RealmPolicyActionId};
 use serde_json::{Value, json};
-
-fn plaintext() -> Value {
-    json!({
-        "schema":"ak.schema.agent_draft_content_handoff_plaintext.v1",
-        "draft_id":" ", "agent_id":"ak:did_core:web:agent.example",
-        "content":{"arbitrary":[true,null,123]},
-        "content_digest":format!("sha256:{}", "a".repeat(64)),
-        "expires_at":"2026-11-13T00:00:00.000Z", "created_at":"2026-11-12T00:00:00.000Z"
-    })
-}
-
-#[test]
-fn private_draft_plaintexts_have_closed_actual_serde_and_unicode_handle_bounds() {
-    let mut body = plaintext();
-    for literal in [" ".to_owned(), "🦀".repeat(256)] {
-        body["draft_id"] = json!(literal);
-        let parsed: AgentDraftContentHandoffPlaintext =
-            serde_json::from_value(body.clone()).unwrap();
-        assert_eq!(serde_json::to_value(parsed).unwrap(), body);
-    }
-    for literal in [
-        String::new(),
-        "ak:draft:unregistered".into(),
-        "🦀".repeat(257),
-    ] {
-        body["draft_id"] = json!(literal);
-        assert!(serde_json::from_value::<AgentDraftContentHandoffPlaintext>(body.clone()).is_err());
-    }
-    let mut account = plaintext();
-    account["schema"] = json!("ak.schema.agent_draft.v1");
-    account["proposed_action"] = json!("ak.message.send");
-    account["target"] =
-        json!({"kind":"service_operation","operation_id":"ak.self.session.command.issue.v1"});
-    account["source_pending_event_id"] = json!(EventId::from_digest(
-        arkret_wire::canonical::DigestSuite::Sha256,
-        [4; 32]
-    ));
-    account["workflow_state"] = json!("proposed");
-    let parsed: AgentDraftAccountDataValue = serde_json::from_value(account.clone()).unwrap();
-    assert_eq!(serde_json::to_value(parsed).unwrap(), account);
-    account["draft_id"] = json!("🦀".repeat(257));
-    assert!(serde_json::from_value::<AgentDraftAccountDataValue>(account).is_err());
-    let mut extra = plaintext();
-    extra["extra"] = json!(1);
-    assert!(serde_json::from_value::<AgentDraftContentHandoffPlaintext>(extra).is_err());
-    let mut wrong = plaintext();
-    wrong["schema"] = json!("ak.schema.agent_draft.v1");
-    assert!(serde_json::from_value::<AgentDraftContentHandoffPlaintext>(wrong).is_err());
-}
 
 #[test]
 fn realm_action_names_keep_scope_profile_without_trimming() {

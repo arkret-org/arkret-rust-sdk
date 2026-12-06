@@ -247,16 +247,16 @@ impl Client {
     pub async fn agent_sidecar_page(
         &self,
         realm_id: Option<&RealmId>,
-        cursor: Option<&str>,
+        query: &arkret_wire::cursor::PageQuery,
     ) -> Result<AgentSidecarPage> {
-        let mut builder = self.request(Method::GET, AGENT_SIDECARS_PATH)?;
+        query.validate(100)?;
+        let mut builder = self.request(Method::GET, AGENT_SIDECARS_PATH)?.query(query);
         if let Some(realm_id) = realm_id {
             builder = builder.query(&[("realm_id", realm_id.as_str())]);
         }
-        if let Some(cursor) = cursor {
-            builder = builder.query(&[("cursor", cursor)]);
-        }
-        self.send_json(builder).await
+        let page: AgentSidecarPage = self.send_json(builder).await?;
+        page.validate()?;
+        Ok(page)
     }
 }
 

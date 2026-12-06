@@ -4,9 +4,7 @@ use arkret_models_collaboration::call_invitation::{
     ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody,
 };
 use arkret_models_collaboration::consent_operations::ConsentValue;
-use arkret_models_collaboration::events_payloads::consent::{
-    ConsentExpectedCurrent, ConsentReplacePayload,
-};
+use arkret_models_collaboration::events_payloads::consent::ConsentReplacePayload;
 use arkret_wire::ConsentScope;
 use serde_json::json;
 
@@ -18,23 +16,6 @@ fn empty_is_a_real_value_and_never_written_is_an_explicit_precondition() {
         serde_json::to_value(empty).unwrap(),
         json!({"permissions":[]})
     );
-    let pre: ConsentExpectedCurrent =
-        serde_json::from_value(json!({"state":"never_written"})).unwrap();
-    assert_eq!(
-        serde_json::to_value(pre).unwrap(),
-        json!({"state":"never_written"})
-    );
-    for invalid in [
-        json!({"state":"present"}),
-        json!({"state":"present","commit_id":null}),
-        json!({"state":"present","commit_id":{"commit_id":arkret_wire::RealmCommitId::from_digest([7;32]),"stream_position":1}}),
-        json!({"state":"never_written","commit_id":arkret_wire::RealmCommitId::from_digest([7;32])}),
-        json!({"state":"never_written","commit_id":null}),
-        json!({"state":"never_written","revision":null}),
-        json!({"state":"missing"}),
-    ] {
-        assert!(serde_json::from_value::<ConsentExpectedCurrent>(invalid).is_err());
-    }
 }
 
 #[test]
@@ -68,11 +49,11 @@ fn permissions_preserve_optional_presence_and_refuse_sorting_or_widening() {
 
 #[test]
 fn native_event_requires_peer_precondition_and_full_set() {
-    let value = json!({"peer":{"kind":"actor","actor_id":{"kind":"service","service_id":"ak:did_core:web:peer.example"}},"expected_current":{"state":"never_written"},"permissions":[]});
+    let value = json!({"peer":{"kind":"actor","actor_id":{"kind":"service","service_id":"ak:did_core:web:peer.example"}},"expected_commit_id":null,"permissions":[]});
     let typed: ConsentReplacePayload = serde_json::from_value(value.clone()).unwrap();
     typed.validate().unwrap();
     assert_eq!(serde_json::to_value(typed).unwrap(), value);
-    for field in ["peer", "expected_current", "permissions"] {
+    for field in ["peer", "expected_commit_id", "permissions"] {
         let mut missing = value.clone();
         missing.as_object_mut().unwrap().remove(field);
         assert!(serde_json::from_value::<ConsentReplacePayload>(missing).is_err());
@@ -118,7 +99,7 @@ fn full_native_replacement_roundtrips_unrelated_expired_permissions_and_optional
         {"consent_scope":"voice_call","expires_at":"2020-01-01T00:00:00.000Z","constraints":[{"unknown_rule":true}]}
     ]})).unwrap();
     let value = json!({"peer":{"kind":"actor","actor_id":{"kind":"service","service_id":"ak:did_core:web:peer.example"}},
-        "expected_current":{"state":"present","commit_id":arkret_wire::RealmCommitId::from_digest([29;32])},
+        "expected_commit_id":arkret_wire::RealmCommitId::from_digest([29;32]),
         "permissions":[previous.permissions[0],previous.permissions[1],{"consent_scope":"presence"}]});
     let target: ConsentReplacePayload = serde_json::from_value(value.clone()).unwrap();
     target.validate().unwrap();

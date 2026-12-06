@@ -390,9 +390,7 @@ impl RealmActorBackupIssueUnlockChallengeRequestBody {
                 RealmActorBackupUnlockChallengePurpose::ArchiveRecovery
             )
         );
-        if !roles_match
-            || !self.envelope_digest.as_str().starts_with("sha256:")
-        {
+        if !roles_match || !self.envelope_digest.as_str().starts_with("sha256:") {
             return Err(WireError::Protocol(
                 "invalid native backup challenge role or request binding".into(),
             ));

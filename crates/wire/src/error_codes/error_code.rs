@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=144, reserved_not_emitted=62
+// Entries: error_codes=143, reserved_not_emitted=62
 
 use serde::{Deserialize, Serialize};
 
@@ -161,7 +161,6 @@ pub enum ErrorCode {
     StreamDropped,
     StreamResyncRequired,
     TemporarilyUnavailable,
-    TooLarge,
     TrackDisabled,
     TurnCredentialExpired,
     Unauthenticated,
@@ -321,7 +320,6 @@ impl ErrorCode {
         Self::StreamDropped,
         Self::StreamResyncRequired,
         Self::TemporarilyUnavailable,
-        Self::TooLarge,
         Self::TrackDisabled,
         Self::TurnCredentialExpired,
         Self::Unauthenticated,
@@ -477,7 +475,6 @@ impl ErrorCode {
     pub const STREAM_DROPPED: &'static str = "stream_dropped";
     pub const STREAM_RESYNC_REQUIRED: &'static str = "stream_resync_required";
     pub const TEMPORARILY_UNAVAILABLE: &'static str = "temporarily_unavailable";
-    pub const TOO_LARGE: &'static str = "too_large";
     pub const TRACK_DISABLED: &'static str = "track_disabled";
     pub const TURN_CREDENTIAL_EXPIRED: &'static str = "turn_credential_expired";
     pub const UNAUTHENTICATED: &'static str = "unauthenticated";
@@ -635,7 +632,6 @@ impl ErrorCode {
             Self::StreamDropped => "stream_dropped",
             Self::StreamResyncRequired => "stream_resync_required",
             Self::TemporarilyUnavailable => "temporarily_unavailable",
-            Self::TooLarge => "too_large",
             Self::TrackDisabled => "track_disabled",
             Self::TurnCredentialExpired => "turn_credential_expired",
             Self::Unauthenticated => "unauthenticated",
@@ -798,7 +794,6 @@ impl ErrorCode {
             "stream_dropped" => Some(Self::StreamDropped),
             "stream_resync_required" => Some(Self::StreamResyncRequired),
             "temporarily_unavailable" => Some(Self::TemporarilyUnavailable),
-            "too_large" => Some(Self::TooLarge),
             "track_disabled" => Some(Self::TrackDisabled),
             "turn_credential_expired" => Some(Self::TurnCredentialExpired),
             "unauthenticated" => Some(Self::Unauthenticated),
@@ -2142,16 +2137,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The service is temporarily unavailable or cannot currently satisfy the request.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::TooLarge,
-        type_uri: "https://arkret.org/problems/too_large",
-        title: "Too large",
-        http_status: 413,
-        http_status_by_context: &[],
-        scope: "both",
-        applies_to: &[],
-        description: "Generic request, query, batch, or envelope size limit exceeded. More specific blob/push/payload variants may be used when available.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::TrackDisabled,

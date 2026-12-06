@@ -152,9 +152,7 @@ pub fn validate_account_profile_submission(submission: &EventAdmissionSubmission
     match event.kind {
         EventKind::ProfileCreate => {
             let payload: crate::events_payloads::ActorProfileCreatePayload =
-                crate::events_payloads::event_wire::decode_payload_after_kind_validation(
-                    event,
-                )?;
+                crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             let object = &payload.object;
             object.validate()?;
             if object.handle.is_some()
@@ -179,9 +177,7 @@ pub fn validate_account_profile_submission(submission: &EventAdmissionSubmission
         }
         EventKind::ProfileUpdate => {
             let payload: crate::events_payloads::ActorProfileUpdatePayload =
-                crate::events_payloads::event_wire::decode_payload_after_kind_validation(
-                    event,
-                )?;
+                crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             payload.validate_for_account_self_service()?;
         }
         _ => {

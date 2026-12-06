@@ -6,8 +6,7 @@
 //! never co-signs, rebuilds or synthesizes the Event.
 
 use arkret_wire::{
-    AccountId, ConsentRequestScope, ConsentScope, CurrentRevision,
-    Result, WireError,
+    AccountId, ConsentRequestScope, ConsentScope, CurrentRevision, Result, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -43,21 +42,36 @@ impl ConsentView {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ConsentList {
+pub struct ConsentPage {
     pub consents: Vec<ConsentView>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
 }
-impl ConsentList {
+impl ConsentPage {
     pub fn validate(&self) -> Result<()> {
-        let mut peers = std::collections::BTreeSet::new();
+        arkret_wire::cursor::validate_page_boundary(
+            self.consents.len(),
+            200,
+            self.has_more,
+            self.next_cursor.as_deref(),
+        )?;
+        let mut previous: Option<Vec<u8>> = None;
         for consent in &self.consents {
             consent.validate()?;
-            let ConsentPeer::Actor { actor_id } = &consent.peer;
-            if !peers.insert(actor_id) {
+            let peer = arkret_canonical::canonical_json_bytes(&consent.peer)?;
+            if previous.as_ref().is_some_and(|value| value >= &peer) {
                 return Err(WireError::Protocol(
-                    "Consent list repeats an exact peer".into(),
+                    "Consent page peers are not in unique canonical UTF-8 order".into(),
                 ));
             }
+            previous = Some(peer);
         }
+        arkret_wire::cursor::validate_self_read_page_bytes(self)?;
         Ok(())
     }
 }

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=202
+// Entries: registered=201
 
 use serde::{Deserialize, Serialize};
 
@@ -73,6 +73,7 @@ pub enum ServiceOperationId {
     PeerConsentCommandRequestV1,
     PeerConsentReadCurrentV1,
     PeerContactsCommandSubmitV1,
+    PeerCurrentStateReadExactV1,
     PeerErasureReceiptCommandSubmitV1,
     PeerErasureReceiptResourceGetV1,
     PeerEventsCommandSubmitV1,
@@ -89,7 +90,6 @@ pub enum ServiceOperationId {
     PeerRealmJoinReadBootstrapV1,
     PeerRealmJoinReadPreviewV1,
     PeerSignalCommandRelayV1,
-    PeerStrandWatchCommandAuditReadV1,
     PeerStrandWatchReadCurrentV1,
     RootIdentityCommandSubmitDidOperationV1,
     RootIdentityDocumentResourceGetV1,
@@ -121,12 +121,12 @@ pub enum ServiceOperationId {
     SelfAgentSidecarReadListV1,
     SelfAgentSidecarResourceGetV1,
     SelfAppletAuthorityReadMaterialV1,
-    SelfAppletBotCommandPreviewV1,
+    SelfAppletBotCommandPrepareV1,
     SelfAppletCommandInstallV1,
     SelfAppletCommandRevokeV1,
     SelfAppletConfigurationCommandSubmitV1,
-    SelfAppletGhostCommandPreviewV1,
-    SelfAppletInstallCommandPreviewV1,
+    SelfAppletGhostCommandPrepareV1,
+    SelfAppletInstallCommandPrepareV1,
     SelfAppletRevokeCommandPreviewV1,
     SelfAuthzGrantsReadEffectiveV1,
     SelfBlobCommandPresignV1,
@@ -207,7 +207,6 @@ pub enum ServiceOperationId {
     SelfSignerKeysReadResolveV1,
     SelfSpaceReadListV1,
     SelfStrandReadListV1,
-    SelfStrandWatchCommandAuditReadV1,
     SelfStrandWatchReadCurrentV1,
     ServerReadDescribeV1,
 }
@@ -278,6 +277,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_CONSENT_COMMAND_REQUEST_V1,
     ServiceOperationId::PEER_CONSENT_READ_CURRENT_V1,
     ServiceOperationId::PEER_CONTACTS_COMMAND_SUBMIT_V1,
+    ServiceOperationId::PEER_CURRENT_STATE_READ_EXACT_V1,
     ServiceOperationId::PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1,
     ServiceOperationId::PEER_ERASURE_RECEIPT_RESOURCE_GET_V1,
     ServiceOperationId::PEER_EVENTS_COMMAND_SUBMIT_V1,
@@ -294,7 +294,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_REALM_JOIN_READ_BOOTSTRAP_V1,
     ServiceOperationId::PEER_REALM_JOIN_READ_PREVIEW_V1,
     ServiceOperationId::PEER_SIGNAL_COMMAND_RELAY_V1,
-    ServiceOperationId::PEER_STRAND_WATCH_COMMAND_AUDIT_READ_V1,
     ServiceOperationId::PEER_STRAND_WATCH_READ_CURRENT_V1,
     ServiceOperationId::ROOT_IDENTITY_COMMAND_SUBMIT_DID_OPERATION_V1,
     ServiceOperationId::ROOT_IDENTITY_DOCUMENT_RESOURCE_GET_V1,
@@ -326,12 +325,12 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_AGENT_SIDECAR_READ_LIST_V1,
     ServiceOperationId::SELF_AGENT_SIDECAR_RESOURCE_GET_V1,
     ServiceOperationId::SELF_APPLET_AUTHORITY_READ_MATERIAL_V1,
-    ServiceOperationId::SELF_APPLET_BOT_COMMAND_PREVIEW_V1,
+    ServiceOperationId::SELF_APPLET_BOT_COMMAND_PREPARE_V1,
     ServiceOperationId::SELF_APPLET_COMMAND_INSTALL_V1,
     ServiceOperationId::SELF_APPLET_COMMAND_REVOKE_V1,
     ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
-    ServiceOperationId::SELF_APPLET_GHOST_COMMAND_PREVIEW_V1,
-    ServiceOperationId::SELF_APPLET_INSTALL_COMMAND_PREVIEW_V1,
+    ServiceOperationId::SELF_APPLET_GHOST_COMMAND_PREPARE_V1,
+    ServiceOperationId::SELF_APPLET_INSTALL_COMMAND_PREPARE_V1,
     ServiceOperationId::SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1,
     ServiceOperationId::SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1,
     ServiceOperationId::SELF_BLOB_COMMAND_PRESIGN_V1,
@@ -412,7 +411,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_SIGNER_KEYS_READ_RESOLVE_V1,
     ServiceOperationId::SELF_SPACE_READ_LIST_V1,
     ServiceOperationId::SELF_STRAND_READ_LIST_V1,
-    ServiceOperationId::SELF_STRAND_WATCH_COMMAND_AUDIT_READ_V1,
     ServiceOperationId::SELF_STRAND_WATCH_READ_CURRENT_V1,
     ServiceOperationId::SERVER_READ_DESCRIBE_V1,
 ];
@@ -523,6 +521,7 @@ impl ServiceOperationId {
         Self::PeerConsentCommandRequestV1,
         Self::PeerConsentReadCurrentV1,
         Self::PeerContactsCommandSubmitV1,
+        Self::PeerCurrentStateReadExactV1,
         Self::PeerErasureReceiptCommandSubmitV1,
         Self::PeerErasureReceiptResourceGetV1,
         Self::PeerEventsCommandSubmitV1,
@@ -539,7 +538,6 @@ impl ServiceOperationId {
         Self::PeerRealmJoinReadBootstrapV1,
         Self::PeerRealmJoinReadPreviewV1,
         Self::PeerSignalCommandRelayV1,
-        Self::PeerStrandWatchCommandAuditReadV1,
         Self::PeerStrandWatchReadCurrentV1,
         Self::RootIdentityCommandSubmitDidOperationV1,
         Self::RootIdentityDocumentResourceGetV1,
@@ -571,12 +569,12 @@ impl ServiceOperationId {
         Self::SelfAgentSidecarReadListV1,
         Self::SelfAgentSidecarResourceGetV1,
         Self::SelfAppletAuthorityReadMaterialV1,
-        Self::SelfAppletBotCommandPreviewV1,
+        Self::SelfAppletBotCommandPrepareV1,
         Self::SelfAppletCommandInstallV1,
         Self::SelfAppletCommandRevokeV1,
         Self::SelfAppletConfigurationCommandSubmitV1,
-        Self::SelfAppletGhostCommandPreviewV1,
-        Self::SelfAppletInstallCommandPreviewV1,
+        Self::SelfAppletGhostCommandPrepareV1,
+        Self::SelfAppletInstallCommandPrepareV1,
         Self::SelfAppletRevokeCommandPreviewV1,
         Self::SelfAuthzGrantsReadEffectiveV1,
         Self::SelfBlobCommandPresignV1,
@@ -657,7 +655,6 @@ impl ServiceOperationId {
         Self::SelfSignerKeysReadResolveV1,
         Self::SelfSpaceReadListV1,
         Self::SelfStrandReadListV1,
-        Self::SelfStrandWatchCommandAuditReadV1,
         Self::SelfStrandWatchReadCurrentV1,
         Self::ServerReadDescribeV1,
     ];
@@ -779,6 +776,8 @@ impl ServiceOperationId {
     pub const PEER_CONSENT_COMMAND_REQUEST_V1: &'static str = "ak.peer.consent.command.request.v1";
     pub const PEER_CONSENT_READ_CURRENT_V1: &'static str = "ak.peer.consent.read.current.v1";
     pub const PEER_CONTACTS_COMMAND_SUBMIT_V1: &'static str = "ak.peer.contacts.command.submit.v1";
+    pub const PEER_CURRENT_STATE_READ_EXACT_V1: &'static str =
+        "ak.peer.current_state.read.exact.v1";
     pub const PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1: &'static str =
         "ak.peer.erasure_receipt.command.submit.v1";
     pub const PEER_ERASURE_RECEIPT_RESOURCE_GET_V1: &'static str =
@@ -805,8 +804,6 @@ impl ServiceOperationId {
         "ak.peer.realm_join.read.bootstrap.v1";
     pub const PEER_REALM_JOIN_READ_PREVIEW_V1: &'static str = "ak.peer.realm_join.read.preview.v1";
     pub const PEER_SIGNAL_COMMAND_RELAY_V1: &'static str = "ak.peer.signal.command.relay.v1";
-    pub const PEER_STRAND_WATCH_COMMAND_AUDIT_READ_V1: &'static str =
-        "ak.peer.strand.watch.command.audit_read.v1";
     pub const PEER_STRAND_WATCH_READ_CURRENT_V1: &'static str =
         "ak.peer.strand.watch.read.current.v1";
     pub const ROOT_IDENTITY_COMMAND_SUBMIT_DID_OPERATION_V1: &'static str =
@@ -861,16 +858,16 @@ impl ServiceOperationId {
         "ak.self.agent.sidecar.resource.get.v1";
     pub const SELF_APPLET_AUTHORITY_READ_MATERIAL_V1: &'static str =
         "ak.self.applet.authority.read.material.v1";
-    pub const SELF_APPLET_BOT_COMMAND_PREVIEW_V1: &'static str =
-        "ak.self.applet.bot.command.preview.v1";
+    pub const SELF_APPLET_BOT_COMMAND_PREPARE_V1: &'static str =
+        "ak.self.applet.bot.command.prepare.v1";
     pub const SELF_APPLET_COMMAND_INSTALL_V1: &'static str = "ak.self.applet.command.install.v1";
     pub const SELF_APPLET_COMMAND_REVOKE_V1: &'static str = "ak.self.applet.command.revoke.v1";
     pub const SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1: &'static str =
         "ak.self.applet.configuration.command.submit.v1";
-    pub const SELF_APPLET_GHOST_COMMAND_PREVIEW_V1: &'static str =
-        "ak.self.applet.ghost.command.preview.v1";
-    pub const SELF_APPLET_INSTALL_COMMAND_PREVIEW_V1: &'static str =
-        "ak.self.applet.install.command.preview.v1";
+    pub const SELF_APPLET_GHOST_COMMAND_PREPARE_V1: &'static str =
+        "ak.self.applet.ghost.command.prepare.v1";
+    pub const SELF_APPLET_INSTALL_COMMAND_PREPARE_V1: &'static str =
+        "ak.self.applet.install.command.prepare.v1";
     pub const SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1: &'static str =
         "ak.self.applet.revoke.command.preview.v1";
     pub const SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1: &'static str =
@@ -1008,8 +1005,6 @@ impl ServiceOperationId {
         "ak.self.signer_keys.read.resolve.v1";
     pub const SELF_SPACE_READ_LIST_V1: &'static str = "ak.self.space.read.list.v1";
     pub const SELF_STRAND_READ_LIST_V1: &'static str = "ak.self.strand.read.list.v1";
-    pub const SELF_STRAND_WATCH_COMMAND_AUDIT_READ_V1: &'static str =
-        "ak.self.strand.watch.command.audit_read.v1";
     pub const SELF_STRAND_WATCH_READ_CURRENT_V1: &'static str =
         "ak.self.strand.watch.read.current.v1";
     pub const SERVER_READ_DESCRIBE_V1: &'static str = "ak.server.read.describe.v1";
@@ -1125,6 +1120,7 @@ impl ServiceOperationId {
             Self::PeerConsentCommandRequestV1 => Self::PEER_CONSENT_COMMAND_REQUEST_V1,
             Self::PeerConsentReadCurrentV1 => Self::PEER_CONSENT_READ_CURRENT_V1,
             Self::PeerContactsCommandSubmitV1 => Self::PEER_CONTACTS_COMMAND_SUBMIT_V1,
+            Self::PeerCurrentStateReadExactV1 => Self::PEER_CURRENT_STATE_READ_EXACT_V1,
             Self::PeerErasureReceiptCommandSubmitV1 => Self::PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1,
             Self::PeerErasureReceiptResourceGetV1 => Self::PEER_ERASURE_RECEIPT_RESOURCE_GET_V1,
             Self::PeerEventsCommandSubmitV1 => Self::PEER_EVENTS_COMMAND_SUBMIT_V1,
@@ -1145,9 +1141,6 @@ impl ServiceOperationId {
             Self::PeerRealmJoinReadBootstrapV1 => Self::PEER_REALM_JOIN_READ_BOOTSTRAP_V1,
             Self::PeerRealmJoinReadPreviewV1 => Self::PEER_REALM_JOIN_READ_PREVIEW_V1,
             Self::PeerSignalCommandRelayV1 => Self::PEER_SIGNAL_COMMAND_RELAY_V1,
-            Self::PeerStrandWatchCommandAuditReadV1 => {
-                Self::PEER_STRAND_WATCH_COMMAND_AUDIT_READ_V1
-            }
             Self::PeerStrandWatchReadCurrentV1 => Self::PEER_STRAND_WATCH_READ_CURRENT_V1,
             Self::RootIdentityCommandSubmitDidOperationV1 => {
                 Self::ROOT_IDENTITY_COMMAND_SUBMIT_DID_OPERATION_V1
@@ -1203,14 +1196,14 @@ impl ServiceOperationId {
             Self::SelfAgentSidecarReadListV1 => Self::SELF_AGENT_SIDECAR_READ_LIST_V1,
             Self::SelfAgentSidecarResourceGetV1 => Self::SELF_AGENT_SIDECAR_RESOURCE_GET_V1,
             Self::SelfAppletAuthorityReadMaterialV1 => Self::SELF_APPLET_AUTHORITY_READ_MATERIAL_V1,
-            Self::SelfAppletBotCommandPreviewV1 => Self::SELF_APPLET_BOT_COMMAND_PREVIEW_V1,
+            Self::SelfAppletBotCommandPrepareV1 => Self::SELF_APPLET_BOT_COMMAND_PREPARE_V1,
             Self::SelfAppletCommandInstallV1 => Self::SELF_APPLET_COMMAND_INSTALL_V1,
             Self::SelfAppletCommandRevokeV1 => Self::SELF_APPLET_COMMAND_REVOKE_V1,
             Self::SelfAppletConfigurationCommandSubmitV1 => {
                 Self::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1
             }
-            Self::SelfAppletGhostCommandPreviewV1 => Self::SELF_APPLET_GHOST_COMMAND_PREVIEW_V1,
-            Self::SelfAppletInstallCommandPreviewV1 => Self::SELF_APPLET_INSTALL_COMMAND_PREVIEW_V1,
+            Self::SelfAppletGhostCommandPrepareV1 => Self::SELF_APPLET_GHOST_COMMAND_PREPARE_V1,
+            Self::SelfAppletInstallCommandPrepareV1 => Self::SELF_APPLET_INSTALL_COMMAND_PREPARE_V1,
             Self::SelfAppletRevokeCommandPreviewV1 => Self::SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1,
             Self::SelfAuthzGrantsReadEffectiveV1 => Self::SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1,
             Self::SelfBlobCommandPresignV1 => Self::SELF_BLOB_COMMAND_PRESIGN_V1,
@@ -1335,9 +1328,6 @@ impl ServiceOperationId {
             Self::SelfSignerKeysReadResolveV1 => Self::SELF_SIGNER_KEYS_READ_RESOLVE_V1,
             Self::SelfSpaceReadListV1 => Self::SELF_SPACE_READ_LIST_V1,
             Self::SelfStrandReadListV1 => Self::SELF_STRAND_READ_LIST_V1,
-            Self::SelfStrandWatchCommandAuditReadV1 => {
-                Self::SELF_STRAND_WATCH_COMMAND_AUDIT_READ_V1
-            }
             Self::SelfStrandWatchReadCurrentV1 => Self::SELF_STRAND_WATCH_READ_CURRENT_V1,
             Self::ServerReadDescribeV1 => Self::SERVER_READ_DESCRIBE_V1,
         }
@@ -1480,6 +1470,7 @@ impl ServiceOperationId {
             Self::PEER_CONSENT_COMMAND_REQUEST_V1 => Some(Self::PeerConsentCommandRequestV1),
             Self::PEER_CONSENT_READ_CURRENT_V1 => Some(Self::PeerConsentReadCurrentV1),
             Self::PEER_CONTACTS_COMMAND_SUBMIT_V1 => Some(Self::PeerContactsCommandSubmitV1),
+            Self::PEER_CURRENT_STATE_READ_EXACT_V1 => Some(Self::PeerCurrentStateReadExactV1),
             Self::PEER_ERASURE_RECEIPT_COMMAND_SUBMIT_V1 => {
                 Some(Self::PeerErasureReceiptCommandSubmitV1)
             }
@@ -1508,9 +1499,6 @@ impl ServiceOperationId {
             Self::PEER_REALM_JOIN_READ_BOOTSTRAP_V1 => Some(Self::PeerRealmJoinReadBootstrapV1),
             Self::PEER_REALM_JOIN_READ_PREVIEW_V1 => Some(Self::PeerRealmJoinReadPreviewV1),
             Self::PEER_SIGNAL_COMMAND_RELAY_V1 => Some(Self::PeerSignalCommandRelayV1),
-            Self::PEER_STRAND_WATCH_COMMAND_AUDIT_READ_V1 => {
-                Some(Self::PeerStrandWatchCommandAuditReadV1)
-            }
             Self::PEER_STRAND_WATCH_READ_CURRENT_V1 => Some(Self::PeerStrandWatchReadCurrentV1),
             Self::ROOT_IDENTITY_COMMAND_SUBMIT_DID_OPERATION_V1 => {
                 Some(Self::RootIdentityCommandSubmitDidOperationV1)
@@ -1574,17 +1562,17 @@ impl ServiceOperationId {
             Self::SELF_APPLET_AUTHORITY_READ_MATERIAL_V1 => {
                 Some(Self::SelfAppletAuthorityReadMaterialV1)
             }
-            Self::SELF_APPLET_BOT_COMMAND_PREVIEW_V1 => Some(Self::SelfAppletBotCommandPreviewV1),
+            Self::SELF_APPLET_BOT_COMMAND_PREPARE_V1 => Some(Self::SelfAppletBotCommandPrepareV1),
             Self::SELF_APPLET_COMMAND_INSTALL_V1 => Some(Self::SelfAppletCommandInstallV1),
             Self::SELF_APPLET_COMMAND_REVOKE_V1 => Some(Self::SelfAppletCommandRevokeV1),
             Self::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1 => {
                 Some(Self::SelfAppletConfigurationCommandSubmitV1)
             }
-            Self::SELF_APPLET_GHOST_COMMAND_PREVIEW_V1 => {
-                Some(Self::SelfAppletGhostCommandPreviewV1)
+            Self::SELF_APPLET_GHOST_COMMAND_PREPARE_V1 => {
+                Some(Self::SelfAppletGhostCommandPrepareV1)
             }
-            Self::SELF_APPLET_INSTALL_COMMAND_PREVIEW_V1 => {
-                Some(Self::SelfAppletInstallCommandPreviewV1)
+            Self::SELF_APPLET_INSTALL_COMMAND_PREPARE_V1 => {
+                Some(Self::SelfAppletInstallCommandPrepareV1)
             }
             Self::SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1 => {
                 Some(Self::SelfAppletRevokeCommandPreviewV1)
@@ -1750,9 +1738,6 @@ impl ServiceOperationId {
             Self::SELF_SIGNER_KEYS_READ_RESOLVE_V1 => Some(Self::SelfSignerKeysReadResolveV1),
             Self::SELF_SPACE_READ_LIST_V1 => Some(Self::SelfSpaceReadListV1),
             Self::SELF_STRAND_READ_LIST_V1 => Some(Self::SelfStrandReadListV1),
-            Self::SELF_STRAND_WATCH_COMMAND_AUDIT_READ_V1 => {
-                Some(Self::SelfStrandWatchCommandAuditReadV1)
-            }
             Self::SELF_STRAND_WATCH_READ_CURRENT_V1 => Some(Self::SelfStrandWatchReadCurrentV1),
             Self::SERVER_READ_DESCRIBE_V1 => Some(Self::ServerReadDescribeV1),
             _ => None,
@@ -3122,7 +3107,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: Some(65536),
         success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("request_id"),
+        idempotency_mechanism: Some("nonce"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/consent-private-operations.schema.json#/$defs/proxy_request_body",
@@ -3147,7 +3132,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: Some(1048576),
         success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("request_id"),
+        idempotency_mechanism: Some("nonce"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/consent-private-operations.schema.json#/$defs/effects_publish_request_body",
@@ -3233,6 +3218,29 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("delivers_existing_signed_fact_without_committing_a_local_event"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerCurrentStateReadExactV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/current-state/exact",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: Some(65536),
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/exact-current-state-read.schema.json#/$defs/peer_exact_current_state_read_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/exact-current-state-read.schema.json#/$defs/exact_current_state_read_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("read_only_exact_current_projection_no_event_or_durable_mutation"),
             branch_contract_json: None,
         }),
     },
@@ -3561,29 +3569,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_signal_must_not_be_durable_event"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::PeerStrandWatchCommandAuditReadV1,
-        http_method: "POST",
-        http_path: "/_arkret/peer/strands/watch/audit-read",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: Some(1048576),
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/watch-audit-operations.schema.json#/$defs/peer_watch_audit_read_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/watch-audit-operations.schema.json#/$defs/watch_audit_read_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.audit.accessed"])),
-            rationale: None,
             branch_contract_json: None,
         }),
     },
@@ -3924,7 +3909,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some(
-            "schemas/account-data-operations.schema.json#/$defs/account_data_list",
+            "schemas/account-data-operations.schema.json#/$defs/account_data_page",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -3966,7 +3951,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"The kind of the submitted actor-private Event; each branch writes only that kind's registered private effect.\",\"request_path\":\"/event/kind\"},\"effect_branches\":[{\"effect\":{\"event_kind\":\"ak.account_data.set\",\"kind\":\"actor_private_event\",\"rationale\":\"state_transition: atomically replace a holder register value or its tombstone under the registered per-key CAS.\"},\"equals\":\"ak.account_data.set\"},{\"effect\":{\"event_kind\":\"ak.agent.action_reject\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_reject\"},{\"effect\":{\"event_kind\":\"ak.agent.action_request\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_request\"},{\"effect\":{\"event_kind\":\"ak.agent.draft.propose\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.draft.propose\"},{\"effect\":{\"event_kind\":\"ak.read_cursor.advance\",\"kind\":\"actor_private_event\",\"rationale\":\"monotonic_progress: accept the candidate and retain the deterministic winning cursor, including an accepted no-op.\"},\"equals\":\"ak.read_cursor.advance\"},{\"effect\":{\"event_kind\":\"ak.device.push_route\",\"kind\":\"actor_private_event\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"The kind of the submitted actor-private Event; each branch writes only that kind's registered private effect.\",\"request_path\":\"/event/kind\"},\"effect_branches\":[{\"effect\":{\"event_kind\":\"ak.account_data.set\",\"kind\":\"actor_private_event\",\"rationale\":\"state_transition: atomically replace a holder register value or its tombstone under the registered per-key CAS.\"},\"equals\":\"ak.account_data.set\"},{\"effect\":{\"event_kind\":\"ak.agent.action_reject\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_reject\"},{\"effect\":{\"event_kind\":\"ak.agent.action_request\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_request\"},{\"effect\":{\"event_kind\":\"ak.read_cursor.advance\",\"kind\":\"actor_private_event\",\"rationale\":\"monotonic_progress: accept the candidate and retain the deterministic winning cursor, including an accepted no-op.\"},\"equals\":\"ak.read_cursor.advance\"},{\"effect\":{\"event_kind\":\"ak.device.push_route\",\"kind\":\"actor_private_event\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -4018,8 +4003,8 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_renew_pairing_request_body",
         ),
@@ -4027,7 +4012,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/agent-operations.schema.json#/$defs/agent_renew_pairing_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.agent.resource.get.v1\",\"strategy\":\"query_operation\"}",
+            "{\"operation_id\":\"ak.self.agent.command.renew_pairing.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -4181,9 +4166,9 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAppletBotCommandPreviewV1,
+        id: ServiceOperationId::SelfAppletBotCommandPrepareV1,
         http_method: "POST",
-        http_path: "/_arkret/self/applets/{applet_id}/bots/provision/preview",
+        http_path: "/_arkret/self/applets/{applet_id}/bots/provision/prepare",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "schema_resource",
@@ -4283,9 +4268,9 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAppletGhostCommandPreviewV1,
+        id: ServiceOperationId::SelfAppletGhostCommandPrepareV1,
         http_method: "POST",
-        http_path: "/_arkret/self/applets/{applet_id}/ghosts/provision/preview",
+        http_path: "/_arkret/self/applets/{applet_id}/ghosts/provision/prepare",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -4308,9 +4293,9 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAppletInstallCommandPreviewV1,
+        id: ServiceOperationId::SelfAppletInstallCommandPrepareV1,
         http_method: "POST",
-        http_path: "/_arkret/self/applets/install/preview",
+        http_path: "/_arkret/self/applets/install/prepare",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -4601,7 +4586,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: None,
         retry_safe: None,
         request_schema_ref: None,
-        response_schema_ref: Some("schemas/consent-operations.schema.json#/$defs/consent_list"),
+        response_schema_ref: Some("schemas/consent-operations.schema.json#/$defs/consent_page"),
         uncertain_outcome: None,
         durable_effect: None,
     },
@@ -5582,7 +5567,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some(
-            "schemas/read-cursor-operations.schema.json#/$defs/read_cursor_list",
+            "schemas/read-cursor-operations.schema.json#/$defs/read_cursor_page",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -5947,29 +5932,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some("schemas/service-operation-dtos.schema.json#/$defs/StrandPage"),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfStrandWatchCommandAuditReadV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/strands/watch/audit-read",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: Some(1048576),
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/watch-audit-operations.schema.json#/$defs/watch_audit_read_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/watch-audit-operations.schema.json#/$defs/watch_audit_read_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&["ak.audit.accessed"])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfStrandWatchReadCurrentV1,

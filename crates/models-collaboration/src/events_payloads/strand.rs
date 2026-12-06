@@ -53,6 +53,12 @@ pub struct StrandPatchPayload {
     pub patch: Patch,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expected_state_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
+    )]
+    pub expected_synthesis_commit_id: Option<Option<RealmCommitId>>,
 }
 
 impl StrandPatchPayload {
@@ -75,6 +81,7 @@ impl StrandPatchPayload {
             strand_id,
             patch,
             expected_state_digest: Some(expected_state_digest),
+            expected_synthesis_commit_id: None,
         };
         payload.validate()?;
         Ok(payload)
@@ -149,6 +156,7 @@ impl StrandPatchPayload {
             strand_id,
             patch,
             expected_state_digest: Some(expected_state_digest),
+            expected_synthesis_commit_id: None,
         };
         payload.validate()?;
         Ok(payload)
@@ -156,6 +164,12 @@ impl StrandPatchPayload {
 
     pub fn validate(&self) -> Result<()> {
         self.patch.validate()?;
+        if self.writes_synthesis() != self.expected_synthesis_commit_id.is_some() {
+            return Err(WireError::Protocol(
+                "Synthesis body writes require exactly one explicit nullable Commit comparison"
+                    .into(),
+            ));
+        }
         for (path, op) in self
             .patch
             .iter()
@@ -214,11 +228,61 @@ impl StrandPatchPayload {
         Ok(())
     }
 
+    pub fn writes_synthesis(&self) -> bool {
+        self.patch.iter().any(|(path, _)| {
+            matches!(
+                path.as_str(),
+                "tracks.synthesis.content" | "tracks.synthesis.encrypted_content"
+            )
+        })
+    }
+
+    pub fn for_synthesis(
+        strand_id: StrandId,
+        patch: Patch,
+        expected_commit_id: Option<RealmCommitId>,
+    ) -> Result<Self> {
+        let payload = Self {
+            strand_id,
+            patch,
+            expected_state_digest: None,
+            expected_synthesis_commit_id: Some(expected_commit_id),
+        };
+        payload.validate()?;
+        Ok(payload)
+    }
+
+    /// Pure slot comparison; the authority independently checks current writer rights.
+    pub fn validate_synthesis_update(&self, current: &Strand) -> Result<()> {
+        self.validate()?;
+        let Some(expected) = &self.expected_synthesis_commit_id else {
+            return Ok(());
+        };
+        if current.id.as_ref() != Some(&self.strand_id)
+            || current.state != Some(ObjectState::Active)
+            || !current
+                .tracks
+                .get("synthesis")
+                .is_some_and(|track| track.enabled != Some(false))
+            || expected.as_ref()
+                != current
+                    .synthesis_revision
+                    .as_ref()
+                    .map(|revision| &revision.commit_id)
+        {
+            return Err(WireError::Protocol(
+                "Synthesis target, enabled track or independent revision changed".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn for_strand(strand_id: StrandId, patch: Patch) -> Result<Self> {
         let payload = Self {
             strand_id,
             patch,
             expected_state_digest: None,
+            expected_synthesis_commit_id: None,
         };
         payload.validate()?;
         Ok(payload)

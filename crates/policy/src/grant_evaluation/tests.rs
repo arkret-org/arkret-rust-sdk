@@ -88,7 +88,7 @@ fn action_requirements_preserve_closed_selector_and_unbounded_window_exceptions(
         &[strand(STRAND_A)],
         &[]
     ));
-    assert!(!capability_grant_action_requirements_declared(
+    assert!(capability_grant_action_requirements_declared(
         "ak.agent.sidecar.write",
         &[realm()],
         &[]

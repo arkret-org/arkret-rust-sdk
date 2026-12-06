@@ -546,6 +546,107 @@ impl CalendarEventLocation {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CalendarOccurrenceOverrideWire {
+    occurrence_key: String,
+    status: CalendarOccurrenceOverrideStatus,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    start: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    end: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    location: Option<CalendarEventLocation>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    call_id: Option<CallId>,
+}
+
+impl<'de> Deserialize<'de> for CalendarOccurrenceOverride {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = CalendarOccurrenceOverrideWire::deserialize(deserializer)?;
+        let value = Self {
+            occurrence_key: value.occurrence_key,
+            status: value.status,
+            start: value.start,
+            end: value.end,
+            location: value.location,
+            call_id: value.call_id,
+        };
+        value.validate_shape().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
+impl CalendarOccurrenceOverride {
+    pub fn validate_shape(&self) -> Result<()> {
+        if self.occurrence_key.contains('T') {
+            let (_, zone) = split_bracketed_occurrence(&self.occurrence_key)?;
+            parse_calendar_timezone(&zone)?;
+        } else {
+            parse_calendar_date(&self.occurrence_key, "original occurrence key")?;
+        }
+        match self.status {
+            CalendarOccurrenceOverrideStatus::Cancelled => {
+                if self.start.is_some()
+                    || self.end.is_some()
+                    || self.location.is_some()
+                    || self.call_id.is_some()
+                {
+                    return Err(WireError::Protocol(
+                        "cancelled occurrence must not carry replacement fields".into(),
+                    ));
+                }
+            }
+            CalendarOccurrenceOverrideStatus::Rescheduled => {
+                let (Some(start), Some(end)) = (&self.start, &self.end) else {
+                    return Err(WireError::Protocol(
+                        "rescheduled occurrence requires start and end".into(),
+                    ));
+                };
+                if self.occurrence_key.contains('T') {
+                    let (_, zone) = split_bracketed_occurrence(&self.occurrence_key)?;
+                    let zone = parse_calendar_timezone(&zone)?;
+                    let start = resolve_local_to_instant(
+                        parse_calendar_local_date_time(start, "override start")?,
+                        zone,
+                    )?;
+                    let end = resolve_local_to_instant(
+                        parse_calendar_local_date_time(end, "override end")?,
+                        zone,
+                    )?;
+                    if end <= start {
+                        return Err(WireError::Protocol("override end must follow start".into()));
+                    }
+                } else if parse_calendar_date(end, "override end")?
+                    <= parse_calendar_date(start, "override start")?
+                {
+                    return Err(WireError::Protocol(
+                        "all-day override end must follow start".into(),
+                    ));
+                }
+                if let Some(location) = &self.location {
+                    location.validate()?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 impl CalendarEventFields {
     /// Every schedule rule expressible without the TZDB registry.
     ///
@@ -587,6 +688,30 @@ impl CalendarEventFields {
         if let Some(recurrence) = &self.recurrence {
             recurrence.validate()?;
             recurrence.validate_until(self.all_day, &self.start)?;
+        }
+        if let Some(overrides) = &self.occurrence_overrides {
+            if self.recurrence.is_none()
+                || overrides.len() > 1000
+                || overrides.windows(2).any(|pair| {
+                    pair[0].occurrence_key.as_bytes() >= pair[1].occurrence_key.as_bytes()
+                })
+            {
+                return Err(WireError::Protocol("occurrence overrides require a recurrence and at most 1000 unique ascending original keys".into()));
+            }
+            for entry in overrides {
+                entry.validate_shape()?;
+                if self
+                    .canonical_occurrence_key(Some(&entry.occurrence_key))?
+                    .as_deref()
+                    != Some(entry.occurrence_key.as_str())
+                {
+                    return Err(WireError::Protocol(
+                        "override key differs from the original calendar scope".into(),
+                    ));
+                }
+            }
+            self.validate_original_override_keys()
+                .map_err(|error| WireError::Protocol(error.to_string()))?;
         }
         if let Some(location) = &self.location {
             location.validate()?;
@@ -761,7 +886,7 @@ pub fn validate_canonical_occurrence_key(occurrence: &str) -> Result<()> {
 
 pub use arkret_wire::PinScope;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PinAddPayload {
     pub pin_scope: PinScope,
@@ -772,7 +897,13 @@ pub struct PinAddPayload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub note: Option<EncryptedEnvelope>,
+    pub note: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub encrypted_note: Option<EncryptedEnvelope>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -808,6 +939,61 @@ pub enum PinOperation {
     Add(Box<PinAddPayload>),
     Remove(PinRemovePayload),
     Reorder(PinReorderPayload),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PinAddPayloadWire {
+    pin_scope: PinScope,
+    target_ref: String,
+    rank: String,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    note: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    encrypted_note: Option<EncryptedEnvelope>,
+}
+
+impl<'de> Deserialize<'de> for PinAddPayload {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let wire = PinAddPayloadWire::deserialize(deserializer)?;
+        let value = Self {
+            pin_scope: wire.pin_scope,
+            target_ref: wire.target_ref,
+            rank: wire.rank,
+            note: wire.note,
+            encrypted_note: wire.encrypted_note,
+        };
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
+impl PinAddPayload {
+    pub fn validate(&self) -> Result<()> {
+        validate_pin_target_and_ranks(&self.target_ref, [self.rank.as_str()])?;
+        if self.note.is_some() && self.encrypted_note.is_some()
+            || self
+                .note
+                .as_ref()
+                .is_some_and(|note| note.chars().count() > 2048)
+        {
+            return Err(WireError::Protocol(
+                "Pin note must be bounded plaintext or one encrypted envelope".into(),
+            ));
+        }
+        if let Some(note) = &self.encrypted_note {
+            note.validate()?;
+        }
+        Ok(())
+    }
 }
 
 impl PinOperation {
@@ -997,7 +1183,8 @@ impl PinCurrentValue {
             PinOperation::Add(p) => PinEntry {
                 target_ref: p.target_ref.clone(),
                 rank: p.rank.clone(),
-                note_source: p.note.as_ref().map(|_| source.clone()),
+                note_source: (p.note.is_some() || p.encrypted_note.is_some())
+                    .then(|| source.clone()),
             },
             PinOperation::Reorder(p) => PinEntry {
                 target_ref: p.target_ref.clone(),

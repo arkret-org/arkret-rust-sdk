@@ -2,8 +2,7 @@ use arkret_event_draft::{EventContentDraft, EventSpec, TypedEventDraft};
 use arkret_models_collaboration::events_payloads::RealmOrganizationPayload;
 use arkret_models_collaboration::events_payloads::agent::{
     AgentActionApprovePayload, AgentActionRejectPayload, AgentActionRequestPayload,
-    AgentDraftProposePayload, AgentKeyAuthorizePayload, AgentKeyRevokePayload,
-    AgentKeySupersession,
+    AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentKeySupersession,
 };
 use arkret_wire::{
     AccountId, ActorId, DidCoreId, EventId, NonEmptyString, RealmId, ScopeRef, event_spec,
@@ -92,14 +91,6 @@ fn base() -> Value {
 fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
     let hash = format!("sha256:{}", "a".repeat(64));
     let mut value = base();
-    value["draft_id"] = json!("valid");
-    value["content_digest"] = json!(hash);
-    value["content_handoff"] = json!({"scheme":"ak.hpke_x25519_aead_chacha20poly1305.v1","recipients":[{"recipient_device_id":"ak:device:01904100-0000-7000-8000-000000000008","recipient_hpke_key_digest":hash,"enc":"AA","ciphertext":"AA","ciphertext_digest":hash}]});
-    scoped::<event_spec::AgentDraftPropose>(
-        serde_json::from_value::<AgentDraftProposePayload>(value).unwrap(),
-        |p, s| p.draft_id = s.into(),
-    );
-    let mut value = base();
     value["request_id"] = json!("valid");
     value["request_canonical_digest"] = json!(hash);
     let request: AgentActionRequestPayload = serde_json::from_value(value).unwrap();
@@ -117,7 +108,7 @@ fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
     let approve: AgentActionApprovePayload = serde_json::from_value(value).unwrap();
     scoped::<event_spec::AgentActionApprove>(approve.clone(), |p, s| p.approval_id = s.into());
     scoped::<event_spec::AgentActionApprove>(approve.clone(), |p, s| p.request_id = Some(s.into()));
-    scoped::<event_spec::AgentActionApprove>(approve, |p, s| p.draft_id = Some(s.into()));
+
     let reject:AgentActionRejectPayload=serde_json::from_value(json!({"rejection_id":"valid","request_id":"valid","agent_id":"ak:did_core:web:agent.example","rejected_at":"2026-11-12T00:00:00.000Z"})).unwrap();
     scoped::<event_spec::AgentActionReject>(reject.clone(), |p, s| p.rejection_id = s.into());
     scoped::<event_spec::AgentActionReject>(reject, |p, s| p.request_id = s.into());

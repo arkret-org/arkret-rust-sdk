@@ -192,7 +192,6 @@ pub enum AccountBaselineChannel {
     StationCas,
     DeviceLists,
     Notifications,
-    AgentDraftPendingIntents,
 }
 
 /// One segment of the account-level baseline cut.

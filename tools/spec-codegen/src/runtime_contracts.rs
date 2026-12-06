@@ -658,7 +658,7 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
         }
     }
     for (name, rule) in &inputs.agent_runtime.capability_sets {
-        if rule.selection_rule != "any_activation_operation_present_in_immutable_provision_actions"
+        if rule.selection_rule != "any_activation_operation_present_in_authorizing_key_actions"
         {
             bail!("capability_sets.{name} uses unsupported selection_rule");
         }
@@ -1157,7 +1157,7 @@ fn generate_runtime_contracts(inputs: &SpecInputs) -> String {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AgentRuntimeCapabilitySelectionRule {
-    AnyActivationOperationPresentInImmutableProvisionActions,
+    AnyActivationOperationPresentInAuthorizingKeyActions,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -44,7 +44,7 @@
     "consent-private-operations.schema.json#/$defs/station_context/properties/kind": "crate::consent_private::ConsentPrivateStationContextKind",
     "consent-private-operations.schema.json#/$defs/station_context": "crate::consent_private::ConsentPrivateStationContext",
     "consent-private-operations.schema.json#/$defs/proxy_request_body/properties/context": "crate::consent_private::ConsentPrivateContext",
-    "consent-private-operations.schema.json#/$defs/list_command/properties/body": "crate::consent_private::ConsentPrivateEmptyBody",
+    "consent-private-operations.schema.json#/$defs/list_command/properties/body": "crate::consent_private::ConsentPrivateListBody",
     "consent-private-operations.schema.json#/$defs/list_command/properties/kind": "crate::consent_private::ConsentPrivateListCommandKind",
     "consent-private-operations.schema.json#/$defs/list_command": "crate::consent_private::ConsentPrivateListCommand",
     "consent-private-operations.schema.json#/$defs/effects_command/properties/kind": "crate::consent_private::ConsentPrivateEffectsCommandKind",
@@ -104,7 +104,6 @@
     "realm-actor.schema.json#/$defs/status_set_payload/properties/state": "crate::RealmActorStatusSetPayloadState",
     "realm-actor.schema.json#/$defs/resource/properties/kind": "crate::RealmActorResourceKind",
     "event-payload.schema.json#/$defs/consent_permission": "crate::events_payloads::consent::ConsentPermission",
-    "event-payload.schema.json#/$defs/consent_expected_current": "crate::events_payloads::consent::ConsentExpectedCurrent",
     "event-payload.schema.json#/$defs/consent_replace_payload": "crate::events_payloads::consent::ConsentReplacePayload",
     "consent-operations.schema.json#/$defs/consent_current_read_response_body/properties/current": "crate::call_invitation::ConsentCurrentReadState",
     "current-state.schema.json#/$defs/revision": "arkret_wire::CurrentRevision",
@@ -215,13 +214,7 @@
     "string-profiles.schema.json#/$defs/applet_install_handle": "String",
     "string-profiles.schema.json#/$defs/agent_rejection_handle": "String",
     "string-profiles.schema.json#/$defs/organization_statement_handle": "String",
-    "agent-draft-private.schema.json#/$defs/agent_draft_content_handoff_plaintext/properties/content": "serde_json::Value",
-    "agent-draft-private.schema.json#/$defs/agent_draft_content_handoff_plaintext/properties/schema": "AgentDraftContentHandoffPlaintextSchema",
-    "agent-draft-private.schema.json#/$defs/agent_draft_account_data_value/properties/content": "serde_json::Value",
-    "agent-draft-private.schema.json#/$defs/agent_draft_account_data_value/properties/schema": "AgentDraftAccountDataValueSchema",
-    "agent-draft-private.schema.json#/$defs/agent_draft_account_data_value/properties/workflow_state": "AgentDraftWorkflowState",
     "event-payload.schema.json#/$defs/did_core_id": "arkret_wire::DidCoreId",
-    "event-payload.schema.json#/$defs/digest": "arkret_wire::Hash",
     "event-payload.schema.json#/$defs/non_empty_string": "arkret_wire::NonEmptyString",
     "event-payload.schema.json#/$defs/agent_action_target": "crate::events_payloads::agent::AgentActionTarget",
     "detached-object-signature.schema.json#/$defs/realm_actor_content_backup_admission_signature": "arkret_wire::DetachedObjectSignature",
@@ -275,17 +268,14 @@
     "realm-commit.schema.json#/properties/authority_ref": "arkret_wire::RealmCommitAuthorityRef",
     "event-envelope.schema.json": "arkret_wire::Event",
     "applet-install-plan.schema.json#/$defs/effective_scope": "arkret_wire::ScopeRef",
-    "account-operations.schema.json#/$defs/sha256_digest": "arkret_wire::Hash",
     "keys-operations.schema.json#/$defs/backup_id": "arkret_wire::BackupId",
     "keys-operations.schema.json#/$defs/device_id": "arkret_wire::DeviceId",
     "keys-operations.schema.json#/$defs/backup_series_id": "arkret_wire::BackupSeriesId",
     "agent-operations.schema.json#/$defs/backup_series_id": "arkret_wire::BackupSeriesId",
     "keys-operations.schema.json#/$defs/backup_kind": "arkret_models_crypto::BackupKind",
     "keys-operations.schema.json#/$defs/base64url": "arkret_wire::Base64UrlString",
-    "keys-operations.schema.json#/$defs/request_id": "arkret_wire::NonEmptyString",
     "keys-operations.schema.json#/$defs/cursor": "arkret_wire::Cursor",
     "keys-operations.schema.json#/$defs/non_empty_string": "arkret_wire::NonEmptyString",
-    "keys-operations.schema.json#/$defs/digest": "arkret_wire::Hash",
     "keys-operations.schema.json#/$defs/timestamp": "chrono::DateTime<chrono::Utc>",
     "keys-operations.schema.json#/$defs/keys_backups_page": "arkret_models_crypto::KeysBackupsPage",
     "keys-operations.schema.json#/$defs/keys_backups_unlock_challenge": "arkret_models_crypto::KeysBackupsUnlockChallenge",
@@ -348,7 +338,12 @@
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage": "crate::agent_sidecar::SidecarParticipantAuthorityPreimage",
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items": "crate::agent_sidecar::SidecarParticipantAuthorityAgent",
     "keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupSeriesContextResponseBody",
-    "common-ids.schema.json#/$defs/request_id": "arkret_wire::RequestId"
+    "common-ids.schema.json#/$defs/request_id": "arkret_wire::RequestId",
+    "consent-private-operations.schema.json#/$defs/effects_command/properties/body": "crate::consent_private::ConsentPrivateEmptyBody",
+    "calendar-event.schema.json#/$defs/occurrence_override": "crate::objects::productivity::CalendarOccurrenceOverride",
+    "calendar-event.schema.json#/$defs/occurrence_override/properties/status": "crate::objects::productivity::CalendarOccurrenceOverrideStatus",
+    "event-payload.schema.json#/$defs/reaction_remove_payload": "crate::events_payloads::reaction::ReactionRemovePayload",
+    "event-payload.schema.json#/$defs/call_state_payload/properties/moderation_delta/oneOf/2/properties/media": "crate::events_payloads::call::CallModeratedTrackMedia"
   },
   "families": [
     {
@@ -443,7 +438,7 @@
               "/// Per-pin limited-trust record",
               "/// (`did-binding-contracts.schema.json#/$defs/limited_trust`).",
               "///",
-              "/// §5.5 replaced the old single \"reason\" with one state per pin, because the two",
+              "/// \u00a75.5 replaced the old single \"reason\" with one state per pin, because the two",
               "/// pins fail independently and for different reasons: a `did:webvh` binding that",
               "/// lost only `version_id` because the resolver did not surface it is a resolver",
               "/// defect, while a `did:key` binding that has no history at all is a terminal",
@@ -481,14 +476,14 @@
               "/// One registered freshness profile row",
               "/// (`did-binding-contracts.schema.json#/$defs/freshness_profile`).",
               "///",
-              "/// §5.4 makes every DID authority call site reference exactly one profile id",
-              "/// through its operation / action registration — natural-language tier guessing",
+              "/// \u00a75.4 makes every DID authority call site reference exactly one profile id",
+              "/// through its operation / action registration \u2014 natural-language tier guessing",
               "/// (\"directory-ish, so any cache will do\") is forbidden, and an unknown id is",
               "/// treated as `high`, never as \"anything cached is fine\".",
               "///",
               "/// `fresh_for_seconds` is the **single** freshness threshold: `refresh_at =",
               "/// verified_at + fresh_for_seconds` and an authority call's `max_age` is the",
-              "/// same value. Two separately maintained constants are exactly the drift §5.4",
+              "/// same value. Two separately maintained constants are exactly the drift \u00a75.4",
               "/// forbids, so [`Self::requirement`] is the only way to obtain a",
               "/// [`FreshnessRequirement`] from a profile.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -558,7 +553,7 @@
               "///",
               "/// A witness revocation, an organization merge or a falsified consistency proof",
               "/// arrives as a *coordinate* (witness DID, organization, log head), never as a",
-              "/// digest — digests are one-way, so `evidence_digest` cannot answer \"which",
+              "/// digest \u2014 digests are one-way, so `evidence_digest` cannot answer \"which",
               "/// bindings depend on witness X\". This record can, and a store that declares",
               "/// evidence-bearing methods MUST index it at least by witness DID.",
               "#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]",
@@ -1191,14 +1186,6 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "draft_id": {
-                "name": "draft_id",
-                "visibility": "pub",
-                "type": "Option<String>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
               "agent_id": {
                 "name": "agent_id",
                 "visibility": "pub",
@@ -1222,14 +1209,6 @@
                 "visibility": "pub",
                 "type": "EventId",
                 "attributes": []
-              },
-              "draft_content_digest": {
-                "name": "draft_content_digest",
-                "visibility": "pub",
-                "type": "Option<Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
               },
               "approval_nonce": {
                 "name": "approval_nonce",
@@ -1392,8 +1371,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "previous_status": {
-                "name": "previous_status",
+              "expected_status": {
+                "name": "expected_status",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -1410,87 +1389,6 @@
                 "name": "reason",
                 "visibility": "pub",
                 "type": "Option<AuditReasonText>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentDraftProposePayload",
-          "schema": "event-payload.schema.json#/$defs/agent_draft_propose_payload",
-          "rust": {
-            "signature": "pub struct AgentDraftProposePayload",
-            "attributes": [
-              "/// Counterpart for",
-              "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_draft_propose_payload`.",
-              "#[derive(Clone, Debug, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "draft_id": {
-                "name": "draft_id",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "agent_id": {
-                "name": "agent_id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "controller_account_id": {
-                "name": "controller_account_id",
-                "visibility": "pub",
-                "type": "AccountId",
-                "attributes": []
-              },
-              "proposed_action": {
-                "name": "proposed_action",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "target": {
-                "name": "target",
-                "visibility": "pub",
-                "type": "AgentActionTarget",
-                "attributes": []
-              },
-              "content_digest": {
-                "name": "content_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
-              },
-              "content_handoff": {
-                "name": "content_handoff",
-                "visibility": "pub",
-                "type": "AgentDraftContentHandoff",
-                "attributes": []
-              },
-              "expires_at": {
-                "name": "expires_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"canonical_timestamp\")]"
-                ]
-              },
-              "created_at": {
-                "name": "created_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"canonical_timestamp\")]"
-                ]
-              },
-              "summary": {
-                "name": "summary",
-                "visibility": "pub",
-                "type": "Option<String>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -1769,8 +1667,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "previous_status": {
-                "name": "previous_status",
+              "expected_status": {
+                "name": "expected_status",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -1812,8 +1710,8 @@
                 "type": "String",
                 "attributes": []
               },
-              "previous_status": {
-                "name": "previous_status",
+              "expected_status": {
+                "name": "expected_status",
                 "visibility": "pub",
                 "type": "String",
                 "attributes": []
@@ -2159,170 +2057,6 @@
               }
             }
           }
-        },
-        {
-          "name": "AgentDraftContentHandoffPlaintextSchema",
-          "schema": "agent-draft-private.schema.json#/$defs/agent_draft_content_handoff_plaintext/properties/schema",
-          "variant_names": {
-            "ak.schema.agent_draft_content_handoff_plaintext.v1": "V1"
-          }
-        },
-        {
-          "name": "AgentDraftContentHandoffPlaintext",
-          "schema": "agent-draft-private.schema.json#/$defs/agent_draft_content_handoff_plaintext",
-          "eq": false,
-          "rust": {
-            "signature": "pub struct AgentDraftContentHandoffPlaintext",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "schema": {
-                "name": "schema",
-                "visibility": "pub",
-                "type": "AgentDraftContentHandoffPlaintextSchema",
-                "attributes": []
-              },
-              "draft_id": {
-                "name": "draft_id",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "agent_id": {
-                "name": "agent_id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "content": {
-                "name": "content",
-                "visibility": "pub",
-                "type": "Value",
-                "attributes": []
-              },
-              "content_digest": {
-                "name": "content_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
-              },
-              "expires_at": {
-                "name": "expires_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "created_at": {
-                "name": "created_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentDraftAccountDataValueSchema",
-          "schema": "agent-draft-private.schema.json#/$defs/agent_draft_account_data_value/properties/schema",
-          "variant_names": {
-            "ak.schema.agent_draft.v1": "V1"
-          }
-        },
-        {
-          "name": "AgentDraftAccountDataValue",
-          "schema": "agent-draft-private.schema.json#/$defs/agent_draft_account_data_value",
-          "eq": false,
-          "rust": {
-            "signature": "pub struct AgentDraftAccountDataValue",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "schema": {
-                "name": "schema",
-                "visibility": "pub",
-                "type": "AgentDraftAccountDataValueSchema",
-                "attributes": []
-              },
-              "draft_id": {
-                "name": "draft_id",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "agent_id": {
-                "name": "agent_id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "proposed_action": {
-                "name": "proposed_action",
-                "visibility": "pub",
-                "type": "NonEmptyString",
-                "attributes": []
-              },
-              "target": {
-                "name": "target",
-                "visibility": "pub",
-                "type": "AgentActionTarget",
-                "attributes": []
-              },
-              "content": {
-                "name": "content",
-                "visibility": "pub",
-                "type": "Value",
-                "attributes": []
-              },
-              "content_digest": {
-                "name": "content_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
-              },
-              "source_pending_event_id": {
-                "name": "source_pending_event_id",
-                "visibility": "pub",
-                "type": "EventId",
-                "attributes": []
-              },
-              "workflow_state": {
-                "name": "workflow_state",
-                "visibility": "pub",
-                "type": "AgentDraftWorkflowState",
-                "attributes": []
-              },
-              "expires_at": {
-                "name": "expires_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "created_at": {
-                "name": "created_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentDraftWorkflowState",
-          "schema": "agent-draft-private.schema.json#/$defs/agent_draft_account_data_value/properties/workflow_state"
         }
       ]
     },
@@ -2560,10 +2294,10 @@
                 "type": "ConsentPeer",
                 "attributes": []
               },
-              "expected_current": {
-                "name": "expected_current",
+              "expected_commit_id": {
+                "name": "expected_commit_id",
                 "visibility": "pub",
-                "type": "ConsentExpectedCurrent",
+                "type": "Option<RealmCommitId>",
                 "attributes": []
               },
               "permissions": {
@@ -3420,7 +3154,7 @@
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_organization_payload`.",
               "///",
               "/// Organization-side endorsement or revocation for a Realm relationship. The",
-              "/// reducer cell subject is `(organization_id, relationship)` — `statement_id`",
+              "/// reducer cell subject is `(organization_id, relationship)` \u2014 `statement_id`",
               "/// is audit identity, not the cell subject. Field order mirrors the spec schema",
               "/// `properties` ordering.",
               "#[derive(Clone, Debug, Serialize, Deserialize)]",
@@ -3640,7 +3374,7 @@
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/cross_object_redaction_payload`.",
               "///",
               "/// `ak.redaction` is the cross-object redaction kind. Per",
-              "/// `models/common-fields.md` §5.1 (Message exemption) its target set excludes",
+              "/// `models/common-fields.md` \u00a75.1 (Message exemption) its target set excludes",
               "/// Message: `message_id` is not a member and `target_ref` cannot spell",
               "/// `ak:message:`, because Message reaches `state=redacted` only through the",
               "/// object-scoped `ak.message.redact`. This type is the single place that",
@@ -4155,7 +3889,7 @@
               "/// (`event-payload.schema.json#/$defs/strand_move_payload`).",
               "///",
               "/// Moves a Strand between List Spaces. The destination is single-sourced by",
-              "/// `target_space_id` — writers MUST NOT put `list_space_id` directly on the",
+              "/// `target_space_id` \u2014 writers MUST NOT put `list_space_id` directly on the",
               "/// payload (`additionalProperties:false` enforces this; the reducer compiles",
               "/// `target_space_id` into the position cell). `from_space_id` is an optional",
               "/// hint the reducer can infer. Required: `board_space_id`, `strand_id`,",
@@ -5073,11 +4807,11 @@
               "/// Wire counterpart:",
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_alias_declaration`.",
               "///",
-              "/// `ak.realm.alias` declaration — the ONLY wire carrier of a Realm alias.",
+              "/// `ak.realm.alias` declaration \u2014 the ONLY wire carrier of a Realm alias.",
               "///",
               "/// `realm.schema.json` is a closed object with no `alias` property, and",
               "/// Realm genesis/profile payloads MUST NOT carry one",
-              "/// (`discovery/object-addressing.md` §3.3).",
+              "/// (`discovery/object-addressing.md` \u00a73.3).",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
@@ -5725,7 +5459,7 @@
               "///",
               "/// The profile is fixed to the discussion track family and the plaintext",
               "/// therefore carries no `track_name` at all",
-              "/// (`zh/discovery/profiles-presence.md` §3.5).",
+              "/// (`zh/discovery/profiles-presence.md` \u00a73.5).",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
@@ -5778,7 +5512,7 @@
               "/// Event history, so it carries no `id`, no `schema`, no `created_at` and no",
               "/// `realm_id`. Realm scope is already bound into the ciphertext by the Signal",
               "/// AAD, the sending device and send time are on the signed envelope, and the",
-              "/// payload kind is the `kind` const. One type both seals and opens — the",
+              "/// payload kind is the `kind` const. One type both seals and opens \u2014 the",
               "/// closed schema and this struct describe the same five fields, so a sender's",
               "/// own bytes deserialize back.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -6481,7 +6215,7 @@
               "///",
               "/// This is the single Rust expression of",
               "/// `identity-resolution.schema.json#/$defs/service_route_projection`",
-              "/// (`sync/service-surface.md` §2.6). It is produced either locally by",
+              "/// (`sync/service-surface.md` \u00a72.6). It is produced either locally by",
               "/// [`AuthenticatedServiceResolution::projection`] after method-native",
               "/// verification, or handed over already verified inside an own-Station result",
               "/// such as the media service binding. There is deliberately only one type: a",
@@ -6632,7 +6366,7 @@
       ]
     },
     {
-      "output": "crates/models-integration/src/generated/artifacts_applet_contracts.rs",
+      "output": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -6807,7 +6541,7 @@
               "constraints": {
                 "name": "constraints",
                 "visibility": "pub",
-                "type": "Vec<arkret_models_collaboration::governance::grant_constraint::GrantConstraint>",
+                "type": "Vec<crate::governance::grant_constraint::GrantConstraint>",
                 "attributes": []
               }
             }
@@ -9338,7 +9072,7 @@
               "/// one number could not state where this result stands in all of them.",
               "///",
               "/// Convergence is by stable domain selector plus `expected_commit_id` CAS, so a",
-              "/// caller writes back against the `revision` of the exact entry it read — never",
+              "/// caller writes back against the `revision` of the exact entry it read \u2014 never",
               "/// against a whole-Realm token.",
               "/// Field declaration order is byte-for-byte the `properties` order of",
               "/// `account-state-view.schema.json#/$defs/current`.",
@@ -9548,7 +9282,7 @@
               "/// The Account Authority populates it from a Station-local revocation",
               "/// admission record, which is the only source of the origin-derived",
               "/// authorization Event and generation. That record deliberately carries no",
-              "/// RealmCommit witness, so this binding names the authorization Event alone —",
+              "/// RealmCommit witness, so this binding names the authorization Event alone \u2014",
               "/// it is not a `CommittedEventRef` and MUST NOT be taken from client input, a",
               "/// local cache or a private lookup.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
@@ -11096,7 +10830,7 @@
               "/// `keys-operations.schema.json#/$defs/backup_active_series_state`.",
               "///",
               "/// v1 registers exactly one backup class, `secret_storage` (key-management",
-              "/// §7.5.0 / §7.6.1). The object is closed: an `mls_history` or private class",
+              "/// \u00a77.5.0 / \u00a77.6.1). The object is closed: an `mls_history` or private class",
               "/// member is schema-invalid and is rejected rather than ignored.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -11208,7 +10942,7 @@
             "signature": "pub struct KeyBackupSummary",
             "attributes": [
               "/// `keys-operations.schema.json#/$defs/backup_metadata`: the closed list",
-              "/// summary of one stored envelope (key-management §7.6.1).",
+              "/// summary of one stored envelope (key-management \u00a77.6.1).",
               "///",
               "/// Field order is the schema `properties` order. Optional members are absent",
               "/// or carry a value; only the schema's tristate members (`supersedes_id`,",
@@ -12152,6 +11886,77 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Vec::is_empty\")]"
                 ]
+              },
+              "occurrence_overrides": {
+                "name": "occurrence_overrides",
+                "visibility": "pub",
+                "type": "Option<Vec<CalendarOccurrenceOverride>>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "CalendarOccurrenceOverrideStatus",
+          "schema": "calendar-event.schema.json#/$defs/occurrence_override/properties/status",
+          "openapi": false,
+          "copy": true
+        },
+        {
+          "name": "CalendarOccurrenceOverride",
+          "schema": "calendar-event.schema.json#/$defs/occurrence_override",
+          "rust": {
+            "signature": "pub struct CalendarOccurrenceOverride",
+            "attributes": [
+              "#[derive(Clone, Debug, PartialEq, Serialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "occurrence_key": {
+                "name": "occurrence_key",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              },
+              "status": {
+                "name": "status",
+                "visibility": "pub",
+                "type": "CalendarOccurrenceOverrideStatus",
+                "attributes": []
+              },
+              "start": {
+                "name": "start",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "end": {
+                "name": "end",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "location": {
+                "name": "location",
+                "visibility": "pub",
+                "type": "Option<CalendarEventLocation>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "call_id": {
+                "name": "call_id",
+                "visibility": "pub",
+                "type": "Option<CallId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -12221,7 +12026,7 @@
               "/// Closed applicant proof for one automatic join gate",
               "/// (`event-payload.schema.json#/$defs/join_gate_proof`).",
               "///",
-              "/// The binding tuple — gate, Realm, applicant, policy revision, creation time —",
+              "/// The binding tuple \u2014 gate, Realm, applicant, policy revision, creation time \u2014",
               "/// rides as wire members and is covered by `proofs`, so a proof replayed across",
               "/// Realms, applicants or policy revisions fails by field comparison before any",
               "/// signature is checked. Freshness is judged against the enclosing Event's",
@@ -12319,7 +12124,7 @@
               "/// (`event-payload.schema.json#/$defs/membership_payload`).",
               "///",
               "/// `additionalProperties:false`: the removed `handle` / `from` keys that older",
-              "/// inkson call sites tried to emit are intentionally NOT representable here —",
+              "/// inkson call sites tried to emit are intentionally NOT representable here \u2014",
               "/// `handle` has no spec-legal home in this payload (the member identity is",
               "/// carried by `member_id`; handle evidence lives in signed `HandleClaim`",
               "/// objects on the roster, not the durable membership event), and the FSM",
@@ -13388,6 +13193,64 @@
               }
             }
           }
+        },
+        {
+          "name": "ReactionRemovePayload",
+          "schema": "event-payload.schema.json#/$defs/reaction_remove_payload",
+          "rust": {
+            "signature": "pub struct ReactionRemovePayload",
+            "attributes": [
+              "/// Counterpart for `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/reaction_remove_payload`.",
+              "#[derive(Clone, Debug, Serialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "target_ref": {
+                "name": "target_ref",
+                "visibility": "pub",
+                "type": "ObjectRef",
+                "attributes": []
+              },
+              "key": {
+                "name": "key",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              },
+              "annotation": {
+                "name": "annotation",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "encrypted_payload": {
+                "name": "encrypted_payload",
+                "visibility": "pub",
+                "type": "Option<EncryptedEnvelope>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "reaction_actor_id": {
+                "name": "reaction_actor_id",
+                "visibility": "pub",
+                "type": "Option<ActorId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "expected_reaction_event_id": {
+                "name": "expected_reaction_event_id",
+                "visibility": "pub",
+                "type": "Option<EventId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              }
+            }
+          }
         }
       ]
     },
@@ -13452,14 +13315,6 @@
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        serialize_with = \"arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp\"\n    )]"
                 ]
-              },
-              "source_pending_event_id": {
-                "name": "source_pending_event_id",
-                "visibility": "pub",
-                "type": "Option<EventId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
               }
             }
           }
@@ -13507,14 +13362,6 @@
                 "visibility": "pub",
                 "type": "ObjectRef",
                 "attributes": []
-              },
-              "paired_event_id": {
-                "name": "paired_event_id",
-                "visibility": "pub",
-                "type": "Option<EventId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
               },
               "late_recovery_original_event_id": {
                 "name": "late_recovery_original_event_id",
@@ -14029,6 +13876,12 @@
               }
             }
           }
+        },
+        {
+          "name": "CallModeratedTrackMedia",
+          "schema": "event-payload.schema.json#/$defs/call_state_payload/properties/moderation_delta/oneOf/2/properties/media",
+          "openapi": false,
+          "copy": true
         }
       ]
     },
@@ -14296,7 +14149,7 @@
       ]
     },
     {
-      "output": "crates/models-integration/src/applet/generated/registration_contracts.rs",
+      "output": "crates/models-collaboration/src/applet/generated/registration_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -15508,8 +15361,37 @@
           "eq": false
         },
         {
-          "name": "ConsentPrivateEmptyBody",
+          "name": "ConsentPrivateListBody",
           "schema": "consent-private-operations.schema.json#/$defs/list_command/properties/body",
+          "rust": {
+            "signature": "pub struct ConsentPrivateListBody",
+            "attributes": [
+              "#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "cursor": {
+                "name": "cursor",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "limit": {
+                "name": "limit",
+                "visibility": "pub",
+                "type": "Option<u32>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "ConsentPrivateEmptyBody",
+          "schema": "consent-private-operations.schema.json#/$defs/effects_command/properties/body",
           "rust": {
             "signature": "pub struct ConsentPrivateEmptyBody",
             "attributes": [
@@ -15544,7 +15426,7 @@
               "body": {
                 "name": "body",
                 "visibility": "pub",
-                "type": "ConsentPrivateEmptyBody",
+                "type": "ConsentPrivateListBody",
                 "attributes": []
               }
             }
@@ -15862,7 +15744,7 @@
               "body": {
                 "name": "body",
                 "visibility": "pub",
-                "type": "crate::consent_operations::ConsentList",
+                "type": "crate::consent_operations::ConsentPage",
                 "attributes": []
               }
             }
@@ -21383,63 +21265,63 @@
       "category": "artifact_expression"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::WebhookSignaturePolicy",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::WebhookSignaturePolicy",
       "schema": "applet-package.schema.json#/$defs/webhook_signature_policy",
       "comparison": "rust_fields_subset",
       "reason": "WebhookSignaturePolicy preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::AppletEndpointEntry",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletEndpointEntry",
       "schema": "applet-package.schema.json#/$defs/endpoint_entry",
       "comparison": "rust_fields_subset",
       "reason": "AppletEndpointEntry preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::AppletEndpointPolicy",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletEndpointPolicy",
       "schema": "applet-package.schema.json#/$defs/endpoint_policy",
       "comparison": "rust_fields_subset",
       "reason": "AppletEndpointPolicy preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::AppletLimits",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletLimits",
       "schema": "applet-package.schema.json#/$defs/limits",
       "comparison": "rust_fields_subset",
       "reason": "AppletLimits preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::AppletGhostPolicy",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletGhostPolicy",
       "schema": "applet-package.schema.json#/$defs/ghost_policy",
       "comparison": "rust_fields_subset",
       "reason": "AppletGhostPolicy preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/artifacts_applet.rs::DelegationPolicy",
+      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::DelegationPolicy",
       "schema": "applet-package.schema.json#/$defs/delegation_policy",
       "comparison": "rust_fields_subset",
       "reason": "DelegationPolicy preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/artifacts_applet.rs::DetachedProof",
+      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::DetachedProof",
       "schema": "applet-package.schema.json#/$defs/detached_proof",
       "comparison": "rust_fields_subset",
       "reason": "DetachedProof preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/artifacts_applet.rs::WidgetTokenScope",
+      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::WidgetTokenScope",
       "schema": "applet-widget-declaration.schema.json#/properties/token_scope",
       "comparison": "rust_fields_subset",
       "reason": "WidgetTokenScope preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-integration/src/artifacts_applet.rs::Widget",
+      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::Widget",
       "schema": "applet-widget-declaration.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "Widget preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
@@ -21763,24 +21645,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit/audit_atomic.rs::AuditPairedEventUnitSubmission",
-      "schema": "authority-commit-operations.schema.json#/$defs/audit_paired_event_unit_submission",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/authority_commit/audit_atomic.rs::AuditPairedEventAcceptanceOutcome",
-      "schema": "authority-commit-operations.schema.json#/$defs/audit_paired_event_acceptance_outcome",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/authority_commit/audit_atomic.rs::AuditPairedEventFederationSubmission",
-      "schema": "authority-commit-operations.schema.json#/$defs/audit_paired_event_federation_submission",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/authority_commit.rs::ServiceHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/service_historical_signer_fact",
       "category": "domain_semantics",
@@ -21805,7 +21669,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationDelegation",
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MembershipCompensationDelegation",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_delegation",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -21901,8 +21765,8 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentList",
-      "schema": "consent-operations.schema.json#/$defs/consent_list",
+      "rust_type": "crates/models-collaboration/src/consent_operations.rs::ConsentPage",
+      "schema": "consent-operations.schema.json#/$defs/consent_page",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -22589,7 +22453,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_join_intake.rs::RealmJoinCandidate",
+      "rust_type": "crates/wire/src/realm_join_locator.rs::RealmJoinCandidate",
       "schema": "realm-join-candidate.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -22663,12 +22527,6 @@
     {
       "rust_type": "crates/models-collaboration/src/mls_group_state_material.rs::MlsGroupStateMaterialResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsAddAuthorityAttestation",
-      "schema": "mls-roster-authority.schema.json#/$defs/mls_add_authority_attestation",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -22904,8 +22762,8 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorList",
-      "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_list",
+      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorPage",
+      "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_page",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -22971,24 +22829,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/strand_watch_operations.rs::WatchAuditReadRequestBody",
-      "schema": "watch-audit-operations.schema.json#/$defs/watch_audit_read_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/strand_watch_operations.rs::PeerWatchAuditReadRequestBody",
-      "schema": "watch-audit-operations.schema.json#/$defs/peer_watch_audit_read_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/strand_watch_operations.rs::WatchAuditReadResponseBody",
-      "schema": "watch-audit-operations.schema.json#/$defs/watch_audit_read_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/sync_frames/account_subscribe.rs::RealmListParameters",
       "schema": "account-subscribe-frame.schema.json#/$defs/realm_list_parameters",
       "category": "domain_semantics",
@@ -23033,18 +22873,6 @@
     {
       "rust_type": "crates/models-collaboration/src/sync_frames/account_subscribe.rs::StationCasAccountDataRemoval",
       "schema": "account-subscribe-frame.schema.json#/$defs/station_cas_account_data_removal",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/sync_frames/account_subscribe.rs::AgentDraftPendingIntentKey",
-      "schema": "account-subscribe-frame.schema.json#/$defs/agent_draft_pending_intent_key",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/sync_frames/account_subscribe.rs::AgentDraftPendingIntentLive",
-      "schema": "agent-draft-private.schema.json#/$defs/agent_draft_pending_intent_live",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -23344,8 +23172,8 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/account.rs::AccountDataList",
-      "schema": "account-data-operations.schema.json#/$defs/account_data_list",
+      "rust_type": "crates/models-identity/src/account.rs::AccountDataPage",
+      "schema": "account-data-operations.schema.json#/$defs/account_data_page",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -23836,19 +23664,19 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::AppletRegistrationPayload",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletRegistrationPayload",
       "schema": "event-payload.schema.json#/$defs/applet_registration_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::AppletRegistrationEpochTranscript",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletRegistrationEpochTranscript",
       "schema": "applet-registration-epoch-transcript.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/applet/registration.rs::AppletPackage",
+      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletPackage",
       "schema": "applet-install-operations.schema.json#/$defs/applet_package",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -24286,7 +24114,7 @@
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationDelegationCore",
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MembershipCompensationDelegationCore",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_delegation_core",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
@@ -24780,6 +24608,132 @@
       "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval",
       "category": "domain_semantics",
       "reason": "The exact recovery-policy approval carries canonical signatures and validates its cross-field trust binding."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::PeerExactCurrentStateReadRequestBody",
+      "schema": "exact-current-state-read.schema.json#/$defs/peer_exact_current_state_read_request_body",
+      "category": "domain_semantics",
+      "reason": "The shared exact selector validates its resource identity while the caller independently authenticates the original complete Account and current governance cut. This retained S2S request supplies no authority by itself."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit/compensation.rs::CompensationStationSigner",
+      "schema": "authority-commit-operations.schema.json#/$defs/compensation_station_signer",
+      "category": "domain_semantics",
+      "reason": "Compensation evidence carries the exact executor Event, accepted instant and historical signing key; the compensation module validates the signed executor binding."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit/compensation.rs::MembershipCompensationSignerFact",
+      "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_signer_fact",
+      "category": "domain_semantics",
+      "reason": "Compensation signer facts select account-device or Station evidence and verify the exact compensated Event and basis digest in the compensation verifier."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::OwnedAgentStreamScanRequestBody",
+      "schema": "authority-commit-operations.schema.json#/$defs/owned_agent_stream_scan_request_body",
+      "category": "domain_semantics",
+      "reason": "The scan carrier validates the owned-Agent content-intent, membership Commit, session Grant and complete inner scan as one domain authorization binding."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MlsAddClaimSource",
+      "schema": "authority-commit-operations.schema.json#/$defs/mls_add_claim_source",
+      "category": "domain_semantics",
+      "reason": "The authority-forward carrier binds captured claim-issuer resolution to the exact MLS claim and optional accepted leaf allocation; its admission verifier owns these checks."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/consent_operations.rs::PeerConsentRequestBody",
+      "schema": "consent-operations.schema.json#/$defs/peer_consent_request_body",
+      "category": "domain_semantics",
+      "reason": "This peer carrier binds the authenticated source Station and original holder request to the private Consent authority flow; its domain validation is retained with that flow."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/sidecar.rs::SidecarMemberStatePayload",
+      "schema": "event-payload.schema.json#/$defs/sidecar_member_state_payload",
+      "category": "domain_semantics",
+      "reason": "Sidecar member replacement owns the controller-authorized full participant set, compare-and-set revision and Sidecar scope validation in the shared Event model."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/mimi_operations.rs::MimiContentMappingReceipt",
+      "schema": "mimi-interop.schema.json#/$defs/content_mapping_receipt",
+      "category": "domain_semantics",
+      "reason": "The MIMI mapping receipt preserves its explicit x_ extension contract while binding the source envelope digest and mapped Event; it is not a closed DTO projection."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/media.rs::PeerCallMediaTokenRequestBody",
+      "schema": "media-operations.schema.json#/$defs/peer_call_media_token_request_body",
+      "category": "domain_semantics",
+      "reason": "The media peer carrier validates the original Account Station, authenticated requester and exact Call exchange request in the existing shared media authorization flow."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::KeyPackageClaimAttestation",
+      "schema": "keypackage-operations.schema.json#/$defs/keypackage_claim_attestation",
+      "category": "domain_semantics",
+      "reason": "KeyPackageClaimAttestation belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::KeyPackageDisposalRequestBody",
+      "schema": "keypackage-operations.schema.json#/$defs/keypackage_disposal_request_body",
+      "category": "domain_semantics",
+      "reason": "KeyPackageDisposalRequestBody belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::KeyPackageDisposalProof",
+      "schema": "keypackage-operations.schema.json#/$defs/keypackage_disposal_proof",
+      "category": "domain_semantics",
+      "reason": "KeyPackageDisposalProof belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsClaimFinalityRequestBody",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_claim_finality_request_body",
+      "category": "domain_semantics",
+      "reason": "MlsClaimFinalityRequestBody belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsClaimFinalityProof",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_claim_finality_proof",
+      "category": "domain_semantics",
+      "reason": "MlsClaimFinalityProof belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinSigner",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_signer",
+      "category": "domain_semantics",
+      "reason": "MlsJoinSigner belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsReplacedLeaf",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_replaced_leaf",
+      "category": "domain_semantics",
+      "reason": "MlsReplacedLeaf belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsLeafAllocation",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_leaf_allocation",
+      "category": "domain_semantics",
+      "reason": "MlsLeafAllocation belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinReservation",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_reservation",
+      "category": "domain_semantics",
+      "reason": "MlsJoinReservation belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinDeviceCheck",
+      "schema": "keys-operations.schema.json#/$defs/mls_join_device_check",
+      "category": "domain_semantics",
+      "reason": "MlsJoinDeviceCheck belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinCommitment",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_commitment",
+      "category": "domain_semantics",
+      "reason": "MlsJoinCommitment belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinAdmissionReceipt",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_admission_receipt",
+      "category": "domain_semantics",
+      "reason": "MlsJoinAdmissionReceipt belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
     }
   ],
   "retained_exemptions": [

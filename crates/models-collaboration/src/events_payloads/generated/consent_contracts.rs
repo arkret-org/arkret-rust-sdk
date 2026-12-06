@@ -39,6 +39,7 @@ pub struct ConsentPermission {
 #[serde(deny_unknown_fields)]
 pub struct ConsentReplacePayload {
     pub peer: ConsentPeer,
-    pub expected_current: ConsentExpectedCurrent,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<RealmCommitId>,
     pub permissions: Vec<ConsentPermission>,
 }

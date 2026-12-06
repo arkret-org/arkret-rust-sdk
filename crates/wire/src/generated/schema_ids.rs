@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=231, active=231
+// Entries: schema_ids=225, active=225
 
 use serde::{Deserialize, Serialize};
 
@@ -24,10 +24,6 @@ pub enum SchemaId {
     ActorProfileOperationsV1,
     AgentAuthorityStateAttestationV1,
     AgentAuthorityStateEvidenceV1,
-    AgentDraftV1,
-    AgentDraftContentHandoffV1,
-    AgentDraftContentHandoffPlaintextV1,
-    AgentDraftPendingIntentV1,
     AgentMembershipCascadeV1,
     AgentOperationsV1,
     AgentPairingBootstrapV1,
@@ -80,7 +76,6 @@ pub enum SchemaId {
     ContentEncryptionContextV1,
     ContentRecoveryPreparationV1,
     ControllerAccountGateAttestationV1,
-    ControllerAccountGateAttestationIssueRequestBodyV1,
     ControllerAccountGateAttestationIssueResponseBodyV1,
     CurrentPrincipalRequestV1,
     CurrentPrincipalResponseBodyV1,
@@ -222,7 +217,6 @@ pub enum SchemaId {
     StringProfilesV1,
     TimeV1,
     TransportBindingV1,
-    WatchAuditOperationsV1,
     WebsocketAuthenticateFrameV1,
     WebsocketChallengeFrameV1,
     WebsocketClientFrameV1,
@@ -259,10 +253,6 @@ impl SchemaId {
         Self::ActorProfileOperationsV1,
         Self::AgentAuthorityStateAttestationV1,
         Self::AgentAuthorityStateEvidenceV1,
-        Self::AgentDraftV1,
-        Self::AgentDraftContentHandoffV1,
-        Self::AgentDraftContentHandoffPlaintextV1,
-        Self::AgentDraftPendingIntentV1,
         Self::AgentMembershipCascadeV1,
         Self::AgentOperationsV1,
         Self::AgentPairingBootstrapV1,
@@ -315,7 +305,6 @@ impl SchemaId {
         Self::ContentEncryptionContextV1,
         Self::ContentRecoveryPreparationV1,
         Self::ControllerAccountGateAttestationV1,
-        Self::ControllerAccountGateAttestationIssueRequestBodyV1,
         Self::ControllerAccountGateAttestationIssueResponseBodyV1,
         Self::CurrentPrincipalRequestV1,
         Self::CurrentPrincipalResponseBodyV1,
@@ -457,7 +446,6 @@ impl SchemaId {
         Self::StringProfilesV1,
         Self::TimeV1,
         Self::TransportBindingV1,
-        Self::WatchAuditOperationsV1,
         Self::WebsocketAuthenticateFrameV1,
         Self::WebsocketChallengeFrameV1,
         Self::WebsocketClientFrameV1,
@@ -494,10 +482,6 @@ impl SchemaId {
         Self::ActorProfileOperationsV1,
         Self::AgentAuthorityStateAttestationV1,
         Self::AgentAuthorityStateEvidenceV1,
-        Self::AgentDraftV1,
-        Self::AgentDraftContentHandoffV1,
-        Self::AgentDraftContentHandoffPlaintextV1,
-        Self::AgentDraftPendingIntentV1,
         Self::AgentMembershipCascadeV1,
         Self::AgentOperationsV1,
         Self::AgentPairingBootstrapV1,
@@ -550,7 +534,6 @@ impl SchemaId {
         Self::ContentEncryptionContextV1,
         Self::ContentRecoveryPreparationV1,
         Self::ControllerAccountGateAttestationV1,
-        Self::ControllerAccountGateAttestationIssueRequestBodyV1,
         Self::ControllerAccountGateAttestationIssueResponseBodyV1,
         Self::CurrentPrincipalRequestV1,
         Self::CurrentPrincipalResponseBodyV1,
@@ -692,7 +675,6 @@ impl SchemaId {
         Self::StringProfilesV1,
         Self::TimeV1,
         Self::TransportBindingV1,
-        Self::WatchAuditOperationsV1,
         Self::WebsocketAuthenticateFrameV1,
         Self::WebsocketChallengeFrameV1,
         Self::WebsocketClientFrameV1,
@@ -737,9 +719,8 @@ impl SchemaId {
     /// Immutable Account Authority issuer-ledger lifecycle record with a suite-tagged full-digest
     /// identity and detached proof.
     pub const ACCOUNT_STATUS_RECORD_V1: &'static str = "ak.schema.account_status_record.v1";
-    /// Closed account aggregate stream frame with five independently completed global baseline
-    /// channels, including the holder-private agent_draft_pending_intents baseline/delta
-    /// projection.
+    /// Closed account aggregate stream frame with independently completed to-device, device-list,
+    /// account-data and notification baseline channels.
     pub const ACCOUNT_SUBSCRIBE_FRAME_V1: &'static str = "ak.schema.account_subscribe_frame.v1";
     /// Issuer-signed accountability endorsement for Actor Profile accountable_principal_ids
     /// verification.
@@ -756,24 +737,6 @@ impl SchemaId {
     /// SHA-256 digest and the single Agent Authority attestation over that digest.
     pub const AGENT_AUTHORITY_STATE_EVIDENCE_V1: &'static str =
         "ak.schema.agent_authority_state_evidence.v1";
-    /// Closed decrypted plaintext of controller-holder-created encrypted ak.agent.draft.v1 account
-    /// data. Station never receives this plaintext.
-    pub const AGENT_DRAFT_V1: &'static str = "ak.schema.agent_draft.v1";
-    /// Closed HPKE multi-recipient content handoff carried by ak.agent.draft.propose for accepted
-    /// controller devices.
-    pub const AGENT_DRAFT_CONTENT_HANDOFF_V1: &'static str =
-        "ak.schema.agent_draft_content_handoff.v1";
-    /// Closed plaintext inside each Agent draft HPKE content handoff; only the selected accepted
-    /// controller device opens it.
-    pub const AGENT_DRAFT_CONTENT_HANDOFF_PLAINTEXT_V1: &'static str =
-        "ak.schema.agent_draft_content_handoff_plaintext.v1";
-    /// Closed live | terminal-redacted Station-private pending-intent union created by
-    /// ak.agent.draft.propose and consumed atomically by the holder's first encrypted draft
-    /// account-data CAS. Live available values require content_handoff; terminal consumed/expired
-    /// values forbid ciphertext and retain create-once identity, source/digest, expiry and terminal
-    /// metadata.
-    pub const AGENT_DRAFT_PENDING_INTENT_V1: &'static str =
-        "ak.schema.agent_draft_pending_intent.v1";
     /// Closed Agent controller-membership binding and durable exact-set emergency cleanup state.
     pub const AGENT_MEMBERSHIP_CASCADE_V1: &'static str = "ak.schema.agent_membership_cascade.v1";
     /// Closed request/response DTO bundle for account pairing and Agent management operations.
@@ -842,7 +805,7 @@ impl SchemaId {
     /// grants; no managed Account.
     pub const APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1: &'static str =
         "ak.schema.applet_install_authoring_request_basis.v1";
-    /// Closed request/response DTO bundle for ak.self.applet.install.command.preview.v1 and
+    /// Closed request/response DTO bundle for ak.self.applet.install.command.prepare.v1 and
     /// ak.applet.install.
     pub const APPLET_INSTALL_OPERATIONS_V1: &'static str = "ak.schema.applet_install_operations.v1";
     /// Canonical Applet InstallPlan nested in the Station-signed authoring request and recomputed
@@ -945,10 +908,6 @@ impl SchemaId {
     /// ak.controller_account_gate.v1; privacy minimised and valid for at most 300 seconds.
     pub const CONTROLLER_ACCOUNT_GATE_ATTESTATION_V1: &'static str =
         "ak.schema.controller_account_gate_attestation.v1";
-    /// Deployment-authenticated controller gate issuance request; carries no service resolution
-    /// carrier.
-    pub const CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_REQUEST_BODY_V1: &'static str =
-        "ak.schema.controller_account_gate_attestation_issue_request_body.v1";
     /// Byte-stable controller gate issuance outcome; an exact replay returns the original bytes.
     pub const CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_RESPONSE_BODY_V1: &'static str =
         "ak.schema.controller_account_gate_attestation_issue_response_body.v1";
@@ -1348,8 +1307,6 @@ impl SchemaId {
     /// Closed ServiceDescribe transport_bindings union for registered HTTP companion and extension
     /// transports.
     pub const TRANSPORT_BINDING_V1: &'static str = "ak.schema.transport_binding.v1";
-    /// Side-effecting own-Station audited Watch read broker, frozen result and source audit Commit.
-    pub const WATCH_AUDIT_OPERATIONS_V1: &'static str = "ak.schema.watch_audit_operations.v1";
     /// Client authentication and reauthentication response frame.
     pub const WEBSOCKET_AUTHENTICATE_FRAME_V1: &'static str =
         "ak.schema.websocket_authenticate_frame.v1";
@@ -1408,12 +1365,6 @@ impl SchemaId {
             Self::ActorProfileOperationsV1 => Self::ACTOR_PROFILE_OPERATIONS_V1,
             Self::AgentAuthorityStateAttestationV1 => Self::AGENT_AUTHORITY_STATE_ATTESTATION_V1,
             Self::AgentAuthorityStateEvidenceV1 => Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1,
-            Self::AgentDraftV1 => Self::AGENT_DRAFT_V1,
-            Self::AgentDraftContentHandoffV1 => Self::AGENT_DRAFT_CONTENT_HANDOFF_V1,
-            Self::AgentDraftContentHandoffPlaintextV1 => {
-                Self::AGENT_DRAFT_CONTENT_HANDOFF_PLAINTEXT_V1
-            }
-            Self::AgentDraftPendingIntentV1 => Self::AGENT_DRAFT_PENDING_INTENT_V1,
             Self::AgentMembershipCascadeV1 => Self::AGENT_MEMBERSHIP_CASCADE_V1,
             Self::AgentOperationsV1 => Self::AGENT_OPERATIONS_V1,
             Self::AgentPairingBootstrapV1 => Self::AGENT_PAIRING_BOOTSTRAP_V1,
@@ -1479,9 +1430,6 @@ impl SchemaId {
             Self::ContentRecoveryPreparationV1 => Self::CONTENT_RECOVERY_PREPARATION_V1,
             Self::ControllerAccountGateAttestationV1 => {
                 Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_V1
-            }
-            Self::ControllerAccountGateAttestationIssueRequestBodyV1 => {
-                Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_REQUEST_BODY_V1
             }
             Self::ControllerAccountGateAttestationIssueResponseBodyV1 => {
                 Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_RESPONSE_BODY_V1
@@ -1638,7 +1586,6 @@ impl SchemaId {
             Self::StringProfilesV1 => Self::STRING_PROFILES_V1,
             Self::TimeV1 => Self::TIME_V1,
             Self::TransportBindingV1 => Self::TRANSPORT_BINDING_V1,
-            Self::WatchAuditOperationsV1 => Self::WATCH_AUDIT_OPERATIONS_V1,
             Self::WebsocketAuthenticateFrameV1 => Self::WEBSOCKET_AUTHENTICATE_FRAME_V1,
             Self::WebsocketChallengeFrameV1 => Self::WEBSOCKET_CHALLENGE_FRAME_V1,
             Self::WebsocketClientFrameV1 => Self::WEBSOCKET_CLIENT_FRAME_V1,
@@ -1682,10 +1629,6 @@ impl SchemaId {
                 "schemas/agent-authority-evidence.schema.json"
             }
             Self::AgentAuthorityStateEvidenceV1 => "schemas/agent-authority-evidence.schema.json",
-            Self::AgentDraftV1 => "schemas/agent-draft-private.schema.json",
-            Self::AgentDraftContentHandoffV1 => "schemas/agent-draft-private.schema.json",
-            Self::AgentDraftContentHandoffPlaintextV1 => "schemas/agent-draft-private.schema.json",
-            Self::AgentDraftPendingIntentV1 => "schemas/agent-draft-private.schema.json",
             Self::AgentMembershipCascadeV1 => "schemas/agent-membership-cascade.schema.json",
             Self::AgentOperationsV1 => "schemas/agent-operations.schema.json",
             Self::AgentPairingBootstrapV1 => "schemas/agent-operations.schema.json",
@@ -1766,9 +1709,6 @@ impl SchemaId {
             Self::ContentEncryptionContextV1 => "schemas/content-encryption.schema.json",
             Self::ContentRecoveryPreparationV1 => "schemas/content-encryption.schema.json",
             Self::ControllerAccountGateAttestationV1 => {
-                "schemas/agent-authority-evidence.schema.json"
-            }
-            Self::ControllerAccountGateAttestationIssueRequestBodyV1 => {
                 "schemas/agent-authority-evidence.schema.json"
             }
             Self::ControllerAccountGateAttestationIssueResponseBodyV1 => {
@@ -1930,7 +1870,6 @@ impl SchemaId {
             Self::StringProfilesV1 => "schemas/string-profiles.schema.json",
             Self::TimeV1 => "schemas/time.schema.json",
             Self::TransportBindingV1 => "schemas/transport-binding.schema.json",
-            Self::WatchAuditOperationsV1 => "schemas/watch-audit-operations.schema.json",
             Self::WebsocketAuthenticateFrameV1 => "schemas/websocket-frame.schema.json",
             Self::WebsocketChallengeFrameV1 => "schemas/websocket-frame.schema.json",
             Self::WebsocketClientFrameV1 => "schemas/websocket-frame.schema.json",
@@ -1970,12 +1909,6 @@ impl SchemaId {
                 Some(Self::AgentAuthorityStateAttestationV1)
             }
             Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1 => Some(Self::AgentAuthorityStateEvidenceV1),
-            Self::AGENT_DRAFT_V1 => Some(Self::AgentDraftV1),
-            Self::AGENT_DRAFT_CONTENT_HANDOFF_V1 => Some(Self::AgentDraftContentHandoffV1),
-            Self::AGENT_DRAFT_CONTENT_HANDOFF_PLAINTEXT_V1 => {
-                Some(Self::AgentDraftContentHandoffPlaintextV1)
-            }
-            Self::AGENT_DRAFT_PENDING_INTENT_V1 => Some(Self::AgentDraftPendingIntentV1),
             Self::AGENT_MEMBERSHIP_CASCADE_V1 => Some(Self::AgentMembershipCascadeV1),
             Self::AGENT_OPERATIONS_V1 => Some(Self::AgentOperationsV1),
             Self::AGENT_PAIRING_BOOTSTRAP_V1 => Some(Self::AgentPairingBootstrapV1),
@@ -2051,9 +1984,6 @@ impl SchemaId {
             Self::CONTENT_RECOVERY_PREPARATION_V1 => Some(Self::ContentRecoveryPreparationV1),
             Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_V1 => {
                 Some(Self::ControllerAccountGateAttestationV1)
-            }
-            Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_REQUEST_BODY_V1 => {
-                Some(Self::ControllerAccountGateAttestationIssueRequestBodyV1)
             }
             Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_RESPONSE_BODY_V1 => {
                 Some(Self::ControllerAccountGateAttestationIssueResponseBodyV1)
@@ -2216,7 +2146,6 @@ impl SchemaId {
             Self::STRING_PROFILES_V1 => Some(Self::StringProfilesV1),
             Self::TIME_V1 => Some(Self::TimeV1),
             Self::TRANSPORT_BINDING_V1 => Some(Self::TransportBindingV1),
-            Self::WATCH_AUDIT_OPERATIONS_V1 => Some(Self::WatchAuditOperationsV1),
             Self::WEBSOCKET_AUTHENTICATE_FRAME_V1 => Some(Self::WebsocketAuthenticateFrameV1),
             Self::WEBSOCKET_CHALLENGE_FRAME_V1 => Some(Self::WebsocketChallengeFrameV1),
             Self::WEBSOCKET_CLIENT_FRAME_V1 => Some(Self::WebsocketClientFrameV1),

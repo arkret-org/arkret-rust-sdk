@@ -16,9 +16,9 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 use super::productivity::{
-    CalendarEventFields, CalendarRecurrence, CalendarRecurrenceDay, RecurrenceFrequency,
-    RecurrenceWeekday, parse_calendar_date, parse_calendar_local_date_time,
-    parse_calendar_timezone, resolve_local_to_instant,
+    CalendarEventFields, CalendarOccurrenceOverrideStatus, CalendarRecurrence,
+    CalendarRecurrenceDay, RecurrenceFrequency, RecurrenceWeekday, parse_calendar_date,
+    parse_calendar_local_date_time, parse_calendar_timezone, resolve_local_to_instant,
 };
 
 pub const MAX_CALENDAR_EXPANSION_OCCURRENCES: usize = 10_000;
@@ -68,6 +68,10 @@ pub struct CalendarOccurrence {
     pub local_start: String,
     /// All-day end date, or the local rendering of the elapsed-duration end.
     pub local_end: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<super::productivity::CalendarEventLocation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call_id: Option<arkret_wire::CallId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -203,6 +207,17 @@ impl CalendarEventFields {
         validate_request(self, request)?;
 
         let range = LocalRange::parse(self.all_day, &request.range_start, &request.range_end)?;
+        // A moved instance remains keyed by its original recurrence position.
+        // Scan through every original key that can move into this display range.
+        let mut scan_end = range.end;
+        for entry in self.occurrence_overrides.iter().flatten() {
+            if let Some(start) = &entry.start {
+                if range.contains(LocalValue::parse(self.all_day, start, "override start")?) {
+                    let original = original_override_start(self, &entry.occurrence_key)?;
+                    scan_end = scan_end.max(LocalValue(original.0 + chrono::Duration::seconds(1)));
+                }
+            }
+        }
         let base = LocalValue::parse(self.all_day, &self.start, "calendar start")?;
         let Some(recurrence) = self.recurrence.as_ref() else {
             let occurrences = if range.contains(base) {
@@ -237,8 +252,10 @@ impl CalendarEventFields {
         }
 
         let mut occurrences = Vec::new();
-        if include_base && range.contains(base) {
-            occurrences.push(build_occurrence(self, base)?);
+        if include_base {
+            if let Some(occurrence) = effective_occurrence(self, base, range)? {
+                occurrences.push(occurrence);
+            }
             if occurrences.len() == request.limit {
                 return limited_page(
                     self,
@@ -266,7 +283,7 @@ impl CalendarEventFields {
                 );
             }
             let period = recurrence_period(base, recurrence, position.next_period_index)?;
-            if period.start >= range.end {
+            if period.start >= scan_end {
                 return Ok(complete_page(occurrences, scanned));
             }
             scanned += 1;
@@ -293,11 +310,11 @@ impl CalendarEventFields {
                 }
                 position.occurrences_seen += 1;
                 sort_key = candidate_key;
-                if candidate >= range.end {
+                if candidate >= scan_end {
                     return Ok(complete_page(occurrences, scanned));
                 }
-                if range.contains(candidate) {
-                    occurrences.push(build_occurrence(self, candidate)?);
+                if let Some(occurrence) = effective_occurrence(self, candidate, range)? {
+                    occurrences.push(occurrence);
                     if occurrences.len() == request.limit {
                         completed_period = false;
                         break;
@@ -324,6 +341,101 @@ impl CalendarEventFields {
             }
         }
     }
+}
+
+fn original_override_start(
+    fields: &CalendarEventFields,
+    key: &str,
+) -> Result<LocalValue, CalendarExpansionError> {
+    let local = if fields.all_day {
+        key
+    } else {
+        key.split_once('[').map(|(local, _)| local).unwrap_or(key)
+    };
+    LocalValue::parse(fields.all_day, local, "original occurrence key")
+}
+
+impl CalendarEventFields {
+    /// Validate original identities before applying any cancellation or move.
+    pub fn validate_original_override_keys(&self) -> Result<(), CalendarExpansionError> {
+        let mut original = self.clone();
+        original.occurrence_overrides = None;
+        for entry in self.occurrence_overrides.iter().flatten() {
+            let start = original_override_start(self, &entry.occurrence_key)?;
+            let end = LocalValue(start.0 + chrono::Duration::days(1));
+            let page = original.expand_occurrences(&CalendarExpansionInput {
+                range_start: start.render(self.all_day),
+                range_end: end.render(self.all_day),
+                limit: 1,
+                schedule_revision_heads: vec![
+                    Hash::new(
+                        arkret_canonical::canonical_sha256(&original).map_err(|error| {
+                            CalendarExpansionError::InvalidRequest(error.to_string())
+                        })?,
+                    )
+                    .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?,
+                ],
+                continuation: None,
+            })?;
+            if !page
+                .occurrences
+                .iter()
+                .any(|value| value.occurrence == entry.occurrence_key)
+            {
+                return Err(CalendarExpansionError::InvalidRequest(
+                    "override key is not a real original recurrence instance".into(),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn effective_occurrence(
+    fields: &CalendarEventFields,
+    original: LocalValue,
+    range: LocalRange,
+) -> Result<Option<CalendarOccurrence>, CalendarExpansionError> {
+    let mut value = build_occurrence(fields, original)?;
+    if let Some(entry) = fields
+        .occurrence_overrides
+        .iter()
+        .flatten()
+        .find(|entry| entry.occurrence_key == value.occurrence)
+    {
+        if entry.status == CalendarOccurrenceOverrideStatus::Cancelled {
+            return Ok(None);
+        }
+        let start = entry.start.as_ref().ok_or_else(|| {
+            CalendarExpansionError::InvalidRequest("reschedule omits start".into())
+        })?;
+        let end = entry
+            .end
+            .as_ref()
+            .ok_or_else(|| CalendarExpansionError::InvalidRequest("reschedule omits end".into()))?;
+        let local_start = LocalValue::parse(fields.all_day, start, "override start")?;
+        if !range.contains(local_start) {
+            return Ok(None);
+        }
+        value.local_start = start.clone();
+        value.local_end = end.clone();
+        value.location = entry.location.clone().or_else(|| fields.location.clone());
+        value.call_id = entry.call_id.clone().or_else(|| fields.call_id.clone());
+        if !fields.all_day {
+            let zone = parse_calendar_timezone(&fields.timezone)
+                .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?;
+            value.start_instant = Some(
+                resolve_local_to_instant(local_start.0, zone)
+                    .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?,
+            );
+            value.end_instant = Some(
+                resolve_local_to_instant(LocalValue::parse(false, end, "override end")?.0, zone)
+                    .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?,
+            );
+        }
+        return Ok(Some(value));
+    }
+    Ok(range.contains(original).then_some(value))
 }
 
 fn validate_request(
@@ -716,6 +828,8 @@ fn build_occurrence(
             occurrence: local_start.clone(),
             local_start,
             local_end: end.format("%Y-%m-%d").to_string(),
+            location: fields.location.clone(),
+            call_id: fields.call_id.clone(),
             start_instant: None,
             end_instant: None,
         });
@@ -737,6 +851,8 @@ fn build_occurrence(
             .naive_local()
             .format("%Y-%m-%dT%H:%M:%S")
             .to_string(),
+        location: fields.location.clone(),
+        call_id: fields.call_id.clone(),
         start_instant: Some(start_instant),
         end_instant: Some(end_instant),
     })

@@ -31,7 +31,8 @@ fn add(target: &str, rank: &str, note: Option<EncryptedEnvelope>) -> PinOperatio
         pin_scope: PinScope::Realm { id: realm() },
         target_ref: target.into(),
         rank: rank.into(),
-        note,
+        note: None,
+        encrypted_note: note,
     }))
 }
 

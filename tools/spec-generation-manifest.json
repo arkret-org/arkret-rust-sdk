@@ -573,7 +573,6 @@
         "AgentActionRejectPayload",
         "AgentActionRequestPayload",
         "AgentDeactivatePayload",
-        "AgentDraftProposePayload",
         "AgentKeyScope",
         "AgentKeyAuthorizePayloadRuntimeAttestation",
         "AgentKeyAuthorizePayload",
@@ -585,12 +584,7 @@
         "AgentProvisionPayload",
         "AgentActionTarget",
         "AgentKeyApprovalEvidence",
-        "AgentKeyScopeResource",
-        "AgentDraftContentHandoffPlaintextSchema",
-        "AgentDraftContentHandoffPlaintext",
-        "AgentDraftAccountDataValueSchema",
-        "AgentDraftAccountDataValue",
-        "AgentDraftWorkflowState"
+        "AgentKeyScopeResource"
       ]
     },
     {
@@ -1118,7 +1112,7 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-integration/src/generated/artifacts_applet_contracts.rs"
+        "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs"
       ],
       "owner": "arkret-models-integration",
       "mode": "closed-schema-model",
@@ -1560,13 +1554,13 @@
         "schemas/current-state.schema.json"
       ],
       "provides": [
+        "MlsGroupStateMaterial",
         "RealmStreamView",
         "RealmStreamPage",
         "ActorPrivateEventSubmitRequestBody",
         "RealmAuthorityRootValue",
         "RealmAuthorityHandoff",
-        "RealmCommit",
-        "MlsGroupStateMaterial"
+        "RealmCommit"
       ]
     },
     {
@@ -1602,7 +1596,9 @@
       ],
       "provides": [
         "AccountBlocklistValue",
-        "CalendarEventFields"
+        "CalendarEventFields",
+        "CalendarOccurrenceOverrideStatus",
+        "CalendarOccurrenceOverride"
       ]
     },
     {
@@ -1720,7 +1716,8 @@
       "provides": [
         "ReactionCurrentEntry",
         "MessageReactionsCurrentValue",
-        "ReactionPayload"
+        "ReactionPayload",
+        "ReactionRemovePayload"
       ]
     },
     {
@@ -1781,7 +1778,8 @@
         "CallModerationCurrentValue",
         "CallCaptureResultStatus",
         "CallRecordingArtifactCurrentValue",
-        "CallTranscriptArtifactCurrentValue"
+        "CallTranscriptArtifactCurrentValue",
+        "CallModeratedTrackMedia"
       ]
     },
     {
@@ -1833,7 +1831,7 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-integration/src/applet/generated/registration_contracts.rs"
+        "crates/models-collaboration/src/applet/generated/registration_contracts.rs"
       ],
       "owner": "arkret-models-integration",
       "mode": "closed-schema-model",
@@ -1982,6 +1980,7 @@
         "ConsentPrivateStationContextKind",
         "ConsentPrivateStationContext",
         "ConsentPrivateContext",
+        "ConsentPrivateListBody",
         "ConsentPrivateEmptyBody",
         "ConsentPrivateListCommandKind",
         "ConsentPrivateListCommand",
@@ -2146,11 +2145,6 @@
         "AgentHistoryCustody",
         "ContentRecoveryState",
         "ContentRecoveryCheckpoint",
-        "AgentRecoveryDelivery",
-        "SealedManifestWrite",
-        "SealedManifestAddress",
-        "AgentCustodianRecovery",
-        "AgentRuntimeRecovery",
         "ContentProtection",
         "ContentRecoveryPreparationState",
         "ContentRecoveryPreparation",
@@ -2175,7 +2169,12 @@
         "ContentRecoveryScopeCleanupResponseBody",
         "ContentScopeRetirementSigningKey",
         "ContentScopeRetirementDeliverySigningKey",
-        "ContentRecoveryScopeCleanupSelfResponseBody"
+        "ContentRecoveryScopeCleanupSelfResponseBody",
+        "AgentRecoveryDelivery",
+        "SealedManifestWrite",
+        "SealedManifestAddress",
+        "AgentCustodianRecovery",
+        "AgentRuntimeRecovery"
       ]
     },
     {
@@ -2327,7 +2326,6 @@
         "schemas/account-operations.schema.json",
         "schemas/accountability-grant.schema.json",
         "schemas/actor-profile.schema.json",
-        "schemas/agent-draft-private.schema.json",
         "schemas/agent-membership-cascade.schema.json",
         "schemas/agent-operations.schema.json",
         "schemas/agent-provision.schema.json",
@@ -2482,7 +2480,6 @@
         "schemas/accountability-grant.schema.json",
         "schemas/actor-profile.schema.json",
         "schemas/agent-authority-evidence.schema.json",
-        "schemas/agent-draft-private.schema.json",
         "schemas/agent-membership-cascade.schema.json",
         "schemas/agent-operations.schema.json",
         "schemas/agent-provision.schema.json",

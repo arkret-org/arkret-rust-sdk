@@ -75,6 +75,21 @@ impl Serialize for Payload { fn serialize() {
         self.assertTrue(any('explicit open extension contract' in error for error in errors), errors)
         self.assertEqual(self.representation_fixture(dynamic, {'manual_map': True}, {'member': {}}, additionalProperties=True), [])
 
+    def test_derived_into_requires_the_actual_carrier_and_conversion(self):
+        source = '''#[derive(Serialize)]
+#[serde(into = "PayloadWire")]
+pub struct Payload { pub internal: String }
+#[derive(Serialize)]
+struct PayloadWire { member: String }
+impl From<Payload> for PayloadWire { fn from(value: Payload) -> Self { Self { member: value.internal } } }
+'''
+        mapping = {'wire_adapter': 'crates/models/src/lib.rs::PayloadWire'}
+        self.assertEqual(self.representation_fixture(source, mapping, {'member': {}}), [])
+        for mutation in (source.replace('member:', 'stale:'),
+                         source.replace('into = "PayloadWire"', 'into = "OtherWire"'),
+                         source.replace('impl From<Payload>', 'impl From<Other>')):
+            self.assertTrue(self.representation_fixture(mutation, mapping, {'member': {}}))
+
     def test_same_name_object_cannot_omit_its_schema_pointer_to_escape_coverage(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::events::kinds::{EventProductClass, event_product_class, event_wire_scope};
 
 /// Count of active standard `ak.*` Event kinds.
-pub const EVENT_KIND_COUNT: usize = 126;
+pub const EVENT_KIND_COUNT: usize = 125;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventRegistryCategory {
@@ -86,7 +86,6 @@ pub mod event_kind_str {
     pub const AGENT_ACTION_APPROVE: &'static str = "ak.agent.action_approve";
     pub const AGENT_ACTION_REJECT: &'static str = "ak.agent.action_reject";
     pub const AGENT_ACTION_REQUEST: &'static str = "ak.agent.action_request";
-    pub const AGENT_DRAFT_PROPOSE: &'static str = "ak.agent.draft.propose";
     pub const AGENT_INTERACTION_SET: &'static str = "ak.agent.interaction.set";
     pub const AGENT_KEY_AUTHORIZE: &'static str = "ak.agent.key.authorize";
     pub const AGENT_KEY_REVOKE: &'static str = "ak.agent.key.revoke";
@@ -223,8 +222,6 @@ pub enum EventKind {
     AgentActionReject,
     /// `ak.agent.action_request`
     AgentActionRequest,
-    /// `ak.agent.draft.propose`
-    AgentDraftPropose,
     /// `ak.agent.interaction.set`
     AgentInteractionSet,
     /// `ak.agent.key.authorize`
@@ -476,7 +473,6 @@ impl EventKind {
         Self::AgentActionApprove,
         Self::AgentActionReject,
         Self::AgentActionRequest,
-        Self::AgentDraftPropose,
         Self::AgentInteractionSet,
         Self::AgentKeyAuthorize,
         Self::AgentKeyRevoke,
@@ -606,7 +602,6 @@ impl EventKind {
             Self::AgentActionApprove => event_kind_str::AGENT_ACTION_APPROVE,
             Self::AgentActionReject => event_kind_str::AGENT_ACTION_REJECT,
             Self::AgentActionRequest => event_kind_str::AGENT_ACTION_REQUEST,
-            Self::AgentDraftPropose => event_kind_str::AGENT_DRAFT_PROPOSE,
             Self::AgentInteractionSet => event_kind_str::AGENT_INTERACTION_SET,
             Self::AgentKeyAuthorize => event_kind_str::AGENT_KEY_AUTHORIZE,
             Self::AgentKeyRevoke => event_kind_str::AGENT_KEY_REVOKE,
@@ -738,7 +733,6 @@ impl EventKind {
             event_kind_str::AGENT_ACTION_APPROVE => Self::AgentActionApprove,
             event_kind_str::AGENT_ACTION_REJECT => Self::AgentActionReject,
             event_kind_str::AGENT_ACTION_REQUEST => Self::AgentActionRequest,
-            event_kind_str::AGENT_DRAFT_PROPOSE => Self::AgentDraftPropose,
             event_kind_str::AGENT_INTERACTION_SET => Self::AgentInteractionSet,
             event_kind_str::AGENT_KEY_AUTHORIZE => Self::AgentKeyAuthorize,
             event_kind_str::AGENT_KEY_REVOKE => Self::AgentKeyRevoke,
@@ -1004,12 +998,6 @@ pub mod event_spec {
     impl AgentActionRequest {
         pub const KIND: EventKind = EventKind::AgentActionRequest;
         pub const KIND_STR: &'static str = event_kind_str::AGENT_ACTION_REQUEST;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct AgentDraftPropose;
-    impl AgentDraftPropose {
-        pub const KIND: EventKind = EventKind::AgentDraftPropose;
-        pub const KIND_STR: &'static str = event_kind_str::AGENT_DRAFT_PROPOSE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AgentInteractionSet;
@@ -1744,7 +1732,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::AgentActionApprove,
     EventKind::AgentActionReject,
     EventKind::AgentActionRequest,
-    EventKind::AgentDraftPropose,
     EventKind::AgentInteractionSet,
     EventKind::AgentKeyAuthorize,
     EventKind::AgentKeyRevoke,
@@ -1873,7 +1860,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::AGENT_ACTION_APPROVE,
     event_kind_str::AGENT_ACTION_REJECT,
     event_kind_str::AGENT_ACTION_REQUEST,
-    event_kind_str::AGENT_DRAFT_PROPOSE,
     event_kind_str::AGENT_INTERACTION_SET,
     event_kind_str::AGENT_KEY_AUTHORIZE,
     event_kind_str::AGENT_KEY_REVOKE,
@@ -2059,24 +2045,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         admission: None,
         payload_schema_ref: Some(
             "schemas/event-payload.schema.json#/$defs/agent_action_request_payload",
-        ),
-        reducer_input: false,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::PrivateServiceEffect,
-            state_families: &[],
-            service_contract_id: Some("ak.actor_private.effects.v1"),
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::AGENT_DRAFT_PROPOSE,
-        category: EventRegistryCategory::Agent,
-        wire_scope: EventWireScope::ActorPrivateEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/agent_draft_propose_payload",
         ),
         reducer_input: false,
         effect: Some(EventEffectDescriptor {
@@ -3076,7 +3044,9 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         category: EventRegistryCategory::Message,
         wire_scope: EventWireScope::DurableEvent,
         admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/reaction_payload"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/reaction_remove_payload",
+        ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,

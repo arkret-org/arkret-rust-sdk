@@ -354,7 +354,13 @@ def adapter_struct(adapter: str, item: RustStruct, source_root: Path) -> RustStr
         if not re.search(r'\btry_from\s*=\s*"' + re.escape(name) + '"', attributes):
             raise ValueError('flattened wire_adapter must be the actual validating decode representation')
     elif name not in (custom_serializer(item, source_root) or ''):
-        raise ValueError('custom serializer must use its declared wire_adapter')
+        public = re.search(r'\bpub\s+struct\s+' + re.escape(item.name) + r'\b', masked)
+        attributes = preceding_attributes(source, public.start(), masked) if public else ''
+        if not re.search(r'\binto\s*=\s*"' + re.escape(name) + '"', attributes):
+            raise ValueError('custom or derived serializer must use its declared wire_adapter')
+        conversion = r'\bimpl\s+From\s*<\s*' + re.escape(item.name) + r'\s*>\s+for\s+' + re.escape(name) + r'\b'
+        if re.search(conversion, masked) is None:
+            raise ValueError('derived into wire_adapter requires its actual From conversion')
     return parse_struct(path, matches[0], source, masked, source_root)
 
 

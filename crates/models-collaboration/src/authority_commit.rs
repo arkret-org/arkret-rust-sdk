@@ -5,7 +5,6 @@
 //! `arkret-wire`; this module adds the registered aggregate and replication
 //! branches without inventing a generic federation envelope.
 
-mod audit_atomic;
 mod compensation;
 pub use compensation::*;
 mod organization_genesis;
@@ -22,7 +21,6 @@ use arkret_wire::{
     RealmAuthorityBundle, RealmAuthorityHandoff, RealmCommit, RealmCommitId, RealmId,
     RealmStateSnapshot, Result, UuidV7, WireError, detached_signature_service_id,
 };
-pub use audit_atomic::*;
 use chrono::{DateTime, Utc};
 pub use organization_genesis::*;
 use serde::{Deserialize, Serialize};
@@ -103,7 +101,7 @@ crate::string_marker!(
 );
 
 pub use arkret_wire::{
-    MembershipCompensationDelegation, MembershipCompensationDelegationCore, OperationSignature,
+    MembershipCompensationDelegation, MembershipCompensationDelegationCore, ProtocolSignature,
 };
 
 fn deserialize_signing_account_actor<'de, D: serde::Deserializer<'de>>(
@@ -579,7 +577,8 @@ impl CommittedEventSubmission {
         if self.event_submission.recovery_policy_approval.is_some() {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
-                message: "committed replication cannot carry a private recovery-policy approval".into(),
+                message: "committed replication cannot carry a private recovery-policy approval"
+                    .into(),
             });
         }
         if self.event_submission.mls_group_state_material.is_some() {
@@ -878,7 +877,7 @@ pub struct MembershipCompensationTerminalCertificate {
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub certified_at: DateTime<Utc>,
     pub issuer_id: DidCoreId,
-    pub proof: OperationSignature,
+    pub proof: ProtocolSignature,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1053,7 +1052,6 @@ pub enum SelfAuthoritySubmitRequestBody {
     OrdinaryRealmBootstrap(OrdinaryRealmBootstrapUnitSubmission),
     DirectConversationFounding(DirectConversationFoundingUnitSubmission),
     MembershipCompensation(MembershipCompensationUnitSubmission),
-    AuditPairedEvent(AuditPairedEventUnitSubmission),
 }
 
 impl SelfAuthoritySubmitRequestBody {
@@ -1092,7 +1090,6 @@ impl SelfAuthoritySubmitRequestBody {
             Self::OrdinaryRealmBootstrap(value) => value.validate(),
             Self::DirectConversationFounding(value) => value.validate(),
             Self::MembershipCompensation(value) => value.validate(),
-            Self::AuditPairedEvent(value) => value.validate(),
         }
     }
 }
@@ -1106,7 +1103,6 @@ impl SelfAuthoritySubmitRequestBody {
 pub enum PeerRegisteredAtomicUnit {
     DirectConversationFounding(DirectConversationFoundingFederationSubmission),
     MembershipCompensation(MembershipCompensationFederationSubmission),
-    AuditPairedEvent(AuditPairedEventFederationSubmission),
 }
 
 impl PeerRegisteredAtomicUnit {
@@ -1114,7 +1110,6 @@ impl PeerRegisteredAtomicUnit {
         match self {
             Self::DirectConversationFounding(value) => value.validate(),
             Self::MembershipCompensation(value) => value.validate(),
-            Self::AuditPairedEvent(value) => value.validate(),
         }
     }
 }
@@ -1505,8 +1500,9 @@ impl PeerAuthorityForwardMlsRequestBody {
             if sources.is_empty() || sources.len() > self.mls_submission.welcomes.len() {
                 return Err(WireError::ProtocolCode {
                     code: ErrorCode::SchemaViolation,
-                    message: "an MLS claim source list must cover a non-empty subset of the Welcomes"
-                        .into(),
+                    message:
+                        "an MLS claim source list must cover a non-empty subset of the Welcomes"
+                            .into(),
                 });
             }
             let mut originals = std::collections::BTreeSet::new();
@@ -1597,7 +1593,7 @@ pub struct PeerRegisteredAtomicUnitRequestBody {
 pub enum PeerAuthoritySubmitRequestBody {
     AuthorityForwardEvent(PeerAuthorityForwardEventRequestBody),
     AuthorityForwardMls(PeerAuthorityForwardMlsRequestBody),
-    AuthorityForwardAtomic(PeerAuthorityForwardAtomicRequestBody),
+
     AuthorityForwardCompensation(PeerAuthorityForwardCompensationRequestBody),
     CommittedReplication(PeerCommittedReplicationRequestBody),
     RegisteredAtomicUnit(PeerRegisteredAtomicUnitRequestBody),
@@ -1608,7 +1604,7 @@ impl PeerAuthoritySubmitRequestBody {
         match self {
             Self::AuthorityForwardEvent(value) => value.validate(),
             Self::AuthorityForwardMls(value) => value.validate(),
-            Self::AuthorityForwardAtomic(value) => value.validate(),
+
             Self::AuthorityForwardCompensation(value) => value.validate(),
             Self::CommittedReplication(value) => {
                 if value.replications.is_empty() || value.replications.len() > 100 {
@@ -1622,13 +1618,6 @@ impl PeerAuthoritySubmitRequestBody {
                         return Err(WireError::Protocol(
                             "compensation requires registered atomic replication".into(),
                         ));
-                    }
-                    if is_audit_paired_event_slot(&replication.event_submission.event)? {
-                        return Err(WireError::ProtocolCode {
-                            code: ErrorCode::FailedPrecondition,
-                            message: "audit pair slots require whole registered atomic replication"
-                                .to_owned(),
-                        });
                     }
                 }
                 Ok(())
@@ -1757,7 +1746,6 @@ pub enum SelfAuthoritySubmitResponseBody {
     OrdinaryRealmBootstrap(OrdinaryRealmBootstrapAcceptanceOutcome),
     DirectConversationFounding(DirectConversationFoundingAcceptanceOutcome),
     MembershipCompensation(MembershipCompensationAcceptanceOutcome),
-    AuditPairedEvent(AuditPairedEventAcceptanceOutcome),
 }
 
 impl SelfAuthoritySubmitResponseBody {
@@ -1767,7 +1755,6 @@ impl SelfAuthoritySubmitResponseBody {
             Self::OrdinaryRealmBootstrap(value) => value.validate(),
             Self::DirectConversationFounding(value) => value.validate(),
             Self::MembershipCompensation(value) => value.validate(),
-            Self::AuditPairedEvent(value) => value.validate(),
         }
     }
 
@@ -1789,18 +1776,9 @@ impl SelfAuthoritySubmitResponseBody {
             ) | (
                 SelfAuthoritySubmitRequestBody::MembershipCompensation(_),
                 Self::MembershipCompensation(_)
-            ) | (
-                SelfAuthoritySubmitRequestBody::AuditPairedEvent(_),
-                Self::AuditPairedEvent(_)
             )
         );
-        if let (
-            SelfAuthoritySubmitRequestBody::AuditPairedEvent(request),
-            Self::AuditPairedEvent(outcome),
-        ) = (request, self)
-        {
-            outcome.validate_for_request(request)?;
-        }
+
         if branch_matches {
             if let (
                 SelfAuthoritySubmitRequestBody::DirectConversationFounding(request),
@@ -1882,7 +1860,6 @@ pub struct RegisteredAtomicUnitRejection {
 pub enum RegisteredAtomicUnitKind {
     DirectConversationFounding,
     MembershipCompensation,
-    AuditPairedEvent,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1900,7 +1877,7 @@ pub enum RegisteredAtomicUnitRejectionStatus {
 pub enum RegisteredAtomicUnitAdmissionOutcome {
     DirectConversationFounding(DirectConversationFoundingAcceptanceOutcome),
     MembershipCompensation(MembershipCompensationAcceptanceOutcome),
-    AuditPairedEvent(AuditPairedEventAcceptanceOutcome),
+
     Rejected(RegisteredAtomicUnitRejection),
 }
 
@@ -1948,7 +1925,7 @@ impl PeerAuthoritySubmitResponseBody {
                 RegisteredAtomicUnitAdmissionOutcome::MembershipCompensation(value) => {
                     value.validate()
                 }
-                RegisteredAtomicUnitAdmissionOutcome::AuditPairedEvent(value) => value.validate(),
+
                 RegisteredAtomicUnitAdmissionOutcome::Rejected(value) => {
                     validate_reason_code(&value.reason_code)?;
                     if let Some(details) = &value.details {
@@ -1990,13 +1967,7 @@ impl PeerAuthoritySubmitResponseBody {
             {
                 Ok(())
             }
-            (
-                PeerAuthoritySubmitRequestBody::AuthorityForwardAtomic(request),
-                Self::AuthorityForward(PeerAuthorityForwardResponseBody {
-                    response_body: ForwardedAuthorityResponseBody::AuditPairedEvent(outcome),
-                    ..
-                }),
-            ) => outcome.validate_for_request(&request.atomic_submission),
+
             (
                 PeerAuthoritySubmitRequestBody::CommittedReplication(request),
                 Self::CommittedReplication(outcome),
@@ -2021,9 +1992,6 @@ impl PeerAuthoritySubmitResponseBody {
                     PeerRegisteredAtomicUnit::MembershipCompensation(_) => {
                         RegisteredAtomicUnitKind::MembershipCompensation
                     }
-                    PeerRegisteredAtomicUnit::AuditPairedEvent(_) => {
-                        RegisteredAtomicUnitKind::AuditPairedEvent
-                    }
                 };
                 let outcome_kind = match &outcome.outcome {
                     RegisteredAtomicUnitAdmissionOutcome::DirectConversationFounding(_) => {
@@ -2032,25 +2000,10 @@ impl PeerAuthoritySubmitResponseBody {
                     RegisteredAtomicUnitAdmissionOutcome::MembershipCompensation(_) => {
                         RegisteredAtomicUnitKind::MembershipCompensation
                     }
-                    RegisteredAtomicUnitAdmissionOutcome::AuditPairedEvent(_) => {
-                        RegisteredAtomicUnitKind::AuditPairedEvent
-                    }
+
                     RegisteredAtomicUnitAdmissionOutcome::Rejected(value) => value.unit_kind,
                 };
-                if let (
-                    PeerRegisteredAtomicUnit::AuditPairedEvent(request),
-                    RegisteredAtomicUnitAdmissionOutcome::AuditPairedEvent(outcome),
-                ) = (&request.unit, &outcome.outcome)
-                    && outcome
-                        .commits
-                        .iter()
-                        .zip(&request.committed_events)
-                        .any(|(commit, slot)| commit != &slot.source_commit)
-                {
-                    return Err(WireError::Protocol(
-                        "replicated audit outcome differs from the exact source Commits".to_owned(),
-                    ));
-                }
+
                 if request_kind == outcome_kind {
                     Ok(())
                 } else {
@@ -2947,5 +2900,26 @@ impl RealmControlHistoricalSignerFact {
             ));
         }
         Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Closed outcome branches retain their existing Commit types."
+)]
+pub enum ForwardedAuthorityResponseBody {
+    Ordinary(arkret_wire::AuthoritySubmitResponseBody),
+
+    MembershipCompensation(MembershipCompensationAcceptanceOutcome),
+}
+
+impl ForwardedAuthorityResponseBody {
+    pub fn validate_shape(&self) -> Result<()> {
+        match self {
+            Self::Ordinary(value) => value.validate_shape(),
+            Self::MembershipCompensation(value) => value.validate(),
+        }
     }
 }

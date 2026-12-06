@@ -12,18 +12,25 @@ async fn list_uses_authenticated_registered_get_and_rejects_incomplete_or_ambigu
     let mut invalid_key = row.clone();
     invalid_key["account_data_key"] = json!("bad/key");
     for (body, valid) in [
-        (json!({"account_data_entries":[row.clone()]}), true),
-        (json!({"account_data_entries":[]}), true),
+        (
+            json!({"account_data_entries":[row.clone()],"has_more":false}),
+            true,
+        ),
+        (json!({"account_data_entries":[],"has_more":false}), true),
+        (json!({"account_data_entries":[]}), false),
         (json!({}), false),
         (
             json!({"account_data_entries":[],"next_cursor":"invented"}),
             false,
         ),
         (
-            json!({"account_data_entries":[row.clone(),row.clone()]}),
+            json!({"account_data_entries":[row.clone(),row.clone()],"has_more":false}),
             false,
         ),
-        (json!({"account_data_entries":[invalid_key]}), false),
+        (
+            json!({"account_data_entries":[invalid_key],"has_more":false}),
+            false,
+        ),
     ] {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
@@ -58,7 +65,9 @@ async fn list_uses_authenticated_registered_get_and_rejects_incomplete_or_ambigu
             )))
             .build()
             .unwrap();
-        let outcome = client.account_data_list().await;
+        let outcome = client
+            .account_data_list(&arkret_wire::cursor::PageQuery::default())
+            .await;
         server.join().unwrap();
         assert_eq!(outcome.is_ok(), valid, "{outcome:?}");
     }

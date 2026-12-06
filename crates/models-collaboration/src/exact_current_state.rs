@@ -268,18 +268,14 @@ pub struct AppletRegistrationExactCurrentSelector {
     pub service_id: arkret_wire::DidCoreId,
 }
 
-/// The Event payload is decoded by the integration domain's single
-/// AppletRegistrationPayload implementation after this shared read carrier.
+/// Exact accepted Applet registration with its shared typed payload.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CurrentAppletRegistration {
     pub selector: AppletRegistrationExactCurrentSelector,
     pub source_stream_ref: CommitStreamRef,
     pub revision: CurrentRevision,
-    /// Raw `event-payload.schema.json#/$defs/applet_registration_payload`.
-    /// The HTTP client decodes this to AppletRegistrationPayload before use;
-    /// the shared collaboration carrier cannot depend on the integration domain.
-    pub value: serde_json::Value,
+    pub value: crate::applet::AppletRegistrationPayload,
 }
 
 impl ExactCurrentStateSelector {
@@ -327,6 +323,29 @@ pub struct ExactCurrentStateReadRequestBody {
 impl ExactCurrentStateReadRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.selector.validate()
+    }
+}
+
+/// Closed S2S request from the authenticated subject's hosting Station.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerExactCurrentStateReadRequestBody {
+    pub realm_id: RealmId,
+    pub requester_account_id: arkret_wire::AccountId,
+    pub selector: ExactCurrentStateSelector,
+}
+
+impl PeerExactCurrentStateReadRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        self.requester_account_id.validate()?;
+        self.selector.validate()
+    }
+
+    pub fn self_request(&self) -> ExactCurrentStateReadRequestBody {
+        ExactCurrentStateReadRequestBody {
+            realm_id: self.realm_id.clone(),
+            selector: self.selector.clone(),
+        }
     }
 }
 
@@ -491,16 +510,8 @@ impl ExactCurrentState {
     fn validate_value(&self, realm_id: &RealmId) -> Result<()> {
         match self {
             Self::AppletRegistration(entry) => {
-                if entry
-                    .value
-                    .get("applet_id")
-                    .and_then(serde_json::Value::as_str)
-                    != Some(entry.selector.applet_id.as_str())
-                    || entry
-                        .value
-                        .get("service_id")
-                        .and_then(serde_json::Value::as_str)
-                        != Some(entry.selector.service_id.as_str())
+                if entry.value.applet_id != entry.selector.applet_id
+                    || entry.value.service_id != entry.selector.service_id
                     || entry.source_stream_ref
                         != (CommitStreamRef::Realm {
                             realm_id: realm_id.clone(),

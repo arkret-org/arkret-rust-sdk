@@ -216,9 +216,7 @@ impl MimiUpdateConsentRequestBody {
         scope: arkret_wire::ConsentScope,
         current: Option<&crate::call_invitation::CurrentConsent>,
     ) -> Result<()> {
-        use crate::events_payloads::consent::{
-            ConsentExpectedCurrent, ConsentPeer, ConsentReplacePayload,
-        };
+        use crate::events_payloads::consent::{ConsentPeer, ConsentReplacePayload};
         self.validate_consent_event()?;
         let payload: ConsentReplacePayload =
             serde_json::from_value(serde_json::to_value(&self.consent_event.event.payload)?)?;
@@ -228,12 +226,8 @@ impl MimiUpdateConsentRequestBody {
                 "MIMI replacement names a different exact peer".into(),
             ));
         }
-        let expected = current.map_or(ConsentExpectedCurrent::NeverWritten, |row| {
-            ConsentExpectedCurrent::Present {
-                commit_id: row.revision.commit_id.clone(),
-            }
-        });
-        if payload.expected_current != expected {
+        let expected = current.map(|row| row.revision.commit_id.clone());
+        if payload.expected_commit_id != expected {
             return Err(WireError::Protocol(
                 "MIMI replacement does not sign the exact current revision".into(),
             ));
@@ -456,7 +450,7 @@ mod tests {
             "consent_id": consent_id(),
             "decision": decision,
             "actor_id": holder_actor_id(),
-            "consent_event": consent_event(kind, json!({"peer":{"kind":"actor","actor_id":holder_actor_id()},"expected_current":{"state":"never_written"},"permissions":[{"consent_scope":"voice_call"}]})),
+            "consent_event": consent_event(kind, json!({"peer":{"kind":"actor","actor_id":holder_actor_id()},"expected_commit_id":null,"permissions":[{"consent_scope":"voice_call"}]})),
             "signature": fixture_proof()
         })
     }
@@ -596,7 +590,7 @@ mod tests {
                 EventKind::ConsentReplace,
                 json!({
                     "peer":{"kind":"actor","actor_id":peer},
-                    "expected_current":{"state":"never_written"},
+                    "expected_commit_id":null,
                     "permissions":[]
                 }),
             );
@@ -634,7 +628,7 @@ mod tests {
                 EventKind::ConsentReplace,
                 json!({
                     "peer":{"kind":"actor","actor_id":peer},
-                    "expected_current":{"state":"present","commit_id":revision.commit_id},
+                    "expected_commit_id":revision.commit_id,
                     "permissions":permissions
                 }),
             );
@@ -678,7 +672,7 @@ mod tests {
             stream_position: 7,
         };
         let current=CurrentConsent{selector:ConsentCurrentSelector{kind:ConsentCurrentSelectorKind::Consent,peer_id:peer.clone()},source_stream_ref:CommitStreamRef::Realm{realm_id:request.consent_event.event.realm_id.clone()},revision:revision.clone(),value:ConsentValue{permissions:serde_json::from_value(json!([{"consent_scope":"voice_call","expires_at":"2020-01-01T00:00:00.000Z"},{"consent_scope":"presence","constraints":[],"reason":""}])).unwrap()}};
-        let replacement = |permissions: Value| json!({"peer":{"kind":"actor","actor_id":peer},"expected_current":{"state":"present","commit_id":revision.commit_id},"permissions":permissions});
+        let replacement = |permissions: Value| json!({"peer":{"kind":"actor","actor_id":peer},"expected_commit_id":revision.commit_id,"permissions":permissions});
         request.consent_event = consent_event(
             EventKind::ConsentReplace,
             replacement(

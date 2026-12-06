@@ -276,8 +276,13 @@ fn transcript<T: Serialize>(value: &T, domain: &str) -> Result<Vec<u8>> {
     host.as_object_mut()
         .ok_or_else(|| invalid("signature host must be an object"))?
         .remove("proof");
-    let mut bytes = domain.as_bytes().to_vec();
-    bytes.push(0);
+    use arkret_canonical::generated::binding_prefixes::DomainPrefix;
+    let prefix = match domain {
+        "ak.applet.configuration_command.v1" => DomainPrefix::AK_APPLET_CONFIGURATION_COMMAND_V1,
+        "ak.applet.configuration_outcome.v1" => DomainPrefix::AK_APPLET_CONFIGURATION_OUTCOME_V1,
+        _ => return Err(invalid("unregistered Applet configuration signing domain")),
+    };
+    let mut bytes = prefix.to_vec();
     bytes.extend(arkret_canonical::canonical_json_bytes(&host)?);
     Ok(bytes)
 }

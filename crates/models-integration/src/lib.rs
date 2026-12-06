@@ -16,7 +16,7 @@ pub mod applet;
 pub mod applet_audit_payload;
 pub mod applet_install_plan;
 pub mod applet_models;
-pub mod artifacts_applet;
+pub use arkret_models_collaboration::artifacts_applet;
 pub mod integration;
 pub mod managed_actor_resolution_update;
 pub mod management_review;

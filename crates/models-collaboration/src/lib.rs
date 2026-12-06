@@ -85,3 +85,8 @@ pub mod signal_delivery;
 pub use signal_delivery::{
     SignalAgentProductAuthority, SignalDeliveryAuthority, SignalProductAuthority, SignalStreamFrame,
 };
+
+pub mod applet;
+pub mod artifacts_applet;
+pub use applet::*;
+pub use artifacts_applet::*;

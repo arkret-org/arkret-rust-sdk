@@ -285,9 +285,7 @@ impl ProfileValidator {
     ///   [`Self::for_client`] for that path.
     pub fn permitted_roles(service_kind: ServiceKind) -> Vec<ProfileRole> {
         let mut roles = match service_kind {
-            ServiceKind::Station
-            | ServiceKind::AppletService
-            | ServiceKind::AgentRuntime => {
+            ServiceKind::Station | ServiceKind::AppletService | ServiceKind::AgentRuntime => {
                 vec![ProfileRole::Server]
             }
             ServiceKind::DirectoryService => {
@@ -296,9 +294,7 @@ impl ProfileValidator {
             ServiceKind::IdentityRegistry => {
                 vec![ProfileRole::Directory, ProfileRole::Server]
             }
-            ServiceKind::PushGateway
-            | ServiceKind::BlobNode
-            | ServiceKind::MediaService => {
+            ServiceKind::PushGateway | ServiceKind::BlobNode | ServiceKind::MediaService => {
                 vec![ProfileRole::Gateway]
             }
             ServiceKind::MimiProviderFacade => vec![ProfileRole::Interop],

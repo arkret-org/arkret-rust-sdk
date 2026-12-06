@@ -81,7 +81,7 @@ pub fn build_agent_pause_intent(
 ) -> Result<EventIntent> {
     let payload = AgentPausePayload {
         transition: "pause".to_owned(),
-        previous_status: "active".to_owned(),
+        expected_status: "active".to_owned(),
         status_changed_at,
         reason,
     };
@@ -104,7 +104,7 @@ pub fn build_agent_resume_intent(
 ) -> Result<EventIntent> {
     let payload = AgentResumePayload {
         transition: "resume".to_owned(),
-        previous_status: "paused".to_owned(),
+        expected_status: "paused".to_owned(),
         status_changed_at,
         reason: None,
     };
@@ -124,11 +124,11 @@ pub fn build_agent_deactivate_intent(
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
     controller_authorization_ref: DidUrl,
-    previous_status: AgentLifecycleState,
+    expected_status: AgentLifecycleState,
     reason: Option<arkret_wire::AuditReasonText>,
     status_changed_at: DateTime<Utc>,
 ) -> Result<EventIntent> {
-    let previous_status = match previous_status {
+    let expected_status = match expected_status {
         AgentLifecycleState::Active => "active",
         AgentLifecycleState::Paused => "paused",
         AgentLifecycleState::Deactivated => {
@@ -139,7 +139,7 @@ pub fn build_agent_deactivate_intent(
     };
     let payload = AgentDeactivatePayload {
         transition: "deactivate".to_owned(),
-        previous_status: previous_status.to_owned(),
+        expected_status: expected_status.to_owned(),
         status_changed_at,
         reason,
     };

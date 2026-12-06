@@ -3,8 +3,7 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::account_operations::{
-    AccountRegisterRequestBody, AccountRegisterResponseBody,
-    AccountView,
+    AccountRegisterRequestBody, AccountRegisterResponseBody, AccountView,
 };
 use arkret_models_collaboration::consent_operations::{
     ConsentRequestRequestBody, ConsentRequestResponseBody,
@@ -41,9 +40,8 @@ use arkret_models_collaboration::sync_frames::account_subscribe::{
 use arkret_models_identity::{
     AccountCursorRevokeRequestBody, AccountCursorRevokeResponseBody, AccountHandoffRequestBody,
     AccountHandoffResponseBody, AccountLogoutRequestBody, AccountLogoutResponseBody,
-    AccountOnboardingState, IdentityAbandonmentRequestBody,
-    IdentityAbandonmentResponseBody, IdentityBindingChallengeRequestBody,
-    IdentityBindingChallengeResponseBody,
+    AccountOnboardingState, IdentityAbandonmentRequestBody, IdentityAbandonmentResponseBody,
+    IdentityBindingChallengeRequestBody, IdentityBindingChallengeResponseBody,
 };
 use arkret_wire::{
     PATH_SELF_CONTACTS, PATH_SELF_CONTACTS_REQUEST, PATH_SELF_CONTACTS_RESPOND,
@@ -73,7 +71,8 @@ impl Client {
             ContactRejectRequestBody::Commit(body) => &body.idempotency_key,
         };
         let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options("/_arkret/self/contacts/reject", request, &options).await
+        self.post_with_options("/_arkret/self/contacts/reject", request, &options)
+            .await
     }
 
     pub async fn contacts_scope_update(
@@ -85,7 +84,8 @@ impl Client {
             ContactScopeUpdateRequestBody::Commit(body) => &body.idempotency_key,
         };
         let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options("/_arkret/self/contacts/scope-update", request, &options).await
+        self.post_with_options("/_arkret/self/contacts/scope-update", request, &options)
+            .await
     }
 
     /// Retry one frozen, verified Contact commit at its registered operation.
@@ -113,7 +113,6 @@ impl Client {
             .await
     }
 
-
     pub async fn consent_request(
         &self,
         request: &ConsentRequestRequestBody,
@@ -127,8 +126,6 @@ impl Client {
         outcome.validate()?;
         Ok(outcome)
     }
-
-
 }
 
 /// Validated account-subscribe frame stream bound to its request context.
@@ -277,7 +274,6 @@ impl Client {
         self.post("/_arkret/gate/account/identity-abandonments", request)
             .await
     }
-
 
     pub async fn account_device_pair(
         &self,
@@ -562,7 +558,6 @@ impl Client {
         })
     }
 
-
     pub async fn account_cursor_revoke(
         &self,
         request: &AccountCursorRevokeRequestBody,
@@ -580,7 +575,8 @@ impl Client {
             ContactOperationRequestBody::Commit(body) => &body.idempotency_key,
         };
         let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options(PATH_SELF_CONTACTS_REQUEST, request, &options).await
+        self.post_with_options(PATH_SELF_CONTACTS_REQUEST, request, &options)
+            .await
     }
 
     pub async fn contacts_respond(
@@ -592,7 +588,8 @@ impl Client {
             ContactAcceptRequestBody::Commit(body) => &body.idempotency_key,
         };
         let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options(PATH_SELF_CONTACTS_RESPOND, request, &options).await
+        self.post_with_options(PATH_SELF_CONTACTS_RESPOND, request, &options)
+            .await
     }
 
     pub async fn contacts_list(&self) -> Result<ContactPage> {
@@ -608,7 +605,8 @@ impl Client {
             ContactTombstoneRequestBody::Commit(body) => &body.idempotency_key,
         };
         let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options(PATH_SELF_CONTACTS_TOMBSTONE, request, &options).await
+        self.post_with_options(PATH_SELF_CONTACTS_TOMBSTONE, request, &options)
+            .await
     }
 
     /// Query-only resolver for the pair's single stable Direct Conversation.

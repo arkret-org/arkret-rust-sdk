@@ -1,7 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
-// Input: schemas/common-ids.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -30,7 +29,4 @@ pub struct AccountDataSetPayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub updated_at: Option<DateTime<Utc>>,
     pub expected_server_revision: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub source_pending_event_id: Option<EventId>,
 }

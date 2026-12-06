@@ -6,6 +6,30 @@ use arkret_wire::PATH_PEER_KEYS_QUERY;
 use crate::{Client, Result};
 
 impl Client {
+    /// Query the governing Station on behalf of the authenticated original account.
+    pub async fn peer_exact_current_state(
+        &self,
+        destination: &arkret_wire::DidCoreId,
+        request: &arkret_models_collaboration::exact_current_state::PeerExactCurrentStateReadRequestBody,
+        expected_governance_generation: u64,
+    ) -> Result<arkret_models_collaboration::exact_current_state::ExactCurrentStateReadResponseBody>
+    {
+        request.validate()?;
+        let builder = self
+            .service_request(reqwest::Method::POST, "/_arkret/peer/current-state/exact")?
+            .header(
+                crate::HEADER_SOURCE_SERVICE_ID,
+                request.requester_account_id.station_id.as_str(),
+            )
+            .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str())
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(arkret_canonical::canonical_json_bytes(request)?);
+        let response: arkret_models_collaboration::exact_current_state::ExactCurrentStateReadResponseBody =
+            self.send_json_protocol_replay_safe_for_scenario(builder, arkret_signatures::http_signature::HttpSignatureScenario::ServiceToServiceV1).await?;
+        response.validate_for_request(&request.self_request(), expected_governance_generation)?;
+        Ok(response)
+    }
+
     /// Read one destination Station's device directory and published prekey
     /// bundles on behalf of a local account (`device-lifecycle.md` §8.2.1).
     ///
@@ -47,23 +71,4 @@ impl Client {
     }
 }
 
-impl Client {
-    /// First-admission audited read to a freshly verified current governor.
-    pub async fn peer_strand_watch_audit_read(
-        &self,
-        request: &arkret_identity::VerifiedSubmission<
-            arkret_models_collaboration::strand_watch_operations::PeerWatchAuditReadRequestBody,
-        >,
-        expected_governance_generation: u64,
-    ) -> Result<arkret_models_collaboration::strand_watch_operations::WatchAuditReadResponseBody>
-    {
-        use arkret_models_collaboration::strand_watch_operations::{
-            PEER_STRAND_WATCH_AUDIT_PATH, WatchAuditReadResponseBody,
-        };
-        request.validate()?;
-        let outcome: WatchAuditReadResponseBody =
-            self.post(PEER_STRAND_WATCH_AUDIT_PATH, request).await?;
-        outcome.validate_for_request(&request.logical_request(), expected_governance_generation)?;
-        Ok(outcome)
-    }
-}
+impl Client {}

@@ -4,8 +4,8 @@ use arkret_models_collaboration::agent_interaction::AgentInteractionSetPayload;
 use arkret_models_collaboration::contact_operations::ContactScopeUpdatePayload;
 use arkret_models_collaboration::events_payloads::agent::{
     AgentActionApprovePayload, AgentActionRejectPayload, AgentActionRequestPayload,
-    AgentDeactivatePayload, AgentDraftProposePayload, AgentKeyAuthorizePayload,
-    AgentKeyRevokePayload, AgentPausePayload, AgentProvisionPayload, AgentResumePayload,
+    AgentDeactivatePayload, AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentPausePayload,
+    AgentProvisionPayload, AgentResumePayload,
 };
 use arkret_models_collaboration::events_payloads::audit::AuditAccessedPayload;
 use arkret_models_collaboration::events_payloads::call::{
@@ -62,7 +62,7 @@ pub enum MessageEventPayload {
     Revise(MessageRevisePayload),
     Redact(MessageRedactPayload),
     ReactionAdd(ReactionPayload),
-    ReactionRemove(ReactionPayload),
+    ReactionRemove(ReactionRemovePayload),
 }
 
 mod sealed {
@@ -246,7 +246,7 @@ event_payload_accessors! {
     event_spec::MessageRevise => (as_message_revise, MessageRevisePayload),
     event_spec::MessageRedact => (as_message_redact, MessageRedactPayload),
     event_spec::ReactionAdd => (as_reaction_add, ReactionPayload),
-    event_spec::ReactionRemove => (as_reaction_remove, ReactionPayload),
+    event_spec::ReactionRemove => (as_reaction_remove, ReactionRemovePayload, ReactionRemovePayload::validate),
     event_spec::StrandCreate => (as_strand_create, StrandCreatePayload),
     event_spec::StrandUpdate => (as_strand_update, StrandPatchPayload),
     event_spec::StrandArchive => (as_strand_archive, ObjectLifecyclePayload),
@@ -277,7 +277,7 @@ event_payload_accessors! {
     event_spec::SelfAgentPause => (as_self_agent_pause, AgentPausePayload),
     event_spec::SelfAgentResume => (as_self_agent_resume, AgentResumePayload),
     event_spec::SelfAgentDeactivate => (as_self_agent_deactivate, AgentDeactivatePayload),
-    event_spec::AgentDraftPropose => (as_agent_draft_propose, AgentDraftProposePayload, AgentDraftProposePayload::validate),
+
     event_spec::AgentActionRequest => (as_agent_action_request, AgentActionRequestPayload, AgentActionRequestPayload::validate),
     event_spec::AgentActionApprove => (as_agent_action_approve, AgentActionApprovePayload, AgentActionApprovePayload::validate),
     event_spec::AgentActionReject => (as_agent_action_reject, AgentActionRejectPayload, AgentActionRejectPayload::validate),

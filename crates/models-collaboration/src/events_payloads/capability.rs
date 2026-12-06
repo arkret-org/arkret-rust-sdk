@@ -16,8 +16,14 @@ impl CapabilityGrantPayload {
 
 impl CapabilityGrantCreateBody {
     pub fn validate_action_constraints(&self) -> Result<()> {
-        if self.actions.iter().any(|action| action == CapabilityActionId::AGENT_SIDECAR_WRITE)
-            && self.constraints.iter().any(|constraint| !constraint.allowed_strand_ids.is_empty())
+        if self
+            .actions
+            .iter()
+            .any(|action| action == CapabilityActionId::AGENT_SIDECAR_WRITE)
+            && self
+                .constraints
+                .iter()
+                .any(|constraint| !constraint.allowed_strand_ids.is_empty())
         {
             return Err(WireError::Protocol(
                 "Sidecar write authority does not admit allowed_strand_ids".into(),

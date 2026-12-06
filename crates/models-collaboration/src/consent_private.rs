@@ -57,7 +57,10 @@ impl ConsentPrivateCommand {
                 // The holder's authenticated hosting Station already verified the
                 // requester's home Station at first-contact ingress. A separated PCR
                 // governor authenticates that hosting proxy and preserves its source Actor.
-                let requester = command.body.requester_actor_id.as_account_id()
+                let requester = command
+                    .body
+                    .requester_actor_id
+                    .as_account_id()
                     .ok_or_else(|| invalid("private Consent requester must be an Account Actor"))?;
                 requester.validate()?;
                 if command.body.request.holder_account_id != *holder {
@@ -176,7 +179,10 @@ mod tests {
             }),
             command: ConsentPrivateCommand::List(ConsentPrivateListCommand {
                 kind: ConsentPrivateListCommandKind::List,
-                body: ConsentPrivateEmptyBody {},
+                body: ConsentPrivateListBody {
+                    cursor: None,
+                    limit: None,
+                },
             }),
         }
     }
@@ -230,7 +236,11 @@ mod tests {
             response_body: ConsentPrivateCommandResponseBody::List(
                 ConsentPrivateListResponseBody {
                     kind: ConsentPrivateListOutcomeKind::List,
-                    body: crate::consent_operations::ConsentList { consents: vec![] },
+                    body: crate::consent_operations::ConsentPage {
+                        consents: vec![],
+                        next_cursor: None,
+                        has_more: false,
+                    },
                 },
             ),
         };

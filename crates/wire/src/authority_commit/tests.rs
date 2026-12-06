@@ -138,7 +138,7 @@ fn approval_operation_shape_accepts_creation_carriers_without_opening_other_oper
         approval.validate().unwrap();
         for unregistered_carrier in [
             crate::ServiceOperationId::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1,
-            crate::ServiceOperationId::SELF_APPLET_BOT_COMMAND_PREVIEW_V1,
+            crate::ServiceOperationId::SELF_APPLET_BOT_COMMAND_PREPARE_V1,
             crate::ServiceOperationId::SELF_APPLET_COMMAND_INSTALL_V1,
         ] {
             approval.input.operation = unregistered_carrier.into();
@@ -229,12 +229,12 @@ fn actor_private_submit_outcome_is_closed_per_event_kind() {
             "revision": 3
         })
     );
-    let draft: ActorPrivateEventSubmitResponseBody = serde_json::from_value(json!({
-        "event_kind": "ak.agent.draft.propose",
+    let request: ActorPrivateEventSubmitResponseBody = serde_json::from_value(json!({
+        "event_kind": "ak.agent.action_request",
         "accepted_event_id": event_id
     }))
     .unwrap();
-    assert_eq!(draft.event_kind(), EventKind::AgentDraftPropose);
+    assert_eq!(request.event_kind(), EventKind::AgentActionRequest);
     for rejected in [
         json!({"event_kind": "ak.device.push_route", "accepted_event_id": event_id}),
         json!({"event_kind": "ak.agent.action_request", "accepted_event_id": event_id, "revision": 1}),

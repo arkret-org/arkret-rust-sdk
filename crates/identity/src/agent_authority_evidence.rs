@@ -604,17 +604,17 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
             arkret_wire::EventKind::SelfAgentPause => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentPausePayload =
                     serde_json::from_value(value)?;
-                (p.transition, p.previous_status, p.status_changed_at)
+                (p.transition, p.expected_status, p.status_changed_at)
             }
             arkret_wire::EventKind::SelfAgentResume => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentResumePayload =
                     serde_json::from_value(value)?;
-                (p.transition, p.previous_status, p.status_changed_at)
+                (p.transition, p.expected_status, p.status_changed_at)
             }
             arkret_wire::EventKind::SelfAgentDeactivate => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentDeactivatePayload =
                     serde_json::from_value(value)?;
-                (p.transition, p.previous_status, p.status_changed_at)
+                (p.transition, p.expected_status, p.status_changed_at)
             }
             _ => {
                 return Err(rejected(

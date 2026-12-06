@@ -2,8 +2,8 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=36, special_forms=15, actions=139, approval_carriers=4, schemas=231,
-// account_data_patterns=23
+// Entries: id_kinds=36, special_forms=15, actions=138, approval_carriers=4, schemas=225,
+// account_data_patterns=22
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
 use serde::{Deserialize, Serialize};
@@ -515,23 +515,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         required_constraints: &[],
         required_evaluator_checks: &[],
         target_event_kinds: &[event_kind_str::AGENT_ACTION_REQUEST],
-        grant_authority_actions: &[],
-        profile: Some("ak.profile.agent_provisioning.v1"),
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "same_name",
-        approval_requirement_eligibility:
-            ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
-        approval_evidence_carrier_id: None,
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
-        action: CapabilityActionId::AgentDraftPropose,
-        category: "general",
-        risk_tier: CapabilityRiskTier::Low,
-        required_constraints: &[],
-        required_evaluator_checks: &[],
-        target_event_kinds: &[event_kind_str::AGENT_DRAFT_PROPOSE],
         grant_authority_actions: &[],
         profile: Some("ak.profile.agent_provisioning.v1"),
         root_control_only: false,
@@ -1707,6 +1690,25 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
+        action: CapabilityActionId::ReactionRemoveOthers,
+        category: "discussion",
+        risk_tier: CapabilityRiskTier::High,
+        required_constraints: &[],
+        required_evaluator_checks: &[
+            "exact_reaction_actor_key_and_source",
+            "current_target_read_and_moderation_authority",
+        ],
+        target_event_kinds: &[event_kind_str::REACTION_REMOVE],
+        grant_authority_actions: &[],
+        profile: None,
+        root_control_only: false,
+        subject_only: false,
+        event_mapping_kind: "scope_suffix_variant",
+        approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
+        approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
+        approver_capability_action: None,
+    },
+    CapabilityActionDescriptor {
         action: CapabilityActionId::ReadCursorAdvance,
         category: "personal",
         risk_tier: CapabilityRiskTier::Low,
@@ -2130,6 +2132,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
             "ak.policy.set",
             "ak.reaction.add",
             "ak.reaction.remove",
+            "ak.reaction.remove.others",
             "ak.realm.actor.audit",
             "ak.realm.actor.manage",
             "ak.realm.actor.manager.change",
@@ -2170,7 +2173,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
             "ak.strand.tracks.update",
             "ak.strand.update",
             "ak.strand.watch.set",
-            "ak.strand.watch.set.others",
             "ak.typing.broadcast",
         ],
         profile: None,
@@ -2965,22 +2967,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
-        action: CapabilityActionId::StrandWatchSetOthers,
-        category: "discussion",
-        risk_tier: CapabilityRiskTier::High,
-        required_constraints: &[],
-        required_evaluator_checks: &["actor_ne_watcher_actor", "audit_pair_required"],
-        target_event_kinds: &[event_kind_str::STRAND_WATCH_SET],
-        grant_authority_actions: &[],
-        profile: None,
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "scope_suffix_variant",
-        approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
-        approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
         action: CapabilityActionId::TypingBroadcast,
         category: "service",
         risk_tier: CapabilityRiskTier::Low,
@@ -3051,22 +3037,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::AGENT_AUTHORITY_STATE_EVIDENCE_V1,
         file: "schemas/agent-authority-evidence.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::AGENT_DRAFT_V1,
-        file: "schemas/agent-draft-private.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::AGENT_DRAFT_CONTENT_HANDOFF_V1,
-        file: "schemas/agent-draft-private.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::AGENT_DRAFT_CONTENT_HANDOFF_PLAINTEXT_V1,
-        file: "schemas/agent-draft-private.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::AGENT_DRAFT_PENDING_INTENT_V1,
-        file: "schemas/agent-draft-private.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::AGENT_MEMBERSHIP_CASCADE_V1,
@@ -3274,10 +3244,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     },
     SchemaDescriptor {
         schema_id: SchemaId::CONTROLLER_ACCOUNT_GATE_ATTESTATION_V1,
-        file: "schemas/agent-authority-evidence.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_REQUEST_BODY_V1,
         file: "schemas/agent-authority-evidence.schema.json",
     },
     SchemaDescriptor {
@@ -3845,10 +3811,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/transport-binding.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::WATCH_AUDIT_OPERATIONS_V1,
-        file: "schemas/watch-audit-operations.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::WEBSOCKET_AUTHENTICATE_FRAME_V1,
         file: "schemas/websocket-frame.schema.json",
     },
@@ -3955,19 +3917,6 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         writer_authorities: &["station_cas"],
         holder_self_operations: &[],
         write_event_kinds: &[],
-        deletion_mode: "physical_delete",
-    },
-    AccountDataPatternDescriptor {
-        key_pattern: "ak.agent.draft.v1:<agent_id_sha256_b64u43>:<draft_id_sha256_b64u43>",
-        scope: "controller_private_state",
-        storage: "encrypted_account_data",
-        plaintext_schema: None,
-        writer_authorities: &["holder_event"],
-        holder_self_operations: &["put", "delete"],
-        write_event_kinds: &[
-            event_kind_str::AGENT_ACTION_APPROVE,
-            event_kind_str::ACCOUNT_DATA_SET,
-        ],
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
