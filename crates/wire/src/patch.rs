@@ -327,15 +327,32 @@ impl Patch {
     fn apply_checked(&self, prestate: &Value) -> Result<Value> {
         validate_patch_semantic_safety(self)?;
 
+        self.validate_atomic_paths()?;
+
         let mut parsed: Vec<(&str, Vec<String>, &PatchOp)> = Vec::with_capacity(self.entries.len());
         for (path, op) in &self.entries {
             parsed.push((path.as_str(), parse_object_path(path)?, op));
         }
-        for (index, (path, segments, _)) in parsed.iter().enumerate() {
-            for (other_path, other_segments, _) in &parsed[index + 1..] {
+        let mut post = prestate.clone();
+        for (path, segments, op) in &parsed {
+            apply_one(&mut post, path, segments, op)?;
+        }
+        Ok(post)
+    }
+
+    /// Reject paths whose targets cannot be resolved independently in one Event.
+    pub fn validate_atomic_paths(&self) -> Result<()> {
+        let parsed = self
+            .entries
+            .keys()
+            .map(|path| Ok((path, parse_object_path(path)?)))
+            .collect::<Result<Vec<_>>>()?;
+        for (index, (path, segments)) in parsed.iter().enumerate() {
+            for (other_path, other_segments) in &parsed[index + 1..] {
                 if segments_overlap(segments, other_segments) {
-                    return Err(WireError::ProtocolCode {
+                    return Err(WireError::ProtocolReason {
                         code: ErrorCode::SchemaViolation,
+                        reason: ReasonCode::PatchAtomicConflict,
                         message: format!(
                             "patch paths '{path}' and '{other_path}' write the same field or a \
                              parent/child pair; split them into separate Events"
@@ -344,12 +361,7 @@ impl Patch {
                 }
             }
         }
-
-        let mut post = prestate.clone();
-        for (path, segments, op) in &parsed {
-            apply_one(&mut post, path, segments, op)?;
-        }
-        Ok(post)
+        Ok(())
     }
 
     /// Validate that the patch satisfies the spec's wire-level
@@ -1164,6 +1176,7 @@ mod tests {
             .unwrap_err();
 
         assert_eq!(err.error_code(), Some(ErrorCode::SchemaViolation));
+        assert_eq!(err.reason_code(), Some(ReasonCode::PatchAtomicConflict));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-use crate::error_codes::ErrorCode;
+use crate::error_codes::{ErrorCode, ReasonCode};
 
 pub type Result<T> = std::result::Result<T, WireError>;
 
@@ -23,6 +23,14 @@ pub enum WireError {
     /// dispatch on `code`, never on the human-facing `message`.
     #[error("wire validation failed [{code}]: {message}")]
     ProtocolCode { code: ErrorCode, message: String },
+
+    /// Registered refusal whose semantic reason must survive transport mapping.
+    #[error("wire validation failed [{code}/{}]: {message}", .reason.as_str())]
+    ProtocolReason {
+        code: ErrorCode,
+        reason: ReasonCode,
+        message: String,
+    },
 
     #[error("event payload kind mismatch: expected {expected}, got {actual}")]
     PayloadKindMismatch {
@@ -59,7 +67,14 @@ impl WireError {
     /// Stable error code when this validation failure defines one.
     pub const fn error_code(&self) -> Option<ErrorCode> {
         match self {
-            Self::ProtocolCode { code, .. } => Some(*code),
+            Self::ProtocolCode { code, .. } | Self::ProtocolReason { code, .. } => Some(*code),
+            _ => None,
+        }
+    }
+
+    pub fn reason_code(&self) -> Option<ReasonCode> {
+        match self {
+            Self::ProtocolReason { reason, .. } => Some(reason.clone()),
             _ => None,
         }
     }
