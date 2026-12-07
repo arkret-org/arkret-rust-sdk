@@ -231,7 +231,10 @@ impl RealmPolicyBundlePayload {
 
 impl RealmCreatePayload {
     pub fn new(object: RealmGenesis) -> Self {
-        Self { object }
+        Self {
+            object,
+            birth_anchor_assertion: None,
+        }
     }
 
     pub fn to_value(&self) -> Result<Value> {
@@ -1016,3 +1019,61 @@ mod media_service_tests {
 include!("generated/realm_contracts.rs");
 
 pub use crate::objects::productivity::SearchPolicy;
+
+/// Composite identifier for an external bridge Ghost Actor scoped to one Realm.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmGhostId {
+    pub realm_id: RealmId,
+    pub ghost_id: String,
+}
+
+/// Closed user-level external bridge identity tuple.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GhostExternalRef {
+    pub protocol: String,
+    pub instance_id: String,
+    pub external_user_id: String,
+}
+
+/// Single-value lifecycle status for a Ghost Actor (`retired` is irreversible).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RealmGhostStatus {
+    Active,
+    Paused,
+    Retired,
+}
+
+/// Payload for `ak.realm.ghost.create`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmGhostCreatePayload {
+    pub applet_id: AppletId,
+    pub authorization_ref: GrantId,
+    pub external_ref: GhostExternalRef,
+    pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_blob_ref: Option<BlobRef>,
+}
+
+/// Payload for `ak.realm.ghost.profile.update`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmGhostProfileUpdatePayload {
+    pub realm_ghost_id: RealmGhostId,
+    pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_blob_ref: Option<Option<BlobRef>>,
+}
+
+/// Payload for `ak.realm.ghost.status.set`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmGhostStatusSetPayload {
+    pub realm_ghost_id: RealmGhostId,
+    pub status: RealmGhostStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 /// A policy carries at most one entry per recovery method kind.
 pub const RECOVERY_POLICY_MAX_METHODS: usize = 4;
 /// Maximum recovery signing keys inside one `recovery_unlock` entry.
-pub const RECOVERY_UNLOCK_MAX_KEYS: usize = 32;
+pub const RECOVERY_UNLOCK_MAX_KEYS: usize = 4;
 /// Maximum trusted recovery services inside one `trusted_recovery_service` entry.
 pub const TRUSTED_RECOVERY_SERVICE_MAX_ENTRIES: usize = 32;
 
@@ -112,7 +112,7 @@ impl RecoveryMethod {
             Self::RecoveryUnlock { keys } => {
                 if keys.is_empty() || keys.len() > RECOVERY_UNLOCK_MAX_KEYS {
                     return Err(WireError::Protocol(
-                        "recovery_unlock carries 1..=32 recovery keys".to_owned(),
+                        "recovery_unlock carries 1..=4 recovery keys".to_owned(),
                     ));
                 }
                 Ok(())

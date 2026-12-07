@@ -79,7 +79,10 @@ pub const MAX_PARTICIPATION_REPLACE_EXPECTED_VERSION: u64 = i64::MAX as u64 - 1;
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ParticipationNextReplaceInput {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(with = "serde_helpers::participation_expected_version_decimal")]
+    #[serde(
+        rename = "expected_server_revision",
+        with = "serde_helpers::participation_expected_version_decimal"
+    )]
     pub expected_version: u64,
 }
 
@@ -122,7 +125,10 @@ pub struct AgentParticipationView {
     pub target_scope: ParticipationScope,
     pub selection: ParticipationBits,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
+    #[serde(
+        rename = "revision",
+        with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal"
+    )]
     pub version: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_replace_input: Option<ParticipationNextReplaceInput>,
@@ -157,7 +163,10 @@ impl AgentParticipationView {
 struct AgentParticipationViewWire {
     target_scope: ParticipationScope,
     selection: ParticipationBits,
-    #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
+    #[serde(
+        rename = "revision",
+        with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal"
+    )]
     version: u64,
     #[serde(
         default,

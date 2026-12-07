@@ -411,9 +411,7 @@ fn public_epoch_opens_the_original_without_any_private_mls_state() {
 
 #[test]
 fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
-    use arkret_models_crypto::{
-        ContentRecoveryInventoryEntry, ContentRecoveryOldLeaf, MlsEndpointIdentity,
-    };
+    use arkret_models_crypto::{ContentRecoveryInventoryEntry, MlsEndpointIdentity};
     let input = fixture();
     let before = verify_mls_self_historical_content_roster(input.input()).unwrap();
     let old = &before.bindings[0];
@@ -427,14 +425,6 @@ fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
     let entry = ContentRecoveryInventoryEntry {
         effective_scope: before.root_context.effective_scope.clone(),
         genesis_event_ref: before.root_context.genesis_event_ref.clone(),
-        base_group_state_ref: before.root_context.group_state_ref.clone(),
-        epoch: before.root_context.epoch,
-        old_leaves: vec![ContentRecoveryOldLeaf {
-            leaf_index: old.leaf_index,
-            endpoint: before
-                .content_endpoint_for_device(&old.actor_id, device_id)
-                .unwrap(),
-        }],
     };
     let new_device =
         arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-000000000099").unwrap();
@@ -461,14 +451,7 @@ fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
         .verify_human_recovery_leaves(&joined, &cleaned, &entry, &replacement)
         .unwrap();
     let mut wrong = entry.clone();
-    wrong.old_leaves[0].leaf_index = new.leaf_index;
-    assert!(
-        before
-            .verify_human_recovery_leaves(&joined, &cleaned, &wrong, &replacement)
-            .is_err()
-    );
-    wrong = entry.clone();
-    wrong.base_group_state_ref = input.original.event_id;
+    wrong.genesis_event_ref = input.original.event_id;
     assert!(
         before
             .verify_human_recovery_leaves(&joined, &cleaned, &wrong, &replacement)

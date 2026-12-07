@@ -259,7 +259,6 @@ pub struct AgentProvisionPayload {
     pub selector_audience: Option<String>,
     #[serde(with = "canonical_timestamp")]
     pub created_at: DateTime<Utc>,
-    pub history_custody: arkret_models_crypto::AgentHistoryCustody,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_action_target`.

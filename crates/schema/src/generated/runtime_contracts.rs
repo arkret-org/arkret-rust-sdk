@@ -533,7 +533,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
             ServiceOperationId::SelfKeysBackupsCommandIssueUnlockChallengeV1,
             ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
-            ServiceOperationId::SelfMlsContentRecoveryCommandStageManifestV1,
             ServiceOperationId::SelfMlsContentRecoveryResourceGetV1,
             ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
             ServiceOperationId::SelfMlsCommandIssueJoinReceiptV1,
@@ -596,10 +595,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface: "applet_ghost",
         surface_class: "interop_bridge",
         profile: None,
-        operations: &[
-            ServiceOperationId::SelfAppletGhostCommandPrepareV1,
-            ServiceOperationId::SelfAppletBotCommandPrepareV1,
-        ],
+        operations: &[ServiceOperationId::SelfAppletBotCommandPrepareV1],
     },
     OperationSurfaceGroupDescriptor {
         surface: "mimi_interop",
@@ -689,7 +685,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfAgentSidecarCommandEnsureV1,
             ServiceOperationId::SelfAgentSidecarResourceGetV1,
             ServiceOperationId::SelfAgentSidecarReadListV1,
-            ServiceOperationId::SelfAgentParticipationResourceReplaceV1,
             ServiceOperationId::SelfAgentParticipationResourceGetV1,
         ],
     },

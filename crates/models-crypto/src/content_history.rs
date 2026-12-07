@@ -210,16 +210,6 @@ impl<'de> Deserialize<'de> for ContentRootSecret {
     }
 }
 
-pub(crate) fn required_nullable<'de, D, T>(
-    deserializer: D,
-) -> std::result::Result<Option<T>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Option::<T>::deserialize(deserializer)
-}
-
 fn protocol<T>(message: &str) -> Result<T> {
     Err(WireError::Protocol(message.to_owned()))
 }
@@ -486,52 +476,14 @@ impl ContentHistoryBackupAccess {
 #[serde(untagged)]
 pub enum HistoryRecoveryProgress {
     Endpoint(ContentRecoveryCheckpoint),
-    Custodian(AgentCustodianRecovery),
-    AgentRuntime(AgentRuntimeRecovery),
 }
 
 impl HistoryRecoveryProgress {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Endpoint(checkpoint) => checkpoint.validate(),
-            Self::Custodian(record) => {
-                validate_agent_replacement(&record.replacement)?;
-                sha256_ref(&record.coverage_head_digest)?;
-                if record.pcr_cut.stream_position.checked_add(1)
-                    != Some(record.verified_event_count)
-                {
-                    return protocol("custodian count must cover the complete fixed PCR prefix");
-                }
-                Ok(())
-            }
-            Self::AgentRuntime(record) => {
-                validate_agent_replacement(&record.replacement)?;
-                if record.custodian_commit.stream_ref != record.pcr_cut.stream_ref
-                    || record.custodian_commit.stream_position <= record.pcr_cut.stream_position
-                {
-                    return protocol("custodian commit must follow the replacement cut in its PCR");
-                }
-                validate_checkpoint_cleanup(
-                    &record.state,
-                    record.cleanup_completed,
-                    record.cleanup_blob_ref.as_ref(),
-                    record.cleanup_inventory_digest.as_ref(),
-                )
-            }
         }
     }
-}
-
-fn validate_agent_replacement(endpoint: &ContentEndpoint) -> Result<()> {
-    endpoint.validate()?;
-    if !matches!(
-        endpoint.endpoint,
-        arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime { .. }
-    ) || endpoint.actor_id.as_account_id().is_none()
-    {
-        return protocol("Agent recovery requires an account runtime endpoint");
-    }
-    Ok(())
 }
 
 fn validate_checkpoint_cleanup(
@@ -550,7 +502,6 @@ fn validate_checkpoint_cleanup(
 impl ContentRecoveryCheckpoint {
     pub fn validate(&self) -> Result<()> {
         self.replacement.validate()?;
-        sha256_ref(&self.coverage_head_digest)?;
         validate_checkpoint_cleanup(
             &self.state,
             self.cleanup_completed,
@@ -565,19 +516,6 @@ impl ContentRecoveryInventoryEntry {
     /// or its private PCR cut. Native completeness remains a separate gate.
     pub fn validate_for_replacement(&self, replacement: &ContentEndpoint) -> Result<()> {
         replacement.validate()?;
-        let mut indices = BTreeSet::new();
-        let mut prior_index = None;
-        for leaf in &self.old_leaves {
-            leaf.endpoint.validate()?;
-            if !indices.insert(leaf.leaf_index)
-                || prior_index.is_some_and(|i| i >= leaf.leaf_index)
-                || leaf.endpoint.actor_id != replacement.actor_id
-                || leaf.endpoint.signature_key_base64url == replacement.signature_key_base64url
-            {
-                return protocol("recovery inventory has duplicate, foreign or reused endpoint");
-            }
-            prior_index = Some(leaf.leaf_index);
-        }
         Ok(())
     }
 }
@@ -621,15 +559,6 @@ impl ContentRecoveryPreparation {
         ) {
             return protocol("recovery preparation requires an Account replacement");
         }
-        if let Some(delivery) = &self.agent_delivery {
-            validate_agent_replacement(&self.replacement)?;
-            if self.state != ContentRecoveryPreparationState::Prepared
-                || delivery.custodian_commit.stream_ref != self.pcr_cut.stream_ref
-                || delivery.custodian_commit.stream_position <= self.pcr_cut.stream_position
-            {
-                return protocol("Agent delivery must be prepared by a custodian after this cut");
-            }
-        }
         match self.state {
             ContentRecoveryPreparationState::Pending if self.inventory_blob_ref.is_none() => Ok(()),
             ContentRecoveryPreparationState::Prepared if self.inventory_blob_ref.is_some() => {
@@ -664,9 +593,7 @@ impl ContentRecoveryPreparation {
             previous.validate_for_episode(authorization, replacement, pcr_cut, None)?;
             if previous.state == ContentRecoveryPreparationState::Prepared
                 && (self.state != ContentRecoveryPreparationState::Prepared
-                    || self.inventory_blob_ref != previous.inventory_blob_ref
-                    || (previous.agent_delivery.is_some()
-                        && self.agent_delivery != previous.agent_delivery))
+                    || self.inventory_blob_ref != previous.inventory_blob_ref)
             {
                 return protocol("prepared recovery inventory cannot roll back or rebind");
             }
@@ -800,7 +727,6 @@ impl ContentScopeRetirementProof {
             effective_scope,
             genesis_event_ref,
             scope_cut,
-            epoch,
             nonce_base64url,
             ..
         }
@@ -812,7 +738,6 @@ impl ContentScopeRetirementProof {
             effective_scope,
             genesis_event_ref,
             scope_cut,
-            epoch,
             nonce_base64url,
             ..
         }) = self;
@@ -826,7 +751,6 @@ impl ContentScopeRetirementProof {
             || genesis_event_ref != &entry.genesis_event_ref
             || scope_cut.stream_ref
                 != arkret_wire::CommitStreamRef::from_scope(effective_scope, None)?
-            || *epoch < entry.epoch
         {
             return protocol("retirement proof differs from the frozen subject or scope inventory");
         }

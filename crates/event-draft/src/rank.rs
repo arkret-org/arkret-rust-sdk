@@ -88,3 +88,42 @@ fn rank_value(byte: u8) -> Option<i16> {
         .position(|candidate| *candidate == byte)
         .map(|index| index as i16)
 }
+
+/// Deterministic order-preserving fixed 6-char rank distribution (`ak.space.rebalance_ranks`, 0851).
+pub fn canonical_even_ranks(n: usize) -> Result<Vec<String>> {
+    if n == 0 || n > 1_000_000 {
+        return Err(EventDraftError::Protocol(format!(
+            "canonical_even_ranks count must be in 1..=1000000, got {n}"
+        )));
+    }
+    const BASE: u128 = 62;
+    const L: u128 = BASE * BASE * BASE * BASE * BASE;
+    const S: u128 = 60 * L;
+    let denom = (n as u128) + 1;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let mut v = L + ((i as u128 + 1) * S) / denom;
+        let mut buf = [b'0'; 6];
+        for pos in (0..6).rev() {
+            buf[pos] = RANK_ALPHABET[(v % BASE) as usize];
+            v /= BASE;
+        }
+        out.push(String::from_utf8(buf.to_vec()).expect("ASCII rank"));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::canonical_even_ranks;
+
+    #[test]
+    fn canonical_even_ranks_kats() {
+        assert_eq!(canonical_even_ranks(1).unwrap(), vec!["V00000"]);
+        assert_eq!(canonical_even_ranks(2).unwrap(), vec!["L00000", "f00000"]);
+        assert_eq!(
+            canonical_even_ranks(3).unwrap(),
+            vec!["G00000", "V00000", "k00000"]
+        );
+    }
+}

@@ -8,8 +8,7 @@ use arkret_models_integration::{
     AppletManagedActorAuthorResponseBody, AppletPingResponseBody, AppletProtocolMetadata,
     AppletRealmView, AppletRevokePreviewRequestBody, AppletRevokePreviewResponseBody,
     AppletRevokeRequestBody, AppletRevokeResponseBody, AppletThirdPartyUserLookupResponseBody,
-    AppletTransactionRequestBody, AppletTransactionResponseBody, GhostPreviewRequestBody,
-    GhostPreviewResponseBody, ThirdPartyUserQuery,
+    AppletTransactionRequestBody, AppletTransactionResponseBody, ThirdPartyUserQuery,
 };
 use arkret_signatures::http_signature::HttpSignatureScenario;
 use arkret_wire::DidCoreId;
@@ -445,16 +444,6 @@ impl Client {
             .validate_for_applet(&applet_id.parse()?, request)
             .map_err(|error| crate::Error::Protocol(error.to_string()))?;
         Ok(outcome)
-    }
-
-    pub async fn ghost_actor_preview(
-        &self,
-        applet_id: &str,
-        request: &GhostPreviewRequestBody,
-    ) -> Result<GhostPreviewResponseBody> {
-        reject_path_segment(applet_id)?;
-        let path = format!("/_arkret/self/applets/{applet_id}/ghosts/provision/prepare");
-        self.post(&path, request).await
     }
 
     pub async fn applet_transaction(

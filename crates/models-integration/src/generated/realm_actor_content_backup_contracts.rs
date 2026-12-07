@@ -18,6 +18,13 @@ pub enum KeysBackupsListResponseBody {
     ),
 }
 
+/// Counterpart: `keys-operations.schema.json#/$defs/sidecar_deposit_backup_unlock_response_body`.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarDepositBackupUnlockResponseBody {
+    pub backup: arkret_models_crypto::KeyBackup,
+}
+
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_unlock_response_body`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(remote = "Self")]
@@ -30,6 +37,7 @@ pub enum KeysBackupsUnlockResponseBody {
     Account(arkret_models_crypto::KeyBackup),
     Device(arkret_models_crypto::RealmActorBackupUnlockResponseBody),
     Manager(RealmActorArchiveUnlockResponseBody),
+    Sidecar(SidecarDepositBackupUnlockResponseBody),
 }
 
 /// Counterpart:

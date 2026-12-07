@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=301, reserved_not_emitted=29
+// Entries: reason_codes=314, reserved_not_emitted=29
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -9,6 +9,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 pub enum ReasonCode {
     AadDigestMismatch,
     AccountBindingPrincipalMismatch,
+    AccountDataKeyNotBackedUp,
     AccountStatusBindingRollback,
     AccountStatusRecordFork,
     AccountStatusRecordStale,
@@ -41,7 +42,10 @@ pub enum ReasonCode {
     AuthorityScopeCustomUnsupported,
     AuthorityScopeMismatch,
     BackendUnavailable,
+    BackupDeleteBreaksLiveKeyCoverage,
+    BackupOmitsInUseSecret,
     BackupRevisionStale,
+    BackupSupersededByReplacement,
     BlobRedacted,
     CalendarActivationMismatch,
     CalendarEventCancelled,
@@ -182,6 +186,10 @@ pub enum ReasonCode {
     PolicyDenied,
     PolicyRevisionGap,
     PolicyRevoked,
+    PollAlreadyClosed,
+    PollCloseNotCreator,
+    PollCloseRedactionForbidden,
+    PollImmutableFieldModified,
     PresignExpired,
     PresignInvalid,
     PresignScopeMismatch,
@@ -202,6 +210,8 @@ pub enum ReasonCode {
     PushTokenUnknown,
     Quarantined,
     QueueFull,
+    RankRebalanceNotNeeded,
+    RankRebalanceStaleSnapshot,
     RateLimited,
     RealmAliasAuthorityMismatch,
     RealmAliasHomographForbidden,
@@ -235,6 +245,8 @@ pub enum ReasonCode {
     ReducerProjectionFailed,
     RelationKindContainsDerived,
     RelationKindWatchesDerived,
+    RelationReplaceCrossRealmForbidden,
+    RelationReplaceSameTarget,
     ResolutionHistoryAncestorUnknown,
     RiskPolicy,
     RoutingUnlinkabilityPresignForbidden,
@@ -242,6 +254,7 @@ pub enum ReasonCode {
     RsvpOccurrenceNotCanonical,
     RuntimeKeyMissing,
     ScopeRefMismatch,
+    SecretIdReusedForDifferentKey,
     SegmentAeadFailed,
     SegmentBoundsInvalid,
     SegmentReplay,
@@ -322,6 +335,7 @@ impl ReasonCode {
     pub const AAD_DIGEST_MISMATCH: &'static str = "aad_digest_mismatch";
     pub const ACCOUNT_BINDING_PRINCIPAL_MISMATCH: &'static str =
         "account_binding_principal_mismatch";
+    pub const ACCOUNT_DATA_KEY_NOT_BACKED_UP: &'static str = "account_data_key_not_backed_up";
     pub const ACCOUNT_STATUS_BINDING_ROLLBACK: &'static str = "account_status_binding_rollback";
     pub const ACCOUNT_STATUS_RECORD_FORK: &'static str = "account_status_record_fork";
     pub const ACCOUNT_STATUS_RECORD_STALE: &'static str = "account_status_record_stale";
@@ -362,7 +376,11 @@ impl ReasonCode {
         "authority_scope_custom_unsupported";
     pub const AUTHORITY_SCOPE_MISMATCH: &'static str = "authority_scope_mismatch";
     pub const BACKEND_UNAVAILABLE: &'static str = "backend_unavailable";
+    pub const BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE: &'static str =
+        "backup_delete_breaks_live_key_coverage";
+    pub const BACKUP_OMITS_IN_USE_SECRET: &'static str = "backup_omits_in_use_secret";
     pub const BACKUP_REVISION_STALE: &'static str = "backup_revision_stale";
+    pub const BACKUP_SUPERSEDED_BY_REPLACEMENT: &'static str = "backup_superseded_by_replacement";
     pub const BLOB_REDACTED: &'static str = "blob_redacted";
     pub const CALENDAR_ACTIVATION_MISMATCH: &'static str = "calendar_activation_mismatch";
     pub const CALENDAR_EVENT_CANCELLED: &'static str = "calendar_event_cancelled";
@@ -529,6 +547,10 @@ impl ReasonCode {
     pub const POLICY_DENIED: &'static str = "policy_denied";
     pub const POLICY_REVISION_GAP: &'static str = "policy_revision_gap";
     pub const POLICY_REVOKED: &'static str = "policy_revoked";
+    pub const POLL_ALREADY_CLOSED: &'static str = "poll_already_closed";
+    pub const POLL_CLOSE_NOT_CREATOR: &'static str = "poll_close_not_creator";
+    pub const POLL_CLOSE_REDACTION_FORBIDDEN: &'static str = "poll_close_redaction_forbidden";
+    pub const POLL_IMMUTABLE_FIELD_MODIFIED: &'static str = "poll_immutable_field_modified";
     pub const PRESIGN_EXPIRED: &'static str = "presign_expired";
     pub const PRESIGN_INVALID: &'static str = "presign_invalid";
     pub const PRESIGN_SCOPE_MISMATCH: &'static str = "presign_scope_mismatch";
@@ -551,6 +573,8 @@ impl ReasonCode {
     pub const PUSH_TOKEN_UNKNOWN: &'static str = "push_token_unknown";
     pub const QUARANTINED: &'static str = "quarantined";
     pub const QUEUE_FULL: &'static str = "queue_full";
+    pub const RANK_REBALANCE_NOT_NEEDED: &'static str = "rank_rebalance_not_needed";
+    pub const RANK_REBALANCE_STALE_SNAPSHOT: &'static str = "rank_rebalance_stale_snapshot";
     pub const RATE_LIMITED: &'static str = "rate_limited";
     pub const REALM_ALIAS_AUTHORITY_MISMATCH: &'static str = "realm_alias_authority_mismatch";
     pub const REALM_ALIAS_HOMOGRAPH_FORBIDDEN: &'static str = "realm_alias_homograph_forbidden";
@@ -594,6 +618,9 @@ impl ReasonCode {
     pub const REDUCER_PROJECTION_FAILED: &'static str = "reducer_projection_failed";
     pub const RELATION_KIND_CONTAINS_DERIVED: &'static str = "relation_kind_contains_derived";
     pub const RELATION_KIND_WATCHES_DERIVED: &'static str = "relation_kind_watches_derived";
+    pub const RELATION_REPLACE_CROSS_REALM_FORBIDDEN: &'static str =
+        "relation_replace_cross_realm_forbidden";
+    pub const RELATION_REPLACE_SAME_TARGET: &'static str = "relation_replace_same_target";
     pub const RESOLUTION_HISTORY_ANCESTOR_UNKNOWN: &'static str =
         "resolution_history_ancestor_unknown";
     pub const RISK_POLICY: &'static str = "risk_policy";
@@ -603,6 +630,8 @@ impl ReasonCode {
     pub const RSVP_OCCURRENCE_NOT_CANONICAL: &'static str = "rsvp_occurrence_not_canonical";
     pub const RUNTIME_KEY_MISSING: &'static str = "runtime_key_missing";
     pub const SCOPE_REF_MISMATCH: &'static str = "scope_ref_mismatch";
+    pub const SECRET_ID_REUSED_FOR_DIFFERENT_KEY: &'static str =
+        "secret_id_reused_for_different_key";
     pub const SEGMENT_AEAD_FAILED: &'static str = "segment_aead_failed";
     pub const SEGMENT_BOUNDS_INVALID: &'static str = "segment_bounds_invalid";
     pub const SEGMENT_REPLAY: &'static str = "segment_replay";
@@ -677,6 +706,7 @@ impl ReasonCode {
         match self {
             Self::AadDigestMismatch => Self::AAD_DIGEST_MISMATCH,
             Self::AccountBindingPrincipalMismatch => Self::ACCOUNT_BINDING_PRINCIPAL_MISMATCH,
+            Self::AccountDataKeyNotBackedUp => Self::ACCOUNT_DATA_KEY_NOT_BACKED_UP,
             Self::AccountStatusBindingRollback => Self::ACCOUNT_STATUS_BINDING_ROLLBACK,
             Self::AccountStatusRecordFork => Self::ACCOUNT_STATUS_RECORD_FORK,
             Self::AccountStatusRecordStale => Self::ACCOUNT_STATUS_RECORD_STALE,
@@ -717,7 +747,10 @@ impl ReasonCode {
             Self::AuthorityScopeCustomUnsupported => Self::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED,
             Self::AuthorityScopeMismatch => Self::AUTHORITY_SCOPE_MISMATCH,
             Self::BackendUnavailable => Self::BACKEND_UNAVAILABLE,
+            Self::BackupDeleteBreaksLiveKeyCoverage => Self::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE,
+            Self::BackupOmitsInUseSecret => Self::BACKUP_OMITS_IN_USE_SECRET,
             Self::BackupRevisionStale => Self::BACKUP_REVISION_STALE,
+            Self::BackupSupersededByReplacement => Self::BACKUP_SUPERSEDED_BY_REPLACEMENT,
             Self::BlobRedacted => Self::BLOB_REDACTED,
             Self::CalendarActivationMismatch => Self::CALENDAR_ACTIVATION_MISMATCH,
             Self::CalendarEventCancelled => Self::CALENDAR_EVENT_CANCELLED,
@@ -886,6 +919,10 @@ impl ReasonCode {
             Self::PolicyDenied => Self::POLICY_DENIED,
             Self::PolicyRevisionGap => Self::POLICY_REVISION_GAP,
             Self::PolicyRevoked => Self::POLICY_REVOKED,
+            Self::PollAlreadyClosed => Self::POLL_ALREADY_CLOSED,
+            Self::PollCloseNotCreator => Self::POLL_CLOSE_NOT_CREATOR,
+            Self::PollCloseRedactionForbidden => Self::POLL_CLOSE_REDACTION_FORBIDDEN,
+            Self::PollImmutableFieldModified => Self::POLL_IMMUTABLE_FIELD_MODIFIED,
             Self::PresignExpired => Self::PRESIGN_EXPIRED,
             Self::PresignInvalid => Self::PRESIGN_INVALID,
             Self::PresignScopeMismatch => Self::PRESIGN_SCOPE_MISMATCH,
@@ -908,6 +945,8 @@ impl ReasonCode {
             Self::PushTokenUnknown => Self::PUSH_TOKEN_UNKNOWN,
             Self::Quarantined => Self::QUARANTINED,
             Self::QueueFull => Self::QUEUE_FULL,
+            Self::RankRebalanceNotNeeded => Self::RANK_REBALANCE_NOT_NEEDED,
+            Self::RankRebalanceStaleSnapshot => Self::RANK_REBALANCE_STALE_SNAPSHOT,
             Self::RateLimited => Self::RATE_LIMITED,
             Self::RealmAliasAuthorityMismatch => Self::REALM_ALIAS_AUTHORITY_MISMATCH,
             Self::RealmAliasHomographForbidden => Self::REALM_ALIAS_HOMOGRAPH_FORBIDDEN,
@@ -947,6 +986,10 @@ impl ReasonCode {
             Self::ReducerProjectionFailed => Self::REDUCER_PROJECTION_FAILED,
             Self::RelationKindContainsDerived => Self::RELATION_KIND_CONTAINS_DERIVED,
             Self::RelationKindWatchesDerived => Self::RELATION_KIND_WATCHES_DERIVED,
+            Self::RelationReplaceCrossRealmForbidden => {
+                Self::RELATION_REPLACE_CROSS_REALM_FORBIDDEN
+            }
+            Self::RelationReplaceSameTarget => Self::RELATION_REPLACE_SAME_TARGET,
             Self::ResolutionHistoryAncestorUnknown => Self::RESOLUTION_HISTORY_ANCESTOR_UNKNOWN,
             Self::RiskPolicy => Self::RISK_POLICY,
             Self::RoutingUnlinkabilityPresignForbidden => {
@@ -956,6 +999,7 @@ impl ReasonCode {
             Self::RsvpOccurrenceNotCanonical => Self::RSVP_OCCURRENCE_NOT_CANONICAL,
             Self::RuntimeKeyMissing => Self::RUNTIME_KEY_MISSING,
             Self::ScopeRefMismatch => Self::SCOPE_REF_MISMATCH,
+            Self::SecretIdReusedForDifferentKey => Self::SECRET_ID_REUSED_FOR_DIFFERENT_KEY,
             Self::SegmentAeadFailed => Self::SEGMENT_AEAD_FAILED,
             Self::SegmentBoundsInvalid => Self::SEGMENT_BOUNDS_INVALID,
             Self::SegmentReplay => Self::SEGMENT_REPLAY,
@@ -1036,6 +1080,7 @@ impl ReasonCode {
         match value {
             Self::AAD_DIGEST_MISMATCH => Self::AadDigestMismatch,
             Self::ACCOUNT_BINDING_PRINCIPAL_MISMATCH => Self::AccountBindingPrincipalMismatch,
+            Self::ACCOUNT_DATA_KEY_NOT_BACKED_UP => Self::AccountDataKeyNotBackedUp,
             Self::ACCOUNT_STATUS_BINDING_ROLLBACK => Self::AccountStatusBindingRollback,
             Self::ACCOUNT_STATUS_RECORD_FORK => Self::AccountStatusRecordFork,
             Self::ACCOUNT_STATUS_RECORD_STALE => Self::AccountStatusRecordStale,
@@ -1076,7 +1121,10 @@ impl ReasonCode {
             Self::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED => Self::AuthorityScopeCustomUnsupported,
             Self::AUTHORITY_SCOPE_MISMATCH => Self::AuthorityScopeMismatch,
             Self::BACKEND_UNAVAILABLE => Self::BackendUnavailable,
+            Self::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE => Self::BackupDeleteBreaksLiveKeyCoverage,
+            Self::BACKUP_OMITS_IN_USE_SECRET => Self::BackupOmitsInUseSecret,
             Self::BACKUP_REVISION_STALE => Self::BackupRevisionStale,
+            Self::BACKUP_SUPERSEDED_BY_REPLACEMENT => Self::BackupSupersededByReplacement,
             Self::BLOB_REDACTED => Self::BlobRedacted,
             Self::CALENDAR_ACTIVATION_MISMATCH => Self::CalendarActivationMismatch,
             Self::CALENDAR_EVENT_CANCELLED => Self::CalendarEventCancelled,
@@ -1245,6 +1293,10 @@ impl ReasonCode {
             Self::POLICY_DENIED => Self::PolicyDenied,
             Self::POLICY_REVISION_GAP => Self::PolicyRevisionGap,
             Self::POLICY_REVOKED => Self::PolicyRevoked,
+            Self::POLL_ALREADY_CLOSED => Self::PollAlreadyClosed,
+            Self::POLL_CLOSE_NOT_CREATOR => Self::PollCloseNotCreator,
+            Self::POLL_CLOSE_REDACTION_FORBIDDEN => Self::PollCloseRedactionForbidden,
+            Self::POLL_IMMUTABLE_FIELD_MODIFIED => Self::PollImmutableFieldModified,
             Self::PRESIGN_EXPIRED => Self::PresignExpired,
             Self::PRESIGN_INVALID => Self::PresignInvalid,
             Self::PRESIGN_SCOPE_MISMATCH => Self::PresignScopeMismatch,
@@ -1267,6 +1319,8 @@ impl ReasonCode {
             Self::PUSH_TOKEN_UNKNOWN => Self::PushTokenUnknown,
             Self::QUARANTINED => Self::Quarantined,
             Self::QUEUE_FULL => Self::QueueFull,
+            Self::RANK_REBALANCE_NOT_NEEDED => Self::RankRebalanceNotNeeded,
+            Self::RANK_REBALANCE_STALE_SNAPSHOT => Self::RankRebalanceStaleSnapshot,
             Self::RATE_LIMITED => Self::RateLimited,
             Self::REALM_ALIAS_AUTHORITY_MISMATCH => Self::RealmAliasAuthorityMismatch,
             Self::REALM_ALIAS_HOMOGRAPH_FORBIDDEN => Self::RealmAliasHomographForbidden,
@@ -1306,6 +1360,10 @@ impl ReasonCode {
             Self::REDUCER_PROJECTION_FAILED => Self::ReducerProjectionFailed,
             Self::RELATION_KIND_CONTAINS_DERIVED => Self::RelationKindContainsDerived,
             Self::RELATION_KIND_WATCHES_DERIVED => Self::RelationKindWatchesDerived,
+            Self::RELATION_REPLACE_CROSS_REALM_FORBIDDEN => {
+                Self::RelationReplaceCrossRealmForbidden
+            }
+            Self::RELATION_REPLACE_SAME_TARGET => Self::RelationReplaceSameTarget,
             Self::RESOLUTION_HISTORY_ANCESTOR_UNKNOWN => Self::ResolutionHistoryAncestorUnknown,
             Self::RISK_POLICY => Self::RiskPolicy,
             Self::ROUTING_UNLINKABILITY_PRESIGN_FORBIDDEN => {
@@ -1315,6 +1373,7 @@ impl ReasonCode {
             Self::RSVP_OCCURRENCE_NOT_CANONICAL => Self::RsvpOccurrenceNotCanonical,
             Self::RUNTIME_KEY_MISSING => Self::RuntimeKeyMissing,
             Self::SCOPE_REF_MISMATCH => Self::ScopeRefMismatch,
+            Self::SECRET_ID_REUSED_FOR_DIFFERENT_KEY => Self::SecretIdReusedForDifferentKey,
             Self::SEGMENT_AEAD_FAILED => Self::SegmentAeadFailed,
             Self::SEGMENT_BOUNDS_INVALID => Self::SegmentBoundsInvalid,
             Self::SEGMENT_REPLAY => Self::SegmentReplay,
@@ -1467,6 +1526,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::ACCOUNT_BINDING_PRINCIPAL_MISMATCH,
         applies_to: &["identity_creation", "client_validation"],
         description: "The authenticated service account is already bound to a principal_id different from the DID locally derived from the frozen identity-creation draft. The client MUST fail closed, visibly disclose the conflict, and MUST NOT adopt the returned principal or silently regenerate a replacement identity.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::ACCOUNT_DATA_KEY_NOT_BACKED_UP,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for failed_precondition when encrypted_account_data write references a namespace key not covered by the account's active core key backup. See zh/identity/key-management.md §7.2.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_BINDING_ROLLBACK,
@@ -1629,9 +1693,24 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The selected recording or transcription backend was unavailable.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE,
+        applies_to: &["auth_decision"],
+        description: "Sub-reason for failed_precondition when deleting a key backup would drop live key coverage required by Gates A/B/C. See zh/identity/key-management.md §7.8.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::BACKUP_OMITS_IN_USE_SECRET,
+        applies_to: &["auth_decision"],
+        description: "Sub-reason for failed_precondition when replacing a core key backup omits an in-use secret still required by live account state. See zh/identity/key-management.md §7.2.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_REVISION_STALE,
         applies_to: &["device_recovery", "state_resolution"],
         description: "`ak.schema.key_backup.v1.source_commit_ref.realm_commit_id` does not resolve to an accepted RealmCommit on the principal control stream, or `device_generation_ref` does not equal the active `current_device_generation_ref`. A later RealmCommit on the same stream does not by itself make the envelope stale. Receivers MUST refuse to use the envelope as the primary recovery source. See zh/identity/key-management.md §7.6.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::BACKUP_SUPERSEDED_BY_REPLACEMENT,
+        applies_to: &["auth_decision"],
+        description: "Sub-reason for conflict when attempting to mutate or delete a key backup that has already been superseded by a replacement backup. See zh/identity/key-management.md §7.6.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BLOB_REDACTED,
@@ -2338,6 +2417,26 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The Realm policy authorizing capture was revoked while the capture lifecycle was active.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::POLL_ALREADY_CLOSED,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for failed_precondition when a plaintext poll vote (create, revise, or own redact) is submitted after an active ak.poll.close or after process_monotonic_utc_ms > p_0_poll.closes_at. See zh/models/content-types.md §4.9.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::POLL_CLOSE_NOT_CREATOR,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for forbidden when a plaintext ak.poll.close is submitted by an actor_id other than the original poll message's created_by. See zh/models/content-types.md §4.9.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::POLL_CLOSE_REDACTION_FORBIDDEN,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for failed_precondition when ak.redaction targets an ak:event:<id> whose kind is ak.poll.close. See zh/models/event-and-patch.md §4.2.4 and zh/models/content-types.md §4.9.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::POLL_IMMUTABLE_FIELD_MODIFIED,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for failed_precondition when a plaintext ak.message.revise attempts to modify any byte of the original ak.content.poll block frozen at p_0. See zh/models/content-types.md §4.9.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::PRESIGN_EXPIRED,
         applies_to: &["service_call", "auth_decision"],
         description: "A ak.self.blob.command.presign.v1 bearer URL was presented outside its nbf / exp window or after its nonce was revoked. Wire response remains non-enumerating not_found where required; audit logs may record this reason. See zh/crypto-media/media-and-blob.md §5.4.",
@@ -2441,6 +2540,16 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::QUEUE_FULL,
         applies_to: &["batch_item"],
         description: "Per-event rejection reason in an Applet edge transaction response (rejected[].reason_code) when the receiving side's inbound processing queue is saturated (backpressure) -- the Applet for node-to-Applet pushes, the Arkret edge for Applet-to-node pushes. The push sender MAY re-deliver the rejected events later under the same idempotency identity. See zh/extensions/applet-integration.md §7.3.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::RANK_REBALANCE_NOT_NEEDED,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for failed_precondition when ak.space.rebalance_ranks is submitted for a list whose ordered snapshot O_before does not satisfy any exhaustion, collision, or >= 64-char length necessity condition. See zh/models/realm-and-space.md §3.6.1.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::RANK_REBALANCE_STALE_SNAPSHOT,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for failed_precondition when ak.space.rebalance_ranks fails exact CAS against the ordered list snapshot (expected_card_count or expected_list_snapshot_digest mismatch). See zh/models/realm-and-space.md §3.6.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RATE_LIMITED,
@@ -2608,6 +2717,16 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Sub-reason for schema_violation when a direct ak.relation.create / update / delete targets relation_kind=watches. The watches Relation is a derived projection only: its truth source is the strand_watch current state written via the ak.strand.watch.set durable event, never a direct Relation write. See zh/models/relation.md §3.2 and zh/models/strand-and-message.md §8.",
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::RELATION_REPLACE_CROSS_REALM_FORBIDDEN,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Sub-reason for failed_precondition when ak.relation.replace references an endpoint outside the current realm_id (except full ActorId endpoints). Cross-realm references MUST use separate ak.relation.tombstone and ak.relation.create submissions. See zh/models/relation.md §6.3.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::RELATION_REPLACE_SAME_TARGET,
+        applies_to: &["event_envelope", "schema_validation"],
+        description: "Sub-reason for schema_violation when ak.relation.replace specifies payload.relation.to_ref equal to the old active relation's to_ref. See zh/models/relation.md §6.3.",
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::RESOLUTION_HISTORY_ANCESTOR_UNKNOWN,
         applies_to: &["service_call"],
         description: "Sub-reason for param_invalid when ak.self.identity.read.resolution_audit.v1 receives an after_resolution_event_ref that is neither the genesis Event nor an accepted ak.identity.resolution.update in this account's current resolution lineage. The audit surface is already exact-current-holder authorized, so a stale or foreign cursor is reported as an invalid parameter rather than folded into the anti-enumeration outcome. See zh/identity/identity-did.md §4.2.",
@@ -2641,6 +2760,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::SCOPE_REF_MISMATCH,
         applies_to: &["event_envelope", "auth_decision", "state_resolution"],
         description: "The signed Event `scope_ref` does not equal the security scope deterministically resolved from the target or referenced accepted object state. Receiver MUST reject the Event and MUST NOT rewrite or reducer-stamp the signed scope. See zh/models/event-and-patch.md.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::SECRET_ID_REUSED_FOR_DIFFERENT_KEY,
+        applies_to: &["auth_decision"],
+        description: "Sub-reason for failed_precondition when a core key backup reuses an existing secret_id for a different key_ref or key material. See zh/identity/key-management.md §7.2.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SEGMENT_AEAD_FAILED,

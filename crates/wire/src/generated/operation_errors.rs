@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=201
+// Entries: operations=198
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -550,10 +550,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[],
     &[
-        OperationSpecificError::Code(ErrorCode::CasConflict),
-        OperationSpecificError::Code(ErrorCode::NotFound),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::CursorRevoked),
@@ -598,10 +594,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::AppletRevoked),
-        OperationSpecificError::Code(ErrorCode::AppletRegistrationUnauthorized),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::AppletRegistrationEpochEvidenceDeactivated),
         OperationSpecificError::Code(ErrorCode::AppletRegistrationUnauthorized),
     ],
     &[
@@ -891,10 +883,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),

@@ -1328,7 +1328,7 @@ pub struct AppletGhostAuthoringRequestBasis {
 }
 
 impl AppletGhostAuthoringRequestBasis {
-    pub const SCHEMA: &'static str = arkret_wire::SchemaId::APPLET_GHOST_AUTHORING_REQUEST_BASIS_V1;
+    pub const SCHEMA: &'static str = "ak.schema.applet_ghost_authoring_request_basis.v1";
 
     pub fn validate(&self) -> Result<()> {
         if self.schema != Self::SCHEMA || self.purpose != AppletManagedActorPurpose::ProvisionGhost

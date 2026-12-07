@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=51
+// Entries: preimage_commitments=52
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -70,6 +70,11 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/contact-operations.schema.json",
         json_pointer: "/$defs/contact_scope_update_payload/properties/predecessor_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/content-block-forwarded.schema.json",
+        json_pointer: "/$defs/forwarded_source_hint/properties/event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

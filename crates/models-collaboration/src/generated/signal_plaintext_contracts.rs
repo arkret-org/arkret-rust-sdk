@@ -41,9 +41,7 @@ pub struct TypingPlaintext {
     pub payload_sequence: u64,
     pub strand_id: StrandId,
     pub typing: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub ttl_ms: Option<u64>,
+    pub ttl_ms: u64,
 }
 
 /// Counterpart: `read-receipt.schema.json`.

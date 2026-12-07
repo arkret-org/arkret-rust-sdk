@@ -4,8 +4,8 @@ use arkret_models_collaboration::agent_interaction::AgentInteractionSetPayload;
 use arkret_models_collaboration::contact_operations::ContactScopeUpdatePayload;
 use arkret_models_collaboration::events_payloads::agent::{
     AgentActionApprovePayload, AgentActionRejectPayload, AgentActionRequestPayload,
-    AgentDeactivatePayload, AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentPausePayload,
-    AgentProvisionPayload, AgentResumePayload,
+    AgentDeactivatePayload, AgentKeyAuthorizePayload, AgentKeyRevokePayload,
+    AgentParticipationSetPayload, AgentPausePayload, AgentProvisionPayload, AgentResumePayload,
 };
 use arkret_models_collaboration::events_payloads::audit::AuditAccessedPayload;
 use arkret_models_collaboration::events_payloads::call::{
@@ -269,8 +269,15 @@ event_payload_accessors! {
     event_spec::PinReorder => (as_pin_reorder, PinReorderPayload),
     event_spec::Redaction => (as_redaction, CrossObjectRedactionPayload),
     event_spec::RelationCreate => (as_relation_create, RelationCreatePayload),
+    event_spec::RelationReplace => (as_relation_replace, RelationReplacePayload, RelationReplacePayload::validate),
     event_spec::RelationUpdate => (as_relation_update, RelationUpdatePayload),
     event_spec::RelationTombstone => (as_relation_tombstone, RelationTombstonePayload),
+    event_spec::SpaceRebalanceRanks => (as_space_rebalance_ranks, SpaceRebalanceRanksPayload, SpaceRebalanceRanksPayload::validate),
+    event_spec::PollClose => (as_poll_close, PollClosePayload, PollClosePayload::validate),
+    event_spec::AgentParticipationSet => (as_agent_participation_set, AgentParticipationSetPayload, AgentParticipationSetPayload::validate),
+    event_spec::RealmGhostCreate => (as_realm_ghost_create, RealmGhostCreatePayload),
+    event_spec::RealmGhostProfileUpdate => (as_realm_ghost_profile_update, RealmGhostProfileUpdatePayload),
+    event_spec::RealmGhostStatusSet => (as_realm_ghost_status_set, RealmGhostStatusSetPayload),
     event_spec::AgentKeyAuthorize => (as_agent_key_authorize, AgentKeyAuthorizePayload, AgentKeyAuthorizePayload::validate),
     event_spec::AgentKeyRevoke => (as_agent_key_revoke, AgentKeyRevokePayload, AgentKeyRevokePayload::validate),
     event_spec::AgentProvision => (as_agent_provision, AgentProvisionPayload, AgentProvisionPayload::validate),

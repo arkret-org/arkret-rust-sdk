@@ -98,8 +98,7 @@ impl RealmActorCreatePayload {
             || actor.principal_id == self.service_id
             || self.creation_scope.realm_id_opt() != Some(&actor.realm_id)
             || !matches!(&self.creation_scope, ScopeRef::Realm { .. })
-            || (self.actor_role == RealmActorCreatePayloadActorRole::Ghost)
-                != self.external_ref.is_some()
+            || self.external_ref.is_some()
             || !self.recovery.enabled
             || arkret_wire::project_did_to_core_id(&self.initial_resolution.did)?
                 != actor.principal_id
@@ -138,9 +137,6 @@ impl RealmActorCreatePayload {
             service_id: self.service_id.clone(),
             actor_role: match self.actor_role {
                 RealmActorCreatePayloadActorRole::Bot => RealmActorCreationTranscriptActorRole::Bot,
-                RealmActorCreatePayloadActorRole::Ghost => {
-                    RealmActorCreationTranscriptActorRole::Ghost
-                }
             },
             request_id: self.request_id.clone(),
             creation_scope: self.creation_scope.clone(),

@@ -26,18 +26,6 @@ pub enum AgentProvisionAccountabilityScope {
 
 impl AgentProvisionPayload {
     pub fn validate(&self) -> Result<()> {
-        if self.history_custody.recovery_policy_ref.policy_version == 0
-            || self
-                .history_custody
-                .custodian_actor_id
-                .as_account_id()
-                .is_none()
-        {
-            return Err(WireError::Protocol(
-                "Agent history custody requires a complete Account and positive policy version"
-                    .into(),
-            ));
-        }
         let prepared = prepare_agent_slug(&self.agent_slug)?;
         if prepared != self.agent_slug {
             return Err(WireError::Protocol(
@@ -72,9 +60,7 @@ impl AgentProvisionPayload {
         let controller = event.actor_id.as_account_id().ok_or_else(|| {
             WireError::Protocol("ak.agent.provision actor must be an account".to_owned())
         })?;
-        if controller.principal_id != self.controller_principal_id
-            || self.history_custody.custodian_actor_id != event.actor_id
-        {
+        if controller.principal_id != self.controller_principal_id {
             return Err(WireError::Protocol(
                 "ak.agent.provision controller_principal_id must equal the actor principal"
                     .to_owned(),
@@ -563,3 +549,24 @@ mod tests {
 }
 
 include!("generated/agent_contracts.rs");
+
+/// Controller-signed private event payload for `ak.agent.participation.set`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentParticipationSetPayload {
+    pub agent_id: DidCoreId,
+    pub target_scope: arkret_models_identity::ParticipationScope,
+    pub selection: arkret_models_identity::ParticipationBits,
+    pub expected_server_revision: u64,
+}
+
+impl AgentParticipationSetPayload {
+    pub fn validate(&self) -> Result<()> {
+        if self.expected_server_revision > 9_223_372_036_854_775_806 {
+            return Err(WireError::Protocol(
+                "expected_server_revision exceeds i64::MAX - 1".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+}

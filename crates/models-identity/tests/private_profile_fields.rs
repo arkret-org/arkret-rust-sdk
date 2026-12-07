@@ -11,7 +11,7 @@ fn private_profile_preserves_its_typed_original_and_rejects_null_or_realm_owner(
     .unwrap();
     let value = json!({
         "principal_id":"ak:did_core:webvh:z6mkfixture", "actor_kind":"user",
-        "display_name":"Public name", "encrypted_private_fields":fixture["kat"]["envelope"]
+        "display_name":"Public name"
     });
     let definition: ActorProfileDefinition = serde_json::from_value(value.clone()).unwrap();
     definition.validate().unwrap();
@@ -24,13 +24,7 @@ fn private_profile_preserves_its_typed_original_and_rejects_null_or_realm_owner(
     let profile =
         ActorProfile::materialize_create(definition.clone(), id, realm, chrono::Utc::now())
             .unwrap();
-    assert_eq!(
-        profile.encrypted_private_fields,
-        definition.encrypted_private_fields
-    );
-    let mut null_slot = value;
-    null_slot["encrypted_private_fields"] = Value::Null;
-    assert!(serde_json::from_value::<ActorProfileDefinition>(null_slot).is_err());
+    assert_eq!(profile.display_name, definition.display_name);
     let mut realm_definition = definition;
     realm_definition.principal_id = None;
     realm_definition.actor_kind = arkret_wire::ActorKind::Bot;

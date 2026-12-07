@@ -720,6 +720,7 @@
       ],
       "provides": [
         "RealmOwnerTransferPayload",
+        "BirthAnchorAssertion",
         "RealmCreatePayload",
         "RealmFreezePayload",
         "RealmOrganizationPayload",
@@ -1205,6 +1206,7 @@
         "schemas/recovery-session.schema.json"
       ],
       "provides": [
+        "FrozenCoreBackupSummary",
         "RecoverySessionProofSummary",
         "PublicationAuthorityContext",
         "RecoverySessionCreateRequestBody",
@@ -2135,14 +2137,11 @@
         "ContentContext",
         "ContentRootItemKind",
         "ContentRootBackupEntry",
-        "ContentCoverageEntry",
-        "ContentCoveragePage",
         "HistoryKeySelector",
         "CurrentListTitle",
         "HistoryGrantEntry",
         "HistoryGrant",
         "ContentRecoveryBinding",
-        "AgentHistoryCustody",
         "ContentRecoveryState",
         "ContentRecoveryCheckpoint",
         "ContentProtection",
@@ -2150,7 +2149,6 @@
         "ContentRecoveryPreparation",
         "HistoryRequest",
         "ContentHistoryBackupAccess",
-        "ContentRecoveryOldLeaf",
         "ContentRecoveryInventoryEntry",
         "ContentRecoveryInventory",
         "ContentScopeRetirementProof",
@@ -2169,12 +2167,7 @@
         "ContentRecoveryScopeCleanupResponseBody",
         "ContentScopeRetirementSigningKey",
         "ContentScopeRetirementDeliverySigningKey",
-        "ContentRecoveryScopeCleanupSelfResponseBody",
-        "AgentRecoveryDelivery",
-        "SealedManifestWrite",
-        "SealedManifestAddress",
-        "AgentCustodianRecovery",
-        "AgentRuntimeRecovery"
+        "ContentRecoveryScopeCleanupSelfResponseBody"
       ]
     },
     {
@@ -2288,6 +2281,7 @@
       ],
       "provides": [
         "KeysBackupsListResponseBody",
+        "SidecarDepositBackupUnlockResponseBody",
         "KeysBackupsUnlockResponseBody",
         "RealmActorArchiveBackupEntryKind",
         "RealmActorArchiveBackupEntry",

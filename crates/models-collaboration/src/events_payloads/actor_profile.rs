@@ -225,12 +225,7 @@ mod tests {
                     &current,
                 )
                 .unwrap();
-            assert_eq!(
-                serde_json::to_value(&current.encrypted_private_fields).unwrap(),
-                fixture["kat"]["envelope"]
-            );
         }
-        let retained = current.encrypted_private_fields.clone();
         let display: ActorProfileUpdatePayload = serde_json::from_value(json!({
             "actor_profile_id":current.id,"patch":{"display_name":"Public update"}
         }))
@@ -245,7 +240,7 @@ mod tests {
                 &current,
             )
             .unwrap();
-        assert_eq!(next.encrypted_private_fields, retained);
+        assert_eq!(next.display_name, "Public update");
         for patch in [
             json!({"encrypted_private_fields":{"$op":"unset"}}),
             json!({"encrypted_private_fields.ciphertext":"AA"}),

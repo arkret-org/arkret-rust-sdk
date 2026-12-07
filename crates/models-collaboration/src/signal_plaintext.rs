@@ -179,7 +179,7 @@ impl SignalSequenceHighWater {
 ///
 /// A plaintext `ttl_ms` may only tighten the enclosing envelope lifetime, so
 /// the largest value that can ever be meaningful is the class ceiling itself.
-pub const MAX_SIGNAL_PLAINTEXT_TTL_MS: u64 = 30_000;
+pub const MAX_SIGNAL_PLAINTEXT_TTL_MS: u64 = 120_000;
 
 /// Closed v1 registry of Signal plaintext payload kinds.
 ///
@@ -590,14 +590,14 @@ impl TypingPlaintext {
             payload_sequence,
             strand_id,
             typing,
-            ttl_ms: None,
+            ttl_ms: 5_000,
         };
         validate_signal_plaintext(&payload)?;
         Ok(payload)
     }
 
     pub fn with_ttl_ms(mut self, ttl_ms: u64) -> Result<Self> {
-        self.ttl_ms = Some(ttl_ms);
+        self.ttl_ms = ttl_ms;
         validate_signal_plaintext(&self)?;
         Ok(self)
     }
@@ -611,7 +611,7 @@ impl SignalPlaintextProfile for TypingPlaintext {
     }
 
     fn ttl_ms(&self) -> Option<u64> {
-        self.ttl_ms
+        Some(self.ttl_ms)
     }
 }
 

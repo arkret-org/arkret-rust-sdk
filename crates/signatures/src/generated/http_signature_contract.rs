@@ -158,7 +158,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.peer.strand.watch.read.current.v1",
             "ak.self.applet.authority.read.material.v1",
             "ak.self.applet.bot.command.prepare.v1",
-            "ak.self.applet.ghost.command.prepare.v1",
             "ak.self.events.command.submit.v1",
             "ak.self.management_review.command.decide.v1",
             "ak.self.management_review.command.request.v1",

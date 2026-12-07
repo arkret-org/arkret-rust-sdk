@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=138
+// Entries: registered=144
 
 use serde::{Deserialize, Serialize};
 
@@ -77,6 +77,7 @@ pub enum CapabilityActionId {
     PolicyAction,
     PolicyManage,
     PolicySet,
+    PollClose,
     ReactionAdd,
     ReactionRemove,
     ReactionRemoveOthers,
@@ -92,6 +93,9 @@ pub enum CapabilityActionId {
     RealmDestroy,
     RealmDiscover,
     RealmFreeze,
+    RealmGhostCreate,
+    RealmGhostProfileUpdate,
+    RealmGhostStatusSet,
     RealmGovernanceStationChange,
     RealmLink,
     RealmMediaService,
@@ -109,6 +113,7 @@ pub enum CapabilityActionId {
     RealmInviteLinkRevoke,
     ReceiptBroadcast,
     RelationCreate,
+    RelationReplace,
     RelationTombstone,
     RelationUpdate,
     RsvpSet,
@@ -132,6 +137,7 @@ pub enum CapabilityActionId {
     SpaceArchive,
     SpaceCreate,
     SpaceParent,
+    SpaceRebalanceRanks,
     SpaceRestore,
     SpaceTombstone,
     SpaceUpdate,
@@ -219,6 +225,7 @@ impl CapabilityActionId {
         Self::PolicyAction,
         Self::PolicyManage,
         Self::PolicySet,
+        Self::PollClose,
         Self::ReactionAdd,
         Self::ReactionRemove,
         Self::ReactionRemoveOthers,
@@ -234,6 +241,9 @@ impl CapabilityActionId {
         Self::RealmDestroy,
         Self::RealmDiscover,
         Self::RealmFreeze,
+        Self::RealmGhostCreate,
+        Self::RealmGhostProfileUpdate,
+        Self::RealmGhostStatusSet,
         Self::RealmGovernanceStationChange,
         Self::RealmLink,
         Self::RealmMediaService,
@@ -251,6 +261,7 @@ impl CapabilityActionId {
         Self::RealmInviteLinkRevoke,
         Self::ReceiptBroadcast,
         Self::RelationCreate,
+        Self::RelationReplace,
         Self::RelationTombstone,
         Self::RelationUpdate,
         Self::RsvpSet,
@@ -274,6 +285,7 @@ impl CapabilityActionId {
         Self::SpaceArchive,
         Self::SpaceCreate,
         Self::SpaceParent,
+        Self::SpaceRebalanceRanks,
         Self::SpaceRestore,
         Self::SpaceTombstone,
         Self::SpaceUpdate,
@@ -359,6 +371,7 @@ impl CapabilityActionId {
     pub const POLICY_ACTION: &'static str = "ak.policy.action";
     pub const POLICY_MANAGE: &'static str = "ak.policy.manage";
     pub const POLICY_SET: &'static str = "ak.policy.set";
+    pub const POLL_CLOSE: &'static str = "ak.poll.close";
     pub const REACTION_ADD: &'static str = "ak.reaction.add";
     pub const REACTION_REMOVE: &'static str = "ak.reaction.remove";
     pub const REACTION_REMOVE_OTHERS: &'static str = "ak.reaction.remove.others";
@@ -374,6 +387,9 @@ impl CapabilityActionId {
     pub const REALM_DESTROY: &'static str = "ak.realm.destroy";
     pub const REALM_DISCOVER: &'static str = "ak.realm.discover";
     pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
+    pub const REALM_GHOST_CREATE: &'static str = "ak.realm.ghost.create";
+    pub const REALM_GHOST_PROFILE_UPDATE: &'static str = "ak.realm.ghost.profile.update";
+    pub const REALM_GHOST_STATUS_SET: &'static str = "ak.realm.ghost.status.set";
     pub const REALM_GOVERNANCE_STATION_CHANGE: &'static str = "ak.realm.governance_station.change";
     pub const REALM_LINK: &'static str = "ak.realm.link";
     pub const REALM_MEDIA_SERVICE: &'static str = "ak.realm.media_service";
@@ -392,6 +408,7 @@ impl CapabilityActionId {
     pub const REALM_INVITE_LINK_REVOKE: &'static str = "ak.realm_invite_link.revoke";
     pub const RECEIPT_BROADCAST: &'static str = "ak.receipt.broadcast";
     pub const RELATION_CREATE: &'static str = "ak.relation.create";
+    pub const RELATION_REPLACE: &'static str = "ak.relation.replace";
     pub const RELATION_TOMBSTONE: &'static str = "ak.relation.tombstone";
     pub const RELATION_UPDATE: &'static str = "ak.relation.update";
     pub const RSVP_SET: &'static str = "ak.rsvp.set";
@@ -423,6 +440,7 @@ impl CapabilityActionId {
     pub const SPACE_ARCHIVE: &'static str = "ak.space.archive";
     pub const SPACE_CREATE: &'static str = "ak.space.create";
     pub const SPACE_PARENT: &'static str = "ak.space.parent";
+    pub const SPACE_REBALANCE_RANKS: &'static str = "ak.space.rebalance_ranks";
     pub const SPACE_RESTORE: &'static str = "ak.space.restore";
     pub const SPACE_TOMBSTONE: &'static str = "ak.space.tombstone";
     pub const SPACE_UPDATE: &'static str = "ak.space.update";
@@ -509,6 +527,7 @@ impl CapabilityActionId {
             Self::PolicyAction => Self::POLICY_ACTION,
             Self::PolicyManage => Self::POLICY_MANAGE,
             Self::PolicySet => Self::POLICY_SET,
+            Self::PollClose => Self::POLL_CLOSE,
             Self::ReactionAdd => Self::REACTION_ADD,
             Self::ReactionRemove => Self::REACTION_REMOVE,
             Self::ReactionRemoveOthers => Self::REACTION_REMOVE_OTHERS,
@@ -524,6 +543,9 @@ impl CapabilityActionId {
             Self::RealmDestroy => Self::REALM_DESTROY,
             Self::RealmDiscover => Self::REALM_DISCOVER,
             Self::RealmFreeze => Self::REALM_FREEZE,
+            Self::RealmGhostCreate => Self::REALM_GHOST_CREATE,
+            Self::RealmGhostProfileUpdate => Self::REALM_GHOST_PROFILE_UPDATE,
+            Self::RealmGhostStatusSet => Self::REALM_GHOST_STATUS_SET,
             Self::RealmGovernanceStationChange => Self::REALM_GOVERNANCE_STATION_CHANGE,
             Self::RealmLink => Self::REALM_LINK,
             Self::RealmMediaService => Self::REALM_MEDIA_SERVICE,
@@ -541,6 +563,7 @@ impl CapabilityActionId {
             Self::RealmInviteLinkRevoke => Self::REALM_INVITE_LINK_REVOKE,
             Self::ReceiptBroadcast => Self::RECEIPT_BROADCAST,
             Self::RelationCreate => Self::RELATION_CREATE,
+            Self::RelationReplace => Self::RELATION_REPLACE,
             Self::RelationTombstone => Self::RELATION_TOMBSTONE,
             Self::RelationUpdate => Self::RELATION_UPDATE,
             Self::RsvpSet => Self::RSVP_SET,
@@ -572,6 +595,7 @@ impl CapabilityActionId {
             Self::SpaceArchive => Self::SPACE_ARCHIVE,
             Self::SpaceCreate => Self::SPACE_CREATE,
             Self::SpaceParent => Self::SPACE_PARENT,
+            Self::SpaceRebalanceRanks => Self::SPACE_REBALANCE_RANKS,
             Self::SpaceRestore => Self::SPACE_RESTORE,
             Self::SpaceTombstone => Self::SPACE_TOMBSTONE,
             Self::SpaceUpdate => Self::SPACE_UPDATE,
@@ -660,6 +684,7 @@ impl CapabilityActionId {
             Self::POLICY_ACTION => Some(Self::PolicyAction),
             Self::POLICY_MANAGE => Some(Self::PolicyManage),
             Self::POLICY_SET => Some(Self::PolicySet),
+            Self::POLL_CLOSE => Some(Self::PollClose),
             Self::REACTION_ADD => Some(Self::ReactionAdd),
             Self::REACTION_REMOVE => Some(Self::ReactionRemove),
             Self::REACTION_REMOVE_OTHERS => Some(Self::ReactionRemoveOthers),
@@ -675,6 +700,9 @@ impl CapabilityActionId {
             Self::REALM_DESTROY => Some(Self::RealmDestroy),
             Self::REALM_DISCOVER => Some(Self::RealmDiscover),
             Self::REALM_FREEZE => Some(Self::RealmFreeze),
+            Self::REALM_GHOST_CREATE => Some(Self::RealmGhostCreate),
+            Self::REALM_GHOST_PROFILE_UPDATE => Some(Self::RealmGhostProfileUpdate),
+            Self::REALM_GHOST_STATUS_SET => Some(Self::RealmGhostStatusSet),
             Self::REALM_GOVERNANCE_STATION_CHANGE => Some(Self::RealmGovernanceStationChange),
             Self::REALM_LINK => Some(Self::RealmLink),
             Self::REALM_MEDIA_SERVICE => Some(Self::RealmMediaService),
@@ -692,6 +720,7 @@ impl CapabilityActionId {
             Self::REALM_INVITE_LINK_REVOKE => Some(Self::RealmInviteLinkRevoke),
             Self::RECEIPT_BROADCAST => Some(Self::ReceiptBroadcast),
             Self::RELATION_CREATE => Some(Self::RelationCreate),
+            Self::RELATION_REPLACE => Some(Self::RelationReplace),
             Self::RELATION_TOMBSTONE => Some(Self::RelationTombstone),
             Self::RELATION_UPDATE => Some(Self::RelationUpdate),
             Self::RSVP_SET => Some(Self::RsvpSet),
@@ -725,6 +754,7 @@ impl CapabilityActionId {
             Self::SPACE_ARCHIVE => Some(Self::SpaceArchive),
             Self::SPACE_CREATE => Some(Self::SpaceCreate),
             Self::SPACE_PARENT => Some(Self::SpaceParent),
+            Self::SPACE_REBALANCE_RANKS => Some(Self::SpaceRebalanceRanks),
             Self::SPACE_RESTORE => Some(Self::SpaceRestore),
             Self::SPACE_TOMBSTONE => Some(Self::SpaceTombstone),
             Self::SPACE_UPDATE => Some(Self::SpaceUpdate),

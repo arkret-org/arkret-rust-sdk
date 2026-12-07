@@ -1455,6 +1455,8 @@ pub enum ActorPrivateEventSubmitResponseBody {
     AgentActionReject { accepted_event_id: EventId },
     #[serde(rename = "ak.agent.action_request")]
     AgentActionRequest { accepted_event_id: EventId },
+    #[serde(rename = "ak.agent.participation.set")]
+    AgentParticipationSet { accepted_event_id: EventId },
 
     /// `revision` is what the next write of this route names as
     /// `expected_server_revision`.
@@ -1476,6 +1478,7 @@ impl ActorPrivateEventSubmitResponseBody {
         match self {
             Self::AgentActionReject { accepted_event_id }
             | Self::AgentActionRequest { accepted_event_id }
+            | Self::AgentParticipationSet { accepted_event_id }
             | Self::DevicePushRoute {
                 accepted_event_id, ..
             }
@@ -1495,6 +1498,7 @@ impl ActorPrivateEventSubmitResponseBody {
             Self::ReadCursorAdvance { .. } => crate::EventKind::ReadCursorAdvance,
             Self::AgentActionReject { .. } => crate::EventKind::AgentActionReject,
             Self::AgentActionRequest { .. } => crate::EventKind::AgentActionRequest,
+            Self::AgentParticipationSet { .. } => crate::EventKind::AgentParticipationSet,
 
             Self::DevicePushRoute { .. } => crate::EventKind::DevicePushRoute,
         }

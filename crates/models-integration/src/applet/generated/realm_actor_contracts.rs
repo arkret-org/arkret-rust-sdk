@@ -26,8 +26,6 @@ pub struct RealmActorControlScope {
 pub enum RealmActorCreatePayloadActorRole {
     #[serde(rename = "bot")]
     Bot,
-    #[serde(rename = "ghost")]
-    Ghost,
 }
 
 /// Counterpart:
@@ -80,8 +78,6 @@ pub struct RealmActorCreatePayload {
 pub enum RealmActorCreationTranscriptActorRole {
     #[serde(rename = "bot")]
     Bot,
-    #[serde(rename = "ghost")]
-    Ghost,
 }
 
 /// Counterpart:

@@ -55,10 +55,7 @@ fn complete_empty_census_has_exact_bytes_and_domain_separated_digests() {
         serde_json::from_value(f["kat"]["root_context"].clone()).unwrap();
     inventory.entries.push(ContentRecoveryInventoryEntry {
         effective_scope: context.effective_scope,
-        genesis_event_ref: context.group_state_ref.clone(),
-        base_group_state_ref: context.group_state_ref,
-        epoch: 0,
-        old_leaves: vec![],
+        genesis_event_ref: context.group_state_ref,
     });
     let activated_digest = recovery_inventory_digest(&inventory).unwrap();
     assert_ne!(activated_digest, digest);

@@ -188,3 +188,28 @@ impl PollResponseBlock {
 }
 
 include!("generated/poll_contracts.rs");
+
+/// Explicit creator-signed poll closure payload (`ak.poll.close`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PollClosePayload {
+    Plaintext {
+        strand_id: arkret_wire::StrandId,
+        poll_ref: MessageId,
+    },
+    Encrypted {
+        strand_id: arkret_wire::StrandId,
+        encrypted_content: arkret_models_crypto::EncryptedEnvelope,
+    },
+}
+
+impl PollClosePayload {
+    pub fn validate(&self) -> arkret_wire::Result<()> {
+        match self {
+            Self::Plaintext { .. } => Ok(()),
+            Self::Encrypted {
+                encrypted_content, ..
+            } => encrypted_content.validate(),
+        }
+    }
+}

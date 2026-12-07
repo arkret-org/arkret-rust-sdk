@@ -72,13 +72,6 @@ pub fn open_agent_recovery_manifest(
     sealed: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>> {
     let aad = agent_manifest_aad(prepared)?;
-    if prepared.agent_delivery.as_ref().is_none_or(|delivery| {
-        delivery.sealed_manifest_ref != arkret_wire::BlobRef::from_bytes(sealed)
-    }) {
-        return Err(Error::Protocol(
-            "ciphertext differs from the published manifest".into(),
-        ));
-    }
     Ok(Zeroizing::new(crate::hpke::open_x25519_chacha20poly1305(
         recipient_private,
         &base64url_encode(sealed),

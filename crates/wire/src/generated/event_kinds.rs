@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::events::kinds::{EventProductClass, event_product_class, event_wire_scope};
 
 /// Count of active standard `ak.*` Event kinds.
-pub const EVENT_KIND_COUNT: usize = 125;
+pub const EVENT_KIND_COUNT: usize = 132;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventRegistryCategory {
@@ -89,6 +89,7 @@ pub mod event_kind_str {
     pub const AGENT_INTERACTION_SET: &'static str = "ak.agent.interaction.set";
     pub const AGENT_KEY_AUTHORIZE: &'static str = "ak.agent.key.authorize";
     pub const AGENT_KEY_REVOKE: &'static str = "ak.agent.key.revoke";
+    pub const AGENT_PARTICIPATION_SET: &'static str = "ak.agent.participation.set";
     pub const AGENT_PROVISION: &'static str = "ak.agent.provision";
     pub const AGENT_SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.agent.sidecar.exchange.control";
     pub const APPLET_BRIDGE_ERROR: &'static str = "ak.applet.bridge_error";
@@ -137,6 +138,7 @@ pub mod event_kind_str {
     pub const PIN_REORDER: &'static str = "ak.pin.reorder";
     pub const POLICY_ACTION: &'static str = "ak.policy.action";
     pub const POLICY_SET: &'static str = "ak.policy.set";
+    pub const POLL_CLOSE: &'static str = "ak.poll.close";
     pub const PROFILE_CREATE: &'static str = "ak.profile.create";
     pub const PROFILE_REALM_OVERRIDE: &'static str = "ak.profile.realm_override";
     pub const PROFILE_UPDATE: &'static str = "ak.profile.update";
@@ -159,6 +161,9 @@ pub mod event_kind_str {
     pub const REALM_DESTROY: &'static str = "ak.realm.destroy";
     pub const REALM_DISCOVERY: &'static str = "ak.realm.discovery";
     pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
+    pub const REALM_GHOST_CREATE: &'static str = "ak.realm.ghost.create";
+    pub const REALM_GHOST_PROFILE_UPDATE: &'static str = "ak.realm.ghost.profile.update";
+    pub const REALM_GHOST_STATUS_SET: &'static str = "ak.realm.ghost.status.set";
     pub const REALM_GOVERNANCE_STATION_CHANGE: &'static str = "ak.realm.governance_station.change";
     pub const REALM_HISTORY_ACCESS: &'static str = "ak.realm.history_access";
     pub const REALM_JOIN_RULE: &'static str = "ak.realm.join_rule";
@@ -182,6 +187,7 @@ pub mod event_kind_str {
     pub const REALM_INVITE_LINK_REVOKE: &'static str = "ak.realm_invite_link.revoke";
     pub const REDACTION: &'static str = "ak.redaction";
     pub const RELATION_CREATE: &'static str = "ak.relation.create";
+    pub const RELATION_REPLACE: &'static str = "ak.relation.replace";
     pub const RELATION_TOMBSTONE: &'static str = "ak.relation.tombstone";
     pub const RELATION_UPDATE: &'static str = "ak.relation.update";
     pub const RSVP_SET: &'static str = "ak.rsvp.set";
@@ -196,6 +202,7 @@ pub mod event_kind_str {
     pub const SPACE_ARCHIVE: &'static str = "ak.space.archive";
     pub const SPACE_CREATE: &'static str = "ak.space.create";
     pub const SPACE_PARENT: &'static str = "ak.space.parent";
+    pub const SPACE_REBALANCE_RANKS: &'static str = "ak.space.rebalance_ranks";
     pub const SPACE_RESTORE: &'static str = "ak.space.restore";
     pub const SPACE_TOMBSTONE: &'static str = "ak.space.tombstone";
     pub const SPACE_UPDATE: &'static str = "ak.space.update";
@@ -228,6 +235,8 @@ pub enum EventKind {
     AgentKeyAuthorize,
     /// `ak.agent.key.revoke`
     AgentKeyRevoke,
+    /// `ak.agent.participation.set`
+    AgentParticipationSet,
     /// `ak.agent.provision`
     AgentProvision,
     /// `ak.agent.sidecar.exchange.control`
@@ -324,6 +333,8 @@ pub enum EventKind {
     PolicyAction,
     /// `ak.policy.set`
     PolicySet,
+    /// `ak.poll.close`
+    PollClose,
     /// `ak.profile.create`
     ProfileCreate,
     /// `ak.profile.realm_override`
@@ -368,6 +379,12 @@ pub enum EventKind {
     RealmDiscovery,
     /// `ak.realm.freeze`
     RealmFreeze,
+    /// `ak.realm.ghost.create`
+    RealmGhostCreate,
+    /// `ak.realm.ghost.profile.update`
+    RealmGhostProfileUpdate,
+    /// `ak.realm.ghost.status.set`
+    RealmGhostStatusSet,
     /// `ak.realm.governance_station.change`
     RealmGovernanceStationChange,
     /// `ak.realm.history_access`
@@ -412,6 +429,8 @@ pub enum EventKind {
     Redaction,
     /// `ak.relation.create`
     RelationCreate,
+    /// `ak.relation.replace`
+    RelationReplace,
     /// `ak.relation.tombstone`
     RelationTombstone,
     /// `ak.relation.update`
@@ -440,6 +459,8 @@ pub enum EventKind {
     SpaceCreate,
     /// `ak.space.parent`
     SpaceParent,
+    /// `ak.space.rebalance_ranks`
+    SpaceRebalanceRanks,
     /// `ak.space.restore`
     SpaceRestore,
     /// `ak.space.tombstone`
@@ -476,6 +497,7 @@ impl EventKind {
         Self::AgentInteractionSet,
         Self::AgentKeyAuthorize,
         Self::AgentKeyRevoke,
+        Self::AgentParticipationSet,
         Self::AgentProvision,
         Self::AgentSidecarExchangeControl,
         Self::AppletBridgeError,
@@ -524,6 +546,7 @@ impl EventKind {
         Self::PinReorder,
         Self::PolicyAction,
         Self::PolicySet,
+        Self::PollClose,
         Self::ProfileCreate,
         Self::ProfileRealmOverride,
         Self::ProfileUpdate,
@@ -546,6 +569,9 @@ impl EventKind {
         Self::RealmDestroy,
         Self::RealmDiscovery,
         Self::RealmFreeze,
+        Self::RealmGhostCreate,
+        Self::RealmGhostProfileUpdate,
+        Self::RealmGhostStatusSet,
         Self::RealmGovernanceStationChange,
         Self::RealmHistoryAccess,
         Self::RealmJoinRule,
@@ -568,6 +594,7 @@ impl EventKind {
         Self::RealmInviteLinkRevoke,
         Self::Redaction,
         Self::RelationCreate,
+        Self::RelationReplace,
         Self::RelationTombstone,
         Self::RelationUpdate,
         Self::RsvpSet,
@@ -582,6 +609,7 @@ impl EventKind {
         Self::SpaceArchive,
         Self::SpaceCreate,
         Self::SpaceParent,
+        Self::SpaceRebalanceRanks,
         Self::SpaceRestore,
         Self::SpaceTombstone,
         Self::SpaceUpdate,
@@ -605,6 +633,7 @@ impl EventKind {
             Self::AgentInteractionSet => event_kind_str::AGENT_INTERACTION_SET,
             Self::AgentKeyAuthorize => event_kind_str::AGENT_KEY_AUTHORIZE,
             Self::AgentKeyRevoke => event_kind_str::AGENT_KEY_REVOKE,
+            Self::AgentParticipationSet => event_kind_str::AGENT_PARTICIPATION_SET,
             Self::AgentProvision => event_kind_str::AGENT_PROVISION,
             Self::AgentSidecarExchangeControl => event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
             Self::AppletBridgeError => event_kind_str::APPLET_BRIDGE_ERROR,
@@ -653,6 +682,7 @@ impl EventKind {
             Self::PinReorder => event_kind_str::PIN_REORDER,
             Self::PolicyAction => event_kind_str::POLICY_ACTION,
             Self::PolicySet => event_kind_str::POLICY_SET,
+            Self::PollClose => event_kind_str::POLL_CLOSE,
             Self::ProfileCreate => event_kind_str::PROFILE_CREATE,
             Self::ProfileRealmOverride => event_kind_str::PROFILE_REALM_OVERRIDE,
             Self::ProfileUpdate => event_kind_str::PROFILE_UPDATE,
@@ -675,6 +705,9 @@ impl EventKind {
             Self::RealmDestroy => event_kind_str::REALM_DESTROY,
             Self::RealmDiscovery => event_kind_str::REALM_DISCOVERY,
             Self::RealmFreeze => event_kind_str::REALM_FREEZE,
+            Self::RealmGhostCreate => event_kind_str::REALM_GHOST_CREATE,
+            Self::RealmGhostProfileUpdate => event_kind_str::REALM_GHOST_PROFILE_UPDATE,
+            Self::RealmGhostStatusSet => event_kind_str::REALM_GHOST_STATUS_SET,
             Self::RealmGovernanceStationChange => event_kind_str::REALM_GOVERNANCE_STATION_CHANGE,
             Self::RealmHistoryAccess => event_kind_str::REALM_HISTORY_ACCESS,
             Self::RealmJoinRule => event_kind_str::REALM_JOIN_RULE,
@@ -697,6 +730,7 @@ impl EventKind {
             Self::RealmInviteLinkRevoke => event_kind_str::REALM_INVITE_LINK_REVOKE,
             Self::Redaction => event_kind_str::REDACTION,
             Self::RelationCreate => event_kind_str::RELATION_CREATE,
+            Self::RelationReplace => event_kind_str::RELATION_REPLACE,
             Self::RelationTombstone => event_kind_str::RELATION_TOMBSTONE,
             Self::RelationUpdate => event_kind_str::RELATION_UPDATE,
             Self::RsvpSet => event_kind_str::RSVP_SET,
@@ -711,6 +745,7 @@ impl EventKind {
             Self::SpaceArchive => event_kind_str::SPACE_ARCHIVE,
             Self::SpaceCreate => event_kind_str::SPACE_CREATE,
             Self::SpaceParent => event_kind_str::SPACE_PARENT,
+            Self::SpaceRebalanceRanks => event_kind_str::SPACE_REBALANCE_RANKS,
             Self::SpaceRestore => event_kind_str::SPACE_RESTORE,
             Self::SpaceTombstone => event_kind_str::SPACE_TOMBSTONE,
             Self::SpaceUpdate => event_kind_str::SPACE_UPDATE,
@@ -736,6 +771,7 @@ impl EventKind {
             event_kind_str::AGENT_INTERACTION_SET => Self::AgentInteractionSet,
             event_kind_str::AGENT_KEY_AUTHORIZE => Self::AgentKeyAuthorize,
             event_kind_str::AGENT_KEY_REVOKE => Self::AgentKeyRevoke,
+            event_kind_str::AGENT_PARTICIPATION_SET => Self::AgentParticipationSet,
             event_kind_str::AGENT_PROVISION => Self::AgentProvision,
             event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL => Self::AgentSidecarExchangeControl,
             event_kind_str::APPLET_BRIDGE_ERROR => Self::AppletBridgeError,
@@ -784,6 +820,7 @@ impl EventKind {
             event_kind_str::PIN_REORDER => Self::PinReorder,
             event_kind_str::POLICY_ACTION => Self::PolicyAction,
             event_kind_str::POLICY_SET => Self::PolicySet,
+            event_kind_str::POLL_CLOSE => Self::PollClose,
             event_kind_str::PROFILE_CREATE => Self::ProfileCreate,
             event_kind_str::PROFILE_REALM_OVERRIDE => Self::ProfileRealmOverride,
             event_kind_str::PROFILE_UPDATE => Self::ProfileUpdate,
@@ -806,6 +843,9 @@ impl EventKind {
             event_kind_str::REALM_DESTROY => Self::RealmDestroy,
             event_kind_str::REALM_DISCOVERY => Self::RealmDiscovery,
             event_kind_str::REALM_FREEZE => Self::RealmFreeze,
+            event_kind_str::REALM_GHOST_CREATE => Self::RealmGhostCreate,
+            event_kind_str::REALM_GHOST_PROFILE_UPDATE => Self::RealmGhostProfileUpdate,
+            event_kind_str::REALM_GHOST_STATUS_SET => Self::RealmGhostStatusSet,
             event_kind_str::REALM_GOVERNANCE_STATION_CHANGE => Self::RealmGovernanceStationChange,
             event_kind_str::REALM_HISTORY_ACCESS => Self::RealmHistoryAccess,
             event_kind_str::REALM_JOIN_RULE => Self::RealmJoinRule,
@@ -828,6 +868,7 @@ impl EventKind {
             event_kind_str::REALM_INVITE_LINK_REVOKE => Self::RealmInviteLinkRevoke,
             event_kind_str::REDACTION => Self::Redaction,
             event_kind_str::RELATION_CREATE => Self::RelationCreate,
+            event_kind_str::RELATION_REPLACE => Self::RelationReplace,
             event_kind_str::RELATION_TOMBSTONE => Self::RelationTombstone,
             event_kind_str::RELATION_UPDATE => Self::RelationUpdate,
             event_kind_str::RSVP_SET => Self::RsvpSet,
@@ -842,6 +883,7 @@ impl EventKind {
             event_kind_str::SPACE_ARCHIVE => Self::SpaceArchive,
             event_kind_str::SPACE_CREATE => Self::SpaceCreate,
             event_kind_str::SPACE_PARENT => Self::SpaceParent,
+            event_kind_str::SPACE_REBALANCE_RANKS => Self::SpaceRebalanceRanks,
             event_kind_str::SPACE_RESTORE => Self::SpaceRestore,
             event_kind_str::SPACE_TOMBSTONE => Self::SpaceTombstone,
             event_kind_str::SPACE_UPDATE => Self::SpaceUpdate,
@@ -1016,6 +1058,12 @@ pub mod event_spec {
     impl AgentKeyRevoke {
         pub const KIND: EventKind = EventKind::AgentKeyRevoke;
         pub const KIND_STR: &'static str = event_kind_str::AGENT_KEY_REVOKE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct AgentParticipationSet;
+    impl AgentParticipationSet {
+        pub const KIND: EventKind = EventKind::AgentParticipationSet;
+        pub const KIND_STR: &'static str = event_kind_str::AGENT_PARTICIPATION_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AgentProvision;
@@ -1306,6 +1354,12 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::POLICY_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct PollClose;
+    impl PollClose {
+        pub const KIND: EventKind = EventKind::PollClose;
+        pub const KIND_STR: &'static str = event_kind_str::POLL_CLOSE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct ProfileCreate;
     impl ProfileCreate {
         pub const KIND: EventKind = EventKind::ProfileCreate;
@@ -1436,6 +1490,24 @@ pub mod event_spec {
     impl RealmFreeze {
         pub const KIND: EventKind = EventKind::RealmFreeze;
         pub const KIND_STR: &'static str = event_kind_str::REALM_FREEZE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct RealmGhostCreate;
+    impl RealmGhostCreate {
+        pub const KIND: EventKind = EventKind::RealmGhostCreate;
+        pub const KIND_STR: &'static str = event_kind_str::REALM_GHOST_CREATE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct RealmGhostProfileUpdate;
+    impl RealmGhostProfileUpdate {
+        pub const KIND: EventKind = EventKind::RealmGhostProfileUpdate;
+        pub const KIND_STR: &'static str = event_kind_str::REALM_GHOST_PROFILE_UPDATE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct RealmGhostStatusSet;
+    impl RealmGhostStatusSet {
+        pub const KIND: EventKind = EventKind::RealmGhostStatusSet;
+        pub const KIND_STR: &'static str = event_kind_str::REALM_GHOST_STATUS_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmGovernanceStationChange;
@@ -1570,6 +1642,12 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::RELATION_CREATE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct RelationReplace;
+    impl RelationReplace {
+        pub const KIND: EventKind = EventKind::RelationReplace;
+        pub const KIND_STR: &'static str = event_kind_str::RELATION_REPLACE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RelationTombstone;
     impl RelationTombstone {
         pub const KIND: EventKind = EventKind::RelationTombstone;
@@ -1654,6 +1732,12 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::SPACE_PARENT;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct SpaceRebalanceRanks;
+    impl SpaceRebalanceRanks {
+        pub const KIND: EventKind = EventKind::SpaceRebalanceRanks;
+        pub const KIND_STR: &'static str = event_kind_str::SPACE_REBALANCE_RANKS;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SpaceRestore;
     impl SpaceRestore {
         pub const KIND: EventKind = EventKind::SpaceRestore;
@@ -1735,6 +1819,7 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::AgentInteractionSet,
     EventKind::AgentKeyAuthorize,
     EventKind::AgentKeyRevoke,
+    EventKind::AgentParticipationSet,
     EventKind::AgentProvision,
     EventKind::AgentSidecarExchangeControl,
     EventKind::AppletBridgeError,
@@ -1783,6 +1868,7 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::PinReorder,
     EventKind::PolicyAction,
     EventKind::PolicySet,
+    EventKind::PollClose,
     EventKind::ProfileCreate,
     EventKind::ProfileRealmOverride,
     EventKind::ProfileUpdate,
@@ -1805,6 +1891,9 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::RealmDestroy,
     EventKind::RealmDiscovery,
     EventKind::RealmFreeze,
+    EventKind::RealmGhostCreate,
+    EventKind::RealmGhostProfileUpdate,
+    EventKind::RealmGhostStatusSet,
     EventKind::RealmGovernanceStationChange,
     EventKind::RealmHistoryAccess,
     EventKind::RealmJoinRule,
@@ -1827,6 +1916,7 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::RealmInviteLinkRevoke,
     EventKind::Redaction,
     EventKind::RelationCreate,
+    EventKind::RelationReplace,
     EventKind::RelationTombstone,
     EventKind::RelationUpdate,
     EventKind::RsvpSet,
@@ -1841,6 +1931,7 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::SpaceArchive,
     EventKind::SpaceCreate,
     EventKind::SpaceParent,
+    EventKind::SpaceRebalanceRanks,
     EventKind::SpaceRestore,
     EventKind::SpaceTombstone,
     EventKind::SpaceUpdate,
@@ -1863,6 +1954,7 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::AGENT_INTERACTION_SET,
     event_kind_str::AGENT_KEY_AUTHORIZE,
     event_kind_str::AGENT_KEY_REVOKE,
+    event_kind_str::AGENT_PARTICIPATION_SET,
     event_kind_str::AGENT_PROVISION,
     event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
     event_kind_str::APPLET_BRIDGE_ERROR,
@@ -1911,6 +2003,7 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::PIN_REORDER,
     event_kind_str::POLICY_ACTION,
     event_kind_str::POLICY_SET,
+    event_kind_str::POLL_CLOSE,
     event_kind_str::PROFILE_CREATE,
     event_kind_str::PROFILE_REALM_OVERRIDE,
     event_kind_str::PROFILE_UPDATE,
@@ -1933,6 +2026,9 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::REALM_DESTROY,
     event_kind_str::REALM_DISCOVERY,
     event_kind_str::REALM_FREEZE,
+    event_kind_str::REALM_GHOST_CREATE,
+    event_kind_str::REALM_GHOST_PROFILE_UPDATE,
+    event_kind_str::REALM_GHOST_STATUS_SET,
     event_kind_str::REALM_GOVERNANCE_STATION_CHANGE,
     event_kind_str::REALM_HISTORY_ACCESS,
     event_kind_str::REALM_JOIN_RULE,
@@ -1955,6 +2051,7 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::REALM_INVITE_LINK_REVOKE,
     event_kind_str::REDACTION,
     event_kind_str::RELATION_CREATE,
+    event_kind_str::RELATION_REPLACE,
     event_kind_str::RELATION_TOMBSTONE,
     event_kind_str::RELATION_UPDATE,
     event_kind_str::RSVP_SET,
@@ -1969,6 +2066,7 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::SPACE_ARCHIVE,
     event_kind_str::SPACE_CREATE,
     event_kind_str::SPACE_PARENT,
+    event_kind_str::SPACE_REBALANCE_RANKS,
     event_kind_str::SPACE_RESTORE,
     event_kind_str::SPACE_TOMBSTONE,
     event_kind_str::SPACE_UPDATE,
@@ -2105,6 +2203,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &["agent_key", "agent_key"],
             service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::AGENT_PARTICIPATION_SET,
+        category: EventRegistryCategory::Agent,
+        wire_scope: EventWireScope::ActorPrivateEvent,
+        admission: None,
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/agent_participation_set_payload",
+        ),
+        reducer_input: false,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::PrivateServiceEffect,
+            state_families: &[],
+            service_contract_id: Some("ak.actor_private.effects.v1"),
             defined_in: None,
             owner_report: None,
             closure_condition: None,
@@ -2970,6 +3086,22 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
+        kind: event_kind_str::POLL_CLOSE,
+        category: EventRegistryCategory::Message,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("capability_gated"),
+        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/poll_close_payload"),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
+            state_families: &[],
+            service_contract_id: None,
+            defined_in: Some("zh/models/content-types.md"),
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
         kind: event_kind_str::PROFILE_CREATE,
         category: EventRegistryCategory::Profile,
         wire_scope: EventWireScope::DurableEvent,
@@ -3377,6 +3509,60 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
+        kind: event_kind_str::REALM_GHOST_CREATE,
+        category: EventRegistryCategory::Realm,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("capability_gated"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/realm_ghost_create_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["realm_ghost_status"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::REALM_GHOST_PROFILE_UPDATE,
+        category: EventRegistryCategory::Realm,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("capability_gated"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/realm_ghost_profile_update_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["realm_ghost_status"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::REALM_GHOST_STATUS_SET,
+        category: EventRegistryCategory::Realm,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("capability_gated"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/realm_ghost_status_set_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["realm_ghost_status"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
         kind: event_kind_str::REALM_GOVERNANCE_STATION_CHANGE,
         category: EventRegistryCategory::Realm,
         wire_scope: EventWireScope::DurableEvent,
@@ -3754,6 +3940,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
+        kind: event_kind_str::RELATION_REPLACE,
+        category: EventRegistryCategory::Relation,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("capability_gated"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/relation_replace_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["relation"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
         kind: event_kind_str::RELATION_TOMBSTONE,
         category: EventRegistryCategory::Relation,
         wire_scope: EventWireScope::DurableEvent,
@@ -3987,6 +4191,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &["space_parent"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::SPACE_REBALANCE_RANKS,
+        category: EventRegistryCategory::Space,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: None,
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/space_rebalance_ranks_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["strand_position"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,

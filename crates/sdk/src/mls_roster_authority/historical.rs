@@ -76,9 +76,7 @@ impl VerifiedMlsHistoricalContentRoster {
         .any(|ctx| {
             ctx.effective_scope != entry.effective_scope
                 || ctx.genesis_event_ref != entry.genesis_event_ref
-        }) || self.root_context.epoch != entry.epoch
-            || self.root_context.group_state_ref != entry.base_group_state_ref
-            || self.root_context.epoch.checked_add(1) != Some(joined.root_context.epoch)
+        }) || self.root_context.epoch.checked_add(1) != Some(joined.root_context.epoch)
             || joined.root_context.epoch.checked_add(1) != Some(cleaned.root_context.epoch)
         {
             return Err(
@@ -105,28 +103,10 @@ impl VerifiedMlsHistoricalContentRoster {
             return Err("recovery External changed the original leaves".into());
         }
         let mut retained = joined.bindings.clone();
-        for old in &entry.old_leaves {
-            let arkret_wire::MlsWelcomeRecipientEndpoint::Device {
-                device_id: old_device,
-            } = &old.endpoint.endpoint
-            else {
-                return Err("Human inventory contains another endpoint type".into());
-            };
-            self.validate_content_endpoint_for_device(
-                &replacement.actor_id,
-                old_device,
-                &old.endpoint,
-            )?;
-            let index = retained
-                .iter()
-                .position(|b| {
-                    b.leaf_index == old.leaf_index
-                        && b.actor_id == old.endpoint.actor_id
-                        && b.signature_key.as_str() == old.endpoint.signature_key_base64url
-                })
-                .ok_or("old leaf differs from the original inventory")?;
-            retained.remove(index);
-        }
+        retained.retain(|b| {
+            b.actor_id != replacement.actor_id
+                || b.signature_key.as_str() == replacement.signature_key_base64url
+        });
         if retained.len() != cleaned.bindings.len()
             || !retained.iter().all(|b| cleaned.bindings.contains(b))
         {

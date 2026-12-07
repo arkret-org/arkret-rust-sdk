@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=36, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=61, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=62, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -294,6 +294,7 @@ impl ProofContextId {
 pub enum DomainSeparationId {
     AccountRegistrationControlProofV1,
     AccountabilityScopeSetV1,
+    AgentBirthAnchorBindingV1,
     AgentAuthorityStateEvidenceV1,
     AppletConfigurationCommandV1,
     AppletConfigurationOutcomeV1,
@@ -359,6 +360,7 @@ impl DomainSeparationId {
     pub const ALL: &'static [Self] = &[
         Self::AccountRegistrationControlProofV1,
         Self::AccountabilityScopeSetV1,
+        Self::AgentBirthAnchorBindingV1,
         Self::AgentAuthorityStateEvidenceV1,
         Self::AppletConfigurationCommandV1,
         Self::AppletConfigurationOutcomeV1,
@@ -423,6 +425,7 @@ impl DomainSeparationId {
     pub const ACCOUNT_REGISTRATION_CONTROL_PROOF_V1: &'static str =
         "ak.account_registration_control_proof.v1";
     pub const ACCOUNTABILITY_SCOPE_SET_V1: &'static str = "ak.accountability_scope_set.v1";
+    pub const AGENT_BIRTH_ANCHOR_BINDING_V1: &'static str = "ak.agent.birth_anchor_binding.v1";
     pub const AGENT_AUTHORITY_STATE_EVIDENCE_V1: &'static str =
         "ak.agent_authority_state_evidence.v1";
     pub const APPLET_CONFIGURATION_COMMAND_V1: &'static str = "ak.applet.configuration_command.v1";
@@ -517,6 +520,7 @@ impl DomainSeparationId {
         match self {
             Self::AccountRegistrationControlProofV1 => Self::ACCOUNT_REGISTRATION_CONTROL_PROOF_V1,
             Self::AccountabilityScopeSetV1 => Self::ACCOUNTABILITY_SCOPE_SET_V1,
+            Self::AgentBirthAnchorBindingV1 => Self::AGENT_BIRTH_ANCHOR_BINDING_V1,
             Self::AgentAuthorityStateEvidenceV1 => Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1,
             Self::AppletConfigurationCommandV1 => Self::APPLET_CONFIGURATION_COMMAND_V1,
             Self::AppletConfigurationOutcomeV1 => Self::APPLET_CONFIGURATION_OUTCOME_V1,
@@ -617,6 +621,7 @@ impl DomainSeparationId {
                 Some(Self::AccountRegistrationControlProofV1)
             }
             Self::ACCOUNTABILITY_SCOPE_SET_V1 => Some(Self::AccountabilityScopeSetV1),
+            Self::AGENT_BIRTH_ANCHOR_BINDING_V1 => Some(Self::AgentBirthAnchorBindingV1),
             Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1 => Some(Self::AgentAuthorityStateEvidenceV1),
             Self::APPLET_CONFIGURATION_COMMAND_V1 => Some(Self::AppletConfigurationCommandV1),
             Self::APPLET_CONFIGURATION_OUTCOME_V1 => Some(Self::AppletConfigurationOutcomeV1),

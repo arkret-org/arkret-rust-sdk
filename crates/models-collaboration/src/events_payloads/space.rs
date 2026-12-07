@@ -85,6 +85,32 @@ impl SpacePatchPayload {
 
 include!("generated/space_contracts.rs");
 
+/// O(1) fixed-size payload for `ak.space.rebalance_ranks`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpaceRebalanceRanksPayload {
+    pub board_space_id: SpaceId,
+    pub list_space_id: SpaceId,
+    pub expected_card_count: u64,
+    pub expected_list_snapshot_digest: Hash,
+}
+
+impl SpaceRebalanceRanksPayload {
+    pub fn validate(&self) -> Result<()> {
+        if self.expected_card_count == 0 || self.expected_card_count > 1_000_000 {
+            return Err(WireError::Protocol(
+                "expected_card_count must be in 1..=1000000".to_owned(),
+            ));
+        }
+        if !self.expected_list_snapshot_digest.as_str().starts_with("sha256:") {
+            return Err(WireError::Protocol(
+                "expected_list_snapshot_digest must be a sha256 digest".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

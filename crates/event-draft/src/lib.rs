@@ -38,7 +38,7 @@ pub use agent::{
 };
 pub use applet::AppletBridgeErrorBuilder;
 pub use calendar::{RsvpAuthoring, RsvpResponseBranch};
-pub use content_coverage::{PcrContentCoverage, pcr_public_blob_dependencies};
+pub use content_coverage::pcr_public_blob_dependencies;
 pub use content_envelopes::{
     EventContentEnvelope, EventContentEnvelopesExt, content_block_plaintext,
     validate_cross_station_content_backup_sources,
@@ -60,7 +60,7 @@ pub use operation::{
     ProjectionContext, local_operation_spec,
 };
 pub use payloads::StrandCreateObject;
-pub use rank::{rank_between, rank_exhausted};
+pub use rank::{canonical_even_ranks, rank_between, rank_exhausted};
 pub use registry::{
     EventDraftKindConformanceVector, EventDraftKindRegistry, EventDraftKindSpec,
     EventDraftKindValidation, event_draft_kind_conformance_vectors,

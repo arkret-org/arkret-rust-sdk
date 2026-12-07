@@ -103,7 +103,7 @@ impl SignalClass {
         match self {
             Self::Setup => Duration::seconds(120),
             Self::Moderation => Duration::seconds(60),
-            Self::Session => Duration::seconds(30),
+            Self::Session => Duration::seconds(120),
         }
     }
 }

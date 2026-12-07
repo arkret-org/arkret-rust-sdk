@@ -31,8 +31,7 @@ pub struct RealmActorContentBackupRecipient {
     pub public_key_base64url: String,
 }
 
-/// Counterpart:
-/// `key-backup.schema.json#/$defs/realm_actor_backup_authorization_binding/properties/kind`.
+/// Counterpart: `key-backup.schema.json#/$defs/realm_actor_backup_authorization_binding/properties/kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupAuthorizationBindingKind {
@@ -53,8 +52,7 @@ pub struct RealmActorBackupAuthorizationBinding {
     pub device_generation: u64,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body`.
+/// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
@@ -63,8 +61,7 @@ pub enum KeysBackupsIssueUnlockChallengeResponseBody {
     Native(RealmActorBackupUnlockChallenge),
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/1/properties/purpose`.
+/// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/1/properties/purpose`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum KeysBackupsListQueryOneOf1Purpose {
@@ -81,8 +78,7 @@ pub struct RealmActorBackupHeadQuery {
     pub realm_actor_id: arkret_wire::RealmActorId,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/2/properties/purpose`.
+/// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/2/properties/purpose`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum KeysBackupsListQueryOneOf2Purpose {
@@ -139,8 +135,7 @@ pub struct RealmActorBackupHeadEntry {
     pub admission: RealmActorContentBackupAdmission,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/backup_kind`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/backup_kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupMetadataBackupKind {
@@ -148,9 +143,7 @@ pub enum RealmActorBackupMetadataBackupKind {
     Value,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/encryption/
-/// properties/recipient_method`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/encryption/properties/recipient_method`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupMetadataEncryptionRecipientMethod {
@@ -158,9 +151,7 @@ pub enum RealmActorBackupMetadataEncryptionRecipientMethod {
     Value,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/encryption/
-/// properties/hpke_suite`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/encryption/properties/hpke_suite`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupMetadataEncryptionHpkeSuite {
@@ -168,8 +159,7 @@ pub enum RealmActorBackupMetadataEncryptionHpkeSuite {
     Value,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/encryption`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/encryption`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -199,21 +189,14 @@ pub struct RealmActorBackupMetadata {
     pub supersedes_digest: Option<arkret_wire::Hash>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: chrono::DateTime<chrono::Utc>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp",
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp", serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
     pub ciphertext_digest: arkret_wire::Hash,
     pub encryption: RealmActorBackupMetadataEncryption,
     pub authorization_binding: RealmActorBackupAuthorizationBinding,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_series_head_response_body/properties/
-/// purpose`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_series_head_response_body/properties/purpose`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupSeriesHeadResponseBodyPurpose {
@@ -234,8 +217,7 @@ pub struct RealmActorBackupSeriesHeadResponseBody {
     pub items: Vec<RealmActorBackupHeadEntry>,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/operation`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/operation`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupUnlockChallengeOperation {
@@ -243,8 +225,7 @@ pub enum RealmActorBackupUnlockChallengeOperation {
     Value,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/kind`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupUnlockChallengeKind {
@@ -254,8 +235,7 @@ pub enum RealmActorBackupUnlockChallengeKind {
     RealmActorManager,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/purpose`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/purpose`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupUnlockChallengePurpose {
@@ -338,8 +318,7 @@ pub struct RealmActorContentBackupAdmission {
     pub signature: arkret_wire::DetachedObjectSignature,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_content_backup_admission_signature_input`.
+/// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_content_backup_admission_signature_input`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -386,8 +365,7 @@ pub struct RealmActorBackupPutResponseBody {
     pub admission: RealmActorContentBackupAdmission,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body/oneOf/1`.
+/// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body/oneOf/1`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -467,18 +445,14 @@ pub struct RealmActorManagerKeyBackupUnlockProof {
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_replace_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
+#[expect(clippy::large_enum_variant, reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy.")]
 #[serde(untagged)]
 pub enum KeysBackupsReplaceOperationResponseBody {
     Account(crate::KeysBackupsReplaceResponseBody),
     Native(RealmActorBackupPutResponseBody),
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body`.
+/// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
@@ -488,7 +462,7 @@ pub enum KeysBackupsIssueUnlockChallengeBody {
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub struct SidecarBackupSeriesContextResponseBody {
     pub sidecar_id: arkret_wire::SidecarId,
@@ -501,9 +475,10 @@ pub struct SidecarBackupSeriesContextResponseBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub supersedes_digest: Option<arkret_wire::Hash>,
-    pub custody_authorization_ref: arkret_wire::EventId,
     pub recovery_policy_ref: crate::RecoveryPolicyRef,
     pub backup_hpke: crate::RecoveryKeyAgreementEntry,
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub current_epoch_covered_backup: Option<crate::KeyBackupSummary>,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/3`.

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=201
+// Entries: registered=198
 
 use serde::{Deserialize, Serialize};
 
@@ -114,7 +114,6 @@ pub enum ServiceOperationId {
     SelfAgentCommandProvisionV1,
     SelfAgentCommandRenewPairingV1,
     SelfAgentParticipationResourceGetV1,
-    SelfAgentParticipationResourceReplaceV1,
     SelfAgentReadListV1,
     SelfAgentResourceGetV1,
     SelfAgentSidecarCommandEnsureV1,
@@ -125,7 +124,6 @@ pub enum ServiceOperationId {
     SelfAppletCommandInstallV1,
     SelfAppletCommandRevokeV1,
     SelfAppletConfigurationCommandSubmitV1,
-    SelfAppletGhostCommandPrepareV1,
     SelfAppletInstallCommandPrepareV1,
     SelfAppletRevokeCommandPreviewV1,
     SelfAuthzGrantsReadEffectiveV1,
@@ -182,7 +180,6 @@ pub enum ServiceOperationId {
     SelfMediaServiceBindingReadResolveV1,
     SelfMlsCommandIssueJoinReceiptV1,
     SelfMlsCommandReconcileRecoveryScopeV1,
-    SelfMlsContentRecoveryCommandStageManifestV1,
     SelfMlsContentRecoveryResourceGetV1,
     SelfMlsReadGroupStateMaterialV1,
     SelfMlsReadRosterAuthorityV1,
@@ -318,7 +315,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_AGENT_COMMAND_PROVISION_V1,
     ServiceOperationId::SELF_AGENT_COMMAND_RENEW_PAIRING_V1,
     ServiceOperationId::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1,
-    ServiceOperationId::SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_AGENT_READ_LIST_V1,
     ServiceOperationId::SELF_AGENT_RESOURCE_GET_V1,
     ServiceOperationId::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1,
@@ -329,7 +325,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_APPLET_COMMAND_INSTALL_V1,
     ServiceOperationId::SELF_APPLET_COMMAND_REVOKE_V1,
     ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
-    ServiceOperationId::SELF_APPLET_GHOST_COMMAND_PREPARE_V1,
     ServiceOperationId::SELF_APPLET_INSTALL_COMMAND_PREPARE_V1,
     ServiceOperationId::SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1,
     ServiceOperationId::SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1,
@@ -386,7 +381,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1,
     ServiceOperationId::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1,
     ServiceOperationId::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
-    ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1,
     ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
     ServiceOperationId::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
@@ -562,7 +556,6 @@ impl ServiceOperationId {
         Self::SelfAgentCommandProvisionV1,
         Self::SelfAgentCommandRenewPairingV1,
         Self::SelfAgentParticipationResourceGetV1,
-        Self::SelfAgentParticipationResourceReplaceV1,
         Self::SelfAgentReadListV1,
         Self::SelfAgentResourceGetV1,
         Self::SelfAgentSidecarCommandEnsureV1,
@@ -573,7 +566,6 @@ impl ServiceOperationId {
         Self::SelfAppletCommandInstallV1,
         Self::SelfAppletCommandRevokeV1,
         Self::SelfAppletConfigurationCommandSubmitV1,
-        Self::SelfAppletGhostCommandPrepareV1,
         Self::SelfAppletInstallCommandPrepareV1,
         Self::SelfAppletRevokeCommandPreviewV1,
         Self::SelfAuthzGrantsReadEffectiveV1,
@@ -630,7 +622,6 @@ impl ServiceOperationId {
         Self::SelfMediaServiceBindingReadResolveV1,
         Self::SelfMlsCommandIssueJoinReceiptV1,
         Self::SelfMlsCommandReconcileRecoveryScopeV1,
-        Self::SelfMlsContentRecoveryCommandStageManifestV1,
         Self::SelfMlsContentRecoveryResourceGetV1,
         Self::SelfMlsReadGroupStateMaterialV1,
         Self::SelfMlsReadRosterAuthorityV1,
@@ -847,8 +838,6 @@ impl ServiceOperationId {
         "ak.self.agent.command.renew_pairing.v1";
     pub const SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1: &'static str =
         "ak.self.agent.participation.resource.get.v1";
-    pub const SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1: &'static str =
-        "ak.self.agent.participation.resource.replace.v1";
     pub const SELF_AGENT_READ_LIST_V1: &'static str = "ak.self.agent.read.list.v1";
     pub const SELF_AGENT_RESOURCE_GET_V1: &'static str = "ak.self.agent.resource.get.v1";
     pub const SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1: &'static str =
@@ -864,8 +853,6 @@ impl ServiceOperationId {
     pub const SELF_APPLET_COMMAND_REVOKE_V1: &'static str = "ak.self.applet.command.revoke.v1";
     pub const SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1: &'static str =
         "ak.self.applet.configuration.command.submit.v1";
-    pub const SELF_APPLET_GHOST_COMMAND_PREPARE_V1: &'static str =
-        "ak.self.applet.ghost.command.prepare.v1";
     pub const SELF_APPLET_INSTALL_COMMAND_PREPARE_V1: &'static str =
         "ak.self.applet.install.command.prepare.v1";
     pub const SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1: &'static str =
@@ -963,8 +950,6 @@ impl ServiceOperationId {
         "ak.self.mls.command.issue_join_receipt.v1";
     pub const SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1: &'static str =
         "ak.self.mls.command.reconcile_recovery_scope.v1";
-    pub const SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1: &'static str =
-        "ak.self.mls.content_recovery.command.stage_manifest.v1";
     pub const SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1: &'static str =
         "ak.self.mls.content_recovery.resource.get.v1";
     pub const SELF_MLS_READ_GROUP_STATE_MATERIAL_V1: &'static str =
@@ -1187,9 +1172,6 @@ impl ServiceOperationId {
             Self::SelfAgentParticipationResourceGetV1 => {
                 Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1
             }
-            Self::SelfAgentParticipationResourceReplaceV1 => {
-                Self::SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1
-            }
             Self::SelfAgentReadListV1 => Self::SELF_AGENT_READ_LIST_V1,
             Self::SelfAgentResourceGetV1 => Self::SELF_AGENT_RESOURCE_GET_V1,
             Self::SelfAgentSidecarCommandEnsureV1 => Self::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1,
@@ -1202,7 +1184,6 @@ impl ServiceOperationId {
             Self::SelfAppletConfigurationCommandSubmitV1 => {
                 Self::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1
             }
-            Self::SelfAppletGhostCommandPrepareV1 => Self::SELF_APPLET_GHOST_COMMAND_PREPARE_V1,
             Self::SelfAppletInstallCommandPrepareV1 => Self::SELF_APPLET_INSTALL_COMMAND_PREPARE_V1,
             Self::SelfAppletRevokeCommandPreviewV1 => Self::SELF_APPLET_REVOKE_COMMAND_PREVIEW_V1,
             Self::SelfAuthzGrantsReadEffectiveV1 => Self::SELF_AUTHZ_GRANTS_READ_EFFECTIVE_V1,
@@ -1284,9 +1265,6 @@ impl ServiceOperationId {
             Self::SelfMlsCommandIssueJoinReceiptV1 => Self::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1,
             Self::SelfMlsCommandReconcileRecoveryScopeV1 => {
                 Self::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1
-            }
-            Self::SelfMlsContentRecoveryCommandStageManifestV1 => {
-                Self::SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1
             }
             Self::SelfMlsContentRecoveryResourceGetV1 => {
                 Self::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1
@@ -1549,9 +1527,6 @@ impl ServiceOperationId {
             Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1 => {
                 Some(Self::SelfAgentParticipationResourceGetV1)
             }
-            Self::SELF_AGENT_PARTICIPATION_RESOURCE_REPLACE_V1 => {
-                Some(Self::SelfAgentParticipationResourceReplaceV1)
-            }
             Self::SELF_AGENT_READ_LIST_V1 => Some(Self::SelfAgentReadListV1),
             Self::SELF_AGENT_RESOURCE_GET_V1 => Some(Self::SelfAgentResourceGetV1),
             Self::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1 => {
@@ -1567,9 +1542,6 @@ impl ServiceOperationId {
             Self::SELF_APPLET_COMMAND_REVOKE_V1 => Some(Self::SelfAppletCommandRevokeV1),
             Self::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1 => {
                 Some(Self::SelfAppletConfigurationCommandSubmitV1)
-            }
-            Self::SELF_APPLET_GHOST_COMMAND_PREPARE_V1 => {
-                Some(Self::SelfAppletGhostCommandPrepareV1)
             }
             Self::SELF_APPLET_INSTALL_COMMAND_PREPARE_V1 => {
                 Some(Self::SelfAppletInstallCommandPrepareV1)
@@ -1686,9 +1658,6 @@ impl ServiceOperationId {
             }
             Self::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1 => {
                 Some(Self::SelfMlsCommandReconcileRecoveryScopeV1)
-            }
-            Self::SELF_MLS_CONTENT_RECOVERY_COMMAND_STAGE_MANIFEST_V1 => {
-                Some(Self::SelfMlsContentRecoveryCommandStageManifestV1)
             }
             Self::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1 => {
                 Some(Self::SelfMlsContentRecoveryResourceGetV1)
@@ -3951,7 +3920,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"The kind of the submitted actor-private Event; each branch writes only that kind's registered private effect.\",\"request_path\":\"/event/kind\"},\"effect_branches\":[{\"effect\":{\"event_kind\":\"ak.account_data.set\",\"kind\":\"actor_private_event\",\"rationale\":\"state_transition: atomically replace a holder register value or its tombstone under the registered per-key CAS.\"},\"equals\":\"ak.account_data.set\"},{\"effect\":{\"event_kind\":\"ak.agent.action_reject\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_reject\"},{\"effect\":{\"event_kind\":\"ak.agent.action_request\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_request\"},{\"effect\":{\"event_kind\":\"ak.read_cursor.advance\",\"kind\":\"actor_private_event\",\"rationale\":\"monotonic_progress: accept the candidate and retain the deterministic winning cursor, including an accepted no-op.\"},\"equals\":\"ak.read_cursor.advance\"},{\"effect\":{\"event_kind\":\"ak.device.push_route\",\"kind\":\"actor_private_event\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"The kind of the submitted actor-private Event; each branch writes only that kind's registered private effect.\",\"request_path\":\"/event/kind\"},\"effect_branches\":[{\"effect\":{\"event_kind\":\"ak.account_data.set\",\"kind\":\"actor_private_event\",\"rationale\":\"state_transition: atomically replace a holder register value or its tombstone under the registered per-key CAS.\"},\"equals\":\"ak.account_data.set\"},{\"effect\":{\"event_kind\":\"ak.agent.action_reject\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_reject\"},{\"effect\":{\"event_kind\":\"ak.agent.action_request\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_request\"},{\"effect\":{\"event_kind\":\"ak.agent.participation.set\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.participation.set\"},{\"effect\":{\"event_kind\":\"ak.read_cursor.advance\",\"kind\":\"actor_private_event\",\"rationale\":\"monotonic_progress: accept the candidate and retain the deterministic winning cursor, including an accepted no-op.\"},\"equals\":\"ak.read_cursor.advance\"},{\"effect\":{\"event_kind\":\"ak.device.push_route\",\"kind\":\"actor_private_event\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -4036,29 +4005,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentParticipationResourceReplaceV1,
-        http_method: "PUT",
-        http_path: "/_arkret/self/agents/{agent_id}/participation",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/principal-operations.schema.json#/$defs/agent_participation_replace_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_participation_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("controller_private_versioned_account_state"),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAgentReadListV1,
@@ -4263,31 +4209,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: Some(
                 "Private bounded configuration intent, result and delivery state only; no Event, account, membership or business grant is implicitly accepted.",
-            ),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAppletGhostCommandPrepareV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/applets/{applet_id}/ghosts/provision/prepare",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/applet-install-authoring.schema.json#/$defs/ghost_preview_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/applet-install-authoring.schema.json#/$defs/ghost_preview_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some(
-                "No Event is admitted, but the Station durably records the current subject generation and exact signed request before returning",
             ),
             branch_contract_json: None,
         }),
@@ -5482,29 +5403,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfMlsContentRecoveryCommandStageManifestV1,
-        http_method: "PUT",
-        http_path: "/_arkret/self/mls/content-recoveries/{authorization_event_ref}/manifest",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/content-encryption.schema.json#/$defs/sealed_manifest_write",
-        ),
-        response_schema_ref: Some(
-            "schemas/content-encryption.schema.json#/$defs/sealed_manifest_address",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfMlsContentRecoveryResourceGetV1,
         http_method: "GET",
         http_path: "/_arkret/self/mls/content-recoveries/{authorization_event_ref}",
@@ -5857,13 +5755,15 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         http_method: "POST",
         http_path: "/_arkret/self/signal",
         body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: Some(65536),
+        max_canonical_body_bytes: Some(1048576),
         success_shape_kind: "typed_response",
         idempotency_mechanism: Some("none"),
         retry_safe: Some(false),
-        request_schema_ref: Some("schemas/signal-envelope.schema.json"),
+        request_schema_ref: Some(
+            "schemas/service-operation-dtos.schema.json#/$defs/SignalBatchSubmitRequestBody",
+        ),
         response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/SignalSubmitResponseBody",
+            "schemas/service-operation-dtos.schema.json#/$defs/SignalBatchSubmitResponseBody",
         ),
         uncertain_outcome: Some("{\"strategy\":\"drop_unconfirmed\"}"),
         durable_effect: Some(DurableEffectDescriptor {

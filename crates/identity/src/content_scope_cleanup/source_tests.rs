@@ -54,9 +54,6 @@ pub(super) fn original_source_at(at: Option<DateTime<Utc>>) -> ContentRecoverySc
         owner.clone(),
     ));
     attestation.replacement.actor_id = actor.clone();
-    for leaf in &mut attestation.inventory_entry.old_leaves {
-        leaf.endpoint.actor_id = actor.clone();
-    }
     attestation.verification_method = DidUrl::new(inception.did_key_id.clone()).unwrap();
     attestation.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &SEED,
@@ -162,58 +159,8 @@ fn current_transport_window_history_and_original_signature_are_independent_gates
 
 #[test]
 fn one_entry_validator_is_used_by_the_signed_cleanup_source() {
-    let mut source = original_source();
-    // The canonical fixture intentionally has no old leaves. This model-only
-    // validator case supplies one explicit leaf; it proves no native history.
-    let mut endpoint = source.attestation.replacement.clone();
-    endpoint.signature_key_base64url = arkret_canonical::base64url_encode(
-        ed25519_dalek::SigningKey::from_bytes(&[198; 32])
-            .verifying_key()
-            .to_bytes(),
-    );
-    source.attestation.inventory_entry.old_leaves =
-        vec![arkret_models_crypto::ContentRecoveryOldLeaf {
-            leaf_index: 0,
-            endpoint,
-        }];
-    source.attestation.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
-        &SEED,
-        source.attestation.verification_method.as_str(),
-        &source.attestation.signing_bytes().unwrap(),
-    )
-    .unwrap();
+    let source = original_source();
     verify(&source).unwrap();
-    for mode in [0, 1, 2] {
-        let mut wrong = source.clone();
-        if mode == 0 {
-            let duplicate = wrong.attestation.inventory_entry.old_leaves[0].clone();
-            wrong.attestation.inventory_entry.old_leaves.push(duplicate);
-        } else if mode == 1 {
-            wrong.attestation.inventory_entry.old_leaves[0]
-                .endpoint
-                .actor_id =
-                arkret_wire::ActorId::service(source.origin_resolution.service_id.clone());
-        } else {
-            wrong.attestation.inventory_entry.old_leaves[0]
-                .endpoint
-                .signature_key_base64url = wrong
-                .attestation
-                .replacement
-                .signature_key_base64url
-                .clone();
-        }
-        wrong.attestation.signature =
-            arkret_signatures::keypackages::sign_keypackage_signing_input(
-                &SEED,
-                wrong.attestation.verification_method.as_str(),
-                &wrong.attestation.signing_bytes().unwrap(),
-            )
-            .unwrap();
-        assert!(
-            verify(&wrong).is_err(),
-            "a real signature cannot legalize an invalid frozen entry"
-        );
-    }
 }
 
 #[test]
@@ -331,8 +278,8 @@ fn independently_signed_recovery_source() -> (
     let binding = ContentRecoveryBinding {
         replacement: replacement.clone(),
         authorization_event_ref: replacement.authorization_event_ref.clone(),
-        base_group_state_ref: a.inventory_entry.base_group_state_ref.clone(),
-        expected_epoch: a.inventory_entry.epoch,
+        base_group_state_ref: a.inventory_entry.genesis_event_ref.clone(),
+        expected_epoch: 0,
         inventory_digest: a.inventory_digest.clone(),
     };
     let fixture =
@@ -402,8 +349,8 @@ fn independently_signed_recovery_source() -> (
             event_ref: event.event_id.clone(),
             replacement: replacement.clone(),
             effective_scope: scope,
-            base_group_state_ref: a.inventory_entry.base_group_state_ref.clone(),
-            previous_epoch: a.inventory_entry.epoch,
+            base_group_state_ref: a.inventory_entry.genesis_event_ref.clone(),
+            previous_epoch: 0,
             inventory_digest: a.inventory_digest.clone(),
             verification_method: a.verification_method.clone(),
             attested_at: a.attested_at,

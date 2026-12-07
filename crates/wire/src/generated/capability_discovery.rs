@@ -328,10 +328,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAgentParticipationResourceReplaceV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfAgentReadListV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -374,16 +370,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.applet_ghost.v1",
         service_kind: ServiceKind::Station,
-        members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAppletBotCommandPrepareV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAppletGhostCommandPrepareV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-        ],
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::SelfAppletBotCommandPrepareV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.applet_install.v1",
@@ -799,10 +789,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfMlsCommandReconcileRecoveryScopeV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsContentRecoveryCommandStageManifestV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

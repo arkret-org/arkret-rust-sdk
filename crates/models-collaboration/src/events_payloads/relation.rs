@@ -299,3 +299,35 @@ mod tests {
 }
 
 include!("generated/relation_contracts.rs");
+
+/// Atomic same-realm same-origin same-kind Relation reassignment payload (`ak.relation.replace`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelationReplacePayload {
+    pub old_primary_conflict_domain: RelationPrimaryConflictDomain,
+    pub old_relation_id: RelationId,
+    pub old_expected_commit_id: RealmCommitId,
+    pub new_primary_conflict_domain: RelationPrimaryConflictDomain,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub new_expected_commit_id: Option<RealmCommitId>,
+    pub relation: RelationDefinition,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl RelationReplacePayload {
+    pub fn validate(&self) -> Result<()> {
+        self.old_primary_conflict_domain.validate()?;
+        self.new_primary_conflict_domain.validate()?;
+        self.old_primary_conflict_domain
+            .validate_for_definition(&self.relation)?;
+        self.new_primary_conflict_domain
+            .validate_for_definition(&self.relation)?;
+        if let Some(reason) = &self.reason
+            && (reason.is_empty() || reason.chars().count() > 4096)
+        {
+            return schema_violation("reason must be 1..=4096 characters");
+        }
+        Ok(())
+    }
+}

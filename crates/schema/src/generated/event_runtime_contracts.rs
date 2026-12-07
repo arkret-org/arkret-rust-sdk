@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: active_events=125
+// Entries: active_events=132
 
 use arkret_wire::event_kind_str;
 
@@ -50,6 +50,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::AGENT_KEY_REVOKE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::AGENT_PARTICIPATION_SET,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -294,6 +299,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::POLL_CLOSE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::PROFILE_CREATE,
         id_source: Some(EventIdSource::EventDerived),
         derived_id_kinds: &["actor_profile"],
@@ -400,6 +410,21 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_FREEZE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::REALM_GHOST_CREATE,
+        id_source: Some(EventIdSource::EventDerived),
+        derived_id_kinds: &["ghost"],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::REALM_GHOST_PROFILE_UPDATE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::REALM_GHOST_STATUS_SET,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -514,6 +539,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &["relation"],
     },
     EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::RELATION_REPLACE,
+        id_source: Some(EventIdSource::EventDerived),
+        derived_id_kinds: &["relation"],
+    },
+    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::RELATION_TOMBSTONE,
         id_source: None,
         derived_id_kinds: &[],
@@ -580,6 +610,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SPACE_PARENT,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::SPACE_REBALANCE_RANKS,
         id_source: None,
         derived_id_kinds: &[],
     },

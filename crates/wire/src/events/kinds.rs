@@ -84,6 +84,7 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::AgentActionReject
         | EventKind::AgentActionRequest
         | EventKind::AgentInteractionSet
+        | EventKind::AgentParticipationSet
         | EventKind::AgentProvision
         | EventKind::SelfAgentDeactivate
         | EventKind::AgentKeyAuthorize
@@ -104,6 +105,9 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::RealmActorRecoveryBegin
         | EventKind::RealmActorRecoverySet
         | EventKind::RealmActorStatusSet
+        | EventKind::RealmGhostCreate
+        | EventKind::RealmGhostProfileUpdate
+        | EventKind::RealmGhostStatusSet
         | EventKind::AppletRegistration => EventProductClass::Applet,
         EventKind::AuditAccessed | EventKind::AuditErasureReceipt => EventProductClass::Audit,
         EventKind::CapabilityGrant
@@ -154,6 +158,7 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         EventKind::MessageCreate
         | EventKind::MessageRedact
         | EventKind::MessageRevise
+        | EventKind::PollClose
         | EventKind::ReactionAdd
         | EventKind::ReactionRemove
         | EventKind::Redaction => EventProductClass::Message,
@@ -190,14 +195,16 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::RealmSearchPolicy
         | EventKind::RealmTombstone
         | EventKind::RealmProfile => EventProductClass::Realm,
-        EventKind::RelationCreate | EventKind::RelationTombstone | EventKind::RelationUpdate => {
-            EventProductClass::Relation
-        }
+        EventKind::RelationCreate
+        | EventKind::RelationReplace
+        | EventKind::RelationTombstone
+        | EventKind::RelationUpdate => EventProductClass::Relation,
         EventKind::RsvpSet => EventProductClass::Strand,
         EventKind::SchemaDefine => EventProductClass::Schema,
         EventKind::SpaceArchive
         | EventKind::SpaceCreate
         | EventKind::SpaceParent
+        | EventKind::SpaceRebalanceRanks
         | EventKind::SpaceRestore
         | EventKind::SpaceTombstone
         | EventKind::SpaceUpdate => EventProductClass::Space,

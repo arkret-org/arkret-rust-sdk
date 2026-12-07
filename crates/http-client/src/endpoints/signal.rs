@@ -3,7 +3,9 @@
 use std::time::Duration;
 
 use arkret_models_collaboration::SignalStreamFrame;
-use arkret_models_collaboration::signal_operations::SignalSubmitResponseBody;
+use arkret_models_collaboration::signal_operations::{
+    SignalBatchSubmitRequestBody, SignalBatchSubmitResponseBody, SignalSubmitResponseBody,
+};
 use arkret_wire::SignalEnvelope;
 use reqwest::header::CONTENT_TYPE;
 use reqwest::{Method, Response};
@@ -93,6 +95,60 @@ impl Client {
             ));
         }
         Ok(())
+    }
+
+    /// Send a batch of encrypted Signal envelopes (`POST /_arkret/self/signal`, 1..=64 items).
+    pub async fn signal_send_batch(
+        &self,
+        batch: &SignalBatchSubmitRequestBody,
+    ) -> Result<SignalBatchSubmitResponseBody> {
+        self.signal_send_batch_with_transport_observation(batch)
+            .await
+            .map(|(outcome, _observation)| outcome)
+    }
+
+    /// Send a batch of encrypted Signal envelopes and return bounded HTTP transport observation.
+    pub async fn signal_send_batch_with_transport_observation(
+        &self,
+        batch: &SignalBatchSubmitRequestBody,
+    ) -> Result<(SignalBatchSubmitResponseBody, SignalSendTransportObservation)> {
+        if batch.signals.is_empty() || batch.signals.len() > 64 {
+            return Err(Error::Protocol(
+                "signal batch must carry 1..=64 SignalEnvelope items".to_owned(),
+            ));
+        }
+        for envelope in &batch.signals {
+            envelope.validate_structural()?;
+        }
+        let request = self.canonical_json_body(
+            self.request(Method::POST, "/_arkret/self/signal")?,
+            batch,
+        )?;
+        let started = Instant::now();
+        let response = self.send_response(request).await?;
+        let status = response.status().as_u16();
+        #[cfg(not(target_arch = "wasm32"))]
+        let http_version = format!("{:?}", response.version());
+        #[cfg(target_arch = "wasm32")]
+        let http_version = String::new();
+        let content_type = response
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_owned();
+        let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
+        let start_to_full_response = started.elapsed();
+        let outcome = serde_json::from_slice(&body)?;
+        Ok((
+            outcome,
+            SignalSendTransportObservation {
+                status,
+                http_version,
+                content_type,
+                start_to_full_response,
+            },
+        ))
     }
 
     /// Send one encrypted Signal envelope.

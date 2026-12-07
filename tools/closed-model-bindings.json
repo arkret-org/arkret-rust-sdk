@@ -438,7 +438,7 @@
               "/// Per-pin limited-trust record",
               "/// (`did-binding-contracts.schema.json#/$defs/limited_trust`).",
               "///",
-              "/// \u00a75.5 replaced the old single \"reason\" with one state per pin, because the two",
+              "/// §5.5 replaced the old single \"reason\" with one state per pin, because the two",
               "/// pins fail independently and for different reasons: a `did:webvh` binding that",
               "/// lost only `version_id` because the resolver did not surface it is a resolver",
               "/// defect, while a `did:key` binding that has no history at all is a terminal",
@@ -476,14 +476,14 @@
               "/// One registered freshness profile row",
               "/// (`did-binding-contracts.schema.json#/$defs/freshness_profile`).",
               "///",
-              "/// \u00a75.4 makes every DID authority call site reference exactly one profile id",
-              "/// through its operation / action registration \u2014 natural-language tier guessing",
+              "/// §5.4 makes every DID authority call site reference exactly one profile id",
+              "/// through its operation / action registration — natural-language tier guessing",
               "/// (\"directory-ish, so any cache will do\") is forbidden, and an unknown id is",
               "/// treated as `high`, never as \"anything cached is fine\".",
               "///",
               "/// `fresh_for_seconds` is the **single** freshness threshold: `refresh_at =",
               "/// verified_at + fresh_for_seconds` and an authority call's `max_age` is the",
-              "/// same value. Two separately maintained constants are exactly the drift \u00a75.4",
+              "/// same value. Two separately maintained constants are exactly the drift §5.4",
               "/// forbids, so [`Self::requirement`] is the only way to obtain a",
               "/// [`FreshnessRequirement`] from a profile.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -553,7 +553,7 @@
               "///",
               "/// A witness revocation, an organization merge or a falsified consistency proof",
               "/// arrives as a *coordinate* (witness DID, organization, log head), never as a",
-              "/// digest \u2014 digests are one-way, so `evidence_digest` cannot answer \"which",
+              "/// digest — digests are one-way, so `evidence_digest` cannot answer \"which",
               "/// bindings depend on witness X\". This record can, and a store that declares",
               "/// evidence-bearing methods MUST index it at least by witness DID.",
               "#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]",
@@ -1880,12 +1880,6 @@
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
-              },
-              "history_custody": {
-                "name": "history_custody",
-                "visibility": "pub",
-                "type": "arkret_models_crypto::AgentHistoryCustody",
-                "attributes": []
               }
             }
           }
@@ -2788,6 +2782,14 @@
                 "visibility": "pub",
                 "type": "Vec<PollAnswer>",
                 "attributes": []
+              },
+              "closes_at": {
+                "name": "closes_at",
+                "visibility": "pub",
+                "type": "Option<chrono::DateTime<chrono::Utc>>",
+                "attributes": [
+                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp\"\n    )]"
+                ]
               }
             }
           }
@@ -3100,6 +3102,32 @@
           }
         },
         {
+          "name": "BirthAnchorAssertion",
+          "schema": "event-payload.schema.json#/$defs/birth_anchor_assertion",
+          "rust": {
+            "signature": "pub struct BirthAnchorAssertion",
+            "attributes": [
+              "/// Counterpart for `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/birth_anchor_assertion`.",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "signature_algorithm": {
+                "name": "signature_algorithm",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              },
+              "signature": {
+                "name": "signature",
+                "visibility": "pub",
+                "type": "Base64UrlString",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
           "name": "RealmCreatePayload",
           "schema": "event-payload.schema.json#/$defs/realm_create_payload",
           "rust": {
@@ -3116,6 +3144,14 @@
                 "visibility": "pub",
                 "type": "RealmGenesis",
                 "attributes": []
+              },
+              "birth_anchor_assertion": {
+                "name": "birth_anchor_assertion",
+                "visibility": "pub",
+                "type": "Option<BirthAnchorAssertion>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"deserialize_non_null_optional\")]"
+                ]
               }
             }
           }
@@ -3154,7 +3190,7 @@
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_organization_payload`.",
               "///",
               "/// Organization-side endorsement or revocation for a Realm relationship. The",
-              "/// reducer cell subject is `(organization_id, relationship)` \u2014 `statement_id`",
+              "/// reducer cell subject is `(organization_id, relationship)` — `statement_id`",
               "/// is audit identity, not the cell subject. Field order mirrors the spec schema",
               "/// `properties` ordering.",
               "#[derive(Clone, Debug, Serialize, Deserialize)]",
@@ -3374,7 +3410,7 @@
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/cross_object_redaction_payload`.",
               "///",
               "/// `ak.redaction` is the cross-object redaction kind. Per",
-              "/// `models/common-fields.md` \u00a75.1 (Message exemption) its target set excludes",
+              "/// `models/common-fields.md` §5.1 (Message exemption) its target set excludes",
               "/// Message: `message_id` is not a member and `target_ref` cannot spell",
               "/// `ak:message:`, because Message reaches `state=redacted` only through the",
               "/// object-scoped `ak.message.redact`. This type is the single place that",
@@ -3889,7 +3925,7 @@
               "/// (`event-payload.schema.json#/$defs/strand_move_payload`).",
               "///",
               "/// Moves a Strand between List Spaces. The destination is single-sourced by",
-              "/// `target_space_id` \u2014 writers MUST NOT put `list_space_id` directly on the",
+              "/// `target_space_id` — writers MUST NOT put `list_space_id` directly on the",
               "/// payload (`additionalProperties:false` enforces this; the reducer compiles",
               "/// `target_space_id` into the position cell). `from_space_id` is an optional",
               "/// hint the reducer can infer. Required: `board_space_id`, `strand_id`,",
@@ -4807,11 +4843,11 @@
               "/// Wire counterpart:",
               "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_alias_declaration`.",
               "///",
-              "/// `ak.realm.alias` declaration \u2014 the ONLY wire carrier of a Realm alias.",
+              "/// `ak.realm.alias` declaration — the ONLY wire carrier of a Realm alias.",
               "///",
               "/// `realm.schema.json` is a closed object with no `alias` property, and",
               "/// Realm genesis/profile payloads MUST NOT carry one",
-              "/// (`discovery/object-addressing.md` \u00a73.3).",
+              "/// (`discovery/object-addressing.md` §3.3).",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
@@ -5459,7 +5495,7 @@
               "///",
               "/// The profile is fixed to the discussion track family and the plaintext",
               "/// therefore carries no `track_name` at all",
-              "/// (`zh/discovery/profiles-presence.md` \u00a73.5).",
+              "/// (`zh/discovery/profiles-presence.md` §3.5).",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
@@ -5491,10 +5527,8 @@
               "ttl_ms": {
                 "name": "ttl_ms",
                 "visibility": "pub",
-                "type": "Option<u64>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
+                "type": "u64",
+                "attributes": []
               }
             }
           }
@@ -5512,7 +5546,7 @@
               "/// Event history, so it carries no `id`, no `schema`, no `created_at` and no",
               "/// `realm_id`. Realm scope is already bound into the ciphertext by the Signal",
               "/// AAD, the sending device and send time are on the signed envelope, and the",
-              "/// payload kind is the `kind` const. One type both seals and opens \u2014 the",
+              "/// payload kind is the `kind` const. One type both seals and opens — the",
               "/// closed schema and this struct describe the same five fields, so a sender's",
               "/// own bytes deserialize back.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -6215,7 +6249,7 @@
               "///",
               "/// This is the single Rust expression of",
               "/// `identity-resolution.schema.json#/$defs/service_route_projection`",
-              "/// (`sync/service-surface.md` \u00a72.6). It is produced either locally by",
+              "/// (`sync/service-surface.md` §2.6). It is produced either locally by",
               "/// [`AuthenticatedServiceResolution::projection`] after method-native",
               "/// verification, or handed over already verified inside an own-Station result",
               "/// such as the media service binding. There is deliberately only one type: a",
@@ -7267,6 +7301,58 @@
       "inline": true,
       "types": [
         {
+          "name": "FrozenCoreBackupSummary",
+          "schema": "recovery-session.schema.json#/$defs/frozen_core_backup_summary",
+          "rust": {
+            "signature": "pub struct FrozenCoreBackupSummary",
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "backup_id": {
+                "name": "backup_id",
+                "visibility": "pub",
+                "type": "arkret_wire::BackupId",
+                "attributes": []
+              },
+              "series_id": {
+                "name": "series_id",
+                "visibility": "pub",
+                "type": "arkret_wire::BackupSeriesId",
+                "attributes": []
+              },
+              "series_sequence": {
+                "name": "series_sequence",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": []
+              },
+              "recipient_method": {
+                "name": "recipient_method",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              },
+              "recipient_key_ref": {
+                "name": "recipient_key_ref",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "ciphertext_digest": {
+                "name": "ciphertext_digest",
+                "visibility": "pub",
+                "type": "Hash",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
           "name": "RecoverySessionProofSummary",
           "schema": "recovery-session.schema.json#/$defs/proof_summary",
           "rust": {
@@ -8188,6 +8274,14 @@
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
+              },
+              "frozen_core_backups": {
+                "name": "frozen_core_backups",
+                "visibility": "pub",
+                "type": "Vec<FrozenCoreBackupSummary>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Vec::is_empty\")]"
+                ]
               }
             }
           }
@@ -9072,7 +9166,7 @@
               "/// one number could not state where this result stands in all of them.",
               "///",
               "/// Convergence is by stable domain selector plus `expected_commit_id` CAS, so a",
-              "/// caller writes back against the `revision` of the exact entry it read \u2014 never",
+              "/// caller writes back against the `revision` of the exact entry it read — never",
               "/// against a whole-Realm token.",
               "/// Field declaration order is byte-for-byte the `properties` order of",
               "/// `account-state-view.schema.json#/$defs/current`.",
@@ -9282,7 +9376,7 @@
               "/// The Account Authority populates it from a Station-local revocation",
               "/// admission record, which is the only source of the origin-derived",
               "/// authorization Event and generation. That record deliberately carries no",
-              "/// RealmCommit witness, so this binding names the authorization Event alone \u2014",
+              "/// RealmCommit witness, so this binding names the authorization Event alone —",
               "/// it is not a `CommittedEventRef` and MUST NOT be taken from client input, a",
               "/// local cache or a private lookup.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
@@ -10830,7 +10924,7 @@
               "/// `keys-operations.schema.json#/$defs/backup_active_series_state`.",
               "///",
               "/// v1 registers exactly one backup class, `secret_storage` (key-management",
-              "/// \u00a77.5.0 / \u00a77.6.1). The object is closed: an `mls_history` or private class",
+              "/// §7.5.0 / §7.6.1). The object is closed: an `mls_history` or private class",
               "/// member is schema-invalid and is rejected rather than ignored.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -10942,7 +11036,7 @@
             "signature": "pub struct KeyBackupSummary",
             "attributes": [
               "/// `keys-operations.schema.json#/$defs/backup_metadata`: the closed list",
-              "/// summary of one stored envelope (key-management \u00a77.6.1).",
+              "/// summary of one stored envelope (key-management §7.6.1).",
               "///",
               "/// Field order is the schema `properties` order. Optional members are absent",
               "/// or carry a value; only the schema's tristate members (`supersedes_id`,",
@@ -11059,6 +11153,22 @@
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\"\n    )]",
                   "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Option<Object>)))]"
+                ]
+              },
+              "contents": {
+                "name": "contents",
+                "visibility": "pub",
+                "type": "Vec<crate::SecretStorageContentIndex>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Vec::is_empty\")]"
+                ]
+              },
+              "replaced_by_backup_id": {
+                "name": "replaced_by_backup_id",
+                "visibility": "pub",
+                "type": "Option<BackupId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
               }
             }
@@ -12026,7 +12136,7 @@
               "/// Closed applicant proof for one automatic join gate",
               "/// (`event-payload.schema.json#/$defs/join_gate_proof`).",
               "///",
-              "/// The binding tuple \u2014 gate, Realm, applicant, policy revision, creation time \u2014",
+              "/// The binding tuple — gate, Realm, applicant, policy revision, creation time —",
               "/// rides as wire members and is covered by `proofs`, so a proof replayed across",
               "/// Realms, applicants or policy revisions fails by field comparison before any",
               "/// signature is checked. Freshness is judged against the enclosing Event's",
@@ -12124,7 +12234,7 @@
               "/// (`event-payload.schema.json#/$defs/membership_payload`).",
               "///",
               "/// `additionalProperties:false`: the removed `handle` / `from` keys that older",
-              "/// inkson call sites tried to emit are intentionally NOT representable here \u2014",
+              "/// inkson call sites tried to emit are intentionally NOT representable here —",
               "/// `handle` has no spec-legal home in this payload (the member identity is",
               "/// carried by `member_id`; handle evidence lives in signed `HandleClaim`",
               "/// objects on the roster, not the durable membership event), and the FSM",
@@ -14110,14 +14220,6 @@
                   "#[serde(default, skip_serializing_if = \"BTreeMap::is_empty\")]"
                 ]
               },
-              "encrypted_private_fields": {
-                "name": "encrypted_private_fields",
-                "visibility": "pub",
-                "type": "Option<EncryptedEnvelope>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
               "actor_id": {
                 "name": "actor_id",
                 "type": "Option<ActorId>",
@@ -14129,7 +14231,7 @@
         },
         {
           "name": "PrivateProfileFields",
-          "schema": "actor-profile.schema.json#/$defs/private_profile_fields",
+          "schema": "private-profile-fields.schema.json",
           "rust": {
             "signature": "pub struct PrivateProfileFields",
             "attributes": [
@@ -17713,68 +17815,6 @@
           }
         },
         {
-          "name": "ContentCoverageEntry",
-          "schema": "content-encryption.schema.json#/$defs/coverage_entry"
-        },
-        {
-          "name": "ContentCoveragePage",
-          "schema": "content-encryption.schema.json#/$defs/coverage",
-          "rust": {
-            "signature": "pub struct ContentCoveragePage",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "effective_scope": {
-                "name": "effective_scope",
-                "visibility": "pub",
-                "type": "arkret_wire::ScopeRef",
-                "attributes": []
-              },
-              "genesis_event_ref": {
-                "name": "genesis_event_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::EventId",
-                "attributes": []
-              },
-              "cut": {
-                "name": "cut",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "entries": {
-                "name": "entries",
-                "visibility": "pub",
-                "type": "Vec<ContentCoverageEntry>",
-                "attributes": []
-              },
-              "backup_refs": {
-                "name": "backup_refs",
-                "visibility": "pub",
-                "type": "Vec<arkret_wire::BackupId>",
-                "attributes": []
-              },
-              "previous_page_digest": {
-                "name": "previous_page_digest",
-                "visibility": "pub",
-                "type": "Option<arkret_wire::Hash>",
-                "attributes": [
-                  "#[serde(deserialize_with = \"crate::content_history::required_nullable\")]"
-                ]
-              },
-              "page_digest": {
-                "name": "page_digest",
-                "visibility": "pub",
-                "type": "arkret_wire::Hash",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
           "name": "HistoryKeySelector",
           "schema": "content-encryption.schema.json#/$defs/key_selector",
           "expect_large_enum_variant": true
@@ -17794,10 +17834,6 @@
         {
           "name": "ContentRecoveryBinding",
           "schema": "content-encryption.schema.json#/$defs/recovery_binding"
-        },
-        {
-          "name": "AgentHistoryCustody",
-          "schema": "content-encryption.schema.json#/$defs/custody"
         },
         {
           "name": "ContentRecoveryState",
@@ -17824,12 +17860,6 @@
                 "name": "pcr_cut",
                 "visibility": "pub",
                 "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "coverage_head_digest": {
-                "name": "coverage_head_digest",
-                "visibility": "pub",
-                "type": "arkret_wire::Hash",
                 "attributes": []
               },
               "restored_event_count": {
@@ -17921,14 +17951,6 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
-              },
-              "agent_delivery": {
-                "name": "agent_delivery",
-                "visibility": "pub",
-                "type": "Option<AgentRecoveryDelivery>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
-                ]
               }
             }
           }
@@ -17940,10 +17962,6 @@
         {
           "name": "ContentHistoryBackupAccess",
           "schema": "content-encryption.schema.json#/$defs/history_backup_access"
-        },
-        {
-          "name": "ContentRecoveryOldLeaf",
-          "schema": "content-encryption.schema.json#/$defs/recovery_inventory_entry/properties/old_leaves/items"
         },
         {
           "name": "ContentRecoveryInventoryEntry",
@@ -18049,192 +18067,6 @@
                 "name": "delivery_signing_key",
                 "visibility": "pub",
                 "type": "Option<ContentScopeRetirementDeliverySigningKey>",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentRecoveryDelivery",
-          "schema": "content-encryption.schema.json#/$defs/agent_recovery_delivery",
-          "rust": {
-            "signature": "pub struct AgentRecoveryDelivery",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "custodian_commit": {
-                "name": "custodian_commit",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "sealed_manifest_ref": {
-                "name": "sealed_manifest_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::BlobRef",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "SealedManifestWrite",
-          "schema": "content-encryption.schema.json#/$defs/sealed_manifest_write",
-          "rust": {
-            "signature": "pub struct SealedManifestWrite",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "sealed_bytes_base64url": {
-                "name": "sealed_bytes_base64url",
-                "visibility": "pub",
-                "type": "arkret_wire::Base64UrlString",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "SealedManifestAddress",
-          "schema": "content-encryption.schema.json#/$defs/sealed_manifest_address",
-          "rust": {
-            "signature": "pub struct SealedManifestAddress",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "sealed_manifest_ref": {
-                "name": "sealed_manifest_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::BlobRef",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentCustodianRecovery",
-          "schema": "content-encryption.schema.json#/$defs/agent_custodian_recovery",
-          "rust": {
-            "signature": "pub struct AgentCustodianRecovery",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "replacement": {
-                "name": "replacement",
-                "visibility": "pub",
-                "type": "ContentEndpoint",
-                "attributes": []
-              },
-              "pcr_cut": {
-                "name": "pcr_cut",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "coverage_head_digest": {
-                "name": "coverage_head_digest",
-                "visibility": "pub",
-                "type": "arkret_wire::Hash",
-                "attributes": []
-              },
-              "verified_event_count": {
-                "name": "verified_event_count",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]"
-                ]
-              },
-              "sealed_manifest_ref": {
-                "name": "sealed_manifest_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::BlobRef",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentRuntimeRecovery",
-          "schema": "content-encryption.schema.json#/$defs/agent_runtime_recovery",
-          "rust": {
-            "signature": "pub struct AgentRuntimeRecovery",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "state": {
-                "name": "state",
-                "visibility": "pub",
-                "type": "ContentRecoveryState",
-                "attributes": []
-              },
-              "pcr_cut": {
-                "name": "pcr_cut",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "restored_event_count": {
-                "name": "restored_event_count",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]"
-                ]
-              },
-              "cleanup_inventory_digest": {
-                "name": "cleanup_inventory_digest",
-                "visibility": "pub",
-                "type": "Option<arkret_wire::Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
-                ]
-              },
-              "cleanup_completed": {
-                "name": "cleanup_completed",
-                "visibility": "pub",
-                "type": "bool",
-                "attributes": []
-              },
-              "inventory_blob_ref": {
-                "name": "inventory_blob_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::BlobRef",
-                "attributes": []
-              },
-              "cleanup_blob_ref": {
-                "name": "cleanup_blob_ref",
-                "visibility": "pub",
-                "type": "Option<arkret_wire::BlobRef>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
-                ]
-              },
-              "replacement": {
-                "name": "replacement",
-                "visibility": "pub",
-                "type": "ContentEndpoint",
-                "attributes": []
-              },
-              "custodian_commit": {
-                "name": "custodian_commit",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
                 "attributes": []
               }
             }
@@ -19744,7 +19576,7 @@
           "rust": {
             "signature": "pub struct SidecarBackupSeriesContextResponseBody",
             "attributes": [
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
               "#[serde(remote = \"Self\", deny_unknown_fields)]"
             ],
             "members": {
@@ -19788,12 +19620,6 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "custody_authorization_ref": {
-                "name": "custody_authorization_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::EventId",
-                "attributes": []
-              },
               "recovery_policy_ref": {
                 "name": "recovery_policy_ref",
                 "visibility": "pub",
@@ -19805,6 +19631,14 @@
                 "visibility": "pub",
                 "type": "crate::RecoveryKeyAgreementEntry",
                 "attributes": []
+              },
+              "current_epoch_covered_backup": {
+                "name": "current_epoch_covered_backup",
+                "visibility": "pub",
+                "type": "Option<crate::KeyBackupSummary>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               }
             }
           }
@@ -19987,12 +19821,32 @@
           "openapi": false
         },
         {
+          "name": "SidecarDepositBackupUnlockResponseBody",
+          "schema": "keys-operations.schema.json#/$defs/sidecar_deposit_backup_unlock_response_body",
+          "rust": {
+            "signature": "pub struct SidecarDepositBackupUnlockResponseBody",
+            "attributes": [
+              "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "backup": {
+                "name": "backup",
+                "visibility": "pub",
+                "type": "arkret_models_crypto::KeyBackup",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
           "name": "KeysBackupsUnlockResponseBody",
           "schema": "keys-operations.schema.json#/$defs/keys_backups_unlock_response_body",
           "reference_variants": {
             "Account": "arkret_models_crypto::KeyBackup",
             "Device": "arkret_models_crypto::RealmActorBackupUnlockResponseBody",
-            "Manager": "RealmActorArchiveUnlockResponseBody"
+            "Manager": "RealmActorArchiveUnlockResponseBody",
+            "Sidecar": "SidecarDepositBackupUnlockResponseBody"
           },
           "partial_eq": false,
           "openapi": false,

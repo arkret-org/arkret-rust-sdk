@@ -119,37 +119,3 @@ fn preparation_rejects_phase_mismatch_null_extra_and_non_account_subject() {
     );
     assert!(prepared.validate().is_err());
 }
-
-#[test]
-fn only_a_later_custodian_commit_can_bind_an_agent_delivery() {
-    let mut value = fixture()["prepared"].clone();
-    value["replacement"]["endpoint"] =
-        json!({"kind":"agent_runtime","verification_method":"did:web:agent.example#runtime"});
-    let initial: ContentRecoveryPreparation = serde_json::from_value(value.clone()).unwrap();
-    value["agent_delivery"] = json!({
-        "custodian_commit": value["pcr_cut"],
-        "sealed_manifest_ref": value["inventory_blob_ref"],
-    });
-    let mut published: ContentRecoveryPreparation = serde_json::from_value(value).unwrap();
-    assert!(published.validate().is_err());
-    published
-        .agent_delivery
-        .as_mut()
-        .unwrap()
-        .custodian_commit
-        .stream_position += 1;
-    let check = |current: &ContentRecoveryPreparation, previous: &ContentRecoveryPreparation| {
-        current.validate_for_episode(
-            &initial.replacement.authorization_event_ref,
-            &initial.replacement,
-            &initial.pcr_cut,
-            Some(previous),
-        )
-    };
-    check(&published, &initial).unwrap();
-    assert!(check(&initial, &published).is_err());
-    let mut rebound = published.clone();
-    rebound.agent_delivery.as_mut().unwrap().sealed_manifest_ref =
-        arkret_wire::BlobRef::from_bytes(b"different delivery");
-    assert!(check(&rebound, &published).is_err());
-}

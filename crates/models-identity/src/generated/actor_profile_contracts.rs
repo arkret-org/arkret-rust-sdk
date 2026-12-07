@@ -2,7 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/actor-profile.schema.json
 // Input: schemas/common-ids.schema.json
-// Input: schemas/encrypted-envelope.schema.json
+// Input: schemas/private-profile-fields.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -42,9 +42,6 @@ pub struct ActorProfileDefinition {
     pub accountable_principal_ids: Option<Vec<DidCoreId>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub profile_fields: BTreeMap<String, Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub encrypted_private_fields: Option<EncryptedEnvelope>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -53,7 +50,7 @@ pub struct ActorProfileDefinition {
     pub actor_id: Option<ActorId>,
 }
 
-/// Counterpart: `actor-profile.schema.json#/$defs/private_profile_fields`.
+/// Counterpart: `private-profile-fields.schema.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrivateProfileFields {

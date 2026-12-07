@@ -1,8 +1,45 @@
-//! Transient Signal submission results.
+//! Transient Signal submission requests and results.
 
-use arkret_wire::{Hash, RealmId};
+use arkret_wire::{Hash, RealmId, SignalEnvelope};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignalBatchSubmitRequestBody {
+    pub signals: Vec<SignalEnvelope>,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SignalBatchItemOutcome {
+    Accepted {
+        accepted: bool,
+        realm_id: RealmId,
+        envelope_digest: Hash,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dispatched_recipient_count: Option<u64>,
+    },
+    Rejected {
+        accepted: bool,
+        realm_id: RealmId,
+        envelope_digest: Hash,
+        error_code: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reason_code: Option<String>,
+    },
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignalBatchSubmitResponseBody {
+    pub outcomes: Vec<SignalBatchItemOutcome>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub server_received_at: DateTime<Utc>,
+}
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]

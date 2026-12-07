@@ -38,7 +38,7 @@ fn non_enumerating_not_found_is_bound_to_its_registered_operations() {
         ServiceOperationId::OpenAgentPairingReadResolveV1,
         ServiceOperationId::OpenAgentPairingCommandSubmitRuntimeKeyRequestV1,
         ServiceOperationId::OpenAgentPairingReadRuntimeKeyRequestStatusV1,
-        ServiceOperationId::SelfAgentParticipationResourceReplaceV1,
+        ServiceOperationId::SelfAgentParticipationResourceGetV1,
         ServiceOperationId::PeerStrandWatchReadCurrentV1,
         ServiceOperationId::EdgeAppletThirdPartyUsersReadListV1,
         ServiceOperationId::SelfRealmActorReadMaterialV1,

@@ -3736,14 +3736,6 @@
       "schema": "content-encryption.schema.json#/$defs/content_epoch_root"
     },
     {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentCoverageEntry",
-      "schema": "content-encryption.schema.json#/$defs/coverage_entry"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentCoveragePage",
-      "schema": "content-encryption.schema.json#/$defs/coverage"
-    },
-    {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::CurrentListTitle",
       "schema": "content-encryption.schema.json#/$defs/current_list_title"
     },
@@ -3758,10 +3750,6 @@
     {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryBinding",
       "schema": "content-encryption.schema.json#/$defs/recovery_binding"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentHistoryCustody",
-      "schema": "content-encryption.schema.json#/$defs/custody"
     },
     {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryCheckpoint",
@@ -3782,10 +3770,6 @@
     {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentHistoryBackupAccess",
       "schema": "content-encryption.schema.json#/$defs/history_backup_access"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryOldLeaf",
-      "schema": "content-encryption.schema.json#/$defs/recovery_inventory_entry/properties/old_leaves/items"
     },
     {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryInventoryEntry",
@@ -3849,7 +3833,7 @@
     },
     {
       "rust_type": "crates/models-identity/src/generated/actor_profile_contracts.rs::PrivateProfileFields",
-      "schema": "actor-profile.schema.json#/$defs/private_profile_fields"
+      "schema": "private-profile-fields.schema.json"
     },
     {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentBackupSourceAttestation",
@@ -4130,26 +4114,6 @@
     {
       "rust_type": "crates/models-collaboration/src/generated/agent_sidecar_contracts.rs::SidecarParticipantAuthorityAgent",
       "schema": "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentRecoveryDelivery",
-      "schema": "content-encryption.schema.json#/$defs/agent_recovery_delivery"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::SealedManifestWrite",
-      "schema": "content-encryption.schema.json#/$defs/sealed_manifest_write"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::SealedManifestAddress",
-      "schema": "content-encryption.schema.json#/$defs/sealed_manifest_address"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentCustodianRecovery",
-      "schema": "content-encryption.schema.json#/$defs/agent_custodian_recovery"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::AgentRuntimeRecovery",
-      "schema": "content-encryption.schema.json#/$defs/agent_runtime_recovery"
     },
     {
       "rust_type": "crates/models-collaboration/src/exact_current_state.rs::PeerExactCurrentStateReadRequestBody",

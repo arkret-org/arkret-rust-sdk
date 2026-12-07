@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=225, active=225
+// Entries: schema_ids=226, active=226
 
 use serde::{Deserialize, Serialize};
 
@@ -41,8 +41,6 @@ pub enum SchemaId {
     AppletConfigurationOperationsV1,
     AppletDeviceAuthenticationV1,
     AppletEdgeOperationsV1,
-    AppletGhostAuthoringRequestBasisV1,
-    AppletGhostOperationsV1,
     AppletInstallAuthoringV1,
     AppletInstallAuthoringRequestBasisV1,
     AppletInstallOperationsV1,
@@ -71,6 +69,7 @@ pub enum SchemaId {
     ContactOperationsV1,
     ContactRemarkV1,
     ContactScopeUpdateV1,
+    ContentBlockForwardedV1,
     ContentBlockPollV1,
     ContentEncryptionV1,
     ContentEncryptionContextV1,
@@ -152,6 +151,7 @@ pub enum SchemaId {
     PrincipalLocatorV1,
     PrincipalOperationsV1,
     PrincipalRegistrationAnchorV1,
+    PrivateProfileFieldsV1,
     PublicKeyV1,
     PushOperationsV1,
     QueryV1,
@@ -166,6 +166,7 @@ pub enum SchemaId {
     RealmAuthorityHandoffV1,
     RealmCommitV1,
     RealmGenesisV1,
+    RealmGhostV1,
     RealmInviteLinkV1,
     RealmInviteLinkTokenV1,
     RealmJoinBootstrapRequestV1,
@@ -270,8 +271,6 @@ impl SchemaId {
         Self::AppletConfigurationOperationsV1,
         Self::AppletDeviceAuthenticationV1,
         Self::AppletEdgeOperationsV1,
-        Self::AppletGhostAuthoringRequestBasisV1,
-        Self::AppletGhostOperationsV1,
         Self::AppletInstallAuthoringV1,
         Self::AppletInstallAuthoringRequestBasisV1,
         Self::AppletInstallOperationsV1,
@@ -300,6 +299,7 @@ impl SchemaId {
         Self::ContactOperationsV1,
         Self::ContactRemarkV1,
         Self::ContactScopeUpdateV1,
+        Self::ContentBlockForwardedV1,
         Self::ContentBlockPollV1,
         Self::ContentEncryptionV1,
         Self::ContentEncryptionContextV1,
@@ -381,6 +381,7 @@ impl SchemaId {
         Self::PrincipalLocatorV1,
         Self::PrincipalOperationsV1,
         Self::PrincipalRegistrationAnchorV1,
+        Self::PrivateProfileFieldsV1,
         Self::PublicKeyV1,
         Self::PushOperationsV1,
         Self::QueryV1,
@@ -395,6 +396,7 @@ impl SchemaId {
         Self::RealmAuthorityHandoffV1,
         Self::RealmCommitV1,
         Self::RealmGenesisV1,
+        Self::RealmGhostV1,
         Self::RealmInviteLinkV1,
         Self::RealmInviteLinkTokenV1,
         Self::RealmJoinBootstrapRequestV1,
@@ -499,8 +501,6 @@ impl SchemaId {
         Self::AppletConfigurationOperationsV1,
         Self::AppletDeviceAuthenticationV1,
         Self::AppletEdgeOperationsV1,
-        Self::AppletGhostAuthoringRequestBasisV1,
-        Self::AppletGhostOperationsV1,
         Self::AppletInstallAuthoringV1,
         Self::AppletInstallAuthoringRequestBasisV1,
         Self::AppletInstallOperationsV1,
@@ -529,6 +529,7 @@ impl SchemaId {
         Self::ContactOperationsV1,
         Self::ContactRemarkV1,
         Self::ContactScopeUpdateV1,
+        Self::ContentBlockForwardedV1,
         Self::ContentBlockPollV1,
         Self::ContentEncryptionV1,
         Self::ContentEncryptionContextV1,
@@ -610,6 +611,7 @@ impl SchemaId {
         Self::PrincipalLocatorV1,
         Self::PrincipalOperationsV1,
         Self::PrincipalRegistrationAnchorV1,
+        Self::PrivateProfileFieldsV1,
         Self::PublicKeyV1,
         Self::PushOperationsV1,
         Self::QueryV1,
@@ -624,6 +626,7 @@ impl SchemaId {
         Self::RealmAuthorityHandoffV1,
         Self::RealmCommitV1,
         Self::RealmGenesisV1,
+        Self::RealmGhostV1,
         Self::RealmInviteLinkV1,
         Self::RealmInviteLinkTokenV1,
         Self::RealmJoinBootstrapRequestV1,
@@ -791,13 +794,6 @@ impl SchemaId {
         "ak.schema.applet_device_authentication.v1";
     /// Closed request/response DTO bundle for Applet edge and bridge operations.
     pub const APPLET_EDGE_OPERATIONS_V1: &'static str = "ak.schema.applet_edge_operations.v1";
-    /// Station-derived Ghost basis binding the exact target server, active installation
-    /// coordinates, Realm and external tuple.
-    pub const APPLET_GHOST_AUTHORING_REQUEST_BASIS_V1: &'static str =
-        "ak.schema.applet_ghost_authoring_request_basis.v1";
-    /// Closed request/response DTO bundle for ak.self.events.command.submit.v1 (Applet-managed
-    /// Ghost Actor provisioning by an installed bridge Applet).
-    pub const APPLET_GHOST_OPERATIONS_V1: &'static str = "ak.schema.applet_ghost_operations.v1";
     /// Closed Station preview, Applet authoring request, and managed-actor creation bundle DTOs for
     /// the durable co-sign handshake.
     pub const APPLET_INSTALL_AUTHORING_V1: &'static str = "ak.schema.applet_install_authoring.v1";
@@ -892,6 +888,8 @@ impl SchemaId {
     /// Closed holder-signed Contact scope replacement payload, including the peer XOR, stable
     /// contact round, version, predecessor and full granted-scope set.
     pub const CONTACT_SCOPE_UPDATE_V1: &'static str = "ak.schema.contact_scope_update.v1";
+    /// Closed single-layer flat snapshot content-block schema for ak.content.forwarded.
+    pub const CONTENT_BLOCK_FORWARDED_V1: &'static str = "ak.schema.content_block_forwarded.v1";
     /// Canonical content-block schema for ak.content.poll and ak.content.poll.response.
     pub const CONTENT_BLOCK_POLL_V1: &'static str = "ak.schema.content_block_poll.v1";
     /// Closed recoverable application root, grant, coverage and recovery-binding carriers.
@@ -1112,6 +1110,8 @@ impl SchemaId {
     /// and PCR genesis.
     pub const PRINCIPAL_REGISTRATION_ANCHOR_V1: &'static str =
         "ak.schema.principal_registration_anchor.v1";
+    /// Closed decrypted plaintext shape for ak.profile.private_fields.
+    pub const PRIVATE_PROFILE_FIELDS_V1: &'static str = "ak.schema.private_profile_fields.v1";
     /// Defs-only canonical PublicKey DTO (kty/kid/algorithm/key, optional key_digest). Owned by its
     /// own document so device, agent, account and to-device surfaces reference one shared
     /// definition instead of reverse-referencing each other's bundles. The {kid, alg, public_key}
@@ -1147,6 +1147,9 @@ impl SchemaId {
     /// Authority-signed finality record for one Realm or Sidecar stream.
     pub const REALM_COMMIT_V1: &'static str = "ak.schema.realm_commit.v1";
     pub const REALM_GENESIS_V1: &'static str = "ak.schema.realm_genesis.v1";
+    /// Closed schemas for lightweight external bridge Ghost Actors (ActorId kind=ghost,
+    /// realm_ghost_status, and ak.realm.ghost.{create,profile.update,status.set}).
+    pub const REALM_GHOST_V1: &'static str = "ak.schema.realm_ghost.v1";
     pub const REALM_INVITE_LINK_V1: &'static str = "ak.schema.realm_invite_link.v1";
     /// Client-only fragment credential; forbidden on HTTP request and response surfaces.
     pub const REALM_INVITE_LINK_TOKEN_V1: &'static str = "ak.schema.realm_invite_link_token.v1";
@@ -1384,10 +1387,6 @@ impl SchemaId {
             Self::AppletConfigurationOperationsV1 => Self::APPLET_CONFIGURATION_OPERATIONS_V1,
             Self::AppletDeviceAuthenticationV1 => Self::APPLET_DEVICE_AUTHENTICATION_V1,
             Self::AppletEdgeOperationsV1 => Self::APPLET_EDGE_OPERATIONS_V1,
-            Self::AppletGhostAuthoringRequestBasisV1 => {
-                Self::APPLET_GHOST_AUTHORING_REQUEST_BASIS_V1
-            }
-            Self::AppletGhostOperationsV1 => Self::APPLET_GHOST_OPERATIONS_V1,
             Self::AppletInstallAuthoringV1 => Self::APPLET_INSTALL_AUTHORING_V1,
             Self::AppletInstallAuthoringRequestBasisV1 => {
                 Self::APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1
@@ -1424,6 +1423,7 @@ impl SchemaId {
             Self::ContactOperationsV1 => Self::CONTACT_OPERATIONS_V1,
             Self::ContactRemarkV1 => Self::CONTACT_REMARK_V1,
             Self::ContactScopeUpdateV1 => Self::CONTACT_SCOPE_UPDATE_V1,
+            Self::ContentBlockForwardedV1 => Self::CONTENT_BLOCK_FORWARDED_V1,
             Self::ContentBlockPollV1 => Self::CONTENT_BLOCK_POLL_V1,
             Self::ContentEncryptionV1 => Self::CONTENT_ENCRYPTION_V1,
             Self::ContentEncryptionContextV1 => Self::CONTENT_ENCRYPTION_CONTEXT_V1,
@@ -1511,6 +1511,7 @@ impl SchemaId {
             Self::PrincipalLocatorV1 => Self::PRINCIPAL_LOCATOR_V1,
             Self::PrincipalOperationsV1 => Self::PRINCIPAL_OPERATIONS_V1,
             Self::PrincipalRegistrationAnchorV1 => Self::PRINCIPAL_REGISTRATION_ANCHOR_V1,
+            Self::PrivateProfileFieldsV1 => Self::PRIVATE_PROFILE_FIELDS_V1,
             Self::PublicKeyV1 => Self::PUBLIC_KEY_V1,
             Self::PushOperationsV1 => Self::PUSH_OPERATIONS_V1,
             Self::QueryV1 => Self::QUERY_V1,
@@ -1525,6 +1526,7 @@ impl SchemaId {
             Self::RealmAuthorityHandoffV1 => Self::REALM_AUTHORITY_HANDOFF_V1,
             Self::RealmCommitV1 => Self::REALM_COMMIT_V1,
             Self::RealmGenesisV1 => Self::REALM_GENESIS_V1,
+            Self::RealmGhostV1 => Self::REALM_GHOST_V1,
             Self::RealmInviteLinkV1 => Self::REALM_INVITE_LINK_V1,
             Self::RealmInviteLinkTokenV1 => Self::REALM_INVITE_LINK_TOKEN_V1,
             Self::RealmJoinBootstrapRequestV1 => Self::REALM_JOIN_BOOTSTRAP_REQUEST_V1,
@@ -1660,10 +1662,6 @@ impl SchemaId {
                 "schemas/applet-device-authentication.schema.json"
             }
             Self::AppletEdgeOperationsV1 => "schemas/applet-edge-operations.schema.json",
-            Self::AppletGhostAuthoringRequestBasisV1 => {
-                "schemas/applet-install-authoring.schema.json"
-            }
-            Self::AppletGhostOperationsV1 => "schemas/applet-ghost-operations.schema.json",
             Self::AppletInstallAuthoringV1 => "schemas/applet-install-authoring.schema.json",
             Self::AppletInstallAuthoringRequestBasisV1 => {
                 "schemas/applet-install-authoring.schema.json"
@@ -1704,6 +1702,7 @@ impl SchemaId {
             Self::ContactOperationsV1 => "schemas/contact-operations.schema.json",
             Self::ContactRemarkV1 => "schemas/contact-remark.schema.json",
             Self::ContactScopeUpdateV1 => "schemas/contact-operations.schema.json",
+            Self::ContentBlockForwardedV1 => "schemas/content-block-forwarded.schema.json",
             Self::ContentBlockPollV1 => "schemas/content-block-poll.schema.json",
             Self::ContentEncryptionV1 => "schemas/content-encryption.schema.json",
             Self::ContentEncryptionContextV1 => "schemas/content-encryption.schema.json",
@@ -1801,6 +1800,7 @@ impl SchemaId {
             Self::PrincipalRegistrationAnchorV1 => {
                 "schemas/principal-registration-anchor.schema.json"
             }
+            Self::PrivateProfileFieldsV1 => "schemas/private-profile-fields.schema.json",
             Self::PublicKeyV1 => "schemas/public-key.schema.json",
             Self::PushOperationsV1 => "schemas/push-operations.schema.json",
             Self::QueryV1 => "schemas/query.schema.json",
@@ -1815,6 +1815,7 @@ impl SchemaId {
             Self::RealmAuthorityHandoffV1 => "schemas/realm-authority-handoff.schema.json",
             Self::RealmCommitV1 => "schemas/realm-commit.schema.json",
             Self::RealmGenesisV1 => "schemas/realm-genesis.schema.json",
+            Self::RealmGhostV1 => "schemas/realm-ghost.schema.json",
             Self::RealmInviteLinkV1 => "schemas/realm-invite-link.schema.json",
             Self::RealmInviteLinkTokenV1 => "schemas/realm-invite-link-token.schema.json",
             Self::RealmJoinBootstrapRequestV1 => "schemas/realm-join-intake.schema.json",
@@ -1934,10 +1935,6 @@ impl SchemaId {
             Self::APPLET_CONFIGURATION_OPERATIONS_V1 => Some(Self::AppletConfigurationOperationsV1),
             Self::APPLET_DEVICE_AUTHENTICATION_V1 => Some(Self::AppletDeviceAuthenticationV1),
             Self::APPLET_EDGE_OPERATIONS_V1 => Some(Self::AppletEdgeOperationsV1),
-            Self::APPLET_GHOST_AUTHORING_REQUEST_BASIS_V1 => {
-                Some(Self::AppletGhostAuthoringRequestBasisV1)
-            }
-            Self::APPLET_GHOST_OPERATIONS_V1 => Some(Self::AppletGhostOperationsV1),
             Self::APPLET_INSTALL_AUTHORING_V1 => Some(Self::AppletInstallAuthoringV1),
             Self::APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1 => {
                 Some(Self::AppletInstallAuthoringRequestBasisV1)
@@ -1978,6 +1975,7 @@ impl SchemaId {
             Self::CONTACT_OPERATIONS_V1 => Some(Self::ContactOperationsV1),
             Self::CONTACT_REMARK_V1 => Some(Self::ContactRemarkV1),
             Self::CONTACT_SCOPE_UPDATE_V1 => Some(Self::ContactScopeUpdateV1),
+            Self::CONTENT_BLOCK_FORWARDED_V1 => Some(Self::ContentBlockForwardedV1),
             Self::CONTENT_BLOCK_POLL_V1 => Some(Self::ContentBlockPollV1),
             Self::CONTENT_ENCRYPTION_V1 => Some(Self::ContentEncryptionV1),
             Self::CONTENT_ENCRYPTION_CONTEXT_V1 => Some(Self::ContentEncryptionContextV1),
@@ -2067,6 +2065,7 @@ impl SchemaId {
             Self::PRINCIPAL_LOCATOR_V1 => Some(Self::PrincipalLocatorV1),
             Self::PRINCIPAL_OPERATIONS_V1 => Some(Self::PrincipalOperationsV1),
             Self::PRINCIPAL_REGISTRATION_ANCHOR_V1 => Some(Self::PrincipalRegistrationAnchorV1),
+            Self::PRIVATE_PROFILE_FIELDS_V1 => Some(Self::PrivateProfileFieldsV1),
             Self::PUBLIC_KEY_V1 => Some(Self::PublicKeyV1),
             Self::PUSH_OPERATIONS_V1 => Some(Self::PushOperationsV1),
             Self::QUERY_V1 => Some(Self::QueryV1),
@@ -2081,6 +2080,7 @@ impl SchemaId {
             Self::REALM_AUTHORITY_HANDOFF_V1 => Some(Self::RealmAuthorityHandoffV1),
             Self::REALM_COMMIT_V1 => Some(Self::RealmCommitV1),
             Self::REALM_GENESIS_V1 => Some(Self::RealmGenesisV1),
+            Self::REALM_GHOST_V1 => Some(Self::RealmGhostV1),
             Self::REALM_INVITE_LINK_V1 => Some(Self::RealmInviteLinkV1),
             Self::REALM_INVITE_LINK_TOKEN_V1 => Some(Self::RealmInviteLinkTokenV1),
             Self::REALM_JOIN_BOOTSTRAP_REQUEST_V1 => Some(Self::RealmJoinBootstrapRequestV1),

@@ -93,31 +93,6 @@ pub struct ContentRootBackupEntry {
     pub root_base64url: ContentRootSecret,
 }
 
-/// Counterpart: `content-encryption.schema.json#/$defs/coverage_entry`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContentCoverageEntry {
-    pub source: arkret_wire::CommittedEventRef,
-    pub root_refs: Vec<arkret_wire::Hash>,
-    pub blob_refs: Vec<arkret_wire::BlobRef>,
-}
-
-/// Counterpart: `content-encryption.schema.json#/$defs/coverage`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContentCoveragePage {
-    pub effective_scope: arkret_wire::ScopeRef,
-    pub genesis_event_ref: arkret_wire::EventId,
-    pub cut: arkret_wire::CommittedEventRef,
-    pub entries: Vec<ContentCoverageEntry>,
-    pub backup_refs: Vec<arkret_wire::BackupId>,
-    #[serde(deserialize_with = "crate::content_history::required_nullable")]
-    pub previous_page_digest: Option<arkret_wire::Hash>,
-    pub page_digest: arkret_wire::Hash,
-}
-
 /// Counterpart: `content-encryption.schema.json#/$defs/key_selector`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -195,16 +170,6 @@ pub struct ContentRecoveryBinding {
     pub inventory_digest: arkret_wire::Hash,
 }
 
-/// Counterpart: `content-encryption.schema.json#/$defs/custody`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentHistoryCustody {
-    pub custodian_actor_id: arkret_wire::ActorId,
-    pub recovery_policy_ref: crate::RecoveryPolicyRef,
-    pub recipient_key_ref: arkret_wire::DidUrl,
-}
-
 /// Counterpart: `content-encryption.schema.json#/$defs/history_recovery/properties/state`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -222,7 +187,6 @@ pub enum ContentRecoveryState {
 pub struct ContentRecoveryCheckpoint {
     pub state: ContentRecoveryState,
     pub pcr_cut: arkret_wire::CommittedEventRef,
-    pub coverage_head_digest: arkret_wire::Hash,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub restored_event_count: u64,
@@ -277,12 +241,6 @@ pub struct ContentRecoveryPreparation {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub inventory_blob_ref: Option<arkret_wire::BlobRef>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub agent_delivery: Option<AgentRecoveryDelivery>,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/history_request`.
@@ -312,16 +270,6 @@ pub struct ContentHistoryBackupAccess {
     pub root_refs: Vec<arkret_wire::Hash>,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_inventory_entry/properties/old_leaves/items`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContentRecoveryOldLeaf {
-    pub leaf_index: u32,
-    pub endpoint: ContentEndpoint,
-}
-
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_inventory_entry`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -329,11 +277,6 @@ pub struct ContentRecoveryOldLeaf {
 pub struct ContentRecoveryInventoryEntry {
     pub effective_scope: arkret_wire::ScopeRef,
     pub genesis_event_ref: arkret_wire::EventId,
-    pub base_group_state_ref: arkret_wire::EventId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub epoch: u64,
-    pub old_leaves: Vec<ContentRecoveryOldLeaf>,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_inventory`.
@@ -639,69 +582,4 @@ pub struct ContentRecoveryScopeCleanupSelfResponseBody {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delivery_signing_key: Option<ContentScopeRetirementDeliverySigningKey>,
-}
-
-/// Counterpart: `content-encryption.schema.json#/$defs/agent_recovery_delivery`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRecoveryDelivery {
-    pub custodian_commit: arkret_wire::CommittedEventRef,
-    pub sealed_manifest_ref: arkret_wire::BlobRef,
-}
-
-/// Counterpart: `content-encryption.schema.json#/$defs/sealed_manifest_write`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SealedManifestWrite {
-    pub sealed_bytes_base64url: arkret_wire::Base64UrlString,
-}
-
-/// Counterpart: `content-encryption.schema.json#/$defs/sealed_manifest_address`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SealedManifestAddress {
-    pub sealed_manifest_ref: arkret_wire::BlobRef,
-}
-
-/// Counterpart: `content-encryption.schema.json#/$defs/agent_custodian_recovery`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentCustodianRecovery {
-    pub replacement: ContentEndpoint,
-    pub pcr_cut: arkret_wire::CommittedEventRef,
-    pub coverage_head_digest: arkret_wire::Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub verified_event_count: u64,
-    pub sealed_manifest_ref: arkret_wire::BlobRef,
-}
-
-/// Counterpart: `content-encryption.schema.json#/$defs/agent_runtime_recovery`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRuntimeRecovery {
-    pub state: ContentRecoveryState,
-    pub pcr_cut: arkret_wire::CommittedEventRef,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub restored_event_count: u64,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub cleanup_inventory_digest: Option<arkret_wire::Hash>,
-    pub cleanup_completed: bool,
-    pub inventory_blob_ref: arkret_wire::BlobRef,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub cleanup_blob_ref: Option<arkret_wire::BlobRef>,
-    pub replacement: ContentEndpoint,
-    pub custodian_commit: arkret_wire::CommittedEventRef,
 }

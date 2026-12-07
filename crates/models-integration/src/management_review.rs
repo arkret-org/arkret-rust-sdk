@@ -93,9 +93,6 @@ impl ManagementReviewRequestBody {
                         (
                             ManagementOperation::CreateBot,
                             crate::RealmActorCreatePayloadActorRole::Bot
-                        ) | (
-                            ManagementOperation::MapGhost,
-                            crate::RealmActorCreatePayloadActorRole::Ghost
                         )
                     )
             }),
