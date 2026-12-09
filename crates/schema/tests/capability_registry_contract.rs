@@ -77,7 +77,7 @@ fn only_registered_creation_approvals_use_an_explicit_administrator_grant() {
                 CapabilityActionId::RealmAdmin
             ),
             (
-                CapabilityActionId::AppletGhostProvision,
+                CapabilityActionId::RealmGhostCreate,
                 CapabilityActionId::RealmAdmin
             ),
         ]
@@ -104,15 +104,18 @@ fn only_registered_creation_approvals_use_an_explicit_administrator_grant() {
                 assert_eq!(carrier.allowed_target_kinds, &["operation"]);
                 assert_eq!(carrier.carrier_class, "non_event_operation");
             }
-            CapabilityActionId::AppletBotProvision | CapabilityActionId::AppletGhostProvision => {
+            CapabilityActionId::AppletBotProvision | CapabilityActionId::RealmGhostCreate => {
                 assert_eq!(
                     descriptor.approval_requirement_eligibility,
                     ApprovalRequirementEligibility::EventSubmissionCarrier
                 );
-                assert_eq!(
-                    descriptor.target_event_kinds,
-                    &[arkret_wire::event_kind_str::REALM_ACTOR_CREATE]
-                );
+                let event_kind = match action {
+                    CapabilityActionId::AppletBotProvision => {
+                        arkret_wire::event_kind_str::REALM_ACTOR_CREATE
+                    }
+                    _ => arkret_wire::event_kind_str::REALM_GHOST_CREATE,
+                };
+                assert_eq!(descriptor.target_event_kinds, &[event_kind]);
                 assert_eq!(
                     carrier.carrier_id,
                     "event_admission_submission.approval_signatures"

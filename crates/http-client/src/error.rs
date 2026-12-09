@@ -23,6 +23,13 @@ pub enum Error {
         error: Box<arkret_wire::Problem>,
     },
 
+    /// The Station returned a rejected item inside a successful Signal batch response.
+    #[error("Signal rejected: {error_code}, reason: {reason_code:?}")]
+    SignalRejected {
+        error_code: String,
+        reason_code: Option<String>,
+    },
+
     /// Transport-stack failure (connect / TLS / timeout / body). The concrete
     /// stack error is stringified at the boundary.
     #[error("HTTP request failed: {0}")]
@@ -91,6 +98,9 @@ impl Error {
     pub fn error_code(&self) -> Option<arkret_wire::ErrorCode> {
         match self {
             Self::Api { error, .. } => error.error_code(),
+            Self::SignalRejected { error_code, .. } => {
+                arkret_wire::ErrorCode::from_wire(error_code)
+            }
             _ => None,
         }
     }

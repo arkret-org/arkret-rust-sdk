@@ -117,7 +117,7 @@ pub fn concrete_content_target(target: &arkret_wire::WireResourceSelector) -> bo
         Kind::Relation => target.relation_id.is_some(),
         Kind::Event => target.event_id.is_some(),
         Kind::Actor => target.actor_id.is_some(),
-        Kind::RealmActor => false,
+        Kind::RealmActor | Kind::RealmGhost => false,
         Kind::Schema => target
             .schema_ref
             .as_ref()
@@ -193,6 +193,7 @@ pub fn key_scope_content_selector(
         relation_id: None,
         event_id: None,
         actor_id: None,
+        realm_ghost_id: None,
         schema_ref: resource.schema_ref.clone(),
         policy_id: None,
         invite_id: None,

@@ -888,6 +888,7 @@ declare_event_token_id_kinds! {
     ActorProfileId, "ak:actor_profile:";
     CallId, "ak:call:";
     EventId, "ak:event:";
+    GhostId, "ak:ghost:";
     GrantId, "ak:grant:";
     InviteId, "ak:invite:";
     RealmInviteLinkId, "ak:realm_invite_link:";
@@ -1225,6 +1226,13 @@ impl MessageId {
     /// Retype this Message token as its durable create Event identity.
     pub fn event_id(&self) -> EventId {
         EventId(encode_event_token("ak:event:", self.token_bytes()))
+    }
+}
+
+impl GhostId {
+    /// Retype the Ghost token as its immutable creation Event identity.
+    pub fn event_id(&self) -> EventId {
+        EventId(encode_event_token(EventId::KIND_PREFIX, self.token_bytes()))
     }
 }
 

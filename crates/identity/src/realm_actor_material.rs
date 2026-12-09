@@ -1,7 +1,8 @@
 //! Cryptographic verification of exact, private Realm actor material.
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_models_integration::{
-    RealmActorMaterial, RealmActorMaterialRequestBody, RealmActorMaterialResponseBody,
+    AccountRealmMaterialRequest, AccountRealmMaterialResponse, RealmActorMaterial,
+    RealmActorMaterialRequestBody, RealmActorMaterialResponseBody, RealmGhostMaterial,
 };
 use arkret_wire::{ActorId, DetachedSignatureContext};
 use chrono::{DateTime, Utc};
@@ -42,31 +43,13 @@ pub fn verify_realm_actor_material(
     {
         return Err(invalid());
     }
-    let document = crate::authenticated_service_document_at(
-        resolution,
-        authority.current_service_id(),
-        material.issued_at,
-    )?;
-    crate::validate_verification_method_relationship(
-        &document,
-        &material.signature.verification_method,
-        &document.id,
-        crate::DidVerificationRelationship::AssertionMethod,
-    )
-    .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-    let key = crate::public_key_material_from_document(
-        &document,
-        &material.signature.verification_method,
-    )
-    .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-    let unsigned = arkret_canonical::unsigned_value(&material, &["signature"])?;
-    arkret_signatures::detached_object::verify_detached_object_signature(
+    verify_material_signature(
+        &material,
         &material.signature,
-        &unsigned,
-        DetachedSignatureContext::RealmActorMaterial,
-        &key,
-    )
-    .map_err(|error| IdentityError::Protocol(error.to_string()))?;
+        material.issued_at,
+        authority,
+        resolution,
+    )?;
     if let RealmActorMaterial::Event {
         event,
         commit,
@@ -86,4 +69,102 @@ pub fn verify_realm_actor_material(
         )?;
     }
     Ok(VerifiedRealmActorMaterial(material))
+}
+
+// Verify the account response before it can enter the local delivery cut.
+pub fn verify_account_realm_material(
+    outcome: AccountRealmMaterialResponse,
+    request: &AccountRealmMaterialRequest,
+    requester: &ActorId,
+    authority: &VerifiedRealmAuthority,
+    resolution: &AuthenticatedServiceResolution,
+    keys: &dyn RealmAuthorityKeyDirectory,
+    now: DateTime<Utc>,
+) -> Result<AccountRealmMaterialResponse> {
+    outcome.validate_for_request(request, requester, now)?;
+    match (outcome, request) {
+        (
+            AccountRealmMaterialResponse::Actor(outcome),
+            AccountRealmMaterialRequest::Actor(request),
+        ) => {
+            let verified = verify_realm_actor_material(
+                outcome, request, requester, authority, resolution, keys, now,
+            )?;
+            Ok(AccountRealmMaterialResponse::Actor(
+                verified.into_material(),
+            ))
+        }
+        (AccountRealmMaterialResponse::Ghost(outcome), AccountRealmMaterialRequest::Ghost(_)) => {
+            let input = &outcome.input;
+            if &input.realm_id != authority.realm_id()
+                || resolution.service_kind != "station"
+                || &resolution.service_id != authority.current_service_id()
+                || !authority
+                    .binds_current_authority(input.governance_generation, &input.authority_ref)
+            {
+                return Err(IdentityError::Protocol(
+                    "Ghost material issuer differs from current governance".into(),
+                ));
+            }
+            verify_material_signature(
+                &outcome,
+                &outcome.signature,
+                input.issued_at,
+                authority,
+                resolution,
+            )?;
+            if let RealmGhostMaterial::Event {
+                event,
+                commit,
+                producer_signer_fact,
+            } = &input.material
+            {
+                crate::account_device_signer_evidence::verify_historical_producer_committed_event(
+                    &arkret_wire::CommittedEventFullView {
+                        event: event.clone(),
+                        commit: commit.clone(),
+                    },
+                    producer_signer_fact,
+                    authority,
+                    keys,
+                    event.event_id.digest_suite_code().digest_suite(),
+                )?;
+            }
+            Ok(AccountRealmMaterialResponse::Ghost(outcome))
+        }
+        _ => Err(IdentityError::Protocol(
+            "Realm material subject kind changed".into(),
+        )),
+    }
+}
+
+fn verify_material_signature(
+    material: &impl serde::Serialize,
+    signature: &arkret_wire::DetachedObjectSignature,
+    issued_at: DateTime<Utc>,
+    authority: &VerifiedRealmAuthority,
+    resolution: &AuthenticatedServiceResolution,
+) -> Result<()> {
+    let document = crate::authenticated_service_document_at(
+        resolution,
+        authority.current_service_id(),
+        issued_at,
+    )?;
+    crate::validate_verification_method_relationship(
+        &document,
+        &signature.verification_method,
+        &document.id,
+        crate::DidVerificationRelationship::AssertionMethod,
+    )
+    .map_err(|error| IdentityError::Protocol(error.to_string()))?;
+    let key = crate::public_key_material_from_document(&document, &signature.verification_method)
+        .map_err(|error| IdentityError::Protocol(error.to_string()))?;
+    let unsigned = arkret_canonical::unsigned_value(material, &["signature"])?;
+    arkret_signatures::detached_object::verify_detached_object_signature(
+        signature,
+        &unsigned,
+        DetachedSignatureContext::RealmActorMaterial,
+        &key,
+    )
+    .map_err(|error| IdentityError::Protocol(error.to_string()))
 }

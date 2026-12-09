@@ -197,6 +197,7 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
         "    pub required_features: &'static [&'static str],",
         "    pub required_constraint_kinds: &'static [&'static str],",
         "    pub non_event_grant_authority_rules: &'static [NonEventGrantAuthorityRule],",
+        "    pub event_grant_authority_rules: &'static [NonEventGrantAuthorityRule],",
         "}",
         "",
         "impl ProfileRequirements {",
@@ -222,6 +223,10 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
         rules = ", ".join(
             non_event_rule(item, registered_event_kinds)
             for item in row.get("non_event_grant_authority_rules", [])
+        )
+        event_rules = ", ".join(
+            non_event_rule(item, registered_event_kinds)
+            for item in row.get("event_grant_authority_rules", [])
         )
         policy = row.get("realm_event_kind_policy")
         allowlist = "None"
@@ -249,6 +254,7 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
                 f"            required_features: {rust_slice(features)},",
                 f"            required_constraint_kinds: {rust_slice(constraints)},",
                 f"            non_event_grant_authority_rules: &[{rules}],",
+                f"            event_grant_authority_rules: &[{event_rules}],",
                 "        });",
             ]
         )
@@ -269,6 +275,13 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
             "    profile_id: &str, grantable_action: &str,",
             ") -> Option<&'static NonEventGrantAuthorityRule> {",
             "    requirements_for(profile_id)?.non_event_grant_authority_rules.iter()",
+            "        .find(|rule| rule.grantable_action == grantable_action)",
+            "}",
+            "",
+            "pub fn event_grant_authority_rule(",
+            "    profile_id: &str, grantable_action: &str,",
+            ") -> Option<&'static NonEventGrantAuthorityRule> {",
+            "    requirements_for(profile_id)?.event_grant_authority_rules.iter()",
             "        .find(|rule| rule.grantable_action == grantable_action)",
             "}",
             "",

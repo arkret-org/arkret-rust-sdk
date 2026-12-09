@@ -14,6 +14,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::events_payloads::realm::GhostExternalNamespace;
+
 /// Approval workflow mode (`grant-constraint.schema.json` /
 /// `moderation.md`): when the approval gate runs relative to commit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -468,6 +470,12 @@ pub struct GrantConstraint {
     pub executed_by: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub registration_epoch: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub ghost_external_namespace: Option<GhostExternalNamespace>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blob_max_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -554,6 +562,14 @@ impl GrantConstraint {
             arkret_wire::validate_bounded_non_typed_identifier(identifier, 256)
                 .map_err(|reason| WireError::Protocol(reason.into()))?;
         }
+        if let Some(namespace) = &self.ghost_external_namespace {
+            if self.constraint_subkind != Some(GrantConstraintSubkind::AppletAuthority) {
+                return Err(WireError::Protocol(
+                    "Ghost namespace requires an applet_authority constraint".into(),
+                ));
+            }
+            namespace.validate()?;
+        }
         Ok(())
     }
 
@@ -611,6 +627,7 @@ impl GrantConstraint {
             applet_id: None,
             executed_by: None,
             registration_epoch: None,
+            ghost_external_namespace: None,
             blob_max_bytes: None,
             blob_presign_max_ttl_seconds: None,
             max_total_blob_bytes: None,

@@ -75,6 +75,8 @@ pub struct OperationFacts {
     pub applet_id: Option<String>,
     pub executed_by: Option<ActorId>,
     pub registration_epoch: Option<String>,
+    pub ghost_external_namespace:
+        Option<arkret_models_collaboration::events_payloads::realm::GhostExternalNamespace>,
     pub strand_id: Option<String>,
     pub space_id: Option<String>,
     /// Frozen source and destination List Spaces for a placement operation.
@@ -786,7 +788,14 @@ fn admits(
                         && constraint
                             .registration_epoch
                             .as_ref()
-                            .is_some_and(|id| id.as_str() == epoch),
+                            .is_some_and(|id| id.as_str() == epoch)
+                        && (action != CapabilityActionId::REALM_GHOST_CREATE
+                            || constraint.ghost_external_namespace.as_ref().is_some_and(
+                                |required| {
+                                    operation.facts.ghost_external_namespace.as_ref()
+                                        == Some(required)
+                                },
+                            )),
                 ),
                 _ => Tri::Unknown,
             }
@@ -1882,13 +1891,14 @@ fn constraint_declares_for_action(
                             _ => constraint.constraint_scope.is_some(),
                         }
                 }
-                "applet_id" | "executed_by" | "registration_epoch" => {
+                "applet_id" | "executed_by" | "registration_epoch" | "ghost_external_namespace" => {
                     constraint.constraint_kind == Kind::AuthorityControl
                         && constraint.constraint_subkind == Some(Subkind::AppletAuthority)
                         && match shorthand {
                             "applet_id" => constraint.applet_id.is_some(),
                             "executed_by" => constraint.executed_by.is_some(),
-                            _ => constraint.registration_epoch.is_some(),
+                            "registration_epoch" => constraint.registration_epoch.is_some(),
+                            _ => constraint.ghost_external_namespace.is_some(),
                         }
                 }
                 "approval_required" => {
@@ -2034,9 +2044,13 @@ pub fn resource_selector_covers(
     child: &WireResourceSelector,
 ) -> bool {
     use arkret_wire::ResourceSelectorKind;
-    if parent.kind == ResourceSelectorKind::RealmActor
-        || child.kind == ResourceSelectorKind::RealmActor
-    {
+    if matches!(
+        parent.kind,
+        ResourceSelectorKind::RealmActor | ResourceSelectorKind::RealmGhost
+    ) || matches!(
+        child.kind,
+        ResourceSelectorKind::RealmActor | ResourceSelectorKind::RealmGhost
+    ) {
         return parent.validate().is_ok() && child.validate().is_ok() && parent == child;
     }
     if parent.kind == ResourceSelectorKind::All {

@@ -1020,12 +1020,39 @@ include!("generated/realm_contracts.rs");
 
 pub use crate::objects::productivity::SearchPolicy;
 
-/// Composite identifier for an external bridge Ghost Actor scoped to one Realm.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub use arkret_wire::RealmGhostId;
+
+/// Exact external identity namespace of an authorized Bridge installation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RealmGhostId {
-    pub realm_id: RealmId,
-    pub ghost_id: String,
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct GhostExternalNamespace {
+    pub protocol: String,
+    pub instance_id: String,
+}
+
+impl GhostExternalNamespace {
+    pub fn validate(&self) -> Result<()> {
+        let mut protocol = self.protocol.bytes();
+        if self.protocol.len() > 64
+            || !protocol
+                .next()
+                .is_some_and(|byte| byte.is_ascii_lowercase())
+            || !protocol.all(|byte| {
+                byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"_.-".contains(&byte)
+            })
+        {
+            return Err(WireError::Protocol(
+                "invalid Ghost external protocol".into(),
+            ));
+        }
+        validate_bounded_non_typed_identifier(&self.instance_id, 256)
+            .map_err(|reason| WireError::Protocol(reason.into()))
+    }
+
+    pub fn contains(&self, external_ref: &GhostExternalRef) -> bool {
+        self.protocol == external_ref.protocol && self.instance_id == external_ref.instance_id
+    }
 }
 
 /// Closed user-level external bridge identity tuple.
@@ -1056,6 +1083,38 @@ pub struct RealmGhostCreatePayload {
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar_blob_ref: Option<BlobRef>,
+}
+
+impl RealmGhostCreatePayload {
+    pub fn validate(&self) -> Result<()> {
+        GhostExternalNamespace {
+            protocol: self.external_ref.protocol.clone(),
+            instance_id: self.external_ref.instance_id.clone(),
+        }
+        .validate()?;
+        validate_bounded_non_typed_identifier(&self.external_ref.external_user_id, 256)
+            .map_err(|reason| WireError::Protocol(reason.into()))?;
+        if !(1..=256).contains(&self.display_name.chars().count()) {
+            return Err(WireError::Protocol(
+                "invalid Ghost display_name length".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Authoritative current state initialized by a Ghost creation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmGhostStatusValue {
+    pub realm_ghost_id: RealmGhostId,
+    pub status: RealmGhostStatus,
+    pub external_ref: GhostExternalRef,
+    pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_blob_ref: Option<BlobRef>,
+    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
+    pub updated_at: DateTime<Utc>,
 }
 
 /// Payload for `ak.realm.ghost.profile.update`.

@@ -2005,6 +2005,9 @@ current_selector! {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CurrentSelector {
+    RealmGhostStatus {
+        realm_ghost_id: crate::RealmGhostId,
+    },
     RealmActorIdentity {
         #[serde(deserialize_with = "deserialize_realm_actor_selector")]
         actor_id: ActorId,
@@ -2272,6 +2275,9 @@ pub enum CurrentSelector {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum FlatCurrentSelector {
+    RealmGhostStatus {
+        realm_ghost_id: crate::RealmGhostId,
+    },
     RealmActorIdentity {
         #[serde(deserialize_with = "deserialize_realm_actor_selector")]
         actor_id: ActorId,
@@ -2643,6 +2649,9 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                 let flat = serde_json::from_value::<FlatCurrentSelector>(Value::Object(wire))
                     .map_err(serde::de::Error::custom)?;
                 Ok(match flat {
+                    FlatCurrentSelector::RealmGhostStatus { realm_ghost_id } => {
+                        Self::RealmGhostStatus { realm_ghost_id }
+                    }
                     FlatCurrentSelector::RealmActorIdentity { actor_id } => {
                         Self::RealmActorIdentity { actor_id }
                     }

@@ -275,7 +275,7 @@ event_payload_accessors! {
     event_spec::SpaceRebalanceRanks => (as_space_rebalance_ranks, SpaceRebalanceRanksPayload, SpaceRebalanceRanksPayload::validate),
     event_spec::PollClose => (as_poll_close, PollClosePayload, PollClosePayload::validate),
     event_spec::AgentParticipationSet => (as_agent_participation_set, AgentParticipationSetPayload, AgentParticipationSetPayload::validate),
-    event_spec::RealmGhostCreate => (as_realm_ghost_create, RealmGhostCreatePayload),
+    event_spec::RealmGhostCreate => (as_realm_ghost_create, RealmGhostCreatePayload, RealmGhostCreatePayload::validate),
     event_spec::RealmGhostProfileUpdate => (as_realm_ghost_profile_update, RealmGhostProfileUpdatePayload),
     event_spec::RealmGhostStatusSet => (as_realm_ghost_status_set, RealmGhostStatusSetPayload),
     event_spec::AgentKeyAuthorize => (as_agent_key_authorize, AgentKeyAuthorizePayload, AgentKeyAuthorizePayload::validate),

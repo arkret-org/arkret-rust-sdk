@@ -65,6 +65,7 @@ impl EventContentEnvelopesExt for Event {
             self.kind,
             EventKind::MessageCreate
                 | EventKind::MessageRevise
+                | EventKind::PollClose
                 | EventKind::ReactionAdd
                 | EventKind::ReactionRemove
                 | EventKind::AgentSidecarExchangeControl
@@ -284,6 +285,7 @@ fn project(kind: &EventKind, payload: &Value) -> Result<Vec<EventContentEnvelope
             optional(payload, "encrypted_content", "/payload", &mut out)?;
             optional(payload, "encrypted_metadata", "/payload", &mut out)?;
         }
+        EventKind::PollClose => optional(payload, "encrypted_content", "/payload", &mut out)?,
         EventKind::ReactionAdd
         | EventKind::ReactionRemove
         | EventKind::AgentSidecarExchangeControl => {

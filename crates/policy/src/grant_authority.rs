@@ -391,9 +391,9 @@ pub fn current_candidate_sources<'g>(
     clippy::too_many_arguments,
     reason = "Source selection binds the full operation and its evaluation window and issuer."
 )]
-fn sources_with_window<'g>(
+fn sources_with_window<'g, 'a>(
     grant: &'g CapabilityGrant,
-    action: &str,
+    action: &'a str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
     at: DateTime<Utc>,
@@ -404,7 +404,7 @@ fn sources_with_window<'g>(
     if !contributes(grant, action, target) {
         return Err(AuthorityError::Coverage);
     }
-    let walk_sources = |output: &mut BTreeMap<GrantId, &'g CapabilityGrant>, verify_paths| {
+    let walk_sources = |output: &mut BTreeMap<(GrantId, &'a str), &'g CapabilityGrant>, verify_paths| {
         walk(
             grant,
             action,
@@ -424,33 +424,37 @@ fn sources_with_window<'g>(
     // Unconstrained diamonds need only the distinct records. Enumerate branches
     // only when an applicable original edge actually carries a path obligation.
     if matches!(window, SourceWindow::Action)
-        && output.values().any(|parent| {
+        && output.iter().any(|((_, source_action), parent)| {
             (parent.id != grant.id || prospective_issuer.is_some())
                 && parent
                     .constraints
                     .iter()
-                    .any(|rule| path_applies(rule, action))
+                    .any(|rule| path_applies(rule, source_action))
         })
     {
         walk_sources(&mut output, true)?;
     }
-    output.remove(&grant.id);
-    Ok(output.into_values().collect())
+    let mut sources = output
+        .into_values()
+        .filter(|source| source.id != grant.id)
+        .collect::<Vec<_>>();
+    sources.dedup_by(|left, right| left.id == right.id);
+    Ok(sources)
 }
 #[expect(
     clippy::too_many_arguments,
     reason = "Each bounded traversal input and original source remains explicit."
 )]
-fn walk<'g>(
+fn walk<'g, 'a>(
     grant: &'g CapabilityGrant,
-    action: &str,
+    action: &'a str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
     at: DateTime<Utc>,
     root_current: &impl Fn(&IssuerAuthorityRef) -> bool,
     window: SourceWindow,
-    output: &mut BTreeMap<GrantId, &'g CapabilityGrant>,
-    route: &mut Vec<&'g CapabilityGrant>,
+    output: &mut BTreeMap<(GrantId, &'a str), &'g CapabilityGrant>,
+    route: &mut Vec<(&'g CapabilityGrant, &'a str)>,
     prospective_issuer: Option<&ActorId>,
     verify_paths: bool,
 ) -> Result<(), AuthorityError> {
@@ -460,7 +464,8 @@ fn walk<'g>(
     grant
         .validate_authority_shape()
         .map_err(|_| AuthorityError::Unproved)?;
-    if !verify_paths && output.contains_key(&grant.id) {
+    let node = (grant.id.clone(), action);
+    if !verify_paths && output.contains_key(&node) {
         return Ok(());
     }
     let is_active = match window {
@@ -483,12 +488,17 @@ fn walk<'g>(
     if deepest.checked_add(1) != Some(grant.authority_depth) {
         return Err(AuthorityError::Depth);
     }
-    route.push(grant);
+    let issuer_rule = admission::issuer_rule(action)?;
+    let issuer_action = issuer_rule.map_or(action, |rule| rule.issuer_action);
+    route.push((grant, action));
     let mut contributed = false;
     for source in &grant.issuer_authority_refs {
         match source {
             IssuerAuthorityRef::OwnedAgent { .. } => return Err(AuthorityError::Regrant),
             IssuerAuthorityRef::RealmRoot { .. } => {
+                if issuer_rule.is_some_and(|rule| !rule.issuer_owner_authority_allowed) {
+                    continue;
+                }
                 if root_from_source(source).as_ref() != Some(&grant.authority_root_ref) {
                     return Err(AuthorityError::Unproved);
                 }
@@ -496,7 +506,7 @@ fn walk<'g>(
                     return Err(AuthorityError::Closed);
                 }
                 if verify_paths {
-                    check_route(route, action, prospective_issuer)?;
+                    check_route(route, prospective_issuer)?;
                 }
                 // This immutable source was qualified at creation, including
                 // any registered profile issuer-action mapping and evidence.
@@ -512,7 +522,8 @@ fn walk<'g>(
                 {
                     return Err(AuthorityError::Coverage);
                 }
-                if !contributes(parent, action, target) {
+                if !admission::issuer_grant_contributes(parent, issuer_action, target, issuer_rule)
+                {
                     continue;
                 }
                 if parent.authority_depth >= grant.authority_depth {
@@ -529,7 +540,7 @@ fn walk<'g>(
                 // terminal grant may defer its own local allow predicates.
                 walk(
                     parent,
-                    action,
+                    issuer_action,
                     target,
                     grants,
                     at,
@@ -548,7 +559,7 @@ fn walk<'g>(
         return Err(AuthorityError::Coverage);
     }
     route.pop();
-    output.insert(grant.id.clone(), grant);
+    output.insert(node, grant);
     Ok(())
 }
 
@@ -572,15 +583,14 @@ fn path_applies(rule: &GrantConstraint, action: &str) -> bool {
 }
 
 fn check_route(
-    route: &[&CapabilityGrant],
-    action: &str,
+    route: &[(&CapabilityGrant, &str)],
     prospective: Option<&ActorId>,
 ) -> Result<(), AuthorityError> {
     let mut branch = route.iter().rev().peekable();
     let mut issuers = Vec::with_capacity(route.len() + 1);
-    while let Some(parent) = branch.next() {
+    while let Some((parent, action)) = branch.next() {
         issuers.push(issuer_did(&parent.issuer_id));
-        let Some(next) = branch.peek().map(|child| &child.issuer_id).or(prospective) else {
+        let Some(next) = branch.peek().map(|(child, _)| &child.issuer_id).or(prospective) else {
             break;
         };
         for rule in &parent.constraints {
@@ -653,10 +663,10 @@ pub fn known_sources_are_positive_only<'a>(
     target: &WireResourceSelector,
     grants: &'a BTreeMap<GrantId, CapabilityGrant>,
 ) -> bool {
-    let mut pending = vec![terminal];
+    let mut pending = vec![(terminal, action)];
     let mut seen = BTreeSet::new();
-    while let Some(grant) = pending.pop() {
-        if !seen.insert(&grant.id) {
+    while let Some((grant, action)) = pending.pop() {
+        if !seen.insert((&grant.id, action)) {
             continue;
         }
         if grant.constraints.iter().any(|rule| {
@@ -667,15 +677,19 @@ pub fn known_sources_are_positive_only<'a>(
         }) {
             return false;
         }
+        let Ok(issuer_rule) = admission::issuer_rule(action) else {
+            return false;
+        };
+        let issuer_action = issuer_rule.map_or(action, |rule| rule.issuer_action);
         for source in &grant.issuer_authority_refs {
             if let IssuerAuthorityRef::Grant { grant_id } = source
                 && let Some(parent) = grants.get(grant_id)
-                && contributes(parent, action, target)
+                && admission::issuer_grant_contributes(parent, issuer_action, target, issuer_rule)
             {
                 if parent.authority_depth >= grant.authority_depth {
                     return false;
                 }
-                pending.push(parent);
+                pending.push((parent, issuer_action));
             }
         }
     }

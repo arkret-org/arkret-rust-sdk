@@ -259,6 +259,49 @@ fn every_contributing_ancestor_keeps_its_actual_action_window() {
 }
 
 #[test]
+fn ghost_creation_keeps_the_explicit_admin_source_current() {
+    let admin = CapabilityActionId::REALM_ADMIN;
+    let create = CapabilityActionId::REALM_GHOST_CREATE;
+    let target = WireResourceSelector::realm(realm());
+    let (mut parent, mut child) = delegated_pair();
+    parent.actions = vec![admin.into()];
+    parent.constraints = vec![
+        temporal(GrantConstraintEffect::Allow, Some(admin), None, Some(20)),
+        GrantConstraint::authority_control(1, true),
+    ];
+    child.actions = vec![create.into()];
+    child.constraints = vec![GrantConstraint::authority_control(0, false)];
+    let mut rows = BTreeMap::from([(parent.id.clone(), parent.clone())]);
+    assert_eq!(
+        current_sources(&child, create, &target, &rows, at(10), root_current)
+            .unwrap()[0]
+            .id,
+        parent.id
+    );
+    assert!(matches!(
+        current_candidate_sources(&child, create, &target, &rows, at(30), root_current),
+        Err(AuthorityError::Closed)
+    ));
+    rows.get_mut(&parent.id).unwrap().status = CapabilityGrantStatus::Revoked;
+    assert!(matches!(
+        current_sources(&child, create, &target, &rows, at(10), root_current),
+        Err(AuthorityError::Closed)
+    ));
+    parent.actions = vec![CapabilityActionId::REALM_OWNER.into()];
+    rows.insert(parent.id.clone(), parent);
+    assert!(matches!(
+        current_sources(&child, create, &target, &rows, at(10), root_current),
+        Err(AuthorityError::Coverage)
+    ));
+    child.issuer_authority_refs = vec![root_source()];
+    child.authority_depth = 1;
+    assert!(matches!(
+        current_sources(&child, create, &target, &rows, at(10), root_current),
+        Err(AuthorityError::Coverage)
+    ));
+}
+
+#[test]
 fn candidate_lineage_never_downgrades_unknown_or_invalid_sources_to_absence() {
     let (mut parent, child) = delegated_pair();
     parent.constraints[1].expires_at = Some(at(90));

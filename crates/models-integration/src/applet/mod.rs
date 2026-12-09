@@ -21,3 +21,5 @@ pub use realm_actor::*;
 
 mod realm_actor_material;
 pub use realm_actor_material::*;
+mod realm_ghost_material;
+pub use realm_ghost_material::*;

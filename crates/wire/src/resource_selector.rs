@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize, de};
 
 use crate::{
-    ActorId, BlobRef, EventId, InviteId, MessageId, PolicyId, RealmId, RelationId, Result,
-    ScopeRef, SpaceId, StrandId, WireError,
+    ActorId, BlobRef, EventId, InviteId, MessageId, PolicyId, RealmGhostId, RealmId, RelationId,
+    Result, ScopeRef, SpaceId, StrandId, WireError,
 };
 
 /// Opaque object reference wire scalar (`ak:object:...` and friends).
@@ -23,6 +23,7 @@ pub enum ResourceSelectorKind {
     Event,
     Actor,
     RealmActor,
+    RealmGhost,
     Schema,
     Policy,
     Invite,
@@ -67,6 +68,8 @@ pub struct WireResourceSelector {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actor_id: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub realm_ghost_id: Option<RealmGhostId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schema_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub policy_id: Option<PolicyId>,
@@ -92,6 +95,7 @@ impl WireResourceSelector {
             relation_id: None,
             event_id: None,
             actor_id: None,
+            realm_ghost_id: None,
             schema_ref: None,
             policy_id: None,
             invite_id: None,
@@ -120,6 +124,12 @@ impl WireResourceSelector {
             }
             _ => None,
         }
+    }
+
+    pub fn realm_ghost(realm_ghost_id: RealmGhostId) -> Self {
+        let mut selector = Self::for_kind(ResourceSelectorKind::RealmGhost, None);
+        selector.realm_ghost_id = Some(realm_ghost_id);
+        selector
     }
 
     pub fn space(realm_id: RealmId, space_id: SpaceId) -> Self {
@@ -151,6 +161,16 @@ impl WireResourceSelector {
     }
 
     pub fn validate(&self) -> Result<()> {
+        match (&self.kind, &self.realm_ghost_id) {
+            (ResourceSelectorKind::RealmGhost, Some(ghost))
+                if self == &Self::realm_ghost(ghost.clone()) => {}
+            (ResourceSelectorKind::RealmGhost, _) | (_, Some(_)) => {
+                return Err(WireError::Protocol(
+                    "realm_ghost resource requires only kind and complete realm_ghost_id".into(),
+                ));
+            }
+            _ => {}
+        }
         let realm_scoped = matches!(
             self.kind,
             ResourceSelectorKind::Space
@@ -214,6 +234,11 @@ struct ResourceSelectorWire {
     event_id: Option<EventId>,
     #[serde(default)]
     actor_id: Option<ActorId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    realm_ghost_id: Option<RealmGhostId>,
     #[serde(default)]
     schema_ref: Option<String>,
     #[serde(default)]
@@ -244,6 +269,7 @@ impl<'de> Deserialize<'de> for WireResourceSelector {
             relation_id: wire.relation_id,
             event_id: wire.event_id,
             actor_id: wire.actor_id,
+            realm_ghost_id: wire.realm_ghost_id,
             schema_ref: wire.schema_ref,
             policy_id: wire.policy_id,
             invite_id: wire.invite_id,

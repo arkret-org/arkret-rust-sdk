@@ -61,6 +61,7 @@ pub struct ProfileRequirements {
     pub required_features: &'static [&'static str],
     pub required_constraint_kinds: &'static [&'static str],
     pub non_event_grant_authority_rules: &'static [NonEventGrantAuthorityRule],
+    pub event_grant_authority_rules: &'static [NonEventGrantAuthorityRule],
 }
 
 impl ProfileRequirements {
@@ -106,6 +107,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -135,6 +137,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -161,6 +164,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -259,6 +263,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &["ak.feature.agent_runtime_approval_notifications.v1"],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -332,6 +337,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -395,6 +401,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -427,6 +434,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -461,7 +469,10 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
-                required_event_kinds: &[event_kind_str::APPLET_BRIDGE_ERROR],
+                required_event_kinds: &[
+                    event_kind_str::APPLET_BRIDGE_ERROR,
+                    event_kind_str::REALM_GHOST_CREATE,
+                ],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
                     "ak.schema.event.v1",
@@ -469,14 +480,15 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "ak.schema.realm_ghost.v1",
                 ],
                 rejected_event_kinds: &[],
-                required_fixtures: &[],
-                required_capability_actions: &["ak.applet.ghost.provision"],
+                required_fixtures: &["lightweight-ghost-admission-audit-fixture.json"],
+                required_capability_actions: &["ak.realm.ghost.create"],
                 required_features: &[],
                 required_constraint_kinds: &[],
-                non_event_grant_authority_rules: &[NonEventGrantAuthorityRule {
+                non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[NonEventGrantAuthorityRule {
                     issuer_action: "ak.realm.admin",
-                    issuer_owner_authority_allowed: true,
-                    grantable_action: "ak.applet.ghost.provision",
+                    issuer_owner_authority_allowed: false,
+                    grantable_action: "ak.realm.ghost.create",
                     required_registration_event_kind: event_kind_str::APPLET_REGISTRATION,
                     required_claimed_profile: "ak.profile.applet_bridge.v1",
                     required_constraint_kind: "authority_control",
@@ -512,6 +524,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -534,6 +547,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -589,6 +603,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     epoch_binding: "constraint.registration_epoch_exact_registration",
                     requested_action_binding: "grant.action_in_registration.requested_scopes",
                 }],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -611,6 +626,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -673,6 +689,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -714,6 +731,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -755,6 +773,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -792,6 +811,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -844,6 +864,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &["edit_window", "temporal"],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -870,6 +891,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -892,6 +914,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -914,6 +937,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -936,6 +960,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -958,6 +983,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1021,6 +1047,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "window",
                 ],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1150,6 +1177,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1183,6 +1211,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1221,6 +1250,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1254,6 +1284,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1358,6 +1389,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1380,6 +1412,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1410,6 +1443,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1456,6 +1490,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1528,6 +1563,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1615,6 +1651,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1637,6 +1674,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1683,6 +1721,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1705,6 +1744,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1763,6 +1803,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1806,6 +1847,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1844,6 +1886,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &["scope_limitation"],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1866,6 +1909,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1958,6 +2002,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -1999,6 +2044,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2028,6 +2074,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2057,6 +2104,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2098,6 +2146,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2144,6 +2193,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2198,6 +2248,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2241,6 +2292,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2263,6 +2315,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2285,6 +2338,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2311,6 +2365,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2353,6 +2408,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2400,6 +2456,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2450,6 +2507,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2487,6 +2545,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert("ak.profile.principal_control_realm.v1", ProfileRequirements {
@@ -2504,6 +2563,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
             required_features: &[],
             required_constraint_kinds: &[],
             non_event_grant_authority_rules: &[],
+            event_grant_authority_rules: &[],
         });
         map.insert(
             "ak.profile.public_network_identity.v1",
@@ -2536,6 +2596,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2565,6 +2626,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2591,6 +2653,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2617,6 +2680,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2650,6 +2714,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2693,6 +2758,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2726,6 +2792,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2769,6 +2836,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2812,6 +2880,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2834,6 +2903,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2856,6 +2926,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2908,6 +2979,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -2941,6 +3013,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -3002,6 +3075,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -3071,6 +3145,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -3270,6 +3345,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -3296,6 +3372,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -3338,6 +3415,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map.insert(
@@ -3376,6 +3454,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
             },
         );
         map
@@ -3395,6 +3474,16 @@ pub fn non_event_grant_authority_rule(
 ) -> Option<&'static NonEventGrantAuthorityRule> {
     requirements_for(profile_id)?
         .non_event_grant_authority_rules
+        .iter()
+        .find(|rule| rule.grantable_action == grantable_action)
+}
+
+pub fn event_grant_authority_rule(
+    profile_id: &str,
+    grantable_action: &str,
+) -> Option<&'static NonEventGrantAuthorityRule> {
+    requirements_for(profile_id)?
+        .event_grant_authority_rules
         .iter()
         .find(|rule| rule.grantable_action == grantable_action)
 }

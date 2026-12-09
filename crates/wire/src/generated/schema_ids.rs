@@ -808,7 +808,7 @@ impl SchemaId {
     /// by install commit before admission. plan_digest is calculated over this object with
     /// plan_digest omitted.
     pub const APPLET_INSTALL_PLAN_V1: &'static str = "ak.schema.applet_install_plan.v1";
-    /// Station-signed, expiry-bounded provision_bot or provision_ghost authoring request.
+    /// Station-signed, expiry-bounded provision_bot authoring request.
     pub const APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_V1: &'static str =
         "ak.schema.applet_managed_actor_authoring_request.v1";
     /// Controller-signed package used by ak.self.applet.command.install.v1 preview/commit to derive

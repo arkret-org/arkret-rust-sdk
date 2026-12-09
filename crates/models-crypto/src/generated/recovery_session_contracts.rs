@@ -129,7 +129,8 @@ pub struct TrustedRecoveryServiceProofBodyWithSignature {
     pub signature: Base64UrlString,
 }
 
-/// Counterpart: `recovery-session.schema.json#/$defs/device_quorum_proof/properties/signatures/items`.
+/// Counterpart:
+/// `recovery-session.schema.json#/$defs/device_quorum_proof/properties/signatures/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -140,7 +141,8 @@ pub struct DeviceQuorumSignature {
     pub signature: Base64UrlString,
 }
 
-/// Counterpart: `recovery-session.schema.json#/$defs/device_quorum_proof_body/properties/signatures/items`.
+/// Counterpart:
+/// `recovery-session.schema.json#/$defs/device_quorum_proof_body/properties/signatures/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

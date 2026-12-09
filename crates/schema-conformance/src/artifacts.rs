@@ -60,6 +60,7 @@ pub struct ProfileRequirement {
     pub required_constraint_kinds: Vec<String>,
     #[serde(default)]
     pub non_event_grant_authority_rules: Vec<ParsedNonEventGrantAuthorityRule>,
+    pub event_grant_authority_rules: Vec<ParsedNonEventGrantAuthorityRule>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -74,6 +75,7 @@ pub struct ArtifactOperationRequirement {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParsedNonEventGrantAuthorityRule {
     pub issuer_action: String,
+    pub issuer_owner_authority_allowed: bool,
     pub grantable_action: String,
     pub required_registration_event_kind: String,
     pub required_claimed_profile: String,
@@ -318,6 +320,11 @@ impl SpecArtifactBundle {
             non_event_grant_authority_rules: optional_typed_array(
                 entry,
                 "non_event_grant_authority_rules",
+                profile_id,
+            )?,
+            event_grant_authority_rules: optional_typed_array(
+                entry,
+                "event_grant_authority_rules",
                 profile_id,
             )?,
         }))
@@ -1646,7 +1653,7 @@ mod tests {
     }
 
     #[test]
-    fn live_applet_bridge_profile_parses_non_event_grant_authority_rule_when_available() {
+    fn live_applet_bridge_profile_parses_event_grant_authority_rule_when_available() {
         let Some(artifacts_dir) = local_spec_artifacts_dir() else {
             return;
         };
@@ -1655,10 +1662,11 @@ mod tests {
             .profile_requirement("ak.profile.applet_bridge.v1")
             .unwrap()
             .expect("applet bridge profile must exist");
-        assert_eq!(requirement.non_event_grant_authority_rules.len(), 1);
-        let rule = &requirement.non_event_grant_authority_rules[0];
+        assert_eq!(requirement.event_grant_authority_rules.len(), 1);
+        let rule = &requirement.event_grant_authority_rules[0];
+        assert!(!rule.issuer_owner_authority_allowed);
         assert_eq!(rule.issuer_action, "ak.realm.admin");
-        assert_eq!(rule.grantable_action, "ak.applet.ghost.provision");
+        assert_eq!(rule.grantable_action, "ak.realm.ghost.create");
         assert_eq!(
             rule.epoch_binding,
             "constraint.registration_epoch_exact_registration"

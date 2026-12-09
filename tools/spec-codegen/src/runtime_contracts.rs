@@ -433,9 +433,11 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
     {
         bail!("approval eligibility defaults do not preserve the durable/non-event boundary");
     }
-    if approval.actor_private_event_eligibility.as_deref().is_some_and(
-        |eligibility| eligibility != "ineligible_no_registered_carrier"
-    ) {
+    if approval
+        .actor_private_event_eligibility
+        .as_deref()
+        .is_some_and(|eligibility| eligibility != "ineligible_no_registered_carrier")
+    {
         bail!("actor-private Event actions require no approval carrier");
     }
     let carrier_ids = approval
@@ -547,7 +549,10 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
         if approval.actor_private_event_eligibility.is_some()
             && targets_only_actor_private_events(inputs, action)
         {
-            bail!("actor-private action {} cannot override the approval carrier", row.action);
+            bail!(
+                "actor-private action {} cannot override the approval carrier",
+                row.action
+            );
         }
         let carrier = approval
             .carriers
@@ -569,14 +574,16 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
                             .iter()
                             .all(|kind| effect.event_kinds.contains(kind))
                 });
-        if matches!(
-            row.action.as_str(),
-            "ak.applet.bot.provision" | "ak.applet.ghost.provision"
-        ) {
+        let creation_kind = match row.action.as_str() {
+            "ak.applet.bot.provision" => Some("ak.realm.actor.create"),
+            "ak.realm.ghost.create" => Some("ak.realm.ghost.create"),
+            _ => None,
+        };
+        if let Some(creation_kind) = creation_kind {
             if row.eligibility_kind != "event_submission_carrier"
                 || row.carrier_id != "event_admission_submission.approval_signatures"
                 || carrier.carrier_class != "event_submission"
-                || action.target_event_kinds != ["ak.realm.actor.create"]
+                || action.target_event_kinds != [creation_kind]
                 || row.approver_capability_action.as_deref() != Some("ak.realm.admin")
             {
                 bail!(
@@ -609,7 +616,7 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
     }
     for required in [
         "ak.applet.bot.provision",
-        "ak.applet.ghost.provision",
+        "ak.realm.ghost.create",
         "ak.applet.configure",
     ] {
         if !overridden_actions.contains(required) {
@@ -658,8 +665,7 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
         }
     }
     for (name, rule) in &inputs.agent_runtime.capability_sets {
-        if rule.selection_rule != "any_activation_operation_present_in_authorizing_key_actions"
-        {
+        if rule.selection_rule != "any_activation_operation_present_in_authorizing_key_actions" {
             bail!("capability_sets.{name} uses unsupported selection_rule");
         }
         let activation = rule.activation_operations.iter().collect::<BTreeSet<_>>();
@@ -1528,7 +1534,7 @@ mod tests {
 
     #[test]
     fn event_approval_overrides_preserve_the_durable_carrier_and_admin_qualification() {
-        for action_id in ["ak.applet.bot.provision", "ak.applet.ghost.provision"] {
+        for action_id in ["ak.applet.bot.provision", "ak.realm.ghost.create"] {
             let inputs = SpecInputs::load(&spec_artifacts()).expect("load canonical artifacts");
             validate(&inputs).expect("formal event override");
             let action = inputs
@@ -1585,7 +1591,7 @@ mod tests {
 
     #[test]
     fn realm_actor_creation_approval_overrides_reject_wrong_carriers_targets_and_approvers() {
-        for action in ["ak.applet.bot.provision", "ak.applet.ghost.provision"] {
+        for action in ["ak.applet.bot.provision", "ak.realm.ghost.create"] {
             for mutation in 0..4 {
                 let mut inputs =
                     SpecInputs::load(&spec_artifacts()).expect("load canonical artifacts");
@@ -1621,7 +1627,7 @@ mod tests {
     fn required_creation_approval_qualification_cannot_be_omitted() {
         for action in [
             "ak.applet.bot.provision",
-            "ak.applet.ghost.provision",
+            "ak.realm.ghost.create",
             "ak.applet.configure",
         ] {
             let mut inputs = SpecInputs::load(&spec_artifacts()).expect("load canonical artifacts");

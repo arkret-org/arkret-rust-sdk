@@ -7,7 +7,7 @@ use arkret_models_collaboration::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     IssuerAuthorityRef, ManagedActorRole,
 };
-use arkret_wire::{CommitStreamRef, GrantId, RealmCommit};
+use arkret_wire::{CommitStreamRef, GrantId, RealmCommit, WireResourceSelector};
 use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{AuthorityError, active, constraint_window, contributes, root_from_source};
@@ -24,7 +24,7 @@ pub struct GrantAdmissionSource<'a> {
 /// semantics at the native cut. `Ok(None)` means no shorter limit; unknown
 /// policy facts are an error, not an unbounded source.
 pub type GrantPairLifetimeLimit<'a> = &'a (
-        dyn Fn(&str, &arkret_wire::WireResourceSelector) -> Result<Option<u64>, AuthorityError>
+        dyn Fn(&str, &WireResourceSelector) -> Result<Option<u64>, AuthorityError>
             + Sync
     );
 
@@ -161,18 +161,38 @@ fn require_finite(action: &str) -> Result<bool, AuthorityError> {
         .ok_or(AuthorityError::Unproved)
 }
 
-fn issuer_rule(
+pub(super) fn issuer_rule(
     action: &str,
 ) -> Result<Option<&'static arkret_wire::NonEventGrantAuthorityRule>, AuthorityError> {
     let mut matches = arkret_wire::PROFILE_REQUIREMENTS
         .values()
-        .flat_map(|profile| profile.non_event_grant_authority_rules.iter())
+        .flat_map(|profile| {
+            profile
+                .non_event_grant_authority_rules
+                .iter()
+                .chain(profile.event_grant_authority_rules)
+        })
         .filter(|rule| rule.grantable_action == action);
     let rule = matches.next();
     if matches.next().is_some() {
         return Err(AuthorityError::Unproved);
     }
     Ok(rule)
+}
+
+pub(super) fn issuer_grant_contributes(
+    grant: &CapabilityGrant,
+    issuer_action: &str,
+    resource: &WireResourceSelector,
+    rule: Option<&arkret_wire::NonEventGrantAuthorityRule>,
+) -> bool {
+    // Profiles that disallow owner authority require a grant naming the issuer action.
+    if rule.is_some_and(|rule| !rule.issuer_owner_authority_allowed)
+        && !grant.actions.iter().any(|named| named == issuer_action)
+    {
+        return false;
+    }
+    contributes(grant, issuer_action, resource)
 }
 
 /// Scope applies to the signed delegation edge. Current business permissions
@@ -201,8 +221,7 @@ pub(super) fn check_delegation_scope(
         }
         let same_actions = source.actions.iter().collect::<BTreeSet<_>>()
             == child.actions.iter().collect::<BTreeSet<_>>();
-        let covers = |outer: &[arkret_wire::WireResourceSelector],
-                      inner: &[arkret_wire::WireResourceSelector]| {
+        let covers = |outer: &[WireResourceSelector], inner: &[WireResourceSelector]| {
             inner.iter().all(|target| {
                 outer
                     .iter()
@@ -445,7 +464,7 @@ pub fn validate_grant_admission(
                 let mut source = match reference {
                     IssuerAuthorityRef::Grant { grant_id } => {
                         let parent = sources[grant_id].current;
-                        if !contributes(parent, parent_action, resource) {
+                        if !issuer_grant_contributes(parent, parent_action, resource, rule) {
                             continue;
                         }
                         let bounds = simple_window(

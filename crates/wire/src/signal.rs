@@ -835,11 +835,11 @@ mod tests {
 
     #[test]
     fn per_class_ttl_ceilings_are_enforced() {
-        envelope(SignalClass::Session, 30)
+        envelope(SignalClass::Session, 120)
             .validate_structural()
-            .expect("30s session signal is at the ceiling");
+            .expect("120s session signal is at the ceiling");
         for (class, over) in [
-            (SignalClass::Session, 31),
+            (SignalClass::Session, 121),
             (SignalClass::Moderation, 61),
             (SignalClass::Setup, 121),
         ] {

@@ -3,7 +3,7 @@ use arkret_schema::*;
 use arkret_schema_conformance::{
     schema_registry_from_configured_spec_artifacts, spec_json_artifact,
 };
-use arkret_wire::generated::profile_requirements::non_event_grant_authority_rule;
+use arkret_wire::generated::profile_requirements::event_grant_authority_rule;
 use arkret_wire::{
     AuthoredEvent, DidCoreId, DidUrl, Hash, ProducerEventProof, RealmId, SchemaId, ScopeRef,
 };
@@ -210,11 +210,11 @@ fn profile_conformance_suites_cover_required_domains() {
 }
 
 #[test]
-fn applet_bridge_exposes_exact_non_event_grant_authority_rule() {
-    let rule =
-        non_event_grant_authority_rule("ak.profile.applet_bridge.v1", "ak.applet.ghost.provision")
-            .expect("applet bridge rule must be generated");
+fn applet_bridge_exposes_exact_event_grant_authority_rule() {
+    let rule = event_grant_authority_rule("ak.profile.applet_bridge.v1", "ak.realm.ghost.create")
+        .expect("applet bridge rule must be generated");
     assert_eq!(rule.issuer_action, "ak.realm.admin");
+    assert!(!rule.issuer_owner_authority_allowed);
     assert_eq!(
         rule.required_registration_event_kind,
         "ak.applet.registration"
@@ -222,8 +222,7 @@ fn applet_bridge_exposes_exact_non_event_grant_authority_rule() {
     assert_eq!(rule.required_constraint_subkind, "applet_authority");
     assert_eq!(rule.subject_binding, "registration.service_id");
     assert!(
-        non_event_grant_authority_rule("ak.profile.applet_bridge.v1", "ak.message.create")
-            .is_none()
+        event_grant_authority_rule("ak.profile.applet_bridge.v1", "ak.message.create").is_none()
     );
 }
 

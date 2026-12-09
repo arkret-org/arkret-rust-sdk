@@ -13,7 +13,7 @@ pub struct SignalBatchSubmitRequestBody {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub enum SignalBatchItemOutcome {
     Accepted {
         accepted: bool,

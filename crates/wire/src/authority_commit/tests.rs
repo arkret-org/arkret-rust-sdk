@@ -121,7 +121,7 @@ fn approval_operation_shape_accepts_creation_carriers_without_opening_other_oper
         (
             crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1,
             ManagementOperation::MapGhost,
-            CapabilityActionId::AppletGhostProvision,
+            CapabilityActionId::RealmGhostCreate,
         ),
     ] {
         let mut approval = approval_shape_fixture();

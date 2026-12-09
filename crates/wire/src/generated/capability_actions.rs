@@ -25,7 +25,6 @@ pub enum CapabilityActionId {
     AppletBotProvision,
     AppletBridgeError,
     AppletConfigure,
-    AppletGhostProvision,
     AppletJoin,
     AppletPublish,
     AuditAccessed,
@@ -93,6 +92,7 @@ pub enum CapabilityActionId {
     RealmDestroy,
     RealmDiscover,
     RealmFreeze,
+    RealmGhostAudit,
     RealmGhostCreate,
     RealmGhostProfileUpdate,
     RealmGhostStatusSet,
@@ -173,7 +173,6 @@ impl CapabilityActionId {
         Self::AppletBotProvision,
         Self::AppletBridgeError,
         Self::AppletConfigure,
-        Self::AppletGhostProvision,
         Self::AppletJoin,
         Self::AppletPublish,
         Self::AuditAccessed,
@@ -241,6 +240,7 @@ impl CapabilityActionId {
         Self::RealmDestroy,
         Self::RealmDiscover,
         Self::RealmFreeze,
+        Self::RealmGhostAudit,
         Self::RealmGhostCreate,
         Self::RealmGhostProfileUpdate,
         Self::RealmGhostStatusSet,
@@ -319,7 +319,6 @@ impl CapabilityActionId {
     pub const APPLET_BOT_PROVISION: &'static str = "ak.applet.bot.provision";
     pub const APPLET_BRIDGE_ERROR: &'static str = "ak.applet.bridge_error";
     pub const APPLET_CONFIGURE: &'static str = "ak.applet.configure";
-    pub const APPLET_GHOST_PROVISION: &'static str = "ak.applet.ghost.provision";
     pub const APPLET_JOIN: &'static str = "ak.applet.join";
     pub const APPLET_PUBLISH: &'static str = "ak.applet.publish";
     pub const AUDIT_ACCESSED: &'static str = "ak.audit.accessed";
@@ -387,6 +386,7 @@ impl CapabilityActionId {
     pub const REALM_DESTROY: &'static str = "ak.realm.destroy";
     pub const REALM_DISCOVER: &'static str = "ak.realm.discover";
     pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
+    pub const REALM_GHOST_AUDIT: &'static str = "ak.realm.ghost.audit";
     pub const REALM_GHOST_CREATE: &'static str = "ak.realm.ghost.create";
     pub const REALM_GHOST_PROFILE_UPDATE: &'static str = "ak.realm.ghost.profile.update";
     pub const REALM_GHOST_STATUS_SET: &'static str = "ak.realm.ghost.status.set";
@@ -475,7 +475,6 @@ impl CapabilityActionId {
             Self::AppletBotProvision => Self::APPLET_BOT_PROVISION,
             Self::AppletBridgeError => Self::APPLET_BRIDGE_ERROR,
             Self::AppletConfigure => Self::APPLET_CONFIGURE,
-            Self::AppletGhostProvision => Self::APPLET_GHOST_PROVISION,
             Self::AppletJoin => Self::APPLET_JOIN,
             Self::AppletPublish => Self::APPLET_PUBLISH,
             Self::AuditAccessed => Self::AUDIT_ACCESSED,
@@ -543,6 +542,7 @@ impl CapabilityActionId {
             Self::RealmDestroy => Self::REALM_DESTROY,
             Self::RealmDiscover => Self::REALM_DISCOVER,
             Self::RealmFreeze => Self::REALM_FREEZE,
+            Self::RealmGhostAudit => Self::REALM_GHOST_AUDIT,
             Self::RealmGhostCreate => Self::REALM_GHOST_CREATE,
             Self::RealmGhostProfileUpdate => Self::REALM_GHOST_PROFILE_UPDATE,
             Self::RealmGhostStatusSet => Self::REALM_GHOST_STATUS_SET,
@@ -632,7 +632,6 @@ impl CapabilityActionId {
             Self::APPLET_BOT_PROVISION => Some(Self::AppletBotProvision),
             Self::APPLET_BRIDGE_ERROR => Some(Self::AppletBridgeError),
             Self::APPLET_CONFIGURE => Some(Self::AppletConfigure),
-            Self::APPLET_GHOST_PROVISION => Some(Self::AppletGhostProvision),
             Self::APPLET_JOIN => Some(Self::AppletJoin),
             Self::APPLET_PUBLISH => Some(Self::AppletPublish),
             Self::AUDIT_ACCESSED => Some(Self::AuditAccessed),
@@ -700,6 +699,7 @@ impl CapabilityActionId {
             Self::REALM_DESTROY => Some(Self::RealmDestroy),
             Self::REALM_DISCOVER => Some(Self::RealmDiscover),
             Self::REALM_FREEZE => Some(Self::RealmFreeze),
+            Self::REALM_GHOST_AUDIT => Some(Self::RealmGhostAudit),
             Self::REALM_GHOST_CREATE => Some(Self::RealmGhostCreate),
             Self::REALM_GHOST_PROFILE_UPDATE => Some(Self::RealmGhostProfileUpdate),
             Self::REALM_GHOST_STATUS_SET => Some(Self::RealmGhostStatusSet),

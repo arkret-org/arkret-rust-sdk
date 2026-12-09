@@ -214,7 +214,21 @@ impl ServiceHistoricalSignerFact {
                     arkret_wire::GrantId::from_event_id(&self.key.authorization_ref.event_id)
                         .as_str(),
                 )
-            || if event.kind == EventKind::RealmActorCreate {
+            || if event.kind == EventKind::RealmGhostCreate {
+                let payload: crate::events_payloads::realm::RealmGhostCreatePayload =
+                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+                payload.validate()?;
+                event.executed_by.is_some()
+                    || payload.applet_id != self.key.applet_id
+                    || event.authorization_ref.as_deref()
+                        != Some(payload.authorization_ref.as_str())
+                    || event.scope_ref
+                        != (arkret_wire::ScopeRef::RealmControl {
+                            realm_id: event.realm_id.clone(),
+                        })
+                    || self.key.effective_scope
+                        != arkret_wire::ScopeRef::realm(event.realm_id.clone())
+            } else if event.kind == EventKind::RealmActorCreate {
                 event.scope_ref
                     != (arkret_wire::ScopeRef::RealmControl {
                         realm_id: event.realm_id.clone(),

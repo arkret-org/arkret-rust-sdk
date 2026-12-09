@@ -49,7 +49,25 @@ impl fmt::Display for AccountId {
     }
 }
 
-/// Permanent identity of an Applet Bot or Ghost inside one Realm.
+/// Identity of a lightweight Ghost derived from its accepted creation Event.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct RealmGhostId {
+    pub realm_id: RealmId,
+    pub ghost_id: GhostId,
+}
+
+impl RealmGhostId {
+    pub fn from_creation(realm_id: RealmId, event_id: &EventId) -> Self {
+        Self {
+            realm_id,
+            ghost_id: GhostId::from_event_id(event_id),
+        }
+    }
+}
+
+/// Permanent identity of a managed Realm Actor inside one Realm.
 /// Governance changes never change either component of this identity.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

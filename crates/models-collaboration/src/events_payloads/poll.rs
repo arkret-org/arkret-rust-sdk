@@ -191,7 +191,7 @@ include!("generated/poll_contracts.rs");
 
 /// Explicit creator-signed poll closure payload (`ak.poll.close`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub enum PollClosePayload {
     Plaintext {
         strand_id: arkret_wire::StrandId,
@@ -209,7 +209,31 @@ impl PollClosePayload {
             Self::Plaintext { .. } => Ok(()),
             Self::Encrypted {
                 encrypted_content, ..
-            } => encrypted_content.validate(),
+            } => {
+                encrypted_content.validate()?;
+                if encrypted_content.content_type
+                    != super::message::MESSAGE_CONTENT_BLOCK_MLS_CONTENT_TYPE
+                {
+                    return Err(arkret_wire::WireError::Protocol(
+                        "invalid poll close content_type".into(),
+                    ));
+                }
+                Ok(())
+            }
         }
     }
+}
+
+/// The registered plaintext carried by a protected PollClose Event.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PollClosePlaintext {
+    pub kind: PollCloseContentKind,
+    pub poll_ref: MessageId,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum PollCloseContentKind {
+    #[serde(rename = "ak.poll.close")]
+    Close,
 }
