@@ -39,18 +39,18 @@ use arkret_models_collaboration::governance::grant_constraint::GrantConstraintSu
 pub use arkret_models_collaboration::governance::grant_constraint::IssuerAuthorityRef;
 #[cfg(test)]
 use arkret_wire::AccountId;
-use arkret_wire::{ActorId, AppletId, Hash};
+use arkret_wire::{ActorId, AppletId, GrantId, Hash, RealmId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::authz::ConstraintDuration;
 
 #[cfg(test)]
-fn test_grant_id(label: &str) -> arkret_wire::GrantId {
-    if let Ok(id) = arkret_wire::GrantId::new(label) {
+fn test_grant_id(label: &str) -> GrantId {
+    if let Ok(id) = GrantId::new(label) {
         return id;
     }
-    arkret_wire::GrantId::from_event_id(&arkret_wire::EventId::from_digest(
+    GrantId::from_event_id(&arkret_wire::EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         arkret_canonical::sha256_bytes(label.as_bytes()),
     ))
@@ -66,8 +66,8 @@ fn test_grant_id(label: &str) -> arkret_wire::GrantId {
 /// selector parser pipeline).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Grant {
-    pub grant_id: String,
-    pub realm_id: String,
+    pub grant_id: GrantId,
+    pub realm_id: RealmId,
     pub issuer_id: ActorId,
     pub subject_id: ActorId,
     pub resource: String,
@@ -386,23 +386,23 @@ pub fn validate_applet_authority_binding(
 /// `grants` is treated as a flat slice; lookup is O(N) per hop. For a hot
 /// path with many grants, the caller may prefer to build a `BTreeMap` once
 /// and call [`authority_chain_intact_map`] directly.
-pub fn authority_chain_intact(grants: &[Grant], grant_id: &str, now: DateTime<Utc>) -> bool {
-    let map: BTreeMap<&str, &Grant> = grants.iter().map(|g| (g.grant_id.as_str(), g)).collect();
+pub fn authority_chain_intact(grants: &[Grant], grant_id: &GrantId, now: DateTime<Utc>) -> bool {
+    let map: BTreeMap<&GrantId, &Grant> = grants.iter().map(|g| (&g.grant_id, g)).collect();
     authority_chain_intact_map(&map, grant_id, now)
 }
 
 /// `BTreeMap`-keyed variant of [`authority_chain_intact`] for callers that
 /// already maintain an id → grant lookup (e.g. coland's authorization engine).
 pub fn authority_chain_intact_map<G>(
-    snapshot: &BTreeMap<&str, G>,
-    grant_id: &str,
+    snapshot: &BTreeMap<&GrantId, G>,
+    grant_id: &GrantId,
     now: DateTime<Utc>,
 ) -> bool
 where
     G: std::borrow::Borrow<Grant>,
 {
-    let mut pending: Vec<&str> = vec![grant_id];
-    let mut visited: BTreeSet<&str> = BTreeSet::new();
+    let mut pending: Vec<&GrantId> = vec![grant_id];
+    let mut visited: BTreeSet<&GrantId> = BTreeSet::new();
     while let Some(current) = pending.pop() {
         if !visited.insert(current) {
             continue;
@@ -431,7 +431,7 @@ where
         }
         let mut deepest = 0;
         for reference in &grant.issuer_authority_refs {
-            let Some(parent) = reference.grant_id() else {
+            let IssuerAuthorityRef::Grant { grant_id: parent } = reference else {
                 if !matches!((reference, &grant.authority_root_ref),
                     (IssuerAuthorityRef::RealmRoot { realm_id, authority_event_ref, authority_generation },
                      arkret_models_collaboration::governance::grant_constraint::AuthorityRootRef::RealmRoot {
@@ -485,7 +485,7 @@ mod tests {
         }];
         assert!(!authority_chain_intact(
             &[grant.clone()],
-            "owned",
+            &test_grant_id("owned"),
             Utc::now()
         ));
         let child = child_grant(
@@ -499,7 +499,7 @@ mod tests {
         );
         assert!(!authority_chain_intact(
             &[grant, child],
-            "child",
+            &test_grant_id("child"),
             Utc::now()
         ));
     }
@@ -517,8 +517,8 @@ mod tests {
             [1; 32],
         ));
         Grant {
-            grant_id: test_grant_id(id).to_string(),
-            realm_id: "ak:realm:1".to_owned(),
+            grant_id: test_grant_id(id),
+            realm_id: realm_id.clone(),
             issuer_id: account_actor("ak:did_core:webvh:z6mkfixturealice"),
             subject_id: account_actor("ak:did_core:webvh:z6mkfixturebob"),
             resource: resource.to_owned(),
@@ -555,9 +555,13 @@ mod tests {
         resource: &str,
         expires_at: Option<DateTime<Utc>>,
     ) -> Grant {
+        let realm_id = RealmId::from_event_id(&EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [1; 32],
+        ));
         Grant {
-            grant_id: test_grant_id(id).to_string(),
-            realm_id: "ak:realm:1".to_owned(),
+            grant_id: test_grant_id(id),
+            realm_id,
             issuer_id: account_actor(issuer),
             subject_id: account_actor(subject),
             resource: resource.to_owned(),
@@ -622,12 +626,12 @@ mod tests {
         let now = Utc::now();
         assert!(authority_chain_intact(
             &grants,
-            test_grant_id("g1").as_str(),
+            &test_grant_id("g1"),
             now
         ));
         assert!(authority_chain_intact(
             &grants,
-            test_grant_id("g2").as_str(),
+            &test_grant_id("g2"),
             now
         ));
     }
@@ -649,12 +653,12 @@ mod tests {
         let now = Utc::now();
         assert!(!authority_chain_intact(
             &grants,
-            test_grant_id("g1").as_str(),
+            &test_grant_id("g1"),
             now
         ));
         assert!(!authority_chain_intact(
             &grants,
-            test_grant_id("g2").as_str(),
+            &test_grant_id("g2"),
             now
         ));
     }
@@ -676,12 +680,12 @@ mod tests {
         let grants = vec![root, child];
         assert!(!authority_chain_intact(
             &grants,
-            test_grant_id("g1").as_str(),
+            &test_grant_id("g1"),
             now
         ));
         assert!(!authority_chain_intact(
             &grants,
-            test_grant_id("g2").as_str(),
+            &test_grant_id("g2"),
             now
         ));
     }
@@ -729,17 +733,17 @@ mod tests {
         let intact = vec![root.clone(), middle.clone(), leaf.clone()];
         assert!(authority_chain_intact(
             &intact,
-            test_grant_id("g1").as_str(),
+            &test_grant_id("g1"),
             now
         ));
         assert!(authority_chain_intact(
             &intact,
-            test_grant_id("g2").as_str(),
+            &test_grant_id("g2"),
             now
         ));
         assert!(authority_chain_intact(
             &intact,
-            test_grant_id("g3").as_str(),
+            &test_grant_id("g3"),
             now
         ));
 
@@ -748,17 +752,17 @@ mod tests {
         let broken = vec![root, middle, leaf];
         assert!(authority_chain_intact(
             &broken,
-            test_grant_id("g1").as_str(),
+            &test_grant_id("g1"),
             now
         ));
         assert!(!authority_chain_intact(
             &broken,
-            test_grant_id("g2").as_str(),
+            &test_grant_id("g2"),
             now
         ));
         assert!(!authority_chain_intact(
             &broken,
-            test_grant_id("g3").as_str(),
+            &test_grant_id("g3"),
             now
         ));
     }
@@ -783,7 +787,7 @@ mod tests {
 
         assert!(!authority_chain_intact(
             &[root, forged],
-            test_grant_id("g2").as_str(),
+            &test_grant_id("g2"),
             now
         ));
     }
@@ -987,11 +991,11 @@ pub fn validate_managed_service_child(
         && child
             .subject_id
             .as_realm_actor_id()
-            .is_some_and(|identity| identity.realm_id.as_str() == child.realm_id)
+            .is_some_and(|identity| identity.realm_id == child.realm_id)
         && child
             .issuer_authority_refs
             .iter()
-            .any(|v| v.grant_id() == Some(parent.grant_id.as_str()))
+            .any(|v| matches!(v, IssuerAuthorityRef::Grant { grant_id } if grant_id == &parent.grant_id))
         && max_authority_depth(child) == Some(0)
         && !authority_regrant_allowed(child)
         && !ordinary.is_empty()
@@ -1103,9 +1107,12 @@ mod managed_service_child_tests {
     }
     fn pair() -> (Grant, Grant) {
         let service = ActorId::service(DidCoreId::new("ak:did_core:web:service.example").unwrap());
+        let realm_id: RealmId = "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru"
+            .parse()
+            .unwrap();
         let parent = Grant {
-            grant_id: test_grant_id("parent").to_string(),
-            realm_id: "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru".into(),
+            grant_id: test_grant_id("parent"),
+            realm_id: realm_id.clone(),
             issuer_id: service.clone(),
             subject_id: service.clone(),
             resource: "realm".into(),
@@ -1125,9 +1132,9 @@ mod managed_service_child_tests {
             },
         };
         let mut child = parent.clone();
-        child.grant_id = test_grant_id("child").to_string();
+        child.grant_id = test_grant_id("child");
         child.subject_id = ActorId::realm(arkret_wire::RealmActorId {
-            realm_id: parent.realm_id.parse().unwrap(),
+            realm_id: parent.realm_id.clone(),
             principal_id: DidCoreId::new("ak:did_core:webvh:zRealmBotFixture").unwrap(),
         });
         child.resource = "space".into();

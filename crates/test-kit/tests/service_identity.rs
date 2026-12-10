@@ -56,7 +56,9 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
                     .unwrap()
             }
             "call" => {
-                changed.call_id = "ak:call:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA".into()
+                changed.call_id =
+                    arkret_wire::CallId::new("ak:call:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA")
+                        .unwrap()
             }
             "actor" => {
                 changed.actor_id = arkret_wire::ActorId::service(authority.service_id.clone())

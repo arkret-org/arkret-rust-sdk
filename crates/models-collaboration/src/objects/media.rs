@@ -26,7 +26,7 @@ pub enum MediaIceMode {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MediaIceConfigurationRequestBody {
     pub realm_id: RealmId,
-    pub call_id: String,
+    pub call_id: CallId,
     pub actor_id: ActorId,
     pub device_id: DeviceId,
     pub mode: MediaIceMode,
@@ -36,7 +36,7 @@ pub struct MediaIceConfigurationRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MediaIceConfigurationResponseBody {
     pub realm_id: RealmId,
-    pub call_id: String,
+    pub call_id: CallId,
     pub actor_id: ActorId,
     pub device_id: DeviceId,
     pub ice_servers: Vec<MediaIceServer>,
