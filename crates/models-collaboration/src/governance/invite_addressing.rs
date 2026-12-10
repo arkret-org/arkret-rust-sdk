@@ -25,9 +25,9 @@ pub const INVITE_LOCATOR_RESOLVE_PATH: &str = "_arkret/open/invite-locators/reso
 pub const INVITE_LOCATOR_ISSUE_PATH: &str = "_arkret/self/invite-locators";
 pub const INVITE_LOCATOR_ROTATE_PATH: &str = "_arkret/self/invite-locators/rotate";
 pub const INVITE_LOCATOR_REVOKE_PATH: &str = "_arkret/self/invite-locators/revoke";
-pub const INVITE_LOCATOR_DEFAULT_TTL_SECONDS: u32 = 900;
-pub const INVITE_LOCATOR_MIN_TTL_SECONDS: u32 = 60;
-pub const INVITE_LOCATOR_MAX_TTL_SECONDS: u32 = 3600;
+pub const INVITE_LOCATOR_DEFAULT_TTL_MS: u64 = 900_000;
+pub const INVITE_LOCATOR_MIN_TTL_MS: u64 = 60_000;
+pub const INVITE_LOCATOR_MAX_TTL_MS: u64 = 3_600_000;
 
 fn validate_locator_token_shape(value: &str) -> bool {
     (22..=512).contains(&value.len())
@@ -69,7 +69,7 @@ pub struct InviteLocatorIssueRequestBody {
         deserialize_with = "deserialize_non_null_optional",
         skip_serializing_if = "Option::is_none"
     )]
-    pub ttl_seconds: Option<u32>,
+    pub ttl_ms: Option<u64>,
     #[serde(
         default,
         deserialize_with = "deserialize_non_null_optional",
@@ -85,16 +85,15 @@ pub struct InviteLocatorIssueRequestBody {
 }
 
 impl InviteLocatorIssueRequestBody {
-    pub fn effective_ttl_seconds(&self) -> u32 {
-        self.ttl_seconds
-            .unwrap_or(INVITE_LOCATOR_DEFAULT_TTL_SECONDS)
+    pub fn effective_ttl_ms(&self) -> u64 {
+        self.ttl_ms.unwrap_or(INVITE_LOCATOR_DEFAULT_TTL_MS)
     }
 
     pub fn validate_minimal(&self) -> Result<()> {
-        let ttl = self.effective_ttl_seconds();
-        if !(INVITE_LOCATOR_MIN_TTL_SECONDS..=INVITE_LOCATOR_MAX_TTL_SECONDS).contains(&ttl) {
+        let ttl = self.effective_ttl_ms();
+        if !(INVITE_LOCATOR_MIN_TTL_MS..=INVITE_LOCATOR_MAX_TTL_MS).contains(&ttl) {
             return Err(WireError::Protocol(
-                "invite locator ttl_seconds must be between 60 and 3600".to_owned(),
+                "invite locator ttl_ms must be between 60000 and 3600000".to_owned(),
             ));
         }
         if let Some(display_hint) = &self.display_hint {
@@ -114,7 +113,7 @@ pub struct InviteLocatorRotateRequestBody {
         deserialize_with = "deserialize_non_null_optional",
         skip_serializing_if = "Option::is_none"
     )]
-    pub ttl_seconds: Option<u32>,
+    pub ttl_ms: Option<u64>,
     #[serde(
         default,
         deserialize_with = "deserialize_non_null_optional",
@@ -131,11 +130,11 @@ pub struct InviteLocatorRotateRequestBody {
 
 impl InviteLocatorRotateRequestBody {
     pub fn validate_minimal(&self) -> Result<()> {
-        if let Some(ttl) = self.ttl_seconds
-            && !(INVITE_LOCATOR_MIN_TTL_SECONDS..=INVITE_LOCATOR_MAX_TTL_SECONDS).contains(&ttl)
+        if let Some(ttl) = self.ttl_ms
+            && !(INVITE_LOCATOR_MIN_TTL_MS..=INVITE_LOCATOR_MAX_TTL_MS).contains(&ttl)
         {
             return Err(WireError::Protocol(
-                "invite locator ttl_seconds must be between 60 and 3600".to_owned(),
+                "invite locator ttl_ms must be between 60000 and 3600000".to_owned(),
             ));
         }
         if let Some(Some(display_hint)) = &self.display_hint {

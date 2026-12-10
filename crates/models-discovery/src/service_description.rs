@@ -52,15 +52,15 @@ pub struct ServerLimits {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blob_max_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unreferenced_blob_ttl_seconds: Option<u64>,
+    pub unreferenced_blob_ttl_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub resumable_upload_incomplete_ttl_seconds: Option<u64>,
+    pub resumable_upload_incomplete_ttl_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resumable_upload_max_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resumable_upload_min_chunk_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub signal_session_max_ttl_seconds: Option<u64>,
+    pub signal_session_max_ttl_ms: Option<u64>,
     #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub extensions: BTreeMap<String, Value>,
@@ -1420,7 +1420,7 @@ pub enum PlaintextMaxVisibility {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RateLimitPolicy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub policy_version: Option<String>,
+    pub policy_tag: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entries: Vec<RateLimitEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1430,7 +1430,7 @@ pub struct RateLimitPolicy {
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub expires_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cache_ttl_seconds: Option<u32>,
+    pub cache_ttl_ms: Option<u64>,
     #[serde(default, flatten)]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub extra: BTreeMap<String, Value>,
@@ -1441,7 +1441,7 @@ impl RateLimitPolicy {
     /// generic abuse protection (schema: empty `entries[]`).
     pub fn unspecified() -> Self {
         Self {
-            policy_version: Some("1".to_owned()),
+            policy_tag: Some("1".to_owned()),
             ..Self::default()
         }
     }
@@ -1450,11 +1450,11 @@ impl RateLimitPolicy {
     /// `max_request_count` per 60s.
     pub fn windowed_per_minute(max_request_count: u32) -> Self {
         Self {
-            policy_version: Some("1".to_owned()),
+            policy_tag: Some("1".to_owned()),
             entries: vec![RateLimitEntry {
                 endpoint: Some("*".to_owned()),
                 rate_limit_scope: Some(RateLimitScope::Single("service".to_owned())),
-                window_seconds: Some(60),
+                window_ms: Some(60_000),
                 max_request_count: Some(max_request_count),
                 ..RateLimitEntry::default()
             }],
@@ -1476,7 +1476,7 @@ pub struct RateLimitEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rate_limit_scope: Option<RateLimitScope>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub window_seconds: Option<u32>,
+    pub window_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_request_count: Option<u32>,
     #[serde(

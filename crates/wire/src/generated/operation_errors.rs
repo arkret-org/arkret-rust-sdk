@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=198
+// Entries: operations=193
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -137,14 +137,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[],
     &[
-        OperationSpecificError::Reason(ReasonCode::VerificationMethodPrincipalMismatch),
-        OperationSpecificError::Reason(ReasonCode::PairingRequestExpired),
-        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
-        OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
-        OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
-        OperationSpecificError::Reason(ReasonCode::AgentKeyScopeReauthorizationRequired),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
@@ -198,12 +190,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
-    &[
-        OperationSpecificError::Reason(ReasonCode::AgentRuntimeRequestConflict),
-        OperationSpecificError::Code(ErrorCode::NotFound),
-    ],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
@@ -367,6 +353,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RealmAuthorityControllerMismatch),
         OperationSpecificError::Reason(ReasonCode::RealmAuthorityRootMissing),
         OperationSpecificError::Reason(ReasonCode::WatchMustBeSelf),
+        OperationSpecificError::Reason(ReasonCode::PollCloseNotCreator),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -540,13 +527,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
         OperationSpecificError::Reason(ReasonCode::AgentKeyScopeReauthorizationRequired),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
-        OperationSpecificError::Reason(ReasonCode::AccountabilityGrantMissing),
-        OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[],
     &[
@@ -770,7 +750,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RecordingDenied),
         OperationSpecificError::Reason(ReasonCode::RecoveryPolicyGenesisNotV1),
         OperationSpecificError::Reason(ReasonCode::RecoveryPolicySupersedesInvalid),
-        OperationSpecificError::Reason(ReasonCode::RecoveryPolicyVersionNotMonotonic),
+        OperationSpecificError::Reason(ReasonCode::RecoveryPolicyRevisionNotMonotonic),
         OperationSpecificError::Reason(ReasonCode::RecoveryPrincipalIsolation),
         OperationSpecificError::Reason(ReasonCode::RecoveryProofKindUnknown),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
@@ -791,6 +771,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RealmAuthorityControllerMismatch),
         OperationSpecificError::Reason(ReasonCode::RealmAuthorityRootMissing),
         OperationSpecificError::Reason(ReasonCode::WatchMustBeSelf),
+        OperationSpecificError::Reason(ReasonCode::AgentKeyScopeReauthorizationRequired),
+        OperationSpecificError::Reason(ReasonCode::PollCloseNotCreator),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[

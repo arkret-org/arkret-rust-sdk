@@ -1,6 +1,5 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-// Input: schemas/agent-requested-scope-disclosure.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/service-operation-dtos.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -16,9 +15,6 @@ pub struct AgentSessionGrantRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub approval_evidence_refs: Option<Vec<EventId>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub requested_scope_disclosure: Option<AgentRequestedScopeDisclosure>,
     pub dpop_binding_proof: SessionGrantDpopBindingProof,
     pub proof: AgentSessionGrantProof,
 }

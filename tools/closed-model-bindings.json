@@ -111,7 +111,7 @@
     "realm-join-intake.schema.json#/$defs/request_id": "arkret_wire::RequestId",
     "event-payload.schema.json#/$defs/timestamp": "chrono::DateTime<chrono::Utc>",
     "realm-invite-link.schema.json#/$defs/proof/properties/transcript_digest": "arkret_wire::Hash",
-    "realm-invite-link.schema.json#/$defs/limits/properties/max_lifetime_seconds": "u32",
+    "realm-invite-link.schema.json#/$defs/limits/properties/max_lifetime_ms": "u64",
     "realm-invite-link.schema.json#/$defs/limits/properties/max_use_count_per_link": "u32",
     "realm-invite-link.schema.json#/$defs/create_payload/properties/max_use_count": "u32",
     "realm-invite-link.schema.json#/$defs/definition_value/properties/max_use_count": "u32",
@@ -481,8 +481,8 @@
               "/// (\"directory-ish, so any cache will do\") is forbidden, and an unknown id is",
               "/// treated as `high`, never as \"anything cached is fine\".",
               "///",
-              "/// `fresh_for_seconds` is the **single** freshness threshold: `refresh_at =",
-              "/// verified_at + fresh_for_seconds` and an authority call's `max_age` is the",
+              "/// `fresh_for_ms` is the **single** freshness threshold: `refresh_at =",
+              "/// verified_at + fresh_for_ms` and an authority call's `max_age` is the",
               "/// same value. Two separately maintained constants are exactly the drift §5.4",
               "/// forbids, so [`Self::requirement`] is the only way to obtain a",
               "/// [`FreshnessRequirement`] from a profile.",
@@ -508,20 +508,20 @@
                 "type": "Vec<String>",
                 "attributes": []
               },
-              "fresh_for_seconds": {
-                "name": "fresh_for_seconds",
+              "fresh_for_ms": {
+                "name": "fresh_for_ms",
                 "visibility": "pub",
                 "type": "Option<u64>",
                 "attributes": []
               },
-              "stale_grace_seconds": {
-                "name": "stale_grace_seconds",
+              "stale_grace_ms": {
+                "name": "stale_grace_ms",
                 "visibility": "pub",
                 "type": "Option<u64>",
                 "attributes": []
               },
-              "hard_expiry_seconds": {
-                "name": "hard_expiry_seconds",
+              "hard_expiry_ms": {
+                "name": "hard_expiry_ms",
                 "visibility": "pub",
                 "type": "Option<u64>",
                 "attributes": []
@@ -794,56 +794,6 @@
                 "type": "AgentKeyScope",
                 "attributes": []
               },
-              "pairing_request_id": {
-                "name": "pairing_request_id",
-                "visibility": "pub",
-                "type": "Option<OpaqueLocalId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "pairing_code": {
-                "name": "pairing_code",
-                "visibility": "pub",
-                "type": "Option<String>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "pairing_expires_at": {
-                "name": "pairing_expires_at",
-                "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
-                  "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
-                ]
-              },
-              "approval_request_id": {
-                "name": "approval_request_id",
-                "visibility": "pub",
-                "type": "Option<OpaqueLocalId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "pending_runtime_key_request": {
-                "name": "pending_runtime_key_request",
-                "visibility": "pub",
-                "type": "Option<AgentRuntimeApprovalControllerProjection>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "approval_requested_at": {
-                "name": "approval_requested_at",
-                "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
-                  "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
-                ]
-              },
               "authorized_event_ref": {
                 "name": "authorized_event_ref",
                 "visibility": "pub",
@@ -899,67 +849,11 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentRuntimeApprovalControllerProjection",
-          "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_controller_projection",
-          "rust": {
-            "signature": "pub struct AgentRuntimeApprovalControllerProjection",
-            "attributes": [
-              "/// Authenticated minimal frozen candidate projection delivered to the",
-              "/// controller. It carries neither the full possession proof nor the pairing",
-              "/// secret; the controller inspects the exact Agent, key fingerprint, scope,",
-              "/// expiry and supersedes in the Event before signing.",
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "pairing_request_id": {
-                "name": "pairing_request_id",
-                "visibility": "pub",
-                "type": "OpaqueLocalId",
-                "attributes": []
               },
-              "agent_id": {
-                "name": "agent_id",
+              "control_commit_id": {
+                "name": "control_commit_id",
                 "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "verification_method": {
-                "name": "verification_method",
-                "visibility": "pub",
-                "type": "DidUrl",
-                "attributes": []
-              },
-              "public_key": {
-                "name": "public_key",
-                "visibility": "pub",
-                "type": "PublicKey",
-                "attributes": []
-              },
-              "runtime_attestation": {
-                "name": "runtime_attestation",
-                "visibility": "pub",
-                "type": "Option<AgentKeyAuthorizePayloadRuntimeAttestation>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "approval_request_id": {
-                "name": "approval_request_id",
-                "visibility": "pub",
-                "type": "OpaqueLocalId",
-                "attributes": []
-              },
-              "runtime_key_binding_digest": {
-                "name": "runtime_key_binding_digest",
-                "visibility": "pub",
-                "type": "Hash",
+                "type": "RealmCommitId",
                 "attributes": []
               }
             }
@@ -1057,7 +951,7 @@
         },
         {
           "name": "KeyStateCurrentSignerEvidence",
-          "schema": "agent-operations.schema.json#/$defs/key_state/properties/current_signer_evidence",
+          "schema": "agent-operations.schema.json#/$defs/agent_current_signer_evidence",
           "rust": {
             "signature": "pub struct KeyStateCurrentSignerEvidence",
             "attributes": [
@@ -1567,12 +1461,6 @@
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"optional_canonical_timestamp\"\n    )]"
                 ]
               },
-              "approval_evidence": {
-                "name": "approval_evidence",
-                "visibility": "pub",
-                "type": "AgentKeyApprovalEvidence",
-                "attributes": []
-              },
               "supersedes": {
                 "name": "supersedes",
                 "visibility": "pub",
@@ -1596,6 +1484,12 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "expected_control_commit_id": {
+                "name": "expected_control_commit_id",
+                "visibility": "pub",
+                "type": "RealmCommitId",
+                "attributes": []
               }
             }
           }
@@ -1931,59 +1825,6 @@
                 "name": "account_data_key",
                 "visibility": "pub",
                 "type": "Option<String>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentKeyApprovalEvidence",
-          "schema": "event-payload.schema.json#/$defs/agent_key_approval_evidence",
-          "rust": {
-            "signature": "pub struct AgentKeyApprovalEvidence",
-            "attributes": [
-              "/// Counterpart for",
-              "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_approval_evidence`.",
-              "#[derive(Clone, Debug, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "kind": {
-                "name": "kind",
-                "visibility": "pub",
-                "type": "AgentKeyApprovalEvidenceKind",
-                "attributes": []
-              },
-              "evidence_ref": {
-                "name": "evidence_ref",
-                "visibility": "pub",
-                "type": "Option<ObjectRef>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "request_canonical_digest": {
-                "name": "request_canonical_digest",
-                "visibility": "pub",
-                "type": "Option<Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "pairing_request_id": {
-                "name": "pairing_request_id",
-                "visibility": "pub",
-                "type": "Option<OpaqueLocalId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "approved_by": {
-                "name": "approved_by",
-                "visibility": "pub",
-                "type": "Option<DidCoreId>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -7039,8 +6880,8 @@
                 "type": "PolicyId",
                 "attributes": []
               },
-              "policy_version": {
-                "name": "policy_version",
+              "policy_revision": {
+                "name": "policy_revision",
                 "visibility": "pub",
                 "type": "u64",
                 "attributes": []
@@ -7071,8 +6912,8 @@
                 "type": "AccountId",
                 "attributes": []
               },
-              "version": {
-                "name": "version",
+              "policy_revision": {
+                "name": "policy_revision",
                 "visibility": "pub",
                 "type": "u64",
                 "attributes": []
@@ -8001,8 +7842,8 @@
                 "type": "PolicyId",
                 "attributes": []
               },
-              "policy_version": {
-                "name": "policy_version",
+              "policy_revision": {
+                "name": "policy_revision",
                 "visibility": "pub",
                 "type": "u64",
                 "attributes": []
@@ -8177,8 +8018,8 @@
                 "type": "PolicyId",
                 "attributes": []
               },
-              "policy_version": {
-                "name": "policy_version",
+              "policy_revision": {
+                "name": "policy_revision",
                 "visibility": "pub",
                 "type": "u64",
                 "attributes": []
@@ -8360,8 +8201,8 @@
                 "type": "PolicyId",
                 "attributes": []
               },
-              "policy_version": {
-                "name": "policy_version",
+              "policy_revision": {
+                "name": "policy_revision",
                 "visibility": "pub",
                 "type": "u64",
                 "attributes": []
@@ -9835,14 +9676,6 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "requested_scope_disclosure": {
-                "name": "requested_scope_disclosure",
-                "visibility": "pub",
-                "type": "Option<AgentRequestedScopeDisclosure>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
               "dpop_binding_proof": {
                 "name": "dpop_binding_proof",
                 "visibility": "pub",
@@ -10271,52 +10104,6 @@
                 "type": "Option<bool>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "AgentRuntimeApprovalNotificationData",
-          "schema": "account-subscribe-frame.schema.json#/$defs/agent_runtime_approval_notification_data",
-          "rust": {
-            "signature": "pub struct AgentRuntimeApprovalNotificationData",
-            "attributes": [
-              "/// Counterpart for",
-              "/// `account-subscribe-frame.schema.json#/$defs/agent_runtime_approval_notification_data`.",
-              "///",
-              "/// This is the `upsert` payload of the Agent runtime approval branch of one",
-              "/// `notification_delta`, selected by an `ak:notification:<uuidv7>` delta id.",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "approval_request_id": {
-                "name": "approval_request_id",
-                "visibility": "pub",
-                "type": "AgentRuntimeApprovalRequestId",
-                "attributes": []
-              },
-              "agent_id": {
-                "name": "agent_id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "requested_at": {
-                "name": "requested_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"canonical_timestamp\")]"
-                ]
-              },
-              "expires_at": {
-                "name": "expires_at",
-                "visibility": "pub",
-                "type": "DateTime<Utc>",
-                "attributes": [
-                  "#[serde(with = \"canonical_timestamp\")]"
                 ]
               }
             }

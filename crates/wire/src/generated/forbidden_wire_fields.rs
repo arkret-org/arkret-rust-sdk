@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/forbidden-wire-fields.json
-// Entries: forbidden_wire_fields=224
+// Entries: forbidden_wire_fields=225
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ForbiddenWireSelector {
@@ -2665,6 +2665,20 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         }],
         match_kind: "field",
         match_values: &["actor"],
+        value_pointer: "",
+    },
+    ForbiddenWireFieldDescriptor {
+        id: "post_join_claim_limit",
+        context: "mls_join_reservation",
+        rejection_level: "hard_reject",
+        selectors: &[ForbiddenWireSelector {
+            document_kind: "schema_instance",
+            schema_ref: "keypackage-operations.schema.json#/$defs/mls_join_reservation",
+            instance_pointer: "",
+            match_scope: "root",
+        }],
+        match_kind: "field",
+        match_values: &["post_join_claim_limit"],
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {

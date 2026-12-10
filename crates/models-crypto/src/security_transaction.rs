@@ -842,7 +842,7 @@ pub struct RecoveryReceipt {
     pub session_grant_ref: SessionGrantRef,
     pub session_grant_cnf_jkt: Base64UrlString,
     pub policy_id: PolicyId,
-    pub policy_version: u64,
+    pub policy_revision: u64,
     pub trust_domain: TrustDomainId,
     pub new_device_id: DeviceId,
     pub identity_model: RecoveryIdentityModel,
@@ -871,7 +871,7 @@ impl RecoveryReceipt {
         if self.schema != SchemaId::RECOVERY_RECEIPT_V1
             || self.identity_model != RecoveryIdentityModel::PcrPolicy
             || self.recovery_authority_kind != RecoveryAuthorityKind::PcrPolicy
-            || self.policy_version == 0
+            || self.policy_revision == 0
             || self.completed_at < self.started_at
             || self.expires_at <= self.completed_at
             || self.signature_proof.signature_algorithm != "Ed25519"
@@ -937,7 +937,7 @@ impl RecoveryReceipt {
         if r["account_id"] != serde_json::to_value(&self.account_id)?
             || r["recovery_authority_kind"] != "pcr_policy"
             || r["recovery_policy_id"] != serde_json::to_value(&self.policy_id)?
-            || r["recovery_policy_version"] != self.policy_version
+            || r["recovery_policy_revision"] != self.policy_revision
             || r["recovery_session_id"] != serde_json::to_value(&self.recovery_session_id)?
             || r["previous_device_generation"] != self.previous_model_generation_ref
             || r["new_device_generation"] != self.new_model_generation_ref
@@ -985,7 +985,7 @@ impl RecoveryReceipt {
             || self.session_grant_ref != session.session_grant_ref
             || self.session_grant_cnf_jkt != session.session_grant_cnf_jkt
             || self.policy_id != session.policy_id
-            || self.policy_version != session.policy_version
+            || self.policy_revision != session.policy_revision
             || self.trust_domain != session.trust_domain
             || self.new_device_id != session.requesting_device_id
             || self.identity_model != session.identity_model

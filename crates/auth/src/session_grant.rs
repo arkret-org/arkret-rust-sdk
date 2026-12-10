@@ -3,7 +3,6 @@
 //! Human issuance is account-handoff + accepted-device proof only. Agent
 //! issuance remains an explicitly scoped runtime-key-signed branch.
 
-use arkret_models_collaboration::agent_scope::AgentRequestedScopeDisclosure;
 use arkret_models_collaboration::session_grants::{
     AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof,
     AgentSessionGrantProofInput, AgentSessionGrantSigningInput,
@@ -56,7 +55,6 @@ pub fn agent_key_proof_session_grant_request(
     requested_scope: Vec<String>,
     agent_key_authorization_ref: EventId,
     agent_scope_request: RequestedAgentSessionGrantScope,
-    requested_scope_disclosure: Option<AgentRequestedScopeDisclosure>,
     dpop_binding_proof: SessionGrantDpopBindingProof,
     verification_method: DidUrl,
     challenge: impl Into<String>,
@@ -70,7 +68,6 @@ pub fn agent_key_proof_session_grant_request(
         requested_scope,
         agent_key_authorization_ref,
         agent_scope_request,
-        requested_scope_disclosure,
         dpop_binding_proof,
         AgentSessionGrantProofInput {
             challenge: challenge.into(),
@@ -100,7 +97,6 @@ mod tests {
                 strand_ids: Vec::new(),
                 track_names: Vec::new(),
             },
-            None,
             SessionGrantDpopBindingProof {
                 proof_jwt: "p".into(),
             },

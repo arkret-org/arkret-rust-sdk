@@ -284,20 +284,20 @@ impl FreshnessProfile {
             DidFreshnessRiskTier::High,
             "`high_tier` may only build a profile registered as the high tier"
         );
-        let fresh_for_seconds = fresh_for.num_seconds().max(1) as u64;
+        let fresh_for_ms = fresh_for.num_milliseconds().max(1) as u64;
         Self {
             freshness_profile_id: id.as_str().to_owned(),
             risk_tier: DidFreshnessRiskTier::High,
             did_method_selector: vec!["*".to_owned()],
-            fresh_for_seconds: Some(fresh_for_seconds),
+            fresh_for_ms: Some(fresh_for_ms),
             // §5.4: a `high` row has no stale consumption window at all.
-            stale_grace_seconds: None,
-            hard_expiry_seconds: Some(
+            stale_grace_ms: None,
+            hard_expiry_ms: Some(
                 hard_expiry
-                    .map_or(fresh_for_seconds, |window| {
-                        window.num_seconds().max(1) as u64
+                    .map_or(fresh_for_ms, |window| {
+                        window.num_milliseconds().max(1) as u64
                     })
-                    .max(fresh_for_seconds),
+                    .max(fresh_for_ms),
             ),
             stale_behavior: StaleBehavior::SynchronousRefreshOrFailClosed,
         }
@@ -310,11 +310,11 @@ impl FreshnessProfile {
     ///
     /// | tier | oldest consumable | stale? |
     /// | --- | --- | --- |
-    /// | `high` | `fresh_for_seconds` | never — refresh synchronously or fail closed |
-    /// | `medium` | `stale_grace_seconds` | inside the finite grace window |
+    /// | `high` | `fresh_for_ms` | never — refresh synchronously or fail closed |
+    /// | `medium` | `stale_grace_ms` | inside the finite grace window |
     /// | `low` | unbounded (hard expiry still applies) | yes, and never with a live fallback |
     ///
-    /// `fresh_for_seconds` stays the single freshness threshold: it is where
+    /// `fresh_for_ms` stays the single freshness threshold: it is where
     /// `refresh_at` lands for every tier, and it is the `high` tier's
     /// `max_age`. A tier that consumes stale bindings is bounded by its grace
     /// window instead, not by a second independently maintained constant.
@@ -336,19 +336,19 @@ impl FreshnessProfile {
 
     /// `expires_at` for a binding verified at `verified_at`.
     pub fn expires_at(&self, verified_at: DateTime<Utc>) -> Option<DateTime<Utc>> {
-        self.hard_expiry_seconds
-            .and_then(|seconds| Duration::try_seconds(seconds as i64))
+        self.hard_expiry_ms
+            .and_then(|ms| Duration::try_milliseconds(ms as i64))
             .map(|window| verified_at + window)
     }
 
     fn max_age(&self) -> Option<Duration> {
-        self.fresh_for_seconds
-            .and_then(|seconds| Duration::try_seconds(seconds as i64))
+        self.fresh_for_ms
+            .and_then(|ms| Duration::try_milliseconds(ms as i64))
     }
 
     fn stale_grace(&self) -> Option<Duration> {
-        self.stale_grace_seconds
-            .and_then(|seconds| Duration::try_seconds(seconds as i64))
+        self.stale_grace_ms
+            .and_then(|ms| Duration::try_milliseconds(ms as i64))
     }
 }
 

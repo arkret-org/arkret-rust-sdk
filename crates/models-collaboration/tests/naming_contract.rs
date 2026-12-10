@@ -53,7 +53,7 @@ fn count_and_permission_names_are_not_compatibility_aliases() {
         "ak:did_core:web:station.example".parse().unwrap(),
     ));
     rejects_previous_name::<ManagementReviewRequirement>(
-        json!({"approver_actor_ids":[actor],"min_approver_count":1,"max_age_seconds":300}),
+        json!({"approver_actor_ids":[actor],"min_approver_count":1,"max_age_ms":300_000}),
         "min_approver_count",
         "threshold",
     );

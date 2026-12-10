@@ -59,7 +59,7 @@ pub struct AccountRegistrationInvitationPolicy {
 #[serde(deny_unknown_fields)]
 pub struct AccountRegistrationRateLimitPolicy {
     pub max_attempt_count: u32,
-    pub window_seconds: u64,
+    pub window_ms: u64,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

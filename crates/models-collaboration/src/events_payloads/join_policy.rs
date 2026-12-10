@@ -67,7 +67,7 @@ pub enum JoinPolicyGate {
         auto_resolve: Option<bool>,
         provider_did: Did,
         challenge_kinds: Vec<JoinPolicyDirectoryChallengeKind>,
-        max_proof_age: String,
+        max_proof_age_ms: u64,
     },
     ParentMembership {
         gate_id: JoinPolicyGateId,
@@ -104,7 +104,7 @@ pub enum JoinPolicyGate {
         gate_id: JoinPolicyGateId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_resolve: Option<bool>,
-        min_interval_since_leave: String,
+        min_interval_since_leave_ms: u64,
     },
 }
 

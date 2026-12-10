@@ -101,7 +101,7 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
         "accountable_principal_id":"ak:did_core:web:controller.example",
         "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":realm_id}]},
         "audience":["station.example"],"issued_at":"2026-11-12T00:00:00.000Z",
-        "approval_evidence":{"kind":"approval_event"}
+        "expected_control_commit_id":arkret_wire::RealmCommitId::from_digest([42;32])
     });
     let revoke = json!({"agent_id":"ak:did_core:web:agent.example","key_id":"runtime-key","revoked_by":"ak:did_core:web:controller.example","revoked_at":"2026-11-12T00:00:00.000Z"});
     let state = json!({"key_id":"runtime-key","verification_method":method,"authorized_event_ref":event_id});

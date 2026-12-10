@@ -20,7 +20,7 @@ pub enum ProofContextId {
     AccountStatusReplicationReceiptProofV1,
     AccountabilityGrantProofV1,
     AgentRequestedScopeDisclosureProofV1,
-    AgentRuntimeKeyPossessionProofV1,
+    AgentRuntimeKeyClaimProofV1,
     AgentSessionRefreshProofV1,
     AppletPackageProofV1,
     DeviceProjectionAttestationProofV1,
@@ -60,7 +60,7 @@ impl ProofContextId {
         Self::AccountStatusReplicationReceiptProofV1,
         Self::AccountabilityGrantProofV1,
         Self::AgentRequestedScopeDisclosureProofV1,
-        Self::AgentRuntimeKeyPossessionProofV1,
+        Self::AgentRuntimeKeyClaimProofV1,
         Self::AgentSessionRefreshProofV1,
         Self::AppletPackageProofV1,
         Self::DeviceProjectionAttestationProofV1,
@@ -102,8 +102,8 @@ impl ProofContextId {
     pub const ACCOUNTABILITY_GRANT_PROOF_V1: &'static str = "ak.accountability_grant_proof.v1";
     pub const AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1: &'static str =
         "ak.agent_requested_scope_disclosure_proof.v1";
-    pub const AGENT_RUNTIME_KEY_POSSESSION_PROOF_V1: &'static str =
-        "ak.agent_runtime_key_possession_proof.v1";
+    pub const AGENT_RUNTIME_KEY_CLAIM_PROOF_V1: &'static str =
+        "ak.agent_runtime_key_claim_proof.v1";
     pub const AGENT_SESSION_REFRESH_PROOF_V1: &'static str = "ak.agent_session_refresh_proof.v1";
     pub const APPLET_PACKAGE_PROOF_V1: &'static str = "ak.applet_package_proof.v1";
     pub const DEVICE_PROJECTION_ATTESTATION_PROOF_V1: &'static str =
@@ -165,7 +165,7 @@ impl ProofContextId {
             Self::AgentRequestedScopeDisclosureProofV1 => {
                 Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1
             }
-            Self::AgentRuntimeKeyPossessionProofV1 => Self::AGENT_RUNTIME_KEY_POSSESSION_PROOF_V1,
+            Self::AgentRuntimeKeyClaimProofV1 => Self::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1,
             Self::AgentSessionRefreshProofV1 => Self::AGENT_SESSION_REFRESH_PROOF_V1,
             Self::AppletPackageProofV1 => Self::APPLET_PACKAGE_PROOF_V1,
             Self::DeviceProjectionAttestationProofV1 => {
@@ -226,9 +226,7 @@ impl ProofContextId {
             Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1 => {
                 Some(Self::AgentRequestedScopeDisclosureProofV1)
             }
-            Self::AGENT_RUNTIME_KEY_POSSESSION_PROOF_V1 => {
-                Some(Self::AgentRuntimeKeyPossessionProofV1)
-            }
+            Self::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1 => Some(Self::AgentRuntimeKeyClaimProofV1),
             Self::AGENT_SESSION_REFRESH_PROOF_V1 => Some(Self::AgentSessionRefreshProofV1),
             Self::APPLET_PACKAGE_PROOF_V1 => Some(Self::AppletPackageProofV1),
             Self::DEVICE_PROJECTION_ATTESTATION_PROOF_V1 => {
@@ -996,22 +994,21 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         schema_ref: "schemas/agent-requested-scope-disclosure.schema.json",
     },
     ProofContextDescriptor {
-        id: ProofContextId::AgentRuntimeKeyPossessionProofV1,
-        context: "ak.agent_runtime_key_possession_proof.v1",
-        object_family: "agent_runtime_key_possession",
+        id: ProofContextId::AgentRuntimeKeyClaimProofV1,
+        context: "ak.agent_runtime_key_claim_proof.v1",
+        object_family: "agent_runtime_key_claim",
         consumer_operation: None,
         binding_fields: &[
-            "kind",
-            "verification_method",
+            "agent_account_id",
+            "controller_account_id",
+            "principal_control_realm_id",
+            "public_key_digest",
+            "attestation_digest",
             "signature_algorithm",
-            "challenge",
-            "audience_id",
             "created_at",
             "expires_at",
-            "pairing_code",
-            "runtime_key_binding_digest",
         ],
-        schema_ref: "schemas/agent-operations.schema.json#/$defs/agent_runtime_key_possession_proof",
+        schema_ref: "schemas/agent-operations.schema.json#/$defs/agent_runtime_key_claim",
     },
     ProofContextDescriptor {
         id: ProofContextId::AgentSessionRefreshProofV1,

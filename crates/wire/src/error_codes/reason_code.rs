@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=314, reserved_not_emitted=29
+// Entries: reason_codes=311, reserved_not_emitted=29
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -29,7 +29,6 @@ pub enum ReasonCode {
     AgentProvisioningAlreadyDeclared,
     AgentReplyNotPermitted,
     AgentRequestedScopeCommitmentInvalid,
-    AgentRuntimeRequestConflict,
     AgentSessionScopeRefreshRequired,
     AppletNamespaceMismatch,
     ApprovalAlreadyConsumed,
@@ -171,7 +170,6 @@ pub enum ReasonCode {
     Ok,
     OperatorRejected,
     PairingExpired,
-    PairingRequestExpired,
     ParticipantBindingInvalid,
     ParticipantIdUnrecognised,
     PatchAtomicConflict,
@@ -235,8 +233,8 @@ pub enum ReasonCode {
     RecoveryEvidenceUnbound,
     RecoveryPolicyGenesisNotV1,
     RecoveryPolicyMismatch,
+    RecoveryPolicyRevisionNotMonotonic,
     RecoveryPolicySupersedesInvalid,
-    RecoveryPolicyVersionNotMonotonic,
     RecoveryPrincipalIsolation,
     RecoveryProofKindUnknown,
     RecoveryReceiptCompletedAtAfterCommit,
@@ -290,7 +288,6 @@ pub enum ReasonCode {
     StreamTailMissing,
     StructureDepthExceeded,
     Superseded,
-    SupersededByRepairing,
     TestSigningMaterialDenied,
     TokenIssuerUnauthorised,
     TranscriptionArtifactPipelineBypassed,
@@ -361,7 +358,6 @@ impl ReasonCode {
     pub const AGENT_REPLY_NOT_PERMITTED: &'static str = "agent_reply_not_permitted";
     pub const AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID: &'static str =
         "agent_requested_scope_commitment_invalid";
-    pub const AGENT_RUNTIME_REQUEST_CONFLICT: &'static str = "agent_runtime_request_conflict";
     pub const AGENT_SESSION_SCOPE_REFRESH_REQUIRED: &'static str =
         "agent_session_scope_refresh_required";
     pub const APPLET_NAMESPACE_MISMATCH: &'static str = "applet_namespace_mismatch";
@@ -532,7 +528,6 @@ impl ReasonCode {
     pub const OK: &'static str = "ok";
     pub const OPERATOR_REJECTED: &'static str = "operator_rejected";
     pub const PAIRING_EXPIRED: &'static str = "pairing_expired";
-    pub const PAIRING_REQUEST_EXPIRED: &'static str = "pairing_request_expired";
     pub const PARTICIPANT_BINDING_INVALID: &'static str = "participant_binding_invalid";
     pub const PARTICIPANT_ID_UNRECOGNISED: &'static str = "participant_id_unrecognised";
     pub const PATCH_ATOMIC_CONFLICT: &'static str = "patch_atomic_conflict";
@@ -604,10 +599,10 @@ impl ReasonCode {
     pub const RECOVERY_EVIDENCE_UNBOUND: &'static str = "recovery_evidence_unbound";
     pub const RECOVERY_POLICY_GENESIS_NOT_V1: &'static str = "recovery_policy_genesis_not_v1";
     pub const RECOVERY_POLICY_MISMATCH: &'static str = "recovery_policy_mismatch";
+    pub const RECOVERY_POLICY_REVISION_NOT_MONOTONIC: &'static str =
+        "recovery_policy_revision_not_monotonic";
     pub const RECOVERY_POLICY_SUPERSEDES_INVALID: &'static str =
         "recovery_policy_supersedes_invalid";
-    pub const RECOVERY_POLICY_VERSION_NOT_MONOTONIC: &'static str =
-        "recovery_policy_version_not_monotonic";
     pub const RECOVERY_PRINCIPAL_ISOLATION: &'static str = "recovery_principal_isolation";
     pub const RECOVERY_PROOF_KIND_UNKNOWN: &'static str = "recovery_proof_kind_unknown";
     pub const RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT: &'static str =
@@ -667,7 +662,6 @@ impl ReasonCode {
     pub const STREAM_TAIL_MISSING: &'static str = "stream_tail_missing";
     pub const STRUCTURE_DEPTH_EXCEEDED: &'static str = "structure_depth_exceeded";
     pub const SUPERSEDED: &'static str = "superseded";
-    pub const SUPERSEDED_BY_REPAIRING: &'static str = "superseded_by_repairing";
     pub const TEST_SIGNING_MATERIAL_DENIED: &'static str = "test_signing_material_denied";
     pub const TOKEN_ISSUER_UNAUTHORISED: &'static str = "token_issuer_unauthorised";
     pub const TRANSCRIPTION_ARTIFACT_PIPELINE_BYPASSED: &'static str =
@@ -734,7 +728,6 @@ impl ReasonCode {
             Self::AgentRequestedScopeCommitmentInvalid => {
                 Self::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID
             }
-            Self::AgentRuntimeRequestConflict => Self::AGENT_RUNTIME_REQUEST_CONFLICT,
             Self::AgentSessionScopeRefreshRequired => Self::AGENT_SESSION_SCOPE_REFRESH_REQUIRED,
             Self::AppletNamespaceMismatch => Self::APPLET_NAMESPACE_MISMATCH,
             Self::ApprovalAlreadyConsumed => Self::APPROVAL_ALREADY_CONSUMED,
@@ -904,7 +897,6 @@ impl ReasonCode {
             Self::Ok => Self::OK,
             Self::OperatorRejected => Self::OPERATOR_REJECTED,
             Self::PairingExpired => Self::PAIRING_EXPIRED,
-            Self::PairingRequestExpired => Self::PAIRING_REQUEST_EXPIRED,
             Self::ParticipantBindingInvalid => Self::PARTICIPANT_BINDING_INVALID,
             Self::ParticipantIdUnrecognised => Self::PARTICIPANT_ID_UNRECOGNISED,
             Self::PatchAtomicConflict => Self::PATCH_ATOMIC_CONFLICT,
@@ -974,8 +966,10 @@ impl ReasonCode {
             Self::RecoveryEvidenceUnbound => Self::RECOVERY_EVIDENCE_UNBOUND,
             Self::RecoveryPolicyGenesisNotV1 => Self::RECOVERY_POLICY_GENESIS_NOT_V1,
             Self::RecoveryPolicyMismatch => Self::RECOVERY_POLICY_MISMATCH,
+            Self::RecoveryPolicyRevisionNotMonotonic => {
+                Self::RECOVERY_POLICY_REVISION_NOT_MONOTONIC
+            }
             Self::RecoveryPolicySupersedesInvalid => Self::RECOVERY_POLICY_SUPERSEDES_INVALID,
-            Self::RecoveryPolicyVersionNotMonotonic => Self::RECOVERY_POLICY_VERSION_NOT_MONOTONIC,
             Self::RecoveryPrincipalIsolation => Self::RECOVERY_PRINCIPAL_ISOLATION,
             Self::RecoveryProofKindUnknown => Self::RECOVERY_PROOF_KIND_UNKNOWN,
             Self::RecoveryReceiptCompletedAtAfterCommit => {
@@ -1035,7 +1029,6 @@ impl ReasonCode {
             Self::StreamTailMissing => Self::STREAM_TAIL_MISSING,
             Self::StructureDepthExceeded => Self::STRUCTURE_DEPTH_EXCEEDED,
             Self::Superseded => Self::SUPERSEDED,
-            Self::SupersededByRepairing => Self::SUPERSEDED_BY_REPAIRING,
             Self::TestSigningMaterialDenied => Self::TEST_SIGNING_MATERIAL_DENIED,
             Self::TokenIssuerUnauthorised => Self::TOKEN_ISSUER_UNAUTHORISED,
             Self::TranscriptionArtifactPipelineBypassed => {
@@ -1108,7 +1101,6 @@ impl ReasonCode {
             Self::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID => {
                 Self::AgentRequestedScopeCommitmentInvalid
             }
-            Self::AGENT_RUNTIME_REQUEST_CONFLICT => Self::AgentRuntimeRequestConflict,
             Self::AGENT_SESSION_SCOPE_REFRESH_REQUIRED => Self::AgentSessionScopeRefreshRequired,
             Self::APPLET_NAMESPACE_MISMATCH => Self::AppletNamespaceMismatch,
             Self::APPROVAL_ALREADY_CONSUMED => Self::ApprovalAlreadyConsumed,
@@ -1278,7 +1270,6 @@ impl ReasonCode {
             Self::OK => Self::Ok,
             Self::OPERATOR_REJECTED => Self::OperatorRejected,
             Self::PAIRING_EXPIRED => Self::PairingExpired,
-            Self::PAIRING_REQUEST_EXPIRED => Self::PairingRequestExpired,
             Self::PARTICIPANT_BINDING_INVALID => Self::ParticipantBindingInvalid,
             Self::PARTICIPANT_ID_UNRECOGNISED => Self::ParticipantIdUnrecognised,
             Self::PATCH_ATOMIC_CONFLICT => Self::PatchAtomicConflict,
@@ -1348,8 +1339,10 @@ impl ReasonCode {
             Self::RECOVERY_EVIDENCE_UNBOUND => Self::RecoveryEvidenceUnbound,
             Self::RECOVERY_POLICY_GENESIS_NOT_V1 => Self::RecoveryPolicyGenesisNotV1,
             Self::RECOVERY_POLICY_MISMATCH => Self::RecoveryPolicyMismatch,
+            Self::RECOVERY_POLICY_REVISION_NOT_MONOTONIC => {
+                Self::RecoveryPolicyRevisionNotMonotonic
+            }
             Self::RECOVERY_POLICY_SUPERSEDES_INVALID => Self::RecoveryPolicySupersedesInvalid,
-            Self::RECOVERY_POLICY_VERSION_NOT_MONOTONIC => Self::RecoveryPolicyVersionNotMonotonic,
             Self::RECOVERY_PRINCIPAL_ISOLATION => Self::RecoveryPrincipalIsolation,
             Self::RECOVERY_PROOF_KIND_UNKNOWN => Self::RecoveryProofKindUnknown,
             Self::RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT => {
@@ -1409,7 +1402,6 @@ impl ReasonCode {
             Self::STREAM_TAIL_MISSING => Self::StreamTailMissing,
             Self::STRUCTURE_DEPTH_EXCEEDED => Self::StructureDepthExceeded,
             Self::SUPERSEDED => Self::Superseded,
-            Self::SUPERSEDED_BY_REPAIRING => Self::SupersededByRepairing,
             Self::TEST_SIGNING_MATERIAL_DENIED => Self::TestSigningMaterialDenied,
             Self::TOKEN_ISSUER_UNAUTHORISED => Self::TokenIssuerUnauthorised,
             Self::TRANSCRIPTION_ARTIFACT_PIPELINE_BYPASSED => {
@@ -1628,11 +1620,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The complete immutable Agent requested_scope commitment is missing from accepted-at Agent DID history, differs from the service projection, or its domain-separated digest does not verify. Pairing, Realm grant admission and agent session issuance MUST fail closed and MUST NOT treat a service-local Agent row as the authority source. See zh/identity/key-management.md section 3.6.1.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::AGENT_RUNTIME_REQUEST_CONFLICT,
-        applies_to: &["service_call"],
-        description: "A different stable runtime key binding was submitted while the same open pairing_request_id already has a pending runtime request. The service MUST return HTTP 409 and MUST NOT replace the current pending request, approval_request_id, or notification id. A retry with the same ak.agent.runtime_key_binding.v1 digest is idempotent and does not use this error. See zh/identity/key-management.md §3.6.2.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::AGENT_SESSION_SCOPE_REFRESH_REQUIRED,
         applies_to: &["auth_decision", "service_call"],
         description: "The accepted key contains the required operation, but the requested/current session omits it. Reject with failed_precondition; use fresh issue within that exact key ceiling. Refresh only preserves or narrows its predecessor.",
@@ -1770,7 +1757,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_EXPIRED,
         applies_to: &["event_envelope", "auth_decision"],
-        description: "A challenge proof was submitted whose issuance is older than `max_proof_age`. The reducer MUST reject with failed_precondition and MUST NOT auto-renew; the applicant must obtain a fresh challenge_id. See zh/governance/join-policy.md §3.1 and §4.",
+        description: "A challenge proof was submitted whose issuance is older than `max_proof_age_ms`. The reducer MUST reject with failed_precondition and MUST NOT auto-renew; the applicant must obtain a fresh challenge_id. See zh/governance/join-policy.md §3.1 and §4.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_FAILED,
@@ -1780,7 +1767,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_PROOF_INVALID,
         applies_to: &["auth_decision", "service_call"],
-        description: "A runtime challenge proof attached to `ak.member.state{join}.gate_proofs[]` fails verification (signature / freshness / verifier domain). Freshness here is the replay/binding freshness carried by the proof itself; a proof issued beyond max_proof_age is challenge_expired instead, and the two reasons are mutually exclusive. See zh/governance/join-policy.md §4.",
+        description: "A runtime challenge proof attached to `ak.member.state{join}.gate_proofs[]` fails verification (signature / freshness / verifier domain). Freshness here is the replay/binding freshness carried by the proof itself; a proof issued beyond max_proof_age_ms is challenge_expired instead, and the two reasons are mutually exclusive. See zh/governance/join-policy.md §4.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CLAIM_INVALID,
@@ -2342,11 +2329,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Agent bootstrap pairing window elapsed before the first runtime key authorization completed. Generic list/get views close the open handle and report readiness not_ready with runtime_key_missing; only the pairing poll may return its operation-local runtime_state=pairing_expired diagnostic. Pairing expiry does not create, revoke or rewrite Realm grants. It never applies to previously keyed Agents: an expired replacement handle only clears open fields and pairing_open readiness.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::PAIRING_REQUEST_EXPIRED,
-        applies_to: &["auth_decision", "service_call"],
-        description: "A `ak.gate.account.command.pair_agent_key.v1` pairing request was presented after its `pairing_expires_at` (or the runtime key-pairing session id has been closed). The endpoint MUST fail closed; the controller MUST initiate a fresh pairing strand. See zh/identity/key-management.md §3.6.2.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::PARTICIPANT_BINDING_INVALID,
         applies_to: &["event_envelope", "service_call"],
         description: "A `ak.call.state` participant's `participant_binding` failed one of: (a) issuer_kid resolution against current `ak.realm.media_service.service_id`; (b) field consistency with the participant entry (`realm_id` / `call_id` / `focus_id` / `actor_id` / `device_id` / `participant_id`); (c) `expires_at` freshness vs event `created_at`; (d) signature verification. Reducer MUST `failed_precondition`. See zh/crypto-media/call-state.md §4.1.",
@@ -2424,7 +2406,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::POLL_CLOSE_NOT_CREATOR,
         applies_to: &["event_envelope", "auth_decision"],
-        description: "Sub-reason for forbidden when a plaintext ak.poll.close is submitted by an actor_id other than the original poll message's created_by. See zh/models/content-types.md §4.9.",
+        description: "Sub-reason for capability_denied when the full actor identity of a plaintext ak.poll.close differs from the original poll creator. See zh/models/content-types.md §4.9.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLL_CLOSE_REDACTION_FORBIDDEN,
@@ -2659,22 +2641,22 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_GENESIS_NOT_V1,
         applies_to: &["schema_validation", "state_resolution"],
-        description: "A recovery policy publish is the first accepted policy for the principal but does not use `version=1`. Genesis recovery policies MUST start at version 1.",
+        description: "A recovery policy publish is the first accepted policy for the exact account_id but does not use `policy_revision=1`. Genesis recovery policies MUST start at policy_revision 1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_MISMATCH,
         applies_to: &["device_recovery", "state_resolution"],
-        description: "A key-backup envelope or recovery proof references a `recovery_policy.policy_id` / `policy_version` that is not the currently accepted policy for the principal. Recovery strands MUST surface this to the user as 'update recovery policy' rather than silently continuing. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/identity/key-management.md §7.5.4 / §7.7 / §8 and zh/identity/security-transactions.md §2.",
+        description: "A key-backup envelope or recovery proof references a `recovery_policy.policy_id` / `policy_revision` that is not the currently accepted policy for the exact account_id. Recovery strands MUST surface this to the user as 'update recovery policy' rather than silently continuing. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/identity/key-management.md §7.5.4 / §7.7 / §8 and zh/identity/security-transactions.md §2.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::RECOVERY_POLICY_REVISION_NOT_MONOTONIC,
+        applies_to: &["schema_validation", "state_resolution"],
+        description: "A recovery policy publish or rotation uses a `policy_revision` that is not strictly greater than the currently accepted policy_revision in the exact account_id's accepted recovery policy history (even when superseding with a new policy_id). Servers MUST reject with 409 Conflict.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_SUPERSEDES_INVALID,
         applies_to: &["schema_validation", "state_resolution"],
-        description: "A non-genesis recovery policy rotation omits `supersedes` or names a predecessor other than the currently accepted policy_id for the principal. Servers MUST reject with 409 Conflict.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::RECOVERY_POLICY_VERSION_NOT_MONOTONIC,
-        applies_to: &["schema_validation", "state_resolution"],
-        description: "A recovery policy publish or rotation uses a `version` that is not strictly greater than the currently accepted policy version for the principal. Servers MUST reject with 409 Conflict.",
+        description: "A non-genesis recovery policy rotation omits `supersedes_id` or names a predecessor other than the currently accepted policy_id for the exact account_id. Servers MUST reject with 409 Conflict.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_PRINCIPAL_ISOLATION,
@@ -2942,11 +2924,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Recovery-session `rejection_reason_code` value: the session was superseded by a newer recovery session for the same principal / device. Closed value set defined in artifacts/schemas/recovery-session.schema.json; completion ownership is defined in zh/identity/security-transactions.md §2.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::SUPERSEDED_BY_REPAIRING,
-        applies_to: &["event_envelope", "auth_decision"],
-        description: "Reducer audit reason stamped when one controller-signed ak.agent.key.authorize runtime-replacement Event atomically observe-removes every prior active authorization dot named by its exact supersedes[] set and adds the new authorization. No synthetic ak.agent.key.revoke Event is authored. Sessions issued from superseded keys MUST fail closed within the revocation freshness window. See zh/identity/key-management.md §3.6.1.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::TEST_SIGNING_MATERIAL_DENIED,
         applies_to: &[
             "auth_decision",
@@ -3049,7 +3026,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::VERIFICATION_METHOD_PRINCIPAL_MISMATCH,
         applies_to: &["auth_decision", "service_call"],
-        description: "A request supplied a `verification_method` whose DID component does not bit-identically match the target principal id after stripping fragment/query. Surfaces in two places. (1) `ak.gate.account.command.pair_agent_key.v1`: `verification_method` vs `agent_id`. (2) `ak.gate.account.command.issue_session_grant.v1` agent branch (`proof.proof_kind=\"agent_key_proof\"`): `proof.verification_method` vs request `principal_id`. Endpoints MUST fail closed before invoking the proof validator so that mismatch is reported as this code rather than as a generic signature failure. See zh/identity/key-management.md §3.6.1.",
+        description: "The verification method does not belong to the exact target principal. Agent authorize admission verifies the method and the same target-bound runtime key; the agent SessionGrant proof binds its method to the requested principal. See zh/identity/key-management.md §3.6.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::WATCH_MUST_BE_SELF,

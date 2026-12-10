@@ -185,16 +185,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAgentCommandRenewPairingV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::GateAccountCommandPairAgentKeyV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
                         operation_id: ServiceOperationId::SelfKeysBackupsResourceReplaceV1,
                         binding_kind: BindingKind::HttpJson,
                     },
@@ -260,7 +250,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "privacy-security-fixture.json",
                 ],
                 required_capability_actions: &[],
-                required_features: &["ak.feature.agent_runtime_approval_notifications.v1"],
+                required_features: &[],
                 required_constraint_kinds: &[],
                 non_event_grant_authority_rules: &[],
                 event_grant_authority_rules: &[],

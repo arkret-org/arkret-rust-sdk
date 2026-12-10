@@ -628,7 +628,7 @@ fn approval_only_constraint(constraint: &GrantConstraint) -> bool {
                 | "approval_principal_ids"
                 | "approval_relation"
                 | "approval_threshold"
-                | "timeout"
+                | "timeout_ms"
                 | "accountability_required"
         )
     })
@@ -878,10 +878,12 @@ fn canonical_evaluation_class(constraint: &GrantConstraint) -> Option<Evaluation
     use GrantConstraintSubkind as Subkind;
     Some(
         match (constraint.constraint_kind, constraint.constraint_subkind) {
-            (Kind::Temporal, _) if constraint.max_session_duration.is_some() => {
+            (Kind::Temporal, _) if constraint.max_session_duration_ms.is_some() => {
                 EvaluationClass::External
             }
-            (Kind::Temporal, _) if constraint.max_duration.is_some() => EvaluationClass::RealmState,
+            (Kind::Temporal, _) if constraint.max_duration_ms.is_some() => {
+                EvaluationClass::RealmState
+            }
             (Kind::Temporal, _) => EvaluationClass::Stateless,
             (Kind::FieldAccess, _) if constraint.condition.is_some() => EvaluationClass::RealmState,
             (Kind::FieldAccess, _) | (Kind::KindRestriction, _) => EvaluationClass::Stateless,
@@ -956,7 +958,7 @@ fn temporal_matches(
     else {
         return Tri::Unknown;
     };
-    let mut result = if constraint.expires_after.is_some() {
+    let mut result = if constraint.expires_after_ms.is_some() {
         Tri::Unknown
     } else {
         Tri::Yes
@@ -971,18 +973,18 @@ fn temporal_matches(
             },
         );
     if sessionless
-        && constraint.max_session_duration.is_some()
-        && constraint.max_duration.is_none()
-        && constraint.expires_after.is_none()
+        && constraint.max_session_duration_ms.is_some()
+        && constraint.max_duration_ms.is_none()
+        && constraint.expires_after_ms.is_none()
         && constraint.not_before.is_none()
         && constraint.expires_at.is_none()
         && constraint.recurrence.is_none()
-        && constraint.message_edit_window.is_none()
-        && constraint.message_redact_window.is_none()
+        && constraint.message_edit_window_ms.is_none()
+        && constraint.message_redact_window_ms.is_none()
     {
         return Tri::from_bool(constraint.effect == GrantConstraintEffect::Allow);
     }
-    if let Some(duration) = &constraint.max_session_duration
+    if let Some(duration_ms) = constraint.max_session_duration_ms
         && !sessionless
     {
         let anchors = match operation.facts.session_budget.as_deref() {
@@ -1006,15 +1008,15 @@ fn temporal_matches(
                     && *checked <= now
                     && now < *expiry
             })
-            .and_then(|(_, start, ..)| budget_deadline(*start, duration))
+            .and_then(|(_, start, ..)| budget_deadline(*start, duration_ms))
             .map_or(Tri::Unknown, |end| Tri::from_bool(now < end));
         result = result.and(budget);
     }
-    if let Some(duration) = &constraint.max_duration {
+    if let Some(duration_ms) = constraint.max_duration_ms {
         let accepted = grant.and_then(|id| operation.facts.grant_accepted_at.get(id));
         let budget = accepted
             .filter(|start| **start <= now)
-            .and_then(|start| budget_deadline(*start, duration))
+            .and_then(|start| budget_deadline(*start, duration_ms))
             .map_or(Tri::Unknown, |deadline| Tri::from_bool(now < deadline));
         result = result.and(budget);
     }
@@ -1027,8 +1029,8 @@ fn temporal_matches(
     if let Some(recurrence) = constraint.recurrence.as_ref() {
         result = result.and(recurrence_matches(now, skew, recurrence));
     }
-    let edit = constraint.message_edit_window.as_deref();
-    let redact = constraint.message_redact_window.as_deref();
+    let edit = constraint.message_edit_window_ms;
+    let redact = constraint.message_redact_window_ms;
     let window = match action {
         CapabilityActionId::MESSAGE_REVISE_OWN => edit,
         CapabilityActionId::MESSAGE_REDACT_OWN => match (redact, edit) {
@@ -1040,9 +1042,9 @@ fn temporal_matches(
         },
         _ => None,
     };
-    if let Some(window) = window {
+    if let Some(window_ms) = window {
         let within = match operation.facts.target_created_at {
-            Some(created_at) => object_window_predicate(created_at, window, now, skew),
+            Some(created_at) => object_window_predicate(created_at, window_ms, now, skew),
             None => Tri::Unknown,
         };
         result = result.and(within);
@@ -1050,13 +1052,18 @@ fn temporal_matches(
     result
 }
 
+const MAX_DURATION_MS: u64 = 9_007_199_254_740_991;
+
 fn object_window_predicate(
     created_at: DateTime<Utc>,
-    window: &str,
+    window_ms: u64,
     now: DateTime<Utc>,
     skew: TimeDelta,
 ) -> Tri {
-    let deadline = fixed_duration(window)
+    let deadline = (1..=MAX_DURATION_MS)
+        .contains(&window_ms)
+        .then(|| TimeDelta::try_milliseconds(window_ms as i64))
+        .flatten()
         .and_then(|window| created_at.checked_add_signed(window))
         .zip(now.checked_sub_signed(skew));
     match deadline {
@@ -1065,59 +1072,13 @@ fn object_window_predicate(
     }
 }
 
-/// Apply the calendar part once (UTC month-end clamp), then elapsed units.
-pub(crate) fn budget_deadline(start: DateTime<Utc>, duration: &str) -> Option<DateTime<Utc>> {
-    let rest = duration
-        .strip_prefix('P')
-        .filter(|value| !value.is_empty())?;
-    let (date, time) = match rest.split_once('T') {
-        Some((_, "")) => return None,
-        Some(parts) => parts,
-        None => (rest, ""),
-    };
-    let calendar_end = date.rfind(['Y', 'M']).map_or(0, |i| i + 1);
-    let (calendar, elapsed) = date.split_at(calendar_end);
-    let months = designator_seconds(calendar, &[('Y', 12), ('M', 1)])?;
-    let days = designator_seconds(elapsed, &[('W', 604800), ('D', 86400)])?;
-    let clock = designator_seconds(time, &[('H', 3600), ('M', 60), ('S', 1)])?;
-    start
-        .checked_add_months(chrono::Months::new(months.try_into().ok()?))?
-        .checked_add_signed(TimeDelta::try_seconds(days.checked_add(clock)?)?)
-}
-
-/// A duration `P[nW][nD][T[nH][nM][nS]]` of fixed length. Year and month
-/// designators have no fixed length.
-pub fn fixed_duration(value: &str) -> Option<TimeDelta> {
-    let rest = value.strip_prefix('P').filter(|rest| !rest.is_empty())?;
-    let (date, time) = match rest.split_once('T') {
-        Some((_, "")) => return None,
-        Some((date, time)) => (date, time),
-        None => (rest, ""),
-    };
-    let seconds = designator_seconds(date, &[('W', 7 * 86_400), ('D', 86_400)])?.checked_add(
-        designator_seconds(time, &[('H', 3_600), ('M', 60), ('S', 1)])?,
-    )?;
-    TimeDelta::try_seconds(seconds)
-}
-
-/// Seconds of one designator run such as `2W3D` or `1H30M`; each designator
-/// appears at most once and in the order of `units`.
-fn designator_seconds(part: &str, units: &[(char, i64)]) -> Option<i64> {
-    let mut total = 0_i64;
-    let mut digits = String::new();
-    let mut remaining = units;
-    for character in part.chars() {
-        if character.is_ascii_digit() {
-            digits.push(character);
-            continue;
-        }
-        let offset = remaining.iter().position(|(unit, _)| *unit == character)?;
-        let amount = digits.parse::<i64>().ok()?;
-        total = total.checked_add(amount.checked_mul(remaining[offset].1)?)?;
-        digits.clear();
-        remaining = &remaining[offset + 1..];
+/// Add a fixed elapsed millisecond duration within the IEEE-754 safe-integer range.
+pub(crate) fn budget_deadline(start: DateTime<Utc>, duration_ms: u64) -> Option<DateTime<Utc>> {
+    if duration_ms > MAX_DURATION_MS {
+        return None;
     }
-    digits.is_empty().then_some(total)
+    let delta = TimeDelta::try_milliseconds(duration_ms as i64)?;
+    start.checked_add_signed(delta)
 }
 
 fn parse_local_time(value: &str) -> Option<NaiveTime> {
@@ -1739,12 +1700,11 @@ fn quota_reservation(
     constraint: &GrantConstraint,
 ) -> Option<QuotaReservation> {
     let max_operation_count = constraint.max_operation_count?;
-    let period_ms = fixed_duration(constraint.period.as_deref()?)?
-        .num_milliseconds()
-        .max(0);
-    if period_ms == 0 {
+    let period_ms = constraint.period_ms?;
+    if !(1..=MAX_DURATION_MS).contains(&period_ms) {
         return None;
     }
+    let period_ms = period_ms as i64;
     if constraint
         .burst_operation_count
         .is_some_and(|burst_operation_count| burst_operation_count == 0)
@@ -1824,7 +1784,7 @@ fn action_requirements_declared(
         .iter()
         .all(|shorthand| match *shorthand {
             // §14.2: no declared window is an unbounded window.
-            "message_edit_window" | "message_redact_window" => true,
+            "message_edit_window_ms" | "message_redact_window_ms" => true,
             "expires_at" => capability_constraints_expires_at(constraints).is_some(),
             "allowed_strand_ids" => {
                 constraint_declares_for_action(constraints, action, shorthand)
@@ -1874,20 +1834,20 @@ fn constraint_declares_for_action(
                     constraint.constraint_kind == Kind::ScopeLimitation
                         && constraint.blob_presign_scope.is_some()
                 }
-                "blob_max_bytes" | "blob_presign_max_ttl_seconds" => {
+                "blob_max_bytes" | "blob_presign_max_ttl_ms" => {
                     constraint.constraint_kind == Kind::Quota
                         && constraint.constraint_subkind == Some(Subkind::Resource)
                         && match shorthand {
                             "blob_max_bytes" => constraint.blob_max_bytes.is_some(),
-                            _ => constraint.blob_presign_max_ttl_seconds.is_some(),
+                            _ => constraint.blob_presign_max_ttl_ms.is_some(),
                         }
                 }
-                "max_operation_count" | "period" | "constraint_scope" => {
+                "max_operation_count" | "period_ms" | "constraint_scope" => {
                     constraint.constraint_kind == Kind::Quota
                         && constraint.constraint_subkind == Some(Subkind::Rate)
                         && match shorthand {
                             "max_operation_count" => constraint.max_operation_count.is_some(),
-                            "period" => constraint.period.is_some(),
+                            "period_ms" => constraint.period_ms.is_some(),
                             _ => constraint.constraint_scope.is_some(),
                         }
                 }
@@ -1972,7 +1932,7 @@ pub fn capability_grant_temporal_horizon(
             continue;
         }
         // This horizon has neither original acceptance nor issuer session evidence.
-        if constraint.max_duration.is_some() || constraint.max_session_duration.is_some() {
+        if constraint.max_duration_ms.is_some() || constraint.max_session_duration_ms.is_some() {
             return at;
         }
         for boundary in [constraint.not_before, constraint.expires_at]

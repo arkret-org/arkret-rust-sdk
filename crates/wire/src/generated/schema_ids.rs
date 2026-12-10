@@ -26,7 +26,6 @@ pub enum SchemaId {
     AgentAuthorityStateEvidenceV1,
     AgentMembershipCascadeV1,
     AgentOperationsV1,
-    AgentPairingBootstrapV1,
     AgentProducerEvidenceV1,
     AgentProvisionV1,
     AgentRequestedScopeDisclosureV1,
@@ -146,6 +145,7 @@ pub enum SchemaId {
     PersonalProductivityV1,
     PinV1,
     PolicyV1,
+    PollClosePlaintextV1,
     PresencePreferenceV1,
     PresenceVisibilityV1,
     PrincipalLocatorV1,
@@ -256,7 +256,6 @@ impl SchemaId {
         Self::AgentAuthorityStateEvidenceV1,
         Self::AgentMembershipCascadeV1,
         Self::AgentOperationsV1,
-        Self::AgentPairingBootstrapV1,
         Self::AgentProducerEvidenceV1,
         Self::AgentProvisionV1,
         Self::AgentRequestedScopeDisclosureV1,
@@ -376,6 +375,7 @@ impl SchemaId {
         Self::PersonalProductivityV1,
         Self::PinV1,
         Self::PolicyV1,
+        Self::PollClosePlaintextV1,
         Self::PresencePreferenceV1,
         Self::PresenceVisibilityV1,
         Self::PrincipalLocatorV1,
@@ -486,7 +486,6 @@ impl SchemaId {
         Self::AgentAuthorityStateEvidenceV1,
         Self::AgentMembershipCascadeV1,
         Self::AgentOperationsV1,
-        Self::AgentPairingBootstrapV1,
         Self::AgentProducerEvidenceV1,
         Self::AgentProvisionV1,
         Self::AgentRequestedScopeDisclosureV1,
@@ -606,6 +605,7 @@ impl SchemaId {
         Self::PersonalProductivityV1,
         Self::PinV1,
         Self::PolicyV1,
+        Self::PollClosePlaintextV1,
         Self::PresencePreferenceV1,
         Self::PresenceVisibilityV1,
         Self::PrincipalLocatorV1,
@@ -744,10 +744,6 @@ impl SchemaId {
     pub const AGENT_MEMBERSHIP_CASCADE_V1: &'static str = "ak.schema.agent_membership_cascade.v1";
     /// Closed request/response DTO bundle for account pairing and Agent management operations.
     pub const AGENT_OPERATIONS_V1: &'static str = "ak.schema.agent_operations.v1";
-    /// One-time bootstrap DTO for Agent runtime pairing. Resolves to the sub-schema at file +
-    /// fragment (agent-operations.schema.json#/$defs/agent_pairing_bootstrap), not the top-level
-    /// oneOf DTO bundle that ak.schema.agent_operations.v1 maps to.
-    pub const AGENT_PAIRING_BOOTSTRAP_V1: &'static str = "ak.schema.agent_pairing_bootstrap.v1";
     /// authority_forward Agent sibling: six-member ASRE, complete portable authority state,
     /// independent controller account gate and method-native authority history. No participation
     /// selection.
@@ -755,8 +751,8 @@ impl SchemaId {
     /// Single controller-authored Agent Agent provisioning payload with atomic accountability and
     /// selector projections.
     pub const AGENT_PROVISION_V1: &'static str = "ak.schema.agent_provision.v1";
-    /// Controller-signed, verifier-bound private disclosure of an Agent's immutable
-    /// requested_scope; the public Agent DID carries only its commitment digest.
+    /// Controller-wallet response for an authorized verifier's confidential requested-scope
+    /// challenge. A distinct consumer from Agent SessionGrant issuance.
     pub const AGENT_REQUESTED_SCOPE_DISCLOSURE_V1: &'static str =
         "ak.schema.agent_requested_scope_disclosure.v1";
     /// Controller-owned private AI workspace with native Sidecar scope and ownership-derived Agent
@@ -1093,6 +1089,8 @@ impl SchemaId {
     /// Payload schemas for shared pin events.
     pub const PIN_V1: &'static str = "ak.schema.pin.v1";
     pub const POLICY_V1: &'static str = "ak.schema.policy.v1";
+    /// Closed authenticated plaintext of an E2EE poll closure.
+    pub const POLL_CLOSE_PLAINTEXT_V1: &'static str = "ak.schema.poll_close_plaintext.v1";
     /// Closed decrypted plaintext shape of the principal-private ak.presence.preference
     /// account-data value: pinned manual_state, temporary status_message override and clears_at
     /// expiry, enforced client-side across the principal's devices.
@@ -1370,7 +1368,6 @@ impl SchemaId {
             Self::AgentAuthorityStateEvidenceV1 => Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1,
             Self::AgentMembershipCascadeV1 => Self::AGENT_MEMBERSHIP_CASCADE_V1,
             Self::AgentOperationsV1 => Self::AGENT_OPERATIONS_V1,
-            Self::AgentPairingBootstrapV1 => Self::AGENT_PAIRING_BOOTSTRAP_V1,
             Self::AgentProducerEvidenceV1 => Self::AGENT_PRODUCER_EVIDENCE_V1,
             Self::AgentProvisionV1 => Self::AGENT_PROVISION_V1,
             Self::AgentRequestedScopeDisclosureV1 => Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_V1,
@@ -1506,6 +1503,7 @@ impl SchemaId {
             Self::PersonalProductivityV1 => Self::PERSONAL_PRODUCTIVITY_V1,
             Self::PinV1 => Self::PIN_V1,
             Self::PolicyV1 => Self::POLICY_V1,
+            Self::PollClosePlaintextV1 => Self::POLL_CLOSE_PLAINTEXT_V1,
             Self::PresencePreferenceV1 => Self::PRESENCE_PREFERENCE_V1,
             Self::PresenceVisibilityV1 => Self::PRESENCE_VISIBILITY_V1,
             Self::PrincipalLocatorV1 => Self::PRINCIPAL_LOCATOR_V1,
@@ -1633,7 +1631,6 @@ impl SchemaId {
             Self::AgentAuthorityStateEvidenceV1 => "schemas/agent-authority-evidence.schema.json",
             Self::AgentMembershipCascadeV1 => "schemas/agent-membership-cascade.schema.json",
             Self::AgentOperationsV1 => "schemas/agent-operations.schema.json",
-            Self::AgentPairingBootstrapV1 => "schemas/agent-operations.schema.json",
             Self::AgentProducerEvidenceV1 => "schemas/agent-authority-evidence.schema.json",
             Self::AgentProvisionV1 => "schemas/agent-provision.schema.json",
             Self::AgentRequestedScopeDisclosureV1 => {
@@ -1793,6 +1790,7 @@ impl SchemaId {
             Self::PersonalProductivityV1 => "schemas/personal-productivity.schema.json",
             Self::PinV1 => "schemas/pin.schema.json",
             Self::PolicyV1 => "schemas/policy.schema.json",
+            Self::PollClosePlaintextV1 => "schemas/event-payload.schema.json",
             Self::PresencePreferenceV1 => "schemas/presence-preference.schema.json",
             Self::PresenceVisibilityV1 => "schemas/presence-visibility.schema.json",
             Self::PrincipalLocatorV1 => "schemas/principal-locator.schema.json",
@@ -1912,7 +1910,6 @@ impl SchemaId {
             Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1 => Some(Self::AgentAuthorityStateEvidenceV1),
             Self::AGENT_MEMBERSHIP_CASCADE_V1 => Some(Self::AgentMembershipCascadeV1),
             Self::AGENT_OPERATIONS_V1 => Some(Self::AgentOperationsV1),
-            Self::AGENT_PAIRING_BOOTSTRAP_V1 => Some(Self::AgentPairingBootstrapV1),
             Self::AGENT_PRODUCER_EVIDENCE_V1 => Some(Self::AgentProducerEvidenceV1),
             Self::AGENT_PROVISION_V1 => Some(Self::AgentProvisionV1),
             Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_V1 => {
@@ -2060,6 +2057,7 @@ impl SchemaId {
             Self::PERSONAL_PRODUCTIVITY_V1 => Some(Self::PersonalProductivityV1),
             Self::PIN_V1 => Some(Self::PinV1),
             Self::POLICY_V1 => Some(Self::PolicyV1),
+            Self::POLL_CLOSE_PLAINTEXT_V1 => Some(Self::PollClosePlaintextV1),
             Self::PRESENCE_PREFERENCE_V1 => Some(Self::PresencePreferenceV1),
             Self::PRESENCE_VISIBILITY_V1 => Some(Self::PresenceVisibilityV1),
             Self::PRINCIPAL_LOCATOR_V1 => Some(Self::PrincipalLocatorV1),

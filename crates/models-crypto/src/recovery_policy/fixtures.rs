@@ -38,7 +38,7 @@ pub(crate) fn policy() -> serde_json::Value {
         "schema": "ak.schema.recovery_policy.v1",
         "policy_id": POLICY_ID,
         "account_id": account_id(),
-        "version": 1,
+        "policy_revision": 1,
         "supersedes_id": null,
         "trust_domain": TRUST_DOMAIN,
         "issued_at": "2026-08-01T00:00:00.000Z",

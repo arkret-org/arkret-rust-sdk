@@ -274,7 +274,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
             "public_key":{"kty":"OKP","kid":runtime,"algorithm":"Ed25519","key":encoded},
             "accountable_principal_id":controller.principal_id,
             "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":genesis.realm_id}]},
-            "audience":["station.example"],"approval_evidence":{"kind":"approval_event"},"issued_at":arkret_canonical::format_timestamp_canonical(issued)
+            "audience":["station.example"],"expected_control_commit_id":RealmCommitId::from_digest([42;32]),"issued_at":arkret_canonical::format_timestamp_canonical(issued)
         }),
         issued,
     )

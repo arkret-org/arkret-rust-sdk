@@ -140,7 +140,7 @@ pub struct BlobPresignRequestBody {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub realm_id: Option<RealmId>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub max_age_seconds: Option<u32>,
+    pub max_age_ms: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub purpose: Option<String>,
 }

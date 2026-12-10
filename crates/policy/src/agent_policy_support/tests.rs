@@ -33,7 +33,7 @@ fn requirement() -> ManagementReviewRequirement {
             "ak:did_core:web:station.example".parse().unwrap(),
         ))],
         min_approver_count: 1,
-        max_age_seconds: 60,
+        max_age_ms: 60_000,
     }
 }
 

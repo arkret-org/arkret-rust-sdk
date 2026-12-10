@@ -73,7 +73,7 @@ impl Client {
         request.validate()?;
         let body = arkret_canonical::canonical::canonical_json_bytes(request)?;
         let builder = self
-            .service_request(Method::POST, "/_arkret/edge/push/registrations:apply")?
+            .service_request(Method::POST, "/_arkret/edge/push/registrations/apply")?
             .header(HEADER_SOURCE_SERVICE_ID, source_station_id.as_str())
             .header(
                 HEADER_DESTINATION_SERVICE_ID,
@@ -245,7 +245,7 @@ mod tests {
         let mut lines = head.lines();
         assert_eq!(
             lines.next().unwrap(),
-            "POST /_arkret/edge/push/registrations:apply HTTP/1.1"
+            "POST /_arkret/edge/push/registrations/apply HTTP/1.1"
         );
         let headers = lines
             .filter_map(|line| line.split_once(':'))
@@ -278,9 +278,9 @@ mod tests {
         .unwrap();
         verify_signed_http_message(
             "POST",
-            &format!("http://{addr}/_arkret/edge/push/registrations:apply"),
+            &format!("http://{addr}/_arkret/edge/push/registrations/apply"),
             &addr.to_string(),
-            "/_arkret/edge/push/registrations:apply",
+            "/_arkret/edge/push/registrations/apply",
             headers
                 .iter()
                 .map(|(name, value)| (name.as_str(), value.as_str())),

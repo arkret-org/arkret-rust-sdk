@@ -281,7 +281,7 @@ mod tests {
             },
             "recovery_authority_kind": "pcr_policy",
             "recovery_policy_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
-            "recovery_policy_version": 3,
+            "recovery_policy_revision": 3,
             "recovery_session_id": "ak:recovery_session:0198ff00-0000-7000-8000-00000000000c",
             "previous_device_generation": 7,
             "new_device_generation": 8,

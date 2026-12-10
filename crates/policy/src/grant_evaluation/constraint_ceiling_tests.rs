@@ -108,7 +108,7 @@ fn temporal_ceiling_uses_actual_evaluation_time() {
         GrantConstraint::new(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
     own_window.constraint_subkind = Some(GrantConstraintSubkind::EditWindow);
     own_window.applies_to_actions = vec![CapabilityActionId::MESSAGE_REVISE_OWN.into()];
-    own_window.message_edit_window = Some("PT1M".into());
+    own_window.message_edit_window_ms = Some(60_000);
     assert!(accepts(&evaluate_constraint_ceiling(
         &op,
         &[own_window.clone()]
@@ -206,7 +206,7 @@ fn external_quota_never_gets_a_synthetic_grant_reservation() {
     quota.constraint_subkind = Some(GrantConstraintSubkind::Rate);
     quota.constraint_scope = Some(GrantConstraintScope::PerActor);
     quota.max_operation_count = Some(3);
-    quota.period = Some("PT1H".into());
+    quota.period_ms = Some(3_600_000);
     assert!(matches!(
         evaluate_constraint_ceiling(&op, &[quota]),
         GrantEvaluation::Unsatisfied

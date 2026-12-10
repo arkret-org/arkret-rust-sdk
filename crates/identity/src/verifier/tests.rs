@@ -956,9 +956,9 @@ fn high_profile() -> FreshnessProfile {
         freshness_profile_id: "ak.did_freshness.test_high.v1".to_owned(),
         risk_tier: crate::binding::DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
-        fresh_for_seconds: Some(3_600),
-        stale_grace_seconds: None,
-        hard_expiry_seconds: Some(86_400),
+        fresh_for_ms: Some(3_600_000),
+        stale_grace_ms: None,
+        hard_expiry_ms: Some(86_400_000),
         stale_behavior: crate::binding::StaleBehavior::SynchronousRefreshOrFailClosed,
     }
 }

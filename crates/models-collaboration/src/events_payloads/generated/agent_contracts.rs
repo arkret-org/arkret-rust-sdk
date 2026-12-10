@@ -1,7 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
-// Input: schemas/agent-operations.schema.json
 // Input: schemas/agent-provision.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/content-encryption.schema.json
@@ -156,7 +155,6 @@ pub struct AgentKeyAuthorizePayload {
         with = "optional_canonical_timestamp"
     )]
     pub expires_at: Option<DateTime<Utc>>,
-    pub approval_evidence: AgentKeyApprovalEvidence,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub supersedes: Vec<AgentKeySupersession>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -165,6 +163,7 @@ pub struct AgentKeyAuthorizePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
+    pub expected_control_commit_id: RealmCommitId,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_key_revoke_payload`.
@@ -281,27 +280,6 @@ pub struct AgentActionTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_data_key: Option<String>,
-}
-
-/// Counterpart: `event-payload.schema.json#/$defs/agent_key_approval_evidence`.
-/// Counterpart for
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_approval_evidence`.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentKeyApprovalEvidence {
-    pub kind: AgentKeyApprovalEvidenceKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub evidence_ref: Option<ObjectRef>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub request_canonical_digest: Option<Hash>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub pairing_request_id: Option<OpaqueLocalId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub approved_by: Option<DidCoreId>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_key_scope/properties/resources/items`.

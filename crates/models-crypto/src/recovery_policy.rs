@@ -157,13 +157,13 @@ pub struct RecoveryPolicy {
     pub schema: String,
     pub policy_id: PolicyId,
     pub account_id: AccountId,
-    pub version: u64,
+    pub policy_revision: u64,
     /// Predecessor policy. Null only for the genesis policy of an exact
     /// account, so the member is always serialized.
     pub supersedes_id: Option<PolicyId>,
     pub trust_domain: TrustDomainId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cooldown_seconds: Option<u64>,
+    pub cooldown_ms: Option<u64>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     #[serde(
@@ -191,9 +191,9 @@ impl RecoveryPolicy {
                 "recovery policy schema is invalid".to_owned(),
             ));
         }
-        if self.version == 0 {
+        if self.policy_revision == 0 {
             return Err(WireError::Protocol(
-                "recovery policy version starts at 1".to_owned(),
+                "recovery policy policy_revision starts at 1".to_owned(),
             ));
         }
         if self.methods.len() > RECOVERY_POLICY_MAX_METHODS {
@@ -273,15 +273,17 @@ impl RecoveryPolicySetPayload {
 impl RecoveryPolicySummary {
     pub fn validate_shape(&self) -> Result<()> {
         if let Some(reference) = &self.recovery_policy_ref
-            && (reference.policy_id != self.policy_id || reference.policy_version != self.version)
+            && (reference.policy_id != self.policy_id
+                || reference.policy_revision != self.policy_revision)
         {
             return Err(WireError::Protocol(
-                "recovery policy summary ref must match policy_id and version".to_owned(),
+                "recovery policy summary ref must match policy_id and policy_revision".to_owned(),
             ));
         }
         if let Some(policy) = &self.policy {
             policy.validate_shape()?;
-            if policy.policy_id != self.policy_id || policy.version != self.version {
+            if policy.policy_id != self.policy_id || policy.policy_revision != self.policy_revision
+            {
                 return Err(WireError::Protocol(
                     "disclosed recovery policy must match the summary identity".to_owned(),
                 ));
@@ -307,7 +309,7 @@ impl RecoveryPolicyStatusView {
                 summary.validate_shape()?;
                 if let Some(reference) = reference
                     && (reference.policy_id != summary.policy_id
-                        || reference.policy_version != summary.version)
+                        || reference.policy_revision != summary.policy_revision)
                 {
                     return Err(WireError::Protocol(
                         "recovery policy ref must match the active policy".to_owned(),

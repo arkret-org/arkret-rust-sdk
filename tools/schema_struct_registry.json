@@ -73,10 +73,6 @@
       "schema": "event-payload.schema.json#/$defs/agent_deactivate_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentKeyApprovalEvidence",
-      "schema": "event-payload.schema.json#/$defs/agent_key_approval_evidence"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentKeyScope",
       "schema": "event-payload.schema.json#/$defs/agent_key_scope"
     },
@@ -799,12 +795,8 @@
       "schema": "agent-operations.schema.json#/$defs/key_state"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/agent_operations_contracts.rs::AgentRuntimeApprovalControllerProjection",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_controller_projection"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/generated/agent_operations_contracts.rs::KeyStateCurrentSignerEvidence",
-      "schema": "agent-operations.schema.json#/$defs/key_state/properties/current_signer_evidence"
+      "schema": "agent-operations.schema.json#/$defs/agent_current_signer_evidence"
     },
     {
       "rust_type": "crates/models-collaboration/src/generated/agent_operations_contracts.rs::AgentSidecarView",
@@ -881,10 +873,6 @@
     {
       "rust_type": "crates/models-collaboration/src/generated/account_subscribe_projections_contracts.rs::MemberRosterEntry",
       "schema": "account-subscribe-frame.schema.json#/$defs/member_roster_entry"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/generated/account_subscribe_projections_contracts.rs::AgentRuntimeApprovalNotificationData",
-      "schema": "account-subscribe-frame.schema.json#/$defs/agent_runtime_approval_notification_data"
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/device_identity_contracts.rs::DeviceRevokePayload",

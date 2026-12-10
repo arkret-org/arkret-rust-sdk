@@ -16,7 +16,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::account_subscribe_projections::AgentRuntimeApprovalNotificationData;
 use crate::device_messages::RecipientDelivery;
 use crate::objects::read_receipts::{NotificationIdentity, OrdinaryProjectionContent};
 use crate::sync_frames::account_sync::{
@@ -674,30 +673,14 @@ pub struct OrdinaryNotificationRemovalData {
 }
 
 /// Closed data branches for account notification deltas.
-///
-/// Serialization is untagged because the wire carries no discriminator of its
-/// own; deserialization is *not*, and must not be. `expired` and `superseded`
-/// belong to both removal vocabularies, so an untagged decoder would accept an
-/// ordinary removal reason on an Agent approval row (and the reverse) whenever
-/// the two vocabularies overlap. [`NotificationDelta`] therefore selects the
-/// branch from the `id` form first and only then parses `data` into that
-/// branch's type.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum NotificationData {
-    AgentRuntimeApproval(AgentRuntimeApprovalNotificationData),
-    AgentRuntimeApprovalRemoval(AgentRuntimeApprovalNotificationRemovalData),
     OrdinaryProjection(Box<OrdinaryProjectionContent>),
     OrdinaryRemoval(OrdinaryNotificationRemovalData),
 }
 
 /// Strongly typed account notification projection delta.
-///
-/// One channel carries both notification branches, and the `id` form is the
-/// only discriminator: `ak:notification:<uuidv7>` is an Agent runtime approval,
-/// `ak:notification_projection:<token>` is an ordinary source-Event current
-/// row. Both share the projector, the channel position and the per-frame
-/// budget; there is no second notification list operation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct NotificationDelta {
     pub id: NotificationIdentity,
@@ -720,16 +703,6 @@ impl NotificationDelta {
     pub fn validate_shape(&self) -> Result<()> {
         match (&self.id, self.action, self.data.as_ref()) {
             (
-                NotificationIdentity::AgentApproval(_),
-                NotificationDeltaAction::Upsert,
-                Some(NotificationData::AgentRuntimeApproval(_)),
-            )
-            | (
-                NotificationIdentity::AgentApproval(_),
-                NotificationDeltaAction::Remove,
-                None | Some(NotificationData::AgentRuntimeApprovalRemoval(_)),
-            ) => Ok(()),
-            (
                 NotificationIdentity::Projection(_),
                 NotificationDeltaAction::Upsert,
                 Some(NotificationData::OrdinaryProjection(content)),
@@ -739,16 +712,9 @@ impl NotificationDelta {
                 NotificationDeltaAction::Remove,
                 Some(NotificationData::OrdinaryRemoval(_)),
             ) => Ok(()),
-            (NotificationIdentity::AgentApproval(_), NotificationDeltaAction::Upsert, _) => {
-                Err(WireError::Protocol(
-                    "notification upsert requires agent_runtime_approval data".to_owned(),
-                ))
-            }
-            (NotificationIdentity::AgentApproval(_), NotificationDeltaAction::Remove, _) => {
-                Err(WireError::Protocol(
-                    "notification remove data must contain only a terminal reason".to_owned(),
-                ))
-            }
+            (NotificationIdentity::AgentApproval(_), ..) => Err(WireError::Protocol(
+                "agent runtime approval notifications are retired".to_owned(),
+            )),
             (NotificationIdentity::Projection(_), NotificationDeltaAction::Upsert, _) => {
                 Err(WireError::Protocol(
                     "ordinary notification upsert requires ordinary projection content".to_owned(),
@@ -759,22 +725,6 @@ impl NotificationDelta {
                     "ordinary notification remove requires a server-observable reason".to_owned(),
                 ))
             }
-        }
-    }
-
-    pub fn agent_runtime_approval(&self) -> Option<&AgentRuntimeApprovalNotificationData> {
-        match self.data.as_ref() {
-            Some(NotificationData::AgentRuntimeApproval(data)) => Some(data),
-            _ => None,
-        }
-    }
-
-    pub fn agent_runtime_approval_removal_reason(
-        &self,
-    ) -> Option<AgentRuntimeApprovalRemovalReason> {
-        match self.data.as_ref() {
-            Some(NotificationData::AgentRuntimeApprovalRemoval(data)) => Some(data.reason),
-            _ => None,
         }
     }
 
@@ -794,12 +744,6 @@ impl NotificationDelta {
 
     /// Recompute the ordinary projection identity from the authenticated
     /// recipient's own AccountId and compare it with the delivered row id.
-    ///
-    /// A recipient MUST run this before displaying an ordinary current row: the
-    /// id is the only thing binding the row to *this* account, and the row
-    /// itself does not carry a recipient field to compare against. Branches
-    /// with no recomputable identity (Agent approvals, and ordinary removals,
-    /// which carry only a reason) return `Ok` without asserting anything.
     pub fn verify_recipient_binding(&self, recipient_account_id: &AccountId) -> Result<()> {
         self.validate_shape()?;
         match (&self.id, self.data.as_ref()) {
@@ -829,20 +773,11 @@ impl<'de> Deserialize<'de> for NotificationDelta {
         let wire = NotificationDeltaWire::deserialize(deserializer)?;
         let data = match (&wire.id, wire.action, wire.data) {
             (_, _, None) => None,
-            (
-                NotificationIdentity::AgentApproval(_),
-                NotificationDeltaAction::Upsert,
-                Some(raw),
-            ) => Some(NotificationData::AgentRuntimeApproval(
-                serde_json::from_value(raw).map_err(serde::de::Error::custom)?,
-            )),
-            (
-                NotificationIdentity::AgentApproval(_),
-                NotificationDeltaAction::Remove,
-                Some(raw),
-            ) => Some(NotificationData::AgentRuntimeApprovalRemoval(
-                serde_json::from_value(raw).map_err(serde::de::Error::custom)?,
-            )),
+            (NotificationIdentity::AgentApproval(_), ..) => {
+                return Err(serde::de::Error::custom(
+                    "agent runtime approval notifications are retired",
+                ));
+            }
             (NotificationIdentity::Projection(_), NotificationDeltaAction::Upsert, Some(raw)) => {
                 Some(NotificationData::OrdinaryProjection(Box::new(
                     serde_json::from_value(raw).map_err(serde::de::Error::custom)?,
@@ -910,23 +845,34 @@ mod notification_delta_tests {
 
     #[test]
     fn notification_delta_accepts_upsert_and_rejects_retired_actions() {
-        let delta: NotificationDelta = serde_json::from_value(approval_delta("upsert")).unwrap();
+        let delta: NotificationDelta =
+            serde_json::from_value(ordinary_delta("upsert", ordinary_content())).unwrap();
         assert_eq!(delta.action, NotificationDeltaAction::Upsert);
-        assert!(serde_json::from_value::<NotificationDelta>(approval_delta("add")).is_err());
-        assert!(serde_json::from_value::<NotificationDelta>(approval_delta("update")).is_err());
+        assert!(
+            serde_json::from_value::<NotificationDelta>(ordinary_delta("add", ordinary_content()))
+                .is_err()
+        );
+        assert!(
+            serde_json::from_value::<NotificationDelta>(ordinary_delta(
+                "update",
+                ordinary_content()
+            ))
+            .is_err()
+        );
+        assert!(serde_json::from_value::<NotificationDelta>(approval_delta("upsert")).is_err());
     }
 
     #[test]
     fn notification_delta_rejects_unknown_members() {
-        let mut value = approval_delta("upsert");
+        let mut value = ordinary_delta("upsert", ordinary_content());
         value["unknown_action"] = json!("add");
         assert!(serde_json::from_value::<NotificationDelta>(value).is_err());
 
-        let mut retired_notification_kind = approval_delta("upsert");
+        let mut retired_notification_kind = ordinary_delta("upsert", ordinary_content());
         retired_notification_kind["notification_kind"] = json!("agent");
         assert!(serde_json::from_value::<NotificationDelta>(retired_notification_kind).is_err());
 
-        let mut retired_data_kind = approval_delta("upsert");
+        let mut retired_data_kind = ordinary_delta("upsert", ordinary_content());
         retired_data_kind["data"]["kind"] = json!("agent_runtime_approval");
         assert!(serde_json::from_value::<NotificationDelta>(retired_data_kind).is_err());
     }
@@ -937,7 +883,6 @@ mod notification_delta_tests {
             serde_json::from_value(ordinary_delta("upsert", ordinary_content())).unwrap();
         let content = delta.ordinary_projection().expect("ordinary branch");
         assert_eq!(content.notification_kind, OrdinaryNotificationKind::Message);
-        assert!(delta.agent_runtime_approval().is_none());
         delta.verify_recipient_binding(&kat_recipient()).unwrap();
 
         let other_station = AccountId::new(
@@ -984,7 +929,6 @@ mod notification_delta_tests {
             delta.ordinary_removal_reason(),
             Some(OrdinaryNotificationRemovalReason::Expired)
         );
-        assert!(delta.agent_runtime_approval_removal_reason().is_none());
 
         // `approved` is an Agent-only reason and `access_revoked` an ordinary
         // one; the shared `expired` / `superseded` values are exactly why the

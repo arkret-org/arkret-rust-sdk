@@ -14,7 +14,7 @@ use crate::events_payloads::agent::{AgentKeyAuthorizePayloadRuntimeAttestation, 
 use crate::governance::agent_artifacts::PublicKey;
 
 pub const AGENT_RUNTIME_KEY_POSSESSION_PROOF_CONTEXT: &str =
-    ProofContextId::AGENT_RUNTIME_KEY_POSSESSION_PROOF_V1;
+    "ak.proof.agent_runtime_key_possession.v1";
 pub const AGENT_RUNTIME_KEY_BINDING_KIND: &str = "ak.agent.runtime_key_binding.v1";
 
 /// A session may narrow its accepted key actions and selectors,

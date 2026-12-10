@@ -351,8 +351,7 @@ fn an_uninterpretable_object_window_is_unknown_for_every_effect() {
         GrantConstraintEffect::Quarantine,
         GrantConstraintEffect::RequireReview,
     ] {
-        let mut constraint =
-            edit_window(&[CapabilityActionId::MESSAGE_REVISE_OWN], Some("P"), None);
+        let mut constraint = edit_window(&[CapabilityActionId::MESSAGE_REVISE_OWN], Some(0), None);
         constraint.effect = effect;
         let grants = [grant(
             93,
@@ -815,12 +814,12 @@ fn unregistered_recurrence_forms_fail_closed() {
     }
 }
 
-fn edit_window(actions: &[&str], edit: Option<&str>, redact: Option<&str>) -> GrantConstraint {
+fn edit_window(actions: &[&str], edit: Option<u64>, redact: Option<u64>) -> GrantConstraint {
     let mut constraint = window(None, None);
     constraint.constraint_subkind = Some(GrantConstraintSubkind::EditWindow);
     constraint.applies_to_actions = actions.iter().map(|action| (*action).to_owned()).collect();
-    constraint.message_edit_window = edit.map(str::to_owned);
-    constraint.message_redact_window = redact.map(str::to_owned);
+    constraint.message_edit_window_ms = edit;
+    constraint.message_redact_window_ms = redact;
     constraint
 }
 
@@ -840,7 +839,7 @@ fn self_service_windows_follow_their_own_action() {
         1,
         &[revise, redact],
         realm_wide(),
-        vec![edit_window(&[revise], Some("PT15M"), None)],
+        vec![edit_window(&[revise], Some(900_000), None)],
     )];
     assert!(own(
         &grants,
@@ -863,7 +862,7 @@ fn self_service_windows_follow_their_own_action() {
     ));
 
     // Redact shares a window that gates it unless it opts out.
-    let mut shared = edit_window(&[revise, redact], Some("PT15M"), None);
+    let mut shared = edit_window(&[revise, redact], Some(900_000), None);
     let grants = [grant(2, &[redact], realm_wide(), vec![shared.clone()])];
     assert!(!own(
         &grants,
@@ -879,7 +878,7 @@ fn self_service_windows_follow_their_own_action() {
         "2026-09-21T12:00:00Z",
         "2026-09-22T12:00:00Z"
     ));
-    shared.message_redact_window = Some("PT1H".to_owned());
+    shared.message_redact_window_ms = Some(3_600_000);
     let grants = [grant(4, &[redact], realm_wide(), vec![shared])];
     assert!(!own(
         &grants,
@@ -893,7 +892,7 @@ fn self_service_windows_follow_their_own_action() {
         5,
         &[revise],
         realm_wide(),
-        vec![edit_window(&[revise], Some("PT15M"), None)],
+        vec![edit_window(&[revise], Some(900_000), None)],
     )];
     assert!(!allowed(&evaluate(
         &grants,
@@ -906,7 +905,7 @@ fn self_service_windows_follow_their_own_action() {
         6,
         &[revise],
         realm_wide(),
-        vec![edit_window(&[], Some("PT15M"), None)],
+        vec![edit_window(&[], Some(900_000), None)],
     )];
     assert!(!own(
         &grants,
@@ -917,31 +916,22 @@ fn self_service_windows_follow_their_own_action() {
 }
 
 #[test]
-fn registered_windows_have_fixed_lengths_only() {
-    for (value, seconds) in [
-        ("PT15M", 900),
-        ("PT24H", 86_400),
-        ("P1W2DT3H4M5S", 9 * 86_400 + 3 * 3_600 + 4 * 60 + 5),
-        ("P0D", 0),
-    ] {
-        assert_eq!(
-            fixed_duration(value),
-            TimeDelta::try_seconds(seconds),
-            "{value}"
-        );
-    }
-    for value in [
-        "P", "PT", "P1Y", "P1M", "PT1H1H", "PT1M1H", "15M", "P1DT", "PT-1S",
-    ] {
-        assert_eq!(fixed_duration(value), None, "{value}");
-    }
+fn registered_windows_reject_out_of_range_millisecond_durations() {
+    let start = at("2026-09-21T12:00:00Z");
+    assert_eq!(
+        budget_deadline(start, 900_000),
+        Some(at("2026-09-21T12:15:00Z"))
+    );
+    assert_eq!(budget_deadline(start, 0), Some(start));
+    assert_eq!(budget_deadline(start, MAX_DURATION_MS + 1), None);
+    assert_eq!(budget_deadline(start, u64::MAX), None);
 }
 
 fn rate(scope: GrantConstraintScope) -> GrantConstraint {
     let mut constraint = constraint(GrantConstraintKind::Quota, GrantConstraintEffect::Allow);
     constraint.constraint_subkind = Some(GrantConstraintSubkind::Rate);
     constraint.max_operation_count = Some(3);
-    constraint.period = Some("PT1H".to_owned());
+    constraint.period_ms = Some(3_600_000);
     constraint.constraint_scope = Some(scope);
     constraint
 }
@@ -2217,9 +2207,10 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
     let target = strand(STRAND_A);
     let start = at("2024-01-31T12:00:00.000Z");
     let end = at("2024-03-01T12:00:00.000Z");
-    assert_eq!(budget_deadline(start, "P1M1D"), Some(end));
-    assert_eq!(budget_deadline(start, "PT0S"), Some(start));
-    for invalid in ["P", "PT", "P-1M", "P1D1M", "PT0.5S", "P99999999999999Y"] {
+    let duration_ms = 30 * 86_400_000;
+    assert_eq!(budget_deadline(start, duration_ms), Some(end));
+    assert_eq!(budget_deadline(start, 0), Some(start));
+    for invalid in [MAX_DURATION_MS + 1, u64::MAX] {
         assert!(budget_deadline(start, invalid).is_none());
     }
     for effect in [
@@ -2229,7 +2220,7 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
         GrantConstraintEffect::RequireReview,
     ] {
         let mut budget = constraint(GrantConstraintKind::Temporal, effect);
-        budget.max_duration = Some("P1M1D".into());
+        budget.max_duration_ms = Some(duration_ms);
         assert_eq!(
             canonical_evaluation_class(&budget),
             Some(EvaluationClass::RealmState)
@@ -2271,7 +2262,7 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
             capability_grant_temporal_horizon(&grants[0], start, end),
             start
         );
-        budget.max_session_duration = Some("PT30M".into());
+        budget.max_session_duration_ms = Some(1_800_000);
         assert_eq!(
             canonical_evaluation_class(&budget),
             Some(EvaluationClass::External)
@@ -2315,7 +2306,7 @@ fn issuer_session_limit_expires_at_original_deadline() {
         GrantConstraintEffect::Quarantine,
     ] {
         let mut c = constraint(GrantConstraintKind::Temporal, effect);
-        c.max_session_duration = Some("PT2H".into());
+        c.max_session_duration_ms = Some(7_200_000);
         let grants = [grant(99, &[action], realm_wide(), vec![c])];
         let inside = evaluate(
             &grants,
@@ -2353,7 +2344,7 @@ fn issuer_reservation_requires_current_matching_anchors() {
         expires_at: start + TimeDelta::minutes(15),
     };
     let mut rule = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
-    rule.max_session_duration = Some("PT2M".into());
+    rule.max_session_duration_ms = Some(120_000);
     let grants = [grant(99, &["ak.message.create"], realm_wide(), vec![rule])];
     let permits = |budget, now| {
         allowed(&evaluate(
@@ -2472,7 +2463,7 @@ fn registered_sessionless_branch_skips_only_its_own_session_budget() {
         facts: &facts,
     };
     let mut rule = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
-    rule.max_session_duration = Some("PT0S".into());
+    rule.max_session_duration_ms = Some(0);
     assert_eq!(
         temporal_matches(&op, "ak.message.create", &rule, None),
         Tri::Yes
@@ -2486,7 +2477,7 @@ fn registered_sessionless_branch_skips_only_its_own_session_budget() {
         temporal_matches(&op, "ak.message.create", &rule, None),
         Tri::No
     );
-    rule.max_duration = Some("PT1H".into());
+    rule.max_duration_ms = Some(3_600_000);
     assert_eq!(
         temporal_matches(&op, "ak.message.create", &rule, None),
         Tri::Unknown

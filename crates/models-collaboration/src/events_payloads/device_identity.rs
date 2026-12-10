@@ -29,7 +29,7 @@ pub struct DeviceReanchorPayload {
     pub account_id: AccountId,
     pub recovery_authority_kind: RecoveryAuthorityKind,
     pub recovery_policy_id: PolicyId,
-    pub recovery_policy_version: u64,
+    pub recovery_policy_revision: u64,
     pub recovery_session_id: RecoverySessionId,
     pub previous_device_generation: u64,
     pub new_device_generation: u64,
@@ -44,7 +44,7 @@ struct DeviceReanchorPayloadWire {
     account_id: AccountId,
     recovery_authority_kind: RecoveryAuthorityKind,
     recovery_policy_id: PolicyId,
-    recovery_policy_version: u64,
+    recovery_policy_revision: u64,
     recovery_session_id: RecoverySessionId,
     previous_device_generation: u64,
     new_device_generation: u64,
@@ -63,7 +63,7 @@ impl<'de> Deserialize<'de> for DeviceReanchorPayload {
             account_id: wire.account_id,
             recovery_authority_kind: wire.recovery_authority_kind,
             recovery_policy_id: wire.recovery_policy_id,
-            recovery_policy_version: wire.recovery_policy_version,
+            recovery_policy_revision: wire.recovery_policy_revision,
             recovery_session_id: wire.recovery_session_id,
             previous_device_generation: wire.previous_device_generation,
             new_device_generation: wire.new_device_generation,
@@ -77,9 +77,9 @@ impl<'de> Deserialize<'de> for DeviceReanchorPayload {
 
 impl DeviceReanchorPayload {
     pub fn validate(&self) -> Result<()> {
-        if self.recovery_policy_version == 0 {
+        if self.recovery_policy_revision == 0 {
             return Err(WireError::Protocol(
-                "device reanchor recovery_policy_version must be at least 1".to_owned(),
+                "device reanchor recovery_policy_revision must be at least 1".to_owned(),
             ));
         }
         if self.previous_device_generation == 0
@@ -116,7 +116,7 @@ mod device_reanchor_tests {
             },
             "recovery_authority_kind": authority_kind,
             "recovery_policy_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
-            "recovery_policy_version": 3,
+            "recovery_policy_revision": 3,
             "recovery_session_id": "ak:recovery_session:0198ff00-0000-7000-8000-00000000000c",
             "previous_device_generation": 7,
             "new_device_generation": 8,
@@ -182,7 +182,7 @@ mod device_reanchor_tests {
             "account_id",
             "recovery_authority_kind",
             "recovery_policy_id",
-            "recovery_policy_version",
+            "recovery_policy_revision",
             "recovery_session_id",
             "previous_device_generation",
             "new_device_generation",

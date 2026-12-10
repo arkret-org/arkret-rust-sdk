@@ -4,7 +4,7 @@
 // Input: registry/contract-registry.json
 // Input: deployment-probes.json
 // Entries: capability_sets=2, layers=3, feature_additions=1, bootstrap_profiles=2,
-// operation_surface_groups=34
+// operation_surface_groups=33
 
 use arkret_wire::{ServiceOperationId, event_kind_str};
 
@@ -614,16 +614,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         ],
     },
     OperationSurfaceGroupDescriptor {
-        surface: "agent_pairing_handoff",
-        surface_class: "extension",
-        profile: None,
-        operations: &[
-            ServiceOperationId::OpenAgentPairingReadResolveV1,
-            ServiceOperationId::OpenAgentPairingCommandSubmitRuntimeKeyRequestV1,
-            ServiceOperationId::OpenAgentPairingReadRuntimeKeyRequestStatusV1,
-        ],
-    },
-    OperationSurfaceGroupDescriptor {
         surface: "device_pairing_handoff",
         surface_class: "extension",
         profile: None,
@@ -677,9 +667,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface_class: "extension",
         profile: None,
         operations: &[
-            ServiceOperationId::GateAccountCommandPairAgentKeyV1,
             ServiceOperationId::SelfAgentCommandProvisionV1,
-            ServiceOperationId::SelfAgentCommandRenewPairingV1,
             ServiceOperationId::SelfAgentReadListV1,
             ServiceOperationId::SelfAgentResourceGetV1,
             ServiceOperationId::SelfAgentSidecarCommandEnsureV1,

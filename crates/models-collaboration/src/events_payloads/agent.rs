@@ -241,19 +241,6 @@ impl AgentActionApprovePayload {
     }
 }
 
-/// Counterpart for
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_approval_evidence`
-/// `kind` enum.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AgentKeyApprovalEvidenceKind {
-    CapabilityGrant,
-    ApprovalEvent,
-    ProposalEvent,
-    PolicyEvent,
-    PairingRequest,
-}
-
 /// Counterpart for the `agent_key_scope.resources[].kind` enum in
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_scope/properties/
 /// resources/items`.
@@ -452,7 +439,7 @@ mod tests {
             "created_at": created_at,
             "history_custody": {
                 "custodian_actor_id": {"kind":"account", "account_id": {"principal_id": controller, "station_id": station}},
-                "recovery_policy_ref": {"policy_id": "ak:policy:019a0000-0000-7000-8000-000000000001", "policy_version": 1},
+                "recovery_policy_ref": {"policy_id": "ak:policy:019a0000-0000-7000-8000-000000000001", "policy_revision": 1},
                 "recipient_key_ref": "did:web:alice.example#backup-hpke"
             }
         });

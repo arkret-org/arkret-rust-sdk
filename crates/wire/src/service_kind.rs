@@ -39,10 +39,7 @@ impl ServiceKind {
             Self::DirectoryService => &["ak.find.directory."],
             Self::PushGateway => &["ak.edge.push."],
             Self::AppletService => &["ak.edge.applet."],
-            Self::AgentRuntime => &[
-                "ak.self.agent.",
-                crate::ServiceOperationId::GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1,
-            ],
+            Self::AgentRuntime => &["ak.self.agent."],
         }
     }
 

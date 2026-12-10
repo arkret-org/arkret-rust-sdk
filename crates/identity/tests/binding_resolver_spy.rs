@@ -144,9 +144,9 @@ fn freshness_profile() -> FreshnessProfile {
         freshness_profile_id: "ak.did_freshness.spy_high.v1".to_owned(),
         risk_tier: DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
-        fresh_for_seconds: Some(1_800),
-        stale_grace_seconds: None,
-        hard_expiry_seconds: Some(86_400),
+        fresh_for_ms: Some(1_800_000),
+        stale_grace_ms: None,
+        hard_expiry_ms: Some(86_400_000),
         stale_behavior: StaleBehavior::SynchronousRefreshOrFailClosed,
     }
 }
@@ -310,9 +310,9 @@ fn a_stale_binding_blocks_a_fresh_authority_call_but_not_a_low_risk_one() {
         freshness_profile_id: "ak.did_freshness.spy_low.v1".to_owned(),
         risk_tier: DidFreshnessRiskTier::Low,
         did_method_selector: vec!["*".to_owned()],
-        fresh_for_seconds: Some(1_800),
-        stale_grace_seconds: None,
-        hard_expiry_seconds: Some(86_400),
+        fresh_for_ms: Some(1_800_000),
+        stale_grace_ms: None,
+        hard_expiry_ms: Some(86_400_000),
         stale_behavior: StaleBehavior::AcceptedWithoutNetwork,
     };
     resolve_and_verify_binding(&relaxed_spy, &relaxed_store, &relaxed, now).expect("first resolve");

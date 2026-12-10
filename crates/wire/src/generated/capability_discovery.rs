@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=27 features=12
+// Entries: operation_bundles=26 features=11
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -290,37 +290,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.agent_pairing_handoff.v1",
-        service_kind: ServiceKind::Station,
-        members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::OpenAgentPairingCommandSubmitRuntimeKeyRequestV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::OpenAgentPairingReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::OpenAgentPairingReadRuntimeKeyRequestStatusV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-        ],
-    },
-    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.agent_runtime.v1",
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandPairAgentKeyV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfAgentCommandProvisionV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAgentCommandRenewPairingV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -1070,19 +1044,6 @@ pub fn operation_binding_is_registered(
 
 pub const FEATURES: &[FeatureDescriptor] = &[
     FeatureDescriptor {
-        feature_id: "ak.feature.agent_runtime_approval_notifications.v1",
-        status: FeatureStatus::Active,
-        defined_in: "zh/sync/client-sync.md",
-        service_kinds: &[],
-        required_operation_pairs: &[],
-        required_profiles: &[],
-        required_limits: &[],
-        semantic_guarantees: &[
-            "Agent runtime approval transitions emit the normative user-visible notification surface.",
-        ],
-        conflicts: &[],
-    },
-    FeatureDescriptor {
         feature_id: "ak.feature.blob.resumable_upload.tus.v1",
         status: FeatureStatus::Active,
         defined_in: "zh/crypto-media/media-and-blob.md#21-可续传上传resumable-upload-bindingoptional-extension",
@@ -1246,8 +1207,6 @@ pub fn feature_descriptor(feature_id: &str) -> Option<&'static FeatureDescriptor
 }
 
 impl FeatureDescriptor {
-    pub const AGENT_RUNTIME_APPROVAL_NOTIFICATIONS_V1: &'static str =
-        "ak.feature.agent_runtime_approval_notifications.v1";
     pub const BLOB_RESUMABLE_UPLOAD_TUS_V1: &'static str =
         "ak.feature.blob.resumable_upload.tus.v1";
     pub const CURSOR_REVOKE_HIGH_ASSURANCE_V1: &'static str =
@@ -1285,8 +1244,6 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.station.account_authority_support.v1";
     pub const STATION_ACCOUNT_GATE_PAIRING_V1: &'static str =
         "ak.operation_bundle.station.account_gate_pairing.v1";
-    pub const STATION_AGENT_PAIRING_HANDOFF_V1: &'static str =
-        "ak.operation_bundle.station.agent_pairing_handoff.v1";
     pub const STATION_AGENT_RUNTIME_V1: &'static str =
         "ak.operation_bundle.station.agent_runtime.v1";
     pub const STATION_APPLET_V1: &'static str = "ak.operation_bundle.station.applet.v1";

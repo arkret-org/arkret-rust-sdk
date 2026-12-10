@@ -212,7 +212,7 @@ fn compacted_successor_and_rotated_recipient_get_independent_encapsulations() {
         .unwrap(),
     ));
     draft.recipient_key_ref = format!("did:key:{multikey}#{multikey}");
-    draft.recovery_policy_ref.policy_version += 1;
+    draft.recovery_policy_ref.policy_revision += 1;
     let rotated = seal(draft, roots, new_recipient.public_key());
     assert_ne!(compacted.encryption.aead.enc, rotated.encryption.aead.enc);
     assert!(open_content_root_backup(&rotated, &f.private, verify).is_err());

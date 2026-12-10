@@ -27,7 +27,7 @@ pub struct RealmInviteLinkProof {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmInviteLinkLimits {
-    pub max_lifetime_seconds: u32,
+    pub max_lifetime_ms: u64,
     pub max_use_count_per_link: u32,
 }
 

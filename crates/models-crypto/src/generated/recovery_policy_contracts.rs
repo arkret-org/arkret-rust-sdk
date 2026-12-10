@@ -56,7 +56,7 @@ pub struct RecoveryKeyAgreementEntry {
 #[serde(deny_unknown_fields)]
 pub struct RecoveryPolicyRef {
     pub policy_id: PolicyId,
-    pub policy_version: u64,
+    pub policy_revision: u64,
 }
 
 /// Counterpart: `recovery-policy.schema.json#/$defs/recovery_policy_summary`.
@@ -66,7 +66,7 @@ pub struct RecoveryPolicyRef {
 pub struct RecoveryPolicySummary {
     pub policy_id: PolicyId,
     pub account_id: AccountId,
-    pub version: u64,
+    pub policy_revision: u64,
     pub acceptance_basis_ref: RealmCommitId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

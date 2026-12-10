@@ -17,7 +17,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::agent_scope::AgentRequestedScopeDisclosure;
 pub use crate::session_grant_bodies::{
     AgentSessionGrantRefreshRequestBody, RecoverySessionGrantRequestBody,
 };
@@ -279,7 +278,6 @@ pub struct AgentSessionGrantSigningInput {
     pub agent_key_authorization_ref: EventId,
     pub agent_scope_request: RequestedAgentSessionGrantScope,
     pub approval_evidence_refs: Option<Vec<EventId>>,
-    pub requested_scope_disclosure: Option<AgentRequestedScopeDisclosure>,
     pub dpop_binding_proof: SessionGrantDpopBindingProof,
     pub proof: AgentSessionGrantProofInput,
 }
@@ -291,7 +289,6 @@ impl AgentSessionGrantSigningInput {
         requested_scope: Vec<String>,
         agent_key_authorization_ref: EventId,
         agent_scope_request: RequestedAgentSessionGrantScope,
-        requested_scope_disclosure: Option<AgentRequestedScopeDisclosure>,
         dpop_binding_proof: SessionGrantDpopBindingProof,
         proof: AgentSessionGrantProofInput,
     ) -> Result<Self> {
@@ -310,7 +307,6 @@ impl AgentSessionGrantSigningInput {
             agent_key_authorization_ref,
             agent_scope_request,
             approval_evidence_refs: None,
-            requested_scope_disclosure,
             dpop_binding_proof,
             proof,
         })
@@ -336,7 +332,6 @@ impl AgentSessionGrantSigningInput {
                 agent_key_authorization_ref: self.agent_key_authorization_ref,
                 agent_scope_request: self.agent_scope_request,
                 approval_evidence_refs: self.approval_evidence_refs,
-                requested_scope_disclosure: self.requested_scope_disclosure,
                 dpop_binding_proof: self.dpop_binding_proof,
                 proof: AgentSessionGrantProof {
                     proof_kind: AgentSessionGrantProofKind::AgentKeyProof,
@@ -359,7 +354,6 @@ impl AgentSessionGrantSigningInput {
             "agent_key_authorization_ref": &self.agent_key_authorization_ref,
             "agent_scope_request": &self.agent_scope_request,
             "approval_evidence_refs": &self.approval_evidence_refs,
-            "requested_scope_disclosure": &self.requested_scope_disclosure,
             "dpop_binding_proof": &self.dpop_binding_proof,
             "proof": {
                 "proof_kind": AgentSessionGrantProofKind::AgentKeyProof,
@@ -373,12 +367,6 @@ impl AgentSessionGrantSigningInput {
         let object = value.as_object_mut().expect("session request is an object");
         if self.approval_evidence_refs.is_none() {
             object.remove("approval_evidence_refs");
-        }
-        if object
-            .get("requested_scope_disclosure")
-            .is_some_and(Value::is_null)
-        {
-            object.remove("requested_scope_disclosure");
         }
         value
     }
@@ -1099,7 +1087,6 @@ mod tests {
                 strand_ids: Vec::new(),
                 track_names: Vec::new(),
             },
-            None,
             SessionGrantDpopBindingProof {
                 proof_jwt: "header.body.signature".to_owned(),
             },

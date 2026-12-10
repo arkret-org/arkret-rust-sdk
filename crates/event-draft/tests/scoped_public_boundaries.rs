@@ -115,7 +115,7 @@ fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
 }
 #[test]
 fn agent_key_selectors_cannot_bypass_serde_via_typed_authoring() {
-    let authorize:AgentKeyAuthorizePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","verification_method":"did:web:agent.example#key","public_key":{"kty":"OKP","kid":"did:web:agent.example#key","algorithm":"Ed25519","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"accountable_principal_id":"ak:did_core:web:controller.example","agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}]},"audience":["ak:did_core:web:station.example"],"issued_at":"2026-11-12T00:00:00.000Z","approval_evidence":{"kind":"approval_event"}})).unwrap();
+    let authorize:AgentKeyAuthorizePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","verification_method":"did:web:agent.example#key","public_key":{"kty":"OKP","kid":"did:web:agent.example#key","algorithm":"Ed25519","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"accountable_principal_id":"ak:did_core:web:controller.example","agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}]},"audience":["ak:did_core:web:station.example"],"issued_at":"2026-11-12T00:00:00.000Z","expected_control_commit_id":arkret_wire::RealmCommitId::from_digest([42;32])})).unwrap();
     // NonEmptyString itself cannot represent empty; other invalid profiles can.
     check::<event_spec::AgentKeyAuthorize>(
         authorize.clone(),

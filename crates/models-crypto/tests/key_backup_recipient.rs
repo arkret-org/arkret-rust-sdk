@@ -18,7 +18,7 @@ fn fixture() -> (KeyBackup, RecoveryPolicy, DateTime<Utc>) {
     let policy = serde_json::from_value(json!({
         "schema":"ak.schema.recovery_policy.v1",
         "policy_id":reference.policy_id,"account_id":backup.actor_id.as_account_id().unwrap(),
-        "version":reference.policy_version,"supersedes_id":null,
+        "policy_revision":reference.policy_revision,"supersedes_id":null,
         "trust_domain":"ak:trust_domain:station.example","issued_at":timestamp(now),
         "signature_proof":{
             "verification_method":"did:web:controller.example#device-1",
@@ -79,7 +79,7 @@ fn recovery_backup_encryption_uses_only_policy_representable_suites() {
 fn recipient_is_bound_to_the_complete_subject_and_exact_policy() {
     let (backup, policy, now) = fixture();
     backup.validate_recovery_recipient(&policy, now).unwrap();
-    for field in ["account_id", "policy_id", "version"] {
+    for field in ["account_id", "policy_id", "policy_revision"] {
         let mut wrong = serde_json::to_value(&policy).unwrap();
         match field {
             "account_id" => wrong[field]["station_id"] = json!("ak:did_core:web:another.example"),

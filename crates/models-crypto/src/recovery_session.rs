@@ -90,7 +90,7 @@ impl RecoverySession {
                 "recovery session schema is invalid".to_owned(),
             ));
         }
-        if self.policy_version == 0 || self.current_device_generation_ref == 0 {
+        if self.policy_revision == 0 || self.current_device_generation_ref == 0 {
             return Err(WireError::Protocol(
                 "recovery session policy version and device generation start at 1".to_owned(),
             ));
@@ -375,7 +375,7 @@ mod tests {
             "requesting_device_public_key_did": DEVICE_KEY,
             "trust_domain": fixtures::TRUST_DOMAIN,
             "policy_id": fixtures::POLICY_ID,
-            "policy_version": 1,
+            "policy_revision": 1,
             "identity_model": "pcr_policy",
             "current_device_generation_ref": 3,
             "realm_stream_head": {
@@ -616,7 +616,7 @@ mod tests {
             "requesting_device_public_key_did": DEVICE_KEY,
             "trust_domain": fixtures::TRUST_DOMAIN,
             "policy_id": fixtures::POLICY_ID,
-            "policy_version": 1,
+            "policy_revision": 1,
             "recovery_session_id": SESSION_ID,
             "identity_model": "pcr_policy",
             "model_generation_ref": 4,

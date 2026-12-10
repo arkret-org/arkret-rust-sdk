@@ -19,7 +19,7 @@ impl Client {
     ) -> Result<OrganizationRegistrationChallenge> {
         request.validate()?;
         let challenge: OrganizationRegistrationChallenge =
-            self.post(&format!("{BASE}:prepare"), request).await?;
+            self.post(&format!("{BASE}/prepare"), request).await?;
         challenge.validate_for(request)?;
         if url::Url::parse(challenge.origin.as_str())?.origin() != self.base_url().origin() {
             return Err(Error::Protocol(
@@ -35,7 +35,7 @@ impl Client {
     ) -> Result<OrganizationRegistrationResponseBody> {
         request.validate()?;
         let outcome: OrganizationRegistrationResponseBody =
-            self.post(&format!("{BASE}:ensure"), request).await?;
+            self.post(&format!("{BASE}/ensure"), request).await?;
         validate_organization(&outcome, &request.organization_id)?;
         let receipt = &outcome.registration_receipt;
         if receipt.organization_did != request.organization_did
@@ -71,7 +71,7 @@ impl Client {
     ) -> Result<OrganizationRegistrationResponseBody> {
         request.validate()?;
         let outcome: OrganizationRegistrationResponseBody =
-            self.post(&format!("{BASE}:refresh"), request).await?;
+            self.post(&format!("{BASE}/refresh"), request).await?;
         validate_organization(&outcome, &request.organization_id)?;
         require_existing(&outcome)?;
         let receipt = &outcome.registration_receipt;
@@ -102,7 +102,7 @@ impl Client {
         request: &OrganizationRegistrationRevokeRequestBody,
     ) -> Result<OrganizationRegistrationResponseBody> {
         let outcome: OrganizationRegistrationResponseBody =
-            self.post(&format!("{BASE}:revoke"), request).await?;
+            self.post(&format!("{BASE}/revoke"), request).await?;
         validate_organization(&outcome, &request.organization_id)?;
         require_existing(&outcome)?;
         if outcome.registration_receipt.status != OrganizationRegistrationStatus::Revoked {

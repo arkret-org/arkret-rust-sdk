@@ -40,8 +40,8 @@ pub struct MediaIceConfigurationResponseBody {
     pub actor_id: ActorId,
     pub device_id: DeviceId,
     pub ice_servers: Vec<MediaIceServer>,
-    pub ttl_seconds: u32,
-    pub refresh_lead_seconds: u32,
+    pub ttl_ms: u64,
+    pub refresh_lead_ms: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -63,11 +63,15 @@ impl MediaIceConfigurationResponseBody {
     }
 
     pub fn expires_at(&self) -> arkret_wire::Result<DateTime<Utc>> {
-        self.issued_at
-            .checked_add_signed(chrono::Duration::seconds(i64::from(self.ttl_seconds)))
+        let ttl = i64::try_from(self.ttl_ms)
+            .ok()
+            .and_then(chrono::Duration::try_milliseconds)
             .ok_or_else(|| {
                 arkret_wire::WireError::Protocol("ICE configuration expiry overflows".to_owned())
-            })
+            })?;
+        self.issued_at.checked_add_signed(ttl).ok_or_else(|| {
+            arkret_wire::WireError::Protocol("ICE configuration expiry overflows".to_owned())
+        })
     }
 
     /// Canonicalize the signed response payload after removing the detached

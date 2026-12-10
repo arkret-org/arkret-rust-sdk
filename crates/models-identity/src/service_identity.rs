@@ -19,7 +19,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use url::Url;
 
 pub const SERVICE_REGISTRATION_ENSURE_PATH: &str =
-    "/_arkret/root/identity/service-registrations:ensure";
+    "/_arkret/root/identity/service-registrations/ensure";
 pub const SERVICE_REGISTRATION_GET_PATH: &str = "/_arkret/root/identity/service-registrations";
 
 /// Verification-method fragment under which a Station's own DID document

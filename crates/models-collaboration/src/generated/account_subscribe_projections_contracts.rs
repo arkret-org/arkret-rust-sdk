@@ -53,21 +53,3 @@ pub struct MemberRosterEntry {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub handle_claims_limited: Option<bool>,
 }
-
-/// Counterpart:
-/// `account-subscribe-frame.schema.json#/$defs/agent_runtime_approval_notification_data`.
-/// Counterpart for
-/// `account-subscribe-frame.schema.json#/$defs/agent_runtime_approval_notification_data`.
-///
-/// This is the `upsert` payload of the Agent runtime approval branch of one
-/// `notification_delta`, selected by an `ak:notification:<uuidv7>` delta id.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRuntimeApprovalNotificationData {
-    pub approval_request_id: AgentRuntimeApprovalRequestId,
-    pub agent_id: DidCoreId,
-    #[serde(with = "canonical_timestamp")]
-    pub requested_at: DateTime<Utc>,
-    #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-}

@@ -162,13 +162,13 @@ pub enum AgentPolicyOperation {
 pub struct ManagementReviewRequirement {
     pub approver_actor_ids: Vec<ActorId>,
     pub min_approver_count: u64,
-    pub max_age_seconds: u64,
+    pub max_age_ms: u64,
 }
 impl ManagementReviewRequirement {
     pub fn validate(&self) -> Result<()> {
         if self.min_approver_count == 0
             || self.min_approver_count as usize > self.approver_actor_ids.len()
-            || !(1..=86400).contains(&self.max_age_seconds)
+            || !(1_000..=86_400_000).contains(&self.max_age_ms)
             || self
                 .approver_actor_ids
                 .iter()
@@ -631,7 +631,7 @@ mod policy_set_state_tests {
                     "principal_id": "ak:did_core:webvh:z6mkholder",
                     "station_id": "ak:did_core:web:station.example"
                 },
-                "version": 1,
+                "policy_revision": 1,
                 "supersedes_id": null,
                 "trust_domain": "ak:trust_domain:station.example",
                 "issued_at": "2026-09-16T00:00:00.000Z",
@@ -820,7 +820,7 @@ mod policy_set_state_tests {
         zero["value"]
             .as_object_mut()
             .unwrap()
-            .insert("version".to_owned(), json!(0));
+            .insert("policy_revision".to_owned(), json!(0));
         let payload: PolicySetStatePayload = serde_json::from_value(zero).unwrap();
         assert!(payload.validate().is_err());
     }

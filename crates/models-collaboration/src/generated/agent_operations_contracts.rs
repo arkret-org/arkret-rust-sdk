@@ -4,7 +4,6 @@
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/authenticated-signer-resolution-evidence.schema.json
 // Input: schemas/common-ids.schema.json
-// Input: schemas/event-payload.schema.json
 // Input: schemas/service-operation-dtos.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
@@ -95,30 +94,6 @@ pub struct KeyState {
     pub requested_scope: AgentKeyScope,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub pairing_request_id: Option<OpaqueLocalId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub pairing_code: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
-    pub pairing_expires_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub approval_request_id: Option<OpaqueLocalId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub pending_runtime_key_request: Option<AgentRuntimeApprovalControllerProjection>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
-    pub approval_requested_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub authorized_event_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -137,26 +112,7 @@ pub struct KeyState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub current_key_authorization: Option<Box<arkret_wire::CommittedEventView>>,
-}
-
-/// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_approval_controller_projection`.
-/// Authenticated minimal frozen candidate projection delivered to the
-/// controller. It carries neither the full possession proof nor the pairing
-/// secret; the controller inspects the exact Agent, key fingerprint, scope,
-/// expiry and supersedes in the Event before signing.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRuntimeApprovalControllerProjection {
-    pub pairing_request_id: OpaqueLocalId,
-    pub agent_id: DidCoreId,
-    pub verification_method: DidUrl,
-    pub public_key: PublicKey,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
-    pub approval_request_id: OpaqueLocalId,
-    pub runtime_key_binding_digest: Hash,
+    pub control_commit_id: RealmCommitId,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_sidecar_view`.
@@ -190,7 +146,7 @@ pub struct AgentSidecarPage {
     pub has_more: bool,
 }
 
-/// Counterpart: `agent-operations.schema.json#/$defs/key_state/properties/current_signer_evidence`.
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_current_signer_evidence`.
 /// Complete content-addressed Agent signer root for the currently authorized
 /// runtime key. `signer_resolution_evidence_ref` is the registered
 /// `ak:signer_evidence` form of `SHA-256(RFC8785-JCS(authenticated_signer_evidence))`

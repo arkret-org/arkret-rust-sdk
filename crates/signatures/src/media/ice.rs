@@ -22,11 +22,11 @@ pub struct IceConfig {
     pub ice_servers: Vec<MediaIceServer>,
     /// Signed issuance time, including time spent ringing before connection.
     pub issued_at: chrono::DateTime<chrono::Utc>,
-    /// Credential lifetime in seconds.
-    pub ttl_seconds: u32,
+    /// Credential lifetime in milliseconds.
+    pub ttl_ms: u64,
     /// Refresh lead — clients SHOULD re-fetch once remaining ≤ this (always
-    /// `< ttl_seconds` per §4.1).
-    pub refresh_lead_seconds: u32,
+    /// `< ttl_ms` per §4.1).
+    pub refresh_lead_ms: u64,
     /// `true` when the caller MUST relay through TURN (no host/srflx).
     pub turn_required: bool,
     /// The home Station DID that signed the config (from `signature.kid`).
@@ -113,7 +113,7 @@ fn verify_ice_config_signature(
 ///
 /// Checks (fail closed):
 /// - the top-level `signature.kid` resolves to the anchored home Station DID;
-/// - `refresh_lead_seconds < ttl_seconds` and `ttl_seconds > 0`;
+/// - `refresh_lead_ms < ttl_ms` and `ttl_ms > 0`;
 /// - `signature.signature` verifies as Ed25519(ed25519) over the canonical transcript;
 /// - every TURN credential passes the pairwise-pseudonym privacy guard.
 pub fn verify_ice_config_outcome(
@@ -132,10 +132,9 @@ pub fn verify_ice_config_outcome(
             "ice_config_denied: signature issuer {issuer_did} is outside the trusted home Station keys"
         )));
     }
-    if outcome.ttl_seconds == 0 || outcome.refresh_lead_seconds >= outcome.ttl_seconds {
+    if outcome.ttl_ms == 0 || outcome.refresh_lead_ms >= outcome.ttl_ms {
         return Err(Error::Protocol(
-            "ice_config_denied: refresh_lead_seconds must be below a positive ttl_seconds"
-                .to_owned(),
+            "ice_config_denied: refresh_lead_ms must be below a positive ttl_ms".to_owned(),
         ));
     }
     verify_ice_config_signature(outcome, anchors, &kid)?;
@@ -176,8 +175,8 @@ pub fn verify_ice_config_outcome(
         actor_id: outcome.actor_id.clone(),
         ice_servers: outcome.ice_servers.clone(),
         issued_at: outcome.issued_at,
-        ttl_seconds: outcome.ttl_seconds,
-        refresh_lead_seconds: outcome.refresh_lead_seconds,
+        ttl_ms: outcome.ttl_ms,
+        refresh_lead_ms: outcome.refresh_lead_ms,
         turn_required: outcome.turn_required,
         issuer_did: Did::new(issuer_did)?,
     })
@@ -257,8 +256,8 @@ mod tests {
                     credential_type: None,
                 },
             ],
-            ttl_seconds: 300,
-            refresh_lead_seconds: 60,
+            ttl_ms: 300_000,
+            refresh_lead_ms: 60_000,
             issued_at: "2026-05-27T12:29:56.000Z".parse().unwrap(),
             turn_required: false,
             constraints: None,
@@ -279,7 +278,7 @@ mod tests {
         let outcome = signed_ice_outcome(MEDIA_KID, &key);
         let config = verify_ice_config_outcome(&outcome, &anchors).unwrap();
         assert_eq!(config.issuer_did, did("media"));
-        assert_eq!(config.ttl_seconds, 300);
+        assert_eq!(config.ttl_ms, 300_000);
         assert_eq!(config.turn_servers().count(), 1);
         assert!(!config.turn_required);
     }
@@ -321,7 +320,7 @@ mod tests {
         assert!(err.to_string().contains("ice_config_denied"));
 
         let mut bad_ttl = signed_ice_outcome(MEDIA_KID, &key);
-        bad_ttl.refresh_lead_seconds = bad_ttl.ttl_seconds;
+        bad_ttl.refresh_lead_ms = bad_ttl.ttl_ms;
         assert!(verify_ice_config_outcome(&bad_ttl, &anchors).is_err());
     }
 
@@ -345,7 +344,7 @@ mod tests {
         assert!(verify_ice_config_outcome(&missing_sig, &anchors).is_err());
 
         let mut tampered = signed_ice_outcome(MEDIA_KID, &key);
-        tampered.ttl_seconds += 1;
+        tampered.ttl_ms += 1;
         assert!(verify_ice_config_outcome(&tampered, &anchors).is_err());
 
         let no_key = MediaServiceAnchors::new([(actor("media"), did("media"))]).unwrap();

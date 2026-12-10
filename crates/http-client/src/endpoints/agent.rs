@@ -2,9 +2,8 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::agent_operations::{
-    AgentKeyPairRequestBody, AgentKeyPairResponseBody, AgentPage, AgentProjection,
-    AgentProvisionRequestBody, AgentProvisionResponseBody, AgentRenewPairingRequestBody,
-    AgentRenewPairingResponseBody, AgentSidecarPage, AgentSidecarView, AgentView,
+    AgentPage, AgentProjection, AgentProvisionRequestBody, AgentProvisionResponseBody,
+    AgentSidecarPage, AgentSidecarView, AgentView,
 };
 use arkret_models_collaboration::governance::agent_participation::{
     AgentParticipationResponseBody, ParticipationReplaceRequestBody,
@@ -18,59 +17,14 @@ use arkret_models_identity::signer_key_operations::{
 use arkret_wire::{RealmId, SidecarId};
 use reqwest::Method;
 
-use crate::{Client, ClientRequestOptions, Error, Result};
+use crate::{Client, Error, Result};
 
-const AGENT_KEY_PAIR_PATH: &str = "/_arkret/gate/account/agent-key-pair";
 const AGENTS_PATH: &str = "/_arkret/self/agents";
 const SIGNER_KEYS_QUERY_PATH: &str = "/_arkret/self/signer-keys/query";
 const AGENT_SIDECARS_PATH: &str = "/_arkret/self/agent-sidecars";
-const AGENT_SIDECAR_ENSURE_PATH: &str = "/_arkret/self/agent-sidecars:ensure";
+const AGENT_SIDECAR_ENSURE_PATH: &str = "/_arkret/self/agent-sidecars/ensure";
 
 impl Client {
-    pub async fn resolve_agent_pairing(
-        &self,
-        request: &arkret_models_collaboration::agent_operations::AgentPairingResolveRequestBody,
-    ) -> Result<arkret_models_collaboration::agent_operations::AgentPairingBootstrap> {
-        let builder = self.canonical_json_body(
-            self.public_request(Method::POST, "/_arkret/open/agent-pairing/resolve")?,
-            request,
-        )?;
-        self.send_json(builder).await
-    }
-
-    pub async fn request_agent_runtime_approval(
-        &self,
-        request: &arkret_models_collaboration::agent_scope::AgentRuntimeApprovalRequestBody,
-    ) -> Result<arkret_models_collaboration::agent_operations::AgentRuntimeApprovalResponseBody>
-    {
-        request.validate()?;
-        let builder = self.canonical_json_body(
-            self.public_request(
-                Method::POST,
-                "/_arkret/open/agent-pairing/runtime-key-requests",
-            )?,
-            request,
-        )?;
-        self.send_json(builder).await
-    }
-
-    pub async fn agent_runtime_approval_status(
-        &self,
-        request: &arkret_models_collaboration::agent_operations::AgentRuntimeApprovalStatusRequestBody,
-    ) -> Result<arkret_models_collaboration::agent_operations::AgentRuntimeApprovalStatusResponseBody>
-    {
-        let builder = self.canonical_json_body(
-            self.public_request(
-                Method::POST,
-                "/_arkret/open/agent-pairing/runtime-key-requests/status",
-            )?,
-            request,
-        )?;
-        let outcome: arkret_models_collaboration::agent_operations::AgentRuntimeApprovalStatusResponseBody = self.send_json(builder).await?;
-        outcome.validate_signer_evidence_delivery()?;
-        Ok(outcome)
-    }
-
     /// `POST /_arkret/self/signer-keys/query`
     /// (`ak.self.signer_keys.read.resolve.v1`).
     ///
@@ -102,56 +56,12 @@ impl Client {
         Ok(outcome)
     }
 
-    /// `POST /_arkret/gate/account/agent-key-pair`
-    /// (`ak.gate.account.command.pair_agent_key.v1`).
-    pub async fn agent_key_pair(
-        &self,
-        request: &VerifiedSubmission<AgentKeyPairRequestBody>,
-    ) -> Result<AgentKeyPairResponseBody> {
-        let builder = self.request(Method::POST, AGENT_KEY_PAIR_PATH)?.header(
-            "Idempotency-Key",
-            request.authorize_event.event.event_id.as_str(),
-        );
-        let builder = self.canonical_json_body(builder, request)?;
-        self.send_json(builder).await
-    }
-
     /// `POST /_arkret/self/agents` (`ak.self.agent.command.provision.v1`).
     pub async fn agent_provision(
         &self,
         request: &VerifiedSubmission<AgentProvisionRequestBody>,
     ) -> Result<AgentProvisionResponseBody> {
         self.post(AGENTS_PATH, request).await
-    }
-
-    /// `POST /_arkret/self/agents/{agent_id}/renew-pairing`
-    /// (`ak.self.agent.command.renew_pairing.v1`).
-    pub async fn agent_renew_pairing(
-        &self,
-        agent_id: &str,
-        request: &AgentRenewPairingRequestBody,
-    ) -> Result<AgentRenewPairingResponseBody> {
-        let mut nonce = [0_u8; 24];
-        getrandom::fill(&mut nonce).map_err(|error| Error::Protocol(error.to_string()))?;
-        let key = arkret_canonical::base64url_encode(nonce);
-        self.agent_renew_pairing_with_key(agent_id, request, &key)
-            .await
-    }
-
-    /// Reuse the same key when recovering a renewal response across invocations.
-    pub async fn agent_renew_pairing_with_key(
-        &self,
-        agent_id: &str,
-        request: &AgentRenewPairingRequestBody,
-        idempotency_key: &str,
-    ) -> Result<AgentRenewPairingResponseBody> {
-        let path = format!(
-            "{}/{}/renew-pairing",
-            AGENTS_PATH,
-            agent_path_component(agent_id)?
-        );
-        let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
-        self.post_with_options(&path, request, &options).await
     }
 
     /// `GET /_arkret/self/agents` (`ak.self.agent.read.list.v1`).
@@ -226,7 +136,7 @@ impl Client {
         self.put(&path, request).await
     }
 
-    /// `POST /_arkret/self/agent-sidecars:ensure`
+    /// `POST /_arkret/self/agent-sidecars/ensure`
     /// (`ak.self.agent.sidecar.command.ensure.v1`).
     pub async fn agent_sidecar_ensure(
         &self,

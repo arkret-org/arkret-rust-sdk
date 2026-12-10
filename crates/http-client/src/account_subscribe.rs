@@ -229,12 +229,14 @@ mod tests {
 
     #[test]
     fn folder_preserves_ordered_notification_deltas_across_frames() {
-        let notification_id = "ak:notification:01964137-0000-7000-8000-000000000004";
-        let approval = serde_json::json!({
-            "approval_request_id": "agent_runtime_approval:01964137-0000-7000-8000-000000000004",
-            "agent_id": "ak:did_core:webvh:z6mkfixture",
-            "requested_at": "2026-07-13T10:00:00.000Z",
-            "expires_at": "2026-07-13T10:15:00.000Z"
+        let notification_id =
+            "ak:notification_projection:AdaNq4qN-xTAcv8kCT3P9mL5AsSzg0PFlSELggvhw2Pw";
+        let projection = serde_json::json!({
+            "realm_id": "ak:realm:AdF_8ICakbYdEH0Cnl-w5o1WFlnh5rXGWqY_-_G6yM7N",
+            "source_event_id": "ak:event:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq",
+            "notification_kind": "message",
+            "priority": "normal",
+            "created_at": "2026-09-10T10:00:00.000Z"
         });
         let mut folder = AccountSubscribeFolder::for_request(&request(false, None));
         folder
@@ -244,7 +246,7 @@ mod tests {
                 "notifications": {"deltas": [{
                     "id": notification_id,
                     "action": "upsert",
-                    "data": approval
+                    "data": projection
                 }]}
             })))
             .unwrap();
@@ -255,7 +257,7 @@ mod tests {
                 "notifications": {"deltas": [{
                     "id": notification_id,
                     "action": "remove",
-                    "data": {"reason": "approved"}
+                    "data": {"reason": "expired"}
                 }]}
             })))
             .unwrap();

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=198
+// Entries: registered=193
 
 use serde::{Deserialize, Serialize};
 
@@ -33,7 +33,6 @@ pub enum ServiceOperationId {
     GateAccountCommandIssueRecoveryPolicyApprovalV1,
     GateAccountCommandIssueSessionGrantV1,
     GateAccountCommandLogoutV1,
-    GateAccountCommandPairAgentKeyV1,
     GateAccountCommandPairDeviceV1,
     GateAccountCommandRefreshSessionGrantV1,
     GateAccountCommandRegisterV1,
@@ -42,9 +41,6 @@ pub enum ServiceOperationId {
     GateAccountExchangeCreateHandoffV1,
     GateAccountReadClaimDevicePairingCodeV1,
     GateAccountReadOnboardingV1,
-    OpenAgentPairingCommandSubmitRuntimeKeyRequestV1,
-    OpenAgentPairingReadResolveV1,
-    OpenAgentPairingReadRuntimeKeyRequestStatusV1,
     OpenDevicePairingCommandStageV1,
     OpenDevicePairingReadResolveV1,
     OpenDevicePairingReadStatusV1,
@@ -112,7 +108,6 @@ pub enum ServiceOperationId {
     SelfActorPrivateEventsCommandSubmitV1,
     SelfActorProfileReadResolveV1,
     SelfAgentCommandProvisionV1,
-    SelfAgentCommandRenewPairingV1,
     SelfAgentParticipationResourceGetV1,
     SelfAgentReadListV1,
     SelfAgentResourceGetV1,
@@ -234,7 +229,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_LOGOUT_V1,
-    ServiceOperationId::GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_PAIR_DEVICE_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_REFRESH_SESSION_GRANT_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_REGISTER_V1,
@@ -243,9 +237,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_EXCHANGE_CREATE_HANDOFF_V1,
     ServiceOperationId::GATE_ACCOUNT_READ_CLAIM_DEVICE_PAIRING_CODE_V1,
     ServiceOperationId::GATE_ACCOUNT_READ_ONBOARDING_V1,
-    ServiceOperationId::OPEN_AGENT_PAIRING_COMMAND_SUBMIT_RUNTIME_KEY_REQUEST_V1,
-    ServiceOperationId::OPEN_AGENT_PAIRING_READ_RESOLVE_V1,
-    ServiceOperationId::OPEN_AGENT_PAIRING_READ_RUNTIME_KEY_REQUEST_STATUS_V1,
     ServiceOperationId::OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1,
     ServiceOperationId::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1,
     ServiceOperationId::OPEN_DEVICE_PAIRING_READ_STATUS_V1,
@@ -313,7 +304,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_ACTOR_PROFILE_READ_RESOLVE_V1,
     ServiceOperationId::SELF_AGENT_COMMAND_PROVISION_V1,
-    ServiceOperationId::SELF_AGENT_COMMAND_RENEW_PAIRING_V1,
     ServiceOperationId::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_AGENT_READ_LIST_V1,
     ServiceOperationId::SELF_AGENT_RESOURCE_GET_V1,
@@ -475,7 +465,6 @@ impl ServiceOperationId {
         Self::GateAccountCommandIssueRecoveryPolicyApprovalV1,
         Self::GateAccountCommandIssueSessionGrantV1,
         Self::GateAccountCommandLogoutV1,
-        Self::GateAccountCommandPairAgentKeyV1,
         Self::GateAccountCommandPairDeviceV1,
         Self::GateAccountCommandRefreshSessionGrantV1,
         Self::GateAccountCommandRegisterV1,
@@ -484,9 +473,6 @@ impl ServiceOperationId {
         Self::GateAccountExchangeCreateHandoffV1,
         Self::GateAccountReadClaimDevicePairingCodeV1,
         Self::GateAccountReadOnboardingV1,
-        Self::OpenAgentPairingCommandSubmitRuntimeKeyRequestV1,
-        Self::OpenAgentPairingReadResolveV1,
-        Self::OpenAgentPairingReadRuntimeKeyRequestStatusV1,
         Self::OpenDevicePairingCommandStageV1,
         Self::OpenDevicePairingReadResolveV1,
         Self::OpenDevicePairingReadStatusV1,
@@ -554,7 +540,6 @@ impl ServiceOperationId {
         Self::SelfActorPrivateEventsCommandSubmitV1,
         Self::SelfActorProfileReadResolveV1,
         Self::SelfAgentCommandProvisionV1,
-        Self::SelfAgentCommandRenewPairingV1,
         Self::SelfAgentParticipationResourceGetV1,
         Self::SelfAgentReadListV1,
         Self::SelfAgentResourceGetV1,
@@ -695,8 +680,6 @@ impl ServiceOperationId {
     pub const GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1: &'static str =
         "ak.gate.account.command.issue_session_grant.v1";
     pub const GATE_ACCOUNT_COMMAND_LOGOUT_V1: &'static str = "ak.gate.account.command.logout.v1";
-    pub const GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1: &'static str =
-        "ak.gate.account.command.pair_agent_key.v1";
     pub const GATE_ACCOUNT_COMMAND_PAIR_DEVICE_V1: &'static str =
         "ak.gate.account.command.pair_device.v1";
     pub const GATE_ACCOUNT_COMMAND_REFRESH_SESSION_GRANT_V1: &'static str =
@@ -712,12 +695,6 @@ impl ServiceOperationId {
     pub const GATE_ACCOUNT_READ_CLAIM_DEVICE_PAIRING_CODE_V1: &'static str =
         "ak.gate.account.read.claim_device_pairing_code.v1";
     pub const GATE_ACCOUNT_READ_ONBOARDING_V1: &'static str = "ak.gate.account.read.onboarding.v1";
-    pub const OPEN_AGENT_PAIRING_COMMAND_SUBMIT_RUNTIME_KEY_REQUEST_V1: &'static str =
-        "ak.open.agent_pairing.command.submit_runtime_key_request.v1";
-    pub const OPEN_AGENT_PAIRING_READ_RESOLVE_V1: &'static str =
-        "ak.open.agent_pairing.read.resolve.v1";
-    pub const OPEN_AGENT_PAIRING_READ_RUNTIME_KEY_REQUEST_STATUS_V1: &'static str =
-        "ak.open.agent_pairing.read.runtime_key_request_status.v1";
     pub const OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1: &'static str =
         "ak.open.device_pairing.command.stage.v1";
     pub const OPEN_DEVICE_PAIRING_READ_RESOLVE_V1: &'static str =
@@ -834,8 +811,6 @@ impl ServiceOperationId {
     pub const SELF_ACTOR_PROFILE_READ_RESOLVE_V1: &'static str =
         "ak.self.actor_profile.read.resolve.v1";
     pub const SELF_AGENT_COMMAND_PROVISION_V1: &'static str = "ak.self.agent.command.provision.v1";
-    pub const SELF_AGENT_COMMAND_RENEW_PAIRING_V1: &'static str =
-        "ak.self.agent.command.renew_pairing.v1";
     pub const SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1: &'static str =
         "ak.self.agent.participation.resource.get.v1";
     pub const SELF_AGENT_READ_LIST_V1: &'static str = "ak.self.agent.read.list.v1";
@@ -1045,7 +1020,6 @@ impl ServiceOperationId {
                 Self::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1
             }
             Self::GateAccountCommandLogoutV1 => Self::GATE_ACCOUNT_COMMAND_LOGOUT_V1,
-            Self::GateAccountCommandPairAgentKeyV1 => Self::GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1,
             Self::GateAccountCommandPairDeviceV1 => Self::GATE_ACCOUNT_COMMAND_PAIR_DEVICE_V1,
             Self::GateAccountCommandRefreshSessionGrantV1 => {
                 Self::GATE_ACCOUNT_COMMAND_REFRESH_SESSION_GRANT_V1
@@ -1062,13 +1036,6 @@ impl ServiceOperationId {
                 Self::GATE_ACCOUNT_READ_CLAIM_DEVICE_PAIRING_CODE_V1
             }
             Self::GateAccountReadOnboardingV1 => Self::GATE_ACCOUNT_READ_ONBOARDING_V1,
-            Self::OpenAgentPairingCommandSubmitRuntimeKeyRequestV1 => {
-                Self::OPEN_AGENT_PAIRING_COMMAND_SUBMIT_RUNTIME_KEY_REQUEST_V1
-            }
-            Self::OpenAgentPairingReadResolveV1 => Self::OPEN_AGENT_PAIRING_READ_RESOLVE_V1,
-            Self::OpenAgentPairingReadRuntimeKeyRequestStatusV1 => {
-                Self::OPEN_AGENT_PAIRING_READ_RUNTIME_KEY_REQUEST_STATUS_V1
-            }
             Self::OpenDevicePairingCommandStageV1 => Self::OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1,
             Self::OpenDevicePairingReadResolveV1 => Self::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1,
             Self::OpenDevicePairingReadStatusV1 => Self::OPEN_DEVICE_PAIRING_READ_STATUS_V1,
@@ -1168,7 +1135,6 @@ impl ServiceOperationId {
             }
             Self::SelfActorProfileReadResolveV1 => Self::SELF_ACTOR_PROFILE_READ_RESOLVE_V1,
             Self::SelfAgentCommandProvisionV1 => Self::SELF_AGENT_COMMAND_PROVISION_V1,
-            Self::SelfAgentCommandRenewPairingV1 => Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1,
             Self::SelfAgentParticipationResourceGetV1 => {
                 Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1
             }
@@ -1372,9 +1338,6 @@ impl ServiceOperationId {
                 Some(Self::GateAccountCommandIssueSessionGrantV1)
             }
             Self::GATE_ACCOUNT_COMMAND_LOGOUT_V1 => Some(Self::GateAccountCommandLogoutV1),
-            Self::GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1 => {
-                Some(Self::GateAccountCommandPairAgentKeyV1)
-            }
             Self::GATE_ACCOUNT_COMMAND_PAIR_DEVICE_V1 => Some(Self::GateAccountCommandPairDeviceV1),
             Self::GATE_ACCOUNT_COMMAND_REFRESH_SESSION_GRANT_V1 => {
                 Some(Self::GateAccountCommandRefreshSessionGrantV1)
@@ -1393,13 +1356,6 @@ impl ServiceOperationId {
                 Some(Self::GateAccountReadClaimDevicePairingCodeV1)
             }
             Self::GATE_ACCOUNT_READ_ONBOARDING_V1 => Some(Self::GateAccountReadOnboardingV1),
-            Self::OPEN_AGENT_PAIRING_COMMAND_SUBMIT_RUNTIME_KEY_REQUEST_V1 => {
-                Some(Self::OpenAgentPairingCommandSubmitRuntimeKeyRequestV1)
-            }
-            Self::OPEN_AGENT_PAIRING_READ_RESOLVE_V1 => Some(Self::OpenAgentPairingReadResolveV1),
-            Self::OPEN_AGENT_PAIRING_READ_RUNTIME_KEY_REQUEST_STATUS_V1 => {
-                Some(Self::OpenAgentPairingReadRuntimeKeyRequestStatusV1)
-            }
             Self::OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1 => {
                 Some(Self::OpenDevicePairingCommandStageV1)
             }
@@ -1523,7 +1479,6 @@ impl ServiceOperationId {
             }
             Self::SELF_ACTOR_PROFILE_READ_RESOLVE_V1 => Some(Self::SelfActorProfileReadResolveV1),
             Self::SELF_AGENT_COMMAND_PROVISION_V1 => Some(Self::SelfAgentCommandProvisionV1),
-            Self::SELF_AGENT_COMMAND_RENEW_PAIRING_V1 => Some(Self::SelfAgentCommandRenewPairingV1),
             Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1 => {
                 Some(Self::SelfAgentParticipationResourceGetV1)
             }
@@ -1979,7 +1934,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::EdgePushCommandApplyRegistrationV1,
         http_method: "POST",
-        http_path: "/_arkret/edge/push/registrations:apply",
+        http_path: "/_arkret/edge/push/registrations/apply",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -2315,29 +2270,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::GateAccountCommandPairAgentKeyV1,
-        http_method: "POST",
-        http_path: "/_arkret/gate/account/agent-key-pair",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("idempotency_key"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_key_pair_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_key_pair_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::GateAccountCommandPairDeviceV1,
         http_method: "POST",
         http_path: "/_arkret/gate/account/device-pair",
@@ -2524,65 +2456,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             rationale: Some("reads_only_the_current_service_local_account_onboarding_projection"),
             branch_contract_json: None,
         }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::OpenAgentPairingCommandSubmitRuntimeKeyRequestV1,
-        http_method: "POST",
-        http_path: "/_arkret/open/agent-pairing/runtime-key-requests",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_runtime_approval_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_runtime_approval_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::OpenAgentPairingReadResolveV1,
-        http_method: "POST",
-        http_path: "/_arkret/open/agent-pairing/resolve",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_pairing_resolve_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_pairing_bootstrap",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::OpenAgentPairingReadRuntimeKeyRequestStatusV1,
-        http_method: "POST",
-        http_path: "/_arkret/open/agent-pairing/runtime-key-requests/status",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_runtime_approval_status_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_runtime_approval_status_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::OpenDevicePairingCommandStageV1,
@@ -3622,7 +3495,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::RootIdentityOrganizationRegistrationCommandEnsureV1,
         http_method: "POST",
-        http_path: "/_arkret/root/identity/organization-registrations:ensure",
+        http_path: "/_arkret/root/identity/organization-registrations/ensure",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -3645,7 +3518,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::RootIdentityOrganizationRegistrationCommandPrepareV1,
         http_method: "POST",
-        http_path: "/_arkret/root/identity/organization-registrations:prepare",
+        http_path: "/_arkret/root/identity/organization-registrations/prepare",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -3670,7 +3543,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::RootIdentityOrganizationRegistrationCommandRefreshV1,
         http_method: "POST",
-        http_path: "/_arkret/root/identity/organization-registrations:refresh",
+        http_path: "/_arkret/root/identity/organization-registrations/refresh",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -3693,7 +3566,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1,
         http_method: "POST",
-        http_path: "/_arkret/root/identity/organization-registrations:revoke",
+        http_path: "/_arkret/root/identity/organization-registrations/revoke",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -3780,7 +3653,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::RootIdentityServiceRegistrationCommandEnsureV1,
         http_method: "POST",
-        http_path: "/_arkret/root/identity/service-registrations:ensure",
+        http_path: "/_arkret/root/identity/service-registrations/ensure",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
@@ -3966,31 +3839,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentCommandRenewPairingV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/agents/{agent_id}/renew-pairing",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("idempotency_key"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_renew_pairing_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_renew_pairing_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.agent.command.renew_pairing.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAgentParticipationResourceGetV1,
         http_method: "GET",
         http_path: "/_arkret/self/agents/{agent_id}/participation",
@@ -4026,18 +3874,20 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         http_path: "/_arkret/self/agents/{agent_id}",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
+        success_shape_kind: "schema_resource",
         idempotency_mechanism: None,
         retry_safe: None,
         request_schema_ref: None,
-        response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/agent_view"),
+        response_schema_ref: Some(
+            "schemas/agent-operations.schema.json#/$defs/agent_get_response_body",
+        ),
         uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAgentSidecarCommandEnsureV1,
         http_method: "POST",
-        http_path: "/_arkret/self/agent-sidecars:ensure",
+        http_path: "/_arkret/self/agent-sidecars/ensure",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",

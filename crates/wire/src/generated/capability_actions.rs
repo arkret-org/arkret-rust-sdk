@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=144
+// Entries: registered=143
 
 use serde::{Deserialize, Serialize};
 
@@ -17,7 +17,6 @@ pub enum CapabilityActionId {
     AgentKeyRevoke,
     AgentProvisionIdentity,
     AgentPublish,
-    AgentRenewPairing,
     AgentReplaceParticipation,
     AgentSidecarExchangeControl,
     AgentSidecarPublish,
@@ -165,7 +164,6 @@ impl CapabilityActionId {
         Self::AgentKeyRevoke,
         Self::AgentProvisionIdentity,
         Self::AgentPublish,
-        Self::AgentRenewPairing,
         Self::AgentReplaceParticipation,
         Self::AgentSidecarExchangeControl,
         Self::AgentSidecarPublish,
@@ -311,7 +309,6 @@ impl CapabilityActionId {
     pub const AGENT_KEY_REVOKE: &'static str = "ak.agent.key.revoke";
     pub const AGENT_PROVISION_IDENTITY: &'static str = "ak.agent.provision_identity";
     pub const AGENT_PUBLISH: &'static str = "ak.agent.publish";
-    pub const AGENT_RENEW_PAIRING: &'static str = "ak.agent.renew_pairing";
     pub const AGENT_REPLACE_PARTICIPATION: &'static str = "ak.agent.replace_participation";
     pub const AGENT_SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.agent.sidecar.exchange.control";
     pub const AGENT_SIDECAR_PUBLISH: &'static str = "ak.agent.sidecar.publish";
@@ -467,7 +464,6 @@ impl CapabilityActionId {
             Self::AgentKeyRevoke => Self::AGENT_KEY_REVOKE,
             Self::AgentProvisionIdentity => Self::AGENT_PROVISION_IDENTITY,
             Self::AgentPublish => Self::AGENT_PUBLISH,
-            Self::AgentRenewPairing => Self::AGENT_RENEW_PAIRING,
             Self::AgentReplaceParticipation => Self::AGENT_REPLACE_PARTICIPATION,
             Self::AgentSidecarExchangeControl => Self::AGENT_SIDECAR_EXCHANGE_CONTROL,
             Self::AgentSidecarPublish => Self::AGENT_SIDECAR_PUBLISH,
@@ -624,7 +620,6 @@ impl CapabilityActionId {
             Self::AGENT_KEY_REVOKE => Some(Self::AgentKeyRevoke),
             Self::AGENT_PROVISION_IDENTITY => Some(Self::AgentProvisionIdentity),
             Self::AGENT_PUBLISH => Some(Self::AgentPublish),
-            Self::AGENT_RENEW_PAIRING => Some(Self::AgentRenewPairing),
             Self::AGENT_REPLACE_PARTICIPATION => Some(Self::AgentReplaceParticipation),
             Self::AGENT_SIDECAR_EXCHANGE_CONTROL => Some(Self::AgentSidecarExchangeControl),
             Self::AGENT_SIDECAR_PUBLISH => Some(Self::AgentSidecarPublish),

@@ -57,7 +57,7 @@ fn constraints(action: &str, depth: u64, until: Option<i64>) -> Vec<GrantConstra
         constraints.push(
             serde_json::from_value(json!({
                 "constraint_kind":"quota", "constraint_subkind":"rate", "effect":"allow",
-                "max_operation_count":100, "period":"PT1H", "constraint_scope":"per_actor"
+                "max_operation_count":100, "period_ms":3_600_000, "constraint_scope":"per_actor"
             }))
             .unwrap(),
         );
@@ -250,20 +250,20 @@ fn recurring_child_narrows_covered_hours_but_source_gaps_require_proof() {
 fn child_budget_respects_original_parent_deadline_and_signed_finite_window() {
     let action = "ak.message.create";
     let mut p = parent(4, action, resource(8), None);
-    p.constraints[1].max_duration = Some("PT3H".into());
+    p.constraints[1].max_duration_ms = Some(10_800_000);
     let mut body = child(&[&p], action, vec![resource(8)], None);
     let creation = commit(4, 1, at(0));
     let accepting = commit(9, 10, at(1));
-    body.constraints[1].max_duration = Some("PT1H".into());
+    body.constraints[1].max_duration_ms = Some(3_600_000);
     assert!(validate(&body, &[(&p, &creation)], &accepting, 3_600_000).is_ok());
-    body.constraints[1].max_duration = Some("PT3H".into());
+    body.constraints[1].max_duration_ms = Some(10_800_000);
     assert_eq!(
         validate(&body, &[(&p, &creation)], &accepting, 3_600_000),
         Err(AuthorityError::Window)
     );
 
     let mut finite = child(&[], FINITE_ROOT_ACTION, vec![resource(8)], Some(25));
-    finite.constraints[1].max_duration = Some("PT1M".into());
+    finite.constraints[1].max_duration_ms = Some(60_000);
     assert_eq!(
         validate(&finite, &[], &commit(9, 10, at(20)), 3_600_000),
         Err(AuthorityError::Window)
@@ -478,12 +478,12 @@ fn closed_sources_unknown_budget_and_time_overflow_fail_closed() {
         Err(AuthorityError::Closed)
     );
     p.status = CapabilityGrantStatus::Active;
-    p.constraints[1].max_duration = Some("PT1H".into());
+    p.constraints[1].max_duration_ms = Some(3_600_000);
     assert_eq!(
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Closed)
     );
-    p.constraints[1].max_session_duration = Some("PT1H".into());
+    p.constraints[1].max_session_duration_ms = Some(3_600_000);
     assert_eq!(
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Unproved)

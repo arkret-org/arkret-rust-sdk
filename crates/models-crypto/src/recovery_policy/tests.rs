@@ -58,7 +58,7 @@ fn recovery_policy_signature_transcript_matches_the_formal_known_answer() {
     value
         .as_object_mut()
         .unwrap()
-        .insert("cooldown_seconds".to_owned(), json!(0));
+        .insert("cooldown_ms".to_owned(), json!(0));
     value
         .as_object_mut()
         .unwrap()
@@ -70,11 +70,11 @@ fn recovery_policy_signature_transcript_matches_the_formal_known_answer() {
         concat!(
             "ak.identity.recovery_policy.signature.v1\n",
             "{\"account_id\":{\"principal_id\":\"ak:did_core:webvh:z6mkfixture:alice.example\",",
-            "\"station_id\":\"ak:did_core:web:station.example\"},\"cooldown_seconds\":0,",
+            "\"station_id\":\"ak:did_core:web:station.example\"},\"cooldown_ms\":0,",
             "\"issued_at\":\"2026-08-01T00:00:00.000Z\",\"methods\":[],",
-            "\"policy_id\":\"ak:policy:0198ff00-0000-7000-8000-000000000001\",",
+            "\"policy_id\":\"ak:policy:0198ff00-0000-7000-8000-000000000001\",\"policy_revision\":1,",
             "\"schema\":\"ak.schema.recovery_policy.v1\",\"supersedes_id\":null,",
-            "\"trust_domain\":\"ak:trust_domain:example.net\",\"version\":1,",
+            "\"trust_domain\":\"ak:trust_domain:example.net\",",
             "\"x_deployment_note\":\"covered\"}"
         )
     );
@@ -83,7 +83,7 @@ fn recovery_policy_signature_transcript_matches_the_formal_known_answer() {
     let signature = signing_key.sign(&transcript);
     assert_eq!(
         arkret_canonical::base64url_encode(signature.to_bytes()),
-        "wx6-ox_ks4tQQj3sXRRMwQYZmbFIXne2C-UhfGEf3sOQW7Ex8jBfzbzNoxtwjSDgJdhsrOuY2fN1QbQDF8R_Bw"
+        "X61mCHJZ9GayCk7N-4SH9lB0cbzxI4E01wKLQcWpHgOozLMwntBjkX1DiBnQgvuOgqECpmKWJY9FIpuN5WDxDQ"
     );
     signing_key
         .verifying_key()
@@ -180,7 +180,7 @@ fn summary_value() -> serde_json::Value {
     json!({
         "policy_id": fixtures::POLICY_ID,
         "account_id": fixtures::account_id(),
-        "version": 1,
+        "policy_revision": 1,
         "acceptance_basis_ref": RealmCommitId::from_digest([3; 32]),
         "trust_domain": fixtures::TRUST_DOMAIN,
         "issued_at": "2026-08-01T00:00:00.000Z",
@@ -218,7 +218,7 @@ fn active_outcome_absent_policy_forbids_a_policy_ref() {
 
     let with_ref: RecoveryPolicyStatusView = serde_json::from_value(json!({
         "active_policy": null,
-        "recovery_policy_ref": {"policy_id": fixtures::POLICY_ID, "policy_version": 1}
+        "recovery_policy_ref": {"policy_id": fixtures::POLICY_ID, "policy_revision": 1}
     }))
     .expect("shape parses");
     assert!(with_ref.validate_shape().is_err());

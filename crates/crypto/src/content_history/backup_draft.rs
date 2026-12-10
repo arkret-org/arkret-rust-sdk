@@ -176,7 +176,7 @@ impl ContentRootBackupDraft {
         if roots.is_empty()
             || (self.series_sequence == 0) != self.supersedes.is_none()
             || self.recipient_key_ref.is_empty()
-            || self.recovery_policy_ref.policy_version == 0
+            || self.recovery_policy_ref.policy_revision == 0
             || self
                 .expires_at
                 .is_some_and(|expires| expires <= self.created_at)

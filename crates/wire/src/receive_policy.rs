@@ -88,13 +88,13 @@ pub struct NewSourceQuotaOverride {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct NewSourceQuotaConstraints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub window_seconds: Option<u64>,
+    pub window_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_source_count_per_window: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_source_count_per_window: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retention_seconds: Option<u64>,
+    pub retention_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_source_count_per_retention: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -103,17 +103,17 @@ pub struct NewSourceQuotaConstraints {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EffectiveNewSourceQuota {
-    pub window_seconds: u64,
+    pub window_ms: u64,
     pub source_count_per_window: u64,
-    pub retention_seconds: u64,
+    pub retention_ms: u64,
     pub source_count_per_retention: u64,
 }
 
 impl NewSourceQuotaConstraints {
-    pub const DEFAULT_WINDOW_SECONDS: u64 = 86_400;
+    pub const DEFAULT_WINDOW_MS: u64 = 86_400_000;
     pub const DEFAULT_NEW_SOURCES_PER_WINDOW: u64 = 3;
     pub const MAX_NEW_SOURCES_PER_WINDOW: u64 = 10;
-    pub const DEFAULT_RETENTION_SECONDS: u64 = 2_592_000;
+    pub const DEFAULT_RETENTION_MS: u64 = 2_592_000_000;
     pub const DEFAULT_NEW_SOURCES_PER_RETENTION: u64 = 30;
     pub const MAX_NEW_SOURCES_PER_RETENTION: u64 = 200;
 
@@ -121,16 +121,14 @@ impl NewSourceQuotaConstraints {
         &self,
         subject: Option<&NewSourceQuotaOverride>,
     ) -> Result<EffectiveNewSourceQuota> {
-        let window_seconds = self.window_seconds.unwrap_or(Self::DEFAULT_WINDOW_SECONDS);
+        let window_ms = self.window_ms.unwrap_or(Self::DEFAULT_WINDOW_MS);
         let default_per_window = self
             .default_source_count_per_window
             .unwrap_or(Self::DEFAULT_NEW_SOURCES_PER_WINDOW);
         let max_per_window = self
             .max_source_count_per_window
             .unwrap_or(Self::MAX_NEW_SOURCES_PER_WINDOW);
-        let retention_seconds = self
-            .retention_seconds
-            .unwrap_or(Self::DEFAULT_RETENTION_SECONDS);
+        let retention_ms = self.retention_ms.unwrap_or(Self::DEFAULT_RETENTION_MS);
         let default_per_retention = self
             .default_source_count_per_retention
             .unwrap_or(Self::DEFAULT_NEW_SOURCES_PER_RETENTION);
@@ -138,15 +136,15 @@ impl NewSourceQuotaConstraints {
             .max_source_count_per_retention
             .unwrap_or(Self::MAX_NEW_SOURCES_PER_RETENTION);
 
-        if window_seconds == 0
+        if window_ms == 0
             || default_per_window == 0
             || max_per_window == 0
-            || retention_seconds == 0
+            || retention_ms == 0
             || default_per_retention == 0
             || max_per_retention == 0
             || max_per_window < default_per_window
             || max_per_retention < default_per_retention
-            || retention_seconds < window_seconds
+            || retention_ms < window_ms
         {
             return Err(WireError::Protocol(
                 "receive policy new_source_quota violates its deployment invariants".to_owned(),
@@ -154,12 +152,12 @@ impl NewSourceQuotaConstraints {
         }
 
         Ok(EffectiveNewSourceQuota {
-            window_seconds,
+            window_ms,
             source_count_per_window: subject
                 .and_then(|value| value.source_count_per_window)
                 .unwrap_or(default_per_window)
                 .min(max_per_window),
-            retention_seconds,
+            retention_ms,
             source_count_per_retention: subject
                 .and_then(|value| value.source_count_per_retention)
                 .unwrap_or(default_per_retention)
@@ -172,7 +170,7 @@ impl NewSourceQuotaConstraints {
 #[serde(deny_unknown_fields)]
 pub struct ReceivePolicyConstraints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub policy_version: Option<String>,
+    pub policy_tag: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applies_to: Option<Vec<ReceivePolicySurface>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -211,9 +209,9 @@ mod tests {
     fn new_source_quota_defaults_clamp_and_zero_override() {
         let constraints = NewSourceQuotaConstraints::default();
         let defaults = constraints.effective(None).unwrap();
-        assert_eq!(defaults.window_seconds, 86_400);
+        assert_eq!(defaults.window_ms, 86_400_000);
         assert_eq!(defaults.source_count_per_window, 3);
-        assert_eq!(defaults.retention_seconds, 2_592_000);
+        assert_eq!(defaults.retention_ms, 2_592_000_000);
         assert_eq!(defaults.source_count_per_retention, 30);
 
         let subject = NewSourceQuotaOverride {

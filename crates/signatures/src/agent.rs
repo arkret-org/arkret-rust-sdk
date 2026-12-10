@@ -457,9 +457,7 @@ pub fn agent_runtime_key_binding_digest_from_digests(
 
 #[cfg(test)]
 mod tests {
-    use arkret_models_collaboration::events_payloads::agent::{
-        AgentKeyApprovalEvidence, AgentKeyApprovalEvidenceKind, AgentKeyScope,
-    };
+    use arkret_models_collaboration::events_payloads::agent::AgentKeyScope;
     use arkret_wire::{
         DeviceId, Did, DidCoreId, EventId, PayloadProof, RealmId, RequestId, SchemaId,
     };
@@ -761,7 +759,6 @@ mod tests {
         let agent_did = Did::new("did:webvh:z6mkfixture:runtime-builder.agent.example").unwrap();
         let agent_actor_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
         let controller_did = Did::new("did:webvh:z6mkfixture:controller.example").unwrap();
-        let controller_actor_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
         let controller_principal_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
         let service_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
         let pairing_request_id = "agent_pairing_request:01970000-0000-7000-8000-000000000021";
@@ -778,10 +775,7 @@ mod tests {
             controller_principal_id: controller_principal_id.clone(),
             requested_scope: requested_scope.clone(),
             verifier_id: service_id.clone(),
-            audience: NonEmptyString::new(
-                arkret_wire::ServiceOperationId::GATE_ACCOUNT_COMMAND_PAIR_AGENT_KEY_V1,
-            )
-            .unwrap(),
+            audience: NonEmptyString::new("ak.gate.account.command.pair_agent_key.v1").unwrap(),
             challenge: NonEmptyString::new(pairing_request_id).unwrap(),
             issued_at,
             expires_at: issued_at + chrono::Duration::minutes(5),
@@ -829,18 +823,10 @@ mod tests {
             audience: vec!["https://arkret.example".to_owned()],
             issued_at,
             expires_at: None,
-            approval_evidence: AgentKeyApprovalEvidence {
-                kind: AgentKeyApprovalEvidenceKind::PairingRequest,
-                evidence_ref: None,
-                request_canonical_digest: None,
-                pairing_request_id: Some(
-                    arkret_wire::OpaqueLocalId::new(pairing_request_id).unwrap(),
-                ),
-                approved_by: Some(controller_actor_id),
-            },
             supersedes: Vec::new(),
             revocation_check_ref: None,
             runtime_attestation: None,
+            expected_control_commit_id: arkret_wire::RealmCommitId::from_digest([0x42; 32]),
         };
         let authorize_event = arkret_wire::test_support::raw_event_for_actor_at(
             EventKind::AgentKeyAuthorize.to_string(),

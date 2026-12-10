@@ -23,10 +23,8 @@ pub struct GrantAdmissionSource<'a> {
 /// Known applicable shorter limits resolved from existing policy/profile
 /// semantics at the native cut. `Ok(None)` means no shorter limit; unknown
 /// policy facts are an error, not an unbounded source.
-pub type GrantPairLifetimeLimit<'a> = &'a (
-        dyn Fn(&str, &WireResourceSelector) -> Result<Option<u64>, AuthorityError>
-            + Sync
-    );
+pub type GrantPairLifetimeLimit<'a> =
+    &'a (dyn Fn(&str, &WireResourceSelector) -> Result<Option<u64>, AuthorityError> + Sync);
 
 /// The exact candidate Commit is finalized by the existing native acceptance
 /// path. A failed guard rolls that transaction back. TTL configuration is
@@ -121,7 +119,7 @@ fn simple_window(
             && c.effect == GrantConstraintEffect::Allow
             && (c.applies_to_actions.is_empty() || c.applies_to_actions.iter().any(|a| a == action))
     }) {
-        if constraint.expires_after.is_some()
+        if constraint.expires_after_ms.is_some()
             // A bounded daily UTC child window only narrows its outer interval.
             // A recurring source cannot prove uninterrupted coverage of that interval.
             || constraint.recurrence.as_ref().is_some_and(|recurrence| {
@@ -131,20 +129,20 @@ fn simple_window(
         {
             return Err(AuthorityError::Unproved);
         }
-        if let Some(duration) = &constraint.max_session_duration
+        if let Some(duration_ms) = constraint.max_session_duration_ms
             && source_accepted_at.is_some()
         {
             let start = issuer_session_start.ok_or(AuthorityError::Unproved)?;
-            let end = crate::grant_evaluation::budget_deadline(start, duration)
+            let end = crate::grant_evaluation::budget_deadline(start, duration_ms)
                 .ok_or(AuthorityError::Unproved)?;
             result.expires_at = Some(result.expires_at.map_or(end, |current| current.min(end)));
         }
-        if let Some(duration) = &constraint.max_duration {
+        if let Some(duration_ms) = constraint.max_duration_ms {
             let accepted_at = source_accepted_at.unwrap_or(now);
             if accepted_at > now {
                 return Err(AuthorityError::Unproved);
             }
-            let end = crate::grant_evaluation::budget_deadline(accepted_at, duration)
+            let end = crate::grant_evaluation::budget_deadline(accepted_at, duration_ms)
                 .ok_or(AuthorityError::Unproved)?;
             result.expires_at = Some(result.expires_at.map_or(end, |current| current.min(end)));
         }

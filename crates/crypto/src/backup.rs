@@ -1271,7 +1271,7 @@ mod tests {
         envelope.recovery_policy_ref = Some(arkret_models_crypto::RecoveryPolicyRef {
             policy_id: arkret_wire::PolicyId::new("ak:policy:01964137-0000-7000-8000-000000000077")
                 .unwrap(),
-            policy_version: 0,
+            policy_revision: 0,
         });
         assert!(
             envelope
@@ -1285,9 +1285,9 @@ mod tests {
             .recovery_policy_ref
             .as_mut()
             .unwrap()
-            .policy_version = 1;
+            .policy_revision = 1;
         let wire = serde_json::to_value(&envelope).unwrap();
-        assert_eq!(wire["recovery_policy_ref"]["policy_version"], 1);
+        assert_eq!(wire["recovery_policy_ref"]["policy_revision"], 1);
     }
 
     #[test]

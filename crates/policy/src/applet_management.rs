@@ -340,7 +340,7 @@ mod tests {
         let requirement = |age| ManagementReviewRequirement {
             approver_actor_ids: vec![approver.clone()],
             min_approver_count: 1,
-            max_age_seconds: age,
+            max_age_ms: age,
         };
         let resources = [PolicyResourceSelector {
             kind: PolicyResourceKind::Realm,
@@ -366,13 +366,13 @@ mod tests {
             "applet_target":{"kind":"all"},"applet_operations":["create_bot"],"review_requirement":requirement(age)})
         };
         let policy:Policy=serde_json::from_value(json!({"schema":"ak.schema.policy.v1","id":"ak:policy:0198ff00-0000-7000-8000-000000000001",
-            "realm_id":realm,"policy_kind":"applet","rules":[rule("low",1,120),rule("first",5,60),rule("second",5,20)],
+            "realm_id":realm,"policy_kind":"applet","rules":[rule("low",1,120_000),rule("first",5,60_000),rule("second",5,20_000)],
             "default_effect":"allow","created_by":requester,"created_at":arkret_canonical::format_timestamp_canonical(at)})).unwrap();
         assert_eq!(
             select_applet_management(Some(std::slice::from_ref(&policy)), &context).unwrap(),
             AppletManagementDecision {
                 effect: PolicyEffect::RequireReview,
-                review_requirements: vec![requirement(60), requirement(20)]
+                review_requirements: vec![requirement(60_000), requirement(20_000)]
             }
         );
         let mut parent_value = serde_json::to_value(&policy).unwrap();
@@ -381,13 +381,17 @@ mod tests {
             "applet_target":{"kind":"all"},"applet_operations":["map_ghost"]}]);
         parent_value["default_effect"] = json!("require_review");
         parent_value["default_operations"] = json!(["create_bot"]);
-        parent_value["default_review_requirement"] = json!(requirement(5));
+        parent_value["default_review_requirement"] = json!(requirement(5_000));
         let mut parent: Policy = serde_json::from_value(parent_value).unwrap();
         assert_eq!(
             select_applet_management(Some(&[policy.clone(), parent.clone()]), &context).unwrap(),
             AppletManagementDecision {
                 effect: PolicyEffect::RequireReview,
-                review_requirements: vec![requirement(60), requirement(20), requirement(5)]
+                review_requirements: vec![
+                    requirement(60_000),
+                    requirement(20_000),
+                    requirement(5_000)
+                ]
             }
         );
         let mut higher_allow = policy.clone();
@@ -476,7 +480,7 @@ mod tests {
         review.default_review_requirement = Some(ManagementReviewRequirement {
             approver_actor_ids: vec![requester.clone()],
             min_approver_count: 1,
-            max_age_seconds: 300,
+            max_age_ms: 300_000,
         });
         review.rules[0].applet_operations = Some(vec![AppletPolicyOperation::MapGhost]);
         assert_eq!(

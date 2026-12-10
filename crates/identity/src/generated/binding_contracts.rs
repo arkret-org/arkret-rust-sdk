@@ -33,8 +33,8 @@ pub struct LimitedTrust {
 /// ("directory-ish, so any cache will do") is forbidden, and an unknown id is
 /// treated as `high`, never as "anything cached is fine".
 ///
-/// `fresh_for_seconds` is the **single** freshness threshold: `refresh_at =
-/// verified_at + fresh_for_seconds` and an authority call's `max_age` is the
+/// `fresh_for_ms` is the **single** freshness threshold: `refresh_at =
+/// verified_at + fresh_for_ms` and an authority call's `max_age` is the
 /// same value. Two separately maintained constants are exactly the drift §5.4
 /// forbids, so [`Self::requirement`] is the only way to obtain a
 /// [`FreshnessRequirement`] from a profile.
@@ -45,10 +45,10 @@ pub struct FreshnessProfile {
     pub risk_tier: DidFreshnessRiskTier,
     pub did_method_selector: Vec<String>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub fresh_for_seconds: Option<u64>,
+    pub fresh_for_ms: Option<u64>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub stale_grace_seconds: Option<u64>,
+    pub stale_grace_ms: Option<u64>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub hard_expiry_seconds: Option<u64>,
+    pub hard_expiry_ms: Option<u64>,
     pub stale_behavior: StaleBehavior,
 }

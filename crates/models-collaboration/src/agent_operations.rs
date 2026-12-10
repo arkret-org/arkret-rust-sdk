@@ -9,8 +9,8 @@ use arkret_models_identity::{AuthenticatedSignerResolutionEvidence, ResolutionCo
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     AccountId, BlobRef, Did, DidCoreId, DidUrl, EventAdmissionSubmission, EventId, Hash,
-    IdempotencyKey, NonEmptyString, OpaqueLocalId, ProtocolOpaqueId, ProtocolOperationId, RealmId,
-    Result, SignerEvidenceRef, WireError, canonical,
+    IdempotencyKey, NonEmptyString, OpaqueLocalId, ProtocolOpaqueId, ProtocolOperationId,
+    RealmCommitId, RealmId, Result, SignerEvidenceRef, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -21,8 +21,8 @@ use crate::agent_sidecar::{
     AgentSidecar, AgentSidecarAccessReadiness, AgentSidecarMlsContext,
     PendingSidecarAccessReconciliation,
 };
-use crate::events_payloads::agent::{AgentKeyAuthorizePayloadRuntimeAttestation, AgentKeyScope};
-use crate::governance::agent_artifacts::{AgentKeyAuthorizationState, PublicKey};
+use crate::events_payloads::agent::AgentKeyScope;
+use crate::governance::agent_artifacts::AgentKeyAuthorizationState;
 use crate::string_marker;
 
 /// Canonical `kind` of the controller approval binding object defined by
@@ -304,8 +304,6 @@ pub struct AgentPairingBootstrap {
 }
 
 impl AgentPairingBootstrap {
-    pub const SCHEMA: &'static str = arkret_wire::SchemaId::AGENT_PAIRING_BOOTSTRAP_V1;
-
     pub fn validated_runtime_identity(
         &self,
     ) -> std::result::Result<&AgentPairingRuntimeIdentity, String> {

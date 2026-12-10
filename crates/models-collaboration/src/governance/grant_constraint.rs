@@ -384,15 +384,15 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recurrence: Option<GrantConstraintRecurrence>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_duration: Option<String>,
+    pub max_duration_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_session_duration: Option<String>,
+    pub max_session_duration_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expires_after: Option<String>,
+    pub expires_after_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message_edit_window: Option<String>,
+    pub message_edit_window_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message_redact_window: Option<String>,
+    pub message_redact_window_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub redact_after_window_allowed: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -479,7 +479,7 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blob_max_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub blob_presign_max_ttl_seconds: Option<u64>,
+    pub blob_presign_max_ttl_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_total_blob_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -487,7 +487,7 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_operation_count: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub period: Option<String>,
+    pub period_ms: Option<u64>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -509,7 +509,7 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_relation: Option<GrantApprovalRelation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timeout: Option<String>,
+    pub timeout_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_threshold: Option<GrantApprovalThreshold>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -525,7 +525,7 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claim_refresh_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub claim_max_age: Option<String>,
+    pub claim_max_age_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_history_access_values: Vec<HistoryAccess>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -539,9 +539,9 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audit_trail_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub key_rotation_period: Option<String>,
+    pub key_rotation_period_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_key_age: Option<String>,
+    pub max_key_age_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key_backup_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -585,11 +585,11 @@ impl GrantConstraint {
             not_before: None,
             expires_at: None,
             recurrence: None,
-            max_duration: None,
-            max_session_duration: None,
-            expires_after: None,
-            message_edit_window: None,
-            message_redact_window: None,
+            max_duration_ms: None,
+            max_session_duration_ms: None,
+            expires_after_ms: None,
+            message_edit_window_ms: None,
+            message_redact_window_ms: None,
             redact_after_window_allowed: None,
             condition: None,
             allowed_write_fields: Vec::new(),
@@ -629,11 +629,11 @@ impl GrantConstraint {
             registration_epoch: None,
             ghost_external_namespace: None,
             blob_max_bytes: None,
-            blob_presign_max_ttl_seconds: None,
+            blob_presign_max_ttl_ms: None,
             max_total_blob_bytes: None,
             max_artifact_bytes: None,
             max_operation_count: None,
-            period: None,
+            period_ms: None,
             burst_operation_count: None,
             constraint_scope: None,
             max_resource_count: None,
@@ -642,7 +642,7 @@ impl GrantConstraint {
             approval_mode: None,
             approval_principal_ids: Vec::new(),
             approval_relation: None,
-            timeout: None,
+            timeout_ms: None,
             approval_threshold: None,
             accountability_required: None,
             guardian_approval_required: None,
@@ -650,15 +650,15 @@ impl GrantConstraint {
             required_claims: Vec::new(),
             trusted_claim_issuer_ids: Vec::new(),
             claim_refresh_required: None,
-            claim_max_age: None,
+            claim_max_age_ms: None,
             allowed_history_access_values: Vec::new(),
             redacted_history_allowed: None,
             encryption_required: None,
             min_encryption_level: None,
             plaintext_fallback_allowed: None,
             audit_trail_required: None,
-            key_rotation_period: None,
-            max_key_age: None,
+            key_rotation_period_ms: None,
+            max_key_age_ms: None,
             key_backup_required: None,
             approved_key_issuer_ids: Vec::new(),
             extensions: XExtensionMap::default(),
@@ -932,7 +932,7 @@ mod tests {
             assert!(
                 serde_json::from_value::<GrantConstraint>(serde_json::json!({
                     "constraint_kind":"temporal", "effect":"allow",
-                    "max_session_duration":"PT1H", "inactivity_timeout":value
+                    "max_session_duration_ms":3_600_000, "inactivity_timeout":value
                 }))
                 .is_err()
             );
@@ -943,7 +943,7 @@ mod tests {
     fn renamed_quota_and_permission_members_are_non_null_without_private_defaults() {
         let rate = serde_json::json!({
             "constraint_kind":"quota", "constraint_subkind":"rate", "effect":"allow",
-            "max_operation_count":1, "period":"PT1H", "constraint_scope":"per_actor",
+            "max_operation_count":1, "period_ms":3_600_000, "constraint_scope":"per_actor",
             "burst_operation_count":0
         });
         let constraint: GrantConstraint = serde_json::from_value(rate.clone()).unwrap();

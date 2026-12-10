@@ -332,7 +332,7 @@ impl KeyBackup {
         if self
             .recovery_policy_ref
             .as_ref()
-            .is_some_and(|reference| reference.policy_version == 0)
+            .is_some_and(|reference| reference.policy_revision == 0)
         {
             return protocol("key backup recovery_policy_ref version must be positive");
         }
@@ -461,7 +461,7 @@ impl BackupRecoveryRecipient<'_> {
         let reference = self.policy_ref;
         if policy_subject.as_account_id() != Some(&policy.account_id)
             || reference.policy_id != policy.policy_id
-            || reference.policy_version != policy.version
+            || reference.policy_revision != policy.policy_revision
         {
             return Err(mismatch(
                 "backup does not identify the accepted subject policy",

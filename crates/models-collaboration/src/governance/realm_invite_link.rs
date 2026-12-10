@@ -127,7 +127,7 @@ impl RealmInviteLinkToken {
 impl Default for RealmInviteLinkLimits {
     fn default() -> Self {
         Self {
-            max_lifetime_seconds: 2_592_000,
+            max_lifetime_ms: 2_592_000_000,
             max_use_count_per_link: 1000,
         }
     }
@@ -135,7 +135,9 @@ impl Default for RealmInviteLinkLimits {
 
 impl RealmInviteLinkLimits {
     pub fn validate(&self) -> Result<()> {
-        if self.max_lifetime_seconds < 60 || self.max_use_count_per_link == 0 {
+        if !(60_000..=4_294_967_295_000).contains(&self.max_lifetime_ms)
+            || self.max_use_count_per_link == 0
+        {
             return Err(WireError::Protocol(
                 "invalid Realm invite link generation limits".into(),
             ));

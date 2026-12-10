@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=37, special_forms=15, actions=144, approval_carriers=4, schemas=226,
+// Entries: id_kinds=37, special_forms=15, actions=143, approval_carriers=4, schemas=226,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -632,23 +632,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
-        action: CapabilityActionId::AgentRenewPairing,
-        category: "management",
-        risk_tier: CapabilityRiskTier::High,
-        required_constraints: &[],
-        required_evaluator_checks: &[],
-        target_event_kinds: &[],
-        grant_authority_actions: &[],
-        profile: Some("ak.profile.agent_provisioning.v1"),
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "non_event_surface",
-        approval_requirement_eligibility:
-            ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
-        approval_evidence_carrier_id: None,
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
         action: CapabilityActionId::AgentReplaceParticipation,
         category: "management",
         risk_tier: CapabilityRiskTier::High,
@@ -1202,7 +1185,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         required_constraints: &[
             "expires_at",
             "max_operation_count",
-            "period",
+            "period_ms",
             "constraint_scope",
         ],
         required_evaluator_checks: &[
@@ -1243,7 +1226,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         action: CapabilityActionId::MessageRedactOwn,
         category: "discussion",
         risk_tier: CapabilityRiskTier::Low,
-        required_constraints: &["message_redact_window"],
+        required_constraints: &["message_redact_window_ms"],
         required_evaluator_checks: &["actor_eq_target_author"],
         target_event_kinds: &[event_kind_str::MESSAGE_REDACT, event_kind_str::REDACTION],
         grant_authority_actions: &[],
@@ -1275,7 +1258,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         action: CapabilityActionId::MessageReviseOwn,
         category: "discussion",
         risk_tier: CapabilityRiskTier::Low,
-        required_constraints: &["message_edit_window"],
+        required_constraints: &["message_edit_window_ms"],
         required_evaluator_checks: &["actor_eq_target_author"],
         target_event_kinds: &[event_kind_str::MESSAGE_REVISE],
         grant_authority_actions: &[],
@@ -2618,7 +2601,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         action: CapabilityActionId::SelfBlobCommandPresignV1,
         category: "service",
         risk_tier: CapabilityRiskTier::Medium,
-        required_constraints: &["blob_presign_max_ttl_seconds", "blob_presign_scope"],
+        required_constraints: &["blob_presign_max_ttl_ms", "blob_presign_scope"],
         required_evaluator_checks: &[],
         target_event_kinds: &[],
         grant_authority_actions: &[],
@@ -3178,10 +3161,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/agent-operations.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::AGENT_PAIRING_BOOTSTRAP_V1,
-        file: "schemas/agent-operations.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::AGENT_PRODUCER_EVIDENCE_V1,
         file: "schemas/agent-authority-evidence.schema.json",
     },
@@ -3656,6 +3635,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::POLICY_V1,
         file: "schemas/policy.schema.json",
+    },
+    SchemaDescriptor {
+        schema_id: SchemaId::POLL_CLOSE_PLAINTEXT_V1,
+        file: "schemas/event-payload.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::PRESENCE_PREFERENCE_V1,
