@@ -407,6 +407,7 @@ pub fn verify_organization_genesis_signer_fact(
         membership_compensation_delegation: None,
         event: full.event.clone(),
         approval_signatures: fact.approval_signatures.clone(),
+        agent_runtime_key_claim: None,
     };
     let original = verify_organization_pcr_genesis_authority(
         &submission,

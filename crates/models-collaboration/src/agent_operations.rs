@@ -932,3 +932,70 @@ impl AgentSidecarPage {
         arkret_wire::cursor::validate_self_read_page_bytes(self)
     }
 }
+
+string_marker!(AgentControllerProjectionKind, Controller, "controller");
+string_marker!(AgentIssuerProjectionKind, Issuer, "issuer");
+string_marker!(AgentRuntimeSelfProjectionKind, RuntimeSelf, "runtime_self");
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_verified_birth`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentVerifiedBirth {
+    pub provision_event_ref: EventId,
+    pub genesis_event_ref: EventId,
+    pub requested_scope_digest: Hash,
+}
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_controller_view`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentControllerView {
+    pub projection_kind: AgentControllerProjectionKind,
+    pub agent: AgentProjection,
+    #[serde(default)]
+    pub grants: Vec<Value>,
+    pub key_state: KeyState,
+}
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_issuer_view`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentIssuerView {
+    pub projection_kind: AgentIssuerProjectionKind,
+    pub agent_account_id: AccountId,
+    pub controller_account_id: AccountId,
+    pub principal_control_realm_id: RealmId,
+    pub control_commit_id: RealmCommitId,
+    pub lifecycle: AgentLifecycleState,
+    pub current_key_authorization: Box<arkret_wire::CommittedEventView>,
+    pub current_signer_evidence: KeyStateCurrentSignerEvidence,
+    pub signer_resolution_evidence_ref: SignerEvidenceRef,
+    pub verified_birth: AgentVerifiedBirth,
+}
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_self_view`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRuntimeSelfView {
+    pub projection_kind: AgentRuntimeSelfProjectionKind,
+    pub agent_account_id: AccountId,
+    pub principal_control_realm_id: RealmId,
+    pub verification_method: DidUrl,
+    pub authorized_event_ref: EventId,
+    pub current_signer_evidence: KeyStateCurrentSignerEvidence,
+    pub signer_resolution_evidence_ref: SignerEvidenceRef,
+}
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_get_response_body`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AgentGetResponseBody {
+    Controller(AgentControllerView),
+    Issuer(AgentIssuerView),
+    RuntimeSelf(AgentRuntimeSelfView),
+}

@@ -1273,6 +1273,12 @@ pub struct EventAdmissionSubmission {
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
     pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub agent_runtime_key_claim: Option<Box<crate::agent_runtime_key_claim::AgentRuntimeKeyClaim>>,
 }
 
 // The registered carrier permits absence or an array, never explicit null.
@@ -1296,6 +1302,18 @@ impl EventAdmissionSubmission {
             mls_join_admission_receipt: None,
             membership_compensation_delegation: None,
             mls_group_state_material: None,
+            agent_runtime_key_claim: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with_agent_runtime_key_claim(
+        event: Event,
+        claim: crate::agent_runtime_key_claim::AgentRuntimeKeyClaim,
+    ) -> Self {
+        Self {
+            agent_runtime_key_claim: Some(Box::new(claim)),
+            ..Self::new(event)
         }
     }
 
@@ -1325,6 +1343,16 @@ impl EventAdmissionSubmission {
                 });
             }
             material.validate()?;
+        }
+        if let Some(claim) = &self.agent_runtime_key_claim {
+            if self.event.kind != crate::EventKind::AgentKeyAuthorize {
+                return Err(WireError::ProtocolCode {
+                    code: crate::ErrorCode::SchemaViolation,
+                    message: "agent_runtime_key_claim requires an ak.agent.key.authorize Event"
+                        .into(),
+                });
+            }
+            claim.validate()?;
         }
         if self.approval_signatures.as_ref().is_some_and(Vec::is_empty) {
             return Err(WireError::Protocol(

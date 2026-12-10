@@ -15,11 +15,13 @@ use arkret_models_collaboration::events_payloads::agent::{
 };
 use arkret_models_collaboration::governance::agent_artifacts::PublicKey;
 use arkret_wire::{
-    ActorId, Base64UrlString, DeviceId, Did, DidCoreId, DidUrl, Event, EventKind, Hash,
-    NonEmptyString, project_did_to_core_id,
+    AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW, AccountId, ActorId, AgentRuntimeAttestation,
+    AgentRuntimeClaimPublicKey, AgentRuntimeKeyClaim, AgentRuntimeKeyClaimProof, Base64UrlString,
+    DeviceId, Did, DidCoreId, DidUrl, Event, EventKind, Hash, NonEmptyString, ProofContextId,
+    RealmId, project_did_to_core_id,
 };
 use chrono::{DateTime, Utc};
-use ed25519_dalek::{Signer, SigningKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -455,6 +457,135 @@ pub fn agent_runtime_key_binding_digest_from_digests(
     .map_err(Error::from)
 }
 
+#[derive(Serialize)]
+struct AgentRuntimeKeyClaimTranscript<'a> {
+    agent_account_id: &'a AccountId,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    attestation_digest: Option<&'a str>,
+    context: &'static str,
+    controller_account_id: &'a AccountId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    created_at: DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    expires_at: DateTime<Utc>,
+    principal_control_realm_id: &'a RealmId,
+    public_key_digest: &'a str,
+    signature_algorithm: &'static str,
+}
+
+/// Build the canonical JCS transcript bytes for
+/// `ak.agent_runtime_key_claim_proof.v1` (`0940`).
+pub fn agent_runtime_key_claim_proof_transcript(
+    agent_account_id: &AccountId,
+    controller_account_id: &AccountId,
+    principal_control_realm_id: &RealmId,
+    public_key_digest: &Hash,
+    runtime_attestation: Option<&AgentRuntimeAttestation>,
+    created_at: DateTime<Utc>,
+    expires_at: DateTime<Utc>,
+) -> Result<Vec<u8>> {
+    let attestation_digest = match runtime_attestation {
+        Some(att) => Some(Hash::new(canonical::canonical_sha256(att)?).map_err(Error::from)?),
+        None => None,
+    };
+    let transcript = AgentRuntimeKeyClaimTranscript {
+        agent_account_id,
+        attestation_digest: attestation_digest.as_ref().map(Hash::as_str),
+        context: ProofContextId::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1,
+        controller_account_id,
+        created_at,
+        expires_at,
+        principal_control_realm_id,
+        public_key_digest: public_key_digest.as_str(),
+        signature_algorithm: "Ed25519",
+    };
+    canonical::canonical_json_bytes(&transcript).map_err(Error::from)
+}
+
+/// Build and sign a target-bound [`AgentRuntimeKeyClaim`] (`0940`).
+pub fn build_agent_runtime_key_claim(
+    signing_key: &SigningKey,
+    agent_account_id: AccountId,
+    controller_account_id: AccountId,
+    principal_control_realm_id: RealmId,
+    runtime_attestation: Option<AgentRuntimeAttestation>,
+    created_at: DateTime<Utc>,
+    expires_at: DateTime<Utc>,
+) -> Result<AgentRuntimeKeyClaim> {
+    let raw_pk = signing_key.verifying_key().to_bytes();
+    let key_b64 = Base64UrlString::new(arkret_canonical::base64url_encode(raw_pk))
+        .map_err(|e| Error::Protocol(e.to_string()))?;
+    let public_key = AgentRuntimeClaimPublicKey::ed25519(key_b64);
+    let public_key_digest = Hash::new(canonical::sha256_digest(raw_pk)).map_err(Error::from)?;
+    let transcript = agent_runtime_key_claim_proof_transcript(
+        &agent_account_id,
+        &controller_account_id,
+        &principal_control_realm_id,
+        &public_key_digest,
+        runtime_attestation.as_ref(),
+        created_at,
+        expires_at,
+    )?;
+    let signature_bytes = signing_key.sign(&transcript).to_bytes();
+    let signature = Base64UrlString::new(arkret_canonical::base64url_encode(signature_bytes))
+        .map_err(|e| Error::Protocol(e.to_string()))?;
+    let claim = AgentRuntimeKeyClaim {
+        agent_account_id,
+        controller_account_id,
+        principal_control_realm_id,
+        public_key,
+        runtime_attestation,
+        proof_of_possession: AgentRuntimeKeyClaimProof {
+            signature_algorithm: "Ed25519".to_owned(),
+            expires_at,
+            created_at,
+            signature,
+        },
+    };
+    claim.validate()?;
+    Ok(claim)
+}
+
+/// Validate and cryptographically verify an [`AgentRuntimeKeyClaim`] against
+/// `now` (`created_at <= now + 60s`, `0 < expires_at - created_at <= 900s`,
+/// `now < expires_at`). Returns the decoded 32-byte raw Ed25519 public key
+/// and its SHA-256 digest.
+pub fn verify_agent_runtime_key_claim(
+    claim: &AgentRuntimeKeyClaim,
+    now: DateTime<Utc>,
+) -> Result<([u8; 32], Hash)> {
+    let raw_pk = claim.public_key.validate()?;
+    let raw_sig = claim.proof_of_possession.validate()?;
+    if claim.proof_of_possession.created_at > now + AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW {
+        return Err(Error::Protocol(
+            "agent runtime key claim created_at exceeds future clock skew".to_owned(),
+        ));
+    }
+    if now >= claim.proof_of_possession.expires_at {
+        return Err(Error::Protocol(
+            "agent runtime key claim has expired".to_owned(),
+        ));
+    }
+    let verifying_key = VerifyingKey::from_bytes(&raw_pk).map_err(|_| {
+        Error::Protocol("agent runtime claim public_key.key is not a valid Ed25519 key".to_owned())
+    })?;
+    let public_key_digest = Hash::new(canonical::sha256_digest(raw_pk)).map_err(Error::from)?;
+    let transcript = agent_runtime_key_claim_proof_transcript(
+        &claim.agent_account_id,
+        &claim.controller_account_id,
+        &claim.principal_control_realm_id,
+        &public_key_digest,
+        claim.runtime_attestation.as_ref(),
+        claim.proof_of_possession.created_at,
+        claim.proof_of_possession.expires_at,
+    )?;
+    let signature = Signature::from_bytes(&raw_sig);
+    verifying_key
+        .verify(&transcript, &signature)
+        .map_err(|_| Error::Protocol("agent runtime key claim PoP signature is invalid".to_owned()))?;
+    Ok((raw_pk, public_key_digest))
+}
+
 #[cfg(test)]
 mod tests {
     use arkret_models_collaboration::events_payloads::agent::AgentKeyScope;
@@ -870,6 +1001,47 @@ mod tests {
         assert_eq!(
             pairing.body.authorize_event.event.payload["verification_method"],
             serde_json::to_value(verification_method).unwrap()
+        );
+    }
+
+    #[test]
+    fn target_bound_runtime_key_claim_matches_spec_vector() {
+        let fixture =
+            arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
+                .unwrap();
+        let cases = fixture["cases"].as_array().unwrap();
+        let vector_case = cases
+            .iter()
+            .find(|case| case["name"] == "target_bound_runtime_key_claim")
+            .expect("target_bound_runtime_key_claim case");
+        let claim: AgentRuntimeKeyClaim =
+            serde_json::from_value(vector_case["instance"].clone()).unwrap();
+        let now = claim.proof_of_possession.created_at + chrono::Duration::seconds(30);
+        let (_raw_pk, digest) = verify_agent_runtime_key_claim(&claim, now).unwrap();
+
+        let acceptance_case = cases
+            .iter()
+            .find(|case| case.get("canonical_transcript_json").is_some())
+            .expect("canonical_transcript_json case");
+        assert_eq!(
+            digest.as_str(),
+            acceptance_case["public_key_digest"].as_str().unwrap()
+        );
+        let transcript = agent_runtime_key_claim_proof_transcript(
+            &claim.agent_account_id,
+            &claim.controller_account_id,
+            &claim.principal_control_realm_id,
+            &digest,
+            claim.runtime_attestation.as_ref(),
+            claim.proof_of_possession.created_at,
+            claim.proof_of_possession.expires_at,
+        )
+        .unwrap();
+        assert_eq!(
+            String::from_utf8(transcript).unwrap(),
+            acceptance_case["canonical_transcript_json"]
+                .as_str()
+                .unwrap()
         );
     }
 }
