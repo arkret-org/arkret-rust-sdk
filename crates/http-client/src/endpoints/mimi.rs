@@ -288,10 +288,9 @@ impl Client {
 
     pub async fn mimi_submit_message(
         &self,
-        strand_id: &str,
+        strand_id: &arkret_wire::StrandId,
         request: &MimiSubmitMessageRequestBody,
     ) -> Result<MimiSubmitMessageResponseBody> {
-        crate::reject_path_segment(strand_id)?;
         let (source, destination) = self.service_signature_identity.as_ref().ok_or_else(|| {
             Error::Protocol("MIMI submission requires authenticated Station identities".into())
         })?;

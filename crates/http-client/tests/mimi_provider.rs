@@ -354,7 +354,8 @@ async fn submit_message_retries_the_same_original_with_the_home_provider_signatu
     let client = client
         .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
         .unwrap();
-    assert!(client.mimi_submit_message(STRAND, &request).await.is_err());
+    let strand_id = arkret_wire::StrandId::new(STRAND).unwrap();
+    assert!(client.mimi_submit_message(&strand_id, &request).await.is_err());
     let client = client
         .with_mimi_provider_http_signer(
             core("source"),
@@ -368,7 +369,7 @@ async fn submit_message_retries_the_same_original_with_the_home_provider_signatu
         .unwrap()
         .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
         .unwrap();
-    client.mimi_submit_message(STRAND, &request).await.unwrap();
+    client.mimi_submit_message(&strand_id, &request).await.unwrap();
     let captured = handle.join().unwrap();
     assert_eq!(captured.len(), 2);
     for request in &captured {

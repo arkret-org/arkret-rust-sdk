@@ -231,13 +231,11 @@ impl Client {
     }
     pub async fn applet_authority_material(
         &self,
-        applet_id: &str,
+        applet_id: &arkret_wire::AppletId,
         request: &arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialRequestBody,
     ) -> Result<
         arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialResponseBody,
     >{
-        reject_path_segment(applet_id)?;
-        let applet = arkret_wire::AppletId::new(applet_id.to_owned())?;
         request.validate()?;
         let (source, _) = self.service_signature_identity.as_ref().ok_or_else(|| {
             crate::Error::Protocol("Applet authority material requires a Service signer".into())
@@ -246,7 +244,7 @@ impl Client {
             &format!("/_arkret/self/applets/{applet_id}/authority/material"),
             request,
         ).await?;
-        material.validate_for_request(&applet, request)?;
+        material.validate_for_request(applet_id, request)?;
         if &material.service_id != source {
             return Err(crate::Error::Protocol(
                 "Applet material belongs to another authenticated Service".into(),
@@ -254,7 +252,7 @@ impl Client {
         }
         let registration: arkret_models_integration::AppletRegistrationPayload =
             serde_json::from_value(serde_json::to_value(&material.registration.event.payload)?)?;
-        if registration.applet_id != applet || registration.service_id != material.service_id {
+        if &registration.applet_id != applet_id || registration.service_id != material.service_id {
             return Err(crate::Error::Protocol(
                 "Applet material registration belongs to another Applet or Service".into(),
             ));
@@ -329,10 +327,9 @@ impl Client {
 
     pub async fn applet_bot_preview(
         &self,
-        applet_id: &str,
+        applet_id: &arkret_wire::AppletId,
         request: &arkret_models_integration::AppletBotPreviewRequestBody,
     ) -> Result<arkret_models_integration::AppletBotPreviewResponseBody> {
-        reject_path_segment(applet_id)?;
         self.post(
             &format!("/_arkret/self/applets/{applet_id}/bots/provision/prepare"),
             request,
@@ -421,27 +418,25 @@ impl Client {
 
     pub async fn applet_revoke_preview(
         &self,
-        applet_id: &str,
+        applet_id: &arkret_wire::AppletId,
         request: &AppletRevokePreviewRequestBody,
     ) -> Result<AppletRevokePreviewResponseBody> {
-        reject_path_segment(applet_id)?;
         let path = format!("/_arkret/self/applets/{applet_id}/revoke/preview");
         self.post(&path, request).await
     }
 
     pub async fn applet_revoke(
         &self,
-        applet_id: &str,
+        applet_id: &arkret_wire::AppletId,
         idempotency_key: &str,
         request: &VerifiedSubmission<AppletRevokeRequestBody>,
     ) -> Result<AppletRevokeResponseBody> {
-        reject_path_segment(applet_id)?;
         let path = format!("/_arkret/self/applets/{applet_id}/revoke");
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
         let outcome: AppletRevokeResponseBody =
             self.post_with_options(&path, request, &options).await?;
         outcome
-            .validate_for_applet(&applet_id.parse()?, request)
+            .validate_for_applet(applet_id, request)
             .map_err(|error| crate::Error::Protocol(error.to_string()))?;
         Ok(outcome)
     }
