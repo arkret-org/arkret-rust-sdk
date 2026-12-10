@@ -79,10 +79,6 @@ async fn fetch_with_client(client: &reqwest::Client, endpoint: &Url) -> Result<V
         let response = client
             .get(endpoint.clone())
             .header(reqwest::header::ACCEPT_ENCODING, "identity")
-            .header(
-                crate::HEADER_OPERATION,
-                arkret_wire::ServiceOperationId::SERVER_READ_DESCRIBE_V1,
-            )
             .send()
             .await
             .map_err(crate::client_internals::transport_error)?;
@@ -118,7 +114,6 @@ export async function station_description_bytes(url) {
         const response = await fetch(url, {
             method: 'GET', redirect: 'error', credentials: 'omit', cache: 'no-store',
             signal: controller.signal,
-            headers: {'Arkret-Operation': 'ak.server.read.describe.v1'}
         });
         if (!response.ok || response.redirected || response.url !== url ||
             response.headers.has('Content-Encoding')) {

@@ -258,10 +258,6 @@ mod tests {
                 .map(|(_, value)| value.as_str())
                 .unwrap()
         };
-        assert_eq!(
-            header("Arkret-Operation"),
-            "ak.edge.push.command.apply_registration.v1"
-        );
         assert_eq!(header(HEADER_SOURCE_SERVICE_ID), source.as_str());
         assert_eq!(header(HEADER_DESTINATION_SERVICE_ID), destination.as_str());
         assert!(
@@ -378,7 +374,6 @@ mod tests {
                 .map(|(_, value)| value.as_str())
                 .unwrap()
         };
-        assert_eq!(header("Arkret-Operation"), "ak.edge.push.command.notify.v1");
         assert_eq!(header(HEADER_IDEMPOTENCY_KEY), "notify-attempt-1");
         assert_eq!(header(HEADER_SOURCE_SERVICE_ID), source.as_str());
         assert_eq!(header(HEADER_DESTINATION_SERVICE_ID), destination.as_str());

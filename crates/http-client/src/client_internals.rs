@@ -21,7 +21,7 @@ use url::Url;
 
 use crate::{
     Auth, Client, ClientBuilder, ClientRequestOptions, Error, HEADER_IDEMPOTENCY_KEY,
-    HEADER_OPERATION, HEADER_REQUEST_ID, HEADER_WAIT_FOR, Result, RetryConfig, retry_after_ms,
+    HEADER_REQUEST_ID, HEADER_WAIT_FOR, Result, RetryConfig, retry_after_ms,
 };
 
 /// Wrap a reqwest transport error into the crate [`Error::Http`] variant at
@@ -171,8 +171,7 @@ impl Client {
         let mut builder = self
             .http
             .request(method, url)
-            .header("Accept", "application/json")
-            .header(HEADER_OPERATION, operation.as_str());
+            .header("Accept", "application/json");
         if let Some(user_agent) = &self.user_agent {
             builder = builder.header(USER_AGENT, user_agent);
         }
@@ -284,10 +283,12 @@ impl Client {
                 .build()
                 .map_err(transport_error)?;
             let operation = request
-                .headers()
-                .get(HEADER_OPERATION)
-                .and_then(|value| value.to_str().ok())
-                .and_then(ServiceOperationId::from_wire);
+                .url()
+                .path()
+                .strip_prefix(self.base_url.path().trim_end_matches('/'))
+                .and_then(|path| {
+                    ServiceOperationId::from_http_request(request.method().as_str(), path)
+                });
             if operation.and_then(|operation| operation.wait_for_carrier("http_json"))
                 != Some(("header", "X-Arkret-Wait-For"))
             {
@@ -457,7 +458,7 @@ impl Client {
             covered_components.push(Component::Header("content-digest".to_owned()));
         }
         let mut signed_headers = Vec::new();
-        for header_name in [HEADER_OPERATION, HEADER_IDEMPOTENCY_KEY, HEADER_WAIT_FOR] {
+        for header_name in [HEADER_IDEMPOTENCY_KEY, HEADER_WAIT_FOR] {
             if let Some(value) = request.headers().get(header_name) {
                 let value = value.to_str().map_err(|_| {
                     Error::Protocol(format!(

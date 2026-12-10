@@ -38,7 +38,7 @@ pub const HTTP_SIGNATURE_FRESHNESS_PROFILE_ID: &str = "ak.http_signature.freshne
 pub const HTTP_SIGNATURE_MAX_LIFETIME_SECONDS: i64 = 300;
 pub const HTTP_SIGNATURE_CREATED_SKEW_SECONDS: i64 = 30;
 pub const HTTP_SIGNATURE_COMMON_COVERED_COMPONENTS: &[&str] =
-    &["@method", "@target-uri", "@authority", "arkret-operation"];
+    &["@method", "@target-uri", "@authority"];
 pub const HTTP_SIGNATURE_REQUIRED_PARAMETERS: &[&str] = &["created", "expires", "keyid", "alg"];
 
 const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
@@ -144,7 +144,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Source-Service-ID",
             "Destination-Service-ID",
         ],
@@ -188,7 +187,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Content-Digest",
             "Source-Service-ID",
             "Destination-Service-ID",
@@ -212,7 +210,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Content-Digest",
             "Source-Service-ID",
             "Destination-Service-ID",
@@ -227,13 +224,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         extends: None,
         additional_covered_components: &[],
         conditional_covered_components: CLIENT_SESSION_POP_V1_CONDITIONAL_COMPONENTS,
-        required_headers: &[
-            "Signature",
-            "Signature-Input",
-            "Arkret-Operation",
-            "Authorization",
-            "DPoP",
-        ],
+        required_headers: &["Signature", "Signature-Input", "Authorization", "DPoP"],
         freshness_profile_id: "ak.http_signature.freshness.v1",
         operations: &[],
     },
@@ -251,7 +242,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Content-Digest",
             "Source-Service-ID",
             "Destination-Service-ID",
@@ -269,7 +259,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Arkret-Managed-Device",
             "Destination-Service-ID",
         ],
@@ -320,7 +309,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Content-Digest",
             "Source-Service-ID",
             "Destination-Service-ID",
@@ -349,7 +337,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Content-Digest",
             "Source-Service-ID",
             "Destination-Service-ID",
@@ -368,7 +355,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
         required_headers: &[
             "Signature",
             "Signature-Input",
-            "Arkret-Operation",
             "Arkret-Realm-Actor-Control",
             "Destination-Service-ID",
         ],

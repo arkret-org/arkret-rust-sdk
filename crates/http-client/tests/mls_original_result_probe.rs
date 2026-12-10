@@ -182,8 +182,6 @@ async fn verified_original_probe_uses_the_standard_typed_peer_http_endpoint() {
                 bytes.extend_from_slice(&chunk[..n]);
             }
             let body = bytes[boundary..boundary + length].to_vec();
-            assert!(headers.iter().any(|(key, value)| key == "arkret-operation"
-                && value == "ak.peer.events.command.submit.v1"));
             verify_signed_http_message(
                 "POST",
                 &endpoint,

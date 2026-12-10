@@ -35,7 +35,6 @@ fn server(
             "{original}"
         );
         let head = original.to_ascii_lowercase();
-        assert!(head.contains(&format!("arkret-operation: {operation}")));
         assert!(head.contains("authorization: dpop session-token"));
         assert!(head.contains("dpop: request-proof"));
         let body = body.to_string();

@@ -505,10 +505,6 @@ impl Client {
         upload_metadata.push_str(&format!("encryption {}", b64_metadata_value(&encryption)));
         let mut security_transaction_create_request_body = self
             .tus_request(Method::POST, base_url.clone())?
-            .header(
-                crate::HEADER_OPERATION,
-                arkret_wire::ServiceOperationId::SelfBlobUploadCreateV1.as_str(),
-            )
             .header("tus-resumable", TUS_VERSION)
             .header("upload-length", payload.len().to_string());
         security_transaction_create_request_body =
@@ -788,9 +784,6 @@ mod tests {
                 assert!(request.starts_with(&format!(
                     "{} /_arkret/self/blob/get?blob_ref=",
                     method.to_ascii_lowercase()
-                )));
-                assert!(request.contains(&format!(
-                    "arkret-operation: ak.self.blob.resource.{operation}.v1\r\n"
                 )));
                 stream.write_all(response.as_bytes()).await.unwrap();
             }

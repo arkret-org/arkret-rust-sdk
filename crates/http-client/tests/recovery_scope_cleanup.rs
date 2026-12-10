@@ -45,9 +45,6 @@ fn server(body: Value, request: Value) -> (String, std::thread::JoinHandle<()>) 
         };
         let headers = String::from_utf8_lossy(&bytes[..end]).to_ascii_lowercase();
         assert!(headers.starts_with("post /_arkret/self/mls/recovery-scope-cleanup http/1.1"));
-        assert!(
-            headers.contains("arkret-operation: ak.self.mls.command.reconcile_recovery_scope.v1")
-        );
         assert!(headers.contains("authorization: dpop cleanup-session"));
         assert!(headers.contains("dpop: cleanup-proof"));
         let length = headers

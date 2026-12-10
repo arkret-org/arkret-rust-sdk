@@ -402,7 +402,6 @@ async fn room_signature_authenticates_destination_namespace_and_exact_body() {
         "source-service-id",
         "destination-service-id",
         "mimi-room-uri",
-        "arkret-operation",
     ] {
         let mut altered = request.clone();
         altered

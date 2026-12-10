@@ -250,7 +250,7 @@ mod tests {
             );
             let request = capture.await.unwrap().to_ascii_lowercase();
             assert!(request.starts_with("get /_arkret/root/identity/organization-registrations?organization_id=ak%3adid_core%3aweb%3aorganization.example "));
-            assert!(request.contains("ak.root.identity.organization_registration.resource.get.v1"));
+            assert!(!request.contains("arkret-operation:"));
         }
     }
 
@@ -277,7 +277,7 @@ mod tests {
                 capture
                     .await
                     .unwrap()
-                    .contains("ak.root.identity.organization_registration.command.revoke.v1")
+                    .starts_with(&format!("POST {BASE}/revoke "))
             );
         }
     }
@@ -361,7 +361,7 @@ mod tests {
                 capture
                     .await
                     .unwrap()
-                    .contains("ak.root.identity.organization_registration.command.ensure.v1")
+                    .starts_with(&format!("POST {BASE}/ensure "))
             );
         }
     }

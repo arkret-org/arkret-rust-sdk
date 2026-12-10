@@ -82,7 +82,6 @@ pub const SERVICE_RESOLUTION_FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 pub const HEADER_REQUEST_ID: &str = "X-Arkret-Request-Id";
 pub const HEADER_WAIT_FOR: &str = "X-Arkret-Wait-For";
 pub const HEADER_IDEMPOTENCY_KEY: &str = "Idempotency-Key";
-pub const HEADER_OPERATION: &str = "Arkret-Operation";
 pub const HEADER_SOURCE_SERVICE_ID: &str = "Source-Service-ID";
 pub const HEADER_DESTINATION_SERVICE_ID: &str = "Destination-Service-ID";
 

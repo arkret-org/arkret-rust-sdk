@@ -1350,7 +1350,7 @@ mod tests {
         .unwrap();
         let now = 1_715_990_010;
         let input = parse_signature_input(
-            "sig1=(\"@method\" \"@target-uri\" \"@authority\" \"arkret-operation\" \"source-service-id\" \"destination-service-id\" \"source-trust-domain\" \"destination-trust-domain\" \"content-digest\");created=1715990010;expires=1715990310;keyid=\"did:web:source.example#key\";alg=\"ed25519\"",
+            "sig1=(\"@method\" \"@target-uri\" \"@authority\" \"source-service-id\" \"destination-service-id\" \"source-trust-domain\" \"destination-trust-domain\" \"content-digest\");created=1715990010;expires=1715990310;keyid=\"did:web:source.example#key\";alg=\"ed25519\"",
         )
         .unwrap();
         policy
@@ -1531,10 +1531,6 @@ mod tests {
                     "destination-trust-domain".to_owned(),
                     "ak:trust_domain:destination.example".to_owned(),
                 ),
-                (
-                    "arkret-operation".to_owned(),
-                    "ak.peer.invites.command.submit.v1".to_owned(),
-                ),
             ],
             body_digest: Some(digest.wire_value.clone()),
         };
@@ -1564,7 +1560,6 @@ mod tests {
                 "Destination-Trust-Domain",
                 "ak:trust_domain:destination.example",
             ),
-            ("Arkret-Operation", "ak.peer.invites.command.submit.v1"),
         ];
         let policy = SignatureVerificationPolicy::for_scenario(
             HttpSignatureScenario::ServiceToServiceV1,
@@ -1588,6 +1583,28 @@ mod tests {
         )
         .unwrap();
         assert_eq!(verified.canonical_message, signed.canonical_message);
+        for (method, path) in [
+            ("GET", request.path.as_str()),
+            ("POST", "/_arkret/peer/contacts"),
+        ] {
+            let target = format!("https://station.example{path}");
+            assert!(matches!(
+                verify_signed_http_message(
+                    method,
+                    &target,
+                    &request.authority,
+                    path,
+                    headers.clone(),
+                    body,
+                    &signing_key.verifying_key(),
+                    &policy,
+                    created,
+                ),
+                Err(HttpMessageVerificationError::Signature(
+                    SignatureError::SignatureInvalid
+                ))
+            ));
+        }
         assert!(
             verify_signed_http_message(
                 "POST",
@@ -1942,10 +1959,6 @@ mod canonical_ingress_order_tests {
         let key = SigningKey::from_bytes(&[22; 32]);
         let digest = ContentDigest::compute(body, ContentDigestAlgorithm::Sha256).wire_value;
         let mut headers = vec![
-            (
-                "arkret-operation",
-                "ak.open.mimi.command.notify.v1".to_owned(),
-            ),
             ("content-digest", digest.clone()),
             (
                 "source-service-id",

@@ -65,7 +65,6 @@ fn server(responses: Vec<(u16, Value)>) -> (Client, CapturedRequests, Arc<Atomic
                 bytes.extend_from_slice(&chunk[..n]);
             }
             assert!(head.starts_with("post /_arkret/gate/account/session-grants/revoke http/1.1"));
-            assert!(head.contains("arkret-operation: ak.gate.account.command.revoke_session.v1"));
             assert!(head.contains("authorization: dpop session-token"));
             let payload = bytes[boundary..boundary + length].to_vec();
             assert_eq!(

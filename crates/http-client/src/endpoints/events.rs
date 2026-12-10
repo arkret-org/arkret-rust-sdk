@@ -668,10 +668,6 @@ mod tests {
             request.url().query_pairs().collect::<Vec<_>>(),
             vec![("realm_id".into(), realm_id.as_str().into())]
         );
-        assert_eq!(
-            request.headers().get("Arkret-Operation").unwrap(),
-            "ak.self.realm_state_snapshot.read.by_ref.v1"
-        );
     }
 
     #[test]

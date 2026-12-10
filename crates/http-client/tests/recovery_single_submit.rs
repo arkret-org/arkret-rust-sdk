@@ -37,9 +37,6 @@ fn server(body: Value) -> (Client, std::thread::JoinHandle<Vec<u8>>) {
         assert!(
             head.starts_with("post /_arkret/gate/account/recovery-session-grants/issue http/1.1")
         );
-        assert!(head.contains(
-            "arkret-operation: ak.gate.account.command.issue_recovery_completion_grant.v1"
-        ));
         let length: usize = head
             .lines()
             .find_map(|line| line.strip_prefix("content-length: "))

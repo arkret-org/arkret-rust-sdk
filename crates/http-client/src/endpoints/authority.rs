@@ -191,7 +191,7 @@ mod tests {
                 .is_empty()
         );
         let captured = captured.await.unwrap();
-        assert!(captured.contains("ak.self.realm.read.streams.v1"));
+        assert!(!captured.to_ascii_lowercase().contains("arkret-operation:"));
         assert!(captured.contains("limit=37"));
         assert!(captured.contains("cursor=ak%3acursor%3a"));
         assert!(captured.starts_with(
@@ -233,7 +233,7 @@ mod tests {
         assert!(remote.realm_authority_bundle(&request).await.is_err());
         let request = captured.await.unwrap();
         assert!(request.starts_with("post /_arkret/open/realm-authority/bundle "));
-        assert!(request.contains("ak.open.realm_authority.read.bundle.v1"));
+        assert!(!request.to_ascii_lowercase().contains("arkret-operation:"));
         assert!(!request.contains("authorization:"));
         assert!(!request.contains("dpop:"));
         assert!(!request.contains("account-grant-must-stay-local"));

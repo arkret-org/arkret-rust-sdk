@@ -71,9 +71,6 @@ async fn preparation_get_binds_registered_operation_path_and_closed_response() {
                 "get {} http/1.1",
                 expected_path.to_ascii_lowercase()
             )));
-            assert!(
-                head.contains("arkret-operation: ak.self.mls.content_recovery.resource.get.v1")
-            );
             assert!(head.contains("authorization: dpop session-token"));
             assert!(head.contains("dpop: request-proof"));
             assert!(!head.contains("transfer-encoding:"));

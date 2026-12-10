@@ -138,11 +138,6 @@ fn assert_public_directory_request(request: &str) {
         request.lines().next(),
         Some("get /_arkret/find/directory/describe http/1.1")
     );
-    assert!(
-        request
-            .lines()
-            .any(|line| { line == "arkret-operation: ak.find.directory.read.describe.v1" })
-    );
     assert_no_credentials(&request);
 }
 
@@ -266,11 +261,6 @@ async fn directory_queries_use_public_operations_without_changing_typed_bodies()
             assert!(
                 headers
                     .lines()
-                    .any(|line| line == format!("arkret-operation: {operation}"))
-            );
-            assert!(
-                headers
-                    .lines()
                     .any(|line| line == "content-type: application/json")
             );
             assert_eq!(body.as_bytes(), expected_body);
@@ -332,11 +322,6 @@ async fn shared_station_describe_preserves_registered_role_query() {
     assert_eq!(
         request.lines().next(),
         Some("get /_arkret/describe?service_kind=station http/1.1")
-    );
-    assert!(
-        request
-            .lines()
-            .any(|line| { line == "arkret-operation: ak.server.read.describe.v1" })
     );
     assert!(!request.contains("authorization:"));
     assert_eq!(result.unwrap().service_kind, ServiceKind::Station);

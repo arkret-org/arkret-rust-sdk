@@ -941,10 +941,6 @@ mod native_retry_tests {
                     assert_eq!(line, "POST /_arkret/self/events HTTP/1.1");
                     assert_eq!(body, expected_body);
                     assert_eq!(
-                        header(&headers, "arkret-operation"),
-                        "ak.self.events.command.submit.v1"
-                    );
-                    assert_eq!(
                         header(&headers, "destination-service-id"),
                         expected_station.as_str()
                     );
@@ -1168,10 +1164,6 @@ mod native_retry_tests {
                     name.as_str(),
                     "authorization" | "dpop" | "source-service-id"
                 )));
-                assert_eq!(
-                    header(&headers, "arkret-operation"),
-                    "ak.self.keys.keypackages.command.claim.v1"
-                );
                 verify_signed_canonical_json_message(
                     "POST",
                     &format!("http://{address}/_arkret/self/keys/keypackages/claim"),

@@ -38,10 +38,6 @@ fn builds_relative_api_url() {
         request.url().as_str(),
         "https://alice.example/arkret/_arkret/describe"
     );
-    assert_eq!(
-        request.headers()[HEADER_OPERATION],
-        "ak.server.read.describe.v1"
-    );
 }
 
 #[test]
@@ -220,10 +216,6 @@ fn request_options_add_standard_headers() {
     assert_eq!(request.headers()[HEADER_REQUEST_ID], "req-1");
     assert_eq!(request.headers()[HEADER_IDEMPOTENCY_KEY], "idem-1");
     assert_eq!(request.headers()[HEADER_WAIT_FOR], "ak:cursor:01");
-    assert_eq!(
-        request.headers()[HEADER_OPERATION],
-        "ak.self.account.stream.subscribe.v1"
-    );
 }
 
 #[test]

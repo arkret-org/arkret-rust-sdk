@@ -25,10 +25,8 @@ def generate(artifacts):
         quoted_id = rust_string(operation_id)
         method, path = row["http"].split(" ", 1)
         operation = document["paths"][path][method.lower()]
-        selector, = (p["schema"] for p in operation["parameters"]
-                     if p["in"] == "header" and p["name"] == "Arkret-Operation")
-        if operation_id not in selector.get("enum", [selector.get("const")]):
-            raise ValueError(f"OpenAPI operation selector differs for {operation_id}")
+        if operation["operationId"] != operation_id:
+            raise ValueError(f"OpenAPI operationId differs for {operation_id}")
 
         carrier = operation.get("x-arkret-idempotency-carrier")
         if (carrier is not None) != (row.get("idempotency_mechanism") == "idempotency_key"):
