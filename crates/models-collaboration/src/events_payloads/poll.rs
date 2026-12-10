@@ -189,6 +189,8 @@ impl PollResponseBlock {
 
 include!("generated/poll_contracts.rs");
 
+pub const POLL_CLOSE_MLS_CONTENT_TYPE: &str = "application/vnd.arkret.poll-close+json";
+
 /// Explicit creator-signed poll closure payload (`ak.poll.close`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
@@ -199,6 +201,7 @@ pub enum PollClosePayload {
     },
     Encrypted {
         strand_id: arkret_wire::StrandId,
+        #[serde(deserialize_with = "deserialize_poll_close_envelope")]
         encrypted_content: arkret_models_crypto::EncryptedEnvelope,
     },
 }
@@ -209,19 +212,29 @@ impl PollClosePayload {
             Self::Plaintext { .. } => Ok(()),
             Self::Encrypted {
                 encrypted_content, ..
-            } => {
-                encrypted_content.validate()?;
-                if encrypted_content.content_type
-                    != super::message::MESSAGE_CONTENT_BLOCK_MLS_CONTENT_TYPE
-                {
-                    return Err(arkret_wire::WireError::Protocol(
-                        "invalid poll close content_type".into(),
-                    ));
-                }
-                Ok(())
-            }
+            } => validate_poll_close_envelope(encrypted_content),
         }
     }
+}
+
+fn validate_poll_close_envelope(
+    envelope: &arkret_models_crypto::EncryptedEnvelope,
+) -> arkret_wire::Result<()> {
+    envelope.validate()?;
+    if envelope.content_type != POLL_CLOSE_MLS_CONTENT_TYPE {
+        return Err(arkret_wire::WireError::Protocol(
+            "invalid poll close content_type".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn deserialize_poll_close_envelope<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<arkret_models_crypto::EncryptedEnvelope, D::Error> {
+    let envelope = arkret_models_crypto::EncryptedEnvelope::deserialize(deserializer)?;
+    validate_poll_close_envelope(&envelope).map_err(serde::de::Error::custom)?;
+    Ok(envelope)
 }
 
 /// The registered plaintext carried by a protected PollClose Event.

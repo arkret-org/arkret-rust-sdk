@@ -244,6 +244,18 @@
       ]
     },
     {
+      "generator": "http-operation-metadata",
+      "outputs": [
+        "crates/wire/src/generated/http_operation_metadata.rs"
+      ],
+      "owner": "arkret-wire",
+      "mode": "http-binding",
+      "artifacts": [
+        "registry/contract-registry.json",
+        "openapi/arkret-service-api.openapi.yaml"
+      ]
+    },
+    {
       "generator": "spec-codegen",
       "outputs": [
         "crates/wire/src/generated/operation_errors.rs"

@@ -49,6 +49,7 @@ pub mod events;
 pub mod extension_manifest;
 pub mod forbidden_wire;
 pub mod generated;
+mod http_operation_metadata;
 pub mod ingress_budget;
 pub mod object_address;
 pub mod object_ref;
@@ -106,6 +107,7 @@ pub use extension_manifest::{
 pub use extension_map::XExtensionMap;
 pub use generated::*;
 pub use genesis_salt::GenesisSalt;
+pub use http_operation_metadata::{HttpResponseDescriptor, IdempotencyCarrier};
 pub use ingress_budget::WireBodyClass;
 pub use object_address::*;
 pub use object_ref::is_object_ref;

@@ -1,6 +1,37 @@
 use arkret_wire::{AuthoritySetPolicyKind, AuthoritySetSourceKind, BindingKind, TrackName};
 
 #[test]
+fn generated_http_metadata_preserves_head_and_exact_key_carriers() {
+    use arkret_wire::{IdempotencyCarrier, ServiceOperationId};
+
+    let head = ServiceOperationId::SelfBlobResourceHeadV1.http_responses();
+    assert!(!head.is_empty());
+    assert!(head.iter().all(|response| !response.problem_body));
+    let get = ServiceOperationId::SelfBlobResourceGetV1.http_responses();
+    for status in [307, 308] {
+        let redirect = get
+            .iter()
+            .find(|response| response.status == status)
+            .unwrap();
+        assert!(!redirect.problem_body);
+        assert_eq!(redirect.headers, &["Location"]);
+        assert_eq!(redirect.required_headers, &["Location"]);
+    }
+    assert_eq!(
+        ServiceOperationId::PeerErasureReceiptCommandSubmitV1.idempotency_carrier(),
+        Some(IdempotencyCarrier::Header("Idempotency-Key"))
+    );
+    assert_eq!(
+        ServiceOperationId::SelfContactCommandRequestV1.idempotency_carrier(),
+        Some(IdempotencyCarrier::Body("/idempotency_key"))
+    );
+    assert_eq!(
+        ServiceOperationId::PeerEventsCommandSubmitV1.idempotency_carrier(),
+        None
+    );
+}
+
+#[test]
 fn opaque_cursor_has_no_unverifiable_foreign_issuer_error() {
     use arkret_wire::{ErrorCode, ReasonCode};
 

@@ -13,3 +13,6 @@ The generator follows a strict three-stage pipeline:
 
 Run it through `../sync-spec-generated.ps1`; that script owns the complete
 generation order and output manifest.
+
+The HTTP binding metadata stage reads the published OpenAPI document using
+PyYAML. Install `PyYAML>=6.0` in the Python environment used by the sync script.

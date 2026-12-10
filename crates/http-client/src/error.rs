@@ -8,6 +8,21 @@ use thiserror::Error;
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// A short-lived, signed download location returned by the Blob service.
+pub struct BlobDownloadLocation(pub(crate) url::Url);
+
+impl BlobDownloadLocation {
+    pub fn as_url(&self) -> &url::Url {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for BlobDownloadLocation {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("BlobDownloadLocation([redacted])")
+    }
+}
+
 /// Unified transport error for the Arkret v1 HTTP client.
 ///
 /// `#[non_exhaustive]`: transport / protocol evolution adds variants in minor
@@ -21,6 +36,21 @@ pub enum Error {
     Api {
         status: u16,
         error: Box<arkret_wire::Problem>,
+    },
+
+    /// HEAD has no Problem body. The response status and retry hint are authoritative.
+    #[error("Arkret HEAD returned {status}")]
+    HeadStatus {
+        status: u16,
+        retry_after_ms: Option<u64>,
+    },
+
+    /// A Blob GET returned a download location that the transport did not follow.
+    /// Follow only with a separate unauthenticated request and verify the Blob digest.
+    #[error("Arkret Blob download redirected with HTTP {status}")]
+    BlobRedirect {
+        status: u16,
+        location: BlobDownloadLocation,
     },
 
     /// The Station returned a rejected item inside a successful Signal batch response.

@@ -322,18 +322,18 @@ pub struct MlsJoinReservation {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_claim_limit"
+        deserialize_with = "deserialize_claim_max_count"
     )]
-    pub post_join_claim_limit: Option<u8>,
+    pub post_join_claim_max_count: Option<u8>,
 }
 
-fn deserialize_claim_limit<'de, D: serde::Deserializer<'de>>(
+fn deserialize_claim_max_count<'de, D: serde::Deserializer<'de>>(
     d: D,
 ) -> std::result::Result<Option<u8>, D::Error> {
     match u8::deserialize(d)? {
         1 => Ok(Some(1)),
         _ => Err(serde::de::Error::custom(
-            "post_join_claim_limit must be one",
+            "post_join_claim_max_count must be one",
         )),
     }
 }
@@ -396,7 +396,7 @@ impl MlsJoinDeviceCheck {
 impl MlsJoinReservation {
     /// Bind the original producer proof as well as the content-addressed membership proposal.
     pub fn verify_member_event(&self, event: &Event) -> Result<()> {
-        if self.post_join_claim_limit.is_some()
+        if self.post_join_claim_max_count.is_some()
             && !Uuid::parse_str(&self.admission_id)
                 .is_ok_and(|id| id.to_string() == self.admission_id)
         {

@@ -66,25 +66,14 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactRejectRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactRejectRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactRejectRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options("/_arkret/self/contacts/reject", request, &options)
-            .await
+        self.post("/_arkret/self/contacts/reject", request).await
     }
 
     pub async fn contacts_scope_update(
         &self,
         request: &VerifiedSubmission<ContactScopeUpdateRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactScopeUpdateRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactScopeUpdateRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options("/_arkret/self/contacts/scope-update", request, &options)
+        self.post("/_arkret/self/contacts/scope-update", request)
             .await
     }
 
@@ -101,8 +90,7 @@ impl Client {
             arkret_wire::EventKind::ContactTombstone => "/_arkret/self/contacts/tombstone",
             _ => return Err(Error::Protocol("unregistered Contact commit Event".into())),
         };
-        let options = ClientRequestOptions::new().idempotency_key(request.idempotency_key.as_str());
-        self.post_with_options(path, request, &options).await
+        self.post(path, request).await
     }
 
     pub async fn replace_invite_receive_policy(
@@ -570,26 +558,14 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactOperationRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactOperationRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactOperationRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options(PATH_SELF_CONTACTS_REQUEST, request, &options)
-            .await
+        self.post(PATH_SELF_CONTACTS_REQUEST, request).await
     }
 
     pub async fn contacts_respond(
         &self,
         request: &VerifiedSubmission<ContactAcceptRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactAcceptRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactAcceptRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options(PATH_SELF_CONTACTS_RESPOND, request, &options)
-            .await
+        self.post(PATH_SELF_CONTACTS_RESPOND, request).await
     }
 
     pub async fn contacts_list(&self) -> Result<ContactPage> {
@@ -600,13 +576,7 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactTombstoneRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactTombstoneRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactTombstoneRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        let options = ClientRequestOptions::new().idempotency_key(key.as_str());
-        self.post_with_options(PATH_SELF_CONTACTS_TOMBSTONE, request, &options)
-            .await
+        self.post(PATH_SELF_CONTACTS_TOMBSTONE, request).await
     }
 
     /// Query-only resolver for the pair's single stable Direct Conversation.

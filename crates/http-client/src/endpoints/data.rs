@@ -19,13 +19,15 @@ use arkret_models_discovery::{ServiceDescribe, TransportBinding};
 use arkret_models_identity::account::{AccountDataEntry, AccountDataPage};
 use arkret_wire::BlobRef;
 use reqwest::Method;
-use reqwest::header::RANGE;
+use reqwest::header::{HeaderMap, LOCATION, RANGE};
 use url::Url;
 
 use crate::client_internals::{
     MAX_RESPONSE_BODY_BYTES, read_body_limited, validate_base_url, validate_header_value,
 };
-use crate::{Client, ClientRequestOptions, Error, Result, reject_path_segment};
+use crate::{
+    BlobDownloadLocation, Client, ClientRequestOptions, Error, Result, reject_path_segment,
+};
 
 /// Protocol-level feature id the server must advertise before a caller uses
 /// the optional tus upload binding.
@@ -347,17 +349,8 @@ impl Client {
         options: &BlobDownloadOptions,
         request_options: &ClientRequestOptions,
     ) -> Result<reqwest::Response> {
-        let mut builder = self
-            .request(Method::GET, "/_arkret/self/blob/get")?
-            .query(&[("blob_ref", blob_ref.as_str())]);
-        if let Some(purpose) = options
-            .purpose
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-        {
-            builder = builder.query(&[("purpose", purpose)]);
-        }
+        let mut builder =
+            self.blob_read_request(Method::GET, blob_ref, options.purpose.as_deref())?;
         if let Some(range) = options
             .range
             .as_deref()
@@ -368,7 +361,71 @@ impl Client {
             builder = builder.header(RANGE, range);
         }
         let builder = self.apply_request_options(builder, request_options)?;
-        self.send_response(builder).await
+        let response = self.execute(builder).await?;
+        let status = response.status().as_u16();
+        if matches!(status, 307 | 308) {
+            let location = response
+                .headers()
+                .get(LOCATION)
+                .and_then(|value| value.to_str().ok())
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| Error::Protocol("Blob redirect requires Location".to_owned()))?;
+            let location = response.url().join(location)?;
+            let mut origin = location.clone();
+            origin.set_path("/");
+            origin.set_query(None);
+            origin.set_fragment(None);
+            if !location.username().is_empty()
+                || location.password().is_some()
+                || location.fragment().is_some()
+                || validate_base_url(&origin, self.allow_insecure_localhost).is_err()
+            {
+                return Err(Error::Protocol(
+                    "Blob redirect has an invalid transport URL".to_owned(),
+                ));
+            }
+            return Err(Error::BlobRedirect {
+                status,
+                location: BlobDownloadLocation(location),
+            });
+        }
+        Self::require_success(response).await
+    }
+
+    /// Read visible Blob headers using the registered HEAD operation.
+    pub async fn blob_head(
+        &self,
+        blob_ref: &BlobRef,
+        purpose: Option<&str>,
+        request_options: &ClientRequestOptions,
+    ) -> Result<HeaderMap> {
+        let builder = self.blob_read_request(Method::HEAD, blob_ref, purpose)?;
+        let response = self
+            .execute(self.apply_request_options(builder, request_options)?)
+            .await?;
+        let status = response.status().as_u16();
+        if status != 200 {
+            return Err(Error::HeadStatus {
+                status,
+                retry_after_ms: crate::retry_after_ms(response.headers()),
+            });
+        }
+        Ok(response.headers().clone())
+    }
+
+    fn blob_read_request(
+        &self,
+        method: Method,
+        blob_ref: &BlobRef,
+        purpose: Option<&str>,
+    ) -> Result<reqwest::RequestBuilder> {
+        let mut builder = self
+            .request(method, "/_arkret/self/blob/get")?
+            .query(&[("blob_ref", blob_ref.as_str())]);
+        if let Some(purpose) = purpose.map(str::trim).filter(|value| !value.is_empty()) {
+            builder = builder.query(&[("purpose", purpose)]);
+        }
+        Ok(builder)
     }
 
     /// Download blob bytes. The body is read incrementally with the cap in
@@ -695,6 +752,81 @@ mod tests {
 
     use super::*;
     use crate::ClientBuilder;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[tokio::test]
+    async fn blob_get_and_head_use_separate_body_and_error_contracts() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}/", listener.local_addr().unwrap());
+        let task = tokio::spawn(async move {
+            for (method, operation, response) in [
+                (
+                    "HEAD",
+                    "head",
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 17\r\nConnection: close\r\n\r\n",
+                ),
+                (
+                    "HEAD",
+                    "head",
+                    "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 5\r\nConnection: close\r\n\r\n",
+                ),
+                (
+                    "GET",
+                    "get",
+                    "HTTP/1.1 307 Temporary Redirect\r\nLocation: https://storage.example/object?token=short-secret\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                ),
+            ] {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut raw = Vec::new();
+                while !raw.ends_with(b"\r\n\r\n") {
+                    raw.push(stream.read_u8().await.unwrap());
+                }
+                let request = String::from_utf8(raw).unwrap().to_ascii_lowercase();
+                assert!(request.starts_with(&format!(
+                    "{} /_arkret/self/blob/get?blob_ref=",
+                    method.to_ascii_lowercase()
+                )));
+                assert!(request.contains(&format!(
+                    "arkret-operation: ak.self.blob.resource.{operation}.v1\r\n"
+                )));
+                stream.write_all(response.as_bytes()).await.unwrap();
+            }
+        });
+        let client = ClientBuilder::new(Url::parse(&base).unwrap())
+            .allow_insecure_localhost()
+            .redirect(crate::RedirectPolicy::None)
+            .retry(crate::RetryConfig::disabled())
+            .build()
+            .unwrap();
+        let blob = BlobRef::from_bytes(b"formal Blob transport fixture");
+        let options = ClientRequestOptions::new();
+        let headers = client
+            .blob_head(&blob, Some("media_inline"), &options)
+            .await
+            .unwrap();
+        assert_eq!(headers["content-type"], "application/octet-stream");
+        assert!(matches!(
+            client.blob_head(&blob, None, &options).await,
+            Err(Error::HeadStatus {
+                status: 429,
+                retry_after_ms: Some(5000)
+            })
+        ));
+        let redirect = client.blob_download(&blob, None).await.unwrap_err();
+        assert!(!format!("{redirect:?}").contains("short-secret"));
+        let Error::BlobRedirect {
+            status: 307,
+            location,
+        } = redirect
+        else {
+            panic!("expected signed Blob redirect")
+        };
+        assert_eq!(location.as_url().host_str(), Some("storage.example"));
+        task.await.unwrap();
+    }
 
     #[test]
     fn resumable_metadata_values_use_standard_base64() {

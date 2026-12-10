@@ -1334,7 +1334,7 @@ impl EventAdmissionSubmission {
         if self
             .mls_join_admission_receipt
             .as_ref()
-            .is_some_and(|r| r.commitment.reservation.post_join_claim_limit.is_some())
+            .is_some_and(|r| r.commitment.reservation.post_join_claim_max_count.is_some())
             != self.membership_compensation_delegation.is_some()
         {
             return Err(WireError::Protocol(
@@ -1358,7 +1358,7 @@ impl EventAdmissionSubmission {
                     .as_ref()
                     .is_none_or(|proof| proof.verification_method != d.proof.verification_method)
                     || receipt.commitment.claim_attestation.is_some()
-                    || r.post_join_claim_limit != Some(1)
+                    || r.post_join_claim_max_count != Some(1)
                     || d.core.action != expected_action
                     || d.core.join_event_ref != self.event.event_id
                     || d.core.subject_id != r.target.actor_id

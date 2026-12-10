@@ -137,6 +137,64 @@ fn formal_exporter_root_body_kdf_aad_and_aead_are_byte_exact() {
 }
 
 #[test]
+fn formal_poll_close_authenticates_its_envelope_and_closed_plaintext() {
+    use arkret_models_collaboration::events_payloads::{PollClosePayload, PollClosePlaintext};
+
+    let poll = spec_json_artifact("fixtures/message-poll-reducer-fixture.json").unwrap();
+    let kat = &poll["encrypted_close_kat"];
+    let event = &kat["event_input"];
+    let payload: PollClosePayload = serde_json::from_value(event["payload"].clone()).unwrap();
+    payload.validate().unwrap();
+    let PollClosePayload::Encrypted {
+        encrypted_content, ..
+    } = payload
+    else {
+        panic!("expected an encrypted Poll close payload")
+    };
+    let mut outer = event.clone();
+    outer.as_object_mut().unwrap().remove("payload");
+    let material = serde_json::json!({"kat": {
+        "envelope": encrypted_content,
+        "outer_event": outer,
+        "content_context": kat["content_context"],
+    }});
+    let source = fixture();
+    let context = serde_json::from_value(kat["content_context"]["root_context"].clone()).unwrap();
+    let exporter = hex::decode(source["kat"]["exporter_secret_hex"].as_str().unwrap()).unwrap();
+    let root = root_from_exporter_secret(&exporter, &context).unwrap();
+    let header = header(&material);
+    let key = derive_content_key(&root, &header.material.content_context).unwrap();
+    assert_eq!(hex::encode(key.as_ref()), kat["key_hex"]);
+    assert_eq!(
+        hex::encode(header.canonical_bytes().unwrap()),
+        kat["aad_hex"]
+    );
+    let ciphertext = material["kat"]["envelope"]["ciphertext"].as_str().unwrap();
+    let opened = open_content(&root, &header, ciphertext).unwrap();
+    assert_eq!(hex::encode(&opened), kat["plaintext_hex"]);
+    let plaintext: PollClosePlaintext = serde_json::from_slice(&opened).unwrap();
+    assert_eq!(canonical_json_bytes(&plaintext).unwrap(), opened);
+
+    let mut wrong_mime = event["payload"].clone();
+    wrong_mime["encrypted_content"]["content_type"] = kat["wrong_content_type"].clone();
+    assert!(serde_json::from_value::<PollClosePayload>(wrong_mime).is_err());
+    let mut changed = header.clone();
+    changed.content_type = kat["wrong_content_type"].as_str().unwrap().to_owned();
+    assert!(open_content(&root, &changed, ciphertext).is_err());
+    changed = header.clone();
+    changed.event_kind = kat["wrong_outer_kind"].as_str().unwrap().to_owned();
+    changed.material.outer_event["kind"] = kat["wrong_outer_kind"].clone();
+    assert!(open_content(&root, &changed, ciphertext).is_err());
+    let invalid = open_content(
+        &root,
+        &header,
+        kat["invalid_plaintext_ciphertext"].as_str().unwrap(),
+    )
+    .unwrap();
+    assert!(serde_json::from_slice::<PollClosePlaintext>(&invalid).is_err());
+}
+
+#[test]
 fn formal_metadata_slot_uses_independent_salt_key_and_authenticates_the_same_outer() {
     let f = fixture();
     let r = root(&f);

@@ -1,5 +1,6 @@
 //! Generic JSON request helpers shared by the typed endpoint modules.
 
+use arkret_wire::{IdempotencyCarrier, ServiceOperationId};
 use reqwest::Method;
 use reqwest::header::CONTENT_TYPE;
 use serde::Serialize;
@@ -27,6 +28,15 @@ impl Client {
         path: &str,
         body: &T,
     ) -> Result<R> {
+        if ServiceOperationId::from_http_request("POST", path).is_some_and(|operation| {
+            operation.descriptor().retry_safe == Some(true)
+                && matches!(
+                    operation.idempotency_carrier(),
+                    Some(IdempotencyCarrier::Body(_))
+                )
+        }) {
+            return self.post_protocol_replay_safe(path, body).await;
+        }
         let builder = self.canonical_json_body(self.request(Method::POST, path)?, body)?;
         self.send_json(builder).await
     }

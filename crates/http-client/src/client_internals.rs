@@ -405,6 +405,10 @@ impl Client {
 
     pub(crate) async fn send_response(&self, builder: RequestBuilder) -> Result<Response> {
         let response = self.execute(builder).await?;
+        Self::require_success(response).await
+    }
+
+    pub(crate) async fn require_success(response: Response) -> Result<Response> {
         let status = response.status();
         if !status.is_success() {
             let error = error_envelope_from_response(response).await;

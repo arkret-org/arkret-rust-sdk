@@ -81,6 +81,7 @@ thiserror = { workspace = true }
 zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
+arkret-models-collaboration = { workspace = true }
 arkret-schema-conformance = { workspace = true }
 arkret-schema = { workspace = true }
 

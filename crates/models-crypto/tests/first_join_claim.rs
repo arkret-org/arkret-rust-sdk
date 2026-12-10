@@ -18,9 +18,24 @@ fn original_signed_first_join_request_and_issued_batch_round_trip() {
         allocation["claim_outcome"]
     );
     let mut changed = allocation["claim"].clone();
-    changed["mls_join_admission_receipt"]["commitment"]["reservation"]["post_join_claim_limit"] =
+    changed["mls_join_admission_receipt"]["commitment"]["reservation"]["post_join_claim_max_count"] =
         Value::from(2);
     assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(changed).is_err());
+    let mut legacy = allocation["claim"].clone();
+    let reservation = legacy["mls_join_admission_receipt"]["commitment"]["reservation"]
+        .as_object_mut()
+        .unwrap();
+    let count = reservation.remove("post_join_claim_max_count").unwrap();
+    reservation.insert("post_join_claim_limit".into(), count);
+    assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(legacy).is_err());
+    let mut without_consent = allocation["claim"].clone();
+    without_consent["mls_join_admission_receipt"]["commitment"]["reservation"]
+        .as_object_mut()
+        .unwrap()
+        .remove("post_join_claim_max_count");
+    let without_consent =
+        serde_json::from_value::<KeyPackagesClaimRequestBody>(without_consent).unwrap();
+    assert!(without_consent.validate_shape().is_err());
     let mut changed = query;
     changed.target_membership_commit_id = None;
     assert!(changed.validate_shape().is_err());

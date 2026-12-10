@@ -41,7 +41,7 @@ impl KeyPackagesClaimRequestBody {
             && self.effective_scope == reservation.effective_scope
             && self.mls_group_id == reservation.mls_group_id
             && self.intended_realm_id == reservation.realm_id
-            && reservation.post_join_claim_limit == Some(1)
+            && reservation.post_join_claim_max_count == Some(1)
             && receipt.commitment.claim_attestation.is_none()
             && reservation.issued_at <= receipt.issued_at
             && receipt.issued_at < reservation.expires_at
