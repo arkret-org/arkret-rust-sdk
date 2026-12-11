@@ -16,6 +16,7 @@
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_request_body`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiSubmitMessageRequestBody {
     pub sender_actor_id: ActorId,
     pub sender_endpoint: arkret_wire::MlsWelcomeRecipientEndpoint,
@@ -31,6 +32,7 @@ pub struct MimiSubmitMessageRequestBody {
     pub mls_group_id: Option<MlsGroupId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub epoch: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

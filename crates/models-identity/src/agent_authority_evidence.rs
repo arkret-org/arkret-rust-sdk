@@ -242,8 +242,10 @@ impl AgentAuthorityStateEvidence {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentProducerEvidence {
     pub authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub agent_authority_state_evidence: AgentAuthorityStateEvidence,
     pub controller_account_gate_attestation: ControllerAccountGateAttestation,
     pub authority_resolution: AuthenticatedServiceResolution,

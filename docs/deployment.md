@@ -2,8 +2,11 @@
 
 This guide covers running an Arkret service implemented with the SDK in a
 production environment. The SDK ships framework-independent protocol
-request/response types; host applications own HTTP routing and serve OpenAPI
-from the canonical Spec artifact.
+request/response types; host applications own HTTP routing. Runtime OpenAPI
+is optional and off by default. A Salvo host can opt in and describe its mounted
+routes using the SDK model crates' optional `openapi` features and `ToSchema`
+derives. The resulting document is a deployment aid, not protocol discovery or
+a replacement for the canonical HTTP binding in the Arkret Spec repository.
 
 ## Build matrix
 

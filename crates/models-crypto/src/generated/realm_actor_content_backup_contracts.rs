@@ -490,6 +490,7 @@ pub enum KeysBackupsIssueUnlockChallengeBody {
 /// Counterpart: `keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarBackupSeriesContextResponseBody {
     pub sidecar_id: arkret_wire::SidecarId,
     pub root_context: crate::content_history::ContentRootContext,

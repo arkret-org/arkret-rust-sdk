@@ -1512,7 +1512,3 @@ mod mimi_relay_tests {
 }
 
 include!("generated/mimi_operations_contracts.rs");
-
-#[cfg(feature = "openapi")]
-#[path = "generated/mimi_submit_openapi_contract.rs"]
-mod submit_openapi;

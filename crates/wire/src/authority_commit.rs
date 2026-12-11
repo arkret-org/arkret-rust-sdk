@@ -1240,13 +1240,16 @@ fn decode_public_group_blob(field: &str, encoded: &str) -> Result<Vec<u8>> {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct EventAdmissionSubmission {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub event: Event,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub recovery_policy_approval:
         Option<Box<crate::recovery_policy_approval::RecoveryPolicyApproval>>,
     #[serde(
@@ -1254,6 +1257,7 @@ pub struct EventAdmissionSubmission {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_present_approval_signatures"
     )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Vec<Object>>)))]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
     #[serde(
         default,
@@ -1266,12 +1270,14 @@ pub struct EventAdmissionSubmission {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub membership_compensation_delegation: Option<Box<crate::MembershipCompensationDelegation>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub mls_group_state_material: Option<MlsGroupStateMaterial>,
     #[serde(
         default,

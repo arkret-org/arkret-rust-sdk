@@ -7,6 +7,7 @@
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_response_body`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum KeysBackupsListResponseBody {
@@ -21,11 +22,13 @@ pub enum KeysBackupsListResponseBody {
 /// Counterpart: `keys-operations.schema.json#/$defs/sidecar_deposit_backup_unlock_response_body`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarDepositBackupUnlockResponseBody {
     pub backup: arkret_models_crypto::KeyBackup,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_unlock_response_body`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(remote = "Self")]
 #[expect(
@@ -42,6 +45,7 @@ pub enum KeysBackupsUnlockResponseBody {
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/realm_actor_archive_backup_entry/properties/kind`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorArchiveBackupEntryKind {
     #[serde(rename = "backup")]
@@ -51,6 +55,7 @@ pub enum RealmActorArchiveBackupEntryKind {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_archive_backup_entry`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorArchiveBackupEntry {
     pub kind: RealmActorArchiveBackupEntryKind,
     pub backup: arkret_models_crypto::KeyBackup,
@@ -58,6 +63,7 @@ pub struct RealmActorArchiveBackupEntry {
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_archive_inventory_entry`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[expect(
     clippy::large_enum_variant,
@@ -82,6 +88,7 @@ pub struct RealmActorArchiveInventoryManifest {
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/realm_actor_archive_inventory_page/properties/purpose`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorArchiveInventoryPagePurpose {
     #[serde(rename = "archive_inventory")]
@@ -91,6 +98,7 @@ pub enum RealmActorArchiveInventoryPagePurpose {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_archive_inventory_page`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorArchiveInventoryPage {
     pub purpose: RealmActorArchiveInventoryPagePurpose,
     pub realm_actor_id: arkret_wire::RealmActorId,
@@ -106,6 +114,7 @@ pub struct RealmActorArchiveInventoryPage {
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/realm_actor_archive_recipient_entry/properties/kind`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorArchiveRecipientEntryKind {
     #[serde(rename = "recipient")]
@@ -115,6 +124,7 @@ pub enum RealmActorArchiveRecipientEntryKind {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_archive_recipient_entry`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorArchiveRecipientEntry {
     pub kind: RealmActorArchiveRecipientEntryKind,
     pub recipient_ref: arkret_wire::CommittedEventRef,
@@ -127,6 +137,7 @@ pub struct RealmActorArchiveRecipientEntry {
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/realm_actor_archive_series_entry/properties/kind`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorArchiveSeriesEntryKind {
     #[serde(rename = "series")]
@@ -136,6 +147,7 @@ pub enum RealmActorArchiveSeriesEntryKind {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_archive_series_entry`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorArchiveSeriesEntry {
     pub kind: RealmActorArchiveSeriesEntryKind,
     pub effective_scope: arkret_wire::ScopeRef,
@@ -147,6 +159,7 @@ pub struct RealmActorArchiveSeriesEntry {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_archive_unlock_response_body`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorArchiveUnlockResponseBody {
     pub backup: arkret_models_crypto::KeyBackup,
     pub native_source: RealmActorContentBackupSource,
@@ -155,6 +168,7 @@ pub struct RealmActorArchiveUnlockResponseBody {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_governance_history`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorBackupGovernanceHistory {
     pub genesis: RealmActorBackupGovernanceOriginal,
     pub genesis_resolution: arkret_models_identity::AuthenticatedServiceResolution,
@@ -164,10 +178,13 @@ pub struct RealmActorBackupGovernanceHistory {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_governance_original`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorBackupGovernanceOriginal {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub event: arkret_wire::Event,
     pub commit: arkret_wire::RealmCommit,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub producer_signer_fact:
         Option<arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact>,
@@ -176,8 +193,10 @@ pub struct RealmActorBackupGovernanceOriginal {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_governance_transition`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorBackupGovernanceTransition {
     pub original: RealmActorBackupGovernanceOriginal,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub handoff: arkret_wire::RealmAuthorityHandoff,
     pub from_resolution: arkret_models_identity::AuthenticatedServiceResolution,
     pub to_resolution: arkret_models_identity::AuthenticatedServiceResolution,
@@ -281,6 +300,7 @@ pub struct RealmActorContentBackupSealedHandover {
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_content_backup_source`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorContentBackupSource {
     pub admission: arkret_models_crypto::RealmActorContentBackupAdmission,
     pub device_authorization: RealmActorBackupEventMaterial,
@@ -291,9 +311,12 @@ pub struct RealmActorContentBackupSource {
 /// Counterpart: `realm-actor-material.schema.json#/$defs/event_material`.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorBackupEventMaterial {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub event: arkret_wire::Event,
     pub commit: arkret_wire::RealmCommit,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub producer_signer_fact:
         arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
 }

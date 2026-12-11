@@ -33,6 +33,7 @@ pub struct AccountView {
     pub is_server_admin: bool,
 }
 
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountRegisterRequestBody {
@@ -89,6 +90,7 @@ impl AccountRegisterRequestBody {
     }
 }
 
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountRegisterResponseBody {
@@ -97,12 +99,14 @@ pub struct AccountRegisterResponseBody {
 
     pub devices: Vec<AccountDeviceSummary>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub primary_handle_claim: Option<HandleClaim>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub primary_handle_claim_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub handle_claim_digests: Vec<Hash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub profile: Option<AccountMaterializedProfile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub registration_audit: Option<AccountRegistrationAudit>,

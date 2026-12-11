@@ -10210,7 +10210,8 @@
             "signature": "pub struct MimiSubmitMessageRequestBody",
             "attributes": [
               "#[derive(Clone, Debug, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "sender_actor_id": {
@@ -19364,7 +19365,8 @@
             "signature": "pub struct SidecarBackupSeriesContextResponseBody",
             "attributes": [
               "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(remote = \"Self\", deny_unknown_fields)]"
+              "#[serde(remote = \"Self\", deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "sidecar_id": {
@@ -19604,8 +19606,7 @@
             "Manager": "RealmActorArchiveInventoryPage",
             "Sidecar": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupSeriesContextResponseBody"
           },
-          "partial_eq": false,
-          "openapi": false
+          "partial_eq": false
         },
         {
           "name": "SidecarDepositBackupUnlockResponseBody",
@@ -19614,7 +19615,8 @@
             "signature": "pub struct SidecarDepositBackupUnlockResponseBody",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "backup": {
@@ -19636,14 +19638,12 @@
             "Sidecar": "SidecarDepositBackupUnlockResponseBody"
           },
           "partial_eq": false,
-          "openapi": false,
           "expect_large_enum_variant": true,
           "remote_self": true
         },
         {
           "name": "RealmActorArchiveBackupEntryKind",
           "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_backup_entry/properties/kind",
-          "openapi": false,
           "variant_names": {
             "backup": "Value"
           }
@@ -19655,7 +19655,8 @@
             "signature": "pub struct RealmActorArchiveBackupEntry",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "kind": {
@@ -19688,7 +19689,6 @@
             "Recipient": "RealmActorArchiveRecipientEntry"
           },
           "partial_eq": false,
-          "openapi": false,
           "expect_large_enum_variant": true
         },
         {
@@ -19731,7 +19731,6 @@
         {
           "name": "RealmActorArchiveInventoryPagePurpose",
           "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_inventory_page/properties/purpose",
-          "openapi": false,
           "variant_names": {
             "archive_inventory": "Value"
           }
@@ -19743,7 +19742,8 @@
             "signature": "pub struct RealmActorArchiveInventoryPage",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "purpose": {
@@ -19802,7 +19802,6 @@
         {
           "name": "RealmActorArchiveRecipientEntryKind",
           "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_recipient_entry/properties/kind",
-          "openapi": false,
           "variant_names": {
             "recipient": "Value"
           }
@@ -19814,7 +19813,8 @@
             "signature": "pub struct RealmActorArchiveRecipientEntry",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "kind": {
@@ -19855,7 +19855,6 @@
         {
           "name": "RealmActorArchiveSeriesEntryKind",
           "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_series_entry/properties/kind",
-          "openapi": false,
           "variant_names": {
             "series": "Value"
           }
@@ -19867,7 +19866,8 @@
             "signature": "pub struct RealmActorArchiveSeriesEntry",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "kind": {
@@ -19910,7 +19910,8 @@
             "signature": "pub struct RealmActorArchiveUnlockResponseBody",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "backup": {
@@ -19935,7 +19936,8 @@
             "signature": "pub struct RealmActorBackupGovernanceHistory",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "genesis": {
@@ -19966,14 +19968,17 @@
             "signature": "pub struct RealmActorBackupGovernanceOriginal",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "event": {
                 "name": "event",
                 "visibility": "pub",
                 "type": "arkret_wire::Event",
-                "attributes": []
+                "attributes": [
+                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Object)))]"
+                ]
               },
               "commit": {
                 "name": "commit",
@@ -19986,7 +19991,8 @@
                 "visibility": "pub",
                 "type": "Option<arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact>",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
+                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Object)))]"
                 ]
               }
             }
@@ -19999,7 +20005,8 @@
             "signature": "pub struct RealmActorBackupGovernanceTransition",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "original": {
@@ -20012,7 +20019,9 @@
                 "name": "handoff",
                 "visibility": "pub",
                 "type": "arkret_wire::RealmAuthorityHandoff",
-                "attributes": []
+                "attributes": [
+                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Object)))]"
+                ]
               },
               "from_resolution": {
                 "name": "from_resolution",
@@ -20361,7 +20370,8 @@
             "signature": "pub struct RealmActorContentBackupSource",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "admission": {
@@ -20398,14 +20408,17 @@
             "signature": "pub struct RealmActorBackupEventMaterial",
             "attributes": [
               "#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
               "event": {
                 "name": "event",
                 "visibility": "pub",
                 "type": "arkret_wire::Event",
-                "attributes": []
+                "attributes": [
+                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Object)))]"
+                ]
               },
               "commit": {
                 "name": "commit",
@@ -20417,7 +20430,9 @@
                 "name": "producer_signer_fact",
                 "visibility": "pub",
                 "type": "arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact",
-                "attributes": []
+                "attributes": [
+                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Object)))]"
+                ]
               }
             }
           }
@@ -24392,21 +24407,6 @@
       "rust_type": "crates/models-collaboration/src/events_payloads/event_wire.rs::VerificationStubSubject",
       "reason": "VerificationStubSubject shares one kind/subject_ref Rust carrier across six schema union branches. The subject discriminator owns the corresponding typed identifier validation; binding the carrier to only one const-kind schema would incorrectly narrow the union.",
       "category": "domain_semantics"
-    }
-  ],
-  "openapi_bundles": [
-    {
-      "output": "crates/models-integration/src/generated/key_backup_openapi_contracts.rs",
-      "roots": {
-        "KeysBackupsListResponseBody": "keys-operations.schema.json#/$defs/keys_backups_list_response_body",
-        "KeysBackupsUnlockResponseBody": "keys-operations.schema.json#/$defs/keys_backups_unlock_response_body"
-      }
-    },
-    {
-      "output": "crates/models-collaboration/src/generated/mimi_submit_openapi_contract.rs",
-      "roots": {
-        "MimiSubmitMessageRequestBody": "mimi-operations.schema.json#/$defs/mimi_submit_message_request_body"
-      }
     }
   ]
 }

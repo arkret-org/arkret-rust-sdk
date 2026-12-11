@@ -8,6 +8,7 @@ use crate::internal_prelude::*;
 /// Counterpart for the closed current-generation device authorization binding.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct KeyBackupActiveSeriesSignatureProof {
     pub verification_method: DidUrl,
     pub signature_algorithm: KeyBackupSignatureAlgorithm,
@@ -30,6 +31,7 @@ struct UnsignedKeyBackupActiveSeriesAuthData {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(remote = "Self")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct KeyBackupActiveSeries {
     pub schema: String,
     pub actor_id: ActorId,

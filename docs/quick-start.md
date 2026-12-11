@@ -80,8 +80,10 @@ Enable `server` for framework-independent handler contracts and endpoint
 fixture coverage. Host applications own HTTP parsing, routing, authentication
 and response writing.
 
-OpenAPI is served from the canonical Spec artifact. Framework adapters must not
-derive a second protocol document from SDK DTO metadata.
+The canonical HTTP binding remains in the Arkret Spec repository. Hosts can
+optionally expose a simplified runtime OpenAPI document using their mounted
+routes and SDK DTO metadata. The SDK does not embed the canonical document;
+clients discover protocol capabilities through the registered Describe operations.
 
 For TLS, CORS, rate limits, body size, systemd and other production concerns,
 see [`docs/deployment.md`](deployment.md).
