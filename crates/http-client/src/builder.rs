@@ -163,6 +163,8 @@ impl TransportConfig {
 pub struct ClientBuilder {
     base_url: Url,
     http: Option<reqwest::Client>,
+    #[cfg(not(target_arch = "wasm32"))]
+    direct_blob_http: Option<reqwest::Client>,
     auth: Option<Auth>,
     http_message_signer: Option<HttpMessageSigner>,
     allow_insecure_localhost: bool,
@@ -177,6 +179,8 @@ impl ClientBuilder {
         Self {
             base_url,
             http: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            direct_blob_http: None,
             auth: None,
             http_message_signer: None,
             allow_insecure_localhost: false,
@@ -192,6 +196,20 @@ impl ClientBuilder {
     /// transport-shaping builder method (`timeout`, `proxy`, …) is a
     /// programming error and is rejected by [`Self::build`].
     pub fn http_client(mut self, http: reqwest::Client) -> Self {
+        self.http = Some(http);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.direct_blob_http = None;
+        }
+        self
+    }
+
+    /// Inject a client built with `reqwest::redirect::Policy::none()` for
+    /// both ordinary requests and Blob downloads. An opaque client passed to
+    /// [`Self::http_client`] cannot be used for Blob reads on native targets.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn http_client_without_redirects(mut self, http: reqwest::Client) -> Self {
+        self.direct_blob_http = Some(http.clone());
         self.http = Some(http);
         self
     }
@@ -420,6 +438,21 @@ impl ClientBuilder {
         } else {
             None
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        let native_blob_transport_is_primary =
+            self.http.is_none() && matches!(self.transport.redirect, Some(RedirectPolicy::None));
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut direct_blob_http = self.direct_blob_http;
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.http.is_none() && !native_blob_transport_is_primary {
+            let builder = self.transport.clone().apply(reqwest::Client::builder());
+            direct_blob_http = Some(
+                crate::tls_roots::apply_explicit_tls_roots(builder)?
+                    .redirect(reqwest::redirect::Policy::none())
+                    .build()
+                    .map_err(transport_error)?,
+            );
+        }
         let http = match self.http {
             Some(http) => {
                 if !self.transport.is_default() {
@@ -437,9 +470,15 @@ impl ClientBuilder {
                 builder.build().map_err(transport_error)?
             }
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        if native_blob_transport_is_primary {
+            direct_blob_http = Some(http.clone());
+        }
         Ok(Client {
             base_url: self.base_url,
             http,
+            #[cfg(not(target_arch = "wasm32"))]
+            direct_blob_http,
             auth: self.auth,
             own_station_context: None,
             http_message_signer: self.http_message_signer,

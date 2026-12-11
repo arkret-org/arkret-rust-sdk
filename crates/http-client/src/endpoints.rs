@@ -26,8 +26,8 @@ mod signal;
 
 pub use account::AccountSubscribeFrameStream;
 pub use data::{
-    BlobDownloadOptions, BlobResumableUploadOptions, RESUMABLE_UPLOAD_FEATURE,
-    RESUMABLE_UPLOAD_THRESHOLD_BYTES, blob_resumable_upload_base_url,
+    BlobDownloadOptions, BlobDownloadResponse, BlobResumableUploadOptions,
+    RESUMABLE_UPLOAD_FEATURE, RESUMABLE_UPLOAD_THRESHOLD_BYTES, blob_resumable_upload_base_url,
 };
 pub use events::{
     COMMITTED_EVENT_SUBSCRIBE_MAX_SELECTOR_ITEMS, CommittedEventSubscribeFrameStream,

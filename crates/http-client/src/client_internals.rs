@@ -619,7 +619,7 @@ impl Client {
         Ok(request)
     }
 
-    fn build_signed_request(
+    pub(crate) fn build_signed_request(
         &self,
         builder: RequestBuilder,
         signature_scenario: Option<HttpSignatureScenario>,

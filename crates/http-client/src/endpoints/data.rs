@@ -19,15 +19,18 @@ use arkret_models_discovery::{ServiceDescribe, TransportBinding};
 use arkret_models_identity::account::{AccountDataEntry, AccountDataPage};
 use arkret_wire::BlobRef;
 use reqwest::Method;
-use reqwest::header::{HeaderMap, LOCATION, RANGE};
+use reqwest::header::{HeaderMap, RANGE};
 use url::Url;
 
-use crate::client_internals::{
-    MAX_RESPONSE_BODY_BYTES, read_body_limited, validate_base_url, validate_header_value,
-};
-use crate::{
-    BlobDownloadLocation, Client, ClientRequestOptions, Error, Result, reject_path_segment,
-};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::client_internals::read_body_limited;
+use crate::client_internals::{MAX_RESPONSE_BODY_BYTES, validate_base_url, validate_header_value};
+use crate::{Client, ClientRequestOptions, Error, Result, reject_path_segment};
+
+#[cfg(not(target_arch = "wasm32"))]
+pub type BlobDownloadResponse = reqwest::Response;
+#[cfg(target_arch = "wasm32")]
+pub use super::browser_blob::BlobDownloadResponse;
 
 /// Protocol-level feature id the server must advertise before a caller uses
 /// the optional tus upload binding.
@@ -348,7 +351,7 @@ impl Client {
         blob_ref: &BlobRef,
         options: &BlobDownloadOptions,
         request_options: &ClientRequestOptions,
-    ) -> Result<reqwest::Response> {
+    ) -> Result<BlobDownloadResponse> {
         let mut builder =
             self.blob_read_request(Method::GET, blob_ref, options.purpose.as_deref())?;
         if let Some(range) = options
@@ -361,35 +364,20 @@ impl Client {
             builder = builder.header(RANGE, range);
         }
         let builder = self.apply_request_options(builder, request_options)?;
-        let response = self.execute(builder).await?;
-        let status = response.status().as_u16();
-        if matches!(status, 307 | 308) {
-            let location = response
-                .headers()
-                .get(LOCATION)
-                .and_then(|value| value.to_str().ok())
-                .filter(|value| !value.is_empty())
-                .ok_or_else(|| Error::Protocol("Blob redirect requires Location".to_owned()))?;
-            let location = response.url().join(location)?;
-            let mut origin = location.clone();
-            origin.set_path("/");
-            origin.set_query(None);
-            origin.set_fragment(None);
-            if !location.username().is_empty()
-                || location.password().is_some()
-                || location.fragment().is_some()
-                || validate_base_url(&origin, self.allow_insecure_localhost).is_err()
-            {
-                return Err(Error::Protocol(
-                    "Blob redirect has an invalid transport URL".to_owned(),
-                ));
-            }
-            return Err(Error::BlobRedirect {
-                status,
-                location: BlobDownloadLocation(location),
-            });
+        let response = self.execute_direct_blob_read(builder).await?;
+        if matches!(response.status().as_u16(), 200 | 206) {
+            return Ok(response);
         }
-        Self::require_success(response).await
+        if !response.status().is_client_error() && !response.status().is_server_error() {
+            return Err(Error::Protocol(format!(
+                "Unexpected Blob GET status {}",
+                response.status().as_u16()
+            )));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        return Self::require_success(response).await;
+        #[cfg(target_arch = "wasm32")]
+        return Err(response.into_api_error().await);
     }
 
     /// Read visible Blob headers using the registered HEAD operation.
@@ -401,7 +389,7 @@ impl Client {
     ) -> Result<HeaderMap> {
         let builder = self.blob_read_request(Method::HEAD, blob_ref, purpose)?;
         let response = self
-            .execute(self.apply_request_options(builder, request_options)?)
+            .execute_direct_blob_read(self.apply_request_options(builder, request_options)?)
             .await?;
         let status = response.status().as_u16();
         if status != 200 {
@@ -426,6 +414,18 @@ impl Client {
             builder = builder.query(&[("purpose", purpose)]);
         }
         Ok(builder)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    async fn execute_direct_blob_read(
+        &self,
+        builder: reqwest::RequestBuilder,
+    ) -> Result<BlobDownloadResponse> {
+        let mut direct = self.clone();
+        direct.http = self.direct_blob_http.clone().ok_or_else(|| {
+            Error::Protocol("Blob reads require a native transport with redirects disabled".into())
+        })?;
+        direct.execute(builder).await
     }
 
     /// Download blob bytes. The body is read incrementally with the cap in
@@ -455,7 +455,10 @@ impl Client {
         let response = self
             .blob_download_response_with_options(blob_ref, options, request_options)
             .await?;
-        read_body_limited(response, limit).await
+        #[cfg(not(target_arch = "wasm32"))]
+        return read_body_limited(response, limit).await;
+        #[cfg(target_arch = "wasm32")]
+        return response.read_body_limited(limit).await;
     }
 
     /// Drive one payload through a describe-discovered tus binding:
@@ -757,22 +760,36 @@ mod tests {
 
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}/", listener.local_addr().unwrap());
+        let other_origin = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let other_location = format!(
+            "http://{}/forbidden?token=short-secret",
+            other_origin.local_addr().unwrap()
+        );
+        let foreign_redirect = format!(
+            "HTTP/1.1 308 Permanent Redirect\r\nLocation: {other_location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+        let ok_with_location = format!(
+            "HTTP/1.1 200 OK\r\nLocation: {other_location}\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+        );
         let task = tokio::spawn(async move {
-            for (method, operation, response) in [
+            for (method, response) in [
                 (
                     "HEAD",
-                    "head",
                     "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 17\r\nConnection: close\r\n\r\n",
                 ),
                 (
                     "HEAD",
-                    "head",
                     "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 5\r\nConnection: close\r\n\r\n",
                 ),
                 (
                     "GET",
-                    "get",
-                    "HTTP/1.1 307 Temporary Redirect\r\nLocation: https://storage.example/object?token=short-secret\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    "HTTP/1.1 307 Temporary Redirect\r\nLocation: /forbidden?token=short-secret\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                ),
+                ("GET", foreign_redirect.as_str()),
+                ("GET", ok_with_location.as_str()),
+                (
+                    "GET",
+                    "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-1/4\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
                 ),
             ] {
                 let (mut stream, _) = listener.accept().await.unwrap();
@@ -790,7 +807,7 @@ mod tests {
         });
         let client = ClientBuilder::new(Url::parse(&base).unwrap())
             .allow_insecure_localhost()
-            .redirect(crate::RedirectPolicy::None)
+            .redirect(crate::RedirectPolicy::Limited(2))
             .retry(crate::RetryConfig::disabled())
             .build()
             .unwrap();
@@ -808,17 +825,28 @@ mod tests {
                 retry_after_ms: Some(5000)
             })
         ));
-        let redirect = client.blob_download(&blob, None).await.unwrap_err();
-        assert!(!format!("{redirect:?}").contains("short-secret"));
-        let Error::BlobRedirect {
-            status: 307,
-            location,
-        } = redirect
-        else {
-            panic!("expected signed Blob redirect")
-        };
-        assert_eq!(location.as_url().host_str(), Some("storage.example"));
+        for status in [307, 308] {
+            let redirect = client.blob_download(&blob, None).await.unwrap_err();
+            assert!(
+                matches!(redirect, Error::Protocol(ref message) if message.contains(&status.to_string()))
+            );
+            assert!(!format!("{redirect:?}").contains("short-secret"));
+        }
+        assert_eq!(client.blob_download(&blob, None).await.unwrap(), b"ok");
+        let range = BlobDownloadOptions::new().range("bytes=0-1");
+        let partial = client
+            .blob_download_response_with_options(&blob, &range, &options)
+            .await
+            .unwrap();
+        assert_eq!(partial.status(), 206);
+        assert_eq!(partial.headers()["content-range"], "bytes 0-1/4");
+        assert_eq!(partial.bytes().await.unwrap().as_ref(), b"ok");
         task.await.unwrap();
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(50), other_origin.accept())
+                .await
+                .is_err()
+        );
     }
 
     #[test]

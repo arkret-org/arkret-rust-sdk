@@ -64,13 +64,13 @@ pub(crate) use client_internals::reject_path_segment;
 #[cfg(test)]
 pub(crate) use client_internals::validate_request_builder;
 pub use endpoints::{
-    AccountSubscribeFrameStream, BlobDownloadOptions, BlobResumableUploadOptions,
-    COMMITTED_EVENT_SUBSCRIBE_MAX_SELECTOR_ITEMS, CommittedEventSubscribeFrameStream,
-    CommittedEventSubscribeOptions, RESUMABLE_UPLOAD_FEATURE, RESUMABLE_UPLOAD_THRESHOLD_BYTES,
-    STREAM_SCAN_MAX_LIMIT, SessionGrantRevokeAttempt, SignalSendTransportObservation,
-    SignalSubscribeFrameStream, blob_resumable_upload_base_url,
+    AccountSubscribeFrameStream, BlobDownloadOptions, BlobDownloadResponse,
+    BlobResumableUploadOptions, COMMITTED_EVENT_SUBSCRIBE_MAX_SELECTOR_ITEMS,
+    CommittedEventSubscribeFrameStream, CommittedEventSubscribeOptions, RESUMABLE_UPLOAD_FEATURE,
+    RESUMABLE_UPLOAD_THRESHOLD_BYTES, STREAM_SCAN_MAX_LIMIT, SessionGrantRevokeAttempt,
+    SignalSendTransportObservation, SignalSubscribeFrameStream, blob_resumable_upload_base_url,
 };
-pub use error::{BlobDownloadLocation, Error, Result};
+pub use error::{Error, Result};
 pub use key_backup_client::KeyBackupClient;
 #[cfg(not(target_arch = "wasm32"))]
 pub use service_resolution_fetcher::{MaterializedServiceResolution, ServiceResolutionFetcher};
@@ -392,6 +392,8 @@ impl Default for RetryConfig {
 pub struct Client {
     pub(crate) base_url: Url,
     pub(crate) http: reqwest::Client,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) direct_blob_http: Option<reqwest::Client>,
     pub(crate) auth: Option<Auth>,
     pub(crate) own_station_context: Option<Arc<own_station_results::OwnStationContext>>,
     pub(crate) http_message_signer: Option<HttpMessageSigner>,
