@@ -8,7 +8,7 @@ use arkret_http_client::{Auth, Client, DpopAuth, RetryConfig};
 use arkret_models_collaboration::account_lifecycle::{
     AccountLifecycleProof, AccountLifecycleProofKind, SessionRevokeRequestBody,
 };
-use arkret_wire::{DidCoreId, Hash, SessionGrantId};
+use arkret_wire::{DidCoreId, Hash, ServiceOperationId, SessionGrantId};
 use serde_json::{Value, json};
 
 fn body() -> SessionRevokeRequestBody {
@@ -30,8 +30,22 @@ fn proof() -> AccountLifecycleProof {
 type CapturedRequests = std::thread::JoinHandle<Vec<(String, Vec<u8>)>>;
 
 fn server(responses: Vec<(u16, Value)>) -> (Client, CapturedRequests, Arc<AtomicUsize>) {
+    server_with_responses(
+        responses
+            .into_iter()
+            .map(|(status, body)| (status, Some(body)))
+            .collect(),
+    )
+}
+
+fn server_with_responses(
+    responses: Vec<(u16, Option<Value>)>,
+) -> (Client, CapturedRequests, Arc<AtomicUsize>) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}/", listener.local_addr().unwrap());
+    let operation = ServiceOperationId::GateAccountCommandRevokeSessionV1.descriptor();
+    let request_line = format!("{} {} HTTP/1.1", operation.http_method, operation.http_path);
+    let proof_target = format!("{}{}", base.trim_end_matches('/'), operation.http_path);
     let handle = std::thread::spawn(move || {
         let mut captured = Vec::new();
         for (status, response) in responses {
@@ -49,9 +63,9 @@ fn server(responses: Vec<(u16, Value)>) -> (Client, CapturedRequests, Arc<Atomic
                     break p + 4;
                 }
             };
-            let head = String::from_utf8(bytes[..boundary].to_vec())
-                .unwrap()
-                .to_ascii_lowercase();
+            let head = String::from_utf8(bytes[..boundary].to_vec()).unwrap();
+            assert_eq!(head.lines().next(), Some(request_line.as_str()));
+            let head = head.to_ascii_lowercase();
             let length: usize = head
                 .lines()
                 .find_map(|v| v.strip_prefix("content-length: "))
@@ -64,7 +78,6 @@ fn server(responses: Vec<(u16, Value)>) -> (Client, CapturedRequests, Arc<Atomic
                 assert!(n > 0);
                 bytes.extend_from_slice(&chunk[..n]);
             }
-            assert!(head.starts_with("post /_arkret/gate/account/session-grants/revoke http/1.1"));
             assert!(head.contains("authorization: dpop session-token"));
             let payload = bytes[boundary..boundary + length].to_vec();
             assert_eq!(
@@ -75,6 +88,12 @@ fn server(responses: Vec<(u16, Value)>) -> (Client, CapturedRequests, Arc<Atomic
                 payload
             );
             captured.push((head, payload));
+            let Some(response) = response else {
+                // Return success headers, then lose the response body after receiving
+                // and capturing the complete request.
+                write!(socket, "HTTP/1.1 {status} response\r\nContent-Type: application/json\r\nContent-Length: 64\r\nConnection: close\r\n\r\n").unwrap();
+                continue;
+            };
             let response = response.to_string();
             write!(socket,"HTTP/1.1 {status} response\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response}",response.len()).unwrap();
         }
@@ -91,7 +110,11 @@ fn server(responses: Vec<(u16, Value)>) -> (Client, CapturedRequests, Arc<Atomic
         .retry(retry)
         .auth(Auth::Dpop(DpopAuth::with_dpop_token(
             "session-token",
-            move |_| Ok(format!("proof-{}", counter.fetch_add(1, Ordering::SeqCst))),
+            move |request| {
+                assert_eq!(request.method, operation.http_method);
+                assert_eq!(request.htu, proof_target);
+                Ok(format!("proof-{}", counter.fetch_add(1, Ordering::SeqCst)))
+            },
         )))
         .build()
         .unwrap();
@@ -111,9 +134,26 @@ async fn current_revoke_freezes_identity_across_transport_and_explicit_retry() {
     assert_eq!(attempt.send().await.unwrap(), first);
     let captured = server.join().unwrap();
     assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(captured.len(), 3);
+    assert_eq!(captured[0].1, b"{}");
     assert!(captured.iter().all(|v| v == &captured[0]));
     assert!(!format!("{attempt:?}").contains("session-token"));
 }
+#[tokio::test]
+async fn explicit_replay_after_lost_success_body_reuses_the_exact_request() {
+    let id = SessionGrantId::new("ak:session_grant:0190c6aa-1234-7000-8000-000000000005").unwrap();
+    let response = json!({"revoked_count":1,"revoked_session_grant_ids":[id]});
+    let (sdk, server, calls) = server_with_responses(vec![(200, None), (200, Some(response))]);
+    let attempt = sdk.prepare_session_grant_revoke(&id, &body()).unwrap();
+    assert!(attempt.send().await.is_err());
+    let recovered = attempt.send().await.unwrap();
+    assert_eq!(recovered.revoked_session_grant_ids, vec![id]);
+    let captured = server.join().unwrap();
+    assert_eq!(captured.len(), 2);
+    assert_eq!(captured[0], captured[1]);
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+}
+
 #[tokio::test]
 async fn inner_challenge_preserves_body_with_fresh_outer_proofs() {
     let id = SessionGrantId::new("ak:session_grant:0190c6aa-1234-7000-8000-000000000005").unwrap();
@@ -132,6 +172,10 @@ async fn inner_challenge_preserves_body_with_fresh_outer_proofs() {
     sdk.session_grant_revoke(&id, &request).await.unwrap();
     let captured = server.join().unwrap();
     assert_eq!(captured[0].1, captured[1].1);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&captured[0].1).unwrap(),
+        serde_json::to_value(&request).unwrap(),
+    );
     assert_ne!(captured[0].0, captured[1].0);
 }
 #[tokio::test]

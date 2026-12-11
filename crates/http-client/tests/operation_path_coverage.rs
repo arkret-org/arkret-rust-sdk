@@ -3,10 +3,10 @@
 //!
 //! `crates/server` builds its routing table straight from
 //! [`SERVICE_OPERATION_DESCRIPTORS`], so a spec path change moves the server
-//! automatically. The client does not: it spells all ~115 distinct paths as
-//! string literals and never referenced the descriptors at all, which made it
-//! the one spec-derived surface in the workspace with no drift gate. A renamed
-//! path in `operation-registry.json` would regenerate the descriptors, keep the
+//! automatically. The client still spells most paths as string literals.
+//! Generated bindings need no exemption: `tests/session_revoke.rs` captures
+//! the SessionGrant revocation request on the wire. For hand-written paths,
+//! a rename in `operation-registry.json` would regenerate the descriptors, keep the
 //! server correct, and leave this crate silently issuing 404s.
 //!
 //! Scanning source text rather than refactoring 137 call sites onto descriptor

@@ -3,12 +3,12 @@
 use arkret_models_collaboration::account_lifecycle::{
     SessionRevokeRequestBody, SessionRevokeResponseBody,
 };
-use arkret_wire::SessionGrantId;
+use arkret_wire::{ServiceOperationId, SessionGrantId};
 use reqwest::Method;
 
 use crate::{Auth, Client, DpopAuth, Error, Result};
 
-const PATH: &str = "/_arkret/gate/account/session-grants/revoke";
+const OPERATION: ServiceOperationId = ServiceOperationId::GateAccountCommandRevokeSessionV1;
 
 /// One immutable revocation attempt, including its operation identity.
 ///
@@ -35,7 +35,7 @@ impl SessionGrantRevokeAttempt {
     pub async fn send(&self) -> Result<SessionRevokeResponseBody> {
         let outcome: SessionRevokeResponseBody = self
             .client
-            .post_protocol_replay_safe(PATH, &self.request)
+            .post_protocol_replay_safe(OPERATION.descriptor().http_path, &self.request)
             .await?;
         let ids = &outcome.revoked_session_grant_ids;
         let unique: std::collections::BTreeSet<_> = ids.iter().collect();
@@ -80,7 +80,9 @@ impl Client {
         })?;
         let mut client = self.clone();
         if request.proof.is_none() {
-            let target = self.base_url.join(PATH.trim_start_matches('/'))?;
+            let target = self
+                .base_url
+                .join(OPERATION.descriptor().http_path.trim_start_matches('/'))?;
             let proof = auth.proof_for(&Method::POST, &target)?;
             client.auth = Some(Auth::Dpop(DpopAuth::with_dpop_token(token, move |_| {
                 Ok(proof.clone())
