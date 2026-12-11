@@ -36,6 +36,52 @@ fn moves_crossing_the_display_range_keep_the_original_rsvp_identity() {
 }
 
 #[test]
+fn call_schedule_resolves_original_key_to_its_authoritative_timed_start() {
+    let value: CalendarEventFields = serde_json::from_value(json!({
+        "start":"2026-12-01T10:00:00","end":"2026-12-01T11:00:00","timezone":"Etc/UTC",
+        "tzdb_version":EXECUTABLE_CALENDAR_TZDB_VERSION,"all_day":false,"status":"confirmed",
+        "recurrence":{"frequency":"daily","count":5},
+        "occurrence_overrides":[
+            {"occurrence_key":"2026-12-02T10:00:00[Etc/UTC]","status":"cancelled"},
+            {"occurrence_key":"2026-12-03T10:00:00[Etc/UTC]","status":"rescheduled",
+             "start":"2026-12-04T14:00:00","end":"2026-12-04T15:00:00"}
+        ]
+    }))
+    .unwrap();
+    let revision = || Hash::new(format!("sha256:{}", "22".repeat(32))).unwrap();
+    let moved = value
+        .call_start_instant(Some("2026-12-03T10:00:00[Etc/UTC]"), revision())
+        .unwrap();
+    assert_eq!(moved.to_rfc3339(), "2026-12-04T14:00:00+00:00");
+    for bad in [
+        None,
+        Some("2026-12-02T10:00:00[Etc/UTC]"),
+        Some("2026-12-04T14:00:00[Etc/UTC]"),
+        Some("2026-12-06T10:00:00[Etc/UTC]"),
+        Some("2026-12-03T10:00:00[UTC]"),
+    ] {
+        assert!(value.call_start_instant(bad, revision()).is_err());
+    }
+    let mut single = value;
+    single.recurrence = None;
+    single.occurrence_overrides = None;
+    assert_eq!(
+        single
+            .call_start_instant(None, revision())
+            .unwrap()
+            .to_rfc3339(),
+        "2026-12-01T10:00:00+00:00"
+    );
+    assert!(
+        single
+            .call_start_instant(Some("2026-12-01T10:00:00[Etc/UTC]"), revision())
+            .is_err()
+    );
+    single.tzdb_version = "1900a".to_owned();
+    assert!(single.call_start_instant(None, revision()).is_err());
+}
+
+#[test]
 fn cancellation_does_not_accept_replacement_fields_or_duplicate_original_keys() {
     let mut value = schedule(json!([{ "occurrence_key":"2026-12-02","status":"cancelled" }]));
     let entry = value

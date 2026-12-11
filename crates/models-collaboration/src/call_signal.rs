@@ -1,8 +1,6 @@
 //! Closed plaintext carried by encrypted `ak.call.signal` envelopes.
 
-use arkret_wire::{
-    ActorId, CallId, DeviceId, DidCoreId, NonEmptyString, Result, WireError, canonical,
-};
+use arkret_wire::{ActorId, CallId, DeviceId, NonEmptyString, Result, WireError, canonical};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -30,7 +28,6 @@ pub enum CallSignalKind {
     FocusLeave,
     Moderation,
     Error,
-    Ack,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -56,7 +53,11 @@ pub struct SessionDescription {
 pub struct CallMediaSelection {
     pub audio: bool,
     pub video: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub screen: Option<bool>,
 }
 
@@ -82,9 +83,17 @@ pub struct CallAnswerSignalData {
 #[serde(deny_unknown_fields)]
 pub struct IceCandidate {
     pub candidate: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub sdp_mid: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub sdp_m_line_index: Option<u32>,
 }
 
@@ -103,6 +112,26 @@ pub struct CallEndSignalData {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallHangupSignalData {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub reason: Option<NonEmptyString>,
+}
+
+fn valid_signal_code(code: &str) -> bool {
+    code.len() <= 64
+        && code.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+        && code
+            .bytes()
+            .all(|part| part.is_ascii_lowercase() || part.is_ascii_digit() || part == b'_')
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RenegotiationReason {
@@ -118,11 +147,23 @@ pub enum RenegotiationReason {
 pub struct CallRenegotiateSignalData {
     pub reason: RenegotiationReason,
     pub ice_restart: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub offer: Option<SessionDescription>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub answer: Option<SessionDescription>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub media: Option<CallMediaSelection>,
 }
 
@@ -154,9 +195,17 @@ pub struct CallMuteStateSignalData {
     pub video_muted: bool,
     #[serde(rename = "by")]
     pub changed_by: MuteChangedBy,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_actor_id: Option<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub target_actor_id: Option<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub target_device_id: Option<DeviceId>,
 }
 
@@ -181,9 +230,17 @@ impl CallMuteStateSignalData {
 #[serde(deny_unknown_fields)]
 pub struct ScreenMediaState {
     pub enabled: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub source_id: Option<NonEmptyString>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub with_audio: Option<bool>,
 }
 
@@ -191,7 +248,11 @@ pub struct ScreenMediaState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallMediaStateSignalData {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub screen: Option<ScreenMediaState>,
 }
 
@@ -200,7 +261,11 @@ pub struct CallMediaStateSignalData {
 #[serde(deny_unknown_fields)]
 pub struct CallSpeakingSignalData {
     pub speaking: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub audio_level: Option<f64>,
 }
 
@@ -239,11 +304,23 @@ pub enum CallModerationAction {
 #[serde(deny_unknown_fields)]
 pub struct CallModerationSignalData {
     pub action: CallModerationAction,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub target_actor_id: Option<ActorId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub target_device_id: Option<DeviceId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub reason: Option<NonEmptyString>,
 }
 
@@ -274,15 +351,12 @@ impl CallModerationSignalData {
 #[serde(deny_unknown_fields)]
 pub struct CallErrorSignalData {
     pub code: NonEmptyString,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub message: Option<String>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CallAckSignalData {
-    pub acknowledged_seq: u64,
 }
 
 /// Closed binding between `signal_kind` and the corresponding `data` shape.
@@ -294,7 +368,7 @@ pub enum CallSignalData {
     Answer(CallAnswerSignalData),
     Candidate(CallCandidateSignalData),
     Reject(CallEndSignalData),
-    Hangup(CallEndSignalData),
+    Hangup(CallHangupSignalData),
     Renegotiate(CallRenegotiateSignalData),
     MuteState(CallMuteStateSignalData),
     MediaState(CallMediaStateSignalData),
@@ -303,7 +377,6 @@ pub enum CallSignalData {
     FocusLeave(CallFocusSignalData),
     Moderation(CallModerationSignalData),
     Error(CallErrorSignalData),
-    Ack(CallAckSignalData),
 }
 
 impl CallSignalData {
@@ -322,17 +395,67 @@ impl CallSignalData {
             Self::FocusLeave(_) => CallSignalKind::FocusLeave,
             Self::Moderation(_) => CallSignalKind::Moderation,
             Self::Error(_) => CallSignalKind::Error,
-            Self::Ack(_) => CallSignalKind::Ack,
         }
     }
 
     pub fn validate(&self) -> Result<()> {
-        match self {
-            Self::Renegotiate(data) => data.validate(),
-            Self::MuteState(data) => data.validate(),
-            Self::Speaking(data) => data.validate(),
-            Self::Moderation(data) => data.validate(),
-            _ => Ok(()),
+        let valid_sdp = |data: &SessionDescription, kind: SessionDescriptionType| {
+            data.sdp_type == kind && !data.sdp.is_empty()
+        };
+        let matches_contract = match self {
+            Self::Invite(data) => {
+                (1..=120_000).contains(&data.lifetime_ms)
+                    && valid_sdp(&data.offer, SessionDescriptionType::Offer)
+            }
+            Self::Answer(data) => valid_sdp(&data.answer, SessionDescriptionType::Answer),
+            Self::Candidate(data) => data.candidates.iter().all(|candidate| {
+                !candidate.candidate.is_empty()
+                    && candidate
+                        .sdp_mid
+                        .as_ref()
+                        .is_none_or(|value| !value.is_empty())
+            }),
+            Self::Reject(data) => valid_signal_code(data.reason.as_str()),
+            Self::Hangup(data) => data
+                .reason
+                .as_ref()
+                .is_none_or(|reason| valid_signal_code(reason.as_str())),
+            Self::Renegotiate(data) => {
+                data.validate()?;
+                data.offer
+                    .as_ref()
+                    .is_none_or(|offer| valid_sdp(offer, SessionDescriptionType::Offer))
+                    && data
+                        .answer
+                        .as_ref()
+                        .is_none_or(|answer| valid_sdp(answer, SessionDescriptionType::Answer))
+            }
+            Self::MuteState(data) => return data.validate(),
+            Self::Speaking(data) => return data.validate(),
+            Self::Moderation(data) => return data.validate(),
+            Self::MediaState(data) => data
+                .screen
+                .as_ref()
+                .and_then(|screen| screen.source_id.as_ref())
+                .is_none_or(|source| !source.as_str().starts_with("ak:")),
+            Self::Error(data) => {
+                valid_signal_code(data.code.as_str())
+                    && data
+                        .message
+                        .as_ref()
+                        .is_none_or(|message| (1..=256).contains(&message.chars().count()))
+            }
+            Self::FocusJoin(data) | Self::FocusLeave(data) => {
+                let id = data.focus_id.as_str();
+                !id.starts_with("ak:") && id.chars().count() <= 256
+            }
+        };
+        if matches_contract {
+            Ok(())
+        } else {
+            Err(WireError::Protocol(
+                "call signal data violates its v1 contract".to_owned(),
+            ))
         }
     }
 }
@@ -447,6 +570,32 @@ impl CallSignalPlaintext {
 #[cfg(test)]
 mod v1_mute_tests {
     use super::*;
+
+    #[test]
+    fn call_signal_hangup_is_opaque_and_ack_is_not_registered() {
+        for (kind, data, valid) in [
+            ("hangup", serde_json::json!({}), true),
+            ("hangup", serde_json::json!({"reason":"user_left"}), true),
+            ("hangup", serde_json::json!({"reason":null}), false),
+            (
+                "hangup",
+                serde_json::json!({"reason":"left the room"}),
+                false,
+            ),
+            ("hangup", serde_json::json!({"remaining":0}), false),
+            ("reject", serde_json::json!({}), false),
+            ("ack", serde_json::json!({}), false),
+        ] {
+            let result = serde_json::from_value::<CallSignalData>(
+                serde_json::json!({"signal_kind":kind,"data":data}),
+            );
+            assert_eq!(
+                result.is_ok_and(|signal| signal.validate().is_ok()),
+                valid,
+                "{kind}: {data}"
+            );
+        }
+    }
 
     #[test]
     fn moderator_force_mute_is_rejected_while_self_mute_remains_valid() {

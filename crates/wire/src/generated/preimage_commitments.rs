@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=52
+// Entries: preimage_commitments=56
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -50,6 +50,16 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/call-recording-artifact.schema.json",
         json_pointer: "/properties/recording_start_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/call-transcript-artifact.schema.json",
+        json_pointer: "/$defs/transcript_encryption/properties/context/properties/transcript_start_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/call-transcript-artifact.schema.json",
+        json_pointer: "/properties/transcript_start_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -155,6 +165,16 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
         json_pointer: "/$defs/call_state_payload/properties/recording_transition/properties/capture_metadata/properties/recording_stop_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/call_state_payload/properties/transcript_transition/allOf/1/then/properties/capture_metadata/properties/transcript_start_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/call_state_payload/properties/transcript_transition/allOf/1/then/properties/capture_metadata/properties/transcript_stop_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

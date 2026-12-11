@@ -1,7 +1,10 @@
 //! Call-state and call-participant payloads.
 
 use arkret_models_crypto::EncryptedAttachmentKeyRef;
-use arkret_wire::{ActorId, CurrentRevision, DeviceId, DidCoreId, ExporterLabelId, SchemaId};
+use arkret_wire::{
+    ActorId, CommittedEventRef, CurrentRevision, DeviceId, DidCoreId, ExporterLabelId, SchemaId,
+    StrandId,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -403,9 +406,7 @@ impl CallRecordingStartPayload {
         if self.capture_metadata.retention.consent_confirmed != Some(true) {
             return Err(ReasonCode::RECORDING_CONSENT_REQUIRED);
         }
-        if self.capture_metadata.key_ref.is_some()
-            != (self.capture_kind == RecordingCaptureKind::Recording)
-        {
+        if self.capture_metadata.key_ref.is_none() {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
         Ok(())
@@ -805,31 +806,133 @@ impl CallRecordingMetadata {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct CallTranscriptMetadata {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
-    )]
-    pub content_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
-    )]
-    pub media_type: Option<String>,
+pub struct CallTranscriptEncryptionContext {
+    pub realm_id: RealmId,
+    pub call_id: CallId,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
+    pub focus_id: String,
+    pub recording_id: CallRecordingId,
+    pub media_service_id: DidCoreId,
+    pub transcript_start_event_id: EventId,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallTranscriptEncryption {
+    pub encryption_algorithm: CallRecordingEncryptionAlgorithm,
+    #[serde(deserialize_with = "deserialize_transcript_exporter_label")]
+    pub exporter_label: String,
+    pub context: CallTranscriptEncryptionContext,
+    pub key_ref: EncryptedAttachmentKeyRef,
+    #[serde(deserialize_with = "deserialize_recording_nonce_prefix")]
+    pub nonce_prefix: Base64UrlString,
+    #[serde(deserialize_with = "deserialize_recording_segment_bytes")]
+    pub segment_bytes: u32,
+}
+
+fn deserialize_transcript_exporter_label<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<String, D::Error> {
+    let value = String::deserialize(d)?;
+    if value != ExporterLabelId::RTC_TRANSCRIPT_KEY_V1 {
+        return Err(serde::de::Error::custom(
+            "transcript exporter label mismatch",
+        ));
+    }
+    Ok(value)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallTranscriptArtifact {
+    pub schema: String,
+    pub realm_id: RealmId,
+    pub call_id: CallId,
+    pub recording_id: CallRecordingId,
+    pub transcript_start_event_id: EventId,
+    pub blob_ref: BlobRef,
+    pub size_bytes: u64,
+    pub media_type: String,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub language: Option<String>,
+    pub encryption: CallTranscriptEncryption,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub retention_policy_id: Option<PolicyId>,
+    pub retention: CallRecordingRetention,
+    pub produced_by: DidCoreId,
+    pub transcript_initiator_capability_ref: GrantId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: DateTime<Utc>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub deletion_audit: Option<CallRecordingDeletionAudit>,
+}
+
+impl CallTranscriptArtifact {
+    pub const SCHEMA: &'static str = SchemaId::CALL_TRANSCRIPT_ARTIFACT_V1;
+
+    pub fn validate(&self) -> Result<()> {
+        let enc = &self.encryption;
+        let c = &enc.context;
+        if self.schema != Self::SCHEMA
+            || enc.exporter_label != ExporterLabelId::RTC_TRANSCRIPT_KEY_V1
+            || c.realm_id != self.realm_id
+            || c.call_id != self.call_id
+            || c.recording_id != self.recording_id
+            || c.transcript_start_event_id != self.transcript_start_event_id
+            || c.media_service_id != self.produced_by
+            || !self.blob_ref.as_str().starts_with("ak:blob:")
+            || self
+                .language
+                .as_ref()
+                .is_some_and(|v| v.is_empty() || v.chars().count() > 128)
+            || (self.retention_policy_id.is_none() && self.retention.retention_expires_at.is_none())
+        {
+            return schema_violation(
+                "transcript artifact must bind its exact Call, Start, exporter and ciphertext",
+            );
+        }
+        validate_bounded_non_typed_identifier(&c.focus_id, 256)
+            .map_err(|e| WireError::Protocol(e.into()))?;
+        validate_recording_media_type(&self.media_type)?;
+        validate_recording_nonce_prefix(&enc.nonce_prefix)?;
+        recording_stream_geometry(self.size_bytes, enc.segment_bytes)?;
+        enc.key_ref.group_state_ref.event_id()?;
+        if let Some(audit) = &self.deletion_audit {
+            validate_recording_deletion_audit(&self.retention, audit)?;
+        }
+        Ok(())
+    }
+}
+
+// Transition metadata is checked against the exact outcome; pending current adds only the original
+// key and retention.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallTranscriptMetadata {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub artifact: Option<CallTranscriptArtifact>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub key_ref: Option<EncryptedAttachmentKeyRef>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -854,6 +957,73 @@ pub struct CallTranscriptMetadata {
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub failure_reason_code: Option<CallCaptureFailureReasonCode>,
+}
+
+impl CallTranscriptMetadata {
+    fn validate_for_status(
+        &self,
+        status: CallCaptureResultStatus,
+    ) -> std::result::Result<(), &'static str> {
+        let legal = match status {
+            CallCaptureResultStatus::Ready => {
+                if let Some(artifact) = self.artifact.as_ref() {
+                    artifact
+                        .validate()
+                        .map_err(|_| ErrorCode::SCHEMA_VIOLATION)?;
+                }
+                self.artifact.is_some()
+                    && self.key_ref.is_none()
+                    && self.retention.is_none()
+                    && self.transcript_start_event_id.is_none()
+                    && self.transcript_stop_event_id.is_none()
+                    && self.failure_reason_code.is_none()
+            }
+            CallCaptureResultStatus::Pending => {
+                self.artifact.is_none()
+                    && self.key_ref.is_some()
+                    && self
+                        .retention
+                        .as_ref()
+                        .is_some_and(|v| v.consent_confirmed == Some(true))
+                    && self.transcript_start_event_id.is_some()
+                    && self.transcript_stop_event_id.is_none()
+                    && self.failure_reason_code.is_none()
+            }
+            CallCaptureResultStatus::Failed => {
+                self.artifact.is_none()
+                    && self.key_ref.is_none()
+                    && self.retention.is_none()
+                    && self.transcript_start_event_id.is_some()
+                    && self.transcript_stop_event_id.is_some()
+                    && self.failure_reason_code.is_some()
+            }
+        };
+        if legal {
+            Ok(())
+        } else {
+            Err(ErrorCode::SCHEMA_VIOLATION)
+        }
+    }
+}
+
+impl CallRecordingMetadata {
+    fn validate_failed_result(&self) -> std::result::Result<(), &'static str> {
+        if self.recording_start_event_id.is_none()
+            || self.recording_stop_event_id.is_none()
+            || self.failure_reason_code.is_none()
+            || self.key_ref.is_some()
+            || self.artifact.is_some()
+            || self.retention.is_some()
+            || self.retention_policy_id.is_some()
+            || self.content_digest.is_some()
+            || self.duration_ms.is_some()
+            || self.media_type.is_some()
+            || self.failure_message.is_some()
+        {
+            return Err(ErrorCode::SCHEMA_VIOLATION);
+        }
+        Ok(())
+    }
 }
 
 impl CallRecordingArtifactCurrentValue {
@@ -887,46 +1057,14 @@ impl CallRecordingArtifactCurrentValue {
                 }
                 Ok(())
             }
-            CallCaptureResultStatus::Failed => {
-                if self.details.key_ref.is_some()
-                    || self.details.recording_stop_event_id.is_none()
-                    || self.details.artifact.is_some()
-                    || self
-                        .details
-                        .failure_message
-                        .as_deref()
-                        .is_some_and(contains_backend_direct_recording_ref)
-                {
-                    return Err(ErrorCode::SCHEMA_VIOLATION);
-                }
-                Ok(())
-            }
+            CallCaptureResultStatus::Failed => self.details.validate_failed_result(),
         }
     }
 }
 
 impl CallTranscriptArtifactCurrentValue {
     pub fn validate(&self) -> std::result::Result<(), &'static str> {
-        if self.details.transcript_start_event_id.is_none()
-            || (self.status != CallCaptureResultStatus::Pending
-                && self.details.transcript_stop_event_id.is_none())
-            || (self.status == CallCaptureResultStatus::Ready && self.details.retention.is_none())
-            || (self.status == CallCaptureResultStatus::Pending
-                && (self.details.transcript_stop_event_id.is_some()
-                    || self.details.failure_reason_code.is_some()
-                    || self.details.content_digest.is_some()
-                    || self.details.media_type.is_some()
-                    || self.details.language.is_some()
-                    || self.details.retention_policy_id.is_some()
-                    || self
-                        .details
-                        .retention
-                        .as_ref()
-                        .is_none_or(|retention| retention.consent_confirmed != Some(true))))
-        {
-            return Err(ErrorCode::SCHEMA_VIOLATION);
-        }
-        Ok(())
+        self.details.validate_for_status(self.status)
     }
 }
 
@@ -949,20 +1087,59 @@ pub enum CallLifecycleState {
 #[serde(deny_unknown_fields)]
 pub struct CallCreatePayload {
     pub initial_state: CallLifecycleState,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub schedule_binding: Option<CallScheduleBinding>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallScheduleBinding {
+    pub strand_id: StrandId,
+    pub schedule_source_ref: CommittedEventRef,
+    #[serde(deserialize_with = "deserialize_schedule_occurrence")]
+    pub occurrence: Option<String>,
+}
+
+fn deserialize_schedule_occurrence<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Option::<String>::deserialize(deserializer)
+}
+
+fn is_call_initial_state(state: CallLifecycleState) -> bool {
+    matches!(
+        state,
+        CallLifecycleState::Scheduled
+            | CallLifecycleState::Ringing
+            | CallLifecycleState::Connecting
+    )
 }
 
 impl CallCreatePayload {
     pub fn validate(&self) -> std::result::Result<(), &'static str> {
-        if matches!(
-            self.initial_state,
-            CallLifecycleState::Scheduled
-                | CallLifecycleState::Ringing
-                | CallLifecycleState::Connecting
-        ) {
-            Ok(())
-        } else {
-            Err(ReasonCode::CALL_STATE_TRANSITION_INVALID)
+        if !is_call_initial_state(self.initial_state) {
+            return Err(ReasonCode::CALL_STATE_TRANSITION_INVALID);
         }
+        if (self.initial_state == CallLifecycleState::Scheduled) != self.schedule_binding.is_some()
+        {
+            return Err(ErrorCode::SCHEMA_VIOLATION);
+        }
+        if let Some(occurrence) = self
+            .schedule_binding
+            .as_ref()
+            .and_then(|binding| binding.occurrence.as_deref())
+        {
+            crate::objects::productivity::validate_canonical_occurrence_key(occurrence)
+                .map_err(|_| ErrorCode::SCHEMA_VIOLATION)?;
+        }
+        Ok(())
     }
 }
 
@@ -977,6 +1154,26 @@ pub struct CallStateTransition {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub failure_reason_code: Option<CallCaptureFailureReasonCode>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub timeout_basis: Option<CallTimeoutBasis>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallTimeoutBasis {
+    pub expected_commit_id: RealmCommitId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub expected_roster_commit_id: Option<RealmCommitId>,
 }
 
 /// The lifecycle current includes the accepted creation's null predecessor;
@@ -1000,13 +1197,20 @@ where
     Option::<CallLifecycleState>::deserialize(deserializer)
 }
 
+impl From<&CallStateTransition> for CallStateCurrentValue {
+    fn from(transition: &CallStateTransition) -> Self {
+        Self {
+            from: Some(transition.from),
+            to: transition.to,
+            failure_reason_code: transition.failure_reason_code.clone(),
+        }
+    }
+}
+
 impl CallStateCurrentValue {
     pub fn validate(&self) -> std::result::Result<(), &'static str> {
-        if self.from.is_none() {
-            CallCreatePayload {
-                initial_state: self.to,
-            }
-            .validate()?;
+        if self.from.is_none() && !is_call_initial_state(self.to) {
+            return Err(ReasonCode::CALL_STATE_TRANSITION_INVALID);
         }
         if (self.to == CallLifecycleState::Failed) != self.failure_reason_code.is_some() {
             return Err(ErrorCode::SCHEMA_VIOLATION);
@@ -1097,6 +1301,29 @@ impl CallStatePayload {
         }) {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
+        if let Some(transition) = self.state_transition.as_ref()
+            && let Some(basis) = transition.timeout_basis.as_ref()
+        {
+            use CallLifecycleState::*;
+            if !matches!(
+                (transition.from, transition.to),
+                (Scheduled, Missed) | (Ringing, Missed) | (Connecting, Failed) | (Active, Ended)
+            ) || (transition.from == Active) != basis.expected_roster_commit_id.is_some()
+                || (transition.from == Connecting
+                    && transition
+                        .failure_reason_code
+                        .as_ref()
+                        .map(CallCaptureFailureReasonCode::as_str)
+                        != Some("media_negotiation_timeout"))
+                || self.focus.is_some()
+                || self.roster_delta.is_some()
+                || self.moderation_delta.is_some()
+                || self.recording_transition.is_some()
+                || self.transcript_transition.is_some()
+            {
+                return Err(ErrorCode::SCHEMA_VIOLATION);
+            }
+        }
         if self.state_transition.is_none()
             && self.focus.is_none()
             && self.recording_transition.is_none()
@@ -1158,36 +1385,13 @@ impl CallStatePayload {
                 .as_ref()
                 .ok_or(ErrorCode::SCHEMA_VIOLATION)?
                 .validate_ready_artifact(&self.call_id, &transition.recording_id),
-            CallRecordingState::Failed => {
-                let capture_metadata = transition
-                    .capture_metadata
-                    .as_ref()
-                    .ok_or(ErrorCode::SCHEMA_VIOLATION)?;
-                if capture_metadata.key_ref.is_some()
-                    || capture_metadata.recording_stop_event_id.is_none()
-                {
-                    return Err(ErrorCode::SCHEMA_VIOLATION);
-                }
-                if capture_metadata.artifact.is_some()
-                    || capture_metadata
-                        .failure_message
-                        .as_deref()
-                        .is_some_and(contains_backend_direct_recording_ref)
-                {
-                    return Err(ReasonCode::RECORDING_ARTIFACT_PIPELINE_BYPASSED);
-                }
-                Ok(())
-            }
-            _ if transition
+            CallRecordingState::Failed => transition
                 .capture_metadata
                 .as_ref()
-                .is_some_and(|metadata| {
-                    metadata.key_ref.is_some() || metadata.artifact.is_some()
-                }) =>
-            {
-                Err(ErrorCode::SCHEMA_VIOLATION)
-            }
-            _ => Ok(()),
+                .ok_or(ErrorCode::SCHEMA_VIOLATION)?
+                .validate_failed_result(),
+            CallRecordingState::Stopped if transition.capture_metadata.is_none() => Ok(()),
+            _ => Err(ErrorCode::SCHEMA_VIOLATION),
         }
     }
 
@@ -1213,31 +1417,29 @@ impl CallStatePayload {
         }
         match transition.to {
             CallTranscriptState::Ready => {
-                let capture_metadata = transition
-                    .capture_metadata
-                    .as_ref()
-                    .ok_or(ErrorCode::SCHEMA_VIOLATION)?;
-                if capture_metadata.transcript_start_event_id.is_none()
-                    || capture_metadata.transcript_stop_event_id.is_none()
-                    || capture_metadata.retention.is_none()
-                {
-                    return Err(ErrorCode::SCHEMA_VIOLATION);
-                }
-                Ok(())
-            }
-            CallTranscriptState::Failed => {
                 let metadata = transition
                     .capture_metadata
                     .as_ref()
                     .ok_or(ErrorCode::SCHEMA_VIOLATION)?;
-                if metadata.transcript_start_event_id.is_none()
-                    || metadata.transcript_stop_event_id.is_none()
+                metadata.validate_for_status(CallCaptureResultStatus::Ready)?;
+                let artifact = metadata
+                    .artifact
+                    .as_ref()
+                    .ok_or(ErrorCode::SCHEMA_VIOLATION)?;
+                if artifact.call_id != self.call_id
+                    || artifact.recording_id != transition.recording_id
                 {
                     return Err(ErrorCode::SCHEMA_VIOLATION);
                 }
                 Ok(())
             }
-            _ => Ok(()),
+            CallTranscriptState::Failed => transition
+                .capture_metadata
+                .as_ref()
+                .ok_or(ErrorCode::SCHEMA_VIOLATION)?
+                .validate_for_status(CallCaptureResultStatus::Failed),
+            CallTranscriptState::Stopped if transition.capture_metadata.is_none() => Ok(()),
+            _ => Err(ErrorCode::SCHEMA_VIOLATION),
         }
     }
 }
@@ -1297,17 +1499,6 @@ fn call_capture_failure_reason_code_is_valid(value: &str) -> bool {
     })
 }
 
-fn contains_backend_direct_recording_ref(value: &str) -> bool {
-    let lower = value.to_ascii_lowercase();
-    lower.contains("http://")
-        || lower.contains("https://")
-        || lower.contains("s3://")
-        || lower.contains("gs://")
-        || lower.contains("livekit")
-        || lower.contains("gcs")
-        || lower.contains("s3.amazonaws.com")
-}
-
 fn schema_violation<T>(message: impl Into<String>) -> Result<T> {
     Err(WireError::Protocol(format!(
         "schema_violation: {}",
@@ -1329,6 +1520,28 @@ mod call_current_tests {
     use super::*;
 
     #[test]
+    fn signed_call_timeout_basis_is_not_materialized_in_public_current() {
+        let transition = CallStateTransition {
+            from: CallLifecycleState::Active,
+            to: CallLifecycleState::Ended,
+            failure_reason_code: None,
+            timeout_basis: Some(CallTimeoutBasis {
+                expected_commit_id: RealmCommitId::from_digest([4; 32]),
+                governance_generation: 7,
+                expected_roster_commit_id: Some(RealmCommitId::from_digest([5; 32])),
+            }),
+        };
+        let event = serde_json::to_value(&transition).unwrap();
+        assert_eq!(event["timeout_basis"]["governance_generation"], "7");
+        let current = CallStateCurrentValue::from(&transition);
+        assert!(current.validate().is_ok());
+        assert_eq!(
+            serde_json::to_value(current).unwrap(),
+            serde_json::json!({"from":"active","to":"ended"}),
+        );
+    }
+
+    #[test]
     fn call_current_creation_has_a_required_null_predecessor_only_for_initial_states() {
         for state in ["scheduled", "ringing", "connecting"] {
             let wire = json!({"from":null,"to":state});
@@ -1345,7 +1558,8 @@ mod call_current_tests {
             );
             assert_eq!(
                 CallCreatePayload {
-                    initial_state: current.to
+                    initial_state: current.to,
+                    schedule_binding: None,
                 }
                 .validate(),
                 Err(ReasonCode::CALL_STATE_TRANSITION_INVALID)

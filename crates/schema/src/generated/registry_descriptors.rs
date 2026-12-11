@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=37, special_forms=15, actions=143, approval_carriers=4, schemas=226,
+// Entries: id_kinds=37, special_forms=15, actions=143, approval_carriers=4, schemas=227,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -893,12 +893,15 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         risk_tier: CapabilityRiskTier::High,
         required_constraints: &[],
         required_evaluator_checks: &[],
-        target_event_kinds: &[event_kind_str::CALL_STATE],
+        target_event_kinds: &[
+            event_kind_str::CALL_RECORDING_START,
+            event_kind_str::CALL_STATE,
+        ],
         grant_authority_actions: &[],
         profile: None,
         root_control_only: false,
         subject_only: false,
-        event_mapping_kind: "scope_suffix_variant",
+        event_mapping_kind: "aggregate_admin",
         approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
         approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
         approver_capability_action: None,
@@ -3295,6 +3298,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::CALL_SIGNAL_PLAINTEXT_V1,
         file: "schemas/call-signal-plaintext.schema.json",
+    },
+    SchemaDescriptor {
+        schema_id: SchemaId::CALL_TRANSCRIPT_ARTIFACT_V1,
+        file: "schemas/call-transcript-artifact.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::CAPABILITY_V1,

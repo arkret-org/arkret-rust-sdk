@@ -801,6 +801,12 @@ pub struct RealmMediaServiceValue {
         skip_serializing_if = "Option::is_none"
     )]
     pub recording_supported: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_non_null_optional"
+    )]
+    pub transcription_supported: Option<bool>,
 }
 
 impl RealmMediaServiceValue {
@@ -1018,9 +1024,9 @@ mod media_service_tests {
 
 include!("generated/realm_contracts.rs");
 
-pub use crate::objects::productivity::SearchPolicy;
-
 pub use arkret_wire::RealmGhostId;
+
+pub use crate::objects::productivity::SearchPolicy;
 
 /// Exact external identity namespace of an authorized Bridge installation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

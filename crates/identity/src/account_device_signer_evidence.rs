@@ -622,6 +622,25 @@ pub fn verify_historical_producer_event_signature(
             )
             .map_err(|e| signature_invalid(e.to_string()))
         }
+        F::CallService(fact) => {
+            fact.validate_event_binding(event, suite)?;
+            let raw = arkret_canonical::base64url_decode(fact.key.public_key_base64url.as_str())
+                .map_err(|e| signature_invalid(e.to_string()))?;
+            let bytes = EventProofBuilder::new()
+                .envelope_bytes(event)
+                .map_err(|e| signature_invalid(e.to_string()))?;
+            arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+                event
+                    .producer_proof
+                    .as_ref()
+                    .ok_or_else(|| signature_invalid("Service proof absent"))?,
+                &bytes,
+                &event.actor_id,
+                &PublicKeyMaterial::Ed25519Raw { bytes: raw },
+                suite,
+            )
+            .map_err(|e| signature_invalid(e.to_string()))
+        }
     }
 }
 pub fn verify_historical_producer_committed_event(

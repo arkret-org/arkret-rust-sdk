@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=226, active=226
+// Entries: schema_ids=227, active=227
 
 use serde::{Deserialize, Serialize};
 
@@ -60,6 +60,7 @@ pub enum SchemaId {
     CallInvitationOperationsV1,
     CallRecordingArtifactV1,
     CallSignalPlaintextV1,
+    CallTranscriptArtifactV1,
     CapabilityV1,
     CommittedEventSubscribeFrameV1,
     CommonIdsV1,
@@ -290,6 +291,7 @@ impl SchemaId {
         Self::CallInvitationOperationsV1,
         Self::CallRecordingArtifactV1,
         Self::CallSignalPlaintextV1,
+        Self::CallTranscriptArtifactV1,
         Self::CapabilityV1,
         Self::CommittedEventSubscribeFrameV1,
         Self::CommonIdsV1,
@@ -520,6 +522,7 @@ impl SchemaId {
         Self::CallInvitationOperationsV1,
         Self::CallRecordingArtifactV1,
         Self::CallSignalPlaintextV1,
+        Self::CallTranscriptArtifactV1,
         Self::CapabilityV1,
         Self::CommittedEventSubscribeFrameV1,
         Self::CommonIdsV1,
@@ -852,9 +855,11 @@ impl SchemaId {
     /// Canonical metadata for call recording artifacts after Arkret blob pipeline ingestion,
     /// including recording exporter context, retention policy and deletion audit binding.
     pub const CALL_RECORDING_ARTIFACT_V1: &'static str = "ak.schema.call_recording_artifact.v1";
-    /// Closed top-level E2EE plaintext for ak.call.signal, with signal_kind-specific data
-    /// validation defined by the WebRTC signaling profile.
+    /// Closed E2EE Call Signal plaintext with one closed data contract per registered signal_kind.
     pub const CALL_SIGNAL_PLAINTEXT_V1: &'static str = "ak.schema.call_signal_plaintext.v1";
+    /// Canonical encrypted call transcript Blob metadata with exact MLS Start provenance and
+    /// retention audit.
+    pub const CALL_TRANSCRIPT_ARTIFACT_V1: &'static str = "ak.schema.call_transcript_artifact.v1";
     pub const CAPABILITY_V1: &'static str = "ak.schema.capability.v1";
     /// Closed data/control frame union for ak.self.committed_event.stream.subscribe.v1.
     pub const COMMITTED_EVENT_SUBSCRIBE_FRAME_V1: &'static str =
@@ -1412,6 +1417,7 @@ impl SchemaId {
             Self::CallInvitationOperationsV1 => Self::CALL_INVITATION_OPERATIONS_V1,
             Self::CallRecordingArtifactV1 => Self::CALL_RECORDING_ARTIFACT_V1,
             Self::CallSignalPlaintextV1 => Self::CALL_SIGNAL_PLAINTEXT_V1,
+            Self::CallTranscriptArtifactV1 => Self::CALL_TRANSCRIPT_ARTIFACT_V1,
             Self::CapabilityV1 => Self::CAPABILITY_V1,
             Self::CommittedEventSubscribeFrameV1 => Self::COMMITTED_EVENT_SUBSCRIBE_FRAME_V1,
             Self::CommonIdsV1 => Self::COMMON_IDS_V1,
@@ -1689,6 +1695,7 @@ impl SchemaId {
             Self::CallInvitationOperationsV1 => "schemas/call-invitation-operations.schema.json",
             Self::CallRecordingArtifactV1 => "schemas/call-recording-artifact.schema.json",
             Self::CallSignalPlaintextV1 => "schemas/call-signal-plaintext.schema.json",
+            Self::CallTranscriptArtifactV1 => "schemas/call-transcript-artifact.schema.json",
             Self::CapabilityV1 => "schemas/capability-grant.schema.json",
             Self::CommittedEventSubscribeFrameV1 => {
                 "schemas/committed-event-subscribe-frame.schema.json"
@@ -1964,6 +1971,7 @@ impl SchemaId {
             Self::CALL_INVITATION_OPERATIONS_V1 => Some(Self::CallInvitationOperationsV1),
             Self::CALL_RECORDING_ARTIFACT_V1 => Some(Self::CallRecordingArtifactV1),
             Self::CALL_SIGNAL_PLAINTEXT_V1 => Some(Self::CallSignalPlaintextV1),
+            Self::CALL_TRANSCRIPT_ARTIFACT_V1 => Some(Self::CallTranscriptArtifactV1),
             Self::CAPABILITY_V1 => Some(Self::CapabilityV1),
             Self::COMMITTED_EVENT_SUBSCRIBE_FRAME_V1 => Some(Self::CommittedEventSubscribeFrameV1),
             Self::COMMON_IDS_V1 => Some(Self::CommonIdsV1),

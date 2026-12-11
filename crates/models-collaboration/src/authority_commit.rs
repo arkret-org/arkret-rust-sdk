@@ -335,11 +335,123 @@ impl ServiceHistoricalSignerFact {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CallServiceHistoricalSignerFactKind {
+    CallService,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallServiceHistoricalSignerFact {
+    pub kind: CallServiceHistoricalSignerFactKind,
+    pub event_id: EventId,
+    pub actor: ActorId,
+    pub verification_method: DidUrl,
+    pub key: arkret_models_identity::CallServiceHistoricalSigningKey,
+    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
+    pub accepted_at: DateTime<Utc>,
+}
+
+impl CallServiceHistoricalSignerFact {
+    pub fn digest(&self) -> Result<Hash> {
+        if !matches!(self.actor, ActorId::Service { .. }) {
+            return Err(WireError::Protocol(
+                "Call signer fact requires the actual Service actor".into(),
+            ));
+        }
+        Ok(Hash::new(arkret_canonical::canonical_sha256(self)?)?)
+    }
+
+    pub fn validate_event_binding(
+        &self,
+        event: &Event,
+        suite: arkret_canonical::DigestSuite,
+    ) -> Result<()> {
+        use crate::events_payloads::call::{
+            CallRecordingState, CallStatePayload, CallTranscriptState,
+        };
+
+        self.digest()?;
+        self.key.validate_for_realm(&event.realm_id)?;
+        event.verify_producer_proof_self_consistency(suite)?;
+        if event.kind != EventKind::CallState
+            || self.event_id != event.event_id
+            || &self.actor != event.actual_signer()
+            || event.applet_id.is_some()
+            || event
+                .producer_proof
+                .as_ref()
+                .is_none_or(|proof| proof.verification_method != self.verification_method)
+        {
+            return Err(WireError::Protocol(
+                "Call signer fact differs from its original producer or Event".into(),
+            ));
+        }
+        let payload: CallStatePayload =
+            serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+        payload
+            .validate()
+            .map_err(|err| WireError::Protocol(err.to_owned()))?;
+        match &self.key.media_assignment_ref {
+            None if event.executed_by.is_none()
+                && payload
+                    .state_transition
+                    .as_ref()
+                    .and_then(|s| s.timeout_basis.as_ref())
+                    .is_some_and(|basis| {
+                        basis.governance_generation == self.key.governance_generation
+                    }) =>
+            {
+                Ok(())
+            }
+            Some(_)
+                if payload.recording_transition.as_ref().is_some_and(|value| {
+                    matches!(
+                        value.to,
+                        CallRecordingState::Ready | CallRecordingState::Failed
+                    )
+                }) || payload.transcript_transition.as_ref().is_some_and(|value| {
+                    matches!(
+                        value.to,
+                        CallTranscriptState::Ready | CallTranscriptState::Failed
+                    )
+                }) =>
+            {
+                Ok(())
+            }
+            _ => Err(WireError::Protocol(
+                "Call signer fact has the wrong native or assigned producer role".into(),
+            )),
+        }
+    }
+
+    pub fn validate_commit_binding(
+        &self,
+        full: &arkret_wire::CommittedEventFullView,
+        suite: arkret_canonical::DigestSuite,
+    ) -> Result<()> {
+        full.validate_shape()?;
+        full.commit.verify_commit_id_matches_content()?;
+        self.validate_event_binding(&full.event, suite)?;
+        if full.commit.committed_at != self.accepted_at
+            || full.commit.governance_generation != self.key.governance_generation
+            || full.commit.producer_signer_fact_digest.as_ref() != Some(&self.digest()?)
+        {
+            return Err(WireError::Protocol(
+                "Call historical signer fact is not bound by its original Commit".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum HistoricalProducerSignerFact {
     AccountDevice(AccountDeviceHistoricalSignerFact),
     Service(ServiceHistoricalSignerFact),
+    CallService(CallServiceHistoricalSignerFact),
     RealmDevice(RealmDeviceHistoricalSignerFact),
     RealmControl(RealmControlHistoricalSignerFact),
     RealmRecoveryService(RealmRecoveryServiceHistoricalSignerFact),
@@ -367,6 +479,7 @@ impl HistoricalProducerSignerFact {
         match self {
             Self::AccountDevice(f) => &f.event_id,
             Self::Service(f) => &f.event_id,
+            Self::CallService(f) => &f.event_id,
             Self::RealmDevice(f) => &f.event_id,
             Self::RealmControl(f) => &f.event_id,
             Self::RealmRecoveryService(f) => &f.event_id,
@@ -386,6 +499,7 @@ impl HistoricalProducerSignerFact {
         match self {
             Self::AccountDevice(fact) => Some(fact),
             Self::Service(_)
+            | Self::CallService(_)
             | Self::RealmDevice(_)
             | Self::RealmControl(_)
             | Self::RealmRecoveryService(_)
@@ -398,6 +512,7 @@ impl HistoricalProducerSignerFact {
         match self {
             Self::AccountDevice(f) => f.digest(),
             Self::Service(f) => f.digest(),
+            Self::CallService(f) => f.digest(),
             Self::RealmDevice(f) => f.digest(),
             Self::RealmControl(f) => f.digest(),
             Self::RealmRecoveryService(f) => f.digest(),
@@ -414,6 +529,7 @@ impl HistoricalProducerSignerFact {
         match self {
             Self::AccountDevice(f) => f.validate_event_binding(event, suite),
             Self::Service(f) => f.validate_event_binding(event, suite),
+            Self::CallService(f) => f.validate_event_binding(event, suite),
             Self::RealmDevice(f) => f.validate_event_binding(event, suite),
             Self::RealmControl(f) => f.validate_event_binding(event, suite),
             Self::RealmRecoveryService(f) => f.validate_event_binding(event, suite),
@@ -437,6 +553,7 @@ impl HistoricalProducerSignerFact {
         match self {
             Self::AccountDevice(f) => f.validate_commit_binding(full, suite),
             Self::Service(f) => f.validate_commit_binding(full, suite),
+            Self::CallService(f) => f.validate_commit_binding(full, suite),
             Self::RealmDevice(f) => f.validate_commit_binding(full, suite),
             Self::RealmControl(f) => f.validate_commit_binding(full, suite),
             Self::RealmRecoveryService(f) => f.validate_commit_binding(full, suite),
@@ -2557,6 +2674,9 @@ pub fn validate_new_producer_admission_fact(
             fact.validate_event_binding(event, suite)
         }
         (None, Some(HistoricalProducerSignerFact::Service(fact))) => {
+            fact.validate_event_binding(event, suite)
+        }
+        (None, Some(HistoricalProducerSignerFact::CallService(fact))) => {
             fact.validate_event_binding(event, suite)
         }
         (None, None) if event.applet_id.is_none() || !matches!(event.actual_signer(), ActorId::Service { .. }) => Ok(()),

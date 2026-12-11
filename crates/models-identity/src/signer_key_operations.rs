@@ -522,12 +522,46 @@ impl ServiceHistoricalSigningKey {
     }
 }
 
+/// Original governing Station or assigned Call media-service key. This is historical evidence only.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct CallServiceHistoricalSigningKey {
+    pub public_key_base64url: Base64UrlString,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub media_assignment_ref: Option<CommittedEventRef>,
+}
+
+impl CallServiceHistoricalSigningKey {
+    pub fn validate_for_realm(&self, realm: &RealmId) -> Result<()> {
+        validate_ed25519_public_key(self.public_key_base64url.as_str())?;
+        if self
+            .media_assignment_ref
+            .as_ref()
+            .is_some_and(|value| value.stream_ref.realm_id() != realm)
+        {
+            return Err(self_signer_error(
+                ErrorCode::StateMismatch,
+                "Call media assignment belongs to another Realm",
+            ));
+        }
+        Ok(())
+    }
+}
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum QueryKeyWire {
     Device(CurrentDeviceSigningKey),
     Committed(ResolvedSignerKey),
     Service(ServiceHistoricalSigningKey),
+    CallService(CallServiceHistoricalSigningKey),
 }
 
 #[derive(Serialize)]
@@ -536,6 +570,7 @@ enum QueryKeyWireRef<'a> {
     Device(&'a CurrentDeviceSigningKey),
     Committed(&'a ResolvedSignerKey),
     Service(&'a ServiceHistoricalSigningKey),
+    CallService(&'a CallServiceHistoricalSigningKey),
 }
 
 /// One answer to one exact selector.
@@ -583,6 +618,11 @@ pub enum SignerKeyResolution {
         key: ServiceHistoricalSigningKey,
         accepted_at: DateTime<Utc>,
     },
+    HistoricalCallServiceResolved {
+        selector: SignerKeyQuerySelector,
+        key: CallServiceHistoricalSigningKey,
+        accepted_at: DateTime<Utc>,
+    },
     /// The Station holds no answer it may give for this exact selector.
     ///
     /// It is one indistinguishable bucket on purpose: "no such signer", "not
@@ -599,6 +639,7 @@ impl SignerKeyResolution {
             | Self::CurrentResolved { selector, .. }
             | Self::HistoricalResolved { selector, .. }
             | Self::HistoricalServiceResolved { selector, .. }
+            | Self::HistoricalCallServiceResolved { selector, .. }
             | Self::CompensationDeviceResolved { selector, .. }
             | Self::CompensationStationResolved { selector, .. }
             | Self::Unavailable { selector } => selector,
@@ -611,6 +652,7 @@ impl SignerKeyResolution {
             Self::HistoricalRealmDeviceResolved { .. }
             | Self::CurrentDeviceResolved { .. }
             | Self::HistoricalServiceResolved { .. }
+            | Self::HistoricalCallServiceResolved { .. }
             | Self::CompensationDeviceResolved { .. }
             | Self::CompensationStationResolved { .. }
             | Self::Unavailable { .. } => None,
@@ -630,6 +672,7 @@ impl SignerKeyResolution {
         match self {
             Self::HistoricalResolved { accepted_at, .. }
             | Self::HistoricalServiceResolved { accepted_at, .. }
+            | Self::HistoricalCallServiceResolved { accepted_at, .. }
             | Self::CompensationDeviceResolved { accepted_at, .. }
             | Self::CompensationStationResolved { accepted_at, .. } => Some(*accepted_at),
             Self::HistoricalRealmDeviceResolved { .. }
@@ -703,6 +746,20 @@ impl SignerKeyResolution {
                     ));
                 }
                 key.validate_for_selector(selector, realm_id)
+            }
+            Self::HistoricalCallServiceResolved { selector, key, .. } => {
+                if !matches!(
+                    selector,
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::Service { .. }
+                    }
+                ) {
+                    return Err(self_signer_error(
+                        ErrorCode::SchemaViolation,
+                        "Call Service key requires an exact historical Service selector",
+                    ));
+                }
+                key.validate_for_realm(realm_id)
             }
             Self::HistoricalServiceResolved { selector, key, .. } => {
                 key.validate_for_selector(selector, realm_id)
@@ -896,6 +953,29 @@ impl Serialize for SignerKeyResolution {
                     compensation_basis_digest: None,
                 }
             }
+            Self::HistoricalCallServiceResolved {
+                selector,
+                key,
+                accepted_at,
+            } => {
+                if !matches!(
+                    selector,
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::Service { .. }
+                    }
+                ) {
+                    return Err(serde::ser::Error::custom(
+                        "Service key requires historical Service selector",
+                    ));
+                }
+                SignerKeyQueryResultWireRef {
+                    selector,
+                    status: SignerKeyQueryStatus::Resolved,
+                    key: Some(QueryKeyWireRef::CallService(key)),
+                    accepted_at: Some(*accepted_at),
+                    compensation_basis_digest: None,
+                }
+            }
             Self::CompensationStationResolved {
                 selector,
                 key,
@@ -1081,6 +1161,23 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
             ) =>
             {
                 Ok(Self::HistoricalServiceResolved {
+                    selector: wire.selector,
+                    key,
+                    accepted_at,
+                })
+            }
+            (
+                SignerKeyQueryStatus::Resolved,
+                WireField::Present(QueryKeyWire::CallService(key)),
+                WireField::Present(CanonicalAcceptedAt(accepted_at)),
+            ) if matches!(
+                wire.selector,
+                SignerKeyQuerySelector::HistoricalEvent {
+                    sender: HistoricalSignerKeyQuerySender::Service { .. }
+                }
+            ) =>
+            {
+                Ok(Self::HistoricalCallServiceResolved {
                     selector: wire.selector,
                     key,
                     accepted_at,
