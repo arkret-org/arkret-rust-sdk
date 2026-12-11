@@ -1,10 +1,7 @@
 //! Call-state and call-participant payloads.
 
 use arkret_models_crypto::EncryptedAttachmentKeyRef;
-use arkret_wire::{
-    ActorId, CommittedEventRef, CurrentRevision, DeviceId, DidCoreId, ExporterLabelId, SchemaId,
-    StrandId,
-};
+use arkret_wire::{ActorId, CurrentRevision, DeviceId, DidCoreId, ExporterLabelId, SchemaId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -1071,7 +1068,6 @@ impl CallTranscriptArtifactCurrentValue {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CallLifecycleState {
-    Scheduled,
     Ringing,
     Connecting,
     Active,
@@ -1081,66 +1077,29 @@ pub enum CallLifecycleState {
     Cancelled,
 }
 
-/// Genesis payload for `ak.call.create`. The CallId is derived from the
-/// accepted EventId and therefore is deliberately absent here.
+/// Closed set of states that can be written by an actual Call initiation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CallInitialState {
+    Ringing,
+    Connecting,
+}
+
+impl From<CallInitialState> for CallLifecycleState {
+    fn from(state: CallInitialState) -> Self {
+        match state {
+            CallInitialState::Ringing => Self::Ringing,
+            CallInitialState::Connecting => Self::Connecting,
+        }
+    }
+}
+
+/// Genesis payload for `ak.call.create`. The CallId derives from the
+/// accepted EventId. Calendar scheduling is never carried by this Event.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallCreatePayload {
-    pub initial_state: CallLifecycleState,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
-    )]
-    pub schedule_binding: Option<CallScheduleBinding>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CallScheduleBinding {
-    pub strand_id: StrandId,
-    pub schedule_source_ref: CommittedEventRef,
-    #[serde(deserialize_with = "deserialize_schedule_occurrence")]
-    pub occurrence: Option<String>,
-}
-
-fn deserialize_schedule_occurrence<'de, D>(
-    deserializer: D,
-) -> std::result::Result<Option<String>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    Option::<String>::deserialize(deserializer)
-}
-
-fn is_call_initial_state(state: CallLifecycleState) -> bool {
-    matches!(
-        state,
-        CallLifecycleState::Scheduled
-            | CallLifecycleState::Ringing
-            | CallLifecycleState::Connecting
-    )
-}
-
-impl CallCreatePayload {
-    pub fn validate(&self) -> std::result::Result<(), &'static str> {
-        if !is_call_initial_state(self.initial_state) {
-            return Err(ReasonCode::CALL_STATE_TRANSITION_INVALID);
-        }
-        if (self.initial_state == CallLifecycleState::Scheduled) != self.schedule_binding.is_some()
-        {
-            return Err(ErrorCode::SCHEMA_VIOLATION);
-        }
-        if let Some(occurrence) = self
-            .schedule_binding
-            .as_ref()
-            .and_then(|binding| binding.occurrence.as_deref())
-        {
-            crate::objects::productivity::validate_canonical_occurrence_key(occurrence)
-                .map_err(|_| ErrorCode::SCHEMA_VIOLATION)?;
-        }
-        Ok(())
-    }
+    pub initial_state: CallInitialState,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1209,7 +1168,12 @@ impl From<&CallStateTransition> for CallStateCurrentValue {
 
 impl CallStateCurrentValue {
     pub fn validate(&self) -> std::result::Result<(), &'static str> {
-        if self.from.is_none() && !is_call_initial_state(self.to) {
+        if self.from.is_none()
+            && !matches!(
+                self.to,
+                CallLifecycleState::Ringing | CallLifecycleState::Connecting
+            )
+        {
             return Err(ReasonCode::CALL_STATE_TRANSITION_INVALID);
         }
         if (self.to == CallLifecycleState::Failed) != self.failure_reason_code.is_some() {
@@ -1307,7 +1271,7 @@ impl CallStatePayload {
             use CallLifecycleState::*;
             if !matches!(
                 (transition.from, transition.to),
-                (Scheduled, Missed) | (Ringing, Missed) | (Connecting, Failed) | (Active, Ended)
+                (Ringing, Missed) | (Connecting, Failed) | (Active, Ended)
             ) || (transition.from == Active) != basis.expected_roster_commit_id.is_some()
                 || (transition.from == Connecting
                     && transition
@@ -1542,8 +1506,46 @@ mod call_current_tests {
     }
 
     #[test]
+    fn call_genesis_has_two_initial_states_and_no_calendar_fields() {
+        for (wire, state) in [
+            ("ringing", CallLifecycleState::Ringing),
+            ("connecting", CallLifecycleState::Connecting),
+        ] {
+            let json = json!({"initial_state":wire});
+            let payload: CallCreatePayload = serde_json::from_value(json.clone()).unwrap();
+            assert_eq!(CallLifecycleState::from(payload.initial_state), state);
+            assert_eq!(serde_json::to_value(payload).unwrap(), json);
+        }
+        for wire in [
+            "scheduled",
+            "active",
+            "ended",
+            "missed",
+            "failed",
+            "cancelled",
+        ] {
+            assert!(
+                serde_json::from_value::<CallCreatePayload>(json!({"initial_state":wire})).is_err()
+            );
+        }
+        assert!(serde_json::from_value::<CallCreatePayload>(
+            json!({"initial_state":"ringing","schedule_binding":{"occurrence":"2026-12-03T10:00:00[Etc/UTC]"}})
+        ).is_err());
+        assert!(
+            serde_json::from_value::<CallStateCurrentValue>(json!({"from":null,"to":"scheduled"}))
+                .is_err()
+        );
+        assert!(
+            serde_json::from_value::<CallStateTransition>(
+                json!({"from":"scheduled","to":"missed"})
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn call_current_creation_has_a_required_null_predecessor_only_for_initial_states() {
-        for state in ["scheduled", "ringing", "connecting"] {
+        for state in ["ringing", "connecting"] {
             let wire = json!({"from":null,"to":state});
             let current: CallStateCurrentValue = serde_json::from_value(wire.clone()).unwrap();
             current.validate().unwrap();
@@ -1554,14 +1556,6 @@ mod call_current_tests {
                 serde_json::from_value(json!({"from":null,"to":state})).unwrap();
             assert_eq!(
                 current.validate(),
-                Err(ReasonCode::CALL_STATE_TRANSITION_INVALID)
-            );
-            assert_eq!(
-                CallCreatePayload {
-                    initial_state: current.to,
-                    schedule_binding: None,
-                }
-                .validate(),
                 Err(ReasonCode::CALL_STATE_TRANSITION_INVALID)
             );
         }

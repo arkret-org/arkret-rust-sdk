@@ -36,7 +36,7 @@ fn moves_crossing_the_display_range_keep_the_original_rsvp_identity() {
 }
 
 #[test]
-fn call_schedule_resolves_original_key_to_its_authoritative_timed_start() {
+fn timed_calendar_projection_preserves_original_key_after_move() {
     let value: CalendarEventFields = serde_json::from_value(json!({
         "start":"2026-12-01T10:00:00","end":"2026-12-01T11:00:00","timezone":"Etc/UTC",
         "tzdb_version":EXECUTABLE_CALENDAR_TZDB_VERSION,"all_day":false,"status":"confirmed",
@@ -48,37 +48,31 @@ fn call_schedule_resolves_original_key_to_its_authoritative_timed_start() {
         ]
     }))
     .unwrap();
-    let revision = || Hash::new(format!("sha256:{}", "22".repeat(32))).unwrap();
-    let moved = value
-        .call_start_instant(Some("2026-12-03T10:00:00[Etc/UTC]"), revision())
+    let page = value
+        .expand_occurrences(&CalendarExpansionInput {
+            range_start: "2026-12-01T00:00:00".into(),
+            range_end: "2026-12-06T00:00:00".into(),
+            limit: 10,
+            schedule_revision_heads: vec![
+                Hash::new(format!("sha256:{}", "22".repeat(32))).unwrap(),
+            ],
+            continuation: None,
+        })
         .unwrap();
-    assert_eq!(moved.to_rfc3339(), "2026-12-04T14:00:00+00:00");
-    for bad in [
-        None,
-        Some("2026-12-02T10:00:00[Etc/UTC]"),
-        Some("2026-12-04T14:00:00[Etc/UTC]"),
-        Some("2026-12-06T10:00:00[Etc/UTC]"),
-        Some("2026-12-03T10:00:00[UTC]"),
-    ] {
-        assert!(value.call_start_instant(bad, revision()).is_err());
-    }
-    let mut single = value;
-    single.recurrence = None;
-    single.occurrence_overrides = None;
+    let mut moved = page
+        .occurrences
+        .iter()
+        .filter(|entry| entry.occurrence == "2026-12-03T10:00:00[Etc/UTC]");
     assert_eq!(
-        single
-            .call_start_instant(None, revision())
-            .unwrap()
-            .to_rfc3339(),
-        "2026-12-01T10:00:00+00:00"
+        moved.next().unwrap().start_instant.unwrap().to_rfc3339(),
+        "2026-12-04T14:00:00+00:00"
     );
+    assert!(moved.next().is_none());
     assert!(
-        single
-            .call_start_instant(Some("2026-12-01T10:00:00[Etc/UTC]"), revision())
-            .is_err()
+        page.occurrences
+            .iter()
+            .all(|entry| entry.occurrence != "2026-12-02T10:00:00[Etc/UTC]")
     );
-    single.tzdb_version = "1900a".to_owned();
-    assert!(single.call_start_instant(None, revision()).is_err());
 }
 
 #[test]
