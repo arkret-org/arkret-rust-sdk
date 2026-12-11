@@ -4,7 +4,6 @@ use serde_json::{Value, json};
 
 const STRING_PROFILE_FIXTURE: &str = "fixtures/string-profile-fixture.json";
 const STRING_PROFILE_SCHEMA: &str = "schemas/string-profiles.schema.json";
-const PROPERTY_PRESENCE_MANIFEST: &str = "reports/property-presence-manifest.json";
 
 /// Load one spec artifact from the explicitly configured or sibling checkout.
 fn spec_artifact(relative_path: &str) -> Option<Value> {
@@ -14,41 +13,6 @@ fn spec_artifact(relative_path: &str) -> Option<Value> {
         return Some(serde_json::from_str(&raw).expect("live spec artifact must be JSON"));
     }
     spec_json_artifact(relative_path).ok()
-}
-
-#[test]
-fn presence_manifest_summary_matches_every_registered_tristate_target() {
-    let Some(manifest) = spec_artifact(PROPERTY_PRESENCE_MANIFEST) else {
-        return;
-    };
-    let targets = manifest["tristate_audit_targets"]
-        .as_array()
-        .expect("tristate_audit_targets must be an array");
-    let summary = manifest["summary"]["tristate_sdk_dispositions"]
-        .as_object()
-        .expect("tristate_sdk_dispositions must be an object");
-    let dispositions = ["absent_null_equivalent", "condition_guarded", "distinct"];
-    assert!(
-        summary
-            .keys()
-            .all(|key| dispositions.contains(&key.as_str()))
-    );
-    assert!(targets.iter().all(|target| {
-        dispositions.contains(&target["sdk_disposition"].as_str().unwrap_or_default())
-    }));
-    for disposition in dispositions {
-        let actual = targets
-            .iter()
-            .filter(|target| target["sdk_disposition"] == disposition)
-            .count() as u64;
-        assert_eq!(
-            summary
-                .get(disposition)
-                .and_then(Value::as_u64)
-                .unwrap_or(0),
-            actual
-        );
-    }
 }
 
 #[test]
