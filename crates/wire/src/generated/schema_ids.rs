@@ -849,13 +849,17 @@ impl SchemaId {
     /// Profile fields for calendar-event Strands.
     pub const CALENDAR_EVENT_V1: &'static str = "ak.schema.calendar_event.v1";
     /// Closed exact-envelope call invitation relation, opaque submission, authorized holder-current
-    /// admission and explicit token join branches.
+    /// admission and explicit token join branches. The invitation is restricted to the exact
+    /// ordinary Realm of its accepted CallCreate.
     pub const CALL_INVITATION_OPERATIONS_V1: &'static str =
         "ak.schema.call_invitation_operations.v1";
     /// Canonical metadata for call recording artifacts after Arkret blob pipeline ingestion,
     /// including recording exporter context, retention policy and deletion audit binding.
     pub const CALL_RECORDING_ARTIFACT_V1: &'static str = "ak.schema.call_recording_artifact.v1";
     /// Closed E2EE Call Signal plaintext with one closed data contract per registered signal_kind.
+    /// Endpoints bind the encrypted product payload to the accepted CallCreate and its exact
+    /// ordinary Realm via the outer scope_ref. This is not a visible signal kind or a relay-side
+    /// decryption rule.
     pub const CALL_SIGNAL_PLAINTEXT_V1: &'static str = "ak.schema.call_signal_plaintext.v1";
     /// Canonical encrypted call transcript Blob metadata with exact MLS Start provenance and
     /// retention audit.

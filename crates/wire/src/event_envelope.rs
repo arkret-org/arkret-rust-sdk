@@ -616,6 +616,9 @@ impl TryFrom<EventWire> for Event {
         };
         event.validate_applet_provenance_invariants()?;
         event
+            .validate_call_scope_shape()
+            .map_err(|e| e.to_string())?;
+        event
             .validate_principal_control_genesis_shape()
             .map_err(|error| error.to_string())?;
         Ok(event)
@@ -755,6 +758,16 @@ impl ScopeRef {
                     .to_owned(),
             )),
             Self::Realm { .. } | Self::Sidecar { .. } => Ok(true),
+        }
+    }
+
+    /// Return the id only for the ordinary Realm scope variant, never a
+    /// Sidecar's parent or a private control scope. This is a wire shape
+    /// predicate, not a Realm-purpose, membership or authority check.
+    pub fn as_realm_scope(&self) -> Option<&RealmId> {
+        match self {
+            Self::Realm { realm_id } => Some(realm_id),
+            _ => None,
         }
     }
 
@@ -1284,7 +1297,23 @@ impl Event {
         Ok(())
     }
 
+    pub(crate) fn validate_call_scope_shape(&self) -> Result<()> {
+        if matches!(
+            self.kind,
+            EventKind::CallCreate | EventKind::CallState | EventKind::CallRecordingStart
+        ) && self.scope_ref.as_realm_scope() != Some(&self.realm_id)
+        {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::SchemaViolation,
+                message: "Call Event requires the exact ordinary Realm scope of its envelope"
+                    .to_owned(),
+            });
+        }
+        Ok(())
+    }
+
     fn validate_structural(&self) -> Result<()> {
+        self.validate_call_scope_shape()?;
         // zh/models/realm-and-space.md section 2.5.0: the genesis scope carries
         // no realm_id, so the equality check applies to every other kind and
         // the genesis branch instead pins the closed scope shape.
@@ -1516,7 +1545,7 @@ impl Event {
             Some(realm_id) => realm_id.clone(),
             None => derive_genesis_realm_id(&event_id),
         };
-        Ok(Self {
+        let event = Self {
             event_id,
             kind,
             realm_id,
@@ -1530,7 +1559,9 @@ impl Event {
             applet_id: None,
             external_ref: None,
             producer_proof: None,
-        })
+        };
+        event.validate_call_scope_shape()?;
+        Ok(event)
     }
 }
 
@@ -1587,6 +1618,48 @@ mod event_wire_surface_tests {
     }
 
     const SHA256: arkret_canonical::DigestSuite = arkret_canonical::DigestSuite::Sha256;
+
+    #[test]
+    fn call_event_scope_is_closed_in_wire_and_authoring() {
+        let mut base = base_event();
+        let sidecar = ScopeRef::Sidecar {
+            realm_id: realm(),
+            sidecar_id: SidecarId::from_event_id(&EventId::from_digest(SHA256, [0x31; 32])),
+        };
+        let other_realm = RealmId::from_event_id(&EventId::from_digest(SHA256, [0x32; 32]));
+        for kind in [
+            EventKind::CallCreate,
+            EventKind::CallState,
+            EventKind::CallRecordingStart,
+        ] {
+            base.kind = kind;
+            base.scope_ref = realm_scope();
+            let value = serde_json::to_value(&base).unwrap();
+            let _: Event = serde_json::from_value(value).unwrap();
+            for rejected in [
+                sidecar.clone(),
+                ScopeRef::RealmGenesis,
+                ScopeRef::RealmControl { realm_id: realm() },
+                ScopeRef::realm(other_realm.clone()),
+            ] {
+                let mut wrong = base.clone();
+                wrong.scope_ref = rejected;
+                let value = serde_json::to_value(&wrong).unwrap();
+                assert!(serde_json::from_value::<Event>(value).is_err());
+                assert_eq!(
+                    wrong
+                        .validate_for_submit_structural()
+                        .unwrap_err()
+                        .error_code(),
+                    Some(crate::ErrorCode::SchemaViolation)
+                );
+                assert!(crate::AuthoredEvent::finalize_with_digest_suite(wrong, SHA256).is_err());
+            }
+        }
+        base.kind = EventKind::MessageCreate;
+        base.scope_ref = sidecar;
+        let _: Event = serde_json::from_value(serde_json::to_value(&base).unwrap()).unwrap();
+    }
 
     fn with_consistent_proof(mut event: Event, verification_method: &str) -> Event {
         let mut proof = producer_proof();

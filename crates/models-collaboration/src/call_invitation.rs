@@ -6,6 +6,40 @@ use arkret_wire::DomainSeparationId;
 mod contracts;
 pub use contracts::*;
 
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+enum InvitationRealmScope {
+    Realm { realm_id: arkret_wire::RealmId },
+}
+
+// Limit serialization and parsing of this signed carrier without affecting the
+// shared ScopeRef type used by unrelated protocols.
+mod invitation_realm_scope {
+    use arkret_wire::ScopeRef;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    use super::InvitationRealmScope;
+
+    pub fn serialize<S: Serializer>(value: &ScopeRef, serializer: S) -> Result<S::Ok, S::Error> {
+        let Some(realm_id) = value.as_realm_scope() else {
+            return Err(serde::ser::Error::custom(
+                "Call invitation requires an ordinary Realm scope",
+            ));
+        };
+        InvitationRealmScope::Realm {
+            realm_id: realm_id.clone(),
+        }
+        .serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<ScopeRef, D::Error> {
+        let InvitationRealmScope::Realm { realm_id } =
+            InvitationRealmScope::deserialize(deserializer)?;
+        Ok(ScopeRef::realm(realm_id))
+    }
+}
+
 impl CallInvitationMedia {
     pub fn consent_scope(&self) -> arkret_wire::ConsentScope {
         if self.video || self.screen {
@@ -70,7 +104,7 @@ impl CallInvitationEnvelope {
     ) -> arkret_wire::Result<()> {
         if self.inviter_actor_id != envelope.sender_actor_id
             || self.scope_ref != envelope.scope_ref
-            || self.scope_ref.realm_id() != &envelope.realm_id
+            || self.scope_ref.as_realm_scope() != Some(&envelope.realm_id)
             || self.envelope_digest != canonical_request_digest(envelope)?
             || self.proof.verification_method != envelope.proof.verification_method.as_str()
             || self.expires_at > envelope.expires_at

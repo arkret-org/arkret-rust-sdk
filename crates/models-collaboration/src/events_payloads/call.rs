@@ -1737,7 +1737,20 @@ mod answer_invitation_tests {
             "envelope_digest":format!("sha256:{}", "1".repeat(64)), "expires_at":"2026-11-29T00:01:00.000Z",
             "proof":{"verification_method":"did:web:alice.example#device","jws":"fixture-inviter-signature"}
         });
-        let mut invitation: CallInvitationEnvelope = serde_json::from_value(wire).unwrap();
+        for rejected in [
+            json!({"kind":"sidecar","realm_id":wire["scope_ref"]["realm_id"],"sidecar_id":format!("ak:sidecar:{}", "A".repeat(44))}),
+            json!({"kind":"realm_control","realm_id":wire["scope_ref"]["realm_id"]}),
+            json!({"kind":"realm_genesis"}),
+        ] {
+            let mut input = wire.clone();
+            input["scope_ref"] = rejected;
+            assert!(serde_json::from_value::<CallInvitationEnvelope>(input).is_err());
+        }
+        let mut invitation: CallInvitationEnvelope = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&invitation).unwrap(), wire);
+        let mut invalid = invitation.clone();
+        invalid.scope_ref = ScopeRef::RealmGenesis;
+        assert!(serde_json::to_value(&invalid).is_err());
         let binding = CallAnswerInvitation::from_invitation(&invitation).unwrap();
         assert_eq!(binding.expires_at, invitation.expires_at);
         assert_eq!(

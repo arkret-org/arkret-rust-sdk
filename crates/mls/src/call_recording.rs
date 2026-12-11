@@ -58,6 +58,7 @@ impl InstalledRecordingEpoch {
         genesis.validate_shape()?;
         state.validate_shape()?;
         if !group.is_active()
+            || current.effective_scope.as_realm_scope() != Some(&genesis.event.realm_id)
             || &current.effective_scope != group.scope()
             || current.genesis_event_ref != genesis.event.event_id
             || current.current_mls_commit_event_ref != state.event.event_id
@@ -339,7 +340,7 @@ impl RecordingEpochFence {
         source.require_installed(group)?;
         if start_event.kind != EventKind::CallRecordingStart
             || start_event.scope_ref != source.scope
-            || source.scope.realm_id_opt() != Some(&start_event.realm_id)
+            || source.scope.as_realm_scope() != Some(&start_event.realm_id)
         {
             return Err(protocol(
                 "recording Start has another kind or effective scope",

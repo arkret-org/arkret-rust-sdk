@@ -254,6 +254,14 @@ pub enum RealmPurpose {
     AgentControl,
 }
 
+impl RealmPurpose {
+    /// The v1 Call purpose allowlist. Supply the accepted Realm purpose;
+    /// this predicate does not confer membership, device or media authority.
+    pub fn allows_call(self) -> bool {
+        matches!(self, Self::Collaboration | Self::DirectConversation)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum FoundingDeviceKeyAlgorithm {
     Ed25519,

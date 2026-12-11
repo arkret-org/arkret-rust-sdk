@@ -99,6 +99,8 @@ pub enum CallRefreshJoinKind {
 pub struct CallInvitationEnvelope {
     pub inviter_actor_id: arkret_wire::ActorId,
     pub holder_account_id: arkret_wire::AccountId,
+    #[serde(with = "super::invitation_realm_scope")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = super::InvitationRealmScope)))]
     pub scope_ref: arkret_wire::ScopeRef,
     pub call_id: arkret_wire::CallId,
     pub media: CallInvitationMedia,
