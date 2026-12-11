@@ -3,6 +3,8 @@ pub use applet_managed_device_rules::*;
 pub mod account_data_keys;
 pub mod authority_set_ids;
 pub mod authority_sources;
+#[cfg(feature = "openapi-projection")]
+pub mod canonical_openapi;
 pub mod capability_actions;
 pub mod capability_discovery;
 pub mod closed_registry_types;
@@ -29,6 +31,8 @@ pub mod service_kinds;
 pub use account_data_keys::*;
 pub use authority_set_ids::*;
 pub use authority_sources::*;
+#[cfg(feature = "openapi-projection")]
+pub use canonical_openapi::*;
 pub use capability_actions::*;
 pub use capability_discovery::*;
 pub use closed_registry_types::*;

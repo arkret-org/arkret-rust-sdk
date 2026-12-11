@@ -25,6 +25,8 @@ test-support = []
 # the identifier newtypes and enables salvo-oapi's chrono schemas for the
 # canonical `DateTime<Utc>` timestamps carried by proofs and records.
 openapi = ["dep:salvo-oapi", "arkret-identifiers/openapi", "salvo-oapi/chrono"]
+# Closed canonical OpenAPI document projection for mounted HTTP routes.
+openapi-projection = []
 
 [dependencies]
 arkret-canonical = { workspace = true }
@@ -56,3 +58,7 @@ required-features = ["test-support"]
 [[test]]
 name = "proof_contract"
 required-features = ["test-support"]
+
+[[test]]
+name = "canonical_openapi_projection"
+required-features = ["openapi-projection"]

@@ -36,6 +36,8 @@ pub mod agent_runtime_key_claim;
 pub mod applet_revoke_mode;
 pub mod authored_event;
 pub mod authority_commit;
+#[cfg(feature = "openapi-projection")]
+pub mod canonical_openapi_projection;
 mod mls_join_admission;
 pub use mls_join_admission::*;
 pub mod consent_scope;
@@ -90,6 +92,8 @@ pub use applet_revoke_mode::AppletRevokeMode;
 pub use arkret_identifiers::*;
 pub use authored_event::AuthoredEvent;
 pub use authority_commit::*;
+#[cfg(feature = "openapi-projection")]
+pub use canonical_openapi_projection::*;
 pub use consent_scope::*;
 pub use constants::*;
 pub use current_key_derivations::*;

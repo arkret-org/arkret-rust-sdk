@@ -256,6 +256,19 @@
       ]
     },
     {
+      "generator": "canonical-openapi",
+      "outputs": [
+        "crates/wire/src/generated/canonical_openapi.rs"
+      ],
+      "owner": "arkret-wire",
+      "mode": "canonical-openapi-projection",
+      "artifacts": [
+        "openapi/arkret-service-api.openapi.yaml",
+        "registry/contract-registry.json",
+        "schemas/*.schema.json"
+      ]
+    },
+    {
       "generator": "spec-codegen",
       "outputs": [
         "crates/wire/src/generated/operation_errors.rs"
