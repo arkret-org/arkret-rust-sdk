@@ -250,6 +250,11 @@ impl OwnStationStateClient {
                 "own Station client credential differs from live session",
             ));
         }
+        let mut client = client;
+        client.retry_identity = Some((
+            arkret_wire::ActorId::account(session.account_id().clone()),
+            accepted_binding.service_id.clone(),
+        ));
         Ok(Self {
             client,
             binding: accepted_binding,

@@ -30,6 +30,13 @@ pub enum Error {
         retry_after_ms: Option<u64>,
     },
 
+    /// The shared five-minute automatic retry window is full.
+    #[error("automatic retry budget exhausted for {operation:?}; next slot in {retry_after_ms} ms")]
+    RetryBudgetExhausted {
+        operation: arkret_wire::ServiceOperationId,
+        retry_after_ms: u64,
+    },
+
     /// The Station returned a rejected item inside a successful Signal batch response.
     #[error("Signal rejected: {error_code}, reason: {reason_code:?}")]
     SignalRejected {

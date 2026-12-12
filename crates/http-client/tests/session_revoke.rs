@@ -107,6 +107,13 @@ fn server_with_responses(
     retry.jitter = false;
     let client = Client::builder(base.parse().unwrap())
         .allow_insecure_localhost()
+        .retry_identity(
+            arkret_wire::ActorId::account(arkret_wire::AccountId::new(
+                DidCoreId::new("ak:did_core:web:holder.example").unwrap(),
+                DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+            )),
+            DidCoreId::new("ak:did_core:web:authority.example").unwrap(),
+        )
         .retry(retry)
         .auth(Auth::Dpop(DpopAuth::with_dpop_token(
             "session-token",

@@ -71,6 +71,9 @@ impl Client {
     pub fn with_base_url(&self, base_url: Url) -> Result<Self> {
         validate_base_url(&base_url, self.allow_insecure_localhost)?;
         let mut client = self.clone();
+        if client.base_url != base_url {
+            client.retry_identity = None;
+        }
         client.base_url = base_url;
         Ok(client)
     }
@@ -260,6 +263,14 @@ impl Client {
         Ok(builder)
     }
 
+    fn operation_for_request(&self, request: &reqwest::Request) -> Option<ServiceOperationId> {
+        let path = request
+            .url()
+            .path()
+            .strip_prefix(self.base_url.path().trim_end_matches('/'))?;
+        ServiceOperationId::from_http_request(request.method().as_str(), path)
+    }
+
     pub(crate) fn apply_request_options(
         &self,
         mut builder: RequestBuilder,
@@ -282,13 +293,7 @@ impl Client {
                 .ok_or_else(|| Error::Protocol("wait-for requires a replayable request".into()))?
                 .build()
                 .map_err(transport_error)?;
-            let operation = request
-                .url()
-                .path()
-                .strip_prefix(self.base_url.path().trim_end_matches('/'))
-                .and_then(|path| {
-                    ServiceOperationId::from_http_request(request.method().as_str(), path)
-                });
+            let operation = self.operation_for_request(&request);
             if operation.and_then(|operation| operation.wait_for_carrier("http_json"))
                 != Some(("header", "X-Arkret-Wait-For"))
             {
@@ -726,84 +731,48 @@ impl Client {
         protocol_replay_safe: bool,
         signature_scenario: Option<HttpSignatureScenario>,
     ) -> Result<Response> {
-        validate_request_builder(&builder)?;
-        if self.retry.max_retries == 0 {
-            let response = self
-                .send_request_builder(builder, signature_scenario)
-                .await?;
-            return Ok(response);
-        }
-
-        let Some(template) = builder.try_clone() else {
-            let response = self
-                .send_request_builder(builder, signature_scenario)
-                .await?;
-            return Ok(response);
+        let key = if self.retry.max_retries > 0
+            && let Some(probe) = builder.try_clone()
+        {
+            let request = probe.build().map_err(transport_error)?;
+            reject_query_auth_in_url(request.url())?;
+            self.operation_for_request(&request)
+                .and_then(|operation| self.retry_key(operation, &request, protocol_replay_safe))
+        } else {
+            validate_request_builder(&builder)?;
+            None
         };
-
-        // Blind resends of a non-idempotent request can duplicate a write the
-        // server already executed (a 5xx or timeout does not prove the request
-        // had no effect). Safe/idempotent HTTP methods are always retryable;
-        // POST/PATCH require either an `Idempotency-Key` or the crate-private,
-        // operation-specific durable protocol replay contract. Everything else
-        // only retries connect-level failures, where the request provably never
-        // reached the server.
-        let retry_safe = protocol_replay_safe
-            || template
-                .try_clone()
-                .and_then(|clone| clone.build().ok())
-                .map(|request| {
-                    matches!(
-                        *request.method(),
-                        Method::GET
-                            | Method::HEAD
-                            | Method::OPTIONS
-                            | Method::TRACE
-                            | Method::PUT
-                            | Method::DELETE
-                    ) || request.headers().contains_key(HEADER_IDEMPOTENCY_KEY)
-                })
-                .unwrap_or(false);
+        let Some(key) = key else {
+            return self.send_request_builder(builder, signature_scenario).await;
+        };
 
         let mut attempts = 0usize;
         loop {
-            let attempt_builder = template.try_clone().ok_or_else(|| {
+            let attempt = builder.try_clone().ok_or_else(|| {
                 Error::Protocol("retryable request could not be cloned".to_owned())
             })?;
-            let attempt_request = self.build_signed_request(attempt_builder, signature_scenario)?;
-            match self.http.execute(attempt_request).await {
-                Ok(response)
-                    if retry_safe
-                        && attempts < self.retry.max_retries
-                        && self.retry.should_retry_status(response.status()) =>
-                {
-                    attempts += 1;
-                    sleep(
-                        self.retry
-                            .retry_delay_from_headers(response.headers(), attempts),
-                    )
-                    .await;
-                }
-                Ok(response) => {
-                    return Ok(response);
-                }
-                Err(error)
-                    if attempts < self.retry.max_retries && self.retry.retry_network_errors =>
-                {
-                    attempts += 1;
-                    // Timeouts may fire after the server received the request;
-                    // only HTTP-idempotent or protocol-replay-safe requests may
-                    // resend then.
-                    let retryable = error.is_connect() || (retry_safe && error.is_timeout());
-                    if !retryable {
-                        return Err(transport_error(error));
-                    }
-                    sleep(self.retry.retry_delay(attempts)).await;
-                }
-                Err(error) => {
-                    return Err(transport_error(error));
-                }
+            let request = self.build_signed_request(attempt, signature_scenario)?;
+            if attempts > 0 {
+                key.reserve()?;
             }
+            let result = self.http.execute(request).await;
+            if attempts >= self.retry.max_retries {
+                return result.map_err(transport_error);
+            }
+            attempts += 1;
+            let delay = match result {
+                Ok(response) if self.retry.should_retry_status(response.status()) => self
+                    .retry
+                    .retry_delay_from_headers(response.headers(), attempts),
+                Err(error)
+                    if self.retry.retry_network_errors
+                        && (error.is_connect() || error.is_timeout()) =>
+                {
+                    self.retry.retry_delay(attempts)
+                }
+                other => return other.map_err(transport_error),
+            };
+            sleep(delay).await;
         }
     }
 

@@ -39,6 +39,8 @@ pub mod mimi_directory;
 pub mod own_station_device_results;
 pub mod own_station_results;
 mod request;
+#[cfg(not(target_arch = "wasm32"))]
+mod retry_budget;
 mod service_method_resolution;
 pub mod station_connection;
 mod subscribe_body;
@@ -308,7 +310,9 @@ impl RetryConfig {
     /// Spec-default backoff (api-conventions.md §9): first retry ≥ 1000 ms,
     /// factor 2, capped at 60 000 ms, 0–20% jitter, and at most
     /// five retries per invocation (`max_retries` is clamped).
-    /// This per-call limit does not implement a shared cross-request window.
+    /// Native automatic retries also share a process-wide sliding window per
+    /// actor, destination service DID and registered operation. See
+    /// [`ClientBuilder::retry_identity`].
     pub fn standard(max_retries: usize) -> Self {
         Self {
             max_retries: max_retries.min(arkret_retry::SPEC_MAX_RETRIES as usize),
@@ -411,6 +415,7 @@ pub struct Client {
     pub(crate) allow_insecure_localhost: bool,
     pub(crate) loopback_method_scope: Option<service_method_resolution::LoopbackMethodScope>,
     pub(crate) retry: RetryConfig,
+    pub(crate) retry_identity: Option<(arkret_wire::ActorId, arkret_wire::DidCoreId)>,
     pub(crate) user_agent: Option<String>,
     /// Per-request total timeout applied by [`Client::request`] when the
     /// builder did not set an explicit client-wide timeout and did not

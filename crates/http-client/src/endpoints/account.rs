@@ -894,19 +894,27 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn exact_replay_client(addr: std::net::SocketAddr, timeout_ms: u64) -> Client {
-        use std::time::Duration as StdDuration;
-
+    fn replay_builder(addr: std::net::SocketAddr) -> crate::ClientBuilder {
+        use arkret_wire::{AccountId, ActorId, DidCoreId};
         Client::builder(Url::parse(&format!("http://{addr}/")).unwrap())
             .allow_insecure_localhost()
-            .timeout(StdDuration::from_millis(timeout_ms))
-            .retry(
-                crate::RetryConfig {
-                    base_delay: StdDuration::from_millis(1),
-                    ..crate::RetryConfig::standard(1)
-                }
-                .with_jitter(false),
+            .retry_identity(
+                ActorId::account(AccountId::new(
+                    DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+                    DidCoreId::new("ak:did_core:web:service.example").unwrap(),
+                )),
+                DidCoreId::new("ak:did_core:web:authority.example").unwrap(),
             )
+            .retry(crate::RetryConfig {
+                base_delay: std::time::Duration::from_millis(1),
+                ..crate::RetryConfig::standard(1).with_jitter(false)
+            })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn exact_replay_client(addr: std::net::SocketAddr, timeout_ms: u64) -> Client {
+        replay_builder(addr)
+            .timeout(std::time::Duration::from_millis(timeout_ms))
             .build()
             .unwrap()
     }
@@ -942,8 +950,7 @@ mod tests {
 
         let proof_calls = Arc::new(AtomicUsize::new(0));
         let proof_calls_for_auth = Arc::clone(&proof_calls);
-        let client = Client::builder(Url::parse(&format!("http://{addr}/")).unwrap())
-            .allow_insecure_localhost()
+        let client = replay_builder(addr)
             .auth(crate::Auth::Dpop(crate::DpopAuth::proof_only(move |_| {
                 Ok(format!(
                     "outer-proof-{}",
@@ -951,13 +958,6 @@ mod tests {
                 ))
             })))
             .timeout(StdDuration::from_secs(30))
-            .retry(
-                crate::RetryConfig {
-                    base_delay: StdDuration::from_millis(1),
-                    ..crate::RetryConfig::standard(1)
-                }
-                .with_jitter(false),
-            )
             .build()
             .unwrap();
 
@@ -1091,17 +1091,7 @@ mod tests {
                 .is_ok()
         });
 
-        let client = Client::builder(Url::parse(&format!("http://{addr}/")).unwrap())
-            .allow_insecure_localhost()
-            .retry(
-                crate::RetryConfig {
-                    base_delay: StdDuration::from_millis(1),
-                    ..crate::RetryConfig::standard(1)
-                }
-                .with_jitter(false),
-            )
-            .build()
-            .unwrap();
+        let client = replay_builder(addr).build().unwrap();
         let error = client
             .auth_issue_session_grant(&session_grant_request())
             .await

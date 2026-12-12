@@ -159,6 +159,7 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../src/mimi_directory.rs"),
     ),
     ("request.rs", include_str!("../src/request.rs")),
+    ("retry_budget.rs", include_str!("../src/retry_budget.rs")),
     (
         "service_method_resolution.rs",
         include_str!("../src/service_method_resolution.rs"),

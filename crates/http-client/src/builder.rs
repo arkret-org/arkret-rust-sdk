@@ -93,6 +93,8 @@ impl TransportConfig {
     }
 
     fn apply(self, mut builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
+        // Protocol-level transport retries must not bypass the Arkret budget.
+        builder = builder.retry(reqwest::retry::never());
         // An explicit total timeout applies client-wide (including the
         // subscribe streams — the caller asked for it). When unset, the
         // bounded [`DEFAULT_REQUEST_TIMEOUT`] is applied *per request*
@@ -171,6 +173,7 @@ pub struct ClientBuilder {
     loopback_method_scope: Option<crate::service_method_resolution::LoopbackMethodScope>,
     transport: TransportConfig,
     retry: RetryConfig,
+    retry_identity: Option<(arkret_wire::ActorId, arkret_wire::DidCoreId)>,
     user_agent: Option<String>,
 }
 
@@ -187,10 +190,14 @@ impl ClientBuilder {
             loopback_method_scope: None,
             transport: TransportConfig::default(),
             retry: RetryConfig::default(),
+            retry_identity: None,
             user_agent: None,
         }
     }
 
+    /// Disable any independent retry layer on injected transports, which
+    /// otherwise can resend without consulting the SDK's shared window.
+    ///
     /// Inject a fully-built `reqwest::Client`. The caller owns transport
     /// configuration in this mode; mixing `http_client(...)` with any
     /// transport-shaping builder method (`timeout`, `proxy`, …) is a
@@ -379,6 +386,21 @@ impl ClientBuilder {
         self
     }
 
+    /// Bind a known actor and verified destination to native retries. This
+    /// local key never changes authentication or sends extra headers. Use it
+    /// for ordinary account and DPoP clients. Station sessions and explicit
+    /// service, Realm control or managed-device signers supply their own key.
+    /// Without a complete identity the initial request is still sent once.
+    /// A different base URL clears this explicit binding.
+    pub fn retry_identity(
+        mut self,
+        actor: arkret_wire::ActorId,
+        destination: arkret_wire::DidCoreId,
+    ) -> Self {
+        self.retry_identity = Some((actor, destination));
+        self
+    }
+
     /// Configure status / transport retry for the native `execute` path.
     ///
     /// # wasm32 behavior
@@ -489,6 +511,7 @@ impl ClientBuilder {
             allow_insecure_localhost: self.allow_insecure_localhost,
             loopback_method_scope: self.loopback_method_scope,
             retry: self.retry,
+            retry_identity: self.retry_identity,
             user_agent: self.user_agent,
             #[cfg(not(target_arch = "wasm32"))]
             default_timeout,

@@ -1081,7 +1081,7 @@ mod native_retry_tests {
         }
     }
     #[tokio::test]
-    async fn managed_device_claim_binds_original_transaction_id_across_real_http_attempts() {
+    async fn managed_device_claim_never_replays_after_transient_failure() {
         use arkret_models_crypto::{
             KeyPackagesClaimRequestBody, PeerKeyPackageRequesterAuthorization,
         };
@@ -1151,10 +1151,8 @@ mod native_retry_tests {
                 &["content-digest", "idempotency-key"],
             )
             .unwrap();
-            let mut nonces = BTreeSet::new();
-            // This receiver verifies the emitted request and signatures only.
-            // It always refuses and never fabricates an accepted claim.
-            for attempt in 0..2 {
+            // The claim is retry_safe=false even with the original request ID.
+            {
                 let (mut stream, _) = listener.accept().await.unwrap();
                 let (line, headers, bytes) = read_request(&mut stream).await;
                 assert_eq!(line, "POST /_arkret/self/keys/keypackages/claim HTTP/1.1");
@@ -1204,15 +1202,15 @@ mod native_retry_tests {
                     AppletManagedDeviceMetadata::HEADER,
                 ))
                 .unwrap();
-                assert!(nonces.insert(metadata.nonce));
-                let status = if attempt == 0 {
-                    "503 Service Unavailable"
-                } else {
-                    "400 Bad Request"
-                };
+                assert!(!metadata.nonce.is_empty());
+                let status = "503 Service Unavailable";
                 stream.write_all(format!("HTTP/1.1 {status}\r\nContent-Type: application/problem+json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}").as_bytes()).await.unwrap();
             }
-            assert_eq!(nonces.len(), 2);
+            assert!(
+                tokio::time::timeout(Duration::from_millis(300), listener.accept())
+                    .await
+                    .is_err()
+            );
         });
         let client = Client::builder(url::Url::parse(&format!("http://{address}/")).unwrap())
             .allow_insecure_localhost()
@@ -1232,7 +1230,10 @@ mod native_retry_tests {
                 HttpMessageSigner::new(transport_method, key),
             )
             .unwrap();
-        assert!(client.keypackages_claim(&body).await.is_err());
+        assert!(matches!(
+            client.keypackages_claim(&body).await,
+            Err(crate::Error::Api { status: 503, .. })
+        ));
         receiver.await.unwrap();
         assert_eq!(
             arkret_canonical::canonical_json_bytes(&body).unwrap(),
