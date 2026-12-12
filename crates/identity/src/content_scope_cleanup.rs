@@ -134,21 +134,6 @@ pub fn verify_content_scope_cleanup_delivery(
     authority: &VerifiedRealmAuthority,
     now: DateTime<Utc>,
 ) -> Result<ContentRecoveryScopeCleanupSelfResponseBody> {
-    let account = source
-        .attestation
-        .replacement
-        .actor_id
-        .as_account_id()
-        .ok_or_else(|| invalid("source has no full Account"))?;
-    verify_content_recovery_scope_cleanup_source(
-        source,
-        &account.station_id,
-        authority.current_service_id(),
-        now,
-    )?;
-    response
-        .validate_for_source(&source.attestation)
-        .map_err(invalid)?;
     if source
         .attestation
         .inventory_entry
@@ -161,6 +146,79 @@ pub fn verify_content_scope_cleanup_delivery(
     {
         return Err(invalid("delivery has no fresh exact Realm authority"));
     }
+    verify_delivery(
+        response,
+        source,
+        original_resolution,
+        delivery_resolution,
+        authority.current_service_id(),
+        now,
+        |service, generation, at| {
+            authority.authority_service_at(generation) == Some(service)
+                && authority.authorizes_generation_issuer_at(service, generation, at)
+        },
+        authority.current_generation(),
+    )
+}
+
+/// Verify a private Sidecar retirement at its fixed local home. The source
+/// project's authority and successor history never govern this stream.
+pub fn verify_private_content_scope_cleanup_delivery(
+    response: &ContentRecoveryScopeCleanupResponseBody,
+    source: &ContentRecoveryScopeCleanupSource,
+    original_resolution: Option<&AuthenticatedServiceResolution>,
+    delivery_resolution: Option<&AuthenticatedServiceResolution>,
+    home: &DidCoreId,
+    now: DateTime<Utc>,
+) -> Result<ContentRecoveryScopeCleanupSelfResponseBody> {
+    if !matches!(
+        source.attestation.inventory_entry.effective_scope,
+        arkret_wire::ScopeRef::Sidecar { .. }
+    ) || source
+        .attestation
+        .replacement
+        .actor_id
+        .as_account_id()
+        .is_none_or(|a| &a.station_id != home)
+        || matches!(response,ContentRecoveryScopeCleanupResponseBody::Retired(retired) if matches!(retired.cleanup.retirement_proof,ContentScopeRetirementProof::Terminated{..}))
+    {
+        return Err(invalid(
+            "private recovery requires its home and an independent removal",
+        ));
+    }
+    verify_delivery(
+        response,
+        source,
+        original_resolution,
+        delivery_resolution,
+        home,
+        now,
+        |service, generation, _| service == home && generation == 0,
+        0,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn verify_delivery(
+    response: &ContentRecoveryScopeCleanupResponseBody,
+    source: &ContentRecoveryScopeCleanupSource,
+    original_resolution: Option<&AuthenticatedServiceResolution>,
+    delivery_resolution: Option<&AuthenticatedServiceResolution>,
+    current: &DidCoreId,
+    now: DateTime<Utc>,
+    authorized: impl Fn(&DidCoreId, u64, DateTime<Utc>) -> bool,
+    generation: u64,
+) -> Result<ContentRecoveryScopeCleanupSelfResponseBody> {
+    let account = source
+        .attestation
+        .replacement
+        .actor_id
+        .as_account_id()
+        .ok_or_else(|| invalid("source has no full Account"))?;
+    verify_content_recovery_scope_cleanup_source(source, &account.station_id, current, now)?;
+    response
+        .validate_for_source(&source.attestation)
+        .map_err(invalid)?;
     let ContentRecoveryScopeCleanupResponseBody::Retired(result) = response else {
         return Ok(ContentRecoveryScopeCleanupSelfResponseBody {
             delivery: response.clone(),
@@ -183,12 +241,7 @@ pub fn verify_content_scope_cleanup_delivery(
         verification_method,
         ..
     }) = proof;
-    if authority.authority_service_at(*governance_generation) != Some(governance_station_id)
-        || !authority.authorizes_generation_issuer_at(
-            governance_station_id,
-            *governance_generation,
-            *attested_at,
-        )
+    if !authorized(governance_station_id, *governance_generation, *attested_at)
         || *attested_at > now
     {
         return Err(invalid(
@@ -206,9 +259,9 @@ pub fn verify_content_scope_cleanup_delivery(
         &proof.signing_bytes().map_err(invalid)?,
     )?;
     let delivery = &result.delivery_attestation;
-    if &delivery.governance_station_id != authority.current_service_id()
-        || delivery.governance_generation != authority.current_generation()
-        || !authority.authorizes_generation_issuer_at(
+    if &delivery.governance_station_id != current
+        || delivery.governance_generation != generation
+        || !authorized(
             &delivery.governance_station_id,
             delivery.governance_generation,
             delivery.attested_at,
