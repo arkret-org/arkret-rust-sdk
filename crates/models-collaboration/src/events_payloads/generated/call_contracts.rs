@@ -1,8 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/../registry/contract-registry.json
+// Input: schemas/agent-operations.schema.json
 // Input: schemas/blob-operations.schema.json
 // Input: schemas/call-recording-artifact.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -32,7 +34,12 @@ pub struct CallRecordingArtifact {
     pub retention_policy_id: Option<PolicyId>,
     pub retention: CallRecordingRetention,
     pub produced_by: CaptureProducer,
-    pub recording_initiator_capability_ref: GrantId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub recording_initiator_capability_ref: Option<GrantId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

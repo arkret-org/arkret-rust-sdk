@@ -329,6 +329,20 @@ pub enum CaptureProducer {
         endpoint: EndpointId,
     },
 }
+
+impl CaptureProducer {
+    /// Direct and project Realms share the same wire scope. The admitting
+    /// Station distinguishes them against the authorized founding original.
+    fn validate_initiator(&self, scope: &ScopeRef, grant: Option<&GrantId>) -> Result<()> {
+        scope.validate_chat()?;
+        if matches!(self, Self::MediaService { .. }) && grant.is_none()
+            || matches!(scope, ScopeRef::Sidecar { .. }) && grant.is_some()
+        {
+            return schema_violation("capture grant does not match its producer and parent scope");
+        }
+        Ok(())
+    }
+}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum CaptureOrigin {
@@ -690,6 +704,10 @@ pub struct CallRecordingDeletionAudit {
 impl CallRecordingArtifact {
     pub const SCHEMA: &'static str = SchemaId::CALL_RECORDING_ARTIFACT_V1;
     pub fn validate(&self) -> Result<()> {
+        self.produced_by.validate_initiator(
+            &self.scope_ref,
+            self.recording_initiator_capability_ref.as_ref(),
+        )?;
         if self.schema != SchemaId::CALL_RECORDING_ARTIFACT_V1 {
             return schema_violation(format!(
                 "call recording artifact schema must be {schemaid_call_recording_artifact_v1}",
@@ -920,7 +938,12 @@ pub struct CallTranscriptArtifact {
     pub retention_policy_id: Option<PolicyId>,
     pub retention: CallRecordingRetention,
     pub produced_by: CaptureProducer,
-    pub transcript_initiator_capability_ref: GrantId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub transcript_initiator_capability_ref: Option<GrantId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     #[serde(
@@ -935,6 +958,10 @@ impl CallTranscriptArtifact {
     pub const SCHEMA: &'static str = SchemaId::CALL_TRANSCRIPT_ARTIFACT_V1;
 
     pub fn validate(&self) -> Result<()> {
+        self.produced_by.validate_initiator(
+            &self.scope_ref,
+            self.transcript_initiator_capability_ref.as_ref(),
+        )?;
         let enc = &self.encryption;
         let c = &enc.context;
         if self.schema != Self::SCHEMA

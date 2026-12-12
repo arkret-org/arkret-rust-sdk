@@ -180,7 +180,7 @@ fn artifact(
         retention_policy_id: None,
         retention: start.capture_metadata.retention.clone(),
         produced_by: start.capture_producer.clone(),
-        recording_initiator_capability_ref: arkret_wire::GrantId::from_event_id(&event_id(8)),
+        recording_initiator_capability_ref: Some(arkret_wire::GrantId::from_event_id(&event_id(8))),
         created_at: "2026-11-15T00:00:00.000Z".parse().unwrap(),
         deletion_audit: None,
     }

@@ -13523,8 +13523,10 @@
               "recording_initiator_capability_ref": {
                 "name": "recording_initiator_capability_ref",
                 "visibility": "pub",
-                "type": "GrantId",
-                "attributes": []
+                "type": "Option<GrantId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               },
               "created_at": {
                 "name": "created_at",
