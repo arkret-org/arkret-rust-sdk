@@ -9,6 +9,7 @@ use arkret_models_crypto::{
     ContentRecoveryScopeCleanupAuthorization, ContentRecoveryScopeCleanupRequestBody,
 };
 use arkret_schema_conformance::spec_json_artifact;
+use arkret_wire::ServiceOperationId;
 use serde_json::{Value, json};
 
 fn server(body: Value, request: Value) -> (String, std::thread::JoinHandle<()>) {
@@ -105,7 +106,12 @@ async fn cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_discl
             .auth(Auth::Dpop(DpopAuth::with_dpop_token(
                 "cleanup-session",
                 |request| {
-                    assert_eq!(request.method, "POST");
+                    let target = url::Url::parse(&request.htu).unwrap();
+                    assert_eq!(
+                        ServiceOperationId::from_http_request(&request.method, target.path())
+                            .map(ServiceOperationId::as_str),
+                        Some(ServiceOperationId::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1)
+                    );
                     Ok("cleanup-proof".into())
                 },
             )))

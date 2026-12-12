@@ -1413,10 +1413,11 @@ impl EventAdmissionSubmission {
 
 impl ActorPrivateEventSubmitRequestBody {
     /// All registered actor-private Event kinds.
-    pub const SUBMIT_KINDS: [crate::EventKind; 5] = [
+    pub const SUBMIT_KINDS: [crate::EventKind; 6] = [
         crate::EventKind::AccountDataSet,
         crate::EventKind::AgentActionReject,
         crate::EventKind::AgentActionRequest,
+        crate::EventKind::AgentParticipationSet,
         crate::EventKind::DevicePushRoute,
         crate::EventKind::ReadCursorAdvance,
     ];
@@ -1489,7 +1490,10 @@ pub enum ActorPrivateEventSubmitResponseBody {
     #[serde(rename = "ak.agent.action_request")]
     AgentActionRequest { accepted_event_id: EventId },
     #[serde(rename = "ak.agent.participation.set")]
-    AgentParticipationSet { accepted_event_id: EventId },
+    AgentParticipationSet {
+        accepted_event_id: EventId,
+        revision: u64,
+    },
 
     /// `revision` is what the next write of this route names as
     /// `expected_server_revision`.
@@ -1511,7 +1515,9 @@ impl ActorPrivateEventSubmitResponseBody {
         match self {
             Self::AgentActionReject { accepted_event_id }
             | Self::AgentActionRequest { accepted_event_id }
-            | Self::AgentParticipationSet { accepted_event_id }
+            | Self::AgentParticipationSet {
+                accepted_event_id, ..
+            }
             | Self::DevicePushRoute {
                 accepted_event_id, ..
             }
@@ -1553,6 +1559,18 @@ impl ActorPrivateEventSubmitResponseBody {
             return Err(WireError::Protocol(
                 "actor-private submit outcome does not bind the submitted Event".to_owned(),
             ));
+        }
+        if let Self::AgentParticipationSet { revision, .. } = self {
+            let expected = request
+                .event
+                .payload
+                .get("expected_server_revision")
+                .and_then(|v| v.as_u64());
+            if expected.and_then(|n| n.checked_add(1)) != Some(*revision) {
+                return Err(WireError::Protocol(
+                    "participation revision must advance the submitted revision by one".to_owned(),
+                ));
+            }
         }
         Ok(())
     }

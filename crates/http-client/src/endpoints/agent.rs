@@ -5,9 +5,7 @@ use arkret_models_collaboration::agent_operations::{
     AgentPage, AgentProjection, AgentProvisionRequestBody, AgentProvisionResponseBody, AgentView,
     SidecarPage, SidecarView,
 };
-use arkret_models_collaboration::governance::agent_participation::{
-    AgentParticipationResponseBody, ParticipationReplaceRequestBody,
-};
+use arkret_models_collaboration::governance::agent_participation::AgentParticipationResponseBody;
 use arkret_models_collaboration::sidecar_operations::{
     SidecarEnsureRequestBody, SidecarEnsureResponseBody,
 };
@@ -18,8 +16,6 @@ use arkret_wire::{RealmId, ServiceOperationId as Operation, SidecarId};
 
 use crate::request::bind;
 use crate::{Client, Error, Result};
-
-const AGENTS_PATH: &str = "/_arkret/self/agents";
 
 impl Client {
     /// `POST /_arkret/self/signer-keys/query`
@@ -110,6 +106,9 @@ impl Client {
 
     /// `GET /_arkret/self/agents/{agent_id}/participation`
     /// (`ak.self.agent.participation.resource.get.v1`).
+    ///
+    /// To change the selection, submit a controller-signed
+    /// `ak.agent.participation.set` with [`Self::submit_actor_private_event`].
     pub async fn agent_participation_get(
         &self,
         agent_id: &str,
@@ -119,24 +118,6 @@ impl Client {
             agent_path_component(agent_id)?,
         )?;
         self.get_operation(path).await
-    }
-
-    /// `PUT /_arkret/self/agents/{agent_id}/participation`
-    /// (`ak.self.agent.participation.resource.replace.v1`).
-    pub async fn agent_participation_replace(
-        &self,
-        agent_id: &str,
-        request: &ParticipationReplaceRequestBody,
-    ) -> Result<AgentParticipationResponseBody> {
-        let path = format!(
-            "{}/{}/participation",
-            AGENTS_PATH,
-            agent_path_component(agent_id)?
-        );
-        self.send_json(
-            self.canonical_json_body(self.request(reqwest::Method::PUT, &path)?, request)?,
-        )
-        .await
     }
 
     /// `POST /_arkret/self/sidecars/ensure`

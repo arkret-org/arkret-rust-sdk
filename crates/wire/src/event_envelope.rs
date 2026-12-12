@@ -1728,6 +1728,46 @@ mod event_wire_surface_tests {
     const DEVICE: &str = "ak:device:0196419b-0000-7000-8000-000000000001";
 
     #[test]
+    fn agent_participation_submit_binds_private_outcome_and_revision() {
+        use crate::{ActorPrivateEventSubmitRequestBody, ActorPrivateEventSubmitResponseBody};
+        let event = Event::new_at(
+            "ak.agent.participation.set",
+            realm_scope(),
+            alice(),
+            json!({
+                "agent_id": "ak:did_core:web:agent.example",
+                "target_scope": {"kind":"realm", "realm_id":realm()},
+                "selection": {
+                    "message_creation_allowed": true,
+                    "reaction_addition_allowed": false,
+                    "reaction_removal_allowed": false,
+                    "third_party_mention_delivery_allowed": true,
+                    "acting_on_behalf_allowed": false
+                },
+                "expected_server_revision": 7
+            }),
+            "2026-04-26T00:00:00.000Z".parse().unwrap(),
+        )
+        .unwrap();
+        let request = ActorPrivateEventSubmitRequestBody::new(with_consistent_proof(
+            event,
+            &format!("did:webvh:z6mkfixture:alice.example#{DEVICE}"),
+        ));
+        let request: ActorPrivateEventSubmitRequestBody =
+            serde_json::from_value(serde_json::to_value(request).unwrap()).unwrap();
+        request.validate().unwrap();
+        let outcome = json!({
+            "event_kind": "ak.agent.participation.set",
+            "accepted_event_id": request.event.event_id,
+            "revision": 8
+        });
+        let response: ActorPrivateEventSubmitResponseBody =
+            serde_json::from_value(outcome.clone()).unwrap();
+        response.validate_for_request(&request).unwrap();
+        assert_eq!(serde_json::to_value(response).unwrap(), outcome);
+    }
+
+    #[test]
     fn self_consistent_account_key_proof_has_no_device_producer() {
         let event =
             with_consistent_proof(base_event(), "did:webvh:z6mkfixture:alice.example#key-1");

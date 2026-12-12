@@ -18,19 +18,6 @@ pub use arkret_models_identity::agent_participation::{
 use arkret_wire::DidCoreId;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ParticipationReplaceRequestBody {
-    pub target_scope: ParticipationScope,
-    pub selection: ParticipationBits,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(
-        with = "arkret_models_identity::agent_participation::serde_helpers::participation_expected_version_decimal"
-    )]
-    pub expected_version: u64,
-}
-
 /// Governance object shape used by Realm and Strand schemas.
 /// Agent permissions are explicitly namespaced so future
 /// applet-agent policy cannot be confused with this ceiling.
