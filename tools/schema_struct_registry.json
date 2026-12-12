@@ -2038,6 +2038,10 @@
       "schema": "event-payload.schema.json#/$defs/call_create_payload"
     },
     {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CaptureTimeoutBasis",
+      "schema": "event-payload.schema.json#/$defs/capture_timeout_basis"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/events_payloads/capability.rs::CapabilityGrantPayload",
       "schema": "event-payload.schema.json#/$defs/capability_grant_payload"
     },

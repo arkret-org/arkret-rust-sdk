@@ -429,3 +429,30 @@ fn key_ref_raw_spelling_prefix_and_ciphertext_geometry_are_not_relaxed() {
     assert_eq!(recording_stream_geometry(1040, 1024).unwrap(), (1024, 1));
     assert_eq!(recording_stream_geometry(1057, 1024).unwrap(), (1025, 2));
 }
+
+#[test]
+fn governance_capture_timeouts_bind_distinct_stop_and_pending_commits() {
+    for kind in ["recording", "transcript"] {
+        let axis = format!("{kind}_transition");
+        let value = json!({
+            "call_id": call_id(2),
+            (axis): {
+                "recording_id":"segment-1","from":"stopped","to":"failed",
+                "expected_commit_id":arkret_wire::StreamCommitId::from_digest([4;32]),
+                "timeout_basis":{
+                    "stopped_state_commit_id":arkret_wire::StreamCommitId::from_digest([5;32]),
+                    "governance_generation":"7"
+                },
+                "capture_metadata":{
+                    (format!("{kind}_start_event_id")):event_id(3),
+                    (format!("{kind}_stop_event_id")):event_id(5),
+                    "failure_reason_code":"media_source_unavailable"
+                }
+            }
+        });
+        assert!(schema_accepts(&value));
+        let payload: CallStatePayload = serde_json::from_value(value.clone()).unwrap();
+        payload.validate().unwrap();
+        assert_eq!(serde_json::to_value(payload).unwrap(), value);
+    }
+}

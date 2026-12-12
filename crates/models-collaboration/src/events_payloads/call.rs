@@ -1285,6 +1285,16 @@ pub enum CallRecordingState {
     Failed,
 }
 
+/// Native governance proof for a segment whose original Stop deadline has elapsed.
+/// The independent artifact predecessor remains on the transition.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaptureTimeoutBasis {
+    pub stopped_state_commit_id: StreamCommitId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallRecordingTransition {
@@ -1303,6 +1313,12 @@ pub struct CallRecordingTransition {
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub capture_metadata: Option<CallRecordingMetadata>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub timeout_basis: Option<CaptureTimeoutBasis>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1332,9 +1348,57 @@ pub struct CallTranscriptTransition {
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub capture_metadata: Option<CallTranscriptMetadata>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub timeout_basis: Option<CaptureTimeoutBasis>,
 }
 
 impl CallStatePayload {
+    /// Used after payload validation to bind every transition in a signed service event.
+    pub(crate) fn matches_service_role(&self, assigned_media: bool, generation: u64) -> bool {
+        if self.focus.is_some() || self.roster_delta.is_some() || self.moderation_delta.is_some() {
+            return false;
+        }
+        if let Some(state) = &self.state_transition {
+            return !assigned_media
+                && state
+                    .timeout_basis
+                    .as_ref()
+                    .is_some_and(|basis| basis.governance_generation == generation);
+        }
+        let permitted = |stopped: bool,
+                         timeout: Option<&CaptureTimeoutBasis>,
+                         reason: Option<&CallCaptureFailureReasonCode>| {
+            if assigned_media {
+                !stopped && timeout.is_none()
+            } else if let Some(basis) = timeout {
+                basis.governance_generation == generation
+            } else {
+                stopped || reason.is_some_and(|code| code.as_str() == ReasonCode::POLICY_REVOKED)
+            }
+        };
+        self.recording_transition.as_ref().is_none_or(|t| {
+            permitted(
+                t.to == CallRecordingState::Stopped,
+                t.timeout_basis.as_ref(),
+                t.capture_metadata
+                    .as_ref()
+                    .and_then(|m| m.failure_reason_code.as_ref()),
+            )
+        }) && self.transcript_transition.as_ref().is_none_or(|t| {
+            permitted(
+                t.to == CallTranscriptState::Stopped,
+                t.timeout_basis.as_ref(),
+                t.capture_metadata
+                    .as_ref()
+                    .and_then(|m| m.failure_reason_code.as_ref()),
+            )
+        })
+    }
+
     pub fn validate(&self) -> std::result::Result<(), &'static str> {
         if self.state_transition.as_ref().is_some_and(|t| {
             (t.to == CallLifecycleState::Failed) != t.failure_reason_code.is_some()
@@ -1419,6 +1483,17 @@ impl CallStatePayload {
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
+        if transition.timeout_basis.is_some()
+            && (transition.to != CallRecordingState::Failed
+                || transition
+                    .capture_metadata
+                    .as_ref()
+                    .and_then(|metadata| metadata.failure_reason_code.as_ref())
+                    .map(CallCaptureFailureReasonCode::as_str)
+                    != Some(ReasonCode::MEDIA_SOURCE_UNAVAILABLE))
+        {
+            return Err(ErrorCode::SCHEMA_VIOLATION);
+        }
         match transition.to {
             CallRecordingState::Ready => transition
                 .capture_metadata
@@ -1452,6 +1527,17 @@ impl CallStatePayload {
         }
         if transition.expected_commit_id.is_some()
             == (transition.to == CallTranscriptState::Stopped)
+        {
+            return Err(ErrorCode::SCHEMA_VIOLATION);
+        }
+        if transition.timeout_basis.is_some()
+            && (transition.to != CallTranscriptState::Failed
+                || transition
+                    .capture_metadata
+                    .as_ref()
+                    .and_then(|metadata| metadata.failure_reason_code.as_ref())
+                    .map(CallCaptureFailureReasonCode::as_str)
+                    != Some(ReasonCode::MEDIA_SOURCE_UNAVAILABLE))
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }

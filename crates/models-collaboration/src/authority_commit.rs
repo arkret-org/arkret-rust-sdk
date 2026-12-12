@@ -368,9 +368,7 @@ impl CallServiceHistoricalSignerFact {
         event: &Event,
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
-        use crate::events_payloads::call::{
-            CallRecordingState, CallStatePayload, CallTranscriptState,
-        };
+        use crate::events_payloads::call::CallStatePayload;
 
         self.digest()?;
         self.key.validate_for_stream(&event.stream_ref()?)?;
@@ -393,37 +391,15 @@ impl CallServiceHistoricalSignerFact {
         payload
             .validate()
             .map_err(|err| WireError::Protocol(err.to_owned()))?;
-        match &self.key.media_assignment_ref {
-            None if event.executed_by.is_none()
-                && payload
-                    .state_transition
-                    .as_ref()
-                    .and_then(|s| s.timeout_basis.as_ref())
-                    .is_some_and(|basis| {
-                        basis.governance_generation == self.key.governance_generation
-                    }) =>
-            {
-                Ok(())
-            }
-            Some(_)
-                if payload.recording_transition.as_ref().is_some_and(|value| {
-                    matches!(
-                        value.to,
-                        CallRecordingState::Ready | CallRecordingState::Failed
-                    )
-                }) || payload.transcript_transition.as_ref().is_some_and(|value| {
-                    matches!(
-                        value.to,
-                        CallTranscriptState::Ready | CallTranscriptState::Failed
-                    )
-                }) =>
-            {
-                Ok(())
-            }
-            _ => Err(WireError::Protocol(
+        let assigned = self.key.media_assignment_ref.is_some();
+        if (!assigned && event.executed_by.is_some())
+            || !payload.matches_service_role(assigned, self.key.governance_generation)
+        {
+            return Err(WireError::Protocol(
                 "Call signer fact has the wrong native or assigned producer role".into(),
-            )),
+            ));
         }
+        Ok(())
     }
 
     pub fn validate_commit_binding(
