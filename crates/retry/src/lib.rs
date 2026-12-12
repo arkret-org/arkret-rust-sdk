@@ -204,7 +204,24 @@ impl RetryPolicy {
     /// [`Self::base_delay`] with this policy's jitter added on top.
     #[must_use]
     pub fn delay(&self, retry: u32, jitter: &mut Jitter) -> Duration {
-        apply_jitter(self.base_delay(retry), self.jitter_ratio, jitter)
+        self.delay_with_hint(retry, Some(jitter), None)
+    }
+
+    /// Delay for a zero-based retry, with optional local jitter and a server floor.
+    /// A missing jitter source keeps the unjittered base; the hint is never capped.
+    #[must_use]
+    pub fn delay_with_hint(
+        &self,
+        retry: u32,
+        jitter: Option<&mut Jitter>,
+        retry_after: Option<Duration>,
+    ) -> Duration {
+        let base = self.base_delay(retry);
+        let computed = match jitter {
+            Some(jitter) => apply_jitter(base, self.jitter_ratio, jitter),
+            None => base,
+        };
+        retry_after.map_or(computed, |hint| computed.max(hint))
     }
 }
 
@@ -281,16 +298,11 @@ impl RetrySchedule {
     /// long hint does not permanently inflate the following steps — and the
     /// hint is never truncated downwards (`api-conventions.md:547`).
     pub fn next_delay_with_hint(&mut self, retry_after: Option<Duration>) -> Duration {
-        let base = self.policy.base_delay(self.retries);
+        let delay = self
+            .policy
+            .delay_with_hint(self.retries, self.jitter.as_mut(), retry_after);
         self.retries = self.retries.saturating_add(1);
-        let computed = match self.jitter.as_mut() {
-            Some(jitter) => apply_jitter(base, self.policy.jitter_ratio, jitter),
-            None => base,
-        };
-        match retry_after {
-            Some(hint) => computed.max(hint),
-            None => computed,
-        }
+        delay
     }
 
     /// Return the ladder to its initial delay. Call after a successful attempt.
@@ -370,7 +382,10 @@ pub fn apply_jitter(base: Duration, ratio: f64, jitter: &mut Jitter) -> Duration
     if ratio <= 0.0 || base.is_zero() {
         return base;
     }
-    base.mul_f64(1.0 + ratio.clamp(0.0, 1.0) * jitter.next_unit())
+    Duration::try_from_secs_f64(
+        base.as_secs_f64() * (1.0 + ratio.clamp(0.0, 1.0) * jitter.next_unit()),
+    )
+    .unwrap_or(Duration::MAX)
 }
 
 #[cfg(test)]
@@ -504,5 +519,40 @@ mod tests {
         let ladder = RetryLadder::bounded(STEPS);
         assert_eq!(ladder.step(1), Some(S(120)));
         assert_eq!(ladder.step(2), None);
+    }
+
+    #[test]
+    fn stateless_policy_and_stateful_schedule_apply_identical_seeded_steps() {
+        let policy = RetryPolicy::arkret_default();
+        let mut schedule = RetrySchedule::from_policy(policy).with_jitter(SPEC_JITTER_RATIO, 17);
+        let mut jitter = Jitter::from_seed(17);
+        for (retry, hint) in [
+            None,
+            Some(S(3_600)),
+            Some(S(0)),
+            Some(S(1)),
+            None,
+            None,
+            None,
+            None,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(
+                schedule.next_delay_with_hint(hint),
+                policy.delay_with_hint(retry as u32, Some(&mut jitter), hint)
+            );
+        }
+    }
+
+    #[test]
+    fn jitter_at_the_duration_limit_saturates_without_panicking() {
+        let policy = RetryPolicy::exponential(Duration::MAX, Duration::MAX);
+        let mut jitter = Jitter::from_seed(7);
+        assert_eq!(
+            policy.delay_with_hint(u32::MAX, Some(&mut jitter), None),
+            Duration::MAX
+        );
     }
 }

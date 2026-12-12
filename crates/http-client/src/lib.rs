@@ -293,12 +293,6 @@ pub struct RetryConfig {
     pub jitter: bool,
 }
 
-/// Spec ceiling for the default backoff policy: at most 5 retries per
-/// `(endpoint, scope)` within a 5-minute window (api-conventions.md §9).
-/// With the 1 s base / factor-2 / 60 s cap defaults, 5 retries complete in
-/// well under 5 minutes, so a per-request cap satisfies the window bound.
-const SPEC_MAX_DEFAULT_RETRIES: usize = 5;
-
 impl RetryConfig {
     pub fn disabled() -> Self {
         Self {
@@ -313,14 +307,15 @@ impl RetryConfig {
 
     /// Spec-default backoff (api-conventions.md §9): first retry ≥ 1000 ms,
     /// factor 2, capped at 60 000 ms, 0–20% jitter, and at most
-    /// `SPEC_MAX_DEFAULT_RETRIES` retries (`max_retries` is clamped).
+    /// five retries per invocation (`max_retries` is clamped).
+    /// This per-call limit does not implement a shared cross-request window.
     pub fn standard(max_retries: usize) -> Self {
         Self {
-            max_retries: max_retries.min(SPEC_MAX_DEFAULT_RETRIES),
+            max_retries: max_retries.min(arkret_retry::SPEC_MAX_RETRIES as usize),
             retry_statuses: standard_retry_statuses(),
             retry_network_errors: true,
-            base_delay: Duration::from_millis(1000),
-            max_delay: Duration::from_secs(60),
+            base_delay: arkret_retry::SPEC_INITIAL_DELAY,
+            max_delay: arkret_retry::SPEC_MAX_DELAY,
             jitter: true,
         }
     }
@@ -337,22 +332,7 @@ impl RetryConfig {
 
     #[cfg(any(not(target_arch = "wasm32"), test))]
     pub(crate) fn retry_delay(&self, attempt: usize) -> Duration {
-        if self.base_delay.is_zero() {
-            return Duration::ZERO;
-        }
-        let shift = attempt.saturating_sub(1).min(31) as u32;
-        let factor = 1u32.checked_shl(shift).unwrap_or(u32::MAX);
-        let delay = self.base_delay.saturating_mul(factor);
-        let delay = if self.max_delay.is_zero() {
-            delay
-        } else {
-            std::cmp::min(delay, self.max_delay)
-        };
-        if self.jitter {
-            apply_jitter(delay)
-        } else {
-            delay
-        }
+        self.retry_delay_with_seed(attempt, None, self.jitter_seed())
     }
 
     /// Next retry delay, honoring a server `Retry-After`.
@@ -363,23 +343,43 @@ impl RetryConfig {
     /// and a long hint is never truncated by `max_delay`.
     #[cfg(any(not(target_arch = "wasm32"), test))]
     pub(crate) fn retry_delay_from_headers(&self, headers: &HeaderMap, attempt: usize) -> Duration {
-        let local_backoff = self.retry_delay(attempt);
-        retry_after_ms(headers)
-            .map(Duration::from_millis)
-            .map_or(local_backoff, |server_hint| local_backoff.max(server_hint))
+        self.retry_delay_with_seed(
+            attempt,
+            retry_after_ms(headers).map(Duration::from_millis),
+            self.jitter_seed(),
+        )
     }
-}
 
-/// Add 0–20% random jitter to `delay` (api-conventions.md §9). Falls back to
-/// the unjittered delay if the OS randomness source fails.
-#[cfg(any(not(target_arch = "wasm32"), test))]
-fn apply_jitter(delay: Duration) -> Duration {
-    let mut bytes = [0u8; 4];
-    if getrandom::fill(&mut bytes).is_err() {
-        return delay;
+    #[cfg(any(not(target_arch = "wasm32"), test))]
+    fn jitter_seed(&self) -> Option<u64> {
+        if !self.jitter {
+            return None;
+        }
+        let mut bytes = [0u8; 8];
+        getrandom::fill(&mut bytes)
+            .ok()
+            .map(|()| u64::from_le_bytes(bytes))
     }
-    let fraction = f64::from(u32::from_le_bytes(bytes)) / f64::from(u32::MAX);
-    delay.mul_f64(1.0 + fraction * 0.2)
+
+    #[cfg(any(not(target_arch = "wasm32"), test))]
+    fn retry_delay_with_seed(
+        &self,
+        attempt: usize,
+        hint: Option<Duration>,
+        seed: Option<u64>,
+    ) -> Duration {
+        let ceiling = if self.max_delay.is_zero() {
+            Duration::MAX
+        } else {
+            self.max_delay
+        };
+        let policy = arkret_retry::RetryPolicy::exponential(self.base_delay.min(ceiling), ceiling);
+        let mut jitter = seed
+            .filter(|_| self.jitter)
+            .map(arkret_retry::Jitter::from_seed);
+        let retry = u32::try_from(attempt.saturating_sub(1)).unwrap_or(u32::MAX);
+        policy.delay_with_hint(retry, jitter.as_mut(), hint)
+    }
 }
 
 impl Default for RetryConfig {

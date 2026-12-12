@@ -431,3 +431,83 @@ fn pre_built_http_client_alone_is_accepted() {
         .unwrap();
     assert_eq!(client.base_url().as_str(), "https://alice.example/arkret/");
 }
+
+#[test]
+fn http_retry_uses_the_shared_policy_for_seeded_delays_and_server_floors() {
+    let config = RetryConfig::standard(5);
+    for seed in [0, 7, u64::MAX] {
+        for attempt in [0usize, 1, 2, 6, 32, usize::MAX] {
+            for hint in [
+                None,
+                Some(Duration::ZERO),
+                Some(Duration::from_secs(3)),
+                Some(Duration::from_secs(3_600)),
+            ] {
+                let mut jitter = arkret_retry::Jitter::from_seed(seed);
+                let retry = u32::try_from(attempt.saturating_sub(1)).unwrap_or(u32::MAX);
+                let expected = arkret_retry::RetryPolicy::arkret_default().delay_with_hint(
+                    retry,
+                    Some(&mut jitter),
+                    hint,
+                );
+                assert_eq!(
+                    config.retry_delay_with_seed(attempt, hint, Some(seed)),
+                    expected
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn missing_entropy_keeps_the_local_floor_and_never_truncates_a_hint() {
+    let config = RetryConfig::standard(5);
+    for (attempt, hint, expected) in [
+        (1, None, Duration::from_secs(1)),
+        (4, Some(Duration::from_secs(1)), Duration::from_secs(8)),
+        (
+            9,
+            Some(Duration::from_secs(3_600)),
+            Duration::from_secs(3_600),
+        ),
+    ] {
+        assert_eq!(config.retry_delay_with_seed(attempt, hint, None), expected);
+        assert_eq!(
+            config
+                .clone()
+                .with_jitter(false)
+                .retry_delay_with_seed(attempt, hint, Some(7)),
+            expected
+        );
+    }
+}
+
+#[test]
+fn custom_retry_caps_and_zero_delay_keep_their_existing_meaning() {
+    let mut config = RetryConfig::standard(5).with_jitter(false);
+    config.max_delay = Duration::ZERO;
+    assert_eq!(
+        config.retry_delay_with_seed(9, None, None),
+        Duration::from_secs(256)
+    );
+    config.base_delay = Duration::from_secs(8);
+    config.max_delay = Duration::from_secs(1);
+    assert_eq!(
+        config.retry_delay_with_seed(1, None, None),
+        Duration::from_secs(1)
+    );
+    assert_eq!(
+        config.retry_delay_with_seed(9, None, None),
+        Duration::from_secs(1)
+    );
+    let disabled = RetryConfig::disabled();
+    assert_eq!(disabled.max_retries, 0);
+    assert_eq!(
+        disabled.retry_delay_with_seed(usize::MAX, None, None),
+        Duration::ZERO
+    );
+    assert_eq!(
+        disabled.retry_delay_with_seed(1, Some(Duration::from_secs(3)), None),
+        Duration::from_secs(3)
+    );
+}
