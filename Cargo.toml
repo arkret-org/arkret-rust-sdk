@@ -174,7 +174,7 @@ url = { version = "2.5.8", default-features = false }
 uuid = { version = "1.28.0", default-features = false, features = ["std", "v7", "serde"] }
 web-time = "1.1.0"
 # Windows KeyStore backend, enabled only by the keystore crate target cfg.
-windows = { version = "0.62.2", default-features = false }
+windows = { version = "0.101.0", default-features = false }
 zeroize = { version = "1.9.1", default-features = false, features = ["derive"] }
 
 [workspace.lints.rust]
