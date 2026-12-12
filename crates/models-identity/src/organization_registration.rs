@@ -152,6 +152,36 @@ impl OrganizationControlProof {
         }
         Ok(())
     }
+
+    fn validate_challenge_bindings(
+        &self,
+        challenge: &OrganizationRegistrationChallenge,
+        version_id: &str,
+        log_head_digest: &Hash,
+    ) -> std::result::Result<(), OrganizationRegistrationValidationError> {
+        self.validate_transcript_bindings(
+            &challenge.challenge_id,
+            &challenge.organization_id,
+            &challenge.organization_did,
+            &challenge.local_admin_subject_id,
+            version_id,
+            log_head_digest,
+        )
+        .map_err(|error| {
+            OrganizationRegistrationValidationError::ControlProof(self.proof_kind, error)
+        })?;
+        if self.proofs.iter().any(|proof| {
+            proof.created_at < challenge.created_at || proof.created_at >= challenge.expires_at
+        }) {
+            return Err(OrganizationRegistrationValidationError::Challenge(
+                WireError::Protocol(
+                    "organization control proof was not created during the challenge lifetime"
+                        .to_owned(),
+                ),
+            ));
+        }
+        Ok(())
+    }
 }
 
 fn validate_scopes(scopes: &[OrganizationRegistrationScope]) -> Result<()> {
@@ -296,6 +326,34 @@ pub struct OrganizationRegistrationEnsureRequestBody {
     pub handle_attestation: Option<OrganizationHandleAttestation>,
 }
 
+/// Pure request/challenge validation failures, before authority lookup or signature verification.
+#[derive(Debug)]
+pub enum OrganizationRegistrationValidationError {
+    Request(WireError),
+    Challenge(WireError),
+    ControlProof(OrganizationControlProofKind, WireError),
+}
+
+impl OrganizationRegistrationValidationError {
+    fn cause(&self) -> &WireError {
+        match self {
+            Self::Request(error) | Self::Challenge(error) | Self::ControlProof(_, error) => error,
+        }
+    }
+}
+
+impl std::fmt::Display for OrganizationRegistrationValidationError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(self.cause(), formatter)
+    }
+}
+
+impl std::error::Error for OrganizationRegistrationValidationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(self.cause())
+    }
+}
+
 impl OrganizationRegistrationEnsureRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.control_proof.validate()?;
@@ -325,37 +383,30 @@ impl OrganizationRegistrationEnsureRequestBody {
         &self,
         challenge: &OrganizationRegistrationChallenge,
         now: DateTime<Utc>,
-    ) -> Result<()> {
-        self.validate()?;
+    ) -> std::result::Result<(), OrganizationRegistrationValidationError> {
+        self.validate()
+            .map_err(OrganizationRegistrationValidationError::Request)?;
         let challenge_request = OrganizationRegistrationChallengeRequestBody {
             organization_id: self.organization_id.clone(),
             organization_did: self.organization_did.clone(),
             local_admin_subject_id: self.local_admin_subject_id.clone(),
             requested_scopes: self.requested_scopes.clone(),
         };
-        challenge.validate_for_at(&challenge_request, now)?;
+        challenge
+            .validate_for_at(&challenge_request, now)
+            .map_err(OrganizationRegistrationValidationError::Challenge)?;
         if self.challenge_id != challenge.challenge_id {
-            return Err(WireError::Protocol(
-                "organization registration ensure challenge_id mismatch".to_owned(),
+            return Err(OrganizationRegistrationValidationError::Challenge(
+                WireError::Protocol(
+                    "organization registration ensure challenge_id mismatch".to_owned(),
+                ),
             ));
         }
-        self.control_proof.validate_transcript_bindings(
-            &self.challenge_id,
-            &self.organization_id,
-            &self.organization_did,
-            &self.local_admin_subject_id,
+        self.control_proof.validate_challenge_bindings(
+            challenge,
             &self.version_id,
             &self.log_head_digest,
-        )?;
-        if self.control_proof.proofs.iter().any(|proof| {
-            proof.created_at < challenge.created_at || proof.created_at >= challenge.expires_at
-        }) {
-            return Err(WireError::Protocol(
-                "organization control proof was not created during the challenge lifetime"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
+        )
     }
 
     pub fn canonical_request_digest(&self) -> Result<Hash> {
@@ -399,37 +450,30 @@ impl OrganizationRegistrationRefreshRequestBody {
         current_local_admin_subject: &DidCoreId,
         current_scopes: &[OrganizationRegistrationScope],
         now: DateTime<Utc>,
-    ) -> Result<()> {
-        self.validate()?;
+    ) -> std::result::Result<(), OrganizationRegistrationValidationError> {
+        self.validate()
+            .map_err(OrganizationRegistrationValidationError::Request)?;
         let challenge_request = OrganizationRegistrationChallengeRequestBody {
             organization_id: self.organization_id.clone(),
             organization_did: self.organization_did.clone(),
             local_admin_subject_id: current_local_admin_subject.clone(),
             requested_scopes: current_scopes.to_vec(),
         };
-        challenge.validate_for_at(&challenge_request, now)?;
+        challenge
+            .validate_for_at(&challenge_request, now)
+            .map_err(OrganizationRegistrationValidationError::Challenge)?;
         if self.challenge_id != challenge.challenge_id {
-            return Err(WireError::Protocol(
-                "organization registration refresh challenge_id mismatch".to_owned(),
+            return Err(OrganizationRegistrationValidationError::Challenge(
+                WireError::Protocol(
+                    "organization registration refresh challenge_id mismatch".to_owned(),
+                ),
             ));
         }
-        self.control_proof.validate_transcript_bindings(
-            &self.challenge_id,
-            &self.organization_id,
-            &self.organization_did,
-            current_local_admin_subject,
+        self.control_proof.validate_challenge_bindings(
+            challenge,
             &self.version_id,
             &self.log_head_digest,
-        )?;
-        if self.control_proof.proofs.iter().any(|proof| {
-            proof.created_at < challenge.created_at || proof.created_at >= challenge.expires_at
-        }) {
-            return Err(WireError::Protocol(
-                "organization control proof was not created during the challenge lifetime"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
+        )
     }
 
     pub fn canonical_request_digest(&self) -> Result<Hash> {
@@ -796,8 +840,10 @@ mod tests {
         );
     }
 
-    #[test]
-    fn ensure_binds_control_proof_to_challenge_and_beneficiary() {
+    fn bound_ensure() -> (
+        OrganizationRegistrationEnsureRequestBody,
+        OrganizationRegistrationChallenge,
+    ) {
         let request = challenge_request();
         let created_at = DateTime::parse_from_rfc3339("2026-07-27T12:00:00Z")
             .unwrap()
@@ -849,6 +895,13 @@ mod tests {
             requested_scopes: request.requested_scopes,
             handle_attestation: None,
         };
+        (ensure, challenge)
+    }
+
+    #[test]
+    fn ensure_binds_control_proof_to_challenge_and_beneficiary() {
+        let (ensure, challenge) = bound_ensure();
+        let created_at = challenge.created_at;
         assert!(
             ensure
                 .validate_for_challenge_at(&challenge, created_at + chrono::Duration::seconds(1))
@@ -1089,5 +1142,128 @@ mod tests {
                 case["name"]
             );
         }
+    }
+
+    fn rebind_proof_time(
+        request: &mut OrganizationRegistrationEnsureRequestBody,
+        at: DateTime<Utc>,
+    ) {
+        for proof in &mut request.control_proof.proofs {
+            proof.created_at = at;
+            let transcript = serde_json::json!({
+                "context": ProofContextId::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1,
+                "challenge_id": request.challenge_id,
+                "organization_id": request.organization_id,
+                "organization_did": request.organization_did,
+                "local_admin_subject_id": request.local_admin_subject_id,
+                "version_id": request.version_id,
+                "log_head_digest": request.log_head_digest,
+                "verification_method": proof.verification_method,
+                "created_at": proof.created_at,
+            });
+            proof.payload_digest =
+                Hash::new(arkret_canonical::canonical::canonical_sha256(&transcript).unwrap())
+                    .unwrap();
+        }
+    }
+
+    #[test]
+    fn ensure_classifies_time_scope_and_proof_rejections() {
+        let (base, challenge) = bound_ensure();
+        for (offset_ms, accepted) in [(0, true), (299_999, true), (-1, false), (300_000, false)] {
+            let mut request = base.clone();
+            rebind_proof_time(
+                &mut request,
+                challenge.created_at + chrono::Duration::milliseconds(offset_ms),
+            );
+            let result = request.validate_for_challenge_at(
+                &challenge,
+                challenge.expires_at - chrono::Duration::milliseconds(1),
+            );
+            if accepted {
+                assert!(result.is_ok(), "offset {offset_ms}: {result:?}");
+            } else {
+                assert!(matches!(
+                    result,
+                    Err(OrganizationRegistrationValidationError::Challenge(_))
+                ));
+            }
+        }
+        assert!(matches!(
+            base.validate_for_challenge_at(&challenge, challenge.expires_at),
+            Err(OrganizationRegistrationValidationError::Challenge(_))
+        ));
+        let mut altered = base.clone();
+        altered.requested_scopes = vec![OrganizationRegistrationScope::OrganizationRealmEndorse];
+        assert!(matches!(
+            altered.validate_for_challenge_at(&challenge, challenge.created_at),
+            Err(OrganizationRegistrationValidationError::Challenge(_))
+        ));
+        altered.requested_scopes.clear();
+        assert!(matches!(
+            altered.validate_for_challenge_at(&challenge, challenge.created_at),
+            Err(OrganizationRegistrationValidationError::Request(_))
+        ));
+        let mut altered = base;
+        altered.control_proof.proofs[0].payload_digest =
+            Hash::new(format!("sha256:{}", "5".repeat(64))).unwrap();
+        assert!(matches!(
+            altered.validate_for_challenge_at(&challenge, challenge.created_at),
+            Err(OrganizationRegistrationValidationError::ControlProof(
+                OrganizationControlProofKind::ResolvedVerificationMethod,
+                _
+            ))
+        ));
+    }
+
+    #[test]
+    fn refresh_binds_the_current_admin_and_scopes_with_typed_failures() {
+        let (ensure, challenge) = bound_ensure();
+        let request = OrganizationRegistrationRefreshRequestBody {
+            organization_id: ensure.organization_id,
+            organization_did: ensure.organization_did,
+            challenge_id: ensure.challenge_id,
+            version_id: ensure.version_id,
+            log_head_digest: ensure.log_head_digest,
+            control_proof: ensure.control_proof,
+        };
+        assert!(
+            request
+                .validate_for_challenge_at(
+                    &challenge,
+                    &ensure.local_admin_subject_id,
+                    &ensure.requested_scopes,
+                    challenge.created_at
+                )
+                .is_ok()
+        );
+        let other = core("did:webvh:zAttacker:attacker.example");
+        assert!(matches!(
+            request.validate_for_challenge_at(
+                &challenge,
+                &other,
+                &ensure.requested_scopes,
+                challenge.created_at
+            ),
+            Err(OrganizationRegistrationValidationError::Challenge(_))
+        ));
+        assert!(matches!(
+            request.validate_for_challenge_at(
+                &challenge,
+                &ensure.local_admin_subject_id,
+                &[OrganizationRegistrationScope::OrganizationRealmEndorse],
+                challenge.created_at
+            ),
+            Err(OrganizationRegistrationValidationError::Challenge(_))
+        ));
+        assert!(matches!(
+            request.validate_for_challenge_at(
+                &challenge,
+                &ensure.local_admin_subject_id,
+                &ensure.requested_scopes,
+                challenge.expires_at
+            ),
+            Err(OrganizationRegistrationValidationError::Challenge(_))
+        ));
     }
 }
