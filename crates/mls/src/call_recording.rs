@@ -5,11 +5,14 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use arkret_canonical::canonical::DigestSuite;
-use arkret_crypto::call_recording::{RecordingStreamEncoder, RecordingStreamOutput};
+use arkret_crypto::call_recording::{
+    CaptureStreamEncoder, CaptureStreamOutput, RecordingStreamEncoder, TranscriptStreamEncoder,
+};
 use arkret_models_collaboration::events_payloads::MlsGenesisPayload;
 use arkret_models_collaboration::events_payloads::call::{
-    CallRecordingArtifact, CallRecordingEncryptionContext, CallRecordingStartPayload,
-    RecordingCaptureKind,
+    CallRecordingArtifact, CallRecordingEncryption, CallRecordingEncryptionContext,
+    CallRecordingStartPayload, CallTranscriptArtifact, CallTranscriptEncryption,
+    CallTranscriptEncryptionContext, CaptureOrigin, CaptureProducer, RecordingCaptureKind,
 };
 use arkret_models_collaboration::mls_group_state_material::{
     MlsGroupStateMaterialRequestBody, MlsGroupStateMaterialResponseBody,
@@ -226,6 +229,36 @@ impl InstalledRecordingEpoch {
             &key, artifact, ciphertext,
         )?)
     }
+
+    pub fn decrypt_transcript(
+        &self,
+        group: &ArkretMlsGroup,
+        start_event_id: &EventId,
+        start: &CallRecordingStartPayload,
+        artifact: &CallTranscriptArtifact,
+        ciphertext: &[u8],
+    ) -> Result<zeroize::Zeroizing<Vec<u8>>> {
+        self.require_installed(group)?;
+        self.require_key_ref(&artifact.encryption.key_ref)?;
+        artifact
+            .encryption
+            .validate_start_binding(start_event_id, start)?;
+        if !matches!(&self.scope, ScopeRef::Call{parent_scope,call_id} if parent_scope.as_ref()==&artifact.scope_ref && call_id==&artifact.call_id)
+        {
+            return Err(protocol(
+                "transcript artifact belongs to another Call group",
+            ));
+        }
+        let exported =
+            crate::exporter_kdf::derive_rtc_transcript_key(group, &artifact.encryption.context)?;
+        let key = zeroize::Zeroizing::new(
+            <[u8; 32]>::try_from(exported.as_slice())
+                .map_err(|_| protocol("transcript exporter returned wrong key size"))?,
+        );
+        Ok(arkret_crypto::call_recording::decrypt_transcript(
+            &key, artifact, ciphertext,
+        )?)
+    }
 }
 
 struct FenceState {
@@ -332,6 +365,97 @@ impl RecordingEpochFence {
         focus_id: String,
         parameters: RecordingStreamParameters,
     ) -> Result<FencedRecordingWriter> {
+        self.begin_capture(
+            group,
+            source,
+            start_event,
+            focus_id,
+            RecordingCaptureKind::Recording,
+            |start, origin, key_ref| {
+                let context = CallRecordingEncryptionContext {
+                    scope_ref: start_event.scope_ref.clone(),
+                    call_id: start.call_id.clone(),
+                    recording_id: start.recording_id.clone(),
+                    origin,
+                    recording_start_event_id: start_event.event_id.clone(),
+                };
+                let exported = crate::exporter_kdf::derive_rtc_recording_key(group, &context)?;
+                let key = zeroize::Zeroizing::new(
+                    <[u8; 32]>::try_from(exported.as_slice())
+                        .map_err(|_| protocol("recording exporter returned wrong key size"))?,
+                );
+                let encoder = RecordingStreamEncoder::fresh(
+                    *key,
+                    context,
+                    key_ref.clone(),
+                    parameters.segment_bytes,
+                    parameters.media_type,
+                    parameters.digest_suite,
+                )?;
+                encoder
+                    .encryption()
+                    .validate_start_binding(&start_event.event_id, start)?;
+                Ok(encoder)
+            },
+        )
+    }
+
+    pub fn begin_transcript(
+        &self,
+        group: &ArkretMlsGroup,
+        source: &InstalledRecordingEpoch,
+        start_event: &Event,
+        focus_id: String,
+        parameters: RecordingStreamParameters,
+    ) -> Result<FencedTranscriptWriter> {
+        self.begin_capture(
+            group,
+            source,
+            start_event,
+            focus_id,
+            RecordingCaptureKind::Transcript,
+            |start, origin, key_ref| {
+                let context = CallTranscriptEncryptionContext {
+                    scope_ref: start_event.scope_ref.clone(),
+                    call_id: start.call_id.clone(),
+                    recording_id: start.recording_id.clone(),
+                    origin,
+                    transcript_start_event_id: start_event.event_id.clone(),
+                };
+                let exported = crate::exporter_kdf::derive_rtc_transcript_key(group, &context)?;
+                let key = zeroize::Zeroizing::new(
+                    <[u8; 32]>::try_from(exported.as_slice())
+                        .map_err(|_| protocol("transcript exporter returned wrong key size"))?,
+                );
+                let encoder = TranscriptStreamEncoder::fresh(
+                    *key,
+                    context,
+                    key_ref.clone(),
+                    parameters.segment_bytes,
+                    parameters.media_type,
+                    parameters.digest_suite,
+                )?;
+                encoder
+                    .encryption()
+                    .validate_start_binding(&start_event.event_id, start)?;
+                Ok(encoder)
+            },
+        )
+    }
+
+    fn begin_capture<E>(
+        &self,
+        group: &ArkretMlsGroup,
+        source: &InstalledRecordingEpoch,
+        start_event: &Event,
+        focus_id: String,
+        kind: RecordingCaptureKind,
+        prepare: impl FnOnce(
+            &CallRecordingStartPayload,
+            CaptureOrigin,
+            &EncryptedAttachmentKeyRef,
+        ) -> Result<CaptureStreamEncoder<E>>,
+    ) -> Result<FencedCaptureWriter<E>> {
         let state = self.lock()?;
         source.require_installed(group)?;
         if start_event.kind != EventKind::CallRecordingStart
@@ -355,7 +479,7 @@ impl RecordingEpochFence {
         source.require_key_ref(key_ref)?;
         if !state.enabled
             || &state.latest != source
-            || start.capture_kind != RecordingCaptureKind::Recording
+            || start.capture_kind != kind
             || !matches!(&source.scope,ScopeRef::Call{call_id,..} if call_id==&start.call_id)
         {
             return Err(protocol(
@@ -364,47 +488,31 @@ impl RecordingEpochFence {
         }
         // The focus is a separate accepted Call-source input, not an MLS
         // property. Every other Context member comes from the original Event.
-        let context = CallRecordingEncryptionContext {
-            scope_ref: start_event.scope_ref.clone(),
-            call_id: start.call_id.clone(),
-            recording_id: start.recording_id.clone(),
-            origin: {
-                use arkret_models_collaboration::events_payloads::call::{
-                    CaptureOrigin, CaptureProducer,
-                };
-                match &start.capture_producer {
-                    CaptureProducer::MediaService { service_id } => CaptureOrigin::MediaService {
-                        focus_id,
-                        media_service_id: service_id.clone(),
-                    },
-                    CaptureProducer::ParticipantEndpoint { actor_id, endpoint } => {
-                        CaptureOrigin::ParticipantEndpoint {
-                            epoch_id: source.epoch(),
-                            producer_actor_id: actor_id.clone(),
-                            producer_endpoint: endpoint.clone(),
-                        }
-                    }
-                }
+        let origin = match &start.capture_producer {
+            CaptureProducer::MediaService { service_id } => CaptureOrigin::MediaService {
+                focus_id,
+                media_service_id: service_id.clone(),
             },
-            recording_start_event_id: start_event.event_id.clone(),
+            CaptureProducer::ParticipantEndpoint { actor_id, endpoint } => {
+                let leaf = group.local_content_endpoint()?;
+                if &leaf.actor_id != actor_id
+                    || &leaf.endpoint != endpoint
+                    || &start_event.actor_id != actor_id
+                    || start_event.executed_by.is_some()
+                {
+                    return Err(protocol(
+                        "capture producer differs from the local occupied leaf",
+                    ));
+                }
+                CaptureOrigin::ParticipantEndpoint {
+                    epoch_id: source.epoch(),
+                    producer_actor_id: actor_id.clone(),
+                    producer_endpoint: endpoint.clone(),
+                }
+            }
         };
-        let exported = crate::exporter_kdf::derive_rtc_recording_key(group, &context)?;
-        let key = zeroize::Zeroizing::new(
-            <[u8; 32]>::try_from(exported.as_slice())
-                .map_err(|_| protocol("recording exporter returned wrong key size"))?,
-        );
-        let encoder = RecordingStreamEncoder::fresh(
-            *key,
-            context,
-            key_ref.clone(),
-            parameters.segment_bytes,
-            parameters.media_type,
-            parameters.digest_suite,
-        )?;
-        encoder
-            .encryption()
-            .validate_start_binding(&start_event.event_id, &start)?;
-        Ok(FencedRecordingWriter {
+        let encoder = prepare(&start, origin, key_ref)?;
+        Ok(FencedCaptureWriter {
             fence: self.clone(),
             generation: state.generation,
             source: source.clone(),
@@ -415,17 +523,18 @@ impl RecordingEpochFence {
 
 /// A writer cannot admit plaintext after its fence's epoch-install invalidation.
 /// Its already buffered old-epoch tail may still be finished and published later.
-pub struct FencedRecordingWriter {
+pub type FencedRecordingWriter = FencedCaptureWriter<CallRecordingEncryption>;
+pub type FencedTranscriptWriter = FencedCaptureWriter<CallTranscriptEncryption>;
+
+pub struct FencedCaptureWriter<E> {
     fence: RecordingEpochFence,
     generation: u64,
     source: InstalledRecordingEpoch,
-    encoder: RecordingStreamEncoder,
+    encoder: CaptureStreamEncoder<E>,
 }
 
-impl FencedRecordingWriter {
-    pub fn encryption(
-        &self,
-    ) -> &arkret_models_collaboration::events_payloads::call::CallRecordingEncryption {
+impl<E: serde::Serialize> FencedCaptureWriter<E> {
+    pub fn encryption(&self) -> &E {
         self.encoder.encryption()
     }
 
@@ -447,7 +556,7 @@ impl FencedRecordingWriter {
     pub fn finish(
         self,
         emit: impl FnMut(&[u8]) -> arkret_crypto::Result<()>,
-    ) -> Result<RecordingStreamOutput> {
+    ) -> Result<CaptureStreamOutput<E>> {
         Ok(self.encoder.finish(emit)?)
     }
 }

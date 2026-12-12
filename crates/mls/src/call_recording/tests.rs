@@ -3,6 +3,7 @@
 
 use arkret_canonical::base64url_encode;
 use arkret_canonical::canonical::sha256_digest;
+use arkret_crypto::call_recording::RecordingStreamOutput;
 use arkret_models_crypto::MlsGovernanceBindingPayload;
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, BlobRef, DeviceId, DidCoreId, Event, RealmId,
@@ -443,4 +444,75 @@ fn failed_install_does_not_reenable_old_writer_or_accept_a_different_start_q() {
             .with_media_delivery(&group, &source, || Ok(()))
             .is_err()
     );
+}
+
+#[test]
+fn transcript_tail_completes_under_its_original_epoch_after_capture_stops() {
+    let (group, current, genesis, request, response) = fixture();
+    let source = InstalledRecordingEpoch::verify_installed_material(
+        &group, &current, &genesis, &genesis, &request, &response,
+    )
+    .unwrap();
+    let fence = RecordingEpochFence::new(&source);
+    let (_, mut opening) = start(&genesis.event.event_id);
+    opening.capture_kind = RecordingCaptureKind::Transcript;
+    let event = arkret_wire::test_support::raw_event_for_actor_at(
+        EventKind::CallRecordingStart.as_str(),
+        ScopeRef::realm(realm()),
+        actor(),
+        serde_json::to_value(&opening).unwrap(),
+        "2026-11-15T00:00:00.000Z".parse().unwrap(),
+    )
+    .unwrap();
+    let mut writer = fence
+        .begin_transcript(
+            &group,
+            &source,
+            &event,
+            "focus-1".into(),
+            RecordingStreamParameters {
+                media_type: "text/plain".into(),
+                ..parameters()
+            },
+        )
+        .unwrap();
+    let clear = b"transcript line".repeat(100);
+    let mut ciphertext = Vec::new();
+    writer
+        .push_to(&clear, |bytes| {
+            ciphertext.extend_from_slice(bytes);
+            Ok(())
+        })
+        .unwrap();
+    fence.stop_capture().unwrap();
+    let output = writer
+        .finish(|bytes| {
+            ciphertext.extend_from_slice(bytes);
+            Ok(())
+        })
+        .unwrap();
+    let artifact = CallTranscriptArtifact {
+        schema: arkret_wire::SchemaId::CALL_TRANSCRIPT_ARTIFACT_V1.into(),
+        scope_ref: event.scope_ref.clone(),
+        call_id: opening.call_id.clone(),
+        recording_id: opening.recording_id.clone(),
+        transcript_start_event_id: event.event_id.clone(),
+        blob_ref: output.blob_ref().clone(),
+        size_bytes: output.size_bytes(),
+        media_type: output.media_type().into(),
+        language: None,
+        encryption: output.encryption().clone(),
+        retention_policy_id: None,
+        retention: opening.capture_metadata.retention.clone(),
+        produced_by: opening.capture_producer.clone(),
+        transcript_initiator_capability_ref: Some(arkret_wire::GrantId::from_event_id(&event_id(
+            8,
+        ))),
+        created_at: "2026-11-15T00:00:00.000Z".parse().unwrap(),
+        deletion_audit: None,
+    };
+    let opened = source
+        .decrypt_transcript(&group, &event.event_id, &opening, &artifact, &ciphertext)
+        .unwrap();
+    assert_eq!(*opened, clear);
 }
