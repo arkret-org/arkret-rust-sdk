@@ -56,7 +56,14 @@ pub fn forbidden_wire_violation(
                                     .iter()
                                     .any(|path| matches_patch(root, path))
                         } else {
-                            matches_entry(root, entry, selector.match_scope == "descendants")
+                            matches_entry(
+                                root,
+                                entry,
+                                selector.match_scope == "descendants",
+                                selector
+                                    .except_instance_pointer
+                                    .and_then(|pointer| value.pointer(pointer)),
+                            )
                         }
                     })
             })
@@ -111,12 +118,20 @@ fn at_pointer(value: &Value, pointer: &str, predicate: &impl Fn(&Value) -> bool)
     child.is_some_and(|v| at_pointer(v, &rest, predicate))
 }
 
-fn matches_entry(value: &Value, entry: &ForbiddenWireFieldDescriptor, recursive: bool) -> bool {
+fn matches_entry(
+    value: &Value,
+    entry: &ForbiddenWireFieldDescriptor,
+    recursive: bool,
+    except: Option<&Value>,
+) -> bool {
     let direct = entry
         .match_values
         .iter()
         .any(|expected| match entry.match_kind {
-            "field" => value.as_object().is_some_and(|m| m.contains_key(*expected)),
+            "field" => value.get(*expected).is_some_and(|member| {
+                // Only this instance is exempt. Its descendants are still traversed.
+                !except.is_some_and(|exempt| std::ptr::eq(exempt, member))
+            }),
             "path" => at_pointer(value, &format!("/{}", expected.replace('.', "/")), &|_| {
                 true
             }),
@@ -136,8 +151,8 @@ fn matches_entry(value: &Value, entry: &ForbiddenWireFieldDescriptor, recursive:
     direct
         || (recursive
             && match value {
-                Value::Object(map) => map.values().any(|v| matches_entry(v, entry, true)),
-                Value::Array(items) => items.iter().any(|v| matches_entry(v, entry, true)),
+                Value::Object(map) => map.values().any(|v| matches_entry(v, entry, true, except)),
+                Value::Array(items) => items.iter().any(|v| matches_entry(v, entry, true, except)),
                 _ => false,
             })
 }

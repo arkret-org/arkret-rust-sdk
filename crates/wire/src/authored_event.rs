@@ -23,7 +23,7 @@ impl AuthoredEvent {
                 "producer_proof must be attached after Event authoring is finalized".to_owned(),
             ));
         }
-        event.validate_call_scope_shape()?;
+        event.validate_payload_scope()?;
         event.refresh_content_bound_identity_with_digest_suite(digest_suite)?;
         Ok(Self {
             event,
@@ -35,7 +35,7 @@ impl AuthoredEvent {
         event: Event,
         digest_suite: DigestSuite,
     ) -> Result<Self> {
-        event.validate_call_scope_shape()?;
+        event.validate_payload_scope()?;
         event.verify_event_id_matches_content_with_digest_suite(digest_suite)?;
         Ok(Self {
             event,

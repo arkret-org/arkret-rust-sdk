@@ -410,6 +410,37 @@ mod tests {
     }
 
     #[test]
+    fn plaintext_sidecar_message_and_revision_preserve_the_exact_response_binding() {
+        let mut event = base_event();
+        event.scope_ref = ScopeRef::Sidecar {
+            sidecar_id: arkret_wire::SidecarId::from_event_id(&event_id(88)),
+        };
+        let binding = json!({
+            "schema": "ak.schema.sidecar_event_exchange_binding.v1",
+            "exchange_id": "exchange-fixture-0000001",
+            "role": "user_facing_response",
+            "request_event_id": event_id(44),
+        });
+        let mut payload = json!({
+            "content": {"kind": "ak.content.text", "body": "Private reply"},
+            "metadata": {"sidecar_exchange_binding": binding}
+        });
+        for kind in [EventKind::MessageCreate, EventKind::MessageRevise] {
+            if kind == EventKind::MessageRevise {
+                payload["message_id"] = json!(MessageId::from_event_id(&event_id(2)));
+            }
+            event.kind = kind;
+            event.payload = serde_json::from_value(payload.clone()).unwrap();
+            validate_event_payload(&event.kind, &payload).unwrap();
+            let decoded: Event = serde_json::from_value(json!(event)).unwrap();
+            assert_eq!(
+                decoded.payload["metadata"]["sidecar_exchange_binding"],
+                binding
+            );
+        }
+    }
+
+    #[test]
     fn message_event_payload_classifies_message_and_reaction_kinds() {
         let mut revise = base_event();
         revise.kind = EventKind::MessageRevise;

@@ -204,12 +204,20 @@ impl<'de> Deserialize<'de> for StrandMetadata {
 pub const PROFILE_SUBTREE_ACTIVATION_PAIRS: &[(&str, &str)] =
     &[(SchemaId::CALENDAR_EVENT_V1, "calendar")];
 
+fn deserialize_exchange_binding<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<crate::sidecar::SidecarEventExchangeBinding>, D::Error> {
+    let binding = crate::sidecar::SidecarEventExchangeBinding::deserialize(deserializer)?;
+    binding.validate_shape().map_err(serde::de::Error::custom)?;
+    Ok(Some(binding))
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct MessageMetadata {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        deserialize_with = "deserialize_exchange_binding"
     )]
     pub sidecar_exchange_binding: Option<crate::sidecar::SidecarEventExchangeBinding>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

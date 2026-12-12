@@ -2895,7 +2895,7 @@ fn generate_forbidden_wire_fields(artifacts_dir: &Path) -> Result<GeneratedOutpu
         &[&artifact.source],
         &format!("forbidden_wire_fields={}", entries.len()),
     );
-    output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireSelector {\n    pub document_kind: &'static str,\n    pub schema_ref: &'static str,\n    pub instance_pointer: &'static str,\n    pub match_scope: &'static str,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireFieldDescriptor {\n    pub id: &'static str,\n    pub context: &'static str,\n    pub rejection_level: &'static str,\n    pub selectors: &'static [ForbiddenWireSelector],\n    pub match_kind: &'static str,\n    pub match_values: &'static [&'static str],\n    pub value_pointer: &'static str,\n}\n\npub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[\n");
+    output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireSelector {\n    pub document_kind: &'static str,\n    pub schema_ref: &'static str,\n    pub instance_pointer: &'static str,\n    pub except_instance_pointer: Option<&'static str>,\n    pub match_scope: &'static str,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireFieldDescriptor {\n    pub id: &'static str,\n    pub context: &'static str,\n    pub rejection_level: &'static str,\n    pub selectors: &'static [ForbiddenWireSelector],\n    pub match_kind: &'static str,\n    pub match_values: &'static [&'static str],\n    pub value_pointer: &'static str,\n}\n\npub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[\n");
     let definitions = artifact
         .value
         .get("context_definitions")
@@ -2922,10 +2922,11 @@ fn generate_forbidden_wire_fields(artifacts_dir: &Path) -> Result<GeneratedOutpu
             let selector = selector.as_object().context("invalid selector")?;
             writeln!(
                 output,
-                "        ForbiddenWireSelector {{ document_kind: {}, schema_ref: {}, instance_pointer: {}, match_scope: {} }},",
+                "        ForbiddenWireSelector {{ document_kind: {}, schema_ref: {}, instance_pointer: {}, except_instance_pointer: {}, match_scope: {} }},",
                 rust_string(string(selector, "document_kind")?),
                 rust_string(string(selector, "schema_ref")?),
                 rust_string(string(selector, "instance_pointer")?),
+                option_string(selector.get("except_instance_pointer").and_then(Value::as_str)),
                 rust_string(string(selector, "match_scope")?)
             )?;
         }

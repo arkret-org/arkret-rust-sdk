@@ -97,7 +97,8 @@ impl MessageAuthoringIntent {
         actual_producer: &ContentEndpoint,
     ) -> Result<()> {
         if event.kind != EventKind::MessageCreate
-            || serde_json::to_value(self.payload())? != serde_json::to_value(&event.payload)?
+            || serde_json::to_value(self.payload_for_scope(&event.scope_ref))?
+                != serde_json::to_value(&event.payload)?
         {
             return Err(WireError::Protocol(
                 "message Event differs from its complete local payload".to_owned(),
@@ -146,6 +147,16 @@ impl MessageAuthoringIntent {
             }
         }
         Ok(())
+    }
+
+    /// Project the signed destination before computing the Event or encrypting it.
+    pub fn payload_for_scope(&self, scope: &ScopeRef) -> MessageCreatePayload {
+        let mut payload = self.payload();
+        if matches!(scope, ScopeRef::Sidecar { .. }) {
+            payload.strand_id = None;
+            payload.track_name = None;
+        }
+        payload
     }
 
     pub fn payload(&self) -> MessageCreatePayload {

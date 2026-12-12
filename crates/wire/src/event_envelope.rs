@@ -568,9 +568,7 @@ impl TryFrom<EventWire> for Event {
         };
         event.validate_genesis_scope().map_err(|e| e.to_string())?;
         event.validate_applet_provenance_invariants()?;
-        event
-            .validate_call_scope_shape()
-            .map_err(|e| e.to_string())?;
+        event.validate_payload_scope().map_err(|e| e.to_string())?;
         event
             .validate_principal_control_genesis_shape()
             .map_err(|error| error.to_string())?;
@@ -1353,7 +1351,26 @@ impl Event {
         Ok(())
     }
 
-    pub(crate) fn validate_call_scope_shape(&self) -> Result<()> {
+    pub(crate) fn validate_payload_scope(&self) -> Result<()> {
+        if matches!(
+            self.kind,
+            EventKind::MessageCreate | EventKind::MessageRevise
+        ) && self
+            .payload
+            .get("metadata")
+            .is_some_and(|metadata| metadata.get("sidecar_exchange_binding").is_some())
+            && (!matches!(self.scope_ref, ScopeRef::Sidecar { .. })
+                || !self.payload.contains_key("content")
+                || self.payload.contains_key("encrypted_content")
+                || self.payload.contains_key("encrypted_metadata"))
+        {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::SchemaViolation,
+                message:
+                    "An exchange binding in message metadata requires a plaintext Sidecar message"
+                        .into(),
+            });
+        }
         if matches!(
             self.kind,
             EventKind::CallCreate | EventKind::CallState | EventKind::CallRecordingStart
@@ -1370,7 +1387,7 @@ impl Event {
     }
 
     fn validate_structural(&self) -> Result<()> {
-        self.validate_call_scope_shape()?;
+        self.validate_payload_scope()?;
         self.validate_genesis_scope()?;
         if self.kind == EventKind::RealmCreate {
             self.validate_principal_control_genesis_shape()?;
@@ -1591,7 +1608,7 @@ impl Event {
             external_ref: None,
             producer_proof: None,
         };
-        event.validate_call_scope_shape()?;
+        event.validate_payload_scope()?;
         Ok(event)
     }
 }
