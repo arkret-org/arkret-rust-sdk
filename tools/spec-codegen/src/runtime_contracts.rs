@@ -958,6 +958,7 @@ pub struct AccountDataPatternDescriptor {
     pub scope: &'static str,
     pub storage: &'static str,
     pub plaintext_schema: Option<&'static str>,
+    pub encrypted_value_schema: Option<&'static str>,
     pub writer_authorities: &'static [&'static str],
     pub holder_self_operations: &'static [&'static str],
     pub write_event_kinds: &'static [&'static str],
@@ -1060,11 +1061,12 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
     for row in patterns {
         writeln!(
             output,
-            "    AccountDataPatternDescriptor {{ key_pattern: {}, scope: {}, storage: {}, plaintext_schema: {}, writer_authorities: {}, holder_self_operations: {}, write_event_kinds: {}, deletion_mode: {} }},",
+            "    AccountDataPatternDescriptor {{ key_pattern: {}, scope: {}, storage: {}, plaintext_schema: {}, encrypted_value_schema: {}, writer_authorities: {}, holder_self_operations: {}, write_event_kinds: {}, deletion_mode: {} }},",
             rust_string(&row.key_pattern),
             rust_string(&row.scope),
             rust_string(&row.storage),
             option_string(row.plaintext_schema.as_deref()),
+            option_string(row.encrypted_value_schema.as_deref()),
             string_slice(&row.writer_authorities),
             string_slice(&row.holder_self_operations),
             event_kind_slice(&row.write_event_kinds),

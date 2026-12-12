@@ -775,8 +775,8 @@ impl SchemaId {
     /// Not Account Data or wire truth.
     pub const AGENT_SIDECAR_EXCHANGE_PROJECTION_V1: &'static str =
         "ak.schema.agent_sidecar_exchange_projection.v1";
-    /// Controller-private encrypted account-data plaintext for per-context Sidecar display mode and
-    /// hosted-view state.
+    /// Controller-private decrypted Account Data for per-context Sidecar pin and local collapse
+    /// state; it does not carry a display mode.
     pub const AGENT_SIDECAR_VIEW_STATE_V1: &'static str = "ak.schema.agent_sidecar_view_state.v1";
     /// Exact Service-authenticated parent grant and current material; no group content.
     pub const APPLET_AUTHORITY_MATERIAL_V1: &'static str = "ak.schema.applet_authority_material.v1";

@@ -201,6 +201,7 @@ pub struct AccountDataPattern {
     pub scope: String,
     pub storage: String,
     pub plaintext_schema: Option<String>,
+    pub encrypted_value_schema: Option<String>,
     pub writer_authorities: Vec<String>,
     pub holder_self_operations: Vec<String>,
     pub write_event_kinds: Vec<String>,
