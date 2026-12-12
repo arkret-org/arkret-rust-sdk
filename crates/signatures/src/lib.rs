@@ -55,6 +55,8 @@ pub mod call_invitation;
 #[cfg(feature = "collaboration")]
 pub mod contact_receipt;
 #[cfg(feature = "collaboration")]
+pub mod contact_trust;
+#[cfg(feature = "collaboration")]
 #[cfg(feature = "collaboration")]
 mod device_authorization;
 #[cfg(feature = "collaboration")]

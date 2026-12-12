@@ -51,6 +51,15 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
         D: serde::Deserializer<'de>,
     {
         let wire = MessageRevisePayloadWire::deserialize(deserializer)?;
+        if wire
+            .content
+            .as_ref()
+            .is_some_and(ContentBlock::contains_verification)
+        {
+            return Err(serde::de::Error::custom(
+                "Direct controls cannot be revised",
+            ));
+        }
         if wire.content.is_some() == wire.encrypted_content.is_some() {
             return Err(serde::de::Error::custom(
                 "message_revise_payload requires exactly one content carrier",
@@ -105,6 +114,11 @@ impl MlsPayloadType for MessageMetadata {
 }
 
 impl ContentBlock {
+    pub fn contains_verification(&self) -> bool {
+        self.kind == ContentBlockKind::ContactVerification
+            || self.parts.iter().any(Self::contains_verification)
+    }
+
     /// Resolve the private descriptor for this content's actual media resource.
     /// Attachment list order is not a resource selector.
     pub fn rendered_encrypted_attachment(&self) -> Result<Option<EncryptedAttachment>> {
@@ -411,6 +425,7 @@ pub enum ContentBlockKind {
     Location,
     Poll,
     PollResponse,
+    ContactVerification,
 }
 
 impl std::fmt::Display for ContentBlockKind {
@@ -433,6 +448,7 @@ impl ContentBlockKind {
             CONTENT_KIND_LOCATION => Some(Self::Location),
             CONTENT_KIND_POLL => Some(Self::Poll),
             CONTENT_KIND_POLL_RESPONSE => Some(Self::PollResponse),
+            "ak.content.contact_verification" => Some(Self::ContactVerification),
             _ => None,
         }
     }
@@ -450,6 +466,7 @@ impl ContentBlockKind {
             Self::Location => CONTENT_KIND_LOCATION,
             Self::Poll => CONTENT_KIND_POLL,
             Self::PollResponse => CONTENT_KIND_POLL_RESPONSE,
+            Self::ContactVerification => "ak.content.contact_verification",
         }
     }
 
@@ -912,7 +929,12 @@ pub struct MessageCreatePayload {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub track_name: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "serialize_plain_content",
+        deserialize_with = "deserialize_plain_content"
+    )]
     pub content: Option<ContentBlock>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encrypted_content: Option<EncryptedEnvelope>,
@@ -930,6 +952,32 @@ pub struct MessageCreatePayload {
         deserialize_with = "deserialize_poll_response_heads"
     )]
     pub poll_response_heads: Vec<PollResponseHead>,
+}
+
+fn serialize_plain_content<S: serde::Serializer>(
+    content: &Option<ContentBlock>,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    if content
+        .as_ref()
+        .is_some_and(ContentBlock::contains_verification)
+    {
+        return Err(serde::ser::Error::custom(
+            "Direct controls require encrypted content",
+        ));
+    }
+    content.serialize(serializer)
+}
+fn deserialize_plain_content<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<ContentBlock>, D::Error> {
+    let value = ContentBlock::deserialize(deserializer)?;
+    if value.contains_verification() {
+        return Err(serde::de::Error::custom(
+            "Direct controls require encrypted content",
+        ));
+    }
+    Ok(Some(value))
 }
 
 fn poll_response_heads_valid(heads: &[PollResponseHead]) -> bool {
@@ -1226,6 +1274,12 @@ pub fn validate_content_block(block: &Value) -> ContentBlockValidationResult<()>
         ContentBlockKind::Location => validate_location_content_block(block),
         ContentBlockKind::Poll => validate_poll_content_block(block),
         ContentBlockKind::PollResponse => validate_poll_response_content_block(block),
+        ContentBlockKind::ContactVerification => serde_json::from_value::<
+            crate::contact_trust::ContactVerificationBlock,
+        >(block.clone())
+        .ok()
+        .and_then(|body| body.validate().ok())
+        .ok_or_else(|| ContentBlockValidationError::new("invalid Direct verification control")),
     }
 }
 
@@ -1256,10 +1310,10 @@ fn validate_code_content_block(block: &Value) -> ContentBlockValidationResult<()
 pub(super) fn validate_nested_content_block(block: &Value) -> ContentBlockValidationResult<()> {
     if matches!(
         block.get("kind").and_then(Value::as_str),
-        Some("ak.content.poll" | "ak.content.poll_response")
+        Some("ak.content.poll" | "ak.content.poll_response" | "ak.content.contact_verification")
     ) {
         return Err(ContentBlockValidationError::new(
-            "polls and responses require a top-level Message",
+            "interactive controls require a top-level Message",
         ));
     }
     validate_content_block(block)

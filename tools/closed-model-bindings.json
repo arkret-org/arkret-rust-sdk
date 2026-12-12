@@ -24798,6 +24798,60 @@
       "schema": "authority-commit-operations.schema.json#/$defs/project_head_freshness",
       "category": "domain_semantics",
       "reason": "The original signed response binds both Stations and the exact ordered results to the active nonce."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_trust.rs::ContactVerificationBlock",
+      "schema": "message.schema.json#/$defs/contact_verification_block",
+      "category": "domain_semantics",
+      "reason": "A private fixed kind and empty body confine the untagged request or introduction to an opened top-level encrypted Direct creation."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_trust.rs::ContactIntroduction",
+      "schema": "message.schema.json#/$defs/contact_introduction",
+      "category": "domain_semantics",
+      "reason": "Canonical introduction evidence binds the exact accepted approver to the candidate signing key and the original pending request."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_trust.rs::ContactComparison",
+      "schema": "message.schema.json#/$defs/contact_comparison",
+      "category": "domain_semantics",
+      "reason": "A complete comparison is decoded through canonical JSON and checked against two original Device signatures and their separate role domains."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_trust.rs::ContactIntroductionCore",
+      "schema": "message.schema.json#/$defs/contact_introduction_core",
+      "category": "domain_semantics",
+      "reason": "The approver and candidate are independently bound to different devices of the same account before signing either dedicated transcript."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_trust.rs::ContactComparisonCore",
+      "schema": "message.schema.json#/$defs/contact_comparison_core",
+      "category": "domain_semantics",
+      "reason": "Two distinct Ed25519 preimages over one canonical core share the exact accepted Device tuple and both original challenges."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_trust.rs::ContactVerificationRequest",
+      "schema": "message.schema.json#/$defs/contact_verification_request",
+      "category": "domain_semantics",
+      "reason": "The local challenge lifetime is checked against the actual issuance time and current clock while matching a fixed pair of different Direct participants."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_trust.rs::ContactVerificationDevice",
+      "schema": "message.schema.json#/$defs/contact_verification_device",
+      "category": "domain_semantics",
+      "reason": "The verification method controller, original authorization and generation are bound to a complete Human Device identity during local verification."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/content_history.rs::CallCaptureSegmentKey",
+      "schema": "content-encryption.schema.json#/$defs/call_capture_segment_key",
+      "category": "domain_semantics",
+      "reason": "The DEK is an opaque zeroizing secret. Projecting its public capture index must preserve exact coordinates while excluding all secret bytes."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/realm_actor_content_backup.rs::SidecarCurrentEpochCoveredBackup",
+      "schema": "keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body/properties/current_epoch_covered_backup",
+      "category": "domain_semantics",
+      "reason": "This receipt carries precisely the current root commitment and its accepted backup identity, validated against the original prepared Sidecar recipient."
     }
   ],
   "retained_exemptions": [

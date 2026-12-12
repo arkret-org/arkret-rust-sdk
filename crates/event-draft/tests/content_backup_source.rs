@@ -15,10 +15,7 @@ fn cases() -> Vec<Value> {
 
 #[test]
 fn frozen_human_sources_match_full_event_and_signing_bytes() {
-    for case in cases()
-        .into_iter()
-        .filter(|item| item["producer"]["endpoint"]["kind"] == "device")
-    {
+    for case in cases() {
         let event: Event = serde_json::from_value(case["event"].clone()).unwrap();
         let source: ContentBackupSourceAttestation =
             serde_json::from_value(case["attestation"].clone()).unwrap();
@@ -45,10 +42,7 @@ fn frozen_human_sources_match_full_event_and_signing_bytes() {
 
 #[test]
 fn changed_original_proof_payload_endpoint_or_destination_cannot_rebind() {
-    for case in cases()
-        .into_iter()
-        .filter(|item| item["producer"]["endpoint"]["kind"] == "device")
-    {
+    for case in cases() {
         let event: Event = serde_json::from_value(case["event"].clone()).unwrap();
         let source: ContentBackupSourceAttestation =
             serde_json::from_value(case["attestation"].clone()).unwrap();
