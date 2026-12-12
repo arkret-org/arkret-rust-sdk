@@ -1,5 +1,5 @@
 //! Both sides of the Agent provision prepare/commit exchange follow the
-//! formal, closed two-phase request and four-stage outcome schema.
+//! formal, closed two-phase request and the declared outcomes.
 
 use std::fs;
 
@@ -36,12 +36,25 @@ fn registry() -> arkret_schema::ProtocolSchemaRegistry {
     registry
 }
 
+fn birth_example() -> Value {
+    let suite =
+        arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
+            .unwrap();
+    suite["schema_validation_cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["name"] == "agent_provision_prepare_outcome_omits_unavailable_pcr_id")
+        .unwrap()["instance"]
+        .clone()
+}
+
 fn prepare_request() -> Value {
     json!({
         "phase": "prepare",
         "operation_id": "ak:operation:01964137-0000-7000-8000-000000000000",
         "idempotency_key": "agent-provision-1",
-        "did": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example",
+        "did": birth_example()["did"],
         "slug": "agent-one",
         "requested_scope": {
             "actions": ["ak.self.committed_event.read.scan.v1"],
@@ -52,16 +65,13 @@ fn prepare_request() -> Value {
 }
 
 fn outcome(status: &str) -> Value {
+    let birth = birth_example();
     let mut value = json!({
-        "status": status,
-        "agent_id": "ak:did_core:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey",
-        "did": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example",
-        "initial_resolution": {
-            "did": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example",
-            "method_history_head": "sha256:49a25bc42670cf632b8ce25992626afb8604a9fb36c449b9e982f826af668c0f",
-            "version_id": "1-QmXwxauG2VKw57Bbr7PmQPxKCfxw2TqdHeamzCu8jzXjbf"
-        },
-        "controller_authorization_ref": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example#managed-controller"
+        "status":status,
+        "agent_id":birth["agent_id"],
+        "did":birth["did"],
+        "initial_resolution":birth["initial_resolution"],
+        "controller_authorization_ref":birth["controller_authorization_ref"]
     });
     let map = value.as_object_mut().unwrap();
     match status {

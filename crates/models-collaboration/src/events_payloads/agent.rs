@@ -429,19 +429,14 @@ mod tests {
         let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
         let mut payload = json!({
             "schema": "ak.schema.agent_provision.v1",
-            "agent_id": "ak:did_core:webvh:z6mkfixture:agent.example",
+            "agent_id": "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
             "controller_principal_id": controller,
             "principal_control_realm_id": "ak:realm:AfnUfJvZuZpWOPXnnKIwf1dg2Dee77NZ0MxYh1uFxCLF",
-            "controller_authorization_ref": "did:webvh:z6mkfixture:agent.example#managed-controller",
+            "controller_authorization_ref": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
             "agent_slug": "summary",
             "accountability_scope": "agent_operator",
             "requested_scope_digest": format!("sha256:{}", "a".repeat(64)),
-            "created_at": created_at,
-            "history_custody": {
-                "custodian_actor_id": {"kind":"account", "account_id": {"principal_id": controller, "station_id": station}},
-                "recovery_policy_ref": {"policy_id": "ak:policy:019a0000-0000-7000-8000-000000000001", "policy_revision": 1},
-                "recipient_key_ref": "did:web:alice.example#backup-hpke"
-            }
+            "created_at": created_at
         });
         payload
             .as_object_mut()
@@ -476,19 +471,19 @@ mod tests {
             json!({
                 "controller_principal_id": "ak:did_core:web:alice.example",
                 "principal_control_realm_id": "ak:realm:AfnUfJvZuZpWOPXnnKIwf1dg2Dee77NZ0MxYh1uFxCLF",
-                "controller_authorization_ref": "did:webvh:z6mkfixture:agent.example#managed-controller",
+                "controller_authorization_ref": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
                 "requested_scope_digest": format!("sha256:{}", "a".repeat(64))
             })
         );
         assert_eq!(
             serde_json::to_value(payload.genesis_declaration_value()).unwrap(),
-            json!({"agent_id": "ak:did_core:webvh:z6mkfixture:agent.example"})
+            json!({"agent_id": "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH"})
         );
         let selector = serde_json::to_value(payload.selector_claim_value(&event).unwrap()).unwrap();
         assert_eq!(
             selector["subject_account_id"],
             json!({
-                "principal_id": "ak:did_core:webvh:z6mkfixture:agent.example",
+                "principal_id": "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
                 "station_id": "ak:did_core:web:station.example"
             })
         );

@@ -1009,8 +1009,9 @@ mod tests {
         let fixture =
             arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
                 .unwrap();
-        let cases = fixture["cases"].as_array().unwrap();
-        let vector_case = cases
+        let vector_case = fixture["schema_validation_cases"]
+            .as_array()
+            .unwrap()
             .iter()
             .find(|case| case["name"] == "target_bound_runtime_key_claim")
             .expect("target_bound_runtime_key_claim case");
@@ -1019,9 +1020,11 @@ mod tests {
         let now = claim.proof_of_possession.created_at + chrono::Duration::seconds(30);
         let (_raw_pk, digest) = verify_agent_runtime_key_claim(&claim, now).unwrap();
 
-        let acceptance_case = cases
+        let acceptance_case = fixture["cases"]
+            .as_array()
+            .unwrap()
             .iter()
-            .find(|case| case.get("canonical_transcript_json").is_some())
+            .find(|case| case["vector_id"] == "ak.vector.agent.runtime_key_authorization.v1")
             .expect("canonical_transcript_json case");
         assert_eq!(
             digest.as_str(),
