@@ -67,35 +67,47 @@ impl ManagementReviewRequestBody {
 
     pub fn validate(&self) -> arkret_wire::Result<()> {
         let valid = match (&self.management_operation, &self.target) {
-            (
-                ManagementOperation::CreateBot | ManagementOperation::MapGhost,
-                ManagementReviewTarget::Event { event },
-            ) => serde_json::from_value::<crate::RealmActorCreatePayload>(serde_json::json!(
-                &event.payload
-            ))
-            .is_ok_and(|candidate| {
-                candidate.validate().is_ok()
-                    && event.kind == arkret_wire::EventKind::RealmActorCreate
-                    && event.actor_id == ActorId::service(candidate.service_id.clone())
-                    && candidate
-                        .actor_id
-                        .as_realm_actor_id()
-                        .is_some_and(|actor| Some(&actor.realm_id) == event.scope_ref.realm_id())
-                    && matches!(event.scope_ref, ScopeRef::RealmControl { .. })
-                    && event.executed_by.is_none()
-                    && event.applet_id.as_ref() == Some(&candidate.applet_id)
-                    && event.authorization_ref.as_deref()
-                        == Some(candidate.creation_authorization_ref.as_str())
-                    && self.requester_actor_id == event.actor_id
-                    && candidate.creation_scope == self.effective_scope
-                    && matches!(
-                        (&self.management_operation, candidate.actor_role),
-                        (
-                            ManagementOperation::CreateBot,
+            (ManagementOperation::CreateBot, ManagementReviewTarget::Event { event }) => {
+                serde_json::from_value::<crate::RealmActorCreatePayload>(serde_json::json!(
+                    &event.payload
+                ))
+                .is_ok_and(|candidate| {
+                    candidate.validate().is_ok()
+                        && event.kind == arkret_wire::EventKind::RealmActorCreate
+                        && event.actor_id == ActorId::service(candidate.service_id.clone())
+                        && candidate.actor_id.as_realm_actor_id().is_some_and(|actor| {
+                            Some(&actor.realm_id) == event.scope_ref.realm_id()
+                        })
+                        && matches!(event.scope_ref, ScopeRef::RealmControl { .. })
+                        && event.executed_by.is_none()
+                        && event.applet_id.as_ref() == Some(&candidate.applet_id)
+                        && event.authorization_ref.as_deref()
+                            == Some(candidate.creation_authorization_ref.as_str())
+                        && self.requester_actor_id == event.actor_id
+                        && candidate.creation_scope == self.effective_scope
+                        && matches!(
+                            candidate.actor_role,
                             crate::RealmActorCreatePayloadActorRole::Bot
                         )
-                    )
-            }),
+                })
+            }
+            (ManagementOperation::MapGhost, ManagementReviewTarget::Event { event }) => event.kind
+                == arkret_wire::EventKind::RealmGhostCreate
+                && matches!(event.actor_id, ActorId::Service { .. })
+                && event.actor_id == self.requester_actor_id
+                && event.executed_by.is_none()
+                && matches!(event.scope_ref, ScopeRef::RealmControl { .. })
+                && event.scope_ref.realm_id() == self.effective_scope.realm_id()
+                && event.producer_proof.is_some()
+                && serde_json::from_value::<
+                    arkret_models_collaboration::events_payloads::realm::RealmGhostCreatePayload,
+                >(serde_json::json!(&event.payload))
+                .is_ok_and(|payload| {
+                    payload.validate().is_ok()
+                        && event.applet_id.as_ref() == Some(&payload.applet_id)
+                        && event.authorization_ref.as_deref()
+                            == Some(payload.authorization_ref.as_str())
+                }),
             (ManagementOperation::Join, ManagementReviewTarget::Event { event }) => {
                 event.kind.as_str() == event_kind_str::MEMBER_STATE
             }
@@ -108,22 +120,26 @@ impl ManagementReviewRequestBody {
         };
         let event_binding = match &self.target {
             ManagementReviewTarget::Event { event } => {
-                event.kind == arkret_wire::EventKind::RealmActorCreate
-                    || (self.management_operation == ManagementOperation::Publish
-                        && matches!(
-                            event.kind,
-                            arkret_wire::EventKind::ProfileCreate
-                                | arkret_wire::EventKind::ProfileUpdate
-                        )
-                        && event.actor_id.as_realm_actor_id().is_some_and(|actor| {
-                            Some(&actor.realm_id) == event.scope_ref.realm_id()
-                        })
-                        && matches!(event.scope_ref, ScopeRef::RealmControl { .. })
-                        && event.scope_ref.realm_id() == self.effective_scope.realm_id()
-                        && event.applet_id.is_some()
-                        && event.executed_by.is_none()
-                        && event.authorization_ref.is_none()
-                        && matches!(self.requester_actor_id, ActorId::Service { .. }))
+                matches!(
+                    event.kind,
+                    arkret_wire::EventKind::RealmActorCreate
+                        | arkret_wire::EventKind::RealmGhostCreate
+                ) || (self.management_operation == ManagementOperation::Publish
+                    && matches!(
+                        event.kind,
+                        arkret_wire::EventKind::ProfileCreate
+                            | arkret_wire::EventKind::ProfileUpdate
+                    )
+                    && event
+                        .actor_id
+                        .as_realm_actor_id()
+                        .is_some_and(|actor| Some(&actor.realm_id) == event.scope_ref.realm_id())
+                    && matches!(event.scope_ref, ScopeRef::RealmControl { .. })
+                    && event.scope_ref.realm_id() == self.effective_scope.realm_id()
+                    && event.applet_id.is_some()
+                    && event.executed_by.is_none()
+                    && event.authorization_ref.is_none()
+                    && matches!(self.requester_actor_id, ActorId::Service { .. }))
                     || event.scope_ref == self.effective_scope
             }
         };
