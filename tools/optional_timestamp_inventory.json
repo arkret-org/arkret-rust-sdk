@@ -1,8 +1,8 @@
 {
-  "total": 150,
+  "total": 145,
   "counts": {
-    "internal": 44,
-    "optional_has_default": 103,
+    "internal": 45,
+    "optional_has_default": 97,
     "required": 3
   },
   "sites": [
@@ -103,8 +103,20 @@
       "classification": "optional_has_default"
     },
     {
+      "file": "crates/models-collaboration/src/applet/registration.rs",
+      "line": 1307,
+      "struct_name": "AppletPackage",
+      "field_name": "expires_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
+    },
+    {
       "file": "crates/models-collaboration/src/events_payloads/account_data.rs",
-      "line": 241,
+      "line": 94,
       "struct_name": "AccountDataSetPayloadWire",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -140,7 +152,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 597,
+      "line": 601,
       "struct_name": "CallRecordingRetention",
       "field_name": "retention_expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -152,7 +164,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 619,
+      "line": 623,
       "struct_name": "CallRecordingDeletionAudit",
       "field_name": "completed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -200,7 +212,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/account_data_contracts.rs",
-      "line": 42,
+      "line": 30,
       "struct_name": "AccountDataSetPayload",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -212,7 +224,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 210,
+      "line": 157,
       "struct_name": "AgentKeyAuthorizePayload",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -224,7 +236,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/consent_contracts.rs",
-      "line": 24,
+      "line": 18,
       "struct_name": "ConsentPermission",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -236,7 +248,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/consent_contracts.rs",
-      "line": 30,
+      "line": 24,
       "struct_name": "ConsentPermission",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -247,8 +259,20 @@
       "classification": "optional_has_default"
     },
     {
+      "file": "crates/models-collaboration/src/events_payloads/generated/poll_contracts.rs",
+      "line": 36,
+      "struct_name": "PollBody",
+      "field_name": "closes_at",
+      "field_type": "Option<chrono::DateTime<chrono::Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "content-block-poll.schema.json#/$defs/poll_body",
+      "schema_source": "doc-pointer",
+      "classification": "optional_has_default"
+    },
+    {
       "file": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs",
-      "line": 77,
+      "line": 83,
       "struct_name": "RealmOrganizationPayload",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -260,7 +284,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs",
-      "line": 80,
+      "line": 86,
       "struct_name": "RealmOrganizationPayload",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -320,7 +344,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/moderation.rs",
-      "line": 172,
+      "line": 21,
       "struct_name": "ModerationDecisionLiftPayload",
       "field_name": "effective_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -332,7 +356,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/moderation.rs",
-      "line": 190,
+      "line": 39,
       "struct_name": "ModerationDecisionPayload",
       "field_name": "effective_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -344,7 +368,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/moderation.rs",
-      "line": 193,
+      "line": 42,
       "struct_name": "ModerationDecisionPayload",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -356,7 +380,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/realm.rs",
-      "line": 590,
+      "line": 601,
       "struct_name": "OrganizationStatementTranscript",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -368,7 +392,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/realm.rs",
-      "line": 595,
+      "line": 606,
       "struct_name": "OrganizationStatementTranscript",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -380,7 +404,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "line": 59,
+      "line": 40,
       "struct_name": "AgentProjection",
       "field_name": "created_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -392,7 +416,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "line": 65,
+      "line": 46,
       "struct_name": "AgentProjection",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -403,32 +427,8 @@
       "classification": "optional_has_default"
     },
     {
-      "file": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "line": 125,
-      "struct_name": "KeyState",
-      "field_name": "pairing_expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "agent-operations.schema.json#/$defs/key_state",
-      "schema_source": "doc-pointer",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "line": 137,
-      "struct_name": "KeyState",
-      "field_name": "approval_requested_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "agent-operations.schema.json#/$defs/key_state",
-      "schema_source": "doc-pointer",
-      "classification": "optional_has_default"
-    },
-    {
       "file": "crates/models-collaboration/src/generated/mimi_operations_contracts.rs",
-      "line": 132,
+      "line": 115,
       "struct_name": "MimiProxyDownloadResponseBody",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -476,7 +476,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/generated/accountability_contracts.rs",
-      "line": 35,
+      "line": 29,
       "struct_name": "AccountabilityProjection",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -488,7 +488,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs",
-      "line": 39,
+      "line": 28,
       "struct_name": "AgentGrantView",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -500,7 +500,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs",
-      "line": 58,
+      "line": 47,
       "struct_name": "AgentKeyAuthorizationState",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -512,7 +512,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/generated/erasure_contracts.rs",
-      "line": 35,
+      "line": 29,
       "struct_name": "ErasurePeerReceipt",
       "field_name": "acknowledged_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -524,7 +524,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 378,
+      "line": 380,
       "struct_name": "GrantConstraint",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -536,7 +536,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 381,
+      "line": 383,
       "struct_name": "GrantConstraint",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -548,7 +548,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 801,
+      "line": 818,
       "struct_name": "CapabilityGrant",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -560,7 +560,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 809,
+      "line": 826,
       "struct_name": "CapabilityGrant",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -572,7 +572,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/invite_addressing.rs",
-      "line": 381,
+      "line": 380,
       "struct_name": "IntroductionEvidence",
       "field_name": "resolved_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -584,7 +584,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/invite_addressing.rs",
-      "line": 542,
+      "line": 541,
       "struct_name": "InviteDeliveryResponseBody",
       "field_name": "received_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -668,7 +668,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/realm_governance.rs",
-      "line": 534,
+      "line": 475,
       "struct_name": "RealmOrganizationRelationshipView",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -680,7 +680,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/realm_governance.rs",
-      "line": 537,
+      "line": 478,
       "struct_name": "RealmOrganizationRelationshipView",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -692,7 +692,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/realm_governance.rs",
-      "line": 552,
+      "line": 493,
       "struct_name": "RealmOrganizationRelationshipView",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -704,7 +704,7 @@
     },
     {
       "file": "crates/models-collaboration/src/mimi_operations.rs",
-      "line": 96,
+      "line": 97,
       "struct_name": "MimiRequestConsentRequestBody",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -716,7 +716,7 @@
     },
     {
       "file": "crates/models-collaboration/src/mimi_operations.rs",
-      "line": 189,
+      "line": 190,
       "struct_name": "MimiUpdateConsentRequestBody",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -724,6 +724,18 @@
       "has_skip": true,
       "schema_pointer": "mimi-operations.schema.json#/$defs/mimi_update_consent_request_body",
       "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/models-collaboration/src/mimi_operations.rs",
+      "line": 882,
+      "struct_name": "MimiContentMappingReceipt",
+      "field_name": "accepted_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "mimi-interop.schema.json#/$defs/content_mapping_receipt",
+      "schema_source": "doc-pointer",
       "classification": "optional_has_default"
     },
     {
@@ -764,7 +776,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/calendar_recurrence.rs",
-      "line": 76,
+      "line": 80,
       "struct_name": "CalendarOccurrence",
       "field_name": "start_instant",
       "field_type": "Option<DateTime<Utc>>",
@@ -776,7 +788,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/calendar_recurrence.rs",
-      "line": 82,
+      "line": 86,
       "struct_name": "CalendarOccurrence",
       "field_name": "end_instant",
       "field_type": "Option<DateTime<Utc>>",
@@ -788,7 +800,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/generated/productivity_contracts.rs",
-      "line": 37,
+      "line": 25,
       "struct_name": "AccountBlocklistValue",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -800,7 +812,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/generated/profiles_contracts.rs",
-      "line": 60,
+      "line": 48,
       "struct_name": "IdentityLink",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -812,7 +824,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/generated/read_receipts_contracts.rs",
-      "line": 55,
+      "line": 49,
       "struct_name": "OrdinaryProjectionContent",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -836,7 +848,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1591,
+      "line": 1778,
       "struct_name": "RealmRemark",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -848,7 +860,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1622,
+      "line": 1809,
       "struct_name": "ContactRemark",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -860,7 +872,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1821,
+      "line": 2008,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -956,7 +968,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 627,
+      "line": 622,
       "struct_name": "Notification",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -968,7 +980,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 659,
+      "line": 654,
       "struct_name": "NotificationWire",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1016,7 +1028,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 267,
+      "line": 278,
       "struct_name": "Strand",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1028,7 +1040,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 277,
+      "line": 288,
       "struct_name": "Strand",
       "field_name": "stage_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1040,7 +1052,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 288,
+      "line": 299,
       "struct_name": "Strand",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1052,19 +1064,7 @@
     },
     {
       "file": "crates/models-collaboration/src/session_grants.rs",
-      "line": 528,
-      "struct_name": "SessionGrantValidationMetadata",
-      "field_name": "revoked_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": null,
-      "schema_source": "none",
-      "classification": "internal"
-    },
-    {
-      "file": "crates/models-collaboration/src/session_grants.rs",
-      "line": 814,
+      "line": 686,
       "struct_name": "AuthenticationSessionTerminationInput",
       "field_name": "validated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1076,19 +1076,19 @@
     },
     {
       "file": "crates/models-collaboration/src/signal_operations.rs",
-      "line": 18,
+      "line": 55,
       "struct_name": "SignalSubmitResponseBody",
       "field_name": "server_received_at",
       "field_type": "Option<DateTime<Utc>>",
       "has_default": true,
       "has_skip": true,
-      "schema_pointer": "service-operation-dtos.schema.json#/$defs/SignalSubmitResponseBody",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
     },
     {
       "file": "crates/models-crypto/src/generated/key_backup_operations_contracts.rs",
-      "line": 125,
+      "line": 111,
       "struct_name": "KeyBackupSummary",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1100,7 +1100,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 25,
+      "line": 20,
       "struct_name": "DeviceAuthorizationWindow",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1112,7 +1112,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 230,
+      "line": 208,
       "struct_name": "RealmActorBackupMetadata",
       "field_name": "updated_at",
       "field_type": "Option<chrono::DateTime<chrono::Utc>>",
@@ -1124,7 +1124,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 39,
+      "line": 27,
       "struct_name": "RecoveryKeyEntry",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1136,7 +1136,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 62,
+      "line": 50,
       "struct_name": "RecoveryKeyAgreementEntry",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1148,7 +1148,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 96,
+      "line": 84,
       "struct_name": "RecoveryPolicySummary",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1160,7 +1160,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 103,
+      "line": 91,
       "struct_name": "RecoveryPolicySummary",
       "field_name": "accepted_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1172,7 +1172,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 135,
+      "line": 123,
       "struct_name": "RecoveryAuthorityStreamHead",
       "field_name": "observed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1184,7 +1184,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 157,
+      "line": 145,
       "struct_name": "RecoveryPolicyStatusView",
       "field_name": "evaluated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1244,7 +1244,7 @@
     },
     {
       "file": "crates/models-crypto/src/recovery_policy.rs",
-      "line": 175,
+      "line": 174,
       "struct_name": "RecoveryPolicy",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -1256,7 +1256,7 @@
     },
     {
       "file": "crates/models-crypto/src/recovery_policy.rs",
-      "line": 181,
+      "line": 180,
       "struct_name": "RecoveryPolicy",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1268,7 +1268,7 @@
     },
     {
       "file": "crates/models-discovery/src/generated/presence.rs",
-      "line": 53,
+      "line": 45,
       "struct_name": "PresencePreference",
       "field_name": "clears_at",
       "field_type": "Option<chrono::DateTime<chrono::Utc>>",
@@ -1280,7 +1280,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1324,
+      "line": 1314,
       "struct_name": "VerifiedProfileEntry",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1292,7 +1292,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1438,
+      "line": 1428,
       "struct_name": "RateLimitPolicy",
       "field_name": "effective_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1304,7 +1304,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1441,
+      "line": 1431,
       "struct_name": "RateLimitPolicy",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1316,7 +1316,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1510,
+      "line": 1500,
       "struct_name": "RateLimitEntry",
       "field_name": "next_retry_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1364,7 +1364,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 282,
+      "line": 254,
       "struct_name": "AccountDeviceSummary",
       "field_name": "authorized_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1376,7 +1376,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 285,
+      "line": 257,
       "struct_name": "AccountDeviceSummary",
       "field_name": "last_seen_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1388,7 +1388,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 288,
+      "line": 260,
       "struct_name": "AccountDeviceSummary",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1400,7 +1400,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 981,
+      "line": 953,
       "struct_name": "AccountRequestErasureResponseBody",
       "field_name": "withdrawal_window_ends_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1412,7 +1412,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 1891,
+      "line": 1852,
       "struct_name": "AccountCursorRevokeResponseBody",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1424,7 +1424,7 @@
     },
     {
       "file": "crates/models-identity/src/actor_profile.rs",
-      "line": 66,
+      "line": 59,
       "struct_name": "ActorProfile",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1496,7 +1496,7 @@
     },
     {
       "file": "crates/models-identity/src/generated/artifacts_account_contracts.rs",
-      "line": 42,
+      "line": 32,
       "struct_name": "DeviceSummary",
       "field_name": "authorized_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1508,7 +1508,7 @@
     },
     {
       "file": "crates/models-identity/src/generated/artifacts_account_contracts.rs",
-      "line": 48,
+      "line": 38,
       "struct_name": "DeviceSummary",
       "field_name": "last_seen_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1520,7 +1520,7 @@
     },
     {
       "file": "crates/models-identity/src/generated/artifacts_account_contracts.rs",
-      "line": 54,
+      "line": 44,
       "struct_name": "DeviceSummary",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1615,8 +1615,20 @@
       "classification": "optional_has_default"
     },
     {
+      "file": "crates/models-identity/src/session_credential.rs",
+      "line": 410,
+      "struct_name": "SessionGrantValidationMetadata",
+      "field_name": "revoked_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
+    },
+    {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 776,
+      "line": 833,
       "struct_name": "SignerKeyQueryResultWireRef",
       "field_name": "accepted_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1634,18 +1646,6 @@
       "field_type": "Option<DateTime<Utc>>",
       "has_default": false,
       "has_skip": false,
-      "schema_pointer": null,
-      "schema_source": "none",
-      "classification": "internal"
-    },
-    {
-      "file": "crates/models-collaboration/src/applet/registration.rs",
-      "line": 1307,
-      "struct_name": "AppletPackage",
-      "field_name": "expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
       "schema_pointer": null,
       "schema_source": "none",
       "classification": "internal"
@@ -1700,7 +1700,7 @@
     },
     {
       "file": "crates/wire/src/authority_commit.rs",
-      "line": 2940,
+      "line": 3068,
       "struct_name": "MemberStateValue",
       "field_name": "joined_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1712,7 +1712,7 @@
     },
     {
       "file": "crates/wire/src/generated/authority_commit_contracts.rs",
-      "line": 137,
+      "line": 117,
       "struct_name": "RealmAuthorityHandoff",
       "field_name": "mls_admission_floor_at",
       "field_type": "Option<DateTime<Utc>>",

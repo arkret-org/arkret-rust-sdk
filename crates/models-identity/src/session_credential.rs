@@ -397,6 +397,135 @@ impl TryFrom<RawSessionGrantMetadata> for SessionGrantMetadata {
     }
 }
 
+/// Non-secret exact issuer result. The immutable fields have one identity-domain owner.
+#[derive(Clone, Debug, Serialize)]
+pub struct SessionGrantValidationMetadata {
+    #[serde(flatten)]
+    pub metadata: SessionGrantMetadata,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+    )]
+    pub revoked_at: Option<DateTime<Utc>>,
+    pub revocation_ref: String,
+}
+
+impl std::ops::Deref for SessionGrantValidationMetadata {
+    type Target = SessionGrantMetadata;
+
+    fn deref(&self) -> &Self::Target {
+        &self.metadata
+    }
+}
+
+impl SessionGrantValidationMetadata {
+    pub fn account_id(&self) -> &AccountId {
+        &self.metadata.account_id
+    }
+
+    pub fn human_device_authorization_selector(&self) -> Result<&SessionGrantDeviceBinding> {
+        self.metadata.human_device_authorization_selector()
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        self.metadata.validate()
+    }
+}
+
+impl<'de> Deserialize<'de> for SessionGrantValidationMetadata {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        struct MetadataVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for MetadataVisitor {
+            type Value = SessionGrantValidationMetadata;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+                formatter.write_str("session grant metadata with issuer revocation status")
+            }
+
+            fn visit_map<M: serde::de::MapAccess<'de>>(
+                self,
+                map: M,
+            ) -> std::result::Result<Self::Value, M::Error> {
+                let mut revoked_at = None;
+                let mut revocation_ref = None;
+                let raw = RawSessionGrantMetadata::deserialize(
+                    serde::de::value::MapAccessDeserializer::new(ValidationMetadataMap {
+                        inner: map,
+                        revoked_at: &mut revoked_at,
+                        revocation_ref: &mut revocation_ref,
+                    }),
+                )?;
+                let revocation_ref = revocation_ref
+                    .ok_or_else(|| serde::de::Error::missing_field("revocation_ref"))?;
+                let metadata =
+                    SessionGrantMetadata::try_from(raw).map_err(serde::de::Error::custom)?;
+                Ok(SessionGrantValidationMetadata {
+                    metadata,
+                    revoked_at,
+                    revocation_ref,
+                })
+            }
+        }
+
+        deserializer.deserialize_map(MetadataVisitor)
+    }
+}
+
+// Separate only the issuer projection fields. Every immutable field is still
+// decoded by RawSessionGrantMetadata, including unknown/duplicate-key rejection.
+struct ValidationMetadataMap<'a, M> {
+    inner: M,
+    revoked_at: &'a mut Option<DateTime<Utc>>,
+    revocation_ref: &'a mut Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(transparent)]
+struct CanonicalRevokedAt(
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")] DateTime<Utc>,
+);
+
+impl<'de, M: serde::de::MapAccess<'de>> serde::de::MapAccess<'de> for ValidationMetadataMap<'_, M> {
+    type Error = M::Error;
+
+    fn next_key_seed<K: serde::de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: K,
+    ) -> std::result::Result<Option<K::Value>, Self::Error> {
+        while let Some(key) = self.inner.next_key::<String>()? {
+            match key.as_str() {
+                "revoked_at" => {
+                    if self.revoked_at.is_some() {
+                        return Err(serde::de::Error::duplicate_field("revoked_at"));
+                    }
+                    *self.revoked_at = Some(self.inner.next_value::<CanonicalRevokedAt>()?.0);
+                }
+                "revocation_ref" => {
+                    if self.revocation_ref.is_some() {
+                        return Err(serde::de::Error::duplicate_field("revocation_ref"));
+                    }
+                    *self.revocation_ref = Some(self.inner.next_value()?);
+                }
+                _ => {
+                    return seed
+                        .deserialize(serde::de::value::StringDeserializer::<M::Error>::new(key))
+                        .map(Some);
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    fn next_value_seed<V: serde::de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: V,
+    ) -> std::result::Result<V::Value, Self::Error> {
+        self.inner.next_value_seed(seed)
+    }
+}
+
 impl SessionGrantMetadata {
     pub fn grant_ref(&self) -> arkret_wire::SessionGrantRef {
         arkret_wire::SessionGrantRef::new(self.issuer_id.clone(), self.id.clone())
@@ -922,3 +1051,6 @@ mod tests {
         assert!(value.validate().is_err());
     }
 }
+
+#[cfg(test)]
+mod metadata_tests;

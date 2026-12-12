@@ -2,11 +2,8 @@
 //! values used by deployment-private grant validation and Auth-session
 //! termination adapters.
 
-pub use arkret_models_identity::SessionGrantResponseBody;
-use arkret_models_identity::{
-    CanonicalSessionPublicJwk, SessionGrantAdminIntrospectionStatus, SessionGrantCredentialClass,
-    SessionGrantDeviceBinding, SessionGrantHolderBinding, SessionGrantMetadata,
-};
+use arkret_models_identity::{SessionGrantAdminIntrospectionStatus, SessionGrantMetadata};
+pub use arkret_models_identity::{SessionGrantResponseBody, SessionGrantValidationMetadata};
 pub use arkret_wire::{AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof};
 use arkret_wire::{
     AcceptedDevicePossessionProof, AccountId, DeviceId, DidCoreId, DidUrl, EventId, Hash,
@@ -499,119 +496,6 @@ impl SessionGrantHolderProofClaims {
             ));
         }
         Ok(())
-    }
-}
-
-/// Non-secret exact issuer result. The immutable fields have one identity-domain owner.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(try_from = "SessionGrantValidationMetadataWire")]
-pub struct SessionGrantValidationMetadata {
-    #[serde(flatten)]
-    pub metadata: SessionGrantMetadata,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub revoked_at: Option<DateTime<Utc>>,
-    pub revocation_ref: String,
-}
-
-impl std::ops::Deref for SessionGrantValidationMetadata {
-    type Target = SessionGrantMetadata;
-
-    fn deref(&self) -> &Self::Target {
-        &self.metadata
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SessionGrantValidationMetadataWire {
-    id: SessionGrantId,
-    issuer_id: DidCoreId,
-    account_id: AccountId,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    device_id: Option<DeviceId>,
-    audience_id: DidCoreId,
-    scopes: Vec<String>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    not_before: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: DateTime<Utc>,
-    session_id: String,
-    session_public_key: CanonicalSessionPublicJwk,
-    cnf_jkt: String,
-    credential_class: SessionGrantCredentialClass,
-    holder_binding: SessionGrantHolderBinding,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    device_binding: Option<SessionGrantDeviceBinding>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    proof_kind: Option<arkret_models_identity::SessionGrantProofKind>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    scope_details: Option<arkret_models_identity::SessionGrantScope>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
-    revoked_at: Option<DateTime<Utc>>,
-    revocation_ref: String,
-}
-
-impl SessionGrantValidationMetadata {
-    pub fn account_id(&self) -> &AccountId {
-        &self.metadata.account_id
-    }
-
-    pub fn human_device_authorization_selector(&self) -> Result<&SessionGrantDeviceBinding> {
-        self.metadata.human_device_authorization_selector()
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        self.metadata.validate()
-    }
-}
-
-impl TryFrom<SessionGrantValidationMetadataWire> for SessionGrantValidationMetadata {
-    type Error = WireError;
-
-    fn try_from(wire: SessionGrantValidationMetadataWire) -> Result<Self> {
-        let metadata = SessionGrantMetadata {
-            id: wire.id,
-            issuer_id: wire.issuer_id,
-            account_id: wire.account_id,
-            device_id: wire.device_id,
-            audience_id: wire.audience_id,
-            scopes: wire.scopes,
-            not_before: wire.not_before,
-            expires_at: wire.expires_at,
-            session_id: wire.session_id,
-            session_public_key: wire.session_public_key,
-            cnf_jkt: wire.cnf_jkt,
-            credential_class: wire.credential_class,
-            holder_binding: wire.holder_binding,
-            device_binding: wire.device_binding,
-            proof_kind: wire.proof_kind,
-            scope_details: wire.scope_details,
-        };
-        metadata.validate()?;
-        Ok(Self {
-            metadata,
-            revoked_at: wire.revoked_at,
-            revocation_ref: wire.revocation_ref,
-        })
     }
 }
 
