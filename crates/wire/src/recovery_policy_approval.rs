@@ -36,7 +36,7 @@ impl RecoveryPolicyApprovalRequestBody {
             ));
         }
         Ok(Self {
-            realm_id: event.realm_id.clone(),
+            realm_id: event.require_realm_id()?,
             event_id: event.event_id.clone(),
             event_digest: Hash::new(arkret_canonical::canonical::canonical_sha256(event)?)?,
         })

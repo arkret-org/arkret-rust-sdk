@@ -102,7 +102,7 @@ fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
 #[test]
 fn leaf_allocation_shape_binds_the_agent_committer_to_its_source_station() {
     use arkret_models_crypto::PeerKeyPackageRequesterAuthorization;
-    use arkret_wire::{DidUrl, Hash, MlsWelcomeRecipientEndpoint, NonEmptyString};
+    use arkret_wire::{DidUrl, EndpointId, Hash, NonEmptyString};
 
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
     let mut request: KeyPackagesClaimRequestBody =
@@ -130,7 +130,7 @@ fn leaf_allocation_shape_binds_the_agent_committer_to_its_source_station() {
     };
     let grant = request.leaf_allocation.as_mut().unwrap();
     grant.committer.verification_method = method.clone();
-    grant.committer.endpoint = MlsWelcomeRecipientEndpoint::AgentRuntime {
+    grant.committer.endpoint = EndpointId::AgentRuntime {
         verification_method: method,
     };
     request.leaf_allocation_digest =

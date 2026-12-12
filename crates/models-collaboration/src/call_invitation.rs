@@ -6,40 +6,6 @@ use arkret_wire::DomainSeparationId;
 mod contracts;
 pub use contracts::*;
 
-#[derive(serde::Serialize, serde::Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-enum InvitationRealmScope {
-    Realm { realm_id: arkret_wire::RealmId },
-}
-
-// Limit serialization and parsing of this signed carrier without affecting the
-// shared ScopeRef type used by unrelated protocols.
-mod invitation_realm_scope {
-    use arkret_wire::ScopeRef;
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-    use super::InvitationRealmScope;
-
-    pub fn serialize<S: Serializer>(value: &ScopeRef, serializer: S) -> Result<S::Ok, S::Error> {
-        let Some(realm_id) = value.as_realm_scope() else {
-            return Err(serde::ser::Error::custom(
-                "Call invitation requires an ordinary Realm scope",
-            ));
-        };
-        InvitationRealmScope::Realm {
-            realm_id: realm_id.clone(),
-        }
-        .serialize(serializer)
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<ScopeRef, D::Error> {
-        let InvitationRealmScope::Realm { realm_id } =
-            InvitationRealmScope::deserialize(deserializer)?;
-        Ok(ScopeRef::realm(realm_id))
-    }
-}
-
 impl CallInvitationMedia {
     pub fn consent_scope(&self) -> arkret_wire::ConsentScope {
         if self.video || self.screen {
@@ -104,7 +70,13 @@ impl CallInvitationEnvelope {
     ) -> arkret_wire::Result<()> {
         if self.inviter_actor_id != envelope.sender_actor_id
             || self.scope_ref != envelope.scope_ref
-            || self.scope_ref.as_realm_scope() != Some(&envelope.realm_id)
+            || !matches!(
+                self.scope_ref,
+                arkret_wire::ScopeRef::Realm { .. } | arkret_wire::ScopeRef::Sidecar { .. }
+            )
+            || self.inviter_admission_generation.is_some()
+                != (self.scope_ref.sidecar_id().is_some() && envelope.sender_device_id.is_none())
+            || (self.scope_ref.sidecar_id().is_none() && self.holder_admission_generation.is_some())
             || self.envelope_digest != canonical_request_digest(envelope)?
             || self.proof.verification_method != envelope.proof.verification_method.as_str()
             || self.expires_at > envelope.expires_at
@@ -129,6 +101,12 @@ impl CallInvitationAdmissionRequestBody {
             arkret_wire::validate_bounded_non_typed_identifier(focus_id, 64).map_err(invalid)?;
         }
         if self.subject_actor_id.as_account_id() != Some(&self.invitation.holder_account_id)
+            || self.invitation.holder_admission_generation.is_some()
+                != (self.invitation.scope_ref.sidecar_id().is_some()
+                    && matches!(
+                        self.subject_endpoint,
+                        arkret_wire::EndpointId::AgentRuntime { .. }
+                    ))
             || !valid_nonce(&self.nonce)
         {
             return Err(invalid("call admission subject or nonce is invalid"));
@@ -241,7 +219,7 @@ impl ConsentCurrentReadResponseBody {
             ConsentCurrentReadState::NeverWritten => None,
         }
     }
-    pub fn expected_commit_id(&self) -> Option<arkret_wire::RealmCommitId> {
+    pub fn expected_commit_id(&self) -> Option<arkret_wire::StreamCommitId> {
         match &self.current {
             ConsentCurrentReadState::Present { current_state } => {
                 Some(current_state.revision.commit_id.clone())
@@ -268,7 +246,7 @@ impl ConsentCurrentReadResponseBody {
             || self.expires_at <= now
             || self.expires_at > self.evaluated_at + chrono::Duration::seconds(30)
             || self.effective_stream_head.stream_ref
-                != (arkret_wire::CommitStreamRef::Realm {
+                != (arkret_wire::StreamRef::Realm {
                     realm_id: self.realm_id.clone(),
                 })
         {

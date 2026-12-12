@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: active_events=132
+// Entries: active_events=134
 
 use arkret_wire::event_kind_str;
 
@@ -60,11 +60,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::AGENT_PROVISION,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -274,6 +269,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::MODERATION_REVIEW_RESOLVE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::PIN_ADD,
         id_source: None,
         derived_id_kinds: &[],
@@ -397,11 +397,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         event_kind: event_kind_str::REALM_CREATE,
         id_source: Some(EventIdSource::EventDerived),
         derived_id_kinds: &["realm"],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_DESTROY,
-        id_source: None,
-        derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_DISCOVERY,
@@ -584,6 +579,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
+        id_source: None,
+        derived_id_kinds: &["sidecar"],
+    },
+    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_CONTEXT_ATTACH,
         id_source: None,
         derived_id_kinds: &[],
@@ -594,7 +594,17 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &["sidecar"],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SIDECAR_MEMBER_STATE,
+        event_kind: event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
+        id_source: None,
+        derived_id_kinds: &["sidecar"],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::SIDECAR_EXCHANGE_CONTROL,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::SIDECAR_PERMISSION_SET,
         id_source: None,
         derived_id_kinds: &["sidecar"],
     },

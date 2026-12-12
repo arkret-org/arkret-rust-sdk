@@ -17,7 +17,6 @@ pub fn realm_write_gate_exempt(kind: &EventKind, payload: &serde_json::Value) ->
                 | EventKind::RealmFreeze
                 | EventKind::RealmUnfreeze
                 | EventKind::RealmTombstone
-                | EventKind::RealmDestroy
                 | EventKind::CapabilityRevoke
                 | EventKind::CapabilityRelinquish
                 | EventKind::DeviceRevoke
@@ -93,9 +92,11 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::SelfAgentResume => EventProductClass::Agent,
 
         EventKind::SidecarCreate
-        | EventKind::SidecarMemberState
+        | EventKind::SidecarAudienceConfirm
+        | EventKind::SidecarPermissionSet
+        | EventKind::SidecarEndpointConfirm
         | EventKind::SidecarContextAttach
-        | EventKind::AgentSidecarExchangeControl => EventProductClass::Sidecar,
+        | EventKind::SidecarExchangeControl => EventProductClass::Sidecar,
         EventKind::AppletBridgeError
         | EventKind::RealmActorCreate
         | EventKind::RealmActorControlUpdate
@@ -163,9 +164,9 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::ReactionRemove
         | EventKind::Redaction => EventProductClass::Message,
         EventKind::MimiRoomBinding => EventProductClass::Mimi,
-        EventKind::ModerationDecision | EventKind::ModerationDecisionLift => {
-            EventProductClass::Moderation
-        }
+        EventKind::ModerationReviewResolve
+        | EventKind::ModerationDecision
+        | EventKind::ModerationDecisionLift => EventProductClass::Moderation,
         EventKind::PinAdd | EventKind::PinRemove | EventKind::PinReorder => EventProductClass::Pin,
         EventKind::PolicyAction | EventKind::PolicySet => EventProductClass::Policy,
         EventKind::ProfileCreate | EventKind::ProfileRealmOverride | EventKind::ProfileUpdate => {
@@ -176,7 +177,6 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::RealmRestore
         | EventKind::RealmAssetPrivacyPolicy
         | EventKind::RealmCreate
-        | EventKind::RealmDestroy
         | EventKind::RealmDiscovery
         | EventKind::RealmFreeze
         | EventKind::RealmGovernanceStationChange
@@ -242,7 +242,6 @@ pub fn is_realm_lifecycle_kind(kind: &EventKind) -> bool {
             | EventKind::RealmRestore
             | EventKind::RealmFreeze
             | EventKind::RealmUnfreeze
-            | EventKind::RealmDestroy
             | EventKind::RealmTombstone
     )
 }

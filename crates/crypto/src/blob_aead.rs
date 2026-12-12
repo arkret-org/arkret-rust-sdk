@@ -992,7 +992,7 @@ mod tests {
             match mutation {
                 0 => fields.producer.signature_key_base64url = base64url_encode([8; 32]),
                 1 => {
-                    fields.producer.endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+                    fields.producer.endpoint = arkret_wire::EndpointId::Device {
                         device_id: arkret_wire::DeviceId::new(
                             "ak:device:019a0000-0000-7000-8000-000000000099",
                         )

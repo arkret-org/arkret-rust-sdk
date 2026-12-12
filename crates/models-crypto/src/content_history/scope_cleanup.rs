@@ -50,7 +50,7 @@ fn signing_bytes(domain: &[u8], value: &impl Serialize) -> Result<Vec<u8>> {
 impl ContentRecoveryScopeCleanupRequestBody {
     pub fn validate(&self) -> Result<()> {
         sha256_ref(&self.inventory_digest)?;
-        self.effective_scope.canonical_mls_group_id()?;
+        self.effective_scope.validate_chat()?;
         bytes32(&self.nonce_base64url)?;
         bytes32(&self.delivery_challenge_base64url)?;
         Ok(())
@@ -67,9 +67,6 @@ impl ContentRecoveryScopeCleanupAuthorization {
             return protocol("invalid cleanup source subject or source window");
         }
         sha256_ref(&self.inventory_digest)?;
-        self.inventory_entry
-            .effective_scope
-            .canonical_mls_group_id()?;
         self.inventory_entry
             .validate_for_replacement(&self.replacement)?;
         bytes32(&self.nonce_base64url)?;
@@ -208,7 +205,7 @@ impl ContentScopeRetirementProof {
         proof.replacement.validate()?;
         if proof.replacement.actor_id.as_account_id().is_none()
             || proof.scope_cut.stream_ref
-                != arkret_wire::CommitStreamRef::from_scope(proof.effective_scope, None)?
+                != arkret_wire::StreamRef::from_scope(proof.effective_scope, None)?
         {
             return protocol("retirement proof subject or scope cut differs");
         }
@@ -238,24 +235,7 @@ impl ContentScopeRetirementProof {
 
 impl ContentRetiredScopeCleanup {
     pub fn validate_shape(&self) -> Result<()> {
-        self.retirement_proof.validate_shape()?;
-        let proof = self.retirement_proof.coordinates();
-        if self.effective_scope != *proof.effective_scope
-            || self.genesis_event_ref != *proof.genesis_event_ref
-            || !matches!(
-                (&self.state, &self.retirement_proof),
-                (
-                    ContentScopeRetirementState::Removed,
-                    ContentScopeRetirementProof::Removed { .. }
-                ) | (
-                    ContentScopeRetirementState::Terminated,
-                    ContentScopeRetirementProof::Terminated { .. }
-                )
-            )
-        {
-            return protocol("retired cleanup differs from its original proof");
-        }
-        Ok(())
+        self.retirement_proof.validate_shape()
     }
 }
 

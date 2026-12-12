@@ -1,8 +1,7 @@
 //! MIMI interop event payloads.
 
 use arkret_wire::{
-    CommitStreamRef, CurrentRevision, DidCoreId, EventId, MimiRoomUri, RealmCommitId, Result,
-    WireError,
+    CurrentRevision, DidCoreId, EventId, MimiRoomUri, Result, StreamCommitId, StreamRef, WireError,
 };
 
 use crate::internal_prelude::*;
@@ -31,14 +30,14 @@ pub enum MimiRoomBindingMigrationOutcome {
     RolledBack,
 }
 
-/// Accepted Event/RealmCommit lineage supplied by a migration resolution.
+/// Accepted Event/StreamCommit lineage supplied by a migration resolution.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MimiRoomBindingMigrationProof {
     pub previous_accepted_event_id: EventId,
-    pub previous_accepted_commit_id: RealmCommitId,
+    pub previous_accepted_commit_id: StreamCommitId,
     pub migrating_event_id: EventId,
-    pub migrating_commit_id: RealmCommitId,
+    pub migrating_commit_id: StreamCommitId,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -105,7 +104,7 @@ pub struct MimiRoomBindingSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentMimiRoomBinding {
     pub selector: MimiRoomBindingSelector,
-    pub source_stream_ref: CommitStreamRef,
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: MimiRoomBindingPayload,
 }
@@ -118,7 +117,7 @@ impl CurrentMimiRoomBinding {
                 "MIMI current selector must name its payload URI".to_owned(),
             ));
         }
-        if self.source_stream_ref.realm_id() != &self.value.binding_scope.realm_id {
+        if self.source_stream_ref.realm_id() != Some(&self.value.binding_scope.realm_id) {
             return Err(WireError::Protocol(
                 "MIMI current source must belong to its binding Realm".to_owned(),
             ));
@@ -142,7 +141,7 @@ mod current_binding_tests {
         json!({
             "selector": {"kind": "mimi_room_binding", "mimi_room_uri": "mimi://binding.example/rooms/one"},
             "source_stream_ref": {"kind": "realm", "realm_id": realm},
-            "revision": {"commit_id": RealmCommitId::from_digest([0x42; 32]), "stream_position": 7},
+            "revision": {"commit_id": StreamCommitId::from_digest([0x42; 32]), "stream_position": 7},
             "value": {"profile": "ak.profile.mimi_interop.v1", "mimi_room_uri": "mimi://binding.example/rooms/one",
                 "binding_scope": {"realm_id": realm, "strand_id": strand},
                 "hub_provider_id": "ak:did_core:web:binding.example", "local_provider_role": "hub", "status": "accepted"}

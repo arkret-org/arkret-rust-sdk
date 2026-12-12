@@ -46,12 +46,11 @@ pub struct StrandMovePayload {
     pub from_space_id: Option<SpaceId>,
     pub target_space_id: SpaceId,
     pub rank: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_position_preimage"
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
     )]
-    pub expected_position: Option<StrandPositionCurrent>,
+    pub expected_position: Option<Option<StrandPositionCurrent>>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/strand_reorder_payload`.

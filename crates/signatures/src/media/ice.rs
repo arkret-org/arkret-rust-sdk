@@ -4,7 +4,7 @@ use arkret_canonical::base64url::base64url_decode;
 use arkret_models_collaboration::objects::media::{
     MediaIceConfigurationResponseBody, MediaIceServer, MediaIceSignatureAlgorithm,
 };
-use arkret_wire::{ActorId, CallId, Did, RealmId};
+use arkret_wire::{ActorId, CallId, Did, EndpointId, ScopeRef};
 use ed25519_dalek::Signature;
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +15,8 @@ use crate::{Error, Result};
 /// [`MediaIceConfigurationResponseBody`] (`webrtc-signaling.md` §4 / §4.1).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IceConfig {
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
+    pub endpoint: EndpointId,
     pub call_id: CallId,
     pub actor_id: ActorId,
     /// STUN / TURN servers offered for this call leg.
@@ -170,7 +171,8 @@ pub fn verify_ice_config_outcome(
     }
 
     Ok(IceConfig {
-        realm_id: outcome.realm_id.clone(),
+        scope_ref: outcome.scope_ref.clone(),
+        endpoint: outcome.endpoint.clone(),
         call_id: outcome.call_id.clone(),
         actor_id: outcome.actor_id.clone(),
         ice_servers: outcome.ice_servers.clone(),
@@ -200,6 +202,7 @@ mod tests {
         arkret_wire::DidCoreId::new(format!("ak:did_core:webvh:z6mkfixture{name}")).unwrap()
     }
 
+    use arkret_wire::RealmId;
     fn realm() -> RealmId {
         RealmId::new("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs").unwrap()
     }
@@ -237,11 +240,15 @@ mod tests {
 
     fn ice_outcome(kid: &str) -> MediaIceConfigurationResponseBody {
         MediaIceConfigurationResponseBody {
-            realm_id: realm(),
+            scope_ref: ScopeRef::realm(realm()),
             call_id: CallId::new("ak:call:AVxshP1cCAeTx94DZvt3ODhEjNR9Da4hbdzLBzwPU-T1").unwrap(),
             actor_id: ActorId::service(actor("alice")),
-            device_id: arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-000000000005")
+            endpoint: EndpointId::Device {
+                device_id: arkret_wire::DeviceId::new(
+                    "ak:device:01904100-0000-7000-8000-000000000005",
+                )
                 .unwrap(),
+            },
             ice_servers: vec![
                 MediaIceServer {
                     urls: vec!["stun:stun.example.com".to_owned()],

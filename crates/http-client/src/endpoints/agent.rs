@@ -2,8 +2,8 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::agent_operations::{
-    AgentPage, AgentProjection, AgentProvisionRequestBody, AgentProvisionResponseBody,
-    AgentSidecarPage, AgentSidecarView, AgentView,
+    AgentPage, AgentProjection, AgentProvisionRequestBody, AgentProvisionResponseBody, AgentView,
+    SidecarPage, SidecarView,
 };
 use arkret_models_collaboration::governance::agent_participation::{
     AgentParticipationResponseBody, ParticipationReplaceRequestBody,
@@ -21,8 +21,8 @@ use crate::{Client, Error, Result};
 
 const AGENTS_PATH: &str = "/_arkret/self/agents";
 const SIGNER_KEYS_QUERY_PATH: &str = "/_arkret/self/signer-keys/query";
-const AGENT_SIDECARS_PATH: &str = "/_arkret/self/agent-sidecars";
-const AGENT_SIDECAR_ENSURE_PATH: &str = "/_arkret/self/agent-sidecars/ensure";
+const SIDECARS_PATH: &str = "/_arkret/self/sidecars";
+const SIDECAR_ENSURE_PATH: &str = "/_arkret/self/sidecars/ensure";
 
 impl Client {
     /// `POST /_arkret/self/signer-keys/query`
@@ -136,35 +136,34 @@ impl Client {
         self.put(&path, request).await
     }
 
-    /// `POST /_arkret/self/agent-sidecars/ensure`
-    /// (`ak.self.agent.sidecar.command.ensure.v1`).
-    pub async fn agent_sidecar_ensure(
+    /// `POST /_arkret/self/sidecars/ensure`
+    /// (`ak.self.sidecar.command.ensure.v1`).
+    pub async fn sidecar_ensure(
         &self,
         request: &VerifiedSubmission<SidecarEnsureRequestBody>,
     ) -> Result<SidecarEnsureResponseBody> {
-        self.post(AGENT_SIDECAR_ENSURE_PATH, request).await
+        self.post(SIDECAR_ENSURE_PATH, request).await
     }
 
-    /// `GET /_arkret/self/agent-sidecars/{sidecar_id}`
-    /// (`ak.self.agent.sidecar.resource.get.v1`).
-    pub async fn agent_sidecar_get(&self, sidecar_id: &SidecarId) -> Result<AgentSidecarView> {
-        self.get(&format!("{AGENT_SIDECARS_PATH}/{sidecar_id}"))
-            .await
+    /// `GET /_arkret/self/sidecars/{sidecar_id}`
+    /// (`ak.self.sidecar.resource.get.v1`).
+    pub async fn sidecar_get(&self, sidecar_id: &SidecarId) -> Result<SidecarView> {
+        self.get(&format!("{SIDECARS_PATH}/{sidecar_id}")).await
     }
 
-    /// `GET /_arkret/self/agent-sidecars`
-    /// (`ak.self.agent.sidecar.read.list.v1`).
-    pub async fn agent_sidecar_page(
+    /// `GET /_arkret/self/sidecars`
+    /// (`ak.self.sidecar.read.list.v1`).
+    pub async fn sidecar_page(
         &self,
-        realm_id: Option<&RealmId>,
+        source_realm_id: Option<&RealmId>,
         query: &arkret_wire::cursor::PageQuery,
-    ) -> Result<AgentSidecarPage> {
+    ) -> Result<SidecarPage> {
         query.validate(100)?;
-        let mut builder = self.request(Method::GET, AGENT_SIDECARS_PATH)?.query(query);
-        if let Some(realm_id) = realm_id {
-            builder = builder.query(&[("realm_id", realm_id.as_str())]);
+        let mut builder = self.request(Method::GET, SIDECARS_PATH)?.query(query);
+        if let Some(source_realm_id) = source_realm_id {
+            builder = builder.query(&[("source_realm_id", source_realm_id.as_str())]);
         }
-        let page: AgentSidecarPage = self.send_json(builder).await?;
+        let page: SidecarPage = self.send_json(builder).await?;
         page.validate()?;
         Ok(page)
     }
@@ -240,7 +239,7 @@ mod tests {
     fn formal_historical_signer_key_response_decodes_for_the_client() {
         let outcome: SignerKeyQueryResponseBody = serde_json::from_value(json!({
             "request_id": "ak:request:01904100-0000-7000-8000-000000000001",
-            "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
+            "stream_ref": {"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
             "recipient_account_id": {
                 "principal_id": "ak:did_core:web:recipient.example",
                 "station_id": "ak:did_core:web:station.example"
@@ -259,7 +258,7 @@ mod tests {
                     "verification_method": "did:web:agent.example#runtime-1",
                     "committed_event_ref": {
                         "event_id": "ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G",
-                        "commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+                        "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
                         "stream_ref": {
                             "kind": "realm",
                             "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
@@ -272,7 +271,7 @@ mod tests {
                     "public_key_base64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
                     "authorization_ref": {
                         "event_id": "ak:event:Aao964Xuq1Q7PmnLt9I97ih00Qs2N6qMkBgKgYCvUFFe",
-                        "commit_id": "ak:realm_commit:AdA0TA9zF1BPiudM7qe4WqKZLjMn0r7--gKAHqstAWDZ",
+                        "commit_id": "ak:stream_commit:AdA0TA9zF1BPiudM7qe4WqKZLjMn0r7--gKAHqstAWDZ",
                         "stream_ref": {
                             "kind": "realm",
                             "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
@@ -280,7 +279,7 @@ mod tests {
                         "stream_position": 7
                     },
                     "revision": {
-                        "commit_id": "ak:realm_commit:AQPhm6Di_JMyu-JM932ww_EvyQU0dIIEO2ykFmYb9nD5",
+                        "commit_id": "ak:stream_commit:AQPhm6Di_JMyu-JM932ww_EvyQU0dIIEO2ykFmYb9nD5",
                         "stream_position": 15
                     },
                     "governance_generation": "4"
@@ -296,7 +295,7 @@ mod tests {
 
         let request = SignerKeysQueryRequestBody {
             request_id: outcome.request_id.clone(),
-            realm_id: outcome.realm_id.clone(),
+            stream_ref: outcome.stream_ref.clone(),
             recipient_account_id: outcome.recipient_account_id.clone(),
             recipient_actor_id: outcome.recipient_actor_id.clone(),
             queries: vec![outcome.resolutions[0].selector().clone()],

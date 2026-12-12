@@ -92,7 +92,7 @@ fn formal_plan_round_trips_exact_grant_revision_and_digest() {
 
     let mut changed = value;
     changed["capability_revocations"][0]["expected_commit_id"] =
-        json!(arkret_wire::RealmCommitId::from_digest([42; 32]));
+        json!(arkret_wire::StreamCommitId::from_digest([42; 32]));
     assert_ne!(
         arkret_canonical::canonical_sha256(&changed).unwrap(),
         digest
@@ -118,7 +118,7 @@ fn missing_untyped_or_unknown_revision_carriers_are_rejected() {
 
     let mut unknown = value;
     unknown["capability_revocations"][0]["expected_commit_id"] =
-        json!({"commit_id":arkret_wire::RealmCommitId::from_digest([41;32]),"stream_position":41});
+        json!({"commit_id":arkret_wire::StreamCommitId::from_digest([41;32]),"stream_position":41});
     assert!(!schema_accepts(&unknown));
     assert!(serde_json::from_value::<AppletRevokePlan>(unknown).is_err());
 

@@ -392,11 +392,11 @@ impl OwnStationStateClient {
     }
     pub async fn snapshot_head(
         &self,
-        realm_id: &RealmId,
-    ) -> Result<BoundOwnStationResponse<RealmId, RealmStateSnapshot>> {
+        stream_ref: &arkret_wire::StreamRef,
+    ) -> Result<BoundOwnStationResponse<arkret_wire::StreamRef, RealmStateSnapshot>> {
         self.check_session()?;
-        let value = self.client.realm_state_snapshot_head(realm_id).await?;
-        self.bind(realm_id.clone(), value)
+        let value = self.client.realm_state_snapshot_head(stream_ref).await?;
+        self.bind(stream_ref.clone(), value)
     }
     pub async fn media_service_binding(
         &self,
@@ -420,15 +420,17 @@ impl OwnStationStateClient {
     }
     pub async fn snapshot_by_ref(
         &self,
-        realm_id: &RealmId,
+        stream_ref: &arkret_wire::StreamRef,
         snapshot_id: &RealmSnapshotId,
-    ) -> Result<BoundOwnStationResponse<(RealmId, RealmSnapshotId), RealmStateSnapshot>> {
+    ) -> Result<
+        BoundOwnStationResponse<(arkret_wire::StreamRef, RealmSnapshotId), RealmStateSnapshot>,
+    > {
         self.check_session()?;
         let value = self
             .client
-            .realm_state_snapshot_by_ref(realm_id, snapshot_id)
+            .realm_state_snapshot_by_ref(stream_ref, snapshot_id)
             .await?;
-        self.bind((realm_id.clone(), snapshot_id.clone()), value)
+        self.bind((stream_ref.clone(), snapshot_id.clone()), value)
     }
     pub async fn signer_keys_query(
         &self,
@@ -643,8 +645,7 @@ mod tests {
         });
         let realm = RealmId::new("ak:realm:AfF-hFqRoMbajXkPapH-xaq0xwK-UKt2ph2zTs9JZRAO").unwrap();
         let request = StreamScanRequestBody {
-            realm_id: realm.clone(),
-            stream_ref: arkret_wire::CommitStreamRef::Realm { realm_id: realm },
+            stream_ref: arkret_wire::StreamRef::Realm { realm_id: realm },
             direction: arkret_wire::StreamScanDirection::After(None),
             limit: 1,
         };

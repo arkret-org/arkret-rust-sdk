@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 const REALM: &str = "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19";
 const TARGET: &str = "ak:message:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9";
-const COMMIT: &str = "ak:realm_commit:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
+const COMMIT: &str = "ak:stream_commit:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
 
 fn schema_accepts(value: &Value) -> bool {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
@@ -71,7 +71,7 @@ fn row() -> Value {
     let actor = |station| json!({"kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":station}});
     let source = |seed, position| {
         json!({"event_id":EventId::from_digest(DigestSuite::Sha256,[seed;32]),
-        "commit_id":arkret_wire::RealmCommitId::from_digest([seed;32]),"stream_ref":{"kind":"realm","realm_id":REALM},"stream_position":position})
+        "commit_id":arkret_wire::StreamCommitId::from_digest([seed;32]),"stream_ref":{"kind":"realm","realm_id":REALM},"stream_position":position})
     };
     json!({"selector":{"kind":"message_reactions","target_ref":TARGET},
         "source_stream_ref":{"kind":"realm","realm_id":REALM},"revision":{"commit_id":COMMIT,"stream_position":9},
@@ -89,7 +89,7 @@ fn head(value: &Value) -> CommitStreamHead {
     CommitStreamHead {
         stream_ref: serde_json::from_value(value["source_stream_ref"].clone()).unwrap(),
         stream_position: 12,
-        commit_id: arkret_wire::RealmCommitId::from_digest([0x77; 32]),
+        commit_id: arkret_wire::StreamCommitId::from_digest([0x77; 32]),
     }
 }
 
@@ -227,7 +227,7 @@ fn a_new_head_cannot_install_an_older_row_or_change_a_known_revision() {
     );
     let mut equivocation = previous.clone();
     equivocation["revision"]["commit_id"] =
-        json!(arkret_wire::RealmCommitId::from_digest([0x66; 32]));
+        json!(arkret_wire::StreamCommitId::from_digest([0x66; 32]));
     assert!(
         current(&equivocation)
             .validate_installation(

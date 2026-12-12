@@ -11,7 +11,7 @@ use crate::{Client, ClientRequestOptions, Error, Result};
 
 impl Client {
     /// Submit a fully producer-authored `ak.message.create` Event. Finality is
-    /// the governance Station's returned RealmCommit.
+    /// the governance Station's returned StreamCommit.
     pub async fn self_message_submit(
         &self,
         request: &VerifiedSubmission<MessageSubmitRequestBody>,

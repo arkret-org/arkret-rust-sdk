@@ -154,7 +154,7 @@ pub fn verify_content_scope_cleanup_delivery(
         .inventory_entry
         .effective_scope
         .realm_id()
-        != authority.realm_id()
+        != Some(authority.realm_id())
         || authority
             .current_assertion_expires_at()
             .is_none_or(|expires| expires <= now)

@@ -149,8 +149,8 @@ fn forward_core(station: &Station) -> ForwardDeviceProjectionAttestationCore {
     let mut value = serde_json::to_value(&directory).unwrap();
     let authorization_ref = arkret_wire::CommittedEventRef {
         event_id: directory.device_authorize_event_id,
-        commit_id: arkret_wire::RealmCommitId::from_digest([91; 32]),
-        stream_ref: arkret_wire::CommitStreamRef::Realm {
+        commit_id: arkret_wire::StreamCommitId::from_digest([91; 32]),
+        stream_ref: arkret_wire::StreamRef::Realm {
             realm_id: RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [92; 32])),
         },
         stream_position: 3,
@@ -762,7 +762,7 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
     let alternate = evidence_with(&station, |core| {
         core.event_authorization.revision.stream_position += 1;
         core.event_authorization.revision.commit_id =
-            arkret_wire::RealmCommitId::from_digest([93; 32]);
+            arkret_wire::StreamCommitId::from_digest([93; 32]);
     });
     let alternate_fact = verify(&alternate, &destination(), &body_digest_for_event(&event))
         .unwrap()

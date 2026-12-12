@@ -3,16 +3,16 @@
 //! Producer Events remain immutable producer facts. A recovery request freezes
 //! the two signed Events and the current Principal Control Realm stream head;
 //! only the governance Station may later create their consecutive
-//! [`arkret_wire::RealmCommit`] records. No authority-side protocol carrier or
+//! [`arkret_wire::StreamCommit`] records. No authority-side protocol carrier or
 //! producer-side ordering coordinate is carried here.
 
 use std::collections::{BTreeSet, HashSet};
 
 use arkret_wire::{
-    AccountId, ActorId, BackupId, BackupSeriesId, Base64UrlString, CommitStreamRef, DeviceId,
-    DidCoreId, DidUrl, Event, EventId, EventKind, Hash, MlsGroupId, PolicyId, RealmCommitId,
-    RealmId, ReceiptId, RecoveryCompletionAttestation, RecoverySessionId, Result, SchemaId,
-    ScopeRef, SessionGrantRef, TransactionId, TrustDomainId, WireError,
+    AccountId, ActorId, BackupId, BackupSeriesId, Base64UrlString, DeviceId, DidCoreId, DidUrl,
+    Event, EventId, EventKind, Hash, MlsGroupId, PolicyId, RealmId, ReceiptId,
+    RecoveryCompletionAttestation, RecoverySessionId, Result, SchemaId, SessionGrantRef,
+    StreamCommitId, StreamRef, TransactionId, TrustDomainId, WireError,
 };
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
@@ -252,7 +252,7 @@ impl SecurityTransactionTerminalOutcome {
 #[serde(deny_unknown_fields)]
 pub struct SecurityRotationRevokeProposal {
     pub proposal_event_id: EventId,
-    pub covering_commit_id: RealmCommitId,
+    pub covering_commit_id: StreamCommitId,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -269,7 +269,7 @@ pub enum SecurityRotationRevokeCommandDecision {
 #[serde(deny_unknown_fields)]
 pub struct SecurityRotationRevokeCommandOutcome {
     pub proposal_event_id: EventId,
-    pub covering_commit_id: RealmCommitId,
+    pub covering_commit_id: StreamCommitId,
     pub outcome: SecurityRotationRevokeCommandDecision,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub decided_at: DateTime<Utc>,
@@ -541,8 +541,8 @@ impl RecoveryTransactionCompletion {
             || completion.reanchor_event_ref.event_id != reanchor.event.event_id
             || completion.device_authorization_event_ref.event_id != authorize.event.event_id
             || completion.reanchor_event_ref.stream_ref
-                != (CommitStreamRef::Realm {
-                    realm_id: reanchor.event.realm_id.clone(),
+                != (StreamRef::Realm {
+                    realm_id: reanchor.event.require_realm_id()?,
                 })
         {
             return protocol(
@@ -914,11 +914,7 @@ impl RecoveryReceipt {
         }
         if reanchor.actor_id != actor
             || authorize.actor_id != actor
-            || reanchor.realm_id != authorize.realm_id
-            || reanchor.scope_ref
-                != (ScopeRef::Realm {
-                    realm_id: reanchor.realm_id.clone(),
-                })
+            || reanchor.scope_ref.as_realm_scope().is_none()
             || authorize.scope_ref != reanchor.scope_ref
         {
             return Err(reanchor_authority_mismatch(
@@ -970,8 +966,8 @@ impl RecoveryReceipt {
         session.validate_shape()?;
         if self.previous_model_generation_ref != session.current_device_generation_ref
             || session.realm_stream_head.stream_ref
-                != (CommitStreamRef::Realm {
-                    realm_id: self.recovery_unit.events[0].event.realm_id.clone(),
+                != (StreamRef::Realm {
+                    realm_id: self.recovery_unit.events[0].event.require_realm_id()?,
                 })
         {
             return Err(reanchor_authority_mismatch(

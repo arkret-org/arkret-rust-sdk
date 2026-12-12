@@ -48,7 +48,12 @@ pub fn direct_conversation_structure_admits(
     use crate::events_payloads::{SpaceCreatePayload, SpacePatchPayload, StrandPatchPayload};
     use crate::objects::strand::StrandTopic;
 
-    let chat = |strand: &Strand| direct_conversation_chat_in_realm(strand, &event.realm_id);
+    let chat = |strand: &Strand| {
+        event
+            .realm_id()
+            .as_ref()
+            .is_some_and(|id| direct_conversation_chat_in_realm(strand, id))
+    };
     let Some(main) = strands.get(main_strand_id) else {
         return false;
     };
@@ -59,7 +64,9 @@ pub fn direct_conversation_structure_admits(
         return false;
     }
     let topic = |space: &Space| {
-        space.realm_id == event.realm_id && space.kind == "topic" && space.parent_space_id.is_none()
+        Some(&space.realm_id) == event.realm_id().as_ref()
+            && space.kind == "topic"
+            && space.parent_space_id.is_none()
     };
     let active_topic = |id: &SpaceId| {
         spaces
@@ -209,7 +216,10 @@ pub fn direct_conversation_watch_admits(
         && [main_strand_id, &payload.strand_id].iter().all(|id| {
             strands.get(*id).is_some_and(|strand| {
                 strand.id.as_ref() == Some(*id)
-                    && direct_conversation_chat_in_realm(strand, &event.realm_id)
+                    && event
+                        .realm_id()
+                        .as_ref()
+                        .is_some_and(|id| direct_conversation_chat_in_realm(strand, id))
                     && strand.state == Some(arkret_wire::ObjectState::Active)
             })
         })
@@ -244,10 +254,9 @@ impl DirectConversationFoundingPlan {
         }
         let realm_id = RealmId::from_event_id(&events[0].event_id);
         let main_strand_id = StrandId::from_event_id(&events[3].event_id);
-        if events
-            .iter()
-            .any(|event| event.realm_id != realm_id || event.actor_id != events[0].actor_id)
-        {
+        if events.iter().any(|event| {
+            event.realm_id().as_ref() != Some(&realm_id) || event.actor_id != events[0].actor_id
+        }) {
             return Err(WireError::Protocol(
                 "Direct Conversation founding Events disagree on Realm or founder".into(),
             ));

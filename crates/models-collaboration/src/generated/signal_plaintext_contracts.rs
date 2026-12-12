@@ -39,7 +39,7 @@ pub struct TypingPlaintext {
     pub kind: TypingPlaintextKind,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub payload_sequence: u64,
-    pub strand_id: StrandId,
+    pub target_ref: crate::signal_message_stream::SignalTargetRef,
     pub typing: bool,
     pub ttl_ms: u64,
 }

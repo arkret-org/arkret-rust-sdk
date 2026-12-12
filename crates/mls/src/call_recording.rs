@@ -58,7 +58,6 @@ impl InstalledRecordingEpoch {
         genesis.validate_shape()?;
         state.validate_shape()?;
         if !group.is_active()
-            || current.effective_scope.as_realm_scope() != Some(&genesis.event.realm_id)
             || &current.effective_scope != group.scope()
             || current.genesis_event_ref != genesis.event.event_id
             || current.current_mls_commit_event_ref != state.event.event_id
@@ -68,8 +67,6 @@ impl InstalledRecordingEpoch {
             || genesis.event.kind != EventKind::MlsGenesis
             || genesis.event.scope_ref != current.effective_scope
             || state.event.scope_ref != current.effective_scope
-            || genesis.event.realm_id != state.event.realm_id
-            || current.effective_scope.realm_id_opt() != Some(&state.event.realm_id)
         {
             return Err(protocol(
                 "recording source differs from actual current installed MLS state",
@@ -215,10 +212,9 @@ impl InstalledRecordingEpoch {
         artifact
             .encryption
             .validate_start_binding(start_event_id, start)?;
-        if self.scope.realm_id_opt() != Some(&artifact.realm_id) {
-            return Err(protocol(
-                "recording artifact belongs to another effective Realm",
-            ));
+        if !matches!(&self.scope, ScopeRef::Call{parent_scope,call_id} if parent_scope.as_ref()==&artifact.scope_ref && call_id==&artifact.call_id)
+        {
+            return Err(protocol("recording artifact belongs to another Call group"));
         }
         let exported =
             crate::exporter_kdf::derive_rtc_recording_key(group, &artifact.encryption.context)?;
@@ -339,15 +335,14 @@ impl RecordingEpochFence {
         let state = self.lock()?;
         source.require_installed(group)?;
         if start_event.kind != EventKind::CallRecordingStart
-            || start_event.scope_ref != source.scope
-            || source.scope.as_realm_scope() != Some(&start_event.realm_id)
+            || &start_event.scope_ref != source.scope.authority_scope()
         {
             return Err(protocol(
                 "recording Start has another kind or effective scope",
             ));
         }
         start_event.verify_event_id_matches_content_with_digest_suite(
-            start_event.realm_id.digest_suite_code().digest_suite(),
+            start_event.event_id.digest_suite_code().digest_suite(),
         )?;
         let start: CallRecordingStartPayload =
             serde_json::from_value(serde_json::to_value(&start_event.payload)?)?;
@@ -361,6 +356,7 @@ impl RecordingEpochFence {
         if !state.enabled
             || &state.latest != source
             || start.capture_kind != RecordingCaptureKind::Recording
+            || !matches!(&source.scope,ScopeRef::Call{call_id,..} if call_id==&start.call_id)
         {
             return Err(protocol(
                 "recording Start differs from enabled original source",
@@ -369,11 +365,27 @@ impl RecordingEpochFence {
         // The focus is a separate accepted Call-source input, not an MLS
         // property. Every other Context member comes from the original Event.
         let context = CallRecordingEncryptionContext {
-            realm_id: start_event.realm_id.clone(),
+            scope_ref: start_event.scope_ref.clone(),
             call_id: start.call_id.clone(),
-            focus_id,
             recording_id: start.recording_id.clone(),
-            media_service_id: start.recording_agent_id.clone(),
+            origin: {
+                use arkret_models_collaboration::events_payloads::call::{
+                    CaptureOrigin, CaptureProducer,
+                };
+                match &start.capture_producer {
+                    CaptureProducer::MediaService { service_id } => CaptureOrigin::MediaService {
+                        focus_id,
+                        media_service_id: service_id.clone(),
+                    },
+                    CaptureProducer::ParticipantEndpoint { actor_id, endpoint } => {
+                        CaptureOrigin::ParticipantEndpoint {
+                            epoch_id: source.epoch(),
+                            producer_actor_id: actor_id.clone(),
+                            producer_endpoint: endpoint.clone(),
+                        }
+                    }
+                }
+            },
             recording_start_event_id: start_event.event_id.clone(),
         };
         let exported = crate::exporter_kdf::derive_rtc_recording_key(group, &context)?;

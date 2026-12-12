@@ -225,8 +225,11 @@ impl Client {
             ("size_bytes", metadata.size_bytes.to_string()),
             ("media_type", media_type.to_owned()),
         ];
-        if let Some(realm) = &metadata.realm_id {
-            fields.push(("realm_id", realm.to_string()));
+        if let Some(scope) = &metadata.scope_ref {
+            fields.push((
+                "scope_ref",
+                arkret_canonical::canonical::canonical_json_string(scope)?,
+            ));
         }
         if let Some(digest) = &metadata.content_digest {
             fields.push(("content_digest", digest.to_string()));
@@ -316,8 +319,11 @@ impl Client {
             .part("encryption", encryption)
             .text("size_bytes", metadata.size_bytes.to_string())
             .text("media_type", media_type.to_owned());
-        if let Some(realm_id) = metadata.realm_id.as_ref() {
-            form = form.text("realm_id", realm_id.as_str().to_owned());
+        if let Some(scope) = metadata.scope_ref.as_ref() {
+            form = form.text(
+                "scope_ref",
+                arkret_canonical::canonical::canonical_json_string(scope)?,
+            );
         }
         if let Some(content_digest) = metadata.content_digest.as_ref() {
             form = form.text("content_digest", content_digest.as_str().to_owned());
@@ -479,7 +485,7 @@ impl Client {
         for (key, value) in &options.metadata {
             if !matches!(
                 key.as_str(),
-                "realm_id" | "content_digest" | "media_type" | "filename"
+                "scope_ref" | "content_digest" | "media_type" | "filename"
             ) || !keys.insert(key)
             {
                 return Err(Error::Protocol(
@@ -865,7 +871,7 @@ mod tests {
             scheme: BlobStorageEncryptionScheme::StreamV1,
         });
         let metadata = BlobUploadMetadata {
-            realm_id: None,
+            scope_ref: None,
             content_digest: None,
             size_bytes: 1,
             media_type: Some("image/png".to_owned()),

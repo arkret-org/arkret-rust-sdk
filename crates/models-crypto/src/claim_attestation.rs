@@ -1,4 +1,4 @@
-use arkret_wire::{KeyPackageClaimAttestation, MlsWelcomeRecipientEndpoint, Result, WireError};
+use arkret_wire::{EndpointId, KeyPackageClaimAttestation, Result, WireError};
 
 pub fn validate_record(
     attestation: &KeyPackageClaimAttestation,
@@ -8,12 +8,12 @@ pub fn validate_record(
     attestation.validate_shape()?;
     let request = &receipt.request;
     let endpoint_matches = match &attestation.endpoint {
-        MlsWelcomeRecipientEndpoint::Device { device_id } => {
+        EndpointId::Device { device_id } => {
             record.device_id.as_ref() == Some(device_id)
                 && record.device_authorize_event_id.as_ref()
                     == Some(&attestation.authorization_event_ref)
         }
-        MlsWelcomeRecipientEndpoint::AgentRuntime {
+        EndpointId::AgentRuntime {
             verification_method,
         } => {
             record.agent_verification_method.as_ref() == Some(verification_method)
@@ -38,8 +38,7 @@ pub fn validate_record(
                 .min(request.expires_at)
         || attestation.leaf_allocation_digest != request.leaf_allocation_digest
         || attestation.target_membership_commit_id != request.target_membership_commit_id
-        || attestation.effective_scope != request.effective_scope
-        || attestation.intended_realm_id != request.intended_realm_id
+        || attestation.intended_scope != request.intended_scope
         || attestation.mls_group_id != request.mls_group_id
         || request
             .requester_account_id

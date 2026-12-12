@@ -52,7 +52,7 @@ fn key_material_request_at(
         "target_account_id":AccountId::new(core("bob"),core("destination")),
         "requester_account_id":AccountId::new(core("alice"),core("source")),
         "target_device_ids":["ak:device:0198ff00-0000-7000-8000-000000000002"],
-        "intended_realm_id":scope().realm_id(), "effective_scope":scope(), "mls_group_id":scope().canonical_mls_group_id().unwrap(),
+        "intended_scope":scope(), "mls_group_id":scope().canonical_mls_group_id().unwrap(),
         "claim_purpose":"realm_membership", "required_capabilities":["mimi.content.v1"],
         "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::minutes(5)),
         "service_binding":{"source_id":core("source"),"destination_id":core("destination")},
@@ -355,7 +355,12 @@ async fn submit_message_retries_the_same_original_with_the_home_provider_signatu
         .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
         .unwrap();
     let strand_id = arkret_wire::StrandId::new(STRAND).unwrap();
-    assert!(client.mimi_submit_message(&strand_id, &request).await.is_err());
+    assert!(
+        client
+            .mimi_submit_message(&strand_id, &request)
+            .await
+            .is_err()
+    );
     let client = client
         .with_mimi_provider_http_signer(
             core("source"),
@@ -369,7 +374,10 @@ async fn submit_message_retries_the_same_original_with_the_home_provider_signatu
         .unwrap()
         .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
         .unwrap();
-    client.mimi_submit_message(&strand_id, &request).await.unwrap();
+    client
+        .mimi_submit_message(&strand_id, &request)
+        .await
+        .unwrap();
     let captured = handle.join().unwrap();
     assert_eq!(captured.len(), 2);
     for request in &captured {

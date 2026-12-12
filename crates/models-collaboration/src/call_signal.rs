@@ -1,6 +1,6 @@
 //! Closed plaintext carried by encrypted `ak.call.signal` envelopes.
 
-use arkret_wire::{ActorId, CallId, DeviceId, NonEmptyString, Result, WireError, canonical};
+use arkret_wire::{ActorId, CallId, EndpointId, NonEmptyString, Result, WireError, canonical};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -16,6 +16,7 @@ pub enum CallSignalPlaintextKind {
 #[serde(rename_all = "snake_case")]
 pub enum CallSignalKind {
     Invite,
+    Offer,
     Answer,
     Candidate,
     Reject,
@@ -66,6 +67,13 @@ pub struct CallMediaSelection {
 #[serde(deny_unknown_fields)]
 pub struct CallInviteSignalData {
     pub lifetime_ms: u64,
+    pub media: CallMediaSelection,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallOfferSignalData {
     pub offer: SessionDescription,
     pub media: CallMediaSelection,
 }
@@ -206,7 +214,7 @@ pub struct CallMuteStateSignalData {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_device_id: Option<DeviceId>,
+    pub target_endpoint: Option<EndpointId>,
 }
 
 impl CallMuteStateSignalData {
@@ -216,9 +224,9 @@ impl CallMuteStateSignalData {
                 "unsupported_feature: moderator force-mute is deferred in v1".to_owned(),
             ));
         }
-        if self.target_actor_id.is_some() || self.target_device_id.is_some() {
+        if self.target_actor_id.is_some() || self.target_endpoint.is_some() {
             return Err(WireError::Protocol(
-                "self mute forbids target_actor_id and target_device_id".to_owned(),
+                "self mute forbids target_actor_id and target_endpoint".to_owned(),
             ));
         }
         Ok(())
@@ -315,7 +323,7 @@ pub struct CallModerationSignalData {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_device_id: Option<DeviceId>,
+    pub target_endpoint: Option<EndpointId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -328,13 +336,13 @@ impl CallModerationSignalData {
     pub fn validate(&self) -> Result<()> {
         let valid_target = match self.action {
             CallModerationAction::Kick => {
-                self.target_actor_id.is_some() && self.target_device_id.is_some()
+                self.target_actor_id.is_some() && self.target_endpoint.is_some()
             }
             CallModerationAction::Ban => {
-                self.target_actor_id.is_some() && self.target_device_id.is_none()
+                self.target_actor_id.is_some() && self.target_endpoint.is_none()
             }
             CallModerationAction::EndForAll => {
-                self.target_actor_id.is_none() && self.target_device_id.is_none()
+                self.target_actor_id.is_none() && self.target_endpoint.is_none()
             }
         };
         if !valid_target {
@@ -365,6 +373,7 @@ pub struct CallErrorSignalData {
 #[serde(tag = "signal_kind", content = "data", rename_all = "snake_case")]
 pub enum CallSignalData {
     Invite(CallInviteSignalData),
+    Offer(CallOfferSignalData),
     Answer(CallAnswerSignalData),
     Candidate(CallCandidateSignalData),
     Reject(CallEndSignalData),
@@ -383,6 +392,7 @@ impl CallSignalData {
     pub const fn kind(&self) -> CallSignalKind {
         match self {
             Self::Invite(_) => CallSignalKind::Invite,
+            Self::Offer(_) => CallSignalKind::Offer,
             Self::Answer(_) => CallSignalKind::Answer,
             Self::Candidate(_) => CallSignalKind::Candidate,
             Self::Reject(_) => CallSignalKind::Reject,
@@ -403,10 +413,8 @@ impl CallSignalData {
             data.sdp_type == kind && !data.sdp.is_empty()
         };
         let matches_contract = match self {
-            Self::Invite(data) => {
-                (1..=120_000).contains(&data.lifetime_ms)
-                    && valid_sdp(&data.offer, SessionDescriptionType::Offer)
-            }
+            Self::Invite(data) => (1..=120_000).contains(&data.lifetime_ms),
+            Self::Offer(data) => valid_sdp(&data.offer, SessionDescriptionType::Offer),
             Self::Answer(data) => valid_sdp(&data.answer, SessionDescriptionType::Answer),
             Self::Candidate(data) => data.candidates.iter().all(|candidate| {
                 !candidate.candidate.is_empty()
@@ -604,7 +612,7 @@ mod v1_mute_tests {
             video_muted: false,
             changed_by: MuteChangedBy::SelfActor,
             target_actor_id: None,
-            target_device_id: None,
+            target_endpoint: None,
         };
         assert!(mute.validate().is_ok());
         mute.changed_by = MuteChangedBy::Moderator;

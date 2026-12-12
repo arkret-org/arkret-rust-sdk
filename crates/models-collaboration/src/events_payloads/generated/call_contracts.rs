@@ -18,7 +18,7 @@
 #[serde(deny_unknown_fields)]
 pub struct CallRecordingArtifact {
     pub schema: String,
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
     pub recording_id: CallRecordingId,
     pub recording_start_event_id: EventId,
@@ -31,7 +31,7 @@ pub struct CallRecordingArtifact {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub retention_policy_id: Option<PolicyId>,
     pub retention: CallRecordingRetention,
-    pub produced_by: DidCoreId,
+    pub produced_by: CaptureProducer,
     pub recording_initiator_capability_ref: GrantId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
@@ -83,7 +83,7 @@ pub struct ParticipantBinding {
 #[serde(deny_unknown_fields)]
 pub struct CallRosterSource {
     pub tag_id: String,
-    pub source_commit: RealmCommit,
+    pub source_commit: StreamCommit,
     pub value: CallRosterDelta,
 }
 
@@ -99,7 +99,7 @@ pub struct CallParticipantSigningKey {
 #[serde(deny_unknown_fields)]
 pub struct CallRosterEntry {
     pub tag_id: String,
-    pub source_commit: RealmCommit,
+    pub source_commit: StreamCommit,
     pub value: CallRosterDelta,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -119,7 +119,7 @@ pub struct CallRosterCurrentValue {
 #[serde(deny_unknown_fields)]
 pub struct CallModerationSource {
     pub tag_id: String,
-    pub source_commit: RealmCommit,
+    pub source_commit: StreamCommit,
     pub value: CallModerationDelta,
 }
 
@@ -128,7 +128,7 @@ pub struct CallModerationSource {
 #[serde(deny_unknown_fields)]
 pub struct CallModerationEntry {
     pub tag_id: String,
-    pub source_commit: RealmCommit,
+    pub source_commit: StreamCommit,
     pub value: CallModerationDelta,
 }
 

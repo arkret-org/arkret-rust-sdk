@@ -54,7 +54,11 @@ impl MlsCreatorBootstrapAgentAuthority {
 
     pub fn validate_binding(&self, intent: &MlsCreatorBootstrapIntent) -> Result<()> {
         intent.validate()?;
-        self.outcome.validate(intent.effective_scope().realm_id())?;
+        self.outcome
+            .validate_for_stream(&arkret_wire::StreamRef::from_scope(
+                intent.effective_scope(),
+                None,
+            )?)?;
         let SignerKeyResolution::CurrentResolved {
             selector:
                 SignerKeyQuerySelector::CurrentAdmission {
@@ -74,12 +78,12 @@ impl MlsCreatorBootstrapAgentAuthority {
         if actor != intent.owner_actor_id()
             || verification_method != intent.creator_signer_method()
             || intent.creator_endpoint()
-                != &(arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+                != &(arkret_wire::EndpointId::AgentRuntime {
                     verification_method: verification_method.clone(),
                 })
             || !matches!(
                 &key.authorization_ref.stream_ref,
-                arkret_wire::CommitStreamRef::Realm { .. }
+                arkret_wire::StreamRef::Realm { .. }
             )
         {
             return Err(WireError::Protocol(

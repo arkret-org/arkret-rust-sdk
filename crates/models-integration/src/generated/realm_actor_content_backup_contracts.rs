@@ -17,6 +17,9 @@ pub enum KeysBackupsListResponseBody {
     Sidecar(
         arkret_models_crypto::realm_actor_content_backup::SidecarBackupSeriesContextResponseBody,
     ),
+    SidecarCapture(
+        arkret_models_crypto::realm_actor_content_backup::SidecarCaptureSeriesContextResponseBody,
+    ),
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/sidecar_deposit_backup_unlock_response_body`.
@@ -25,6 +28,7 @@ pub enum KeysBackupsListResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarDepositBackupUnlockResponseBody {
     pub backup: arkret_models_crypto::KeyBackup,
+    pub deposit_signer_key: DepositSignerKey,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_unlock_response_body`.
@@ -182,7 +186,7 @@ pub struct RealmActorBackupGovernanceHistory {
 pub struct RealmActorBackupGovernanceOriginal {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub event: arkret_wire::Event,
-    pub commit: arkret_wire::RealmCommit,
+    pub commit: arkret_wire::StreamCommit,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -315,8 +319,21 @@ pub struct RealmActorContentBackupSource {
 pub struct RealmActorBackupEventMaterial {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub event: arkret_wire::Event,
-    pub commit: arkret_wire::RealmCommit,
+    pub commit: arkret_wire::StreamCommit,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub producer_signer_fact:
         arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
+}
+
+/// Counterpart: `keys-operations.schema.json#/$defs/deposit_signer_key`.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct DepositSignerKey {
+    pub backup_id: arkret_wire::BackupId,
+    pub agent_account_id: arkret_wire::AccountId,
+    pub agent_authorization_event_ref: arkret_wire::EventId,
+    pub agent_authorization_commit_id: arkret_wire::StreamCommitId,
+    pub verification_method: arkret_wire::DidUrl,
+    pub public_key_base64url: arkret_wire::Base64UrlString,
 }

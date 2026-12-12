@@ -20,7 +20,7 @@ pub struct AgentInteractionSetPayload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
-    pub expected_commit_id: Option<RealmCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
 }
 
 /// Counterpart: `current-state.schema.json#/$defs/agent_interaction_value`.
@@ -54,7 +54,7 @@ pub struct AgentInteractionExactCurrentSelector {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct CurrentAgentInteraction {
     pub selector: AgentInteractionExactCurrentSelector,
-    pub source_stream_ref: CommitStreamRef,
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: AgentInteractionCurrentValue,
 }

@@ -624,16 +624,8 @@ mod tests {
         );
         let grants = vec![root, child];
         let now = Utc::now();
-        assert!(authority_chain_intact(
-            &grants,
-            &test_grant_id("g1"),
-            now
-        ));
-        assert!(authority_chain_intact(
-            &grants,
-            &test_grant_id("g2"),
-            now
-        ));
+        assert!(authority_chain_intact(&grants, &test_grant_id("g1"), now));
+        assert!(authority_chain_intact(&grants, &test_grant_id("g2"), now));
     }
 
     #[test]
@@ -651,16 +643,8 @@ mod tests {
         );
         let grants = vec![root, child];
         let now = Utc::now();
-        assert!(!authority_chain_intact(
-            &grants,
-            &test_grant_id("g1"),
-            now
-        ));
-        assert!(!authority_chain_intact(
-            &grants,
-            &test_grant_id("g2"),
-            now
-        ));
+        assert!(!authority_chain_intact(&grants, &test_grant_id("g1"), now));
+        assert!(!authority_chain_intact(&grants, &test_grant_id("g2"), now));
     }
 
     #[test]
@@ -678,16 +662,8 @@ mod tests {
             None,
         );
         let grants = vec![root, child];
-        assert!(!authority_chain_intact(
-            &grants,
-            &test_grant_id("g1"),
-            now
-        ));
-        assert!(!authority_chain_intact(
-            &grants,
-            &test_grant_id("g2"),
-            now
-        ));
+        assert!(!authority_chain_intact(&grants, &test_grant_id("g1"), now));
+        assert!(!authority_chain_intact(&grants, &test_grant_id("g2"), now));
     }
 
     #[test]
@@ -731,40 +707,16 @@ mod tests {
         leaf.authority_depth = 3;
         // Pre-condition: all three chain-intact.
         let intact = vec![root.clone(), middle.clone(), leaf.clone()];
-        assert!(authority_chain_intact(
-            &intact,
-            &test_grant_id("g1"),
-            now
-        ));
-        assert!(authority_chain_intact(
-            &intact,
-            &test_grant_id("g2"),
-            now
-        ));
-        assert!(authority_chain_intact(
-            &intact,
-            &test_grant_id("g3"),
-            now
-        ));
+        assert!(authority_chain_intact(&intact, &test_grant_id("g1"), now));
+        assert!(authority_chain_intact(&intact, &test_grant_id("g2"), now));
+        assert!(authority_chain_intact(&intact, &test_grant_id("g3"), now));
 
         // Revoke the middle grant; root still intact, middle + leaf broken.
         middle.revoked = true;
         let broken = vec![root, middle, leaf];
-        assert!(authority_chain_intact(
-            &broken,
-            &test_grant_id("g1"),
-            now
-        ));
-        assert!(!authority_chain_intact(
-            &broken,
-            &test_grant_id("g2"),
-            now
-        ));
-        assert!(!authority_chain_intact(
-            &broken,
-            &test_grant_id("g3"),
-            now
-        ));
+        assert!(authority_chain_intact(&broken, &test_grant_id("g1"), now));
+        assert!(!authority_chain_intact(&broken, &test_grant_id("g2"), now));
+        assert!(!authority_chain_intact(&broken, &test_grant_id("g3"), now));
     }
 
     #[test]
@@ -992,10 +944,9 @@ pub fn validate_managed_service_child(
             .subject_id
             .as_realm_actor_id()
             .is_some_and(|identity| identity.realm_id == child.realm_id)
-        && child
-            .issuer_authority_refs
-            .iter()
-            .any(|v| matches!(v, IssuerAuthorityRef::Grant { grant_id } if grant_id == &parent.grant_id))
+        && child.issuer_authority_refs.iter().any(
+            |v| matches!(v, IssuerAuthorityRef::Grant { grant_id } if grant_id == &parent.grant_id),
+        )
         && max_authority_depth(child) == Some(0)
         && !authority_regrant_allowed(child)
         && !ordinary.is_empty()

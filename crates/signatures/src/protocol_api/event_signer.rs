@@ -38,7 +38,7 @@ impl SignEventOptions {
 /// Sign the canonical producer-proof binding for an already finalized Event.
 ///
 /// Event proofs authenticate producer bytes only. Realm acceptance and order
-/// are authenticated separately by the governance Station's `RealmCommit`.
+/// are authenticated separately by the governance Station's `StreamCommit`.
 pub fn sign_event<S: EventSigner + ?Sized>(
     event: &mut AuthoredEvent,
     signer: &S,
@@ -106,7 +106,6 @@ mod tests {
         let event = Event {
             event_id,
             kind: "ak.message.create".into(),
-            realm_id: realm_id.clone(),
             scope_ref: ScopeRef::Realm { realm_id },
             actor_id: ActorId::service(DidCoreId::new("ak:did_core:web:alice.example").unwrap()),
             executed_by: None,

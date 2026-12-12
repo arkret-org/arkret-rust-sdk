@@ -58,7 +58,7 @@ pub struct StrandPatchPayload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
     )]
-    pub expected_synthesis_commit_id: Option<Option<RealmCommitId>>,
+    pub expected_synthesis_commit_id: Option<Option<StreamCommitId>>,
 }
 
 impl StrandPatchPayload {
@@ -240,7 +240,7 @@ impl StrandPatchPayload {
     pub fn for_synthesis(
         strand_id: StrandId,
         patch: Patch,
-        expected_commit_id: Option<RealmCommitId>,
+        expected_commit_id: Option<StreamCommitId>,
     ) -> Result<Self> {
         let payload = Self {
             strand_id,
@@ -325,8 +325,14 @@ impl StrandMovePayload {
         self
     }
 
+    /// Place only if the Strand still has no position on this board.
+    pub fn with_expected_absence(mut self) -> Self {
+        self.expected_position = Some(None);
+        self
+    }
+
     pub fn with_expected_position(mut self, expected: StrandPositionCurrent) -> Self {
-        self.expected_position = Some(expected);
+        self.expected_position = Some(Some(expected));
         self
     }
 
@@ -371,6 +377,7 @@ impl StrandReorderPayload {
 /// [`StrandWatchSetPayload::level`] field rather than a variant here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum StrandWatchLevel {
     MentionsOnly,
     Participating,
@@ -447,7 +454,7 @@ mod position_preimage_tests {
     use super::{StrandMovePayload, StrandReorderPayload};
 
     #[test]
-    fn move_and_reorder_require_complete_current_value_when_cas_is_present() {
+    fn move_can_compare_absence_and_reorder_compares_a_complete_position() {
         let board = "ak:space:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7";
         let strand = "ak:strand:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7";
         let mut move_wire =
@@ -479,7 +486,7 @@ mod position_preimage_tests {
             reorder_wire["expected_position"] = preimage;
             assert_eq!(
                 serde_json::from_value::<StrandMovePayload>(move_wire.clone()).is_ok(),
-                valid
+                valid || move_wire["expected_position"].is_null()
             );
             assert_eq!(
                 serde_json::from_value::<StrandReorderPayload>(reorder_wire.clone()).is_ok(),

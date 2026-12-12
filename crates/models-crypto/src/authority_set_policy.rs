@@ -6,7 +6,7 @@
 //! session snapshots one verbatim into its publication authority context.
 
 use arkret_wire::{
-    AuthoritySetPolicyKind, DidUrl, RealmCommitId, Result, SchemaId, ScopeRef, WireError,
+    AuthoritySetPolicyKind, DidUrl, Result, SchemaId, ScopeRef, StreamCommitId, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -110,7 +110,7 @@ mod tests {
             "authority_set_id": "ak.authority_set.principal_control.v1",
             "policy_kind": "principal_control",
             "scope_ref": {"kind": "realm", "realm_id": realm_id_value()},
-            "source_commit_id": RealmCommitId::from_digest([9; 32]),
+            "source_commit_id": StreamCommitId::from_digest([9; 32]),
             "authorization_rules": [{
                 "rule_id": "identity_recovery",
                 "issuer_role": "identity_recovery",

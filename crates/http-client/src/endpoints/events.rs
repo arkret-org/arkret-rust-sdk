@@ -3,10 +3,10 @@
 //!
 //! Every coordinate on this surface is per-stream. A producer Event carries no
 //! predecessor, order, basis or frontier; ordering and finality come only from
-//! the governance Station's `RealmCommit`, and a `RealmCommit` links to the
-//! previous Commit of *its own* [`CommitStreamRef`]. So the tail read here is
+//! the governance Station's `StreamCommit`, and a `StreamCommit` links to the
+//! previous Commit of *its own* [`StreamRef`]. So the tail read here is
 //! [`Client::scan_commit_stream_tail`], addressed by
-//! `(realm_id, stream_ref, after_position)`, and there is no call that returns
+//! `(stream_ref, after_position)`, and there is no call that returns
 //! "the Realm's position": a Realm and its personal Sidecars are separate streams
 //! and a single number could not name a point in all of them.
 
@@ -28,9 +28,8 @@ use arkret_models_collaboration::sync_frames::committed_event_subscribe::{
 };
 use arkret_wire::{
     ActorId, ActorPrivateEventSubmitRequestBody, ActorPrivateEventSubmitResponseBody,
-    AuthoritySubmitResponseBody, CommitStreamRef, EventAdmissionSubmission, EventId,
-    MlsCommitSubmission, RealmId, RealmSnapshotId, RealmStateSnapshot, StreamScanRequestBody,
-    StreamScanResponseBody,
+    AuthoritySubmitResponseBody, EventAdmissionSubmission, EventId, MlsCommitSubmission,
+    RealmSnapshotId, RealmStateSnapshot, StreamRef, StreamScanRequestBody, StreamScanResponseBody,
 };
 use reqwest::header::CONTENT_TYPE;
 use reqwest::{Method, RequestBuilder, Response};
@@ -55,12 +54,12 @@ type BoxCommittedEventSubscribeFrameStream =
 
 /// Selector and replay options for `ak.self.committed_event.stream.subscribe.v1`.
 ///
-/// `realm_ids` and `actor_ids` union within themselves and intersect with each
+/// `stream_refs` and `actor_ids` union within themselves and intersect with each
 /// other; at least one must be non-empty, because an unscoped subscription has
 /// no authorization to evaluate.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CommittedEventSubscribeOptions {
-    realm_ids: Vec<RealmId>,
+    stream_refs: Vec<StreamRef>,
     actor_ids: Vec<ActorId>,
     after: Option<String>,
     catchup: bool,
@@ -72,8 +71,8 @@ impl CommittedEventSubscribeOptions {
     }
 
     #[must_use]
-    pub fn realm(mut self, realm_id: RealmId) -> Self {
-        self.realm_ids.push(realm_id);
+    pub fn stream(mut self, stream_ref: StreamRef) -> Self {
+        self.stream_refs.push(stream_ref);
         self
     }
 
@@ -108,25 +107,35 @@ impl CommittedEventSubscribeOptions {
     /// Reject a selector the operation cannot evaluate before the request is
     /// ever sent.
     pub fn validate(&self) -> Result<()> {
-        if self.realm_ids.is_empty() && self.actor_ids.is_empty() {
+        if self.stream_refs.is_empty() && self.actor_ids.is_empty() {
             return Err(Error::Protocol(
-                "committed-event subscribe requires at least one realm_ids or actor_ids selector"
+                "committed-event subscribe requires at least one stream_refs or actor_ids selector"
                     .to_owned(),
             ));
         }
-        for (label, len) in [
-            ("realm_ids", self.realm_ids.len()),
-            ("actor_ids", self.actor_ids.len()),
+        for (label, len, max) in [
+            ("stream_refs", self.stream_refs.len(), 64),
+            (
+                "actor_ids",
+                self.actor_ids.len(),
+                COMMITTED_EVENT_SUBSCRIBE_MAX_SELECTOR_ITEMS,
+            ),
         ] {
-            if len > COMMITTED_EVENT_SUBSCRIBE_MAX_SELECTOR_ITEMS {
+            if len > max {
                 return Err(Error::Protocol(format!(
-                    "committed-event subscribe {label} exceeds {COMMITTED_EVENT_SUBSCRIBE_MAX_SELECTOR_ITEMS} items"
+                    "committed-event subscribe {label} exceeds {max} items"
                 )));
             }
         }
-        if unique_count(self.realm_ids.iter().map(RealmId::as_str)) != self.realm_ids.len() {
+        if self
+            .stream_refs
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != self.stream_refs.len()
+        {
             return Err(Error::Protocol(
-                "committed-event subscribe realm_ids must be unique".to_owned(),
+                "committed-event subscribe stream_refs must be unique".to_owned(),
             ));
         }
         let encoded_actors = self.encoded_actor_ids()?;
@@ -226,7 +235,7 @@ impl Client {
     /// dedicated operation (`ak.self.actor_private_events.command.submit.v1`).
     ///
     /// The write is private to the owning Station and produces no
-    /// `RealmCommit`; an exact retry of the same bytes returns the first
+    /// `StreamCommit`; an exact retry of the same bytes returns the first
     /// stored outcome, so the canonical request bytes are reused on retry.
     pub async fn submit_actor_private_event(
         &self,
@@ -243,7 +252,7 @@ impl Client {
     /// Submit one producer-signed Event as `EventAdmissionSubmission { event }`.
     ///
     /// The Event itself carries no ordering: the returned outcome's
-    /// `RealmCommit` is what places it at one `stream_position` of one stream.
+    /// `StreamCommit` is what places it at one `stream_position` of one stream.
     pub async fn submit_event(
         &self,
         submission: &VerifiedSubmission<EventAdmissionSubmission>,
@@ -300,13 +309,12 @@ impl Client {
 
     /// Read one authorized stream's tail from `after_position` forward.
     ///
-    /// `stream_ref` is the closed [`CommitStreamRef`] — `Realm` or
+    /// `stream_ref` is the closed [`StreamRef`] — `Realm` or
     /// `Sidecar` — so the caller states which stream it is catching up on.
     /// `after_position` of `None` starts at that stream's retained floor.
     pub async fn scan_commit_stream_tail(
         &self,
-        realm_id: RealmId,
-        stream_ref: CommitStreamRef,
+        stream_ref: StreamRef,
         after_position: Option<u64>,
         limit: u16,
     ) -> Result<StreamScanResponseBody> {
@@ -316,7 +324,6 @@ impl Client {
             )));
         }
         let request = StreamScanRequestBody {
-            realm_id,
             stream_ref,
             direction: arkret_wire::StreamScanDirection::After(after_position),
             limit,
@@ -331,8 +338,7 @@ impl Client {
     /// next page starts after.
     pub async fn scan_commit_stream_to_head(
         &self,
-        realm_id: RealmId,
-        stream_ref: CommitStreamRef,
+        stream_ref: StreamRef,
         after_position: Option<u64>,
         page_limit: u16,
     ) -> Result<StreamScanResponseBody> {
@@ -344,7 +350,7 @@ impl Client {
         };
         loop {
             let page = self
-                .scan_commit_stream_tail(realm_id.clone(), stream_ref.clone(), cursor, page_limit)
+                .scan_commit_stream_tail(stream_ref.clone(), cursor, page_limit)
                 .await?;
             let last_position = page
                 .committed_events
@@ -375,7 +381,7 @@ impl Client {
         }
     }
 
-    /// Read the caller-scoped Event/RealmCommit pair through
+    /// Read the caller-scoped Event/StreamCommit pair through
     /// `ak.self.committed_event.resource.get.v1`.
     pub async fn committed_event_get(&self, event_id: &EventId) -> Result<CommittedEventView> {
         reject_path_segment(event_id.as_str())?;
@@ -403,18 +409,28 @@ impl Client {
     /// [`Client::scan_commit_stream_tail`] to reach that stream's head.
     pub async fn realm_state_snapshot_head(
         &self,
-        realm_id: &RealmId,
+        stream_ref: &StreamRef,
     ) -> Result<RealmStateSnapshot> {
         let builder = self
             .request(Method::GET, "/_arkret/self/realm-state-snapshot/head")?
-            .query(&[("realm_id", realm_id.as_str())]);
+            .query(&[(
+                "stream_ref",
+                arkret_canonical::canonical::canonical_json_string(stream_ref)?,
+            )]);
         let snapshot: RealmStateSnapshot = self.send_json(builder).await?;
-        snapshot
-            .require_full_recovery()
-            .map_err(|e| Error::Protocol(e.to_string()))?;
-        if &snapshot.realm_id != realm_id {
+        if matches!(stream_ref, StreamRef::Sidecar { .. }) {
+            snapshot.validate_purpose()?;
+        } else {
+            snapshot.require_full_recovery()?;
+        }
+        if snapshot.realm_id.as_ref() != stream_ref.realm_id()
+            || !snapshot
+                .visible_stream_heads
+                .iter()
+                .any(|head| &head.stream_ref == stream_ref)
+        {
             return Err(Error::Protocol(
-                "realm state snapshot head answered for a different Realm".to_owned(),
+                "realm state snapshot head answered for a different stream".to_owned(),
             ));
         }
         if snapshot.visible_stream_heads.is_empty() {
@@ -439,18 +455,24 @@ impl Client {
     /// genesis-to-current authority chain before projection.
     pub async fn realm_state_snapshot_by_ref(
         &self,
-        realm_id: &RealmId,
+        stream_ref: &StreamRef,
         snapshot_id: &RealmSnapshotId,
     ) -> Result<RealmStateSnapshot> {
         let snapshot: RealmStateSnapshot = self
-            .send_json(self.realm_state_snapshot_by_ref_request(realm_id, snapshot_id)?)
+            .send_json(self.realm_state_snapshot_by_ref_request(stream_ref, snapshot_id)?)
             .await?;
         snapshot
             .validate_purpose()
             .map_err(|e| Error::Protocol(e.to_string()))?;
-        if &snapshot.realm_id != realm_id || &snapshot.snapshot_id != snapshot_id {
+        if snapshot.realm_id.as_ref() != stream_ref.realm_id()
+            || !snapshot
+                .visible_stream_heads
+                .iter()
+                .any(|head| &head.stream_ref == stream_ref)
+            || &snapshot.snapshot_id != snapshot_id
+        {
             return Err(Error::Protocol(
-                "exact realm snapshot answered for another Realm or reference".to_owned(),
+                "exact realm snapshot answered for another stream or reference".to_owned(),
             ));
         }
         if snapshot.visible_stream_heads.is_empty() {
@@ -473,7 +495,7 @@ impl Client {
 
     fn realm_state_snapshot_by_ref_request(
         &self,
-        realm_id: &RealmId,
+        stream_ref: &StreamRef,
         snapshot_id: &RealmSnapshotId,
     ) -> Result<RequestBuilder> {
         reject_path_segment(snapshot_id.as_str())?;
@@ -481,9 +503,10 @@ impl Client {
             "/_arkret/self/realm-state-snapshot/{}",
             snapshot_id.as_str()
         );
-        Ok(self
-            .request(Method::GET, &path)?
-            .query(&[("realm_id", realm_id.as_str())]))
+        Ok(self.request(Method::GET, &path)?.query(&[(
+            "stream_ref",
+            arkret_canonical::canonical::canonical_json_string(stream_ref)?,
+        )]))
     }
 
     /// Read one exact watch cell from the governing Station's durable typed
@@ -539,8 +562,11 @@ impl Client {
         let mut builder = self
             .request_unbounded(Method::GET, "/_arkret/self/committed-events/subscribe")?
             .headers(accept);
-        for realm_id in &options.realm_ids {
-            builder = builder.query(&[("realm_ids", realm_id.as_str())]);
+        for stream_ref in &options.stream_refs {
+            builder = builder.query(&[(
+                "stream_refs",
+                arkret_canonical::canonical::canonical_json_string(stream_ref)?,
+            )]);
         }
         for actor_id in options.encoded_actor_ids()? {
             builder = builder.query(&[("actor_ids", actor_id)]);
@@ -635,7 +661,7 @@ impl Client {}
 mod tests {
     use arkret_canonical::DigestSuite;
     use arkret_models_collaboration::sync_frames::committed_event_subscribe::CommittedEventSubscribeFrameKind;
-    use arkret_wire::EventId;
+    use arkret_wire::{EventId, RealmId};
     use url::Url;
 
     use super::*;
@@ -653,7 +679,12 @@ mod tests {
         let realm_id = realm(1);
         let snapshot_id = RealmSnapshotId::from_digest([0x42; 32]);
         let request = client()
-            .realm_state_snapshot_by_ref_request(&realm_id, &snapshot_id)
+            .realm_state_snapshot_by_ref_request(
+                &StreamRef::Realm {
+                    realm_id: realm_id.clone(),
+                },
+                &snapshot_id,
+            )
             .unwrap()
             .build()
             .unwrap();
@@ -666,7 +697,12 @@ mod tests {
         );
         assert_eq!(
             request.url().query_pairs().collect::<Vec<_>>(),
-            vec![("realm_id".into(), realm_id.as_str().into())]
+            vec![(
+                "stream_ref".into(),
+                arkret_canonical::canonical::canonical_json_string(&StreamRef::Realm { realm_id })
+                    .unwrap()
+                    .into()
+            )]
         );
     }
 
@@ -681,8 +717,8 @@ mod tests {
     #[test]
     fn duplicate_realm_selectors_are_refused() {
         let options = CommittedEventSubscribeOptions::new()
-            .realm(realm(1))
-            .realm(realm(1));
+            .stream(StreamRef::Realm { realm_id: realm(1) })
+            .stream(StreamRef::Realm { realm_id: realm(1) });
         assert!(
             options
                 .validate()
@@ -695,7 +731,7 @@ mod tests {
     #[test]
     fn catchup_without_a_cursor_is_refused() {
         let options = CommittedEventSubscribeOptions::new()
-            .realm(realm(1))
+            .stream(StreamRef::Realm { realm_id: realm(1) })
             .catchup(true);
         assert!(
             options
@@ -709,8 +745,8 @@ mod tests {
     #[test]
     fn subscribe_request_carries_the_ndjson_selector_query() {
         let options = CommittedEventSubscribeOptions::new()
-            .realm(realm(1))
-            .realm(realm(2))
+            .stream(StreamRef::Realm { realm_id: realm(1) })
+            .stream(StreamRef::Realm { realm_id: realm(2) })
             .after("ak:cursor:abc")
             .catchup(true);
         let request = client()
@@ -723,7 +759,7 @@ mod tests {
             "/_arkret/self/committed-events/subscribe"
         );
         let query = request.url().query().unwrap();
-        assert_eq!(query.matches("realm_ids=").count(), 2);
+        assert_eq!(query.matches("stream_refs=").count(), 2);
         assert!(query.contains("after=ak%3Acursor%3Aabc"));
         assert!(query.contains("catchup=true"));
         assert_eq!(
@@ -784,12 +820,7 @@ mod tests {
         // out-of-range page size never reaches the network.
         for limit in [0, STREAM_SCAN_MAX_LIMIT + 1] {
             let error = client()
-                .scan_commit_stream_tail(
-                    realm(1),
-                    CommitStreamRef::Realm { realm_id: realm(1) },
-                    None,
-                    limit,
-                )
+                .scan_commit_stream_tail(StreamRef::Realm { realm_id: realm(1) }, None, limit)
                 .await
                 .unwrap_err();
             assert!(error.to_string().contains("limit must be 1..=1000"));
@@ -801,21 +832,21 @@ mod tests {
         let frames = vec![
             Ok(CommittedEventSubscribeFrame {
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
-                realm_id: None,
+                stream_ref: None,
                 cursor: None,
                 payload: None,
                 reconnect_after_ms: None,
             }),
             Ok(CommittedEventSubscribeFrame {
                 kind: CommittedEventSubscribeFrameKind::ResyncRequired,
-                realm_id: None,
+                stream_ref: None,
                 cursor: None,
                 payload: None,
                 reconnect_after_ms: Some(1_000),
             }),
             Ok(CommittedEventSubscribeFrame {
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
-                realm_id: None,
+                stream_ref: None,
                 cursor: None,
                 payload: None,
                 reconnect_after_ms: None,

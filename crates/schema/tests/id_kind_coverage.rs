@@ -102,7 +102,7 @@ fn declared_special_kinds() -> BTreeSet<&'static str> {
         .chain(
             [
                 arkret_identifiers::RealmAuthorityHandoffId::KIND_PREFIX,
-                arkret_identifiers::RealmCommitId::KIND_PREFIX,
+                arkret_identifiers::StreamCommitId::KIND_PREFIX,
                 arkret_identifiers::RealmSnapshotId::KIND_PREFIX,
             ]
             .map(|prefix| {
@@ -129,7 +129,7 @@ fn declared_kinds() -> BTreeSet<&'static str> {
                 .filter(|prefix| {
                     ![
                         arkret_identifiers::RealmAuthorityHandoffId::KIND_PREFIX,
-                        arkret_identifiers::RealmCommitId::KIND_PREFIX,
+                        arkret_identifiers::StreamCommitId::KIND_PREFIX,
                         arkret_identifiers::RealmSnapshotId::KIND_PREFIX,
                     ]
                     .contains(prefix)
@@ -225,7 +225,7 @@ fn typed_id_kinds_match_the_generated_registries() {
             + DECLARED_PRODUCER_ALLOCATED_ID_KIND_PREFIXES.len()
             + DECLARED_ISSUER_ALLOCATED_ID_KIND_PREFIXES.len()
             + DECLARED_SUITE_TAGGED_FULL_DIGEST_ID_KIND_PREFIXES.len()
-            - 3 // RealmCommit, RealmAuthorityHandoff, RealmSnapshot are special forms.
+            - 3 // StreamCommit, RealmAuthorityHandoff, RealmSnapshot are special forms.
             + 1,
         "two typed ids share an `ak:<kind>:` prefix; each prefix must belong to exactly one type"
     );

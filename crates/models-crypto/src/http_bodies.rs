@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use arkret_wire::{
     AccountId, ActorId, AuditReasonText, Base64UrlString, DeviceId, DidCoreId, DidUrl,
     DomainSeparationId, EventId, Hash, KeyPackageRef, KeypackageClaimId, MlsGroupId,
-    MlsWelcomeDeliveryId, NonEmptyString, RealmId, ScopeRef, StrandId,
+    MlsWelcomeDeliveryId, NonEmptyString, ScopeRef, StrandId,
 };
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
@@ -394,6 +394,7 @@ pub enum PeerKeyPackageClaimPurpose {
     /// private group and enrolled Agent under the owner's Human PCR.
     RealmMembership,
     DirectConversation,
+    CallParticipation,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -463,15 +464,14 @@ pub struct PeerKeyPackagesClaimFields {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub requester_actor_id: Option<ActorId>,
-    pub intended_realm_id: RealmId,
-    pub effective_scope: ScopeRef,
+    pub intended_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_membership_commit_id: Option<arkret_wire::RealmCommitId>,
+    pub target_membership_commit_id: Option<arkret_wire::StreamCommitId>,
     pub claim_purpose: PeerKeyPackageClaimPurpose,
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
@@ -589,15 +589,14 @@ pub struct KeyPackagesClaimRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub requester_actor_id: Option<ActorId>,
-    pub intended_realm_id: RealmId,
-    pub effective_scope: ScopeRef,
+    pub intended_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_membership_commit_id: Option<arkret_wire::RealmCommitId>,
+    pub target_membership_commit_id: Option<arkret_wire::StreamCommitId>,
     pub claim_purpose: PeerKeyPackageClaimPurpose,
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
@@ -681,8 +680,7 @@ impl KeyPackagesClaimRequestBody {
             target_actor_id: self.target_actor_id.clone(),
             requester_account_id: self.requester_account_id.clone(),
             requester_actor_id: self.requester_actor_id.clone(),
-            intended_realm_id: self.intended_realm_id.clone(),
-            effective_scope: self.effective_scope.clone(),
+            intended_scope: self.intended_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
             leaf_allocation_digest: self.leaf_allocation_digest.clone(),
             join_admission_receipt_digest: self.join_admission_receipt_digest.clone(),
@@ -755,9 +753,9 @@ fn validate_key_packages_claim_request_shape(
                     .requester_actor_id
                     .as_ref()
                     .is_some_and(|actor| {
-                        actor
-                            .as_realm_actor_id()
-                            .is_some_and(|id| id.realm_id == unsigned_request.intended_realm_id)
+                        actor.as_realm_actor_id().is_some_and(|id| {
+                            Some(&id.realm_id) == unsigned_request.intended_scope.as_realm_scope()
+                        })
                     })
                 || signature.kid.as_str() != verification_method.as_str()
             {
@@ -798,7 +796,7 @@ pub struct PeerKeyPackageClaimReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub claim_authority_ref: Option<arkret_wire::RealmCommitAuthorityRef>,
+    pub claim_authority_ref: Option<arkret_wire::StreamCommitAuthorityRef>,
     pub request: PeerKeyPackagesClaimFields,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub claimed_at: DateTime<Utc>,
@@ -1157,7 +1155,7 @@ pub enum PeerKeyPackageClaimErrorCode {
 pub enum PeerKeyPackageClaimShapeError {
     #[error("claim_request_id must encode at least 128 bits and be at most 128 characters")]
     InvalidClaimRequestId,
-    #[error("effective_scope must match the intended Realm and canonical MLS group ID")]
+    #[error("intended_scope must match the canonical MLS group ID")]
     InvalidEffectiveScope,
     #[error("required_capabilities must be non-empty and unique")]
     InvalidRequiredCapabilities,
@@ -1273,10 +1271,23 @@ pub fn validate_target_claim_evidence(
 fn validate_peer_claim_fields(
     request: &PeerKeyPackagesClaimFields,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
+    let call = matches!(&request.intended_scope, ScopeRef::Call { .. });
+    if call != (request.claim_purpose == PeerKeyPackageClaimPurpose::CallParticipation)
+        || call
+            && (request.target_membership_commit_id.is_none()
+                || request.target_device_ids.len() > 1
+                || request.strand_id.is_some()
+                || request.pair_key.is_some()
+                || request.last_resort_allowed == Some(true)
+                || request.join_admission_receipt_digest.is_some()
+                || request.leaf_allocation_digest.is_some())
+    {
+        return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
+    }
     if request.leaf_allocation_digest.is_some()
         && (request.join_admission_receipt_digest.is_some()
             || request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
-            || !matches!(request.effective_scope, ScopeRef::Realm { .. })
+            || !matches!(request.intended_scope, ScopeRef::Realm { .. })
             || request.target_account_id.is_none()
             || request.target_device_ids.len() != 1
             || request.target_membership_commit_id.is_none()
@@ -1286,7 +1297,7 @@ fn validate_peer_claim_fields(
     }
     if request.join_admission_receipt_digest.is_some()
         && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
-            || !matches!(request.effective_scope, ScopeRef::Realm { .. })
+            || !matches!(request.intended_scope, ScopeRef::Realm { .. })
             || request.target_account_id.is_none()
             || request.requester_account_id.is_none()
             || request.target_device_ids.len() != 1
@@ -1295,18 +1306,17 @@ fn validate_peer_claim_fields(
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
     }
-    if request.effective_scope.realm_id_opt() != Some(&request.intended_realm_id)
-        || request
-            .effective_scope
-            .canonical_mls_group_id()
-            .ok()
-            .as_ref()
-            != Some(&request.mls_group_id)
+    if request
+        .intended_scope
+        .canonical_mls_group_id()
+        .ok()
+        .as_ref()
+        != Some(&request.mls_group_id)
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidEffectiveScope);
     }
     if request.claim_purpose == PeerKeyPackageClaimPurpose::DirectConversation
-        && !matches!(request.effective_scope, ScopeRef::Realm { .. })
+        && !matches!(request.intended_scope, ScopeRef::Realm { .. })
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidDirectConversationFields);
     }
@@ -1367,7 +1377,7 @@ fn validate_peer_claim_fields(
             actor.validate().is_ok()
                 && actor
                     .as_realm_actor_id()
-                    .is_some_and(|id| id.realm_id == request.intended_realm_id)
+                    .is_some_and(|id| Some(&id.realm_id) == request.intended_scope.as_realm_scope())
         })
         && !request.target_device_ids.is_empty()
         && request.target_agent_id.is_none()
@@ -1377,11 +1387,11 @@ fn validate_peer_claim_fields(
         actor.validate().is_err()
             || actor
                 .as_realm_actor_id()
-                .is_none_or(|id| id.realm_id != request.intended_realm_id)
+                .is_none_or(|id| Some(&id.realm_id) != request.intended_scope.as_realm_scope())
     }) || request.requester_actor_id.is_some() && request.requester_account_id.is_some()
-        || (realm_target || request.requester_actor_id.is_some())
+        || (request.target_actor_id.is_some() || request.requester_actor_id.is_some())
             && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
-                || !matches!(request.effective_scope, ScopeRef::Realm { .. }))
+                || !matches!(request.intended_scope, ScopeRef::Realm { .. }))
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
     }
@@ -1546,7 +1556,7 @@ struct PeerKeyPackageClaimReceiptUnsigned<'a> {
     source_id: &'a DidCoreId,
     destination_id: &'a DidCoreId,
     #[serde(skip_serializing_if = "Option::is_none")]
-    claim_authority_ref: &'a Option<arkret_wire::RealmCommitAuthorityRef>,
+    claim_authority_ref: &'a Option<arkret_wire::StreamCommitAuthorityRef>,
     request: &'a PeerKeyPackagesClaimFields,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
     claimed_at: DateTime<Utc>,
@@ -1582,11 +1592,11 @@ pub struct RecipientMlsDurableReceipt {
     pub keypackage_ref: NonEmptyString,
     pub recipient: RecipientMlsDurableSigner,
     pub recipient_id: DidCoreId,
-    pub realm_id: RealmId,
+    pub effective_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub mls_epoch: u64,
-    /// The delivery is not an Event and has no independent RealmCommit
+    /// The delivery is not an Event and has no independent StreamCommit
     /// (`keypackage-operations.schema.json#/$defs/recipient_mls_durable_receipt`).
     pub welcome_ref: MlsWelcomeDeliveryId,
     pub welcome_digest: Hash,
@@ -1666,7 +1676,7 @@ struct RecipientMlsDurableReceiptWire {
     )]
     agent_key_authorize_event_id: Option<EventId>,
     recipient_id: DidCoreId,
-    realm_id: RealmId,
+    effective_scope: ScopeRef,
     mls_group_id: MlsGroupId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     mls_epoch: u64,
@@ -1743,7 +1753,7 @@ impl Serialize for RecipientMlsDurableReceipt {
             recipient_agent_verification_method,
             agent_key_authorize_event_id,
             recipient_id: self.recipient_id.clone(),
-            realm_id: self.realm_id.clone(),
+            effective_scope: self.effective_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
             mls_epoch: self.mls_epoch,
             welcome_ref: self.welcome_ref.clone(),
@@ -1803,7 +1813,7 @@ impl<'de> Deserialize<'de> for RecipientMlsDurableReceipt {
             keypackage_ref: wire.keypackage_ref,
             recipient,
             recipient_id: wire.recipient_id,
-            realm_id: wire.realm_id,
+            effective_scope: wire.effective_scope,
             mls_group_id: wire.mls_group_id,
             mls_epoch: wire.mls_epoch,
             welcome_ref: wire.welcome_ref,
@@ -1840,16 +1850,18 @@ impl RecipientMlsDurableReceipt {
         if self.domain.as_str() != DomainSeparationId::MLS_RECIPIENT_DURABLE_RECEIPT_V1 {
             return Err("recipient durable receipt domain mismatch");
         }
+        if self.effective_scope.canonical_mls_group_id().as_ref().ok() != Some(&self.mls_group_id) {
+            return Err("recipient durable receipt is not for this MLS group");
+        }
         match &self.recipient {
             RecipientMlsDurableSigner::RealmDevice {
                 recipient_actor_id,
                 device_verification_method,
                 ..
             } => {
-                if recipient_actor_id
-                    .as_realm_actor_id()
-                    .is_none_or(|actor| actor.realm_id != self.realm_id)
-                    || recipient_actor_id.validate().is_err()
+                if recipient_actor_id.as_realm_actor_id().is_none_or(|actor| {
+                    Some(&actor.realm_id) != self.effective_scope.as_realm_scope()
+                }) || recipient_actor_id.validate().is_err()
                     || self.signature.kid.as_str() != device_verification_method.as_str()
                 {
                     return Err("Realm recipient durable receipt identity or key binding differs");

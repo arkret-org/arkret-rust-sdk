@@ -5,9 +5,8 @@ use arkret_models_identity::{
     ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence,
 };
 use arkret_wire::{
-    ActorId, Base64UrlString, BlobRef, Did, EventId, Hash, KeypackageClaimId, MlsGroupId,
-    MlsWelcomeDeliveryId, MlsWelcomeRecipientEndpoint, NonEmptyString, RealmId, ScopeRef,
-    project_did_to_core_id,
+    ActorId, Base64UrlString, BlobRef, Did, EndpointId, EventId, Hash, KeypackageClaimId,
+    MlsGroupId, MlsWelcomeDeliveryId, NonEmptyString, RealmId, ScopeRef, project_did_to_core_id,
 };
 
 use super::*;
@@ -111,7 +110,11 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     let device_did = Did::new(format!("did:key:{multibase}")).unwrap();
     let method = DidUrl::new(format!("{device_did}#{multibase}")).unwrap();
     let actor = ActorId::realm(RealmActorId {
-        realm_id: attestation.intended_realm_id.clone(),
+        realm_id: attestation
+            .intended_scope
+            .require_realm_id()
+            .unwrap()
+            .clone(),
         principal_id: DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
     });
     let signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
@@ -131,7 +134,7 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
             device_verification_method: method.clone(),
         },
         recipient_id: old.clone(),
-        realm_id: attestation.intended_realm_id.clone(),
+        effective_scope: attestation.intended_scope.clone(),
         mls_group_id: attestation.mls_group_id.clone(),
         mls_epoch: 1,
         welcome_ref: MlsWelcomeDeliveryId::new(
@@ -273,7 +276,8 @@ fn manifest() -> (
         realm_id: realm_id.clone(),
     };
     let request = MlsRosterAuthorityReadRequestBody {
-        realm_id: realm_id.clone(),
+        installation_nonce: None,
+        full_manifest_digest: None,
         effective_scope: scope.clone(),
         mls_group_id: scope.canonical_mls_group_id().unwrap(),
         genesis_event_ref: event(),
@@ -285,7 +289,6 @@ fn manifest() -> (
     let manifest = MlsRosterAuthorityManifest {
         sidecar_backup_strategy: None,
         governance_station_id: station,
-        realm_id,
         effective_scope: request.effective_scope.clone(),
         mls_group_id: request.mls_group_id.clone(),
         genesis_event_ref: event(),
@@ -319,13 +322,9 @@ fn roster_manifest_signature_transcript_rejects_mutations_and_wrong_domain() {
     let mut extra_pages = manifest.clone();
     extra_pages.page_count = 2;
     assert!(extra_pages.validate_for_request(&request).is_err());
-    let mut nine_records_in_one_page = manifest.clone();
-    nine_records_in_one_page.total_record_count = 9;
-    assert!(
-        nine_records_in_one_page
-            .validate_for_request(&request)
-            .is_err()
-    );
+    let mut full_page = manifest.clone();
+    full_page.total_record_count = 256;
+    full_page.validate_for_request(&request).unwrap();
     let mut genesis_scope_request = request.clone();
     genesis_scope_request.effective_scope = ScopeRef::RealmGenesis;
     assert!(genesis_scope_request.validate().is_err());
@@ -371,7 +370,7 @@ fn roster_manifest_signature_transcript_rejects_mutations_and_wrong_domain() {
             .is_err()
         );
     }
-    manifest.total_record_count = 9;
+    manifest.total_record_count = 257;
     assert!(
         arkret_signatures::keypackages::verify_keypackage_signing_input(
             &public_key,
@@ -490,13 +489,12 @@ pub(super) fn signed_two_page_roster() -> (
             "ak:keypackage_claim:01904100-0000-7000-8000-000000000073",
         )
         .unwrap(),
-        intended_realm_id: request.realm_id.clone(),
-        effective_scope: request.effective_scope.clone(),
+        intended_scope: request.effective_scope.clone(),
         mls_group_id: request.mls_group_id.clone(),
         target_membership_commit_id: None,
         requester_actor_id: actor.clone(),
         actor_id: actor.clone(),
-        endpoint: MlsWelcomeRecipientEndpoint::AgentRuntime {
+        endpoint: EndpointId::AgentRuntime {
             verification_method: DidUrl::new(&method).unwrap(),
         },
         authorization_event_ref: authorization,
@@ -526,7 +524,7 @@ pub(super) fn signed_two_page_roster() -> (
                 [5; 32],
             ))
             .unwrap(),
-            endpoint: MlsWelcomeRecipientEndpoint::AgentRuntime {
+            endpoint: EndpointId::AgentRuntime {
                 verification_method: DidUrl::new(method.clone()).unwrap(),
             },
             authorization_event_ref: EventId::from_digest(
@@ -555,6 +553,7 @@ pub(super) fn signed_two_page_roster() -> (
     .unwrap();
     let pages = vec![
         MlsRosterAuthorityReadResponseBody {
+            installation: None,
             manifest: manifest.clone(),
             page_index: 0,
             records: vec![records[0].clone()],
@@ -562,6 +561,7 @@ pub(super) fn signed_two_page_roster() -> (
             has_more: true,
         },
         MlsRosterAuthorityReadResponseBody {
+            installation: None,
             manifest,
             page_index: 1,
             records: vec![records[1].clone()],
@@ -576,7 +576,7 @@ pub(super) fn signed_two_page_roster() -> (
 fn roster_requests_and_signed_pages_share_the_opaque_cursor_bound() {
     let (mut request, mut pages, _) = signed_two_page_roster();
     let mut member = arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-        realm_id: request.realm_id.clone(),
+            installation_nonce:None,full_manifest_digest:None,
         effective_scope: request.effective_scope.clone(),
         mls_group_id: request.mls_group_id.clone(),
         target_commit_event_ref: request.target_commit_event_ref.clone(),
@@ -639,7 +639,7 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         .collect::<Vec<_>>();
     verify_mls_self_roster_authority_pages(&projected, &request, governance, head).unwrap();
     let member = arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-        realm_id: request.realm_id.clone(), effective_scope: request.effective_scope.clone(),
+        installation_nonce:None,full_manifest_digest:None, effective_scope: request.effective_scope.clone(),
         mls_group_id: request.mls_group_id.clone(), target_commit_event_ref: request.target_commit_event_ref.clone(),
         target_epoch: request.target_epoch, caller_actor_id: request.caller_actor_id.clone(), cursor: None,
     };
@@ -652,7 +652,6 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         serde_json::to_value(&request.genesis_event_ref).unwrap();
     assert!(serde_json::from_value::<arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody>(unexpected_genesis).is_err());
     for field in [
-        "realm_id",
         "effective_scope",
         "mls_group_id",
         "target_commit_event_ref",
@@ -661,7 +660,6 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
     ] {
         let mut changed = member.clone();
         match field {
-            "realm_id" => changed.realm_id = RealmId::from_event_id(&event()),
             "effective_scope" => {
                 changed.effective_scope = ScopeRef::Realm {
                     realm_id: RealmId::from_event_id(&event()),
@@ -902,7 +900,7 @@ fn resign_roster_pages(pages: &mut [MlsRosterAuthorityReadResponseBody]) {
 
 #[test]
 fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks() {
-    let (request, pages, resolution) = signed_two_page_roster();
+    let (_request, pages, resolution) = signed_two_page_roster();
     let MlsRosterRecord::Add {
         claim_attestation: attestation,
         ..
@@ -911,17 +909,13 @@ fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks
         panic!("the second record is an Add");
     };
     let mut attestation = attestation.clone();
-    attestation.effective_scope = ScopeRef::Sidecar {
-        realm_id: request.realm_id.clone(),
+    attestation.intended_scope = ScopeRef::Sidecar {
         sidecar_id: arkret_wire::SidecarId::new(
             "ak:sidecar:ASZ1iAvlGxgLC_-P6WHoR9vfijpaxbI5hoSwBx8zWTcT",
         )
         .unwrap(),
     };
-    attestation.mls_group_id = attestation
-        .effective_scope
-        .canonical_mls_group_id()
-        .unwrap();
+    attestation.mls_group_id = attestation.intended_scope.canonical_mls_group_id().unwrap();
     let kid = attestation.signature.kid.to_string();
     attestation.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &[41; 32],
@@ -934,8 +928,7 @@ fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks
     };
     check(&attestation).unwrap();
     let mut another_sidecar = attestation.clone();
-    another_sidecar.effective_scope = ScopeRef::Sidecar {
-        realm_id: request.realm_id,
+    another_sidecar.intended_scope = ScopeRef::Sidecar {
         sidecar_id: arkret_wire::SidecarId::new(
             "ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
         )
@@ -943,11 +936,12 @@ fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks
     };
     assert!(check(&another_sidecar).is_err());
     let mut wrong = attestation.clone();
-    wrong.effective_scope = ScopeRef::RealmGenesis;
+    wrong.intended_scope = ScopeRef::RealmGenesis;
     assert!(wrong.validate_shape().is_err());
     wrong = attestation.clone();
-    wrong.intended_realm_id =
-        RealmId::new("ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV").unwrap();
+    wrong.intended_scope = ScopeRef::realm(
+        RealmId::new("ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV").unwrap(),
+    );
     assert!(wrong.validate_shape().is_err());
     wrong = attestation.clone();
     wrong.expires_at = wrong.claimed_at;

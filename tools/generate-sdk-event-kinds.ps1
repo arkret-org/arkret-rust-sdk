@@ -157,7 +157,7 @@ Add-Line 'pub enum EventRegistryCategory {'
 foreach ($category in $categories) { Add-Line "    $(ConvertTo-Variant -Value $category)," }
 Add-Line '}'
 Add-Line
-Add-Line '/// Producer Event transport scope. Commit stream placement is carried by RealmCommit.'
+Add-Line '/// Producer Event transport scope. Commit stream placement is carried by StreamCommit.'
 Add-Line '#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]'
 Add-Line 'pub enum EventWireScope {'
 Add-Line '    DurableEvent,'

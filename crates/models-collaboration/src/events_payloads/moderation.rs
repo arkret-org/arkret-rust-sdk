@@ -1,6 +1,6 @@
 //! Moderation event payloads.
 
-use arkret_wire::{DidCoreId, EventId, Hash, ObjectRef, RealmCommitId};
+use arkret_wire::{DidCoreId, EventId, Hash, ObjectRef, StreamCommitId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +11,7 @@ pub struct ModerationDecisionLiftPayload {
     pub decision_ref: EventId,
     /// Typed revision of the moderation-target value the producer read. The
     /// compare is field-for-field.
-    pub expected_commit_id: RealmCommitId,
+    pub expected_commit_id: StreamCommitId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason_code: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -40,6 +40,56 @@ pub struct ModerationDecisionPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub expires_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModerationReviewResolvePayload {
+    pub target_ref: ObjectRef,
+    pub resolution: ModerationReviewResolution,
+    pub expected_commit_id: StreamCommitId,
+    pub decision_refs: Vec<EventId>,
+    pub issuer_id: DidCoreId,
+    pub request_canonical_digest: Hash,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason_code: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ModerationReviewResolution {
+    Allow,
+    Quarantine,
+    HardDeny,
+}
+
+impl ModerationReviewResolvePayload {
+    pub fn validate(&self) -> arkret_wire::Result<()> {
+        let distinct = self
+            .decision_refs
+            .iter()
+            .collect::<std::collections::HashSet<_>>();
+        if distinct.is_empty()
+            || distinct.len() != self.decision_refs.len()
+            || (self.resolution == ModerationReviewResolution::Allow
+                && (self.action.is_some()
+                    || self.reason.is_some()
+                    || self.reason_code.is_some()
+                    || self.expires_at.is_some()))
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "invalid moderation review resolution".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

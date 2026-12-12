@@ -606,7 +606,7 @@ mod tests {
 
     #[test]
     fn mimi_removal_cannot_synthesize_a_decision_when_another_scope_exists() {
-        use arkret_wire::{CommitStreamRef, ConsentScope, CurrentRevision, RealmCommitId};
+        use arkret_wire::{ConsentScope, CurrentRevision, StreamCommitId, StreamRef};
 
         use crate::call_invitation::{
             ConsentCurrentSelector, ConsentCurrentSelectorKind, CurrentConsent,
@@ -615,7 +615,7 @@ mod tests {
 
         let peer = holder_actor_id();
         let revision = CurrentRevision {
-            commit_id: RealmCommitId::from_digest([19; 32]),
+            commit_id: StreamCommitId::from_digest([19; 32]),
             stream_position: 9,
         };
         let permissions = json!([{"consent_scope":"presence","constraints":[],"reason":""}]);
@@ -637,8 +637,8 @@ mod tests {
                     kind: ConsentCurrentSelectorKind::Consent,
                     peer_id: peer.clone(),
                 },
-                source_stream_ref: CommitStreamRef::Realm {
-                    realm_id: request.consent_event.event.realm_id.clone(),
+                source_stream_ref: StreamRef::Realm {
+                    realm_id: request.consent_event.event.require_realm_id().unwrap(),
                 },
                 revision: revision.clone(),
                 value: ConsentValue {
@@ -657,7 +657,7 @@ mod tests {
 
     #[test]
     fn mimi_replacement_binds_exact_current_and_preserves_unrelated_optional_members() {
-        use arkret_wire::{CommitStreamRef, ConsentScope, CurrentRevision, RealmCommitId};
+        use arkret_wire::{ConsentScope, CurrentRevision, StreamCommitId, StreamRef};
 
         use crate::call_invitation::{
             ConsentCurrentSelector, ConsentCurrentSelectorKind, CurrentConsent,
@@ -668,10 +668,10 @@ mod tests {
                 .unwrap();
         let peer = holder_actor_id();
         let revision = CurrentRevision {
-            commit_id: RealmCommitId::from_digest([17; 32]),
+            commit_id: StreamCommitId::from_digest([17; 32]),
             stream_position: 7,
         };
-        let current=CurrentConsent{selector:ConsentCurrentSelector{kind:ConsentCurrentSelectorKind::Consent,peer_id:peer.clone()},source_stream_ref:CommitStreamRef::Realm{realm_id:request.consent_event.event.realm_id.clone()},revision:revision.clone(),value:ConsentValue{permissions:serde_json::from_value(json!([{"consent_scope":"voice_call","expires_at":"2020-01-01T00:00:00.000Z"},{"consent_scope":"presence","constraints":[],"reason":""}])).unwrap()}};
+        let current=CurrentConsent{selector:ConsentCurrentSelector{kind:ConsentCurrentSelectorKind::Consent,peer_id:peer.clone()},source_stream_ref:StreamRef::Realm{realm_id:request.consent_event.event.require_realm_id().unwrap()},revision:revision.clone(),value:ConsentValue{permissions:serde_json::from_value(json!([{"consent_scope":"voice_call","expires_at":"2020-01-01T00:00:00.000Z"},{"consent_scope":"presence","constraints":[],"reason":""}])).unwrap()}};
         let replacement = |permissions: Value| json!({"peer":{"kind":"actor","actor_id":peer},"expected_commit_id":revision.commit_id,"permissions":permissions});
         request.consent_event = consent_event(
             EventKind::ConsentReplace,
@@ -715,7 +715,7 @@ mod tests {
             .unwrap();
         assert_eq!(later_read_coordinate.revision.stream_position, 8);
         let mut stale = later_read_coordinate;
-        stale.revision.commit_id = RealmCommitId::from_digest([18; 32]);
+        stale.revision.commit_id = StreamCommitId::from_digest([18; 32]);
         assert!(
             request
                 .validate_replacement_for(&peer, ConsentScope::VoiceCall, Some(&stale))
@@ -766,7 +766,7 @@ mod tests {
 impl MimiSubmitMessageRequestBody {
     /// Verify all bindings which depend only on the signed original and the two Stations.
     pub fn validate_for_stations(&self, source: &DidCoreId, governor: &DidCoreId) -> Result<()> {
-        use arkret_wire::MlsWelcomeRecipientEndpoint::{AgentRuntime, Device};
+        use arkret_wire::EndpointId::{AgentRuntime, Device};
         self.event_submission.validate()?;
         let event = &self.event_submission.event;
         let invalid = |s: &str| WireError::Protocol(s.to_owned());
@@ -1216,7 +1216,7 @@ mod mimi_relay_tests {
             "sender_actor_id": sender(),
             "sender_endpoint": {"kind":"device","device_id":DEVICE},
             "event_submission": {"event":{
-                "event_id": EVENT, "kind":"ak.message.create","realm_id":"ak:realm:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "event_id": EVENT, "kind":"ak.message.create",
                 "scope_ref":{"kind":"realm","realm_id":"ak:realm:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
                 "actor_id":sender(),"created_at":"2026-09-16T00:00:00.000Z","payload":{}
             }},

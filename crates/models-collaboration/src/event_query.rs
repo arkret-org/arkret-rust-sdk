@@ -105,7 +105,7 @@ where
 
 /// Caller-scoped, non-durable view of one authority-committed shared Event.
 ///
-/// The full branch carries the exact independently signed Event and RealmCommit.
+/// The full branch carries the exact independently signed Event and StreamCommit.
 /// The withheld branch carries only the Commit plus a minimal disclosure marker
 /// and is never reducer input.
 pub use arkret_wire::{

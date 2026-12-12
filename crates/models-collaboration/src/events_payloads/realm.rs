@@ -17,7 +17,7 @@ use crate::serde_absence::deserialize_non_null_optional;
 pub struct RealmGovernanceStationChangePayload {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub expected_governance_generation: u64,
-    pub expected_realm_stream_commit_id: RealmCommitId,
+    pub expected_realm_stream_commit_id: StreamCommitId,
     pub new_governance_station_id: DidCoreId,
 }
 
@@ -66,16 +66,12 @@ impl RealmAuthorityResetPayload {
 
 /// `account_deactivation.member_action` of [`RealmPolicyBundlePayload`].
 ///
-/// The single authority for this closed enum and its outcome semantics is
-/// `identity/account-lifecycle.md` §7.1. Absent component means
-/// `leave_self_initiated`; an unrecognized value fails closed to
-/// `retain_membership` rather than to the default, which is why the enum is
-/// closed and a parse failure is not resolved by substituting the default.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// An absent component defaults to `leave_all`. Unknown values are invalid.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AccountDeactivationMemberAction {
-    LeaveSelfInitiated,
     RetainMembership,
+    #[default]
     LeaveAll,
 }
 
@@ -609,7 +605,7 @@ struct OrganizationStatementTranscript<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     revokes_statement_id: Option<&'a String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    realm_commit_ref: Option<&'a RealmCommitId>,
+    stream_commit_ref: Option<&'a StreamCommitId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     organization_policy_ref: Option<&'a ObjectRef>,
     issuer: &'a DidCoreId,
@@ -660,7 +656,7 @@ pub fn realm_organization_statement_signing_bytes(
         expires_at: payload.expires_at,
         supersedes_statement_id: payload.supersedes_statement_id.as_ref(),
         revokes_statement_id: payload.revokes_statement_id.as_ref(),
-        realm_commit_ref: payload.realm_commit_ref.as_ref(),
+        stream_commit_ref: payload.stream_commit_ref.as_ref(),
         organization_policy_ref: payload.organization_policy_ref.as_ref(),
         issuer: &authorization.issuer_id,
         issuer_role: &authorization.issuer_role,

@@ -6,7 +6,7 @@
 //! outward carrier for that PCR-resident fact.
 
 use arkret_wire::{
-    AccountId, AccountStatusRecordId, ActorId, ActorStatus, Event, RealmCommit, RealmId,
+    AccountId, AccountStatusRecordId, ActorId, ActorStatus, Event, RealmId, StreamCommit,
 };
 use serde::{Deserialize, Serialize};
 
@@ -61,7 +61,7 @@ impl ActorProfileResolveRequestBody {
 }
 
 /// One actor's current global profile, the exact accepted Event sourcing it
-/// and that Event's covering RealmCommit in the owner's PCR stream.
+/// and that Event's covering StreamCommit in the owner's PCR stream.
 ///
 /// The Event and Commit are provenance for the authenticated Station
 /// projection. They do not prove complete causal history or grant
@@ -76,7 +76,7 @@ pub struct ResolvedActorProfile {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub profile_event: Event,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub profile_commit: RealmCommit,
+    pub profile_commit: StreamCommit,
     /// Present only when the Station holds a verified AccountStatusRecord for
     /// this exact account; absence means unknown, never `active`.
     #[serde(default, skip_serializing_if = "Option::is_none")]

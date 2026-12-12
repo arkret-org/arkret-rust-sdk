@@ -45,7 +45,7 @@ def authority(data):
     commit, handoff = data['commit'], data['handoff']
     commit['governance_generation'] = str(commit['governance_generation'])
     commit_core = {k: v for k, v in commit.items() if k not in ('commit_id', 'signature')}
-    commit['commit_id'] = 'ak:realm_commit:' + b64(b'\x01' + hashlib.sha256(canonical(commit_core)).digest())
+    commit['commit_id'] = 'ak:stream_commit:' + b64(b'\x01' + hashlib.sha256(canonical(commit_core)).digest())
     handoff['change_commit_id'] = commit['commit_id']
     for member in ('from_generation', 'to_generation'):
         handoff[member] = str(handoff[member])

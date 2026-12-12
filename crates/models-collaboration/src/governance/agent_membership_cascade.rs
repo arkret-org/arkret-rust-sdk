@@ -340,7 +340,7 @@ fn validate_cascade<'a>(
             ));
         }
         if agent.kind.as_str() != arkret_wire::event_kind_str::MEMBER_STATE
-            || agent.realm_id != controller.realm_id
+            || agent.scope_ref != controller.scope_ref
             || agent.actor_id == controller.actor_id
             || agent.executed_by.as_ref() != Some(initiator)
             || agent.actor_id.fixed_route_service_id()

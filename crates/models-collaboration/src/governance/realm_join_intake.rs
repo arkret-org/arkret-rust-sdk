@@ -10,8 +10,8 @@ pub use arkret_wire::{
     validate_authority_locator_hints,
 };
 use arkret_wire::{
-    AccountId, CommitStreamHead, CommitStreamRef, HistoryAccess, InviteId, JoinRule,
-    RealmAuthorityBundle, RealmCommitId, RealmId, RealmStateSnapshot, RequestId, Result, WireError,
+    AccountId, CommitStreamHead, HistoryAccess, InviteId, JoinRule, RealmAuthorityBundle, RealmId,
+    RealmStateSnapshot, RequestId, Result, StreamCommitId, StreamRef, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -256,7 +256,7 @@ impl SelfRealmJoinPrepareResponseBody {
     pub fn validate_for_request(&self, request: &SelfRealmJoinPrepareRequestBody) -> Result<()> {
         request.validate()?;
         self.authority_bundle.validate_shape()?;
-        let realm_stream = CommitStreamRef::Realm {
+        let realm_stream = StreamRef::Realm {
             realm_id: request.target.realm_id.clone(),
         };
         if self.request_id != request.request_id
@@ -274,8 +274,8 @@ impl SelfRealmJoinPrepareResponseBody {
 impl PeerRealmJoinBootstrapRequestBody {
     pub fn validate_selectors(&self) -> Result<()> {
         if let Some(stream) = &self.history_stream_ref
-            && (stream.realm_id() != &self.realm_id
-                || !matches!(stream, CommitStreamRef::Realm { .. }))
+            && (stream.realm_id() != Some(&self.realm_id)
+                || !matches!(stream, StreamRef::Realm { .. }))
         {
             return Err(WireError::Protocol(
                 "invalid project history selector".into(),
@@ -284,7 +284,7 @@ impl PeerRealmJoinBootstrapRequestBody {
         if let Some(intent) = &self.content_intent
             && (self.history_stream_ref.is_some()
                 || !matches!(intent.effective_scope, arkret_wire::ScopeRef::Realm { .. })
-                || intent.effective_scope.realm_id_opt() != Some(&self.realm_id)
+                || intent.effective_scope.realm_id() != Some(&self.realm_id)
                 || self.member_account_id.station_id != intent.controller_account_id.station_id
                 || self.member_account_id == intent.controller_account_id)
         {
@@ -305,7 +305,7 @@ impl PeerRealmJoinBootstrapRequestBody {
             ));
         };
         if self.content_intent.is_some()
-            || snapshot.realm_id != self.realm_id
+            || snapshot.realm_id.as_ref() != Some(&self.realm_id)
             || basis.account_id != self.member_account_id
             || Some(&basis.stream_ref) != self.history_stream_ref.as_ref()
         {
@@ -394,7 +394,7 @@ pub fn validate_bootstrap_genesis_original(
     let suite = event.event_id.digest_suite_code().digest_suite();
     event.verify_event_id_matches_content_with_digest_suite(suite)?;
     event.verify_producer_proof_self_consistency(suite)?;
-    if event.event_id != event.realm_id.event_id()
+    if event.event_id != event.require_realm_id()?.event_id()
         || event.scope_ref != arkret_wire::ScopeRef::RealmGenesis
         || original.commit.stream_position != 0
         || original.commit.previous_commit_ref.is_some()
@@ -420,6 +420,16 @@ pub fn validate_bootstrap_genesis_original(
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OwnedAgentContentAction {
+    #[serde(rename = "ak.call.join")]
+    CallJoin,
+    #[serde(rename = "ak.call.record")]
+    CallRecord,
+    #[serde(rename = "ak.call.screen_share")]
+    CallScreenShare,
+    #[serde(rename = "ak.call.signal.send")]
+    CallSignalSend,
+    #[serde(rename = "ak.call.transcribe")]
+    CallTranscribe,
     #[serde(rename = "ak.event.read")]
     EventRead,
     #[serde(rename = "ak.message.create")]
@@ -450,7 +460,7 @@ pub enum OwnedAgentContentAction {
 pub struct OwnedAgentContentResponse {
     pub request_id: RequestId,
     pub content_intent: OwnedAgentContentIntent,
-    pub membership_commit_id: RealmCommitId,
+    pub membership_commit_id: StreamCommitId,
     pub scope_details: arkret_models_identity::SessionGrantScope,
 }
 

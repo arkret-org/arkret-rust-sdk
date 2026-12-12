@@ -874,7 +874,6 @@ declare_uuid_id_kinds! {
     MessageStreamId, "ak:message_stream:", UUID_VERSION_PRODUCER_ALLOCATED;
     InviteLocatorId, "ak:invite_locator:", UUID_VERSION_PRODUCER_ALLOCATED;
     DeviceId, "ak:device:", UUID_VERSION_PRODUCER_ALLOCATED;
-    NotificationId, "ak:notification:", UUID_VERSION_PRODUCER_ALLOCATED;
     PolicyId, "ak:policy:", UUID_VERSION_PRODUCER_ALLOCATED;
     ReceiptId, "ak:receipt:", UUID_VERSION_PRODUCER_ALLOCATED;
     RequestId, "ak:request:", UUID_VERSION_PRODUCER_ALLOCATED;
@@ -1065,7 +1064,7 @@ pub const DECLARED_ISSUER_ALLOCATED_ID_KIND_PREFIXES: &[&str] = &[SessionGrantId
 pub const DECLARED_SUITE_TAGGED_FULL_DIGEST_ID_KIND_PREFIXES: &[&str] = &[
     AccountStatusRecordId::KIND_PREFIX,
     NotificationProjectionId::KIND_PREFIX,
-    RealmCommitId::KIND_PREFIX,
+    StreamCommitId::KIND_PREFIX,
     RealmAuthorityHandoffId::KIND_PREFIX,
     RealmSnapshotId::KIND_PREFIX,
 ];
@@ -1096,7 +1095,7 @@ macro_rules! suite_tagged_content_id_type {
     };
 }
 
-suite_tagged_content_id_type!(RealmCommitId, "ak:realm_commit:");
+suite_tagged_content_id_type!(StreamCommitId, "ak:stream_commit:");
 suite_tagged_content_id_type!(RealmAuthorityHandoffId, "ak:realm_authority_handoff:");
 suite_tagged_content_id_type!(RealmSnapshotId, "ak:realm_snapshot:");
 
@@ -1221,6 +1220,13 @@ declare_producer_allocated_ids! {
 }
 
 id_type!(DeviceMessageTransactionId, is_device_message_transaction_id);
+
+impl SidecarId {
+    /// The original position-zero creation Event that named this stream.
+    pub fn event_id(&self) -> EventId {
+        EventId(encode_event_token(EventId::KIND_PREFIX, self.token_bytes()))
+    }
+}
 
 impl MessageId {
     /// Retype this Message token as its durable create Event identity.
@@ -1781,7 +1787,6 @@ mod tests {
         assert_id!(InviteId, "ak:invite:");
         assert_id!(MessageId, "ak:message:");
         assert_id!(MessageStreamId, "ak:message_stream:");
-        assert_id!(NotificationId, "ak:notification:");
         assert_id!(RealmId, "ak:realm:");
         assert_id!(SpaceId, "ak:space:");
         assert_id!(PolicyId, "ak:policy:");

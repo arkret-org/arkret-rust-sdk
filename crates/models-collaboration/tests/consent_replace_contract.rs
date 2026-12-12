@@ -77,7 +77,7 @@ fn permission_read(
         "nonce":arkret_canonical::base64url_encode([27;24])
     })).unwrap();
     let realm = "ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI";
-    let commit = arkret_wire::RealmCommitId::from_digest([28; 32]);
+    let commit = arkret_wire::StreamCommitId::from_digest([28; 32]);
     let arkret_models_collaboration::events_payloads::consent::ConsentPeer::Actor { actor_id } =
         &request.peer;
     let outcome=serde_json::from_value(json!({
@@ -99,7 +99,7 @@ fn full_native_replacement_roundtrips_unrelated_expired_permissions_and_optional
         {"consent_scope":"voice_call","expires_at":"2020-01-01T00:00:00.000Z","constraints":[{"unknown_rule":true}]}
     ]})).unwrap();
     let value = json!({"peer":{"kind":"actor","actor_id":{"kind":"service","service_id":"ak:did_core:web:peer.example"}},
-        "expected_commit_id":arkret_wire::RealmCommitId::from_digest([29;32]),
+        "expected_commit_id":arkret_wire::StreamCommitId::from_digest([29;32]),
         "permissions":[previous.permissions[0],previous.permissions[1],{"consent_scope":"presence"}]});
     let target: ConsentReplacePayload = serde_json::from_value(value.clone()).unwrap();
     target.validate().unwrap();

@@ -9,8 +9,8 @@ use arkret_models_collaboration::consent_operations::{
 };
 use arkret_models_identity::{AuthenticatedServiceResolution, DidDocument};
 use arkret_wire::{
-    AccountId, CommitStreamHead, CommitStreamRef, CommittedEventView, Did, DidCoreId, EventId,
-    GenesisGovernance, RealmCommitAuthorityRef, RealmId, ScopeRef, ServiceKind,
+    AccountId, CommitStreamHead, CommittedEventView, Did, DidCoreId, EventId, GenesisGovernance,
+    RealmId, ScopeRef, ServiceKind, StreamCommitAuthorityRef, StreamRef,
 };
 use chrono::{DateTime, Utc};
 
@@ -53,18 +53,17 @@ impl ConsentCurrentReadAuthority {
         )?;
         if genesis.session().account_id() != holder
             || genesis.request() != &event.event_id
-            || &event.realm_id != registered_pcr
             || RealmId::from_event_id(&event.event_id) != *registered_pcr
             || event.scope_ref != ScopeRef::RealmGenesis
             || full.commit.stream_ref
-                != (CommitStreamRef::Realm {
+                != (StreamRef::Realm {
                     realm_id: registered_pcr.clone(),
                 })
             || full.commit.stream_position != 0
             || full.commit.previous_commit_ref.is_some()
             || full.commit.governance_generation != 0
             || full.commit.authority_ref
-                != RealmCommitAuthorityRef::GenesisOrChangeEvent(event.event_id.clone())
+                != StreamCommitAuthorityRef::GenesisOrChangeEvent(event.event_id.clone())
             || !matches!(GenesisGovernance::from_genesis(event)?, GenesisGovernance::Human(ref account) if account == holder)
         {
             return Err(protocol(

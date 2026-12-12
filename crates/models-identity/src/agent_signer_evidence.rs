@@ -274,7 +274,7 @@ pub struct AgentSigningPublicKey {
 ///
 /// This view is never a second wire certificate and never an authority source:
 /// the caller separately verifies the Event's producer proof and the
-/// authority-signed RealmCommit that covers it.
+/// authority-signed StreamCommit that covers it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentAuthorizedSigningKey {
     pub agent_id: DidCoreId,
@@ -290,7 +290,7 @@ pub struct AgentAuthorizedSigningKey {
 
 impl AgentAuthorizedSigningKey {
     /// Parse the key material carried by an authorize Event. Event and
-    /// RealmCommit authority are the caller's separate obligation.
+    /// StreamCommit authority are the caller's separate obligation.
     pub fn from_event(event: &Event) -> Result<Self> {
         let invalid = |reason: &str| WireError::Protocol(reason.to_owned());
         if event.kind != EventKind::AgentKeyAuthorize {

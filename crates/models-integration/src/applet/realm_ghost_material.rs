@@ -4,9 +4,9 @@ use arkret_models_collaboration::events_payloads::realm::{
     RealmGhostProfileUpdatePayload, RealmGhostStatusSetPayload, RealmGhostStatusValue,
 };
 use arkret_wire::{
-    AccountId, ActorId, CapabilityActionId, CommitStreamHead, CommitStreamRef, CommittedEventRef,
-    CurrentSelector, CurrentState, DetachedObjectSignature, DetachedSignatureContext, Event,
-    EventKind, Hash, RealmCommit, RealmCommitAuthorityRef, RealmGhostId, RealmId, Result, ScopeRef,
+    AccountId, ActorId, CapabilityActionId, CommitStreamHead, CommittedEventRef, CurrentSelector,
+    CurrentState, DetachedObjectSignature, DetachedSignatureContext, Event, EventKind, Hash,
+    RealmGhostId, RealmId, Result, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamRef,
     WireError, WireResourceSelector,
 };
 use chrono::{DateTime, TimeDelta, Utc};
@@ -135,7 +135,7 @@ pub enum RealmGhostMaterial {
     },
     Event {
         event: Event,
-        commit: RealmCommit,
+        commit: StreamCommit,
         producer_signer_fact: HistoricalProducerSignerFact,
     },
 }
@@ -151,7 +151,7 @@ pub struct RealmGhostMaterialSignatureInput {
     pub requester_actor_id: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
-    pub authority_ref: RealmCommitAuthorityRef,
+    pub authority_ref: StreamCommitAuthorityRef,
     pub control_stream_head: CommitStreamHead,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
@@ -208,7 +208,7 @@ impl AccountRealmMaterialResponse {
         }
     }
 
-    pub fn realm_authority_cut(&self) -> (&RealmId, u64, &RealmCommitAuthorityRef) {
+    pub fn realm_authority_cut(&self) -> (&RealmId, u64, &StreamCommitAuthorityRef) {
         match self {
             Self::Actor(response) => (
                 &response.realm_id,
@@ -314,14 +314,14 @@ impl RealmGhostMaterialResponseBody {
 pub fn ghost_event_subject(event: &Event) -> Result<Option<RealmGhostId>> {
     if event.scope_ref
         != (ScopeRef::RealmControl {
-            realm_id: event.realm_id.clone(),
+            realm_id: event.require_realm_id()?,
         })
     {
         return Ok(None);
     }
     let ghost = match event.kind {
         EventKind::RealmGhostCreate => {
-            RealmGhostId::from_creation(event.realm_id.clone(), &event.event_id)
+            RealmGhostId::from_creation(event.require_realm_id()?, &event.event_id)
         }
         EventKind::RealmGhostProfileUpdate => {
             serde_json::from_value::<RealmGhostProfileUpdatePayload>(serde_json::to_value(
@@ -337,11 +337,11 @@ pub fn ghost_event_subject(event: &Event) -> Result<Option<RealmGhostId>> {
         }
         _ => return Ok(None),
     };
-    Ok((ghost.realm_id == event.realm_id).then_some(ghost))
+    Ok((Some(&ghost.realm_id) == event.scope_ref.realm_id()).then_some(ghost))
 }
 
-fn control_stream(realm_id: &RealmId) -> CommitStreamRef {
-    CommitStreamRef::RealmControl {
+fn control_stream(realm_id: &RealmId) -> StreamRef {
+    StreamRef::RealmControl {
         realm_id: realm_id.clone(),
     }
 }

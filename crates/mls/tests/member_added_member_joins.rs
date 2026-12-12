@@ -5,11 +5,10 @@
 use arkret_mls::{ArkretMlsGroup, ArkretMlsIdentity, ArkretMlsSigner, MlsMemberAdditionArtifacts};
 use arkret_models_crypto::{MlsCommitPayload, MlsGovernanceBindingPayload, MlsKeyPackageState};
 use arkret_wire::{
-    AccountId, ActorId, CommitStreamRef, CommittedEventFullView, DetachedObjectSignature,
-    DetachedSignatureAlgorithm, DetachedSignatureContext, DeviceId, DidCoreId, DidUrl, Event,
-    EventId, EventKind, Hash, KeypackageClaimId, MlsWelcomeDelivery, MlsWelcomeDeliveryId,
-    MlsWelcomeRecipientEndpoint, RealmCommit, RealmCommitAuthorityRef, RealmCommitId, RealmId,
-    ScopeRef,
+    AccountId, ActorId, CommittedEventFullView, DetachedObjectSignature,
+    DetachedSignatureAlgorithm, DetachedSignatureContext, DeviceId, DidCoreId, DidUrl, EndpointId,
+    Event, EventId, EventKind, Hash, KeypackageClaimId, MlsWelcomeDelivery, MlsWelcomeDeliveryId,
+    RealmId, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
 };
 
 const REALM: &str = "ak:realm:ASZ1iAvlGxgLC_-P6WHoR9vfijpaxbI5hoSwBx8zWTcT";
@@ -130,7 +129,6 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     old.install_recovered_own_commit(&base, &genesis).unwrap();
     old.install_verified_leaf_bindings(bindings(&old)).unwrap();
     let material = MlsGroupStateMaterialResponseBody {
-        realm_id: RealmId::new(REALM).unwrap(),
         effective_scope: scope(),
         mls_group_id: scope().canonical_mls_group_id().unwrap(),
         epoch: 1,
@@ -155,7 +153,7 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     let recovery = ContentRecoveryBinding {
         replacement: ContentEndpoint {
             actor_id: alice.clone(),
-            endpoint: MlsWelcomeRecipientEndpoint::Device {
+            endpoint: EndpointId::Device {
                 device_id: device(9),
             },
             authorization_event_ref: EventId::from_digest(
@@ -361,7 +359,7 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     let mut cleanup = view.clone();
     cleanup.event.event_id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [3; 32]);
     cleanup.commit.event_ref = cleanup.event.event_id.clone();
-    cleanup.commit.commit_id = RealmCommitId::from_digest([3; 32]);
+    cleanup.commit.commit_id = StreamCommitId::from_digest([3; 32]);
     cleanup.commit.stream_position = 3;
     let envelope = MlsCommitEnvelope {
         ratchet_tree: None,
@@ -462,7 +460,7 @@ fn attachment_exporter_restores_the_same_key_and_rejects_scope_epoch_drift() {
         content_key_salt: AttachmentContentKeySalt::from_bytes([1; 32]),
         producer: arkret_models_crypto::ContentEndpoint {
             actor_id: actor("attachment-author"),
-            endpoint: MlsWelcomeRecipientEndpoint::Device {
+            endpoint: EndpointId::Device {
                 device_id: device(9),
             },
             authorization_event_ref: EventId::from_digest(
@@ -585,7 +583,6 @@ fn accepted(
     let event = Event {
         event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [position as u8; 32]),
         kind: EventKind::MlsCommit,
-        realm_id: RealmId::new(REALM).unwrap(),
         scope_ref: scope(),
         actor_id: committer.clone(),
         executed_by: None,
@@ -597,23 +594,22 @@ fn accepted(
         payload: payload.into_iter().collect(),
         producer_proof: None,
     };
-    let commit = RealmCommit {
-        commit_id: RealmCommitId::from_digest([position as u8; 32]),
-        realm_id: RealmId::new(REALM).unwrap(),
-        stream_ref: CommitStreamRef::Realm {
+    let commit = StreamCommit {
+        commit_id: StreamCommitId::from_digest([position as u8; 32]),
+        stream_ref: StreamRef::Realm {
             realm_id: RealmId::new(REALM).unwrap(),
         },
         stream_position: position,
-        previous_commit_ref: Some(RealmCommitId::from_digest([0x70; 32])),
+        previous_commit_ref: Some(StreamCommitId::from_digest([0x70; 32])),
         event_ref: event.event_id.clone(),
         governance_generation: 0,
-        authority_ref: RealmCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
+        authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
             [0x71; 32],
         )),
         committed_at: chrono::Utc::now(),
         producer_signer_fact_digest: None,
-        signature: signature(DetachedSignatureContext::RealmCommit),
+        signature: signature(DetachedSignatureContext::StreamCommit),
     };
     CommittedEventFullView { commit, event }
 }
@@ -629,11 +625,10 @@ fn delivery(
             "ak:mls_welcome_delivery:01904100-0000-7000-8000-000000000091".to_owned(),
         )
         .unwrap(),
-        realm_id: RealmId::new(REALM).unwrap(),
         effective_scope: scope(),
         commit_event_ref: view.event.event_id.clone(),
         recipient_actor_id: recipient.clone(),
-        recipient_endpoint: MlsWelcomeRecipientEndpoint::Device {
+        recipient_endpoint: EndpointId::Device {
             device_id: endpoint.clone(),
         },
         keypackage_claim_ref: add.welcome.keypackage_claim_ref.clone(),
@@ -827,11 +822,10 @@ fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
     proof.source_station_id = alice.as_account_id().unwrap().station_id.clone();
     proof.claim_authority_ref = None;
     proof.authorization_event_ref = auth;
-    proof.endpoint = MlsWelcomeRecipientEndpoint::Device {
+    proof.endpoint = EndpointId::Device {
         device_id: device(2),
     };
-    proof.intended_realm_id = winning.event.realm_id.clone();
-    proof.effective_scope = scope();
+    proof.intended_scope = scope();
     proof.mls_group_id = scope().canonical_mls_group_id().unwrap();
     proof.claimed_at = winning.commit.committed_at;
     proof.expires_at = expiry;

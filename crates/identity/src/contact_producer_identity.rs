@@ -161,15 +161,13 @@ pub fn validate_agent_contact_identity_at(
         .get(2)
         .and_then(|s| s.get("serviceEndpoint"))
         .ok_or_else(|| invalid("Agent PCR binding is absent at publication"))?;
-    if binding.get("realm_id").and_then(serde_json::Value::as_str) != Some(event.realm_id.as_str())
+    if binding.get("realm_id").and_then(serde_json::Value::as_str)
+        != event.scope_ref.as_realm_scope().map(|id| id.as_str())
         || binding
             .get("controller_did")
             .and_then(serde_json::Value::as_str)
             != Some(controller.principal_id.as_str())
-        || event.scope_ref
-            != (arkret_wire::ScopeRef::Realm {
-                realm_id: event.realm_id.clone(),
-            })
+        || event.scope_ref.as_realm_scope().is_none()
     {
         return Err(invalid(
             "Contact management exceeds the accepted Agent PCR delegation",

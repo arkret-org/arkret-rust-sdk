@@ -1577,7 +1577,7 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "coland/crates/storage/src/sidecars.rs::AgentSidecarContextRecord.normalized_context_ref",
+      "finding": "coland/crates/storage/src/sidecars.rs::SidecarContextRecord.normalized_context_ref",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4880,12 +4880,12 @@
       "adjudication": "manual",
       "lifecycle": "retained_boundary",
       "decision": "raw",
-      "authority": "realm-commit.schema.json",
-      "spec_pointer": "realm-commit.schema.json",
+      "authority": "stream-commit.schema.json",
+      "spec_pointer": "stream-commit.schema.json",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only this typed canonical projection or validated temporary conversion; do not extend it to unvalidated protocol authoring.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact operation validates a typed RealmCommit, serializes it, and removes only commit_id and signature to rederive the original immutable content ID. Every other actual member remains committed; the hash must equal the typed commit_id. It does not change a durable Commit or establish signer authority. The content ID and signature projections are separately specified in zh/sync/authority-commit-log.md section 3 and the normative producer fact commitment section."
+      "reason": "This exact operation validates a typed StreamCommit, serializes it, and removes only commit_id and signature to rederive the original immutable content ID. Every other actual member remains committed; the hash must equal the typed commit_id. It does not change a durable Commit or establish signer authority. The content ID and signature projections are separately specified in zh/sync/authority-commit-log.md section 3 and the normative producer fact commitment section."
     },
     {
       "finding": "json_path_mutation:crates/wire/src/authority_commit.rs::deserialize:83b431fc4fc21a99",

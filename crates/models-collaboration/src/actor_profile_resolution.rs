@@ -3,7 +3,7 @@
 //!
 //! The operation is the only outward carrier for a PCR-resident global Actor
 //! Profile, and the row it returns is an own-Station display projection plus
-//! the exact signed Event that sources it with its covering RealmCommit. A
+//! the exact signed Event that sources it with its covering StreamCommit. A
 //! consumer must check that the Commit covers the Event in the owner PCR
 //! stream and that the Event, the projection and the requested actor are the
 //! same subject before any of it reaches a display surface
@@ -37,10 +37,9 @@ pub fn validate_resolved_actor_profile(row: &ResolvedActorProfile) -> Result<Act
     }
     let commit = &row.profile_commit;
     if commit.event_ref != event.event_id
-        || commit.realm_id != event.realm_id
         || commit.stream_ref
-            != (arkret_wire::CommitStreamRef::Realm {
-                realm_id: event.realm_id.clone(),
+            != (arkret_wire::StreamRef::Realm {
+                realm_id: event.require_realm_id()?,
             })
     {
         return Err(WireError::Protocol(
@@ -64,7 +63,7 @@ pub fn validate_resolved_actor_profile(row: &ResolvedActorProfile) -> Result<Act
     // projection Realm and the carrier Event Realm are the same Realm. A row
     // that disagrees is either a Realm override wearing a global shape or a
     // projection stitched to the wrong Event.
-    if row.actor_profile.realm_id.as_ref() != Some(&event.realm_id) {
+    if row.actor_profile.realm_id.as_ref() != event.scope_ref.as_realm_scope() {
         return Err(WireError::Protocol(
             "resolved profile projection and its Event do not share one Principal Control Realm"
                 .to_owned(),

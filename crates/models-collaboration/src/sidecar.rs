@@ -21,10 +21,11 @@ pub const SIDECAR_EXCHANGE_CANCELLED_REASON: &str = "controller_cancelled";
 /// authority provider result does not introduce a new wire object or operation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SidecarParticipantAuthorityCut {
-    pub realm_id: RealmId,
+    pub source_realm_id: RealmId,
     pub sidecar_id: SidecarId,
     pub controller_account_id: AccountId,
-    pub desired_agent_ids: Vec<DidCoreId>,
+    pub controller_join_event_ref: EventId,
+    pub desired_agents: Vec<SidecarParticipantAuthorityAgent>,
     pub participant_authority_digest: Hash,
     pub visible_stream_heads: Vec<CommitStreamHead>,
 }
@@ -32,24 +33,23 @@ pub struct SidecarParticipantAuthorityCut {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AgentSidecarState {
+pub enum SidecarState {
     Active,
     Suspended,
     Tombstoned,
 }
 
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar.schema.json#/properties.
+// sidecar.schema.json#/properties.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecar {
+pub struct Sidecar {
     pub id: SidecarId,
     pub schema: String,
-    pub realm_id: RealmId,
     pub source_realm_id: RealmId,
     pub controller_account_id: AccountId,
-    pub state: AgentSidecarState,
+    pub state: SidecarState,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -64,18 +64,27 @@ pub struct AgentSidecar {
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
     pub updated_at: Option<DateTime<Utc>>,
+    pub encryption_mode: SidecarEncryptionMode,
 }
 
-impl AgentSidecar {
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SidecarEncryptionMode {
+    MlsRequired,
+    PlaintextAllowed,
+}
+
+impl Sidecar {
     pub fn validate_shape(&self) -> Result<()> {
-        if self.schema != arkret_wire::SchemaId::AGENT_SIDECAR_V1 {
+        if self.schema != arkret_wire::SchemaId::SIDECAR_V1 {
             return Err(WireError::Protocol(
                 "agent sidecar schema is invalid".to_owned(),
             ));
         }
         if matches!(
             self.state,
-            AgentSidecarState::Suspended | AgentSidecarState::Tombstoned
+            SidecarState::Suspended | SidecarState::Tombstoned
         ) && self.state_changed_at.is_none()
         {
             return Err(WireError::Protocol(
@@ -105,7 +114,7 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
             || WireError::Protocol("Sidecar definition differs from its accepted create".into());
         let basis = self.history_basis.as_ref().ok_or_else(reject)?;
         let (reference, value) = self.sidecar_history_definition()?;
-        let definition: AgentSidecar = serde_json::from_value(value.clone())?;
+        let definition: Sidecar = serde_json::from_value(value.clone())?;
         definition.validate_shape()?;
         original.validate_shape()?;
         original.commit.validate_content_address()?;
@@ -123,8 +132,8 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
             || event
                 .verify_producer_proof_self_consistency(suite)?
                 .is_none()
-            || event.scope_ref != reference.stream_ref.scope_ref()
-            || event.realm_id != self.realm_id
+            || event.scope_ref != arkret_wire::ScopeRef::SidecarGenesis
+            || payload.encryption_mode != definition.encryption_mode
             || event.created_at != definition.created_at
             || payload.source_realm_id != definition.source_realm_id
             || event.event_id != reference.event_id
@@ -142,17 +151,17 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
 }
 
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-view-state.schema.json#/$defs/strand_context_ref.
+// sidecar-view-state.schema.json#/$defs/strand_context_ref.
 
 // Controller-private encrypted account-data plaintext for one hosted Sidecar
 // context. It changes only private presentation and never mutates a Strand,
 // Track, access, read state, notification, search index, or event ownership.
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-view-state.schema.json#/properties.
+// sidecar-view-state.schema.json#/properties.
 
-impl AgentSidecarViewState {
+impl SidecarViewState {
     pub fn validate_shape(&self) -> Result<()> {
-        if self.schema != arkret_wire::SchemaId::AGENT_SIDECAR_VIEW_STATE_V1 {
+        if self.schema != arkret_wire::SchemaId::SIDECAR_VIEW_STATE_V1 {
             return Err(WireError::Protocol(
                 "agent sidecar view state schema is invalid".to_owned(),
             ));
@@ -164,7 +173,7 @@ impl AgentSidecarViewState {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AgentSidecarExchangeAction {
+pub enum SidecarExchangeAction {
     Close,
     Cancel,
     Fail,
@@ -172,13 +181,13 @@ pub enum AgentSidecarExchangeAction {
 }
 
 // Closed plaintext encrypted inside the payload of
-// `ak.agent.sidecar.exchange.control`. Only the Sidecar controller may author
+// `ak.sidecar.exchange.control`. Only the Sidecar controller may author
 // this durable private-Strand Event; it is the sole source of coordinator
 // reassignment and terminal exchange state.
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-exchange-control.schema.json#/properties.
+// sidecar-exchange-control.schema.json#/properties.
 
-impl AgentSidecarExchangeControl {
+impl SidecarExchangeControl {
     pub fn validate_shape(&self) -> Result<()> {
         validate_exchange_token(&self.exchange_id, 22)?;
         if self
@@ -203,7 +212,7 @@ impl AgentSidecarExchangeControl {
                 "exchange failure reason is not a registered code shape".to_owned(),
             ));
         }
-        if self.schema != arkret_wire::SchemaId::AGENT_SIDECAR_EXCHANGE_CONTROL_V1 {
+        if self.schema != arkret_wire::SchemaId::SIDECAR_EXCHANGE_CONTROL_V1 {
             return Err(WireError::Protocol(
                 "agent sidecar exchange control schema is invalid".to_owned(),
             ));
@@ -215,9 +224,9 @@ impl AgentSidecarExchangeControl {
         }
         let terminal = matches!(
             self.action,
-            AgentSidecarExchangeAction::Close
-                | AgentSidecarExchangeAction::Cancel
-                | AgentSidecarExchangeAction::Fail
+            SidecarExchangeAction::Close
+                | SidecarExchangeAction::Cancel
+                | SidecarExchangeAction::Fail
         );
         if terminal {
             if self.response_event_ids.is_none() {
@@ -242,7 +251,7 @@ impl AgentSidecarExchangeControl {
                 ));
             }
         }
-        if (self.action == AgentSidecarExchangeAction::Fail) != self.failure_reason_code.is_some() {
+        if (self.action == SidecarExchangeAction::Fail) != self.failure_reason_code.is_some() {
             return Err(WireError::Protocol(
                 "failure_reason_code is carried by action=fail alone".to_owned(),
             ));
@@ -256,18 +265,18 @@ impl AgentSidecarExchangeControl {
 /// value's selector or an additional plaintext member.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarExchangeControlsValue {
-    assertions: Vec<AgentSidecarExchangeControlAssertion>,
+pub struct SidecarExchangeControlsValue {
+    assertions: Vec<SidecarExchangeControlAssertion>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct AgentSidecarExchangeControlsValueWire {
-    assertions: Vec<AgentSidecarExchangeControlAssertion>,
+struct SidecarExchangeControlsValueWire {
+    assertions: Vec<SidecarExchangeControlAssertion>,
 }
 
-impl AgentSidecarExchangeControlsValue {
-    pub fn new(assertions: Vec<AgentSidecarExchangeControlAssertion>) -> Result<Self> {
+impl SidecarExchangeControlsValue {
+    pub fn new(assertions: Vec<SidecarExchangeControlAssertion>) -> Result<Self> {
         if assertions
             .iter()
             .any(|entry| entry.tag_id.write_index() != 0)
@@ -281,12 +290,15 @@ impl AgentSidecarExchangeControlsValue {
             ));
         }
         for entry in &assertions {
-            entry.value.encrypted_payload.validate()?;
+            entry.value.validate()?;
+            if let Some(encrypted) = &entry.value.encrypted_payload {
+                encrypted.validate()?;
+            }
         }
-        if assertions.windows(2).any(|pair| {
-            pair[0].value.sidecar_id != pair[1].value.sidecar_id
-                || pair[0].value.source_context_ref != pair[1].value.source_context_ref
-        }) {
+        if assertions
+            .windows(2)
+            .any(|pair| pair[0].value.source_context_ref != pair[1].value.source_context_ref)
+        {
             return Err(WireError::Protocol(
                 "Sidecar control assertions cross their native source context".to_owned(),
             ));
@@ -294,11 +306,11 @@ impl AgentSidecarExchangeControlsValue {
         Ok(Self { assertions })
     }
 
-    pub fn assertions(&self) -> &[AgentSidecarExchangeControlAssertion] {
+    pub fn assertions(&self) -> &[SidecarExchangeControlAssertion] {
         &self.assertions
     }
 
-    pub fn with_assertion(mut self, entry: AgentSidecarExchangeControlAssertion) -> Result<Self> {
+    pub fn with_assertion(mut self, entry: SidecarExchangeControlAssertion) -> Result<Self> {
         match self
             .assertions
             .binary_search_by(|current| current.tag_id.cmp(&entry.tag_id))
@@ -315,13 +327,13 @@ impl AgentSidecarExchangeControlsValue {
 
     pub fn validate_for_context(
         &self,
-        sidecar_id: &SidecarId,
         source_context_ref: &arkret_wire::SidecarContextRef,
     ) -> Result<()> {
-        if self.assertions.iter().any(|entry| {
-            &entry.value.sidecar_id != sidecar_id
-                || &entry.value.source_context_ref != source_context_ref
-        }) {
+        if self
+            .assertions
+            .iter()
+            .any(|entry| &entry.value.source_context_ref != source_context_ref)
+        {
             return Err(WireError::Protocol(
                 "Sidecar control value differs from its exact selector".to_owned(),
             ));
@@ -330,27 +342,27 @@ impl AgentSidecarExchangeControlsValue {
     }
 }
 
-impl<'de> Deserialize<'de> for AgentSidecarExchangeControlsValue {
+impl<'de> Deserialize<'de> for SidecarExchangeControlsValue {
     fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
     {
-        let wire = AgentSidecarExchangeControlsValueWire::deserialize(deserializer)?;
+        let wire = SidecarExchangeControlsValueWire::deserialize(deserializer)?;
         Self::new(wire.assertions).map_err(serde::de::Error::custom)
     }
 }
 
 // Track coordinate of the source-routed exchange. The same closed shape backs
-// agent-sidecar-exchange-projection.schema.json#/$defs/source_track_ref and
-// agent-sidecar-event-exchange-binding.schema.json#/$defs/request_context/
+// sidecar-exchange-projection.schema.json#/$defs/source_track_ref and
+// sidecar-event-exchange-binding.schema.json#/$defs/request_context/
 // properties/source_track_ref.
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-exchange-projection.schema.json#/$defs/source_track_ref.
+// sidecar-exchange-projection.schema.json#/$defs/source_track_ref.
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AgentSidecarExchangeStatus {
+pub enum SidecarExchangeStatus {
     Delivered,
     Responding,
     Complete,
@@ -362,18 +374,18 @@ pub enum AgentSidecarExchangeStatus {
 // commits to the canonical sorted complete contributing Event-id set;
 // `max_hlc` is display/cache metadata and never proves causal dominance.
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-exchange-projection.schema.json#/$defs/folded_checkpoint.
+// sidecar-exchange-projection.schema.json#/$defs/folded_checkpoint.
 
 // Disposable controller-device-local cache for one source-routed native
 // Sidecar exchange. Every member is a deterministic fold of accepted
 // Sidecar-scoped Events: this is not wire truth, not Account Data, never
 // merged across devices, and may always be deleted and rebuilt.
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-exchange-projection.schema.json#/properties.
+// sidecar-exchange-projection.schema.json#/properties.
 
-impl AgentSidecarExchangeProjection {
+impl SidecarExchangeProjection {
     pub fn validate_shape(&self) -> Result<()> {
-        if self.schema != arkret_wire::SchemaId::AGENT_SIDECAR_EXCHANGE_PROJECTION_V1 {
+        if self.schema != arkret_wire::SchemaId::SIDECAR_EXCHANGE_PROJECTION_V1 {
             return Err(WireError::Protocol(
                 "agent sidecar exchange projection schema is invalid".to_owned(),
             ));
@@ -384,7 +396,7 @@ impl AgentSidecarExchangeProjection {
             ));
         }
         match self.status {
-            AgentSidecarExchangeStatus::Delivered => {
+            SidecarExchangeStatus::Delivered => {
                 if !self.user_facing_response_event_ids.is_empty()
                     || self.failure_reason_code.is_some()
                     || self.terminal_event_id.is_some()
@@ -395,7 +407,7 @@ impl AgentSidecarExchangeProjection {
                     ));
                 }
             }
-            AgentSidecarExchangeStatus::Responding => {
+            SidecarExchangeStatus::Responding => {
                 if self.user_facing_response_event_ids.is_empty()
                     || self.failure_reason_code.is_some()
                     || self.terminal_event_id.is_some()
@@ -406,7 +418,7 @@ impl AgentSidecarExchangeProjection {
                     ));
                 }
             }
-            AgentSidecarExchangeStatus::Complete => {
+            SidecarExchangeStatus::Complete => {
                 if self.user_facing_response_event_ids.is_empty()
                     || self.failure_reason_code.is_some()
                     || self.terminal_event_id.is_none()
@@ -416,7 +428,7 @@ impl AgentSidecarExchangeProjection {
                     ));
                 }
             }
-            AgentSidecarExchangeStatus::Failed => {
+            SidecarExchangeStatus::Failed => {
                 if !self.user_facing_response_event_ids.is_empty()
                     || self.failure_reason_code.is_none()
                     || self.terminal_event_id.is_none()
@@ -437,7 +449,7 @@ impl AgentSidecarExchangeProjection {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AgentSidecarExchangeRole {
+pub enum SidecarExchangeRole {
     Request,
     UserFacingResponse,
     Internal,
@@ -448,7 +460,7 @@ pub enum AgentSidecarExchangeRole {
 // cross-device bit-identity is anchored to the accepted request Event instead
 // of device-local state.
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-event-exchange-binding.schema.json#/$defs/request_context.
+// sidecar-event-exchange-binding.schema.json#/$defs/request_context.
 
 // Closed typed binding tying one native-Sidecar-scoped Message event to one
 // source-routed exchange. It is legal only inside encrypted metadata plaintext
@@ -456,9 +468,9 @@ pub enum AgentSidecarExchangeRole {
 // normative way to declare an explicit user-facing response; invalid or absent
 // bindings are non-echo.
 // Field declaration order is byte-for-byte the properties order of
-// agent-sidecar-event-exchange-binding.schema.json#/properties.
+// sidecar-event-exchange-binding.schema.json#/properties.
 
-impl AgentSidecarEventExchangeBinding {
+impl SidecarEventExchangeBinding {
     pub fn validate_shape(&self) -> Result<()> {
         validate_exchange_token(&self.exchange_id, 22)?;
         if let Some(context) = &self.request_context {
@@ -482,7 +494,7 @@ impl AgentSidecarEventExchangeBinding {
                 ));
             }
         }
-        if self.schema != arkret_wire::SchemaId::AGENT_SIDECAR_EVENT_EXCHANGE_BINDING_V1 {
+        if self.schema != arkret_wire::SchemaId::SIDECAR_EVENT_EXCHANGE_BINDING_V1 {
             return Err(WireError::Protocol(
                 "agent sidecar event exchange binding schema is invalid".to_owned(),
             ));
@@ -493,7 +505,7 @@ impl AgentSidecarEventExchangeBinding {
             ));
         }
         match self.role {
-            AgentSidecarExchangeRole::Request => {
+            SidecarExchangeRole::Request => {
                 if self.request_context.is_none()
                     || self.request_event_id.is_some()
                     || self.completes_exchange.is_some()
@@ -503,7 +515,7 @@ impl AgentSidecarEventExchangeBinding {
                     ));
                 }
             }
-            AgentSidecarExchangeRole::Internal => {
+            SidecarExchangeRole::Internal => {
                 if self.request_event_id.is_none()
                     || self.request_context.is_some()
                     || self.completes_exchange.is_some()
@@ -513,7 +525,7 @@ impl AgentSidecarEventExchangeBinding {
                     ));
                 }
             }
-            AgentSidecarExchangeRole::UserFacingResponse => {
+            SidecarExchangeRole::UserFacingResponse => {
                 if self.request_event_id.is_none() || self.request_context.is_some() {
                     return Err(WireError::Protocol(
                         "a user-facing response binding carries its request Event id".to_owned(),
@@ -555,7 +567,7 @@ fn sidecar_code(value: &str) -> bool {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AgentSidecarAccessReadiness {
+pub enum SidecarAccessReadiness {
     Opening,
     KeyMaterialPending,
     EpochUpdateRequired,
@@ -563,92 +575,62 @@ pub enum AgentSidecarAccessReadiness {
     Failed,
 }
 
-/// Closed reconciliation phase. Clients derive localized explanatory text from
-/// the phase; no parallel reason string is carried.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SidecarAccessProvisioningPhase {
-    MlsWelcome,
-    MlsRemove,
-    EpochRotation,
-    DeviceKeyMaterial,
-}
-
-// Field declaration order is byte-for-byte the properties order of
-// agent-operations.schema.json#/$defs/pending_sidecar_access_reconciliation.
-
 /// Domain member for the signed Sidecar participant-authority transcript.
 pub const SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN: &str = "ak.sidecar.participant_authority.v1";
 
-/// Compute the canonical participant-authority digest for one Sidecar.
-///
-/// Desired Agent/join pairs are sorted by Agent ID UTF-8 bytes before hashing
-/// the generated five-member preimage. Repeated Agent IDs are rejected, even
-/// when their join refs agree. Native eligibility is the owning Station's
-/// responsibility; this helper only commits the supplied membership instances.
+/// Canonicalize complete accounts before committing the current admissions.
 pub fn sidecar_participant_authority_digest(
     sidecar_id: &SidecarId,
-    realm_id: &RealmId,
+    source_realm_id: &RealmId,
     controller_account_id: &AccountId,
+    controller_join_event_ref: &EventId,
     desired_agents: &[SidecarParticipantAuthorityAgent],
 ) -> Result<Hash> {
-    controller_account_id.validate()?;
-    let mut desired_agents = desired_agents.to_vec();
-    desired_agents.sort_by(|left, right| {
-        left.agent_id
-            .as_str()
-            .as_bytes()
-            .cmp(right.agent_id.as_str().as_bytes())
-    });
-    if desired_agents
-        .windows(2)
-        .any(|pair| pair[0].agent_id == pair[1].agent_id)
-    {
-        return Err(WireError::Protocol(
-            "Sidecar participant authority requires unique Agent IDs".to_owned(),
-        ));
+    let mut keyed = desired_agents
+        .iter()
+        .map(|agent| {
+            Ok((
+                arkret_canonical::canonical_json_bytes(&agent.agent_account_id)?,
+                agent.clone(),
+            ))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    keyed.sort_by(|a, b| a.0.cmp(&b.0));
+    SidecarParticipantAuthorityPreimage {
+        domain: SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN.to_owned(),
+        sidecar_id: sidecar_id.clone(),
+        source_realm_id: source_realm_id.clone(),
+        controller_account_id: controller_account_id.clone(),
+        controller_join_event_ref: controller_join_event_ref.clone(),
+        desired_agents: keyed.into_iter().map(|(_, a)| a).collect(),
     }
-
-    Hash::new(arkret_canonical::canonical_sha256(
-        &SidecarParticipantAuthorityPreimage {
-            domain: SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN.to_owned(),
-            sidecar_id: sidecar_id.clone(),
-            realm_id: realm_id.clone(),
-            controller_account_id: controller_account_id.clone(),
-            desired_agents,
-        },
-    )?)
-    .map_err(Into::into)
+    .digest()
 }
 
-// MLS coordinates of one Sidecar scope. The MLS scope is plaintext before its
-// own accepted `ak.mls.genesis` and irreversibly activates to standard
-// RFC 9420 afterwards.
-// Field declaration order is byte-for-byte the properties order of
-// agent-operations.schema.json#/$defs/agent_sidecar_mls_context.
-
-impl AgentSidecarMlsContext {
-    pub fn validate_shape(&self) -> Result<()> {
-        let present = usize::from(self.mls_group_id.is_some())
-            + usize::from(self.epoch.is_some())
-            + usize::from(self.genesis_event_ref.is_some());
-        if present != 0 && present != 3 {
+impl SidecarParticipantAuthorityPreimage {
+    pub fn digest(&self) -> Result<Hash> {
+        self.controller_account_id.validate()?;
+        if self.domain != SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN {
             return Err(WireError::Protocol(
-                "sidecar MLS group id, epoch and genesis ref are carried together".to_owned(),
+                "wrong Sidecar participant authority domain".into(),
             ));
         }
-        Ok(())
-    }
-
-    /// True once the scope has an accepted `ak.mls.genesis`; the transition is
-    /// irreversible.
-    pub fn is_mls_activated(&self) -> bool {
-        self.mls_group_id.is_some()
+        let mut previous = None;
+        for agent in &self.desired_agents {
+            agent.agent_account_id.validate()?;
+            let bytes = arkret_canonical::canonical_json_bytes(&agent.agent_account_id)?;
+            if previous.as_ref().is_some_and(|p| p >= &bytes) {
+                return Err(WireError::Protocol(
+                    "Sidecar accounts must be in unique canonical order".into(),
+                ));
+            }
+            previous = Some(bytes);
+        }
+        Hash::new(arkret_canonical::canonical_sha256(self)?).map_err(Into::into)
     }
 }
 
 #[cfg(test)]
 mod tests;
 
-include!("generated/agent_sidecar_contracts.rs");
+include!("generated/sidecar_contracts.rs");

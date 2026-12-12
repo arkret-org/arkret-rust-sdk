@@ -6,8 +6,8 @@
 //! DID-root factor the currently accepted policy does not allow.
 
 use arkret_wire::{
-    AccountId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, Hash, PolicyId,
-    RealmCommitId, Result, SchemaId, TrustDomainId, WireError, XExtensionMap,
+    AccountId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, Hash, PolicyId, Result,
+    SchemaId, StreamCommitId, TrustDomainId, WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

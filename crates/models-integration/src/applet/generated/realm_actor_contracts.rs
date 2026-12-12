@@ -128,7 +128,7 @@ pub struct RealmActorCreationTranscript {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorControlUpdatePayload {
-    pub expected_commit_id: arkret_wire::RealmCommitId,
+    pub expected_commit_id: arkret_wire::StreamCommitId,
     pub next_resolution: arkret_models_identity::ResolutionCommitment,
     pub method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
     pub next_control_method_kid: arkret_wire::DidUrl,
@@ -140,7 +140,7 @@ pub struct RealmActorControlUpdatePayload {
 #[serde(deny_unknown_fields)]
 pub struct RealmActorControlAcceptanceTranscript {
     pub actor_id: arkret_wire::ActorId,
-    pub expected_commit_id: arkret_wire::RealmCommitId,
+    pub expected_commit_id: arkret_wire::StreamCommitId,
     pub next_resolution: arkret_models_identity::ResolutionCommitment,
     pub method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
     pub next_control_method_kid: arkret_wire::DidUrl,
@@ -172,7 +172,7 @@ pub enum RealmActorStatusSetPayloadState {
 pub struct RealmActorStatusSetPayload {
     pub target_actor_id: arkret_wire::ActorId,
     pub gate: RealmActorStatusSetPayloadGate,
-    pub expected_commit_id: arkret_wire::RealmCommitId,
+    pub expected_commit_id: arkret_wire::StreamCommitId,
     pub state: RealmActorStatusSetPayloadState,
 }
 
@@ -180,7 +180,7 @@ pub struct RealmActorStatusSetPayload {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorDevicesResetPayload {
-    pub expected_commit_id: arkret_wire::RealmCommitId,
+    pub expected_commit_id: arkret_wire::StreamCommitId,
     pub expected_generation: u64,
     pub new_generation: u64,
 }
@@ -189,9 +189,9 @@ pub struct RealmActorDevicesResetPayload {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorManagerChangePayload {
-    pub expected_manager_commit_id: arkret_wire::RealmCommitId,
-    pub expected_control_commit_id: arkret_wire::RealmCommitId,
-    pub expected_device_generation_commit_id: arkret_wire::RealmCommitId,
+    pub expected_manager_commit_id: arkret_wire::StreamCommitId,
+    pub expected_control_commit_id: arkret_wire::StreamCommitId,
+    pub expected_device_generation_commit_id: arkret_wire::StreamCommitId,
     pub expected_generation: u64,
     pub new_generation: u64,
     pub new_service_id: arkret_wire::DidCoreId,
@@ -211,9 +211,9 @@ pub struct RealmActorManagerChangePayload {
 pub struct RealmActorManagerAcceptanceTranscript {
     pub actor_id: arkret_wire::ActorId,
     pub applet_id: arkret_wire::AppletId,
-    pub expected_manager_commit_id: arkret_wire::RealmCommitId,
-    pub expected_control_commit_id: arkret_wire::RealmCommitId,
-    pub expected_device_generation_commit_id: arkret_wire::RealmCommitId,
+    pub expected_manager_commit_id: arkret_wire::StreamCommitId,
+    pub expected_control_commit_id: arkret_wire::StreamCommitId,
+    pub expected_device_generation_commit_id: arkret_wire::StreamCommitId,
     pub expected_generation: u64,
     pub new_generation: u64,
     pub new_service_id: arkret_wire::DidCoreId,
@@ -258,10 +258,10 @@ pub struct RealmActorRecoveryBeginPayload {
     pub request_id: arkret_wire::RequestId,
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
-    pub expected_control_commit_id: arkret_wire::RealmCommitId,
-    pub expected_owner_status_commit_id: arkret_wire::RealmCommitId,
-    pub expected_governance_status_commit_id: arkret_wire::RealmCommitId,
-    pub expected_device_generation_commit_id: arkret_wire::RealmCommitId,
+    pub expected_control_commit_id: arkret_wire::StreamCommitId,
+    pub expected_owner_status_commit_id: arkret_wire::StreamCommitId,
+    pub expected_governance_status_commit_id: arkret_wire::StreamCommitId,
+    pub expected_device_generation_commit_id: arkret_wire::StreamCommitId,
     pub expected_generation: u64,
     pub new_generation: u64,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
@@ -288,10 +288,10 @@ pub struct RealmActorRecoveryAcceptanceTranscriptPayloadWithoutControlSignature 
     pub request_id: arkret_wire::RequestId,
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
-    pub expected_control_commit_id: arkret_wire::RealmCommitId,
-    pub expected_owner_status_commit_id: arkret_wire::RealmCommitId,
-    pub expected_governance_status_commit_id: arkret_wire::RealmCommitId,
-    pub expected_device_generation_commit_id: arkret_wire::RealmCommitId,
+    pub expected_control_commit_id: arkret_wire::StreamCommitId,
+    pub expected_owner_status_commit_id: arkret_wire::StreamCommitId,
+    pub expected_governance_status_commit_id: arkret_wire::StreamCommitId,
+    pub expected_device_generation_commit_id: arkret_wire::StreamCommitId,
     pub expected_generation: u64,
     pub new_generation: u64,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
@@ -323,10 +323,10 @@ pub struct RealmActorRecoveryAcceptanceTranscript {
 pub struct RealmActorControlResetPayload {
     pub target_actor_id: arkret_wire::ActorId,
     pub recovery_begin_ref: arkret_wire::CommittedEventRef,
-    pub expected_recovery_commit_id: arkret_wire::RealmCommitId,
-    pub expected_manager_commit_id: arkret_wire::RealmCommitId,
-    pub expected_control_commit_id: arkret_wire::RealmCommitId,
-    pub expected_device_generation_commit_id: arkret_wire::RealmCommitId,
+    pub expected_recovery_commit_id: arkret_wire::StreamCommitId,
+    pub expected_manager_commit_id: arkret_wire::StreamCommitId,
+    pub expected_control_commit_id: arkret_wire::StreamCommitId,
+    pub expected_device_generation_commit_id: arkret_wire::StreamCommitId,
     pub published_method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
 }
 
@@ -335,8 +335,8 @@ pub struct RealmActorControlResetPayload {
 #[serde(deny_unknown_fields)]
 pub struct RealmActorRecoverySetPayload {
     pub target_actor_id: arkret_wire::ActorId,
-    pub expected_recovery_commit_id: arkret_wire::RealmCommitId,
-    pub expected_manager_commit_id: arkret_wire::RealmCommitId,
+    pub expected_recovery_commit_id: arkret_wire::StreamCommitId,
+    pub expected_manager_commit_id: arkret_wire::StreamCommitId,
     pub enabled: bool,
 }
 

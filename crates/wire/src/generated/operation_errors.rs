@@ -61,6 +61,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::UnsupportedProfile),
         OperationSpecificError::Code(ErrorCode::PushTokenUnknown),
         OperationSpecificError::Code(ErrorCode::PushTokenInvalid),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::PushGatewayUnreachable),
@@ -536,20 +537,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[
-        OperationSpecificError::Reason(ReasonCode::SidecarCreateDenied),
-        OperationSpecificError::Reason(ReasonCode::AgentPaused),
-        OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::CursorExpired),
-        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
-    ],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
     &[],
     &[
@@ -625,6 +612,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::BlobQuotaExceeded),
         OperationSpecificError::Code(ErrorCode::UnsupportedMediaPolicy),
         OperationSpecificError::Code(ErrorCode::BlobDigestMismatch),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[],
     &[
@@ -957,6 +945,20 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceReanchorAuthorityMismatch),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+    ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Reason(ReasonCode::SidecarCreateDenied),
+        OperationSpecificError::Reason(ReasonCode::AgentPaused),
+        OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorRevoked),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[

@@ -7,8 +7,20 @@
 use std::collections::VecDeque;
 
 use arkret_wire::signal::MAX_SIGNAL_PLAINTEXT_BYTES;
-use arkret_wire::{EventId, MessageId, MessageStreamId, Result, StrandId, WireError, canonical};
+use arkret_wire::{EventId, MessageId, MessageStreamId, Result, WireError, canonical};
 use serde::{Deserialize, Serialize};
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SignalTargetRef {
+    Strand {
+        strand_id: arkret_wire::StrandId,
+    },
+    SidecarContext {
+        source_context_ref: arkret_wire::SidecarContextRef,
+    },
+}
 
 pub const MESSAGE_STREAM_KIND: &str = "ak.message.stream";
 pub const MAX_MESSAGE_STREAM_PREVIEW_BYTES: usize = 16 * 1024;
@@ -79,7 +91,7 @@ pub struct MessageStreamKeyframe {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub payload_sequence: u64,
-    pub strand_id: StrandId,
+    pub target_ref: SignalTargetRef,
     pub track_name: MessageStreamTrackName,
     pub message_id: MessageId,
     pub attempt: u32,
@@ -97,7 +109,7 @@ impl MessageStreamKeyframe {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         payload_sequence: u64,
-        strand_id: StrandId,
+        target_ref: SignalTargetRef,
         message_id: MessageId,
         attempt: u32,
         stream_id: MessageStreamId,
@@ -109,7 +121,7 @@ impl MessageStreamKeyframe {
         let frame = Self {
             kind: MessageStreamPayloadKind::MessageStream,
             payload_sequence,
-            strand_id,
+            target_ref,
             track_name: MessageStreamTrackName::Discussion,
             message_id,
             attempt,
@@ -137,7 +149,7 @@ pub struct MessageStreamDelta {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub payload_sequence: u64,
-    pub strand_id: StrandId,
+    pub target_ref: SignalTargetRef,
     pub track_name: MessageStreamTrackName,
     pub message_id: MessageId,
     pub attempt: u32,
@@ -156,7 +168,7 @@ impl MessageStreamDelta {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         payload_sequence: u64,
-        strand_id: StrandId,
+        target_ref: SignalTargetRef,
         message_id: MessageId,
         attempt: u32,
         stream_id: MessageStreamId,
@@ -167,7 +179,7 @@ impl MessageStreamDelta {
         let frame = Self {
             kind: MessageStreamPayloadKind::MessageStream,
             payload_sequence,
-            strand_id,
+            target_ref,
             track_name: MessageStreamTrackName::Discussion,
             message_id,
             attempt,
@@ -199,7 +211,7 @@ pub struct MessageStreamAbort {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub payload_sequence: u64,
-    pub strand_id: StrandId,
+    pub target_ref: SignalTargetRef,
     pub track_name: MessageStreamTrackName,
     pub message_id: MessageId,
     pub attempt: u32,
@@ -215,7 +227,7 @@ impl MessageStreamAbort {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         payload_sequence: u64,
-        strand_id: StrandId,
+        target_ref: SignalTargetRef,
         message_id: MessageId,
         attempt: u32,
         stream_id: MessageStreamId,
@@ -225,7 +237,7 @@ impl MessageStreamAbort {
         let frame = Self {
             kind: MessageStreamPayloadKind::MessageStream,
             payload_sequence,
-            strand_id,
+            target_ref,
             track_name: MessageStreamTrackName::Discussion,
             message_id,
             attempt,
@@ -296,11 +308,11 @@ impl MessageStreamFrame {
         }
     }
 
-    pub fn strand_id(&self) -> &StrandId {
+    pub fn target_ref(&self) -> &SignalTargetRef {
         match self {
-            Self::Keyframe(frame) => &frame.strand_id,
-            Self::Delta(frame) => &frame.strand_id,
-            Self::Abort(frame) => &frame.strand_id,
+            Self::Keyframe(frame) => &frame.target_ref,
+            Self::Delta(frame) => &frame.target_ref,
+            Self::Abort(frame) => &frame.target_ref,
         }
     }
 
@@ -345,7 +357,7 @@ impl MessageStreamFrame {
 pub struct MessageStreamProducer {
     event_id: EventId,
     message_id: MessageId,
-    strand_id: StrandId,
+    target_ref: SignalTargetRef,
     attempt: u32,
     stream_id: MessageStreamId,
     format: MessageStreamFormat,
@@ -365,7 +377,7 @@ impl MessageStreamProducer {
     pub fn start(
         payload_sequence: u64,
         event_id: EventId,
-        strand_id: StrandId,
+        target_ref: SignalTargetRef,
         attempt: u32,
         stream_id: MessageStreamId,
         format: MessageStreamFormat,
@@ -374,7 +386,7 @@ impl MessageStreamProducer {
         let message_id = MessageId::from_event_id(&event_id);
         let frame = MessageStreamFrame::Keyframe(MessageStreamKeyframe::new(
             payload_sequence,
-            strand_id.clone(),
+            target_ref.clone(),
             message_id.clone(),
             attempt,
             stream_id.clone(),
@@ -389,7 +401,7 @@ impl MessageStreamProducer {
             Self {
                 event_id,
                 message_id,
-                strand_id,
+                target_ref,
                 attempt,
                 stream_id,
                 format,
@@ -474,7 +486,7 @@ impl MessageStreamProducer {
         self.finished = true;
         Ok(Some(MessageStreamFrame::Abort(MessageStreamAbort::new(
             payload_sequence,
-            self.strand_id.clone(),
+            self.target_ref.clone(),
             self.message_id.clone(),
             self.attempt,
             self.stream_id.clone(),
@@ -517,7 +529,7 @@ impl MessageStreamProducer {
             return Ok(Some(MessageStreamFrame::Keyframe(
                 MessageStreamKeyframe::new(
                     payload_sequence,
-                    self.strand_id.clone(),
+                    self.target_ref.clone(),
                     self.message_id.clone(),
                     self.attempt,
                     self.stream_id.clone(),
@@ -534,7 +546,7 @@ impl MessageStreamProducer {
         self.emitted_bytes = self.preview.len();
         Ok(Some(MessageStreamFrame::Delta(MessageStreamDelta::new(
             payload_sequence,
-            self.strand_id.clone(),
+            self.target_ref.clone(),
             self.message_id.clone(),
             self.attempt,
             self.stream_id.clone(),

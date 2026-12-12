@@ -3,7 +3,7 @@
 //! Realm creation is one producer-signed `ak.realm.create` Event. Its
 //! immutable genesis payload names the initial governance Station and initial
 //! policy. Stream position, predecessor binding, and admission are supplied
-//! only by the governance Station's [`arkret_wire::RealmCommit`].
+//! only by the governance Station's [`arkret_wire::StreamCommit`].
 
 use arkret_event_draft::{EventIntent, EventPayloadExt, TypedEventDraft};
 use arkret_models_collaboration::events_payloads::{
@@ -23,16 +23,13 @@ pub struct ValidatedRealmGenesis {
 /// Validate the sole Event accepted at position zero of a Realm stream.
 ///
 /// The caller still verifies the producer proof and the enclosing
-/// [`arkret_wire::RealmCommit`]. This function deliberately performs no
+/// [`arkret_wire::StreamCommit`]. This function deliberately performs no
 /// ordering or predecessor work: those are properties of the commit stream,
 /// not of the producer Event.
 pub fn validate_realm_genesis_event(
     event: &Event,
 ) -> std::result::Result<ValidatedRealmGenesis, WireError> {
-    if event.kind != EventKind::RealmCreate
-        || event.scope_ref != ScopeRef::RealmGenesis
-        || event.realm_id != RealmId::from_event_id(&event.event_id)
-    {
+    if event.kind != EventKind::RealmCreate || event.scope_ref != ScopeRef::RealmGenesis {
         return Err(WireError::Protocol(
             "realm genesis must be an ak.realm.create with realm_genesis scope and event-derived Realm identity".to_owned(),
         ));
@@ -41,7 +38,7 @@ pub fn validate_realm_genesis_event(
     let payload: RealmCreatePayload = event.typed_payload::<event_spec::RealmCreate>()?;
     payload.object.validate()?;
     Ok(ValidatedRealmGenesis {
-        realm_id: event.realm_id.clone(),
+        realm_id: RealmId::from_event_id(&event.event_id),
         creator_actor_id: event.actor_id.clone(),
         governance_station_id: payload.object.governance_station_id,
     })
@@ -58,7 +55,7 @@ pub fn build_realm_owner_transfer_intent(
     created_at: DateTime<Utc>,
     payload: RealmOwnerTransferPayload,
 ) -> Result<EventIntent> {
-    if scope_ref.realm_id() != &payload.realm_id
+    if scope_ref.realm_id() != Some(&payload.realm_id)
         || !payload
             .expected_state_digest
             .as_str()
@@ -149,15 +146,9 @@ mod tests {
         assert_eq!(valid.governance_station_id, station);
         let mut carried_scope = event.clone();
         carried_scope.scope_ref = ScopeRef::Realm {
-            realm_id: event.realm_id.clone(),
+            realm_id: RealmId::from_event_id(&event.event_id),
         };
         assert!(validate_realm_genesis_event(&carried_scope).is_err());
-        let mut foreign_identity = event.clone();
-        foreign_identity.realm_id = RealmId::from_event_id(&arkret_wire::EventId::from_digest(
-            arkret_canonical::DigestSuite::Sha256,
-            arkret_canonical::sha256_bytes(b"another genesis"),
-        ));
-        assert!(validate_realm_genesis_event(&foreign_identity).is_err());
         let mut wrong_kind = event;
         wrong_kind.kind = EventKind::ProfileCreate;
         assert!(validate_realm_genesis_event(&wrong_kind).is_err());

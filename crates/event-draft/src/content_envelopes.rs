@@ -68,7 +68,7 @@ impl EventContentEnvelopesExt for Event {
                 | EventKind::PollClose
                 | EventKind::ReactionAdd
                 | EventKind::ReactionRemove
-                | EventKind::AgentSidecarExchangeControl
+                | EventKind::SidecarExchangeControl
                 | EventKind::PinAdd
                 | EventKind::RsvpSet
                 | EventKind::MemberIdentityUpdate
@@ -286,9 +286,7 @@ fn project(kind: &EventKind, payload: &Value) -> Result<Vec<EventContentEnvelope
             optional(payload, "encrypted_metadata", "/payload", &mut out)?;
         }
         EventKind::PollClose => optional(payload, "encrypted_content", "/payload", &mut out)?,
-        EventKind::ReactionAdd
-        | EventKind::ReactionRemove
-        | EventKind::AgentSidecarExchangeControl => {
+        EventKind::ReactionAdd | EventKind::ReactionRemove | EventKind::SidecarExchangeControl => {
             optional(payload, "encrypted_payload", "/payload", &mut out)?;
         }
         EventKind::PinAdd => optional(payload, "encrypted_note", "/payload", &mut out)?,
@@ -454,7 +452,7 @@ mod tests {
                 "/payload/identity_payload/encrypted_payload",
             ),
             (
-                EventKind::AgentSidecarExchangeControl,
+                EventKind::SidecarExchangeControl,
                 json!({"encrypted_payload":encrypted()}),
                 "/payload/encrypted_payload",
             ),

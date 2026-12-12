@@ -89,7 +89,8 @@ fn rank_value(byte: u8) -> Option<i16> {
         .map(|index| index as i16)
 }
 
-/// Deterministic order-preserving fixed 6-char rank distribution (`ak.space.rebalance_ranks`, 0851).
+/// Deterministic order-preserving fixed 6-char rank distribution (`ak.space.rebalance_ranks`,
+/// 0851).
 pub fn canonical_even_ranks(n: usize) -> Result<Vec<String>> {
     if n == 0 || n > 1_000_000 {
         return Err(EventDraftError::Protocol(format!(

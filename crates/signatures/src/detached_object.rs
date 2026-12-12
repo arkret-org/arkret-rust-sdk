@@ -2,7 +2,7 @@
 //!
 //! A detached object signature is the authority-side counterpart of an Event
 //! producer proof: the signed body is *not* an Event, so it carries no
-//! envelope, no producer proof and no `RealmCommit` of its own. `RealmCommit`,
+//! envelope, no producer proof and no `StreamCommit` of its own. `StreamCommit`,
 //! `RealmAuthorityHandoff`, `RealmAuthorityCurrentAssertion`, the Realm
 //! snapshot and the MLS Welcome delivery record are all sealed with it.
 //!
@@ -154,7 +154,7 @@ mod tests {
     }
 
     fn method() -> DidUrl {
-        DidUrl::new("did:web:authority.example#realm-commit").unwrap()
+        DidUrl::new("did:web:authority.example#stream-commit").unwrap()
     }
 
     fn created_at() -> DateTime<Utc> {
@@ -164,10 +164,10 @@ mod tests {
     #[test]
     fn a_sealed_body_verifies_under_its_own_context() {
         let signing_key = key(11);
-        let body = json!({"commit_id": "ak:realm_commit:1", "stream_position": 4});
+        let body = json!({"commit_id": "ak:stream_commit:1", "stream_position": 4});
         let signature = sign_detached_object(
             &body,
-            DetachedSignatureContext::RealmCommit,
+            DetachedSignatureContext::StreamCommit,
             method(),
             created_at(),
             &signing_key,
@@ -177,7 +177,7 @@ mod tests {
         verify_detached_object_signature(
             &signature,
             &body,
-            DetachedSignatureContext::RealmCommit,
+            DetachedSignatureContext::StreamCommit,
             &public(&signing_key),
         )
         .unwrap();
@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn a_signature_does_not_survive_a_body_mutation() {
         let signing_key = key(13);
-        let body = json!({"commit_id": "ak:realm_commit:1", "stream_position": 4});
+        let body = json!({"commit_id": "ak:stream_commit:1", "stream_position": 4});
         let signature = sign_detached_object(
             &body,
             DetachedSignatureContext::RealmSnapshot,
@@ -200,7 +200,7 @@ mod tests {
         )
         .unwrap();
 
-        let mutated = json!({"commit_id": "ak:realm_commit:1", "stream_position": 5});
+        let mutated = json!({"commit_id": "ak:stream_commit:1", "stream_position": 5});
         let error = verify_detached_object_signature(
             &signature,
             &mutated,
@@ -254,7 +254,7 @@ mod tests {
         let error = verify_detached_object_signature(
             &signature,
             &body,
-            DetachedSignatureContext::RealmCommit,
+            DetachedSignatureContext::StreamCommit,
             &public(&signing_key),
         )
         .expect_err("a foreign context must fail closed");
@@ -292,7 +292,7 @@ mod tests {
         let body = json!({"realm_id": "ak:realm:1"});
         let signature = sign_detached_object(
             &body,
-            DetachedSignatureContext::RealmCommit,
+            DetachedSignatureContext::StreamCommit,
             method(),
             created_at(),
             &signing_key,
@@ -303,7 +303,7 @@ mod tests {
             verify_detached_object_signature(
                 &signature,
                 &body,
-                DetachedSignatureContext::RealmCommit,
+                DetachedSignatureContext::StreamCommit,
                 &public(&key(31)),
             )
             .is_err()

@@ -1,6 +1,6 @@
 //! Exact, non-enumerating watch current read from the governing Station.
 
-use arkret_wire::{ActorId, CommitStreamHead, CommitStreamRef, CurrentRevision, RealmId, StrandId};
+use arkret_wire::{ActorId, CommitStreamHead, CurrentRevision, RealmId, StrandId, StreamRef};
 use serde::{Deserialize, Serialize};
 
 use crate::events_payloads::strand::StrandWatchExpectedValue;
@@ -54,8 +54,8 @@ pub enum StrandWatchSelectorKind {
 #[serde(deny_unknown_fields)]
 pub struct CurrentStrandWatch {
     pub selector: StrandWatchCurrentSelector,
-    /// Exact stream of the covering RealmCommit named by `revision.commit_id`.
-    pub source_stream_ref: CommitStreamRef,
+    /// Exact stream of the covering StreamCommit named by `revision.commit_id`.
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     /// Required on the wire, including when explicitly cleared to JSON `null`.
     pub value: StrandWatchValue,
@@ -158,10 +158,10 @@ impl StrandWatchCurrentResponseBody {
                 Some((&current_state.source_stream_ref, &current_state.revision)),
             ),
         };
-        if !matches!(&head.stream_ref, CommitStreamRef::Realm { .. }) {
+        if !matches!(&head.stream_ref, StreamRef::Realm { .. }) {
             return Err("watch-current head is not a Realm namespace");
         }
-        if realm_id != &request.realm_id || head.stream_ref.realm_id() != &request.realm_id {
+        if realm_id != &request.realm_id || head.stream_ref.realm_id() != Some(&request.realm_id) {
             return Err("watch-current response Realm differs from request");
         }
         if selector.strand_id != request.strand_id

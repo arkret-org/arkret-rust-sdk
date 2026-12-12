@@ -4,7 +4,7 @@
 //! These functions authenticate bytes, not current policy, grants or storage.
 
 use arkret_models_crypto::{RecoveryReceipt, RecoveryTransactionCompletion};
-use arkret_wire::{DetachedSignatureContext, DidUrl, RealmCommit};
+use arkret_wire::{DetachedSignatureContext, DidUrl, StreamCommit};
 use ed25519_dalek::{Signer, SigningKey};
 
 use crate::{Error, EventProofBuilder, PublicKeyMaterial, Result};
@@ -106,7 +106,7 @@ pub fn verify_recovery_receipt(
 /// not replace full chain/current-authority qualification by the caller.
 pub fn verify_recovery_completion(
     completed: &RecoveryTransactionCompletion,
-    commits: &[RealmCommit; 2],
+    commits: &[StreamCommit; 2],
     expected_method: &DidUrl,
     station_key: &PublicKeyMaterial,
 ) -> Result<()> {
@@ -143,7 +143,7 @@ pub fn verify_recovery_completion(
         crate::detached_object::verify_detached_object_signature(
             &commit.signature,
             &body,
-            DetachedSignatureContext::RealmCommit,
+            DetachedSignatureContext::StreamCommit,
             station_key,
         )?;
     }

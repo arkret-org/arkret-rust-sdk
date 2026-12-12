@@ -249,9 +249,12 @@ impl Client {
         form.append_with_str("size_bytes", &metadata.size_bytes.to_string())
             .map_err(js)?;
         form.append_with_str("media_type", mime).map_err(js)?;
-        if let Some(realm) = &metadata.realm_id {
-            form.append_with_str("realm_id", realm.as_str())
-                .map_err(js)?;
+        if let Some(scope) = &metadata.scope_ref {
+            form.append_with_str(
+                "scope_ref",
+                &arkret_canonical::canonical::canonical_json_string(scope)?,
+            )
+            .map_err(js)?;
         }
         if let Some(digest) = &metadata.content_digest {
             form.append_with_str("content_digest", digest.as_str())

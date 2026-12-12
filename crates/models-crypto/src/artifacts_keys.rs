@@ -541,13 +541,13 @@ mod realm_claim_record_tests {
             "issuer_station_id":"ak:did_core:web:station.example",
             "claim_request_id": arkret_canonical::base64url_encode([1; 16]),
             "request_digest": format!("sha256:{}", "21".repeat(32)),
-            "claim_id":claim, "intended_realm_id":realm, "effective_scope":scope,
+            "claim_id":claim, "intended_scope":scope,
             "mls_group_id":scope.canonical_mls_group_id().unwrap(),
             "requester_actor_id":actor,"actor_id":actor,
-            "endpoint":arkret_wire::MlsWelcomeRecipientEndpoint::Device {device_id:device.clone()},
+            "endpoint":arkret_wire::EndpointId::Device {device_id:device.clone()},
             "authorization_event_ref":authorization, "keypackage_ref":"sha256:claimed-package",
             "leaf_signature_key_base64url":arkret_canonical::base64url_encode([19;32]),
-            "claim_authority_ref":arkret_wire::RealmCommitAuthorityRef::GenesisOrChangeEvent(authorization.clone()),
+            "claim_authority_ref":arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(authorization.clone()),
             "claimed_at":"2026-06-01T00:00:00.000Z","expires_at":"2026-06-01T00:05:00.000Z",
             "signature":{"kid":"did:web:station.example#notary-key","signature_algorithm":"Ed25519","signature":arkret_canonical::base64url_encode([0;64])}
         })).unwrap();

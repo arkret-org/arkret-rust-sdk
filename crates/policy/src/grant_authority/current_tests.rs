@@ -273,9 +273,7 @@ fn ghost_creation_keeps_the_explicit_admin_source_current() {
     child.constraints = vec![GrantConstraint::authority_control(0, false)];
     let mut rows = BTreeMap::from([(parent.id.clone(), parent.clone())]);
     assert_eq!(
-        current_sources(&child, create, &target, &rows, at(10), root_current)
-            .unwrap()[0]
-            .id,
+        current_sources(&child, create, &target, &rows, at(10), root_current).unwrap()[0].id,
         parent.id
     );
     assert!(matches!(

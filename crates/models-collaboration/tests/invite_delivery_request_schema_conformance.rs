@@ -86,9 +86,8 @@ fn invite_event() -> Value {
 
 fn invite_commit_for(event: &Value) -> Value {
     json!({
-        "commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
-        "realm_id": event["realm_id"],
-        "stream_ref": {"kind": "realm", "realm_id": event["realm_id"]},
+        "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+        "stream_ref": event["scope_ref"],
         "stream_position": 0,
         "previous_commit_ref": null,
         "event_ref": event["event_id"],
@@ -96,7 +95,7 @@ fn invite_commit_for(event: &Value) -> Value {
         "authority_ref": event["event_id"],
         "committed_at": "2026-09-20T00:00:00.000Z",
         "signature": {
-            "context": "ak.realm_commit_signature.v1",
+            "context": "ak.stream_commit_signature.v1",
             "signature_algorithm": "Ed25519",
             "verification_method": "did:web:station.example#authority",
             "signed_digest": format!("sha256:{}", "4".repeat(64)),
@@ -215,7 +214,6 @@ fn invite_commit_must_address_the_invite_event_on_its_realm_stream() {
     let mut private_stream = delivery_body();
     private_stream["invite_commit"]["stream_ref"] = json!({
         "kind": "sidecar",
-        "realm_id": private_stream["invite_event"]["realm_id"],
         "sidecar_id": "ak:sidecar:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB"
     });
     assert!(sdk_parse(&private_stream).is_ok());
@@ -297,7 +295,7 @@ fn idempotency_key_is_bounded_like_the_schema() {
 fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
     use arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact;
     use arkret_models_identity::ResolvedSignerKey;
-    use arkret_wire::{CommittedEventRef, CurrentRevision, RealmCommitId};
+    use arkret_wire::{CommittedEventRef, CurrentRevision, StreamCommitId};
     let mut body = sdk_parse(&delivery_body()).unwrap();
     // This schema case uses an actual device-produced Invite, not the principal-key approval KAT.
     use ed25519_dalek::{Signer as _, SigningKey};
@@ -318,7 +316,7 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
     let raw = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.invite.create",
         arkret_wire::ScopeRef::Realm {
-            realm_id: body.invite_event.realm_id.clone(),
+            realm_id: body.invite_event.require_realm_id().unwrap(),
         },
         body.invite_event.actor_id.clone(),
         crate_payload(&body),
@@ -389,12 +387,12 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
                     arkret_canonical::DigestSuite::Sha256,
                     [8; 32],
                 ),
-                commit_id: RealmCommitId::from_digest([9; 32]),
+                commit_id: StreamCommitId::from_digest([9; 32]),
                 stream_ref: body.invite_commit.stream_ref.clone(),
                 stream_position: 2,
             },
             revision: CurrentRevision {
-                commit_id: RealmCommitId::from_digest([10; 32]),
+                commit_id: StreamCommitId::from_digest([10; 32]),
                 stream_position: 3,
             },
             governance_generation: 4,
@@ -407,7 +405,7 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
         &["commit_id", "signature"],
     )
     .unwrap();
-    body.invite_commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+    body.invite_commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         arkret_canonical::canonical_json_bytes(&unsigned).unwrap(),
     ));
     body.producer_signer_fact = Some(fact);

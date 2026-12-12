@@ -103,10 +103,13 @@ pub enum MessageLifecycleState {
 pub struct Message {
     pub id: MessageId,
     pub schema: String,
-    pub realm_id: RealmId,
-    pub strand_id: StrandId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub effective_scope: Option<ScopeRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub strand_id: Option<StrandId>,
+    pub effective_scope: ScopeRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content: Option<ContentBlock>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

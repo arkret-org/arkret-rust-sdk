@@ -68,7 +68,7 @@ fn historical_selector() -> Value {
         "verification_method": "did:web:agent.example#runtime-1",
         "committed_event_ref": {
             "event_id": "ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G",
-            "commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+            "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
             "stream_ref": {
                 "kind": "realm",
                 "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
@@ -82,7 +82,7 @@ fn historical_selector() -> Value {
 fn historical_request_and_station_response_match_the_published_schema() {
     let request = json!({
         "request_id": "ak:request:01904100-0000-7000-8000-000000000001",
-        "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
+        "stream_ref":{"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
         "recipient_account_id": {
             "principal_id": "ak:did_core:web:recipient.example",
             "station_id": "ak:did_core:web:station.example"
@@ -93,7 +93,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
 
     let outcome = json!({
         "request_id": "ak:request:01904100-0000-7000-8000-000000000001",
-        "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
+        "stream_ref":{"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
         "recipient_account_id": {
             "principal_id": "ak:did_core:web:recipient.example",
             "station_id": "ak:did_core:web:station.example"
@@ -105,7 +105,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
                 "public_key_base64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
                 "authorization_ref": {
                     "event_id": "ak:event:Aao964Xuq1Q7PmnLt9I97ih00Qs2N6qMkBgKgYCvUFFe",
-                    "commit_id": "ak:realm_commit:AdA0TA9zF1BPiudM7qe4WqKZLjMn0r7--gKAHqstAWDZ",
+                    "commit_id": "ak:stream_commit:AdA0TA9zF1BPiudM7qe4WqKZLjMn0r7--gKAHqstAWDZ",
                     "stream_ref": {
                         "kind": "realm",
                         "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
@@ -113,7 +113,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
                     "stream_position": 7
                 },
                 "revision": {
-                    "commit_id": "ak:realm_commit:AQPhm6Di_JMyu-JM932ww_EvyQU0dIIEO2ykFmYb9nD5",
+                    "commit_id": "ak:stream_commit:AQPhm6Di_JMyu-JM932ww_EvyQU0dIIEO2ykFmYb9nD5",
                     "stream_position": 15
                 },
                 "governance_generation": "4"

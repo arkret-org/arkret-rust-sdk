@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::events::kinds::{EventProductClass, event_product_class, event_wire_scope};
 
 /// Count of active standard `ak.*` Event kinds.
-pub const EVENT_KIND_COUNT: usize = 132;
+pub const EVENT_KIND_COUNT: usize = 134;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventRegistryCategory {
@@ -38,7 +38,7 @@ pub enum EventRegistryCategory {
     Strand,
 }
 
-/// Producer Event transport scope. Commit stream placement is carried by RealmCommit.
+/// Producer Event transport scope. Commit stream placement is carried by StreamCommit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventWireScope {
     DurableEvent,
@@ -91,7 +91,6 @@ pub mod event_kind_str {
     pub const AGENT_KEY_REVOKE: &'static str = "ak.agent.key.revoke";
     pub const AGENT_PARTICIPATION_SET: &'static str = "ak.agent.participation.set";
     pub const AGENT_PROVISION: &'static str = "ak.agent.provision";
-    pub const AGENT_SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.agent.sidecar.exchange.control";
     pub const APPLET_BRIDGE_ERROR: &'static str = "ak.applet.bridge_error";
     pub const APPLET_REGISTRATION: &'static str = "ak.applet.registration";
     pub const AUDIT_ACCESSED: &'static str = "ak.audit.accessed";
@@ -133,6 +132,7 @@ pub mod event_kind_str {
     pub const MLS_HISTORY_REQUEST: &'static str = "ak.mls.history_request";
     pub const MODERATION_DECISION: &'static str = "ak.moderation.decision";
     pub const MODERATION_DECISION_LIFT: &'static str = "ak.moderation.decision.lift";
+    pub const MODERATION_REVIEW_RESOLVE: &'static str = "ak.moderation.review.resolve";
     pub const PIN_ADD: &'static str = "ak.pin.add";
     pub const PIN_REMOVE: &'static str = "ak.pin.remove";
     pub const PIN_REORDER: &'static str = "ak.pin.reorder";
@@ -158,7 +158,6 @@ pub mod event_kind_str {
     pub const REALM_ASSET_PRIVACY_POLICY: &'static str = "ak.realm.asset_privacy_policy";
     pub const REALM_AUTHORITY_RESET: &'static str = "ak.realm.authority.reset";
     pub const REALM_CREATE: &'static str = "ak.realm.create";
-    pub const REALM_DESTROY: &'static str = "ak.realm.destroy";
     pub const REALM_DISCOVERY: &'static str = "ak.realm.discovery";
     pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
     pub const REALM_GHOST_CREATE: &'static str = "ak.realm.ghost.create";
@@ -196,9 +195,12 @@ pub mod event_kind_str {
     pub const SELF_AGENT_DEACTIVATE: &'static str = "ak.self.agent.deactivate";
     pub const SELF_AGENT_PAUSE: &'static str = "ak.self.agent.pause";
     pub const SELF_AGENT_RESUME: &'static str = "ak.self.agent.resume";
+    pub const SIDECAR_AUDIENCE_CONFIRM: &'static str = "ak.sidecar.audience.confirm";
     pub const SIDECAR_CONTEXT_ATTACH: &'static str = "ak.sidecar.context.attach";
     pub const SIDECAR_CREATE: &'static str = "ak.sidecar.create";
-    pub const SIDECAR_MEMBER_STATE: &'static str = "ak.sidecar.member.state";
+    pub const SIDECAR_ENDPOINT_CONFIRM: &'static str = "ak.sidecar.endpoint.confirm";
+    pub const SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.sidecar.exchange.control";
+    pub const SIDECAR_PERMISSION_SET: &'static str = "ak.sidecar.permission.set";
     pub const SPACE_ARCHIVE: &'static str = "ak.space.archive";
     pub const SPACE_CREATE: &'static str = "ak.space.create";
     pub const SPACE_PARENT: &'static str = "ak.space.parent";
@@ -239,8 +241,6 @@ pub enum EventKind {
     AgentParticipationSet,
     /// `ak.agent.provision`
     AgentProvision,
-    /// `ak.agent.sidecar.exchange.control`
-    AgentSidecarExchangeControl,
     /// `ak.applet.bridge_error`
     AppletBridgeError,
     /// `ak.applet.registration`
@@ -323,6 +323,8 @@ pub enum EventKind {
     ModerationDecision,
     /// `ak.moderation.decision.lift`
     ModerationDecisionLift,
+    /// `ak.moderation.review.resolve`
+    ModerationReviewResolve,
     /// `ak.pin.add`
     PinAdd,
     /// `ak.pin.remove`
@@ -373,8 +375,6 @@ pub enum EventKind {
     RealmAuthorityReset,
     /// `ak.realm.create`
     RealmCreate,
-    /// `ak.realm.destroy`
-    RealmDestroy,
     /// `ak.realm.discovery`
     RealmDiscovery,
     /// `ak.realm.freeze`
@@ -447,12 +447,18 @@ pub enum EventKind {
     SelfAgentPause,
     /// `ak.self.agent.resume`
     SelfAgentResume,
+    /// `ak.sidecar.audience.confirm`
+    SidecarAudienceConfirm,
     /// `ak.sidecar.context.attach`
     SidecarContextAttach,
     /// `ak.sidecar.create`
     SidecarCreate,
-    /// `ak.sidecar.member.state`
-    SidecarMemberState,
+    /// `ak.sidecar.endpoint.confirm`
+    SidecarEndpointConfirm,
+    /// `ak.sidecar.exchange.control`
+    SidecarExchangeControl,
+    /// `ak.sidecar.permission.set`
+    SidecarPermissionSet,
     /// `ak.space.archive`
     SpaceArchive,
     /// `ak.space.create`
@@ -499,7 +505,6 @@ impl EventKind {
         Self::AgentKeyRevoke,
         Self::AgentParticipationSet,
         Self::AgentProvision,
-        Self::AgentSidecarExchangeControl,
         Self::AppletBridgeError,
         Self::AppletRegistration,
         Self::AuditAccessed,
@@ -541,6 +546,7 @@ impl EventKind {
         Self::MlsHistoryRequest,
         Self::ModerationDecision,
         Self::ModerationDecisionLift,
+        Self::ModerationReviewResolve,
         Self::PinAdd,
         Self::PinRemove,
         Self::PinReorder,
@@ -566,7 +572,6 @@ impl EventKind {
         Self::RealmAssetPrivacyPolicy,
         Self::RealmAuthorityReset,
         Self::RealmCreate,
-        Self::RealmDestroy,
         Self::RealmDiscovery,
         Self::RealmFreeze,
         Self::RealmGhostCreate,
@@ -603,9 +608,12 @@ impl EventKind {
         Self::SelfAgentDeactivate,
         Self::SelfAgentPause,
         Self::SelfAgentResume,
+        Self::SidecarAudienceConfirm,
         Self::SidecarContextAttach,
         Self::SidecarCreate,
-        Self::SidecarMemberState,
+        Self::SidecarEndpointConfirm,
+        Self::SidecarExchangeControl,
+        Self::SidecarPermissionSet,
         Self::SpaceArchive,
         Self::SpaceCreate,
         Self::SpaceParent,
@@ -635,7 +643,6 @@ impl EventKind {
             Self::AgentKeyRevoke => event_kind_str::AGENT_KEY_REVOKE,
             Self::AgentParticipationSet => event_kind_str::AGENT_PARTICIPATION_SET,
             Self::AgentProvision => event_kind_str::AGENT_PROVISION,
-            Self::AgentSidecarExchangeControl => event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
             Self::AppletBridgeError => event_kind_str::APPLET_BRIDGE_ERROR,
             Self::AppletRegistration => event_kind_str::APPLET_REGISTRATION,
             Self::AuditAccessed => event_kind_str::AUDIT_ACCESSED,
@@ -677,6 +684,7 @@ impl EventKind {
             Self::MlsHistoryRequest => event_kind_str::MLS_HISTORY_REQUEST,
             Self::ModerationDecision => event_kind_str::MODERATION_DECISION,
             Self::ModerationDecisionLift => event_kind_str::MODERATION_DECISION_LIFT,
+            Self::ModerationReviewResolve => event_kind_str::MODERATION_REVIEW_RESOLVE,
             Self::PinAdd => event_kind_str::PIN_ADD,
             Self::PinRemove => event_kind_str::PIN_REMOVE,
             Self::PinReorder => event_kind_str::PIN_REORDER,
@@ -702,7 +710,6 @@ impl EventKind {
             Self::RealmAssetPrivacyPolicy => event_kind_str::REALM_ASSET_PRIVACY_POLICY,
             Self::RealmAuthorityReset => event_kind_str::REALM_AUTHORITY_RESET,
             Self::RealmCreate => event_kind_str::REALM_CREATE,
-            Self::RealmDestroy => event_kind_str::REALM_DESTROY,
             Self::RealmDiscovery => event_kind_str::REALM_DISCOVERY,
             Self::RealmFreeze => event_kind_str::REALM_FREEZE,
             Self::RealmGhostCreate => event_kind_str::REALM_GHOST_CREATE,
@@ -739,9 +746,12 @@ impl EventKind {
             Self::SelfAgentDeactivate => event_kind_str::SELF_AGENT_DEACTIVATE,
             Self::SelfAgentPause => event_kind_str::SELF_AGENT_PAUSE,
             Self::SelfAgentResume => event_kind_str::SELF_AGENT_RESUME,
+            Self::SidecarAudienceConfirm => event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
             Self::SidecarContextAttach => event_kind_str::SIDECAR_CONTEXT_ATTACH,
             Self::SidecarCreate => event_kind_str::SIDECAR_CREATE,
-            Self::SidecarMemberState => event_kind_str::SIDECAR_MEMBER_STATE,
+            Self::SidecarEndpointConfirm => event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
+            Self::SidecarExchangeControl => event_kind_str::SIDECAR_EXCHANGE_CONTROL,
+            Self::SidecarPermissionSet => event_kind_str::SIDECAR_PERMISSION_SET,
             Self::SpaceArchive => event_kind_str::SPACE_ARCHIVE,
             Self::SpaceCreate => event_kind_str::SPACE_CREATE,
             Self::SpaceParent => event_kind_str::SPACE_PARENT,
@@ -773,7 +783,6 @@ impl EventKind {
             event_kind_str::AGENT_KEY_REVOKE => Self::AgentKeyRevoke,
             event_kind_str::AGENT_PARTICIPATION_SET => Self::AgentParticipationSet,
             event_kind_str::AGENT_PROVISION => Self::AgentProvision,
-            event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL => Self::AgentSidecarExchangeControl,
             event_kind_str::APPLET_BRIDGE_ERROR => Self::AppletBridgeError,
             event_kind_str::APPLET_REGISTRATION => Self::AppletRegistration,
             event_kind_str::AUDIT_ACCESSED => Self::AuditAccessed,
@@ -815,6 +824,7 @@ impl EventKind {
             event_kind_str::MLS_HISTORY_REQUEST => Self::MlsHistoryRequest,
             event_kind_str::MODERATION_DECISION => Self::ModerationDecision,
             event_kind_str::MODERATION_DECISION_LIFT => Self::ModerationDecisionLift,
+            event_kind_str::MODERATION_REVIEW_RESOLVE => Self::ModerationReviewResolve,
             event_kind_str::PIN_ADD => Self::PinAdd,
             event_kind_str::PIN_REMOVE => Self::PinRemove,
             event_kind_str::PIN_REORDER => Self::PinReorder,
@@ -840,7 +850,6 @@ impl EventKind {
             event_kind_str::REALM_ASSET_PRIVACY_POLICY => Self::RealmAssetPrivacyPolicy,
             event_kind_str::REALM_AUTHORITY_RESET => Self::RealmAuthorityReset,
             event_kind_str::REALM_CREATE => Self::RealmCreate,
-            event_kind_str::REALM_DESTROY => Self::RealmDestroy,
             event_kind_str::REALM_DISCOVERY => Self::RealmDiscovery,
             event_kind_str::REALM_FREEZE => Self::RealmFreeze,
             event_kind_str::REALM_GHOST_CREATE => Self::RealmGhostCreate,
@@ -877,9 +886,12 @@ impl EventKind {
             event_kind_str::SELF_AGENT_DEACTIVATE => Self::SelfAgentDeactivate,
             event_kind_str::SELF_AGENT_PAUSE => Self::SelfAgentPause,
             event_kind_str::SELF_AGENT_RESUME => Self::SelfAgentResume,
+            event_kind_str::SIDECAR_AUDIENCE_CONFIRM => Self::SidecarAudienceConfirm,
             event_kind_str::SIDECAR_CONTEXT_ATTACH => Self::SidecarContextAttach,
             event_kind_str::SIDECAR_CREATE => Self::SidecarCreate,
-            event_kind_str::SIDECAR_MEMBER_STATE => Self::SidecarMemberState,
+            event_kind_str::SIDECAR_ENDPOINT_CONFIRM => Self::SidecarEndpointConfirm,
+            event_kind_str::SIDECAR_EXCHANGE_CONTROL => Self::SidecarExchangeControl,
+            event_kind_str::SIDECAR_PERMISSION_SET => Self::SidecarPermissionSet,
             event_kind_str::SPACE_ARCHIVE => Self::SpaceArchive,
             event_kind_str::SPACE_CREATE => Self::SpaceCreate,
             event_kind_str::SPACE_PARENT => Self::SpaceParent,
@@ -1070,12 +1082,6 @@ pub mod event_spec {
     impl AgentProvision {
         pub const KIND: EventKind = EventKind::AgentProvision;
         pub const KIND_STR: &'static str = event_kind_str::AGENT_PROVISION;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct AgentSidecarExchangeControl;
-    impl AgentSidecarExchangeControl {
-        pub const KIND: EventKind = EventKind::AgentSidecarExchangeControl;
-        pub const KIND_STR: &'static str = event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AppletBridgeError;
@@ -1324,6 +1330,12 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::MODERATION_DECISION_LIFT;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct ModerationReviewResolve;
+    impl ModerationReviewResolve {
+        pub const KIND: EventKind = EventKind::ModerationReviewResolve;
+        pub const KIND_STR: &'static str = event_kind_str::MODERATION_REVIEW_RESOLVE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct PinAdd;
     impl PinAdd {
         pub const KIND: EventKind = EventKind::PinAdd;
@@ -1472,12 +1484,6 @@ pub mod event_spec {
     impl RealmCreate {
         pub const KIND: EventKind = EventKind::RealmCreate;
         pub const KIND_STR: &'static str = event_kind_str::REALM_CREATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmDestroy;
-    impl RealmDestroy {
-        pub const KIND: EventKind = EventKind::RealmDestroy;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_DESTROY;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmDiscovery;
@@ -1696,6 +1702,12 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::SELF_AGENT_RESUME;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct SidecarAudienceConfirm;
+    impl SidecarAudienceConfirm {
+        pub const KIND: EventKind = EventKind::SidecarAudienceConfirm;
+        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_AUDIENCE_CONFIRM;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SidecarContextAttach;
     impl SidecarContextAttach {
         pub const KIND: EventKind = EventKind::SidecarContextAttach;
@@ -1708,10 +1720,22 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::SIDECAR_CREATE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SidecarMemberState;
-    impl SidecarMemberState {
-        pub const KIND: EventKind = EventKind::SidecarMemberState;
-        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_MEMBER_STATE;
+    pub struct SidecarEndpointConfirm;
+    impl SidecarEndpointConfirm {
+        pub const KIND: EventKind = EventKind::SidecarEndpointConfirm;
+        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_ENDPOINT_CONFIRM;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct SidecarExchangeControl;
+    impl SidecarExchangeControl {
+        pub const KIND: EventKind = EventKind::SidecarExchangeControl;
+        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_EXCHANGE_CONTROL;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct SidecarPermissionSet;
+    impl SidecarPermissionSet {
+        pub const KIND: EventKind = EventKind::SidecarPermissionSet;
+        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_PERMISSION_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SpaceArchive;
@@ -1821,7 +1845,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::AgentKeyRevoke,
     EventKind::AgentParticipationSet,
     EventKind::AgentProvision,
-    EventKind::AgentSidecarExchangeControl,
     EventKind::AppletBridgeError,
     EventKind::AppletRegistration,
     EventKind::AuditAccessed,
@@ -1863,6 +1886,7 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::MlsHistoryRequest,
     EventKind::ModerationDecision,
     EventKind::ModerationDecisionLift,
+    EventKind::ModerationReviewResolve,
     EventKind::PinAdd,
     EventKind::PinRemove,
     EventKind::PinReorder,
@@ -1888,7 +1912,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::RealmAssetPrivacyPolicy,
     EventKind::RealmAuthorityReset,
     EventKind::RealmCreate,
-    EventKind::RealmDestroy,
     EventKind::RealmDiscovery,
     EventKind::RealmFreeze,
     EventKind::RealmGhostCreate,
@@ -1925,9 +1948,12 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::SelfAgentDeactivate,
     EventKind::SelfAgentPause,
     EventKind::SelfAgentResume,
+    EventKind::SidecarAudienceConfirm,
     EventKind::SidecarContextAttach,
     EventKind::SidecarCreate,
-    EventKind::SidecarMemberState,
+    EventKind::SidecarEndpointConfirm,
+    EventKind::SidecarExchangeControl,
+    EventKind::SidecarPermissionSet,
     EventKind::SpaceArchive,
     EventKind::SpaceCreate,
     EventKind::SpaceParent,
@@ -1956,7 +1982,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::AGENT_KEY_REVOKE,
     event_kind_str::AGENT_PARTICIPATION_SET,
     event_kind_str::AGENT_PROVISION,
-    event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
     event_kind_str::APPLET_BRIDGE_ERROR,
     event_kind_str::APPLET_REGISTRATION,
     event_kind_str::AUDIT_ACCESSED,
@@ -1998,6 +2023,7 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::MLS_HISTORY_REQUEST,
     event_kind_str::MODERATION_DECISION,
     event_kind_str::MODERATION_DECISION_LIFT,
+    event_kind_str::MODERATION_REVIEW_RESOLVE,
     event_kind_str::PIN_ADD,
     event_kind_str::PIN_REMOVE,
     event_kind_str::PIN_REORDER,
@@ -2023,7 +2049,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::REALM_ASSET_PRIVACY_POLICY,
     event_kind_str::REALM_AUTHORITY_RESET,
     event_kind_str::REALM_CREATE,
-    event_kind_str::REALM_DESTROY,
     event_kind_str::REALM_DISCOVERY,
     event_kind_str::REALM_FREEZE,
     event_kind_str::REALM_GHOST_CREATE,
@@ -2060,9 +2085,12 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::SELF_AGENT_DEACTIVATE,
     event_kind_str::SELF_AGENT_PAUSE,
     event_kind_str::SELF_AGENT_RESUME,
+    event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
     event_kind_str::SIDECAR_CONTEXT_ATTACH,
     event_kind_str::SIDECAR_CREATE,
-    event_kind_str::SIDECAR_MEMBER_STATE,
+    event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
+    event_kind_str::SIDECAR_EXCHANGE_CONTROL,
+    event_kind_str::SIDECAR_PERMISSION_SET,
     event_kind_str::SPACE_ARCHIVE,
     event_kind_str::SPACE_CREATE,
     event_kind_str::SPACE_PARENT,
@@ -2241,24 +2269,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
                 "agent_selector_claim",
                 "agent_pcr_genesis_declaration",
             ],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::AGENT_SIDECAR_EXCHANGE_CONTROL,
-        category: EventRegistryCategory::Agent,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/agent_sidecar_exchange_control_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["agent_sidecar_exchange_controls"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,
@@ -3002,6 +3012,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
+        kind: event_kind_str::MODERATION_REVIEW_RESOLVE,
+        category: EventRegistryCategory::Moderation,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: None,
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/moderation_review_resolve_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["moderation_state"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
         kind: event_kind_str::PIN_ADD,
         category: EventRegistryCategory::Discussion,
         wire_scope: EventWireScope::DurableEvent,
@@ -3452,22 +3480,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
                 "realm_history_access",
                 "realm_history_access",
             ],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_DESTROY,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/realm_destroy_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_destroy"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,
@@ -3950,7 +3962,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["relation"],
+            state_families: &["relation", "relation"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,
@@ -4096,6 +4108,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
+        kind: event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
+        category: EventRegistryCategory::Sidecar,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("sidecar_account_self_authored_proof"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/sidecar_audience_confirm_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
+            state_families: &[],
+            service_contract_id: None,
+            defined_in: Some("zh/models/sidecar.md"),
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
         kind: event_kind_str::SIDECAR_CONTEXT_ATTACH,
         category: EventRegistryCategory::Sidecar,
         wire_scope: EventWireScope::DurableEvent,
@@ -4130,12 +4160,48 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::SIDECAR_MEMBER_STATE,
+        kind: event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
+        category: EventRegistryCategory::Sidecar,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("sidecar_active_endpoint_proof"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/sidecar_endpoint_confirm_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
+            state_families: &[],
+            service_contract_id: None,
+            defined_in: Some("zh/models/sidecar.md"),
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::SIDECAR_EXCHANGE_CONTROL,
+        category: EventRegistryCategory::Agent,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: None,
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/sidecar_exchange_control_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["sidecar_exchange_controls"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::SIDECAR_PERMISSION_SET,
         category: EventRegistryCategory::Sidecar,
         wire_scope: EventWireScope::DurableEvent,
         admission: Some("sidecar_account_self_authored_proof"),
         payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/sidecar_member_state_payload",
+            "schemas/event-payload.schema.json#/$defs/sidecar_permission_set_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {

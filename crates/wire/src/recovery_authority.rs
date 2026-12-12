@@ -12,8 +12,8 @@ use serde_json::Value;
 
 use crate::error::{Result, WireError};
 use crate::{
-    AccountId, CommitStreamRef, CommittedEventRef, DeviceId, DidUrl, Hash, ReceiptId,
-    RecoverySessionId, TransactionId,
+    AccountId, CommittedEventRef, DeviceId, DidUrl, Hash, ReceiptId, RecoverySessionId, StreamRef,
+    TransactionId,
 };
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -232,8 +232,8 @@ fn validate_recovery_completion_attestation_body(
 /// replacement-device authorize Event to two consecutive `CommittedEventRef`
 /// values in the same PCR Realm stream
 /// (`zh/crypto-media/device-lifecycle.md`, RecoveryTransaction termination).
-/// One RealmCommit carries exactly one `event_ref`
-/// (`realm-commit.schema.json`), so the pair names two distinct commits and
+/// One StreamCommit carries exactly one `event_ref`
+/// (`stream-commit.schema.json`), so the pair names two distinct commits and
 /// two distinct Events at consecutive stream positions; a shared `commit_id`
 /// or a shared `event_id` is therefore a structural violation, not a match.
 pub fn validate_recovery_commit_pair(
@@ -241,7 +241,7 @@ pub fn validate_recovery_commit_pair(
     device_authorization_event_ref: &CommittedEventRef,
 ) -> Result<()> {
     if reanchor_event_ref.stream_ref != device_authorization_event_ref.stream_ref
-        || !matches!(reanchor_event_ref.stream_ref, CommitStreamRef::Realm { .. })
+        || !matches!(reanchor_event_ref.stream_ref, StreamRef::Realm { .. })
         || Some(device_authorization_event_ref.stream_position)
             != reanchor_event_ref.stream_position.checked_add(1)
     {
@@ -284,7 +284,7 @@ fn recovery_completion_attestation_signing_bytes(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{EventId, RealmCommitId, RealmId};
+    use crate::{EventId, RealmId, StreamCommitId};
 
     fn committed_ref(event_seed: u8, commit_seed: u8, position: u64) -> CommittedEventRef {
         let realm_id = RealmId::from_event_id(&EventId::from_digest(
@@ -293,8 +293,8 @@ mod tests {
         ));
         CommittedEventRef {
             event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [event_seed; 32]),
-            commit_id: RealmCommitId::from_digest([commit_seed; 32]),
-            stream_ref: CommitStreamRef::Realm { realm_id },
+            commit_id: StreamCommitId::from_digest([commit_seed; 32]),
+            stream_ref: StreamRef::Realm { realm_id },
             stream_position: position,
         }
     }
@@ -314,7 +314,7 @@ mod tests {
             [9; 32],
         ));
         let mut cross_stream = authorization;
-        cross_stream.stream_ref = CommitStreamRef::Realm {
+        cross_stream.stream_ref = StreamRef::Realm {
             realm_id: other_realm,
         };
         assert!(validate_recovery_commit_pair(&reanchor, &cross_stream).is_err());

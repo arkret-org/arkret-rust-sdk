@@ -6,12 +6,118 @@ use crate::events_payloads::agent::AgentKeyScope;
 use crate::governance::grant_constraint::CapabilityGrant;
 use crate::governance::operation_wire::Policy;
 
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SignalProductAuthority {
+    Realm(RealmSignalProductAuthority),
+    Sidecar(SidecarSignalProductAuthority),
+}
+impl SignalProductAuthority {
+    pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
+        match self {
+            Self::Realm(product) => product.validate_for_envelope(envelope),
+            Self::Sidecar(product) => product.validate_for_envelope(envelope),
+        }
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SidecarSignalProductKind {
+    Sidecar,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SidecarSignalAction {
+    #[serde(rename = "ak.message.stream.send")]
+    MessageStreamSend,
+    #[serde(rename = "ak.sidecar.write")]
+    SidecarWrite,
+    #[serde(rename = "ak.typing.broadcast")]
+    TypingBroadcast,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SidecarSignalSender {
+    Owner {
+        active: bool,
+        writable: bool,
+    },
+    Agent {
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        admission_generation: u64,
+        effective: bool,
+        reply_allowed: bool,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        project_valid_until: chrono::DateTime<chrono::Utc>,
+        key_scope: Vec<SidecarSignalAction>,
+    },
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarSignalProductAuthority {
+    pub kind: SidecarSignalProductKind,
+    pub authority_commit_id: StreamCommitId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub sent_at: chrono::DateTime<chrono::Utc>,
+    pub current_scope_head: CommitStreamHead,
+    pub historical_sender: SidecarSignalSender,
+    pub current_sender: SidecarSignalSender,
+    pub attached_context_refs: Vec<SidecarContextRef>,
+}
+impl SidecarSignalProductAuthority {
+    pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
+        if !matches!(envelope.scope_ref, ScopeRef::Sidecar { .. })
+            || self.sent_at != envelope.sent_at
+            || self.authority_commit_id != envelope.authority_commit_id
+            || self.current_scope_head.stream_ref
+                != StreamRef::from_scope(&envelope.scope_ref, None)?
+            || arkret_canonical::canonical_json_bytes(self)?.len()
+                > RealmSignalProductAuthority::MAX_CANONICAL_BYTES
+            || self
+                .attached_context_refs
+                .iter()
+                .enumerate()
+                .any(|(index, item)| self.attached_context_refs[..index].contains(item))
+        {
+            return Err(WireError::Protocol(
+                "Sidecar Signal authority differs from its delivery".into(),
+            ));
+        }
+        for sender in [&self.historical_sender, &self.current_sender] {
+            match sender {
+                SidecarSignalSender::Owner { .. } if envelope.sender_device_id.is_some() => {}
+                SidecarSignalSender::Agent { key_scope, .. }
+                    if envelope.sender_device_id.is_none()
+                        && key_scope.len() <= 3
+                        && !key_scope
+                            .iter()
+                            .enumerate()
+                            .any(|(index, item)| key_scope[..index].contains(item)) => {}
+                _ => {
+                    return Err(WireError::Protocol(
+                        "Invalid Sidecar Signal sender authority".into(),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Counterpart: `signal-stream-frame.schema.json#/$defs/product_authority`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SignalProductAuthority {
-    pub authority_commit_id: RealmCommitId,
+pub struct RealmSignalProductAuthority {
+    pub authority_commit_id: StreamCommitId,
     pub current_realm_head: CommitStreamHead,
     pub current_scope_head: CommitStreamHead,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -53,19 +159,20 @@ pub struct SignalAgentProductAuthority {
     pub key_scope: AgentKeyScope,
 }
 
-impl PartialEq for SignalProductAuthority {
+impl PartialEq for RealmSignalProductAuthority {
     fn eq(&self, other: &Self) -> bool {
         matches!((serde_json::to_value(self), serde_json::to_value(other)), (Ok(left), Ok(right)) if left == right)
     }
 }
 
-impl SignalProductAuthority {
+impl RealmSignalProductAuthority {
     pub const MAX_CANONICAL_BYTES: usize = 32 * 1024;
     pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
-        let realm_stream = CommitStreamRef::Realm {
-            realm_id: envelope.realm_id.clone(),
+        let realm_id = envelope.scope_ref.require_realm_id()?;
+        let realm_stream = StreamRef::Realm {
+            realm_id: realm_id.clone(),
         };
-        let scope_stream = CommitStreamRef::from_scope(&envelope.scope_ref, None)?;
+        let scope_stream = StreamRef::from_scope(&envelope.scope_ref, None)?;
         if self.sent_at != envelope.sent_at
             || self.authority_commit_id != envelope.authority_commit_id
             || self.current_realm_head.stream_ref != realm_stream
@@ -118,19 +225,15 @@ impl SignalProductAuthority {
             }
             Ok(())
         }
-        validate_grants(&self.grants, &envelope.realm_id, &envelope.sender_actor_id)?;
-        validate_grants(
-            &self.current_grants,
-            &envelope.realm_id,
-            &envelope.sender_actor_id,
-        )?;
+        validate_grants(&self.grants, realm_id, &envelope.sender_actor_id)?;
+        validate_grants(&self.current_grants, realm_id, &envelope.sender_actor_id)?;
         for policies in [
             &self.historical_product_policies,
             &self.current_product_policies,
         ] {
             if policies.len() > 64
                 || policies.iter().any(|policy| {
-                    policy.realm_id.as_ref() != Some(&envelope.realm_id)
+                    policy.realm_id.as_ref() != Some(realm_id)
                         || !matches!(
                             policy.policy_kind,
                             PolicyKind::Access | PolicyKind::Moderation
@@ -165,20 +268,15 @@ impl SignalProductAuthority {
                     "Signal Agent controller authority differs".into(),
                 ));
             }
-            validate_grants(&agent.controller_grants, &envelope.realm_id, &controller)?;
-            validate_grants(
-                &agent.current_controller_grants,
-                &envelope.realm_id,
-                &controller,
-            )?;
+            validate_grants(&agent.controller_grants, realm_id, &controller)?;
+            validate_grants(&agent.current_controller_grants, realm_id, &controller)?;
             for policies in [
                 &agent.historical_management_policies,
                 &agent.current_management_policies,
             ] {
                 if policies.len() > 64
                     || policies.iter().any(|p| {
-                        p.realm_id.as_ref() != Some(&envelope.realm_id)
-                            || p.policy_kind != PolicyKind::Agent
+                        p.realm_id.as_ref() != Some(realm_id) || p.policy_kind != PolicyKind::Agent
                     })
                 {
                     return Err(WireError::Protocol(
@@ -256,6 +354,21 @@ pub enum SignalStreamFrame {
         envelope: SignalEnvelope,
         delivery_authority: SignalDeliveryAuthority,
     },
+    CallMediaLease {
+        scope_ref: ScopeRef,
+        call_id: CallId,
+        roster_join_commit_id: StreamCommitId,
+        actor_id: ActorId,
+        endpoint: EndpointId,
+        authorization_event_ref: EventId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        call_key_access_revision: u64,
+        granted_media: crate::call_invitation::CallInvitationMedia,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        issued_at: chrono::DateTime<chrono::Utc>,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        authority_valid_until: chrono::DateTime<chrono::Utc>,
+    },
     Heartbeat,
     Drain {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -287,6 +400,24 @@ impl SignalStreamFrame {
             } => {
                 envelope.validate_structural()?;
                 delivery_authority.validate_for_envelope(envelope)
+            }
+            Self::CallMediaLease {
+                scope_ref,
+                actor_id,
+                issued_at,
+                authority_valid_until,
+                ..
+            } => {
+                scope_ref.validate_chat()?;
+                actor_id.validate()?;
+                if authority_valid_until <= issued_at
+                    || *authority_valid_until - *issued_at > chrono::Duration::seconds(60)
+                {
+                    return Err(WireError::Protocol(
+                        "invalid Call media lease window".into(),
+                    ));
+                }
+                Ok(())
             }
             Self::Heartbeat => Ok(()),
             Self::Drain {
@@ -351,7 +482,7 @@ mod tests {
             actor(),
             device(),
             DidUrl::new(format!("{}#{}", actor_did(), device())).unwrap(),
-            RealmCommitId::from_digest([0xaa; 32]),
+            StreamCommitId::from_digest([0xaa; 32]),
             signal_class,
             sent_at(),
             sent_at() + Duration::seconds(ttl_seconds),
@@ -362,11 +493,11 @@ mod tests {
     fn product_material_is_bound_closed_and_bounded() {
         let envelope = envelope(SignalClass::Session, 30);
         let head = CommitStreamHead {
-            stream_ref: CommitStreamRef::Realm { realm_id: realm() },
+            stream_ref: StreamRef::Realm { realm_id: realm() },
             commit_id: envelope.authority_commit_id.clone(),
             stream_position: 7,
         };
-        let product = SignalProductAuthority {
+        let product = RealmSignalProductAuthority {
             authority_commit_id: envelope.authority_commit_id.clone(),
             current_realm_head: head.clone(),
             current_scope_head: head,
@@ -383,7 +514,7 @@ mod tests {
         for field in ["historical_product_policies", "current_product_policies"] {
             let mut missing = serde_json::to_value(&product).unwrap();
             missing.as_object_mut().unwrap().remove(field);
-            assert!(serde_json::from_value::<SignalProductAuthority>(missing).is_err());
+            assert!(serde_json::from_value::<RealmSignalProductAuthority>(missing).is_err());
         }
         let mut typing_profile = product.clone();
         typing_profile.profile_actions = vec![
@@ -397,24 +528,25 @@ mod tests {
         wrong_role.owner_actions = vec![CapabilityActionId::MESSAGE_STREAM_SEND.into()];
         assert!(wrong_role.validate_for_envelope(&envelope).is_err());
         let mut wrong = product.clone();
-        wrong.authority_commit_id = RealmCommitId::from_digest([0xbb; 32]);
+        wrong.authority_commit_id = StreamCommitId::from_digest([0xbb; 32]);
         assert!(wrong.validate_for_envelope(&envelope).is_err());
         let mut wrong = product.clone();
         wrong.sent_at += Duration::milliseconds(1);
         assert!(wrong.validate_for_envelope(&envelope).is_err());
         let mut wrong = product.clone();
-        wrong.current_scope_head.commit_id = RealmCommitId::from_digest([0xbb; 32]);
+        wrong.current_scope_head.commit_id = StreamCommitId::from_digest([0xbb; 32]);
         assert!(wrong.validate_for_envelope(&envelope).is_err());
         for field in ["parent_realm_authority_commit_id", "agent"] {
             let mut value = serde_json::to_value(&product).unwrap();
             value[field] = serde_json::Value::Null;
-            assert!(serde_json::from_value::<SignalProductAuthority>(value).is_err());
+            assert!(serde_json::from_value::<RealmSignalProductAuthority>(value).is_err());
         }
         let mut value = serde_json::to_value(&product).unwrap();
         value["extra"] = serde_json::json!(true);
-        assert!(serde_json::from_value::<SignalProductAuthority>(value).is_err());
+        assert!(serde_json::from_value::<RealmSignalProductAuthority>(value).is_err());
         let mut oversized = product;
-        oversized.owner_actions = vec!["x".repeat(SignalProductAuthority::MAX_CANONICAL_BYTES)];
+        oversized.owner_actions =
+            vec!["x".repeat(RealmSignalProductAuthority::MAX_CANONICAL_BYTES)];
         assert!(oversized.validate_for_envelope(&envelope).is_err());
     }
 

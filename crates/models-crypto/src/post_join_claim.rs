@@ -1,5 +1,5 @@
 //! Bind the complete winning admission receipt to the participant's signed request.
-use arkret_wire::{Hash, MlsWelcomeRecipientEndpoint};
+use arkret_wire::{EndpointId, Hash};
 
 use crate::{KeyPackagesClaimRequestBody, PeerKeyPackageRequesterAuthorization};
 
@@ -25,7 +25,7 @@ impl KeyPackagesClaimRequestBody {
         let Some(committer) = reservation.committer.actor_id.as_account_id() else {
             return false;
         };
-        let MlsWelcomeRecipientEndpoint::Device { device_id } = &reservation.target.endpoint else {
+        let EndpointId::Device { device_id } = &reservation.target.endpoint else {
             return false;
         };
         self.target_membership_commit_id.is_some()
@@ -35,12 +35,12 @@ impl KeyPackagesClaimRequestBody {
             && self.service_binding.destination_id == target.station_id
             && reservation.issuer_station_id == committer.station_id
             && self.target_device_ids.as_slice() == std::slice::from_ref(device_id)
-            && matches!(&reservation.committer.endpoint, MlsWelcomeRecipientEndpoint::Device { device_id } if device_id == requester_device_id)
+            && matches!(&reservation.committer.endpoint, EndpointId::Device { device_id } if device_id == requester_device_id)
             && verification_method == &reservation.committer.verification_method
             && device_authorize_event_id == &reservation.committer.authorization_event_ref
-            && self.effective_scope == reservation.effective_scope
+            && self.intended_scope == reservation.effective_scope
             && self.mls_group_id == reservation.mls_group_id
-            && self.intended_realm_id == reservation.realm_id
+            && self.intended_scope.as_realm_scope() == Some(&reservation.realm_id)
             && reservation.post_join_claim_max_count == Some(1)
             && receipt.commitment.claim_attestation.is_none()
             && reservation.issued_at <= receipt.issued_at
@@ -59,7 +59,7 @@ impl KeyPackagesClaimRequestBody {
         let Some(target) = grant.target.actor_id.as_account_id() else {
             return false;
         };
-        let MlsWelcomeRecipientEndpoint::Device { device_id } = &grant.target.endpoint else {
+        let EndpointId::Device { device_id } = &grant.target.endpoint else {
             return false;
         };
         let sender = &grant.committer;
@@ -91,7 +91,7 @@ impl KeyPackagesClaimRequestBody {
                 verification_method,
                 ..
             } => {
-                matches!(&sender.endpoint, MlsWelcomeRecipientEndpoint::Device { device_id } if device_id == requester_device_id)
+                matches!(&sender.endpoint, EndpointId::Device { device_id } if device_id == requester_device_id)
                     && device_authorize_event_id == &sender.authorization_event_ref
                     && verification_method == &sender.verification_method
             }
@@ -100,7 +100,7 @@ impl KeyPackagesClaimRequestBody {
                 verification_method,
                 ..
             } => {
-                matches!(&sender.endpoint, MlsWelcomeRecipientEndpoint::AgentRuntime { verification_method: method } if method == verification_method)
+                matches!(&sender.endpoint, EndpointId::AgentRuntime { verification_method: method } if method == verification_method)
                     && agent_key_authorize_event_id == &sender.authorization_event_ref
                     && verification_method == &sender.verification_method
             }
@@ -112,7 +112,7 @@ impl KeyPackagesClaimRequestBody {
             && self.service_binding.destination_id == target.station_id
             && self.target_device_ids.as_slice() == std::slice::from_ref(device_id)
             && self.target_membership_commit_id.as_ref() == Some(&grant.target_membership_commit_id)
-            && self.effective_scope == grant.effective_scope
+            && self.intended_scope == grant.effective_scope
             && self.mls_group_id == grant.mls_group_id
             && arkret_canonical::canonical_sha256(grant)
                 .is_ok_and(|actual| actual == digest.as_str())

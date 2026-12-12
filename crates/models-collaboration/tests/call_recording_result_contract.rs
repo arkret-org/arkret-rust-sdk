@@ -32,14 +32,14 @@ fn artifact() -> Value {
     let start = event_id(3);
     json!({
         "schema":"ak.schema.call_recording_artifact.v1",
-        "realm_id":realm, "call_id":call, "recording_id":"recording-1",
+        "scope_ref":{"kind":"realm","realm_id":realm}, "call_id":call, "recording_id":"recording-1",
         "recording_start_event_id":start,
         "blob_ref":format!("ak:blob:sha256:{}", "0".repeat(64)),
         "size_bytes":17, "duration_ms":1, "media_type":"audio/ogg",
         "encryption":{
             "encryption_algorithm":"mls_exporter_aead_xchacha20poly1305_stream",
             "exporter_label":"ak.rtc-recording-key/v1",
-            "context":{"realm_id":realm,"call_id":call,"focus_id":"focus-1",
+            "context":{"scope_ref":{"kind":"realm","realm_id":realm},"call_id":call,"focus_id":"focus-1",
                 "recording_id":"recording-1","media_service_id":"ak:did_core:web:media.example",
                 "recording_start_event_id":start},
             "key_ref":{"algorithm":"MLS","group_state_ref":event_id(8)},
@@ -47,7 +47,7 @@ fn artifact() -> Value {
             "segment_bytes":1024
         },
         "retention":{"retention_expires_at":"2026-12-14T00:00:00.000Z","consent_confirmed":true},
-        "produced_by":"ak:did_core:web:media.example",
+        "produced_by":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},
         "recording_initiator_capability_ref":grant_id(4),
         "created_at":"2026-11-14T00:00:00.000Z"
     })
@@ -56,7 +56,7 @@ fn artifact() -> Value {
 fn ready() -> Value {
     json!({"call_id":call_id(2),"recording_transition":{
         "recording_id":"recording-1","from":"stopped","to":"ready",
-        "expected_commit_id":event_id(6).as_str().replace("ak:event:","ak:realm_commit:"),
+        "expected_commit_id":event_id(6).as_str().replace("ak:event:","ak:stream_commit:"),
         "capture_metadata":{"artifact":artifact()}
     }})
 }
@@ -158,8 +158,8 @@ fn nonready_outcomes_keep_their_own_metadata_and_confirmed_stop_reference() {
     assert!(!sdk_accepts(value.clone()));
     value["recording_transition"]["capture_metadata"] = json!({
         "recording_stop_event_id":event_id(5),
-        "failure_reason_code":"x_capture_failed","failure_message":"capture failed",
-        "duration_ms":1,"retention":artifact()["retention"]
+        "recording_start_event_id":event_id(3),
+        "failure_reason_code":"media_source_unavailable"
     });
     assert!(schema_accepts(&value));
     assert!(sdk_accepts(value.clone()));
@@ -174,11 +174,9 @@ fn nonready_outcomes_keep_their_own_metadata_and_confirmed_stop_reference() {
     stopped["recording_transition"]["to"] = json!("stopped");
     assert!(!schema_accepts(&stopped));
     assert!(!sdk_accepts(stopped.clone()));
-    stopped["recording_transition"]
-        .as_object_mut()
-        .unwrap()
-        .remove("expected_commit_id");
-    stopped["recording_transition"]["capture_metadata"] = json!({"duration_ms":1});
+    let transition = stopped["recording_transition"].as_object_mut().unwrap();
+    transition.remove("expected_commit_id");
+    transition.remove("capture_metadata");
     assert!(schema_accepts(&stopped));
     assert!(sdk_accepts(stopped));
 }
@@ -188,7 +186,7 @@ fn artifact_simplification_preserves_parent_context_and_retention_validation() {
     for pointer in [
         "/call_id",
         "/recording_id",
-        "/encryption/context/realm_id",
+        "/encryption/context/scope_ref/realm_id",
         "/encryption/context/call_id",
         "/encryption/context/recording_id",
         "/encryption/context/recording_start_event_id",
@@ -200,7 +198,7 @@ fn artifact_simplification_preserves_parent_context_and_retention_validation() {
         let replacement = match pointer {
             "/call_id" | "/encryption/context/call_id" => json!(call_id(9)),
             "/recording_id" | "/encryption/context/recording_id" => json!("another-recording"),
-            "/encryption/context/realm_id" => json!(realm_id(9)),
+            "/encryption/context/scope_ref/realm_id" => json!(realm_id(9)),
             "/encryption/context/recording_start_event_id" => json!(event_id(9)),
             "/encryption/context/media_service_id" => json!("ak:did_core:web:other.example"),
             "/encryption/exporter_label" => json!("ak.other/v1"),
@@ -264,16 +262,16 @@ fn current_status_is_real_information_and_never_a_second_revision() {
 #[test]
 fn transcript_uses_its_exact_stop_and_cannot_consume_a_recording_artifact() {
     let mut value = json!({"call_id":call_id(2),"transcript_transition":{
-        "recording_id":"transcript-1","from":"stopped","to":"ready",
+        "recording_id":"transcript-1","from":"stopped","to":"failed",
         "expected_commit_id":ready()["recording_transition"]["expected_commit_id"],
         "capture_metadata":{"transcript_start_event_id":event_id(7),
-            "transcript_stop_event_id":event_id(8),"retention":artifact()["retention"]}}});
+            "transcript_stop_event_id":event_id(8),"failure_reason_code":"media_source_unavailable"}}});
     assert!(schema_accepts(&value));
     assert!(sdk_accepts(value.clone()));
     for field in [
         "transcript_start_event_id",
         "transcript_stop_event_id",
-        "retention",
+        "failure_reason_code",
     ] {
         let mut changed = value.clone();
         changed["transcript_transition"]["capture_metadata"]
@@ -328,11 +326,11 @@ fn recording_has_one_stream_algorithm_and_rejects_retired_variants() {
 }
 
 #[test]
-fn recording_start_and_pending_freeze_q_but_transcript_cannot_borrow_it() {
+fn capture_start_and_pending_freeze_the_selected_call_key() {
     use arkret_models_collaboration::events_payloads::call::CallRecordingStartPayload;
     let q = artifact()["encryption"]["key_ref"].clone();
     let mut start = json!({"call_id":call_id(2),"recording_id":"recording-1",
-        "recording_agent_id":"ak:did_core:web:media.example","capture_kind":"recording",
+        "capture_producer":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},"capture_kind":"recording",
         "mode":"audio","visible_notice":true,"capture_metadata":{"key_ref":q,"retention":artifact()["retention"]}});
     let valid: CallRecordingStartPayload = serde_json::from_value(start.clone()).unwrap();
     valid.validate().unwrap();
@@ -350,16 +348,11 @@ fn recording_start_and_pending_freeze_q_but_transcript_cannot_borrow_it() {
     start["capture_metadata"]["key_ref"] = Value::Null;
     assert!(serde_json::from_value::<CallRecordingStartPayload>(start.clone()).is_err());
     start["capture_kind"] = json!("transcript");
-    start["capture_metadata"]
-        .as_object_mut()
-        .unwrap()
-        .remove("key_ref");
-    serde_json::from_value::<CallRecordingStartPayload>(start.clone())
+    start["capture_metadata"]["key_ref"] = q.clone();
+    serde_json::from_value::<CallRecordingStartPayload>(start)
         .unwrap()
         .validate()
         .unwrap();
-    start["capture_metadata"]["key_ref"] = q.clone();
-    assert!(serde_json::from_value::<CallRecordingStartPayload>(start).is_err());
     let pending = json!({"status":"pending","details":{"key_ref":q,
         "recording_start_event_id":event_id(3),"retention":artifact()["retention"]}});
     serde_json::from_value::<CallRecordingArtifactCurrentValue>(pending.clone())
@@ -385,7 +378,7 @@ fn key_ref_raw_spelling_prefix_and_ciphertext_geometry_are_not_relaxed() {
         CallRecordingStartPayload, recording_stream_geometry,
     };
     let mut start: CallRecordingStartPayload = serde_json::from_value(json!({
-        "call_id":call_id(2),"recording_id":"recording-1","recording_agent_id":"ak:did_core:web:media.example",
+        "call_id":call_id(2),"recording_id":"recording-1","capture_producer":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},
         "capture_kind":"recording","mode":"audio","visible_notice":true,
         "capture_metadata":{"key_ref":artifact()["encryption"]["key_ref"],"retention":artifact()["retention"]}
     })).unwrap();

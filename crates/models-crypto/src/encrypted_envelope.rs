@@ -76,7 +76,7 @@ impl EventContentMaterial {
     /// Native source validation and freezing participant authority precede this
     /// pure operation; it neither derives an Event ID nor grants authorization.
     pub fn outer_event_for(event: &arkret_wire::Event) -> Result<Value> {
-        event.scope_ref.canonical_mls_group_id()?;
+        event.scope_ref.validate_chat()?;
         let mut value = serde_json::to_value(event)?;
         let outer = value.as_object_mut().ok_or_else(|| {
             WireError::Protocol("content outer Event must serialize as an object".to_owned())
@@ -172,7 +172,9 @@ impl EventContentPreEncryptionHeader {
 
     pub fn validate(&self) -> Result<()> {
         self.material.content_context.validate()?;
-        self.material.protection.validate()?;
+        self.material
+            .protection
+            .validate_for_content(&self.material.content_context)?;
         let content = &self.material.content_context;
         let root = &content.root_context;
         let outer = self.material.outer_event.as_object().ok_or_else(|| {

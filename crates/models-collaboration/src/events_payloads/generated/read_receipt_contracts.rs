@@ -30,7 +30,7 @@ pub struct ReadReceiptPolicyPayload {
 #[serde(deny_unknown_fields)]
 pub struct CurrentScopeReadReceiptPolicy {
     pub selector: CurrentSelector,
-    pub source_stream_ref: CommitStreamRef,
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: ReadReceiptPolicyPayload,
 }

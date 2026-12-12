@@ -264,9 +264,15 @@ impl KeysBackupsListParameters {
                 let id = values
                     .remove("sidecar_id")
                     .expect("present Sidecar selector");
-                Self::Sidecar(SidecarBackupPrepareQuery {
-                    sidecar_id: arkret_wire::SidecarId::new(id)?,
-                })
+                let sidecar_id = arkret_wire::SidecarId::new(id)?;
+                if let Some(start) = values.remove("start_event_ref") {
+                    Self::SidecarCapture(SidecarCapturePrepareQuery {
+                        sidecar_id,
+                        start_event_ref: arkret_wire::EventId::new(start)?,
+                    })
+                } else {
+                    Self::Sidecar(SidecarBackupPrepareQuery { sidecar_id })
+                }
             }
             None => {
                 let query = crate::KeyBackupsListQuery {
@@ -313,6 +319,10 @@ impl KeysBackupsListParameters {
         let mut pairs = Vec::new();
         let mut push = |key: &str, value: String| pairs.push((key.to_owned(), value));
         match self {
+            Self::SidecarCapture(q) => {
+                push("sidecar_id", q.sidecar_id.to_string());
+                push("start_event_ref", q.start_event_ref.to_string());
+            }
             Self::Sidecar(q) => push("sidecar_id", q.sidecar_id.to_string()),
             Self::Account(q) => {
                 if let Some(id) = &q.agent_id {

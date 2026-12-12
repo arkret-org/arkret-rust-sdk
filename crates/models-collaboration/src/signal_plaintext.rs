@@ -22,7 +22,7 @@
 use arkret_wire::signal::MAX_SIGNAL_PLAINTEXT_BYTES;
 use arkret_wire::{
     ActorId, DeviceId, ErrorCode, EventId, Hash, Hlc, ReadReceiptScope, Result, SchemaId, ScopeRef,
-    SignalClass, SignalEnvelope, StrandId, WireError, canonical,
+    SignalClass, SignalEnvelope, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
@@ -584,11 +584,15 @@ impl SignalPlaintextProfile for PresencePlaintext {
 }
 
 impl TypingPlaintext {
-    pub fn new(payload_sequence: u64, strand_id: StrandId, typing: bool) -> Result<Self> {
+    pub fn new(
+        payload_sequence: u64,
+        target_ref: crate::signal_message_stream::SignalTargetRef,
+        typing: bool,
+    ) -> Result<Self> {
         let payload = Self {
             kind: TypingPlaintextKind::Value,
             payload_sequence,
-            strand_id,
+            target_ref,
             typing,
             ttl_ms: 5_000,
         };

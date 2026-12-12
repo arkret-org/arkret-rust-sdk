@@ -2,7 +2,7 @@
 //! bindings. No private MLS provider or member-held state is required.
 
 use arkret_models_crypto::MlsEndpointIdentity;
-use arkret_wire::{MlsWelcomeRecipientEndpoint, ScopeRef};
+use arkret_wire::{EndpointId, ScopeRef};
 
 use crate::{MlsError as Error, MlsVerifiedLeafBinding, Result};
 
@@ -59,7 +59,7 @@ pub fn content_endpoint_from_verified_roster<'a>(
     }
     let (endpoint, authorization_event_ref) = match &binding.endpoint {
         MlsEndpointIdentity::HumanDevice { device_id, .. } => (
-            MlsWelcomeRecipientEndpoint::Device {
+            EndpointId::Device {
                 device_id: device_id.clone(),
             },
             binding.device_authorize_event_id.clone().ok_or_else(|| {
@@ -71,7 +71,7 @@ pub fn content_endpoint_from_verified_roster<'a>(
             agent_key_authorize_event_id,
             ..
         } => (
-            MlsWelcomeRecipientEndpoint::AgentRuntime {
+            EndpointId::AgentRuntime {
                 verification_method: verification_method.clone(),
             },
             agent_key_authorize_event_id.clone(),

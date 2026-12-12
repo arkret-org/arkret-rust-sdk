@@ -19,7 +19,7 @@
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiSubmitMessageRequestBody {
     pub sender_actor_id: ActorId,
-    pub sender_endpoint: arkret_wire::MlsWelcomeRecipientEndpoint,
+    pub sender_endpoint: arkret_wire::EndpointId,
     pub event_submission: EventAdmissionSubmission,
     #[serde(
         default,

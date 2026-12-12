@@ -164,14 +164,16 @@ fn native_series_writer_requires_its_service_control_branch() {
             "kind" => wrong.kind = EventKind::RealmActorCreate,
             "actor" => wrong.actor_id = realm_actor_selector_subject(&selector).unwrap().clone(),
             "realm" => {
-                wrong.realm_id = arkret_wire::RealmId::from_event_id(&EventId::from_digest(
-                    DigestSuite::Sha256,
-                    [99; 32],
-                ));
+                wrong.scope_ref = ScopeRef::RealmControl {
+                    realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
+                        DigestSuite::Sha256,
+                        [99; 32],
+                    )),
+                };
             }
             "scope" => {
                 wrong.scope_ref = ScopeRef::Realm {
-                    realm_id: wrong.realm_id.clone(),
+                    realm_id: wrong.require_realm_id().unwrap(),
                 };
             }
             "applet" => wrong.applet_id = None,
@@ -223,7 +225,7 @@ fn native_series_writer_uses_current_v1_typed_record_validation() {
                 wrong.payload.insert(
                     "effective_scope".into(),
                     json!(ScopeRef::RealmControl {
-                        realm_id: wrong.realm_id.clone(),
+                        realm_id: wrong.require_realm_id().unwrap(),
                     }),
                 );
             }

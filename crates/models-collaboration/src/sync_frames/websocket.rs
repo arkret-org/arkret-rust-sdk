@@ -11,7 +11,7 @@
 //! own durable coordinates: an account frame keeps the account subscribe
 //! cursor, an events frame keeps its own per-subscription cursor and
 //! `realm_id`, and durable stream continuity is always
-//! [`arkret_wire::CommitStreamRef`] plus `stream_position`. Nothing on this
+//! [`arkret_wire::StreamRef`] plus `stream_position`. Nothing on this
 //! rail expresses a Realm-global position, and `channel_id` is a per-connection
 //! multiplexing handle with no protocol meaning outside the socket.
 
@@ -23,7 +23,7 @@ use arkret_wire::websocket_binding::{
     validate_websocket_opaque_id, validate_websocket_ping_id, validate_websocket_session_grant,
 };
 use arkret_wire::{
-    ActorId, RealmId, Result, WebSocketOperationId, WebSocketTransportError, WireError,
+    ActorId, Result, StreamRef, WebSocketOperationId, WebSocketTransportError, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -518,7 +518,7 @@ impl WebSocketAccountOpenParameters {
 #[serde(deny_unknown_fields)]
 pub struct WebSocketEventsOpenParameters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub realm_ids: Option<Vec<RealmId>>,
+    pub stream_refs: Option<Vec<StreamRef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actor_ids: Option<Vec<ActorId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -529,28 +529,23 @@ pub struct WebSocketEventsOpenParameters {
 
 impl WebSocketEventsOpenParameters {
     pub fn validate(&self) -> Result<()> {
-        let realms = self.realm_ids.as_deref().unwrap_or_default();
+        let streams = self.stream_refs.as_deref().unwrap_or_default();
         let actors = self.actor_ids.as_deref().unwrap_or_default();
-        if realms.is_empty() && actors.is_empty() {
+        if streams.is_empty() && actors.is_empty() {
             return Err(protocol_error(
-                "events channel requires realm_ids or actor_ids",
+                "events channel requires stream_refs or actor_ids",
             ));
         }
-        if realms.len() > WEBSOCKET_MAX_SELECTOR_ITEMS
+        if streams.len() > 64
+            || self.stream_refs.as_ref().is_some_and(Vec::is_empty)
             || actors.len() > WEBSOCKET_MAX_SELECTOR_ITEMS
         {
             return Err(protocol_error(
-                "events channel selector exceeds 256 entries",
+                "events channel requires 1..=64 streams or at most 256 actors",
             ));
         }
-        if realms
-            .iter()
-            .map(RealmId::as_str)
-            .collect::<BTreeSet<_>>()
-            .len()
-            != realms.len()
-        {
-            return Err(protocol_error("events channel realm_ids repeat a Realm"));
+        if streams.iter().collect::<BTreeSet<_>>().len() != streams.len() {
+            return Err(protocol_error("events channel stream_refs repeat a stream"));
         }
         let mut seen = BTreeSet::new();
         for actor_id in actors {
@@ -1867,9 +1862,12 @@ mod tests {
             channel_id: channel.to_owned(),
             operation_id: WebSocketOperationId::CommittedEventStreamSubscribe,
             parameters: WebSocketOpenParameters::Events(WebSocketEventsOpenParameters {
-                realm_ids: Some(vec![
-                    RealmId::new("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs").unwrap(),
-                ]),
+                stream_refs: Some(vec![StreamRef::Realm {
+                    realm_id: arkret_wire::RealmId::new(
+                        "ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs",
+                    )
+                    .unwrap(),
+                }]),
                 actor_ids: None,
                 after: None,
                 catchup: None,
@@ -1994,10 +1992,10 @@ mod tests {
             "kind": "open",
             "channel_id": "channel-1",
             "operation_id": "ak.self.signal.stream.subscribe.v1",
-            "parameters": {"realm_ids": []},
+            "parameters": {"stream_refs": []},
         }))
         .expect_err("the Signal channel takes no members");
-        assert!(error.to_string().contains("realm_ids"), "{error}");
+        assert!(error.to_string().contains("stream_refs"), "{error}");
     }
 
     #[test]
@@ -2022,7 +2020,7 @@ mod tests {
                 payload: WebSocketChannelControlPayload::Events(Box::new(
                     CommittedEventSubscribeFrame {
                         kind: CommittedEventSubscribeFrameKind::Checkpoint,
-                        realm_id: None,
+                        stream_ref: None,
                         cursor: Some("ak:cursor:abc".to_owned()),
                         payload: None,
                         reconnect_after_ms: None,
@@ -2059,7 +2057,7 @@ mod tests {
         let payload =
             WebSocketChannelControlPayload::Events(Box::new(CommittedEventSubscribeFrame {
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
-                realm_id: None,
+                stream_ref: None,
                 cursor: None,
                 payload: None,
                 reconnect_after_ms: None,
@@ -2198,7 +2196,7 @@ mod tests {
             payload: WebSocketChannelControlPayload::Events(Box::new(
                 CommittedEventSubscribeFrame {
                     kind: CommittedEventSubscribeFrameKind::Checkpoint,
-                    realm_id: None,
+                    stream_ref: None,
                     cursor: Some("ak:cursor:ZXZlbnRzLWN1cnNvci0wMDAx".to_owned()),
                     payload: None,
                     reconnect_after_ms: None,

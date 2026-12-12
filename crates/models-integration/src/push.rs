@@ -1,20 +1,19 @@
 //! Arkret push surface models and helpers.
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::Value;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PushRule {
     pub rule_id: String,
     pub kind: PushRuleKind,
-    #[serde(default = "default_push_rule_enabled")]
     pub enabled: bool,
     #[serde(deserialize_with = "deserialize_push_rule_locus")]
     pub evaluation_locus: String,
-    #[serde(default)]
     pub conditions: Vec<PushCondition>,
-    #[serde(default)]
     pub actions: Vec<PushRuleAction>,
 }
 
@@ -55,24 +54,169 @@ impl PushRuleAction {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PushCondition {
-    pub kind: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub field: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pattern: Option<Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub op: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub value: Option<i64>,
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PushCondition {
+    FieldMatch { field: String, pattern: String },
+    ContainsKeyword { pattern: String },
+    MentionsActor {},
+    IsDirectMessage {},
+    MemberCount { pattern: PushMemberCount },
+    StrandTrack { pattern: String },
+    WatchState { pattern: PushWatchPattern },
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PushMemberCount {
+    pub op: PushCountOp,
+    pub value: u64,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PushCountOp {
+    Eq,
+    Ne,
+    Lt,
+    Lte,
+    Gt,
+    Gte,
+}
+
+impl PushMemberCount {
+    pub fn matches(&self, count: u64) -> bool {
+        match self.op {
+            PushCountOp::Eq => count == self.value,
+            PushCountOp::Ne => count != self.value,
+            PushCountOp::Lt => count < self.value,
+            PushCountOp::Lte => count <= self.value,
+            PushCountOp::Gt => count > self.value,
+            PushCountOp::Gte => count >= self.value,
+        }
+    }
+
+    /// Decide only from the disclosed inclusive interval, including open-ended buckets.
+    pub fn matches_bucket(&self, lower: u64, upper: Option<u64>) -> Result<bool, &'static str> {
+        let end = upper.unwrap_or(u64::MAX);
+        let result = self.matches(lower);
+        if end < lower
+            || result != self.matches(end)
+            || ((lower..=end).contains(&self.value) && result != self.matches(self.value))
+        {
+            return Err("param_invalid");
+        }
+        Ok(result)
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PushWatchPattern {
+    One(StrandWatchLevel),
+    Many(Vec<StrandWatchLevel>),
+}
+
+use arkret_models_collaboration::events_payloads::StrandWatchLevel;
+
+impl PushWatchPattern {
+    pub fn matches(&self, state: &str) -> bool {
+        let level = match state {
+            "muted" => StrandWatchLevel::Muted,
+            "mentions_only" => StrandWatchLevel::MentionsOnly,
+            "participating" => StrandWatchLevel::Participating,
+            "all" => StrandWatchLevel::All,
+            _ => return false,
+        };
+        match self {
+            Self::One(value) => *value == level,
+            Self::Many(values) => values.contains(&level),
+        }
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PushRulesConfiguration {
-    #[serde(default)]
+    #[serde(deserialize_with = "read_rules", serialize_with = "write_rules")]
     pub rules: Vec<PushRule>,
+}
+
+impl PushRulesConfiguration {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        validate_rules(&self.rules)
+    }
+
+    pub fn validate_for_buckets(&self, buckets: &[(u64, Option<u64>)]) -> Result<(), &'static str> {
+        self.validate()?;
+        for rule in &self.rules {
+            for condition in &rule.conditions {
+                if let PushCondition::MemberCount { pattern } = condition {
+                    for &(lower, upper) in buckets {
+                        pattern.matches_bucket(lower, upper)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn read_rules<'de, D: Deserializer<'de>>(de: D) -> Result<Vec<PushRule>, D::Error> {
+    let rules = Vec::<PushRule>::deserialize(de)?;
+    validate_rules(&rules).map_err(serde::de::Error::custom)?;
+    Ok(rules)
+}
+
+fn write_rules<S: serde::Serializer>(rules: &[PushRule], serializer: S) -> Result<S::Ok, S::Error> {
+    validate_rules(rules).map_err(serde::ser::Error::custom)?;
+    rules.serialize(serializer)
+}
+
+fn valid_set<T: Eq>(items: &[T], maximum: usize) -> bool {
+    !items.is_empty()
+        && items.len() <= maximum
+        && items
+            .iter()
+            .enumerate()
+            .all(|(index, item)| !items[..index].contains(item))
+}
+
+fn validate_rules(rules: &[PushRule]) -> Result<(), &'static str> {
+    let mut ids = HashSet::with_capacity(rules.len());
+    for rule in rules {
+        if rule.evaluation_locus == "server" {
+            return Err("unsupported_feature");
+        }
+        if rule.evaluation_locus != "client"
+            || rule.rule_id.is_empty()
+            || rule.rule_id.starts_with("ak:")
+            || !ids.insert(rule.rule_id.as_str())
+            || !valid_set(&rule.actions, 5)
+            || (rule.actions.contains(&PushRuleAction::DontNotify) && rule.actions.len() != 1)
+        {
+            return Err("schema_violation");
+        }
+        for condition in &rule.conditions {
+            match condition {
+                PushCondition::FieldMatch { field, .. } if field.is_empty() => {
+                    return Err("schema_violation");
+                }
+                PushCondition::ContainsKeyword { pattern } if pattern.is_empty() => {
+                    return Err("schema_violation");
+                }
+                PushCondition::WatchState {
+                    pattern: PushWatchPattern::Many(items),
+                } if !valid_set(items, 4) => return Err("schema_violation"),
+                _ => {}
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -116,20 +260,39 @@ where
     let value = String::deserialize(deserializer)?;
     if value == "client" {
         Ok(value)
-    } else {
+    } else if value == "server" {
         Err(serde::de::Error::custom(
             "unsupported_feature: v1 push rules require evaluation_locus=client",
         ))
+    } else {
+        Err(serde::de::Error::custom("schema_violation"))
     }
-}
-
-fn default_push_rule_enabled() -> bool {
-    true
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ordered_private_rules_round_trip_and_use_disclosed_count_intervals() {
+        let body = serde_json::json!({"rules":[{
+            "rule_id":"participating", "enabled":true, "kind":"content", "evaluation_locus":"client",
+            "conditions":[{"kind":"watch_state","pattern":["participating","all"]},
+                          {"kind":"member_count","pattern":{"op":"lte","value":10}}],
+            "actions":["notify","highlight"]
+        }]});
+        let rules: PushRulesConfiguration = serde_json::from_value(body.clone()).unwrap();
+        rules
+            .validate_for_buckets(&[(1, Some(10)), (11, None)])
+            .unwrap();
+        assert_eq!(serde_json::to_value(&rules).unwrap(), body);
+        let count = PushMemberCount {
+            op: PushCountOp::Lte,
+            value: 10,
+        };
+        assert_eq!(count.matches_bucket(1, Some(10)), Ok(true));
+        assert_eq!(count.matches_bucket(11, None), Ok(false));
+    }
 
     #[test]
     fn push_rules_reject_server_evaluation_locus() {

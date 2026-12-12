@@ -184,7 +184,6 @@ impl CarrierFixture {
         let event = Event {
             event_id: event_id(50),
             kind,
-            realm_id: realm.clone(),
             scope_ref: arkret_wire::ScopeRef::Realm { realm_id: realm },
             actor_id: self.source.issuer.contact_actor_id(),
             executed_by: None,
@@ -629,7 +628,7 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
         current_root_seed: &[42; 32],
         next_root_public_key_multibase: &future,
         controller_principal_id: &controller.principal_id,
-        principal_control_realm_id: &event.realm_id,
+        principal_control_realm_id: &event.require_realm_id().unwrap(),
         requested_scope_digest: &f.source.round,
     })
     .unwrap();
@@ -775,10 +774,10 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
         .remove("unproven");
 
     let mut wrong = event.clone();
-    wrong.realm_id =
+    let other_realm =
         arkret_wire::RealmId::new("ak:realm:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e").unwrap();
     wrong.scope_ref = arkret_wire::ScopeRef::Realm {
-        realm_id: wrong.realm_id.clone(),
+        realm_id: other_realm,
     };
     wrong = f.sign_event(wrong);
     assert!(verify_agent_holder_binding(&wrong, &holder, None, &history).is_err());
@@ -1053,7 +1052,7 @@ fn narrowing_retains_an_existing_scope_instance_and_readd_uses_new_original() {
     );
     let participant = ContactParticipant {
         account_id: holder.contact_actor_id().as_account_id().unwrap().clone(),
-        realm_id: operation.event().realm_id.clone(),
+        realm_id: operation.event().require_realm_id().unwrap(),
         verification_method: operation.producer_signer().verification_method().clone(),
         signing_seed: [22; 32],
         authority: &fixture.b,
@@ -1592,7 +1591,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
     let peer = terminal.peer().clone();
     let p = ContactParticipant {
         account_id: holder.contact_actor_id().as_account_id().unwrap().clone(),
-        realm_id: terminal.event().realm_id.clone(),
+        realm_id: terminal.event().require_realm_id().unwrap(),
         verification_method: terminal.producer_signer().verification_method().clone(),
         signing_seed: [22; 32],
         authority: &f.b,
@@ -1682,7 +1681,7 @@ fn independently_observed_gap_narrowing_fences_old_grants_without_inventing_a_he
             .as_account_id()
             .unwrap()
             .clone(),
-        realm_id: prior.event().realm_id.clone(),
+        realm_id: prior.event().require_realm_id().unwrap(),
         verification_method: prior.producer_signer().verification_method().clone(),
         signing_seed: [22; 32],
         authority: &f.b,

@@ -12,6 +12,31 @@ include!("generated/content_history_contracts.rs");
 
 mod scope_cleanup;
 
+/// Only rekeyed entries carry their own coordinates. A retired scope is
+/// identified and authenticated by the original governor proof alone.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(untagged, deny_unknown_fields)]
+pub enum ContentScopeCleanup {
+    Rekeyed {
+        state: RekeyedState,
+        effective_scope: arkret_wire::ScopeRef,
+        genesis_event_ref: arkret_wire::EventId,
+        winning_commit: arkret_wire::CommittedEventRef,
+        remaining_old_leaf_count: u32,
+        root_refs: Vec<arkret_wire::Hash>,
+        backup_refs: Vec<arkret_wire::BackupId>,
+    },
+    Retired(ContentRetiredScopeCleanup),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum RekeyedState {
+    Rekeyed,
+}
+
 pub use scope_cleanup::ContentRecoveryScopeCleanupAuthorizationUnsigned;
 
 /// Local unsigned signing input, never a wire authorization or storage proof.
@@ -62,7 +87,7 @@ impl From<&ContentBackupSourceAttestation> for ContentBackupSourceDraft {
 impl ContentBackupSourceDraft {
     pub fn validate(&self) -> Result<()> {
         self.producer.validate()?;
-        self.effective_scope.canonical_mls_group_id()?;
+        self.effective_scope.validate_chat()?;
         sha256_ref(&self.event_original_digest)?;
         sha256_ref(&self.protections_digest)?;
         if self.producer.actor_id.as_account_id().is_none()
@@ -238,7 +263,7 @@ impl ContentRootContext {
         if self.cipher_suite != "MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519" {
             return protocol("unsupported content-root MLS ciphersuite");
         }
-        self.effective_scope.canonical_mls_group_id()?;
+        self.effective_scope.validate_chat()?;
         Ok(())
     }
 }
@@ -246,7 +271,7 @@ impl ContentRootContext {
 impl ContentEndpoint {
     pub fn validate(&self) -> Result<()> {
         bytes32(&self.signature_key_base64url)?;
-        if let arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+        if let arkret_wire::EndpointId::AgentRuntime {
             verification_method,
         } = &self.endpoint
             && verification_method.as_str().is_empty()
@@ -289,7 +314,7 @@ impl HistoryRequest {
                 || ids.iter().collect::<BTreeSet<_>>().len() != ids.len()
                 || !matches!(
                     self.history_cut.stream_ref,
-                    arkret_wire::CommitStreamRef::Realm { .. }
+                    arkret_wire::StreamRef::Realm { .. }
                 ))
         {
             return protocol("invalid current List title request");
@@ -378,7 +403,7 @@ impl HistoryGrant {
                 || !(67..=87382).contains(&sealed.len())
                 || !matches!(
                     self.history_cut.stream_ref,
-                    arkret_wire::CommitStreamRef::Realm { .. }
+                    arkret_wire::StreamRef::Realm { .. }
                 )
             {
                 return protocol("invalid current List title grant");
@@ -430,9 +455,32 @@ fn unique<T: Ord>(values: &[T]) -> bool {
 }
 
 impl ContentProtection {
+    /// Verify the producer's backup obligation after authenticating the Event and its effective
+    /// scope. A Sidecar agent's deposits additionally depend on the owner's recovery policy.
+    pub fn validate_for_content(&self, content: &ContentContext) -> Result<()> {
+        self.validate()?;
+        let agent = matches!(
+            content.producer.endpoint,
+            arkret_wire::EndpointId::AgentRuntime { .. }
+        );
+        if (!agent && self.backup_refs.is_empty())
+            || (agent
+                && content
+                    .root_context
+                    .effective_scope
+                    .as_realm_scope()
+                    .is_some()
+                && !self.backup_refs.is_empty())
+        {
+            return protocol(
+                "backup dependencies disagree with the verified content producer and scope",
+            );
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         if self.root_refs.is_empty()
-            || self.backup_refs.is_empty()
             || self.root_refs.len() > 256
             || self.blob_refs.len() > 256
             || self.backup_refs.len() > 256
@@ -516,7 +564,7 @@ impl ContentRecoveryInventoryEntry {
     /// or its private PCR cut. Native completeness remains a separate gate.
     pub fn validate_for_replacement(&self, replacement: &ContentEndpoint) -> Result<()> {
         replacement.validate()?;
-        Ok(())
+        self.effective_scope.validate_chat()
     }
 }
 
@@ -619,41 +667,28 @@ impl ContentCleanupInventory {
             return protocol("cleanup differs from its frozen inventory");
         }
         for (cleanup, entry) in self.scope_cleanups.iter().zip(&inventory.entries) {
-            let (scope, genesis) = match cleanup {
-                ContentScopeCleanup::Rekeyed {
-                    effective_scope,
-                    genesis_event_ref,
-                    ..
-                }
-                | ContentScopeCleanup::Removed {
-                    effective_scope,
-                    genesis_event_ref,
-                    ..
-                }
-                | ContentScopeCleanup::Terminated {
-                    effective_scope,
-                    genesis_event_ref,
-                    ..
-                } => (effective_scope, genesis_event_ref),
-            };
-            if scope != &entry.effective_scope || genesis != &entry.genesis_event_ref {
-                return protocol("missing, reordered or unfinished scope cleanup");
-            }
             match cleanup {
                 ContentScopeCleanup::Rekeyed {
+                    effective_scope: scope,
+                    genesis_event_ref,
                     winning_commit,
                     remaining_old_leaf_count,
                     root_refs,
                     backup_refs,
                     ..
                 } => {
+                    if scope != &entry.effective_scope
+                        || genesis_event_ref != &entry.genesis_event_ref
+                    {
+                        return protocol("missing, reordered or unfinished scope cleanup");
+                    }
                     if *remaining_old_leaf_count != 0
                         || !(1..=256).contains(&root_refs.len())
-                        || !(1..=256).contains(&backup_refs.len())
+                        || backup_refs.len() > 256
                         || !unique(root_refs)
                         || !unique(backup_refs)
                         || winning_commit.stream_ref
-                            != arkret_wire::CommitStreamRef::from_scope(scope, None)?
+                            != arkret_wire::StreamRef::from_scope(scope, None)?
                     {
                         return protocol(
                             "rekeyed cleanup lacks its exact scope or sufficient unique references",
@@ -663,33 +698,13 @@ impl ContentCleanupInventory {
                         sha256_ref(root)?;
                     }
                 }
-                ContentScopeCleanup::Removed {
-                    retirement_proof, ..
-                } if matches!(
-                    retirement_proof,
-                    ContentScopeRetirementProof::Removed { .. }
-                ) =>
-                {
-                    retirement_proof.validate_binding(
+                ContentScopeCleanup::Retired(retired) => {
+                    retired.retirement_proof.validate_binding(
                         &inventory.replacement,
                         entry,
                         inventory_digest,
                     )?;
                 }
-                ContentScopeCleanup::Terminated {
-                    retirement_proof, ..
-                } if matches!(
-                    retirement_proof,
-                    ContentScopeRetirementProof::Terminated { .. }
-                ) =>
-                {
-                    retirement_proof.validate_binding(
-                        &inventory.replacement,
-                        entry,
-                        inventory_digest,
-                    )?;
-                }
-                _ => return protocol("cleanup state differs from its original retirement proof"),
             }
         }
         Ok(())
@@ -749,8 +764,7 @@ impl ContentScopeRetirementProof {
             || inventory_entry_digest.as_str() != arkret_canonical::canonical_sha256(entry)?
             || effective_scope != &entry.effective_scope
             || genesis_event_ref != &entry.genesis_event_ref
-            || scope_cut.stream_ref
-                != arkret_wire::CommitStreamRef::from_scope(effective_scope, None)?
+            || scope_cut.stream_ref != arkret_wire::StreamRef::from_scope(effective_scope, None)?
         {
             return protocol("retirement proof differs from the frozen subject or scope inventory");
         }

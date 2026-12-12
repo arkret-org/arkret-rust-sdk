@@ -3,7 +3,7 @@
 use arkret_canonical::canonical::{canonical_json_bytes, sha256_digest};
 use arkret_wire::{
     AccountId, Base64UrlString, CurrentState, DidCoreId, DidUrl, Event, EventId, Hash,
-    NonEmptyString, RealmCommit, RealmCommitId, RealmId, Result, SignerEvidenceRef, WireError,
+    NonEmptyString, RealmId, Result, SignerEvidenceRef, StreamCommit, StreamCommitId, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -35,7 +35,7 @@ pub struct AgentKeyAuthorization {
     pub public_key: AgentRuntimePublicKey,
     pub public_key_digest: Hash,
     pub controller_principal_id: DidCoreId,
-    pub accepted_commit_id: RealmCommitId,
+    pub accepted_commit_id: StreamCommitId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -51,8 +51,8 @@ pub struct AgentKeyAuthorization {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentKeyStateWitness {
-    pub commit_id: RealmCommitId,
-    pub commit: RealmCommit,
+    pub commit_id: StreamCommitId,
+    pub commit: StreamCommit,
     pub current_state: CurrentState,
 }
 
@@ -68,8 +68,8 @@ pub enum AgentLifecycleProvenance {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentLifecycleWitness {
-    pub commit_id: RealmCommitId,
-    pub commit: RealmCommit,
+    pub commit_id: StreamCommitId,
+    pub commit: StreamCommit,
     pub current_state: CurrentState,
     pub accepted_status_event: Event,
     pub provenance: AgentLifecycleProvenance,
@@ -78,8 +78,8 @@ pub struct AgentLifecycleWitness {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentCommitLineage {
-    pub witness_commit_id: RealmCommitId,
-    pub predecessor_commit_ids: Vec<RealmCommitId>,
+    pub witness_commit_id: StreamCommitId,
+    pub predecessor_commit_ids: Vec<StreamCommitId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -87,7 +87,7 @@ pub struct AgentCommitLineage {
 pub struct AgentAcceptedAuthorityBundle {
     pub realm_id: RealmId,
     pub genesis_event: Event,
-    pub genesis_commit: RealmCommit,
+    pub genesis_commit: StreamCommit,
     pub signer_histories: Vec<AuthenticatedServiceResolution>,
 }
 
@@ -148,14 +148,14 @@ impl AgentSignerDependency {
 pub struct AgentAuthorityState {
     pub authority_id: DidCoreId,
     pub agent_id: DidCoreId,
-    pub source_commit_id: RealmCommitId,
+    pub source_commit_id: StreamCommitId,
     pub pcr_genesis_event: Event,
     pub key_authorization_event: Event,
     pub authorization: AgentKeyAuthorization,
     pub key_state_witness: AgentKeyStateWitness,
     pub agent_lifecycle_witness: AgentLifecycleWitness,
     pub commit_lineages: Vec<AgentCommitLineage>,
-    pub commits: Vec<RealmCommit>,
+    pub commits: Vec<StreamCommit>,
     pub authority_bundle: AgentAcceptedAuthorityBundle,
     pub signer_dependencies: Vec<AgentSignerDependency>,
     pub producer_bindings: Vec<AgentProducerBinding>,
@@ -165,7 +165,7 @@ pub struct AgentAuthorityState {
 #[serde(deny_unknown_fields)]
 pub struct AgentProducerBinding {
     pub event_ref: EventId,
-    pub accepted_commit_id: RealmCommitId,
+    pub accepted_commit_id: StreamCommitId,
     pub signer_resolution_evidence_ref: SignerEvidenceRef,
 }
 
@@ -260,7 +260,7 @@ impl AgentAuthorityState {
     pub fn validate_binding(&self, account: &AccountId) -> Result<()> {
         arkret_wire::validate_agent_key_identifier(self.authorization.agent_key_id.as_str())?;
         let genesis = &self.pcr_genesis_event;
-        let realm = &genesis.realm_id;
+        let realm = &genesis.require_realm_id()?;
         let governance = arkret_wire::GenesisGovernance::from_genesis(genesis)?;
         if !matches!(governance, arkret_wire::GenesisGovernance::Agent(_)) {
             return Err(invalid(
@@ -283,10 +283,10 @@ impl AgentAuthorityState {
         }
         for (position, commit) in self.commits.iter().enumerate() {
             commit.validate_content_address()?;
-            if commit.realm_id != *realm
+            if commit.realm_id() != Some(realm)
                 || commit.governance_generation != 0
                 || commit.authority_ref
-                    != arkret_wire::RealmCommitAuthorityRef::GenesisOrChangeEvent(
+                    != arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(
                         genesis.event_id.clone(),
                     )
                 || commit.stream_ref != self.authority_bundle.genesis_commit.stream_ref
@@ -375,7 +375,7 @@ impl AgentAuthorityState {
             || binding.accepted_commit_id != key.commit_id
             || binding.accepted_at != key.commit.committed_at
             || key.commit.event_ref != self.key_authorization_event.event_id
-            || self.key_authorization_event.realm_id != *realm
+            || self.key_authorization_event.realm_id().as_ref() != Some(realm)
             || self.key_authorization_event.actual_signer().as_account_id()
                 != Some(&AccountId::new(
                     binding.controller_principal_id.clone(),
@@ -465,7 +465,7 @@ impl AgentAuthorityState {
             || value.as_str() != Some(expected_status)
             || status.event_id != *expected_event
             || status.kind != expected_kind
-            || status.realm_id != *realm
+            || status.realm_id().as_ref() != Some(realm)
             || lifecycle.commit.event_ref != status.event_id
             || (expected_kind == arkret_wire::EventKind::RealmCreate
                 && (status != genesis

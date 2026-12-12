@@ -3,7 +3,6 @@
 // Input: schemas/account-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/event-payload.schema.json
-// Input: schemas/realm.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `event-payload.schema.json#/$defs/realm_join_rule_payload`.
@@ -57,26 +56,6 @@ pub struct RealmTombstonePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub replacement_event_id: Option<ObjectRef>,
-}
-
-/// Counterpart: `event-payload.schema.json#/$defs/realm_destroy_payload`.
-/// Strong type for `ak.realm.destroy` payloads
-/// (`event-payload.schema.json#/$defs/realm_destroy_payload`).
-///
-/// Terminal lifecycle event with no successor. `reason` is required;
-/// `verification_stub_required` defaults to `true` (omitted on the wire when
-/// unset so the reducer applies its default). `additionalProperties:false`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmDestroyPayload {
-    pub reason: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub retention_policy_id: Option<ObjectRef>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub verification_stub_required: Option<bool>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/object_lifecycle_payload`.

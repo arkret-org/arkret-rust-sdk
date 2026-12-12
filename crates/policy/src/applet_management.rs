@@ -118,7 +118,7 @@ pub fn select_applet_management(
         .resources
         .ok_or(AppletManagementError::InvalidOperationContext)?;
     if (context.device_control.is_some() && !scoped_publication)
-        || context.effective_scope.realm_id_opt() != Some(context.realm_id)
+        || context.effective_scope.realm_id() != Some(context.realm_id)
         || !resources.iter().any(|resource| {
             resource.kind == PolicyResourceKind::Realm
                 && resource.realm_id.as_ref() == Some(context.realm_id)

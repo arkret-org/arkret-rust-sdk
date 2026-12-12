@@ -84,7 +84,7 @@ fn grant_list() -> Value {
         "grants": [{
             "grant": grant(),
             "revision": {
-                "commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+                "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
                 "stream_position": 41
             }
         }],
@@ -178,7 +178,7 @@ fn realm_root_wire_token_is_closed_and_rejects_legacy_basis() {
         "authority_generation": "0",
         "basis": {
             "event_id": "ak:event:AR9qVnHK4a0914zPmH5CRZLTjSSV_8ghJKuGGivDaExf",
-            "commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+            "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
             "stream_ref": {
                 "kind": "realm",
                 "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"

@@ -172,7 +172,7 @@ pub fn verify_realm_actor_content_backup_source(
         pin(&transition.handoff.new_authority_acceptance_signature)?;
     }
     let verify_original = |event: &arkret_wire::Event,
-                           commit: &arkret_wire::RealmCommit,
+                           commit: &arkret_wire::StreamCommit,
                            fact: Option<
         &arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
     >|
@@ -226,7 +226,7 @@ pub fn verify_realm_actor_content_backup_source(
             || authority.authority_service_at(handoff.to_generation) != Some(&handoff.to_service_id)
             || !authority.authorizes_issuer_at(
                 &handoff.to_service_id,
-                Some(&arkret_wire::RealmCommitAuthorityRef::Handoff(
+                Some(&arkret_wire::StreamCommitAuthorityRef::Handoff(
                     handoff.handoff_id.clone(),
                 )),
                 handoff.new_authority_acceptance_signature.created_at,

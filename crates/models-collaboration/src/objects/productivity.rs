@@ -1129,7 +1129,7 @@ impl PinCurrentValue {
     /// Check note references against the revision and source stream of the enclosing row.
     pub fn validate_at(
         &self,
-        stream: &arkret_wire::CommitStreamRef,
+        stream: &arkret_wire::StreamRef,
         revision: &arkret_wire::CurrentRevision,
     ) -> Result<()> {
         for source in self
@@ -1323,7 +1323,6 @@ impl SearchPolicy {
 pub struct EncryptedShardRef {
     pub shard_key: String,
     pub blob_ref: BlobId,
-    pub ciphertext_digest: String,
 }
 
 impl EncryptedShardRef {
@@ -1333,7 +1332,6 @@ impl EncryptedShardRef {
                 "encrypted shard shard_key must be an opaque derived key".to_owned(),
             ));
         }
-        Hash::new(self.ciphertext_digest.clone())?;
         Ok(())
     }
 }
@@ -1341,7 +1339,7 @@ impl EncryptedShardRef {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EncryptedIndexManifest {
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub index_generation: u64,
     pub shards: Vec<EncryptedShardRef>,
     pub updated_hlc: String,
@@ -1349,6 +1347,7 @@ pub struct EncryptedIndexManifest {
 
 impl EncryptedIndexManifest {
     pub fn validate(&self) -> Result<()> {
+        self.scope_ref.validate_chat()?;
         if self.shards.is_empty() {
             return Err(WireError::Protocol(
                 "encrypted index manifest requires at least one shard".to_owned(),
@@ -1711,7 +1710,6 @@ pub enum FileTransferStatus {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BlindIndexQuery {
-    pub realm_id: RealmId,
     pub effective_scope: ScopeRef,
     pub epoch: u64,
     pub index_generation: u64,
@@ -1720,11 +1718,7 @@ pub struct BlindIndexQuery {
 
 impl BlindIndexQuery {
     pub fn validate(&self) -> Result<()> {
-        if self.effective_scope.realm_id() != &self.realm_id {
-            return Err(WireError::Protocol(
-                "blind_index_query.effective_scope must be bound to realm_id".to_owned(),
-            ));
-        }
+        self.effective_scope.validate_chat()?;
         if self.blind_tokens.is_empty() {
             return Err(WireError::Protocol(
                 "blind_index_query.blind_tokens must not be empty".to_owned(),
@@ -1770,7 +1764,7 @@ pub struct RealmRemark {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verified_title_at_save: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub verified_owning_organization_ids_at_save: Vec<DidCoreId>,
+    pub verified_owning_organization_at_save_ids: Vec<DidCoreId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub saved_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2171,7 +2165,7 @@ impl RealmRemark {
             tags: Vec::new(),
             pinned: false,
             verified_title_at_save: None,
-            verified_owning_organization_ids_at_save: Vec::new(),
+            verified_owning_organization_at_save_ids: Vec::new(),
             saved_at,
             updated_at: None,
         }
@@ -2749,3 +2743,111 @@ fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
 }
 
 include!("generated/productivity_contracts.rs");
+
+/// Private UI preferences retain namespaced extension objects across edits.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClientUiState {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidebar_collapsed: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_recent_realms",
+        serialize_with = "serialize_recent_realms"
+    )]
+    pub recent_realm_ids: Option<Vec<RealmId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub language: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub theme: Option<ClientUiTheme>,
+    #[serde(
+        flatten,
+        deserialize_with = "deserialize_ui_extensions",
+        serialize_with = "serialize_ui_extensions"
+    )]
+    pub extensions: BTreeMap<String, serde_json::Map<String, Value>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClientUiTheme {
+    Light,
+    Dark,
+    System,
+}
+
+fn validate_recent_realms(ids: &[RealmId]) -> std::result::Result<(), &'static str> {
+    if ids.iter().collect::<BTreeSet<_>>().len() != ids.len() {
+        Err("recent Realm IDs must be distinct")
+    } else {
+        Ok(())
+    }
+}
+fn serialize_recent_realms<S: serde::Serializer>(
+    ids: &Option<Vec<RealmId>>,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    if let Some(ids) = ids {
+        validate_recent_realms(ids).map_err(serde::ser::Error::custom)?;
+    }
+    ids.serialize(serializer)
+}
+fn deserialize_recent_realms<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<Option<Vec<RealmId>>, D::Error> {
+    let ids = Vec::<RealmId>::deserialize(de)?;
+    validate_recent_realms(&ids).map_err(serde::de::Error::custom)?;
+    Ok(Some(ids))
+}
+type UiExtensions = BTreeMap<String, serde_json::Map<String, Value>>;
+fn validate_ui_extensions(extensions: &UiExtensions) -> std::result::Result<(), &'static str> {
+    if extensions.keys().all(|key| {
+        let Some((namespace, member)) = key.rsplit_once('.') else {
+            return false;
+        };
+        namespace.contains('.')
+            && namespace.split('.').all(|part| {
+                !part.is_empty()
+                    && part
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            })
+            && member
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_lowercase)
+            && member
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+    }) {
+        Ok(())
+    } else {
+        Err("client UI extensions require a namespaced object key")
+    }
+}
+fn serialize_ui_extensions<S: serde::Serializer>(
+    entries: &UiExtensions,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    validate_ui_extensions(entries).map_err(serde::ser::Error::custom)?;
+    entries.serialize(serializer)
+}
+fn deserialize_ui_extensions<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<UiExtensions, D::Error> {
+    let entries = UiExtensions::deserialize(de)?;
+    validate_ui_extensions(&entries).map_err(serde::de::Error::custom)?;
+    Ok(entries)
+}

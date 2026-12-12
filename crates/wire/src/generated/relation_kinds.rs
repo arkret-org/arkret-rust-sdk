@@ -191,10 +191,10 @@ pub const RELATION_KIND_DESCRIPTORS: &[RelationKindDescriptor] = &[
     RelationKindDescriptor {
         canonical_id: "replies_to",
         default_cardinality: "many_to_one",
-        primary_conflict_domain: "from",
-        direct_write_primary_conflict_domain: Some("from"),
-        truth_source_class: RelationTruthSourceClass::Canonical,
-        weak_semantic: true,
+        primary_conflict_domain: "truth_source",
+        direct_write_primary_conflict_domain: Some("truth_source"),
+        truth_source_class: RelationTruthSourceClass::DerivedProjection,
+        weak_semantic: false,
     },
     RelationKindDescriptor {
         canonical_id: "watches",

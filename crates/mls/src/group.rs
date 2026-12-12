@@ -13,10 +13,9 @@ use arkret_models_crypto::{
     validate_required_keypackage_capabilities,
 };
 use arkret_wire::{
-    ActorId, Base64UrlString, CommitStreamRef, CommittedEventFullView, DidCoreId,
-    EncryptedPayloadScheme, EventId, EventKind, Hash, KeypackageClaimId, MLS_CIPHERSUITES,
-    MlsGroupId, MlsGroupValue, MlsWelcomeDelivery, MlsWelcomeRecipientEndpoint, ReasonCode,
-    ScopeRef, canonical,
+    ActorId, Base64UrlString, CommittedEventFullView, DidCoreId, EncryptedPayloadScheme,
+    EndpointId, EventId, EventKind, Hash, KeypackageClaimId, MLS_CIPHERSUITES, MlsGroupId,
+    MlsGroupValue, MlsWelcomeDelivery, ReasonCode, ScopeRef, StreamRef, canonical,
 };
 use chrono::Utc;
 use openmls::prelude::{
@@ -807,7 +806,7 @@ impl ArkretMlsGroup {
         }
         let (endpoint, authorization_event_ref) = match &binding.endpoint {
             MlsEndpointIdentity::HumanDevice { device_id, .. } => (
-                MlsWelcomeRecipientEndpoint::Device {
+                EndpointId::Device {
                     device_id: device_id.clone(),
                 },
                 binding.device_authorize_event_id.clone().ok_or_else(|| {
@@ -819,7 +818,7 @@ impl ArkretMlsGroup {
                 agent_key_authorize_event_id,
                 ..
             } => (
-                MlsWelcomeRecipientEndpoint::AgentRuntime {
+                EndpointId::AgentRuntime {
                     verification_method: verification_method.clone(),
                 },
                 agent_key_authorize_event_id.clone(),
@@ -1737,14 +1736,13 @@ impl ArkretMlsGroup {
         accepted_commit.validate_shape()?;
         if accepted_commit.event.kind != EventKind::MlsCommit
             || delivery.commit_event_ref != accepted_commit.event.event_id
-            || delivery.realm_id != accepted_commit.event.realm_id
             || delivery.effective_scope != accepted_commit.event.scope_ref
         {
             return Err(Error::Protocol(
                 "MLS Welcome does not name the exact accepted Commit Event".to_owned(),
             ));
         }
-        let expected_stream = CommitStreamRef::from_scope(&delivery.effective_scope, None)?;
+        let expected_stream = StreamRef::from_scope(&delivery.effective_scope, None)?;
         if accepted_commit.commit.stream_ref != expected_stream {
             return Err(Error::Protocol(
                 "MLS Welcome Commit is in a different independent stream".to_owned(),
@@ -1765,7 +1763,7 @@ impl ArkretMlsGroup {
                     principal_id,
                     device_id,
                 },
-                MlsWelcomeRecipientEndpoint::Device {
+                EndpointId::Device {
                     device_id: delivered_device,
                 },
             ) => {
@@ -1778,7 +1776,7 @@ impl ArkretMlsGroup {
                     verification_method,
                     ..
                 },
-                MlsWelcomeRecipientEndpoint::AgentRuntime {
+                EndpointId::AgentRuntime {
                     verification_method: delivered_method,
                 },
             ) => {
@@ -2060,7 +2058,7 @@ impl ArkretMlsGroup {
     }
 
     /// Install an MLS Commit only after the containing Event has an accepted
-    /// `RealmCommit` in the same independent Realm/Sidecar stream.
+    /// `StreamCommit` in the same independent Realm/Sidecar stream.
     /// `current` is the exact Station `MlsGroupValue` base result pinned
     /// before this transition; callers must not reconstruct it from the Event
     /// payload being verified.
@@ -2079,13 +2077,7 @@ impl ArkretMlsGroup {
             item.event.payload.clone().into_iter().collect(),
         ))?;
         payload.validate()?;
-        if payload.governance_binding().effective_scope() != &item.event.scope_ref
-            || payload
-                .governance_binding()
-                .effective_scope()
-                .realm_id_opt()
-                != Some(&item.event.realm_id)
-        {
+        if payload.governance_binding().effective_scope() != &item.event.scope_ref {
             return Err(Error::Protocol(
                 "accepted MLS Commit payload differs from its independent Event stream".to_owned(),
             ));
@@ -2130,7 +2122,6 @@ impl ArkretMlsGroup {
         predecessor.validate_shape()?;
         if &predecessor.event.event_id != installed_base
             || &predecessor.event.scope_ref != self.scope()
-            || self.scope().realm_id_opt() != Some(&predecessor.event.realm_id)
         {
             return Err(Error::Protocol(
                 "historical MLS base differs from installed scope/reference".to_owned(),
@@ -2786,6 +2777,22 @@ pub(super) fn mls_error(error: impl std::fmt::Debug) -> Error {
 /// frame / recording / transcript keys (`arkret_crypto::sframe`). The bound
 /// makes a non-MLS provenance unrepresentable at the type level.
 impl arkret_crypto::sframe::MlsExporterSource for ArkretMlsGroup {
+    fn verify_call_epoch(
+        &self,
+        parent: &ScopeRef,
+        id: &arkret_wire::CallId,
+        epoch: u64,
+    ) -> arkret_crypto::Result<()> {
+        if !matches!(self.scope(), ScopeRef::Call{parent_scope,call_id} if parent_scope.as_ref()==parent && id==call_id)
+            || self.epoch() != epoch
+        {
+            return Err(arkret_crypto::Error::Protocol(
+                "frame key requires the installed Call epoch".into(),
+            ));
+        }
+        Ok(())
+    }
+
     fn export_secret(
         &self,
         label: &str,

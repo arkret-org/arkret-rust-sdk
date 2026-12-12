@@ -10,8 +10,8 @@ use arkret_models_identity::{
     IdentityCreationControlProof, PCR_GENESIS_UNIT_KINDS, PrincipalRegistrationAnchor,
 };
 use arkret_wire::{
-    DeviceId, Did, DidCoreId, Hash, IdempotencyKey, PcrGenesisUnit, RealmCommit, RealmId,
-    RegistrationDidEvidence, Result, WireError, canonical, project_did_to_core_id,
+    DeviceId, Did, DidCoreId, Hash, IdempotencyKey, PcrGenesisUnit, RealmId,
+    RegistrationDidEvidence, Result, StreamCommit, WireError, canonical, project_did_to_core_id,
 };
 use serde::{Deserialize, Serialize};
 
@@ -87,9 +87,9 @@ impl PcrGenesisAdmissionInput {
             || self.registration_did_evidence.control_key_digest != self.control_key_digest
             || proof.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
             || create.actor_id.signing_principal_id() != &self.principal_id
-            || create.realm_id != self.pcr_realm_id
+            || create.realm_id().as_ref() != Some(&self.pcr_realm_id)
             || authorize.actor_id.signing_principal_id() != &self.principal_id
-            || authorize.realm_id != self.pcr_realm_id
+            || authorize.realm_id().as_ref() != Some(&self.pcr_realm_id)
         {
             return Err(WireError::Protocol(
                 "PCR genesis relay identity binding mismatch".to_owned(),
@@ -176,7 +176,7 @@ pub struct PcrGenesisAdmissionResponseBody {
     pub pcr_realm_id: RealmId,
     pub accepted_device_id: DeviceId,
     pub resolution: arkret_models_identity::PrincipalResolutionProjection,
-    pub commits: [RealmCommit; 2],
+    pub commits: [StreamCommit; 2],
 }
 
 impl PcrGenesisAdmissionResponseBody {
@@ -196,8 +196,8 @@ impl PcrGenesisAdmissionResponseBody {
         if self.principal_id != request.principal_id
             || self.pcr_realm_id != request.pcr_realm_id
             || self.accepted_device_id != descriptor.device_id
-            || create_commit.realm_id != request.pcr_realm_id
-            || authorize_commit.realm_id != request.pcr_realm_id
+            || create_commit.realm_id() != Some(&request.pcr_realm_id)
+            || authorize_commit.realm_id() != Some(&request.pcr_realm_id)
             || create_commit.event_ref != request.genesis_unit.create().event_id
             || authorize_commit.event_ref != request.genesis_unit.founding_authorize().event_id
         {

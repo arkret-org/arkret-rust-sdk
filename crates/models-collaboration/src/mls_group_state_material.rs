@@ -1,9 +1,7 @@
 //! Closed request/response models for the public MLS group-state material query.
 
 use arkret_canonical::base64url::base64url_decode;
-use arkret_wire::{
-    ActorId, Base64UrlString, BlobRef, EventId, Hash, MlsGroupId, RealmId, ScopeRef,
-};
+use arkret_wire::{ActorId, Base64UrlString, BlobRef, EventId, Hash, MlsGroupId, ScopeRef};
 use serde::{Deserialize, Serialize};
 
 use crate::internal_prelude::{Result, WireError};
@@ -15,7 +13,6 @@ pub const MLS_GROUP_STATE_MATERIAL_MIN_RESPONSE_BYTES: u32 = 1024;
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MlsGroupStateMaterialRequestBody {
-    pub realm_id: RealmId,
     pub effective_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -39,8 +36,7 @@ pub struct MlsGroupStateMaterialRequestBody {
 impl MlsGroupStateMaterialRequestBody {
     pub fn validate(&self) -> Result<()> {
         match &self.effective_scope {
-            ScopeRef::Realm { realm_id } | ScopeRef::Sidecar { realm_id, .. }
-                if realm_id == &self.realm_id => {}
+            ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. } | ScopeRef::Call { .. } => {}
             _ => {
                 return Err(WireError::Protocol(
                     "MLS group-state material requires a matching Realm or Sidecar scope"
@@ -89,7 +85,6 @@ impl MlsGroupStateMaterialRequestBody {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MlsMemberGroupStateMaterialReadRequestBody {
-    pub realm_id: RealmId,
     pub effective_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -114,7 +109,6 @@ impl MlsMemberGroupStateMaterialReadRequestBody {
 
     pub fn as_peer_request(&self) -> MlsGroupStateMaterialRequestBody {
         MlsGroupStateMaterialRequestBody {
-            realm_id: self.realm_id.clone(),
             effective_scope: self.effective_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
             epoch: self.epoch,
@@ -133,7 +127,6 @@ impl MlsMemberGroupStateMaterialReadRequestBody {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MlsGroupStateMaterialResponseBody {
-    pub realm_id: RealmId,
     pub effective_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -160,8 +153,7 @@ impl MlsGroupStateMaterialResponseBody {
         request: &MlsGroupStateMaterialRequestBody,
     ) -> Result<ValidatedMlsGroupStateMaterial> {
         request.validate()?;
-        if self.realm_id != request.realm_id
-            || self.effective_scope != request.effective_scope
+        if self.effective_scope != request.effective_scope
             || self.mls_group_id != request.mls_group_id
             || self.epoch != request.epoch
             || self.group_state_event_id != request.group_state_event_id
@@ -245,7 +237,6 @@ mod tests {
 
     fn member_request_json() -> serde_json::Value {
         json!({
-            "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
             "effective_scope": {
                 "kind": "realm",
                 "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"
@@ -272,13 +263,11 @@ mod tests {
         let mut request: MlsMemberGroupStateMaterialReadRequestBody =
             serde_json::from_value(member_request_json()).unwrap();
         request.effective_scope = ScopeRef::Sidecar {
-            realm_id: request.realm_id.clone(),
             sidecar_id: SidecarId::from_event_id(&request.group_state_event_id),
         };
         request.validate().unwrap();
         request.as_peer_request().validate().unwrap();
-        let mut roster = crate::mls_roster_authority::MlsRosterAuthorityReadRequestBody {
-            realm_id: request.realm_id.clone(),
+        let roster = crate::mls_roster_authority::MlsRosterAuthorityReadRequestBody {
             effective_scope: request.effective_scope.clone(),
             mls_group_id: request.mls_group_id.clone(),
             genesis_event_ref: request.group_state_event_id.clone(),
@@ -286,15 +275,11 @@ mod tests {
             target_epoch: request.target_epoch,
             caller_actor_id: request.caller_actor_id.clone(),
             cursor: None,
+            installation_nonce: None,
+            full_manifest_digest: None,
         };
         roster.validate().unwrap();
-        let other_realm = RealmId::from_event_id(
-            &EventId::new("ak:event:AfZbqEPRJlRM-xYwGIXrxWkwgHYHegqlBXpFrtofzYJM").unwrap(),
-        );
-        request.realm_id = other_realm.clone();
-        assert!(request.validate().is_err());
-        roster.realm_id = other_realm;
-        assert!(roster.validate().is_err());
+        assert_eq!(request.effective_scope, roster.effective_scope);
     }
 
     #[test]

@@ -404,7 +404,8 @@ fn sources_with_window<'g, 'a>(
     if !contributes(grant, action, target) {
         return Err(AuthorityError::Coverage);
     }
-    let walk_sources = |output: &mut BTreeMap<(GrantId, &'a str), &'g CapabilityGrant>, verify_paths| {
+    let walk_sources = |output: &mut BTreeMap<(GrantId, &'a str), &'g CapabilityGrant>,
+                        verify_paths| {
         walk(
             grant,
             action,
@@ -590,7 +591,11 @@ fn check_route(
     let mut issuers = Vec::with_capacity(route.len() + 1);
     while let Some((parent, action)) = branch.next() {
         issuers.push(issuer_did(&parent.issuer_id));
-        let Some(next) = branch.peek().map(|(child, _)| &child.issuer_id).or(prospective) else {
+        let Some(next) = branch
+            .peek()
+            .map(|(child, _)| &child.issuer_id)
+            .or(prospective)
+        else {
             break;
         };
         for rule in &parent.constraints {

@@ -22,9 +22,8 @@ use arkret_models_identity::signer_key_operations::{
 };
 use arkret_models_integration::AppletManagedDeviceMetadata;
 use arkret_wire::{
-    ActorId, AppletId, CommitStreamRef, CommittedEventView, CurrentState, DeviceId, EventId,
-    RealmId, RealmSnapshotId, RealmStateSnapshot, ScopeRef, StreamScanRequestBody,
-    StreamScanResponseBody,
+    ActorId, AppletId, CommittedEventView, CurrentState, DeviceId, EventId, RealmSnapshotId,
+    RealmStateSnapshot, ScopeRef, StreamRef, StreamScanRequestBody, StreamScanResponseBody,
 };
 use chrono::{DateTime, Utc};
 
@@ -36,11 +35,11 @@ pub fn validate_device_snapshot_scope(
     snapshot: &RealmStateSnapshot,
     scope: &ScopeRef,
 ) -> Result<()> {
-    if !matches!(scope, ScopeRef::Realm { .. }) {
-        return Err(protocol("native snapshot requires a Realm"));
+    if !matches!(scope, ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. }) {
+        return Err(protocol("native snapshot requires an effective scope"));
     }
-    let expected = CommitStreamRef::from_scope(scope, None)?;
-    if &snapshot.realm_id != expected.realm_id()
+    let expected = StreamRef::from_scope(scope, None)?;
+    if snapshot.realm_id.as_ref() != expected.realm_id()
         || snapshot.visible_stream_heads.len() != 1
         || snapshot.visible_stream_heads[0].stream_ref != expected
         || snapshot.retention_and_history_floor.stream_floors.len() != 1
@@ -338,8 +337,8 @@ impl OwnStationDeviceClient {
         request: &StreamScanRequestBody,
     ) -> Result<BoundOwnStationDeviceResponse<StreamScanRequestBody, StreamScanResponseBody>> {
         self.check_context()?;
-        let expected = CommitStreamRef::from_scope(&self.context.effective_scope, None)?;
-        if request.stream_ref != expected || &request.realm_id != expected.realm_id() {
+        let expected = StreamRef::from_scope(&self.context.effective_scope, None)?;
+        if request.stream_ref != expected {
             return Err(protocol(
                 "native stream read differs from its exact authorized scope",
             ));
@@ -361,12 +360,15 @@ impl OwnStationDeviceClient {
     > {
         self.check_context()?;
         request.validate()?;
-        if self.context.effective_scope.realm_id_opt() != Some(&request.realm_id) {
+        if self.context.effective_scope != request.stream_ref.scope_ref() {
             return Err(protocol("native current request belongs to another Realm"));
         }
         let value = self.client.exact_current_state(request, generation).await?;
         value.validate_for_request(request, generation)?;
         let stream = match &value {
+            ExactCurrentStateReadResponseBody::MemberCleanupBasis { .. } => {
+                return Err(protocol("membership cleanup requires an Account session"));
+            }
             ExactCurrentStateReadResponseBody::Present {
                 effective_stream_head,
                 ..
@@ -376,7 +378,7 @@ impl OwnStationDeviceClient {
                 ..
             } => &effective_stream_head.stream_ref,
         };
-        if stream != &CommitStreamRef::from_scope(&self.context.effective_scope, None)? {
+        if stream != &StreamRef::from_scope(&self.context.effective_scope, None)? {
             return Err(protocol(
                 "native current result belongs to another exact scope",
             ));
@@ -384,8 +386,16 @@ impl OwnStationDeviceClient {
         self.bind((request.clone(), generation), value)
     }
 
-    fn check_snapshot_scope(&self, realm: &RealmId, snapshot: &RealmStateSnapshot) -> Result<()> {
-        if &snapshot.realm_id != realm {
+    fn check_snapshot_scope(
+        &self,
+        stream_ref: &StreamRef,
+        snapshot: &RealmStateSnapshot,
+    ) -> Result<()> {
+        if !snapshot
+            .visible_stream_heads
+            .iter()
+            .any(|head| head.stream_ref == *stream_ref)
+        {
             return Err(protocol("native snapshot request differs from its Realm"));
         }
         validate_device_snapshot_scope(snapshot, &self.context.effective_scope)
@@ -393,39 +403,42 @@ impl OwnStationDeviceClient {
 
     pub async fn snapshot_head(
         &self,
-        realm: &RealmId,
-    ) -> Result<BoundOwnStationDeviceResponse<RealmId, RealmStateSnapshot>> {
+        stream_ref: &StreamRef,
+    ) -> Result<BoundOwnStationDeviceResponse<StreamRef, RealmStateSnapshot>> {
         self.check_context()?;
-        if self.context.effective_scope.realm_id() != realm {
-            return Err(protocol("native snapshot request belongs to another Realm"));
+        if self.context.effective_scope != stream_ref.scope_ref() {
+            return Err(protocol(
+                "native snapshot request belongs to another stream",
+            ));
         }
-        let value = self.client.realm_state_snapshot_head(realm).await?;
-        self.check_snapshot_scope(realm, &value)?;
-        self.bind(realm.clone(), value)
+        let value = self.client.realm_state_snapshot_head(stream_ref).await?;
+        self.check_snapshot_scope(stream_ref, &value)?;
+        self.bind(stream_ref.clone(), value)
     }
 
     pub async fn snapshot_by_ref(
         &self,
-        realm: &RealmId,
+        stream_ref: &StreamRef,
         reference: &RealmSnapshotId,
-    ) -> Result<BoundOwnStationDeviceResponse<(RealmId, RealmSnapshotId), RealmStateSnapshot>> {
+    ) -> Result<BoundOwnStationDeviceResponse<(StreamRef, RealmSnapshotId), RealmStateSnapshot>>
+    {
         self.check_context()?;
-        if self.context.effective_scope.realm_id() != realm {
+        if self.context.effective_scope != stream_ref.scope_ref() {
             return Err(protocol(
-                "native snapshot reference belongs to another Realm",
+                "native snapshot reference belongs to another stream",
             ));
         }
         let value = self
             .client
-            .realm_state_snapshot_by_ref(realm, reference)
+            .realm_state_snapshot_by_ref(stream_ref, reference)
             .await?;
-        self.check_snapshot_scope(realm, &value)?;
+        self.check_snapshot_scope(stream_ref, &value)?;
         if &value.snapshot_id != reference {
             return Err(protocol(
                 "native snapshot response differs from its exact reference",
             ));
         }
-        self.bind((realm.clone(), reference.clone()), value)
+        self.bind((stream_ref.clone(), reference.clone()), value)
     }
 
     pub async fn committed_event_get(
@@ -601,7 +614,7 @@ impl OwnStationDeviceClient {
         self.check_context()?;
         if &self.context.binding.service_id != authority.current_service_id()
             || self.context.governance_generation != authority.current_generation()
-            || self.context.effective_scope.realm_id_opt() != Some(authority.realm_id())
+            || self.context.effective_scope.realm_id() != Some(authority.realm_id())
         {
             return Err(protocol(
                 "native prepare input authority differs from captured Device context",

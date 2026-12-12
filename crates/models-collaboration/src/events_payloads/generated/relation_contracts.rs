@@ -11,7 +11,7 @@
 pub struct RelationCreatePayload {
     pub primary_conflict_domain: RelationPrimaryConflictDomain,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub expected_commit_id: Option<RealmCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
     pub relation: RelationDefinition,
 }
 
@@ -22,7 +22,7 @@ pub struct RelationCreatePayload {
 #[serde(deny_unknown_fields)]
 pub struct RelationUpdatePayload {
     pub primary_conflict_domain: RelationPrimaryConflictDomain,
-    pub expected_commit_id: RealmCommitId,
+    pub expected_commit_id: StreamCommitId,
     pub patch: Patch,
     pub relation_id: RelationId,
 }
@@ -34,7 +34,7 @@ pub struct RelationUpdatePayload {
 #[serde(deny_unknown_fields)]
 pub struct RelationTombstonePayload {
     pub primary_conflict_domain: RelationPrimaryConflictDomain,
-    pub expected_commit_id: RealmCommitId,
+    pub expected_commit_id: StreamCommitId,
     pub relation_id: RelationId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

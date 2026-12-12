@@ -49,7 +49,7 @@ pub enum SessionGrantHolderBinding {
 // The Account Authority populates it from a Station-local revocation
 // admission record, which is the only source of the origin-derived
 // authorization Event and generation. That record deliberately carries no
-// RealmCommit witness, so this binding names the authorization Event alone —
+// StreamCommit witness, so this binding names the authorization Event alone —
 // it is not a `CommittedEventRef` and MUST NOT be taken from client input, a
 // local cache or a private lookup.
 // Field declaration order is byte-for-byte the properties order of

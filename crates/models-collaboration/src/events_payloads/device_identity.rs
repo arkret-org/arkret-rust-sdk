@@ -19,7 +19,7 @@ use super::SignatureMaterial;
 ///
 /// The payload fixes the account-local recovery decision and the exact
 /// replacement authorization payload. Ordering and commit identifiers are
-/// assigned later by the governance Station, so no `RealmCommit` or producer
+/// assigned later by the governance Station, so no `StreamCommit` or producer
 /// ordering coordinate is accepted here.
 // Field declaration order is byte-for-byte the properties order of
 // event-payload.schema.json#/$defs/device_reanchor_payload.
@@ -197,7 +197,7 @@ mod device_reanchor_tests {
         }
 
         let mut value = payload_value("pcr_policy");
-        value["realm_commit_id"] = json!(format!("sha256:{}", "c".repeat(64)));
+        value["stream_commit_id"] = json!(format!("sha256:{}", "c".repeat(64)));
         assert!(serde_json::from_value::<DeviceReanchorPayload>(value).is_err());
     }
 }
@@ -336,9 +336,9 @@ pub struct DeviceAuthorizePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applet_id: Option<AppletId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_control_commit_id: Option<arkret_wire::RealmCommitId>,
+    pub expected_control_commit_id: Option<arkret_wire::StreamCommitId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_device_commit_id: Option<Option<arkret_wire::RealmCommitId>>,
+    pub expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
 }
 
 #[derive(Deserialize)]
@@ -372,12 +372,12 @@ struct DeviceAuthorizePayloadWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    expected_control_commit_id: Option<arkret_wire::RealmCommitId>,
+    expected_control_commit_id: Option<arkret_wire::StreamCommitId>,
     #[serde(
         default,
         deserialize_with = "crate::serde_absence::deserialize_present_nullable"
     )]
-    expected_device_commit_id: Option<Option<arkret_wire::RealmCommitId>>,
+    expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
 }
 
 fn deserialize_device_authorize_expiry<'de, D>(
@@ -525,7 +525,7 @@ impl DeviceAuthorizePayload {
             || scopes
                 .entries()
                 .iter()
-                .any(|entry| entry.effective_scope.realm_id_opt() != Some(&actor.realm_id))
+                .any(|entry| entry.effective_scope.realm_id() != Some(&actor.realm_id))
             || self
                 .expires_at
                 .flatten()
@@ -782,7 +782,7 @@ impl<'de> Deserialize<'de> for DeviceRevocationReason {
 // The revoked subject account is derived exclusively from the Event envelope
 // `actor_id`, so the payload carries no `principal_id` mirror. It likewise
 // carries no checkpoint, generation or pending-selector member: the permanent
-// cutoff is the accepted `RealmCommit` covering this Event, and the
+// cutoff is the accepted `StreamCommit` covering this Event, and the
 // `revocation_pending` record for the reducer-derived authorization and
 // generation is created by first durable acceptance, never self-reported by
 // the producer.
@@ -922,7 +922,7 @@ mod device_authorize_tests {
                     value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
                     value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
                     value["expected_control_commit_id"] =
-                        json!(arkret_wire::RealmCommitId::from_digest([42; 32]));
+                        json!(arkret_wire::StreamCommitId::from_digest([42; 32]));
                     value["expected_device_commit_id"] = Value::Null;
                 }
                 let mut payload: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
@@ -1339,7 +1339,7 @@ mod managed_scope_tests {
             "hpke_key":"z6LShpke", "algorithms":["Ed25519"], "device_key_algorithm":"Ed25519",
             "authorized_by":"ak:did_core:webvh:z6mkcontroller",
             "authorization_binding_kind":"realm_managed_delegation", "authorized_generation_ref":1,
-            "expected_control_commit_id":arkret_wire::RealmCommitId::from_digest([42;32]),
+            "expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32]),
             "expected_device_commit_id":null,
             "scopes":[{"effective_scope":scope,"actions":["ak.event.read"]}],
             "not_before":"2026-10-16T00:00:00.000Z", "expires_at":"2026-10-17T00:00:00.000Z",

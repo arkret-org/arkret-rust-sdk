@@ -12,6 +12,6 @@ pub struct AuthoritySetPolicy {
     pub authority_set_id: String,
     pub policy_kind: AuthoritySetPolicyKind,
     pub scope_ref: ScopeRef,
-    pub source_commit_id: RealmCommitId,
+    pub source_commit_id: StreamCommitId,
     pub authorization_rules: Vec<AuthoritySetAuthorizationRule>,
 }

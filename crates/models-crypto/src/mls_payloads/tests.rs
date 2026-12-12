@@ -16,7 +16,6 @@ fn cbor_fixture() -> Value {
 #[test]
 fn history_scope_validator_rejects_sidecar_without_rejecting_sidecar_mls() {
     let binding = MlsGovernanceBindingPayload::sidecar(
-        RealmId::new("ak:realm:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-").unwrap(),
         SidecarId::new("ak:sidecar:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml").unwrap(),
         Some(event(1)),
         1,
@@ -32,7 +31,6 @@ fn history_scope_validator_rejects_sidecar_without_rejecting_sidecar_mls() {
 #[test]
 fn sidecar_participant_digest_is_closed_and_bound_by_cbor() {
     let binding = MlsGovernanceBindingPayload::sidecar(
-        RealmId::new("ak:realm:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-").unwrap(),
         SidecarId::new("ak:sidecar:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml").unwrap(),
         None,
         0,

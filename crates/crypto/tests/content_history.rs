@@ -272,7 +272,7 @@ fn same_actor_same_salt_distinct_endpoints_derive_distinct_keys() {
     let r = root(&f);
     let first = header(&f).material.content_context;
     let mut second = first.clone();
-    second.producer.endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+    second.producer.endpoint = arkret_wire::EndpointId::Device {
         device_id: arkret_wire::DeviceId::new("ak:device:019a0000-0000-7000-8000-000000000099")
             .unwrap(),
     };

@@ -8,7 +8,7 @@
 //!
 //! What a verified bundle establishes:
 //!
-//! 1. the genesis `RealmCommit` is signed by the generation-0 governance Station and addresses the
+//! 1. the genesis `StreamCommit` is signed by the generation-0 governance Station and addresses the
 //!    exact genesis Event;
 //! 2. every authority transition is a **planned, doubly signed handoff** — the outgoing Station
 //!    signs under [`DetachedSignatureContext::RealmAuthorityHandoffOld`] and the incoming Station
@@ -42,7 +42,8 @@ use arkret_signatures::detached_object::verify_detached_object_signature;
 use arkret_wire::{
     Base64UrlString, CommittedEventFullView, DetachedObjectSignature, DetachedSignatureContext,
     Did, DidCoreId, DidUrl, Event, EventId, EventKind, RealmAuthorityBundle,
-    RealmAuthorityHandoffId, RealmCommit, RealmCommitAuthorityRef, RealmId, project_did_to_core_id,
+    RealmAuthorityHandoffId, RealmId, StreamCommit, StreamCommitAuthorityRef,
+    project_did_to_core_id,
 };
 use chrono::{DateTime, Utc};
 
@@ -91,7 +92,7 @@ impl RealmAuthorityChainError {
     /// error code it surfaces; `None` where the spec registers no code that
     /// covers every failure the variant carries.
     ///
-    /// A non-governance receiver rejects an invalid governance `RealmCommit`
+    /// A non-governance receiver rejects an invalid governance `StreamCommit`
     /// signature, and a Commit whose signer the verified genesis/handoff chain
     /// does not name as the governance Station of that generation, as
     /// `signature_invalid` (`sync/federation.md` section 3,
@@ -280,19 +281,19 @@ struct GenerationAuthority {
     frozen_at: Option<DateTime<Utc>>,
     /// Generation 0: the genesis Event. Generation `k > 0`: either the handoff
     /// record or the governance-station change Event it carries — the closed
-    /// union `RealmCommitAuthorityRef` admits exactly these two spellings.
+    /// union `StreamCommitAuthorityRef` admits exactly these two spellings.
     installing_event: EventId,
     installing_handoff: Option<RealmAuthorityHandoffId>,
     final_realm_head: Option<arkret_wire::CommitStreamHead>,
 }
 
 impl GenerationAuthority {
-    fn admits(&self, authority_ref: &RealmCommitAuthorityRef) -> bool {
+    fn admits(&self, authority_ref: &StreamCommitAuthorityRef) -> bool {
         match authority_ref {
-            RealmCommitAuthorityRef::GenesisOrChangeEvent(event_id) => {
+            StreamCommitAuthorityRef::GenesisOrChangeEvent(event_id) => {
                 *event_id == self.installing_event
             }
-            RealmCommitAuthorityRef::Handoff(handoff_id) => {
+            StreamCommitAuthorityRef::Handoff(handoff_id) => {
                 self.installing_handoff.as_ref() == Some(handoff_id)
             }
         }
@@ -300,7 +301,7 @@ impl GenerationAuthority {
 }
 
 /// A fully verified authority chain, and the only thing that may be used to
-/// judge an individual `RealmCommit`.
+/// judge an individual `StreamCommit`.
 ///
 /// It is deliberately not constructible except by
 /// [`verify_realm_authority_bundle`]: holding one *is* the proof.
@@ -323,23 +324,22 @@ pub struct VerifiedRealmAuthority {
 /// An exact historical Commit verified against a complete current chain.
 /// Private fields prevent a storage caller from inventing a lower-tenure allowance.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct VerifiedHistoricalRealmCommit {
-    realm_id: RealmId,
+pub struct VerifiedHistoricalStreamCommit {
     current_generation: u64,
     current_authority: GenerationAuthority,
-    commit: RealmCommit,
+    commit: StreamCommit,
 }
 
-impl VerifiedHistoricalRealmCommit {
+impl VerifiedHistoricalStreamCommit {
     pub fn binds(
         &self,
         realm_id: &RealmId,
         generation: u64,
         service_id: &DidCoreId,
-        authority_ref: &RealmCommitAuthorityRef,
-        commit: &RealmCommit,
+        authority_ref: &StreamCommitAuthorityRef,
+        commit: &StreamCommit,
     ) -> bool {
-        &self.realm_id == realm_id
+        self.commit.realm_id() == Some(realm_id)
             && self.current_generation == generation
             && &self.current_authority.service_id == service_id
             && self.current_authority.admits(authority_ref)
@@ -353,15 +353,14 @@ impl VerifiedRealmAuthority {
     /// the receiver's locked replica transaction without admitting a new Event.
     pub fn verify_historical_commit(
         &self,
-        commit: &RealmCommit,
+        commit: &StreamCommit,
         keys: &dyn RealmAuthorityKeyDirectory,
-    ) -> ChainResult<VerifiedHistoricalRealmCommit> {
+    ) -> ChainResult<VerifiedHistoricalStreamCommit> {
         self.verify_commit(commit, keys)?;
         if commit.governance_generation >= self.current_generation {
             return Err(E::GenerationMismatch("Commit is not historical".into()));
         }
-        Ok(VerifiedHistoricalRealmCommit {
-            realm_id: self.realm_id.clone(),
+        Ok(VerifiedHistoricalStreamCommit {
             current_generation: self.current_generation,
             current_authority: self
                 .generations
@@ -412,7 +411,7 @@ impl VerifiedRealmAuthority {
     pub fn authorizes_issuer_at(
         &self,
         issuer: &DidCoreId,
-        reference: Option<&RealmCommitAuthorityRef>,
+        reference: Option<&StreamCommitAuthorityRef>,
         issued_at: DateTime<Utc>,
     ) -> bool {
         self.generations.values().any(|authority| {
@@ -465,7 +464,7 @@ impl VerifiedRealmAuthority {
     pub fn binds_current_authority(
         &self,
         generation: u64,
-        reference: &RealmCommitAuthorityRef,
+        reference: &StreamCommitAuthorityRef,
     ) -> bool {
         generation == self.current_generation
             && self
@@ -474,7 +473,7 @@ impl VerifiedRealmAuthority {
                 .is_some_and(|authority| authority.admits(reference))
     }
 
-    /// Verify one `RealmCommit` against the generation that actually held
+    /// Verify one `StreamCommit` against the generation that actually held
     /// authority when it was made.
     ///
     /// Structural equality against a `CommittedEventRef` is *not* part of this
@@ -482,16 +481,16 @@ impl VerifiedRealmAuthority {
     /// somebody echoed the coordinates back.
     pub fn verify_commit(
         &self,
-        commit: &RealmCommit,
+        commit: &StreamCommit,
         keys: &dyn RealmAuthorityKeyDirectory,
     ) -> ChainResult<()> {
         commit
             .validate_shape()
             .map_err(|error| E::ChainBroken(error.to_string()))?;
-        if commit.realm_id != self.realm_id {
+        if commit.realm_id() != Some(&self.realm_id) {
             return Err(E::ChainBroken(format!(
-                "commit belongs to Realm {} but the verified authority is for {}",
-                commit.realm_id, self.realm_id
+                "commit belongs to stream {:?} but the verified authority is for {}",
+                commit.stream_ref, self.realm_id
             )));
         }
         let authority = self
@@ -530,7 +529,7 @@ impl VerifiedRealmAuthority {
         verify_commit_signature(commit, keys)
     }
 
-    /// Verify a resolved `(RealmCommit, Event)` pair: the commit's authority,
+    /// Verify a resolved `(StreamCommit, Event)` pair: the commit's authority,
     /// and the Event's own content binding.
     pub fn verify_committed_item(
         &self,
@@ -550,7 +549,7 @@ pub struct VerifiedAcceptedRealmAuthority(VerifiedRealmAuthority);
 impl VerifiedAcceptedRealmAuthority {
     pub fn verify_commit(
         &self,
-        commit: &RealmCommit,
+        commit: &StreamCommit,
         keys: &dyn RealmAuthorityKeyDirectory,
     ) -> ChainResult<()> {
         commit
@@ -773,7 +772,7 @@ fn walk_chain_shape(
 fn walk_history_parts(
     realm_id: &RealmId,
     genesis_event: &Event,
-    genesis_commit: &RealmCommit,
+    genesis_commit: &StreamCommit,
     transitions: &[arkret_wire::RealmAuthorityTransition],
 ) -> ChainResult<BTreeMap<u64, GenerationAuthority>> {
     if genesis_event.scope_ref != arkret_wire::ScopeRef::RealmGenesis
@@ -793,9 +792,9 @@ fn walk_history_parts(
     governance
         .validate_current(&signature_service_id(&genesis_commit.signature)?, 0)
         .map_err(|error| E::StationMismatch(error.to_string()))?;
-    if genesis_commit.signature.context != DetachedSignatureContext::RealmCommit {
+    if genesis_commit.signature.context != DetachedSignatureContext::StreamCommit {
         return Err(E::SignatureInvalid(
-            "genesis commit signature is not in the realm-commit domain".to_owned(),
+            "genesis commit signature is not in the stream-commit domain".to_owned(),
         ));
     }
     if genesis_commit.governance_generation != 0 {
@@ -803,7 +802,9 @@ fn walk_history_parts(
             "the genesis commit must carry authority generation 0".to_owned(),
         ));
     }
-    if genesis_event.realm_id != *realm_id || genesis_commit.realm_id != *realm_id {
+    if genesis_event.realm_id().as_ref() != Some(realm_id)
+        || genesis_commit.realm_id() != Some(realm_id)
+    {
         return Err(E::ChainBroken(
             "genesis Event and commit must belong to the bundle's Realm".to_owned(),
         ));
@@ -814,7 +815,7 @@ fn walk_history_parts(
         ));
     }
     if genesis_commit.authority_ref
-        != RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone())
+        != StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone())
     {
         return Err(E::ChainBroken(
             "genesis commit authority_ref does not name the genesis Event".to_owned(),
@@ -908,9 +909,9 @@ fn walk_history_parts(
                 "incoming handoff acceptance signature does not belong to to_service_id".to_owned(),
             ));
         }
-        if transition.change_commit.signature.context != DetachedSignatureContext::RealmCommit {
+        if transition.change_commit.signature.context != DetachedSignatureContext::StreamCommit {
             return Err(E::SignatureInvalid(
-                "authority change commit signature is not in the realm-commit domain".to_owned(),
+                "authority change commit signature is not in the stream-commit domain".to_owned(),
             ));
         }
         if transition.change_commit.governance_generation != handoff.from_generation {
@@ -1071,7 +1072,7 @@ fn verify_chain_signatures(
 
 fn verify_history_signatures(
     genesis_event: &Event,
-    genesis_commit: &RealmCommit,
+    genesis_commit: &StreamCommit,
     transitions: &[arkret_wire::RealmAuthorityTransition],
     keys: &dyn RealmAuthorityKeyDirectory,
 ) -> ChainResult<()> {
@@ -1109,7 +1110,7 @@ fn verify_history_signatures(
 }
 
 fn verify_commit_signature(
-    commit: &RealmCommit,
+    commit: &StreamCommit,
     keys: &dyn RealmAuthorityKeyDirectory,
 ) -> ChainResult<()> {
     commit
@@ -1120,7 +1121,7 @@ fn verify_commit_signature(
     verify_detached(
         &commit.signature,
         &unsigned,
-        DetachedSignatureContext::RealmCommit,
+        DetachedSignatureContext::StreamCommit,
         keys,
     )
 }

@@ -255,8 +255,8 @@ fn independently_signed_recovery_source() -> (
     };
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     use arkret_wire::{
-        ActorId, AuthoredEvent, CommitStreamRef, CommittedEventRef, CurrentRevision, Did, EventId,
-        RealmCommitId, RealmId,
+        ActorId, AuthoredEvent, CommittedEventRef, CurrentRevision, Did, EventId, RealmId,
+        StreamCommitId, StreamRef,
     };
     let h = original_source();
     let a = &h.attestation;
@@ -267,8 +267,7 @@ fn independently_signed_recovery_source() -> (
     ));
     let mut replacement = a.replacement.clone();
     replacement.actor_id = actor.clone();
-    let arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } = &replacement.endpoint
-    else {
+    let arkret_wire::EndpointId::Device { device_id } = &replacement.endpoint else {
         unreachable!()
     };
     let device_id = device_id.clone();
@@ -295,7 +294,7 @@ fn independently_signed_recovery_source() -> (
     let scope = a.inventory_entry.effective_scope.clone();
     let realm = scope.realm_id().clone();
     let governance = MlsGovernanceBindingPayload::realm(
-        realm,
+        realm.unwrap().clone(),
         Some(binding.base_group_state_ref.clone()),
         binding.expected_epoch,
         binding.expected_epoch + 1,
@@ -367,8 +366,8 @@ fn independently_signed_recovery_source() -> (
     .unwrap();
     let authorization = CommittedEventRef {
         event_id: replacement.authorization_event_ref.clone(),
-        commit_id: RealmCommitId::from_digest([201; 32]),
-        stream_ref: CommitStreamRef::Realm {
+        commit_id: StreamCommitId::from_digest([201; 32]),
+        stream_ref: StreamRef::Realm {
             realm_id: RealmId::from_event_id(&EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [202; 32],
@@ -541,10 +540,9 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
     source.attestation.replacement.actor_id = actor.clone();
     source.attestation.replacement.signature_key_base64url =
         arkret_canonical::base64url_encode(key.verifying_key().to_bytes());
-    source.attestation.replacement.endpoint =
-        arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
-            verification_method: vm.clone(),
-        };
+    source.attestation.replacement.endpoint = arkret_wire::EndpointId::AgentRuntime {
+        verification_method: vm.clone(),
+    };
     let mut binding: arkret_models_crypto::ContentRecoveryBinding =
         serde_json::from_value(event.payload["recovery_binding"].clone()).unwrap();
     binding.replacement = source.attestation.replacement.clone();

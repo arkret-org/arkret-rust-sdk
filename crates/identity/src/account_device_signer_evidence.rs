@@ -223,7 +223,7 @@ pub fn verify_forwarded_account_device_producer(
         || source.authorization_ref.event_id != core.device_authorize_event_id
         || !matches!(
             &source.authorization_ref.stream_ref,
-            arkret_wire::CommitStreamRef::Realm { .. }
+            arkret_wire::StreamRef::Realm { .. }
         )
         || source.authorization_ref.stream_position > source.revision.stream_position
         || (source.authorization_ref.commit_id == source.revision.commit_id

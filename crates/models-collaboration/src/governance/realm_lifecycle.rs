@@ -284,21 +284,6 @@ impl RealmTombstonePayload {
     }
 }
 
-impl RealmDestroyPayload {
-    pub fn new(reason: impl Into<String>) -> Self {
-        Self {
-            reason: reason.into(),
-            retention_policy_id: None,
-            verification_stub_required: None,
-        }
-    }
-
-    pub fn to_value(&self) -> Result<Value> {
-        serde_json::to_value(self)
-            .map_err(|err| WireError::Protocol(format!("realm destroy payload serialize: {err}")))
-    }
-}
-
 impl ObjectLifecyclePayload {
     pub fn new(target_ref: impl Into<ObjectRef>) -> Self {
         Self {

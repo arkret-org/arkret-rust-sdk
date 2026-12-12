@@ -41,7 +41,7 @@ fn event_digest_is_the_compact_producer_payload_without_id_or_producer_proof() {
     assert!(!object.contains_key("event_id"));
     assert!(!object.contains_key("producer_proof"));
     assert_eq!(payload["kind"], "ak.message.create");
-    assert_eq!(payload["realm_id"], realm_id().as_str());
+    assert_eq!(payload["scope_ref"]["realm_id"], realm_id().as_str());
     assert_eq!(payload["scope_ref"]["kind"], "realm");
     assert_eq!(payload["payload"]["body"], "hello");
 }

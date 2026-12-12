@@ -223,7 +223,7 @@ fn organization_genesis(
             .unwrap(),
             operation: ServiceOperationId::PEER_EVENTS_COMMAND_SUBMIT_V1.into(),
             action: CapabilityActionId::RealmCreate,
-            realm_id: event.realm_id.clone(),
+            realm_id: event.require_realm_id().unwrap(),
             initiating_actor_id: event.actor_id.clone(),
             approver_did: org_did,
             approved_at: at,
@@ -306,7 +306,7 @@ fn outcome(
         "request_digest":arkret_models_collaboration::call_invitation::canonical_request_digest(request).unwrap(),
         "realm_id":realm,"governance_generation":(generation).to_string(),
         "effective_stream_head":{"stream_ref":{"kind":"realm","realm_id":realm},
-            "stream_position":2,"commit_id":arkret_wire::RealmCommitId::from_digest([47;32])},
+            "stream_position":2,"commit_id":arkret_wire::StreamCommitId::from_digest([47;32])},
         "current":{"state":"never_written"},
         "evaluated_at":arkret_canonical::format_timestamp_canonical(now()),
         "expires_at":arkret_canonical::format_timestamp_canonical(now()+Duration::seconds(30)),
@@ -325,7 +325,7 @@ fn human_consent_authority_requires_exact_live_original_and_initial_tenure() {
     let station = station_fixture(71);
     let (client, source) = client(&station);
     let full = genesis(&station, true);
-    let pcr = full.event.realm_id.clone();
+    let pcr = full.event.require_realm_id().unwrap();
     let bound = client
         .bind(
             full.event.event_id.clone(),
@@ -378,19 +378,19 @@ fn human_consent_authority_requires_exact_live_original_and_initial_tenure() {
     assert!(
         ConsentCurrentReadAuthority::from_human_genesis(
             &holder(&station),
-            &nonhuman.event.realm_id,
+            &nonhuman.event.require_realm_id().unwrap(),
             &nonhuman_bound
         )
         .is_err()
     );
     let mut wrong_tenure = full;
     wrong_tenure.commit.governance_generation = 1;
-    wrong_tenure.commit.commit_id = arkret_wire::RealmCommitId::from_digest(
+    wrong_tenure.commit.commit_id = arkret_wire::StreamCommitId::from_digest(
         arkret_canonical::sha256_bytes(wrong_tenure.commit.canonical_id_bytes().unwrap()),
     );
     wrong_tenure.commit.signature = sign_detached_object(
         &arkret_canonical::unsigned_value(&wrong_tenure.commit, &["signature"]).unwrap(),
-        DetachedSignatureContext::RealmCommit,
+        DetachedSignatureContext::StreamCommit,
         station.verification_method.clone(),
         now(),
         &station.signing_key,
@@ -438,7 +438,7 @@ fn consent_production_verifier_rejects_bad_proof_nonce_method_key_pcr_and_genera
     let station = station_fixture(73);
     let (client, _) = client(&station);
     let full = genesis(&station, true);
-    let pcr = full.event.realm_id.clone();
+    let pcr = full.event.require_realm_id().unwrap();
     let bound = client
         .bind(full.event.event_id.clone(), CommittedEventView::Full(full))
         .unwrap();
@@ -515,11 +515,11 @@ fn consent_production_verifier_rejects_bad_proof_nonce_method_key_pcr_and_genera
 fn verified_nonhuman(station: &ServiceIdentityFixture) -> (VerifiedRealmAuthority, AccountId) {
     let (full, fact) = organization_genesis(station);
     let account = full.event.actor_id.as_account_id().unwrap().clone();
-    let realm = full.event.realm_id.clone();
+    let realm = full.event.require_realm_id().unwrap();
     let head = CommitStreamHead {
         stream_ref: full.commit.stream_ref.clone(),
         stream_position: 2,
-        commit_id: arkret_wire::RealmCommitId::from_digest([47; 32]),
+        commit_id: arkret_wire::StreamCommitId::from_digest([47; 32]),
     };
     let nonce = Base64UrlString::new(arkret_canonical::base64url_encode([97; 32])).unwrap();
     let mut assertion = RealmAuthorityCurrentAssertion {
@@ -617,10 +617,10 @@ fn nonhuman_consent_uses_verified_authority_and_retains_current_assertion_deadli
             "older" => stale.effective_stream_head.stream_position -= 1,
             "fork" => {
                 stale.effective_stream_head.commit_id =
-                    arkret_wire::RealmCommitId::from_digest([101; 32])
+                    arkret_wire::StreamCommitId::from_digest([101; 32])
             }
             _ => {
-                stale.effective_stream_head.stream_ref = CommitStreamRef::Realm {
+                stale.effective_stream_head.stream_ref = StreamRef::Realm {
                     realm_id: RealmId::from_event_id(&EventId::from_digest(
                         arkret_canonical::DigestSuite::Sha256,
                         [103; 32],
@@ -708,7 +708,7 @@ async fn consent_http_cannot_bind_a_structurally_valid_bad_authority_proof() {
         format!("http://{}/", listener.local_addr().unwrap()),
     );
     let full = genesis(&station, true);
-    let pcr = full.event.realm_id.clone();
+    let pcr = full.event.require_realm_id().unwrap();
     let bound = client
         .bind(full.event.event_id.clone(), CommittedEventView::Full(full))
         .unwrap();

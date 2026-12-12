@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use crate::events_payloads::message::{
     ContentBlock, ContentBlockValidationError, ContentBlockValidationResult, TextFormat,
-    validate_content_block,
+    validate_nested_content_block,
 };
 use crate::serde_absence::deserialize_non_null_optional;
 
@@ -149,7 +149,7 @@ impl PollBlock {
                     "invalid or duplicate Poll answer id",
                 ));
             }
-            validate_content_block(
+            validate_nested_content_block(
                 &answer
                     .text
                     .to_value()
@@ -157,7 +157,7 @@ impl PollBlock {
             )?;
         }
         if let Some(question) = &self.poll.question {
-            validate_content_block(
+            validate_nested_content_block(
                 &question.to_value().map_err(|_| {
                     ContentBlockValidationError::new("invalid Poll question content")
                 })?,

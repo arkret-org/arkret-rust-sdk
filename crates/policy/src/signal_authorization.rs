@@ -1,11 +1,103 @@
 //! Recipient product decisions over one delivery's authority-qualified material.
-use arkret_models_collaboration::SignalProductAuthority;
 use arkret_models_collaboration::governance::grant_constraint::CapabilityGrant;
 use arkret_models_collaboration::governance::operation_wire::AgentPolicyOperation;
-use arkret_wire::{ActorId, CapabilityActionId, ScopeRef, StrandId, WireResourceSelector};
+use arkret_models_collaboration::{
+    RealmSignalProductAuthority, SidecarSignalAction, SidecarSignalProductAuthority,
+    SidecarSignalSender,
+};
+use arkret_wire::{
+    ActorId, CapabilityActionId, ScopeRef, SidecarContextRef, StrandId, WireResourceSelector,
+};
 use chrono::{DateTime, Utc};
 
 use crate::grant_evaluation::{AuthorizationOperation, OperationFacts, evaluate_grants};
+
+/// Evaluate a verified frame after decryption. Check the enrolled runtime or
+/// founding owner and local context visibility independently at display time.
+pub fn sidecar_typing_allowed(
+    authority: &SidecarSignalProductAuthority,
+    scope: &ScopeRef,
+    context: &SidecarContextRef,
+    now: DateTime<Utc>,
+) -> bool {
+    sidecar_actions_allowed(
+        authority,
+        scope,
+        context,
+        now,
+        &[SidecarSignalAction::TypingBroadcast],
+    )
+}
+
+/// As for typing, the caller must also bind the verified sender and local state.
+pub fn sidecar_message_stream_allowed(
+    authority: &SidecarSignalProductAuthority,
+    scope: &ScopeRef,
+    context: &SidecarContextRef,
+    now: DateTime<Utc>,
+) -> bool {
+    sidecar_actions_allowed(
+        authority,
+        scope,
+        context,
+        now,
+        &[
+            SidecarSignalAction::MessageStreamSend,
+            SidecarSignalAction::SidecarWrite,
+        ],
+    )
+}
+
+fn sidecar_actions_allowed(
+    authority: &SidecarSignalProductAuthority,
+    scope: &ScopeRef,
+    context: &SidecarContextRef,
+    now: DateTime<Utc>,
+    actions: &[SidecarSignalAction],
+) -> bool {
+    if !matches!(scope, ScopeRef::Sidecar { .. })
+        || authority.current_scope_head.stream_ref.scope_ref() != *scope
+        || !authority.attached_context_refs.contains(context)
+    {
+        return false;
+    }
+    match (&authority.historical_sender, &authority.current_sender) {
+        (
+            SidecarSignalSender::Owner {
+                active: true,
+                writable: true,
+            },
+            SidecarSignalSender::Owner {
+                active: true,
+                writable: true,
+            },
+        ) => true,
+        (
+            SidecarSignalSender::Agent {
+                effective: true,
+                reply_allowed: true,
+                admission_generation: original,
+                project_valid_until: original_until,
+                key_scope: original_actions,
+            },
+            SidecarSignalSender::Agent {
+                effective: true,
+                reply_allowed: true,
+                admission_generation: current,
+                project_valid_until: current_until,
+                key_scope: current_actions,
+            },
+        ) => {
+            original == current
+                && authority.sent_at < *original_until
+                && now < *current_until
+                && actions
+                    .iter()
+                    .all(|a| original_actions.contains(a) && current_actions.contains(a))
+        }
+        _ => false,
+    }
+}
 
 fn allows(
     operation: &AuthorizationOperation<'_>,
@@ -66,7 +158,7 @@ fn controller_allows(
 /// Both actions are mandatory. No network call, history replay, quota write or
 /// reusable authorization lease is created by this evaluation.
 pub fn message_stream_allowed(
-    authority: &SignalProductAuthority,
+    authority: &RealmSignalProductAuthority,
     sender: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
@@ -89,7 +181,7 @@ pub fn message_stream_allowed(
 /// Complete Typing permission at the original and current cut, including
 /// applicable refusal constraints and independent Agent ceilings.
 pub fn typing_allowed(
-    authority: &SignalProductAuthority,
+    authority: &RealmSignalProductAuthority,
     sender: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
@@ -110,13 +202,16 @@ pub fn typing_allowed(
 /// separately prove current membership, the active track and MLS readability;
 /// member-derived reads never require a fabricated explicit read grant.
 pub fn typing_visible(
-    authority: &SignalProductAuthority,
+    authority: &RealmSignalProductAuthority,
     recipient: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
     now: DateTime<Utc>,
 ) -> bool {
-    let target = WireResourceSelector::strand(scope.realm_id().clone(), strand.clone());
+    let Some(realm) = scope.as_realm_scope() else {
+        return false;
+    };
+    let target = WireResourceSelector::strand(realm.clone(), strand.clone());
     let facts = OperationFacts {
         strand_id: Some(strand.to_string()),
         track: Some("discussion".into()),
@@ -141,7 +236,7 @@ pub fn typing_visible(
 
 /// Exact Call scope permission at the signed Signal basis and current cut.
 pub fn call_invitation_allowed(
-    authority: &SignalProductAuthority,
+    authority: &RealmSignalProductAuthority,
     sender: &ActorId,
     scope: &ScopeRef,
     now: DateTime<Utc>,
@@ -166,7 +261,7 @@ pub fn call_invitation_allowed(
 }
 
 fn strand_actions_allowed(
-    authority: &SignalProductAuthority,
+    authority: &RealmSignalProductAuthority,
     sender: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
@@ -174,7 +269,10 @@ fn strand_actions_allowed(
     required_actions: &[&str],
     object_kind: Option<&str>,
 ) -> bool {
-    let target = WireResourceSelector::strand(scope.realm_id().clone(), strand.clone());
+    let Some(realm) = scope.as_realm_scope() else {
+        return false;
+    };
+    let target = WireResourceSelector::strand(realm.clone(), strand.clone());
     let facts = OperationFacts {
         strand_id: Some(strand.to_string()),
         track: Some("discussion".into()),
@@ -193,7 +291,7 @@ fn strand_actions_allowed(
 }
 
 fn resource_actions_allowed(
-    authority: &SignalProductAuthority,
+    authority: &RealmSignalProductAuthority,
     sender: &ActorId,
     scope: &ScopeRef,
     target: &WireResourceSelector,
@@ -201,8 +299,11 @@ fn resource_actions_allowed(
     now: DateTime<Utc>,
     required_actions: &[&str],
 ) -> bool {
-    if authority.current_realm_head.stream_ref != (arkret_wire::CommitStreamRef::Realm { realm_id: scope.realm_id().clone() })
-        || arkret_wire::CommitStreamRef::from_scope(scope, None).ok().as_ref() != Some(&authority.current_scope_head.stream_ref)
+    let Some(realm) = scope.as_realm_scope() else {
+        return false;
+    };
+    if authority.current_realm_head.stream_ref != (arkret_wire::StreamRef::Realm { realm_id: realm.clone() })
+        || arkret_wire::StreamRef::from_scope(scope, None).ok().as_ref() != Some(&authority.current_scope_head.stream_ref)
         || authority.grants.iter().chain(&authority.current_grants).any(|g| !matches!(&g.subject, arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(actor) if actor == sender)) { return false; }
     for &action in required_actions {
         let actions = [action];
@@ -277,7 +378,7 @@ fn resource_actions_allowed(
                 let management_operation = AuthorizationOperation { at, ..operation };
                 let Ok(actions) = crate::agent_content_ceiling::agent_management_actions(
                     policies,
-                    scope.realm_id(),
+                    realm,
                     &agent.controller_account_id,
                     account,
                     &management_operation,
@@ -400,7 +501,7 @@ mod tests {
     use arkret_models_collaboration::governance::grant_constraint::{
         CapabilitySubject, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     };
-    use arkret_wire::{AccountId, CommitStreamHead, CommitStreamRef, RealmCommitId};
+    use arkret_wire::{AccountId, CommitStreamHead, StreamCommitId, StreamRef};
 
     use super::*;
     const REALM: &str = "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru";
@@ -414,7 +515,7 @@ mod tests {
     fn at() -> DateTime<Utc> {
         "2026-10-13T15:00:00.000Z".parse().unwrap()
     }
-    fn material() -> SignalProductAuthority {
+    fn material() -> RealmSignalProductAuthority {
         let sender = actor("ak:did_core:web:station-a.example");
         let grant: CapabilityGrant = serde_json::from_value(serde_json::json!({
             "id": arkret_wire::GrantId::from_event_id(&arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7;32])),
@@ -426,13 +527,13 @@ mod tests {
             "authority_depth":1, "issued_at":"2026-10-01T00:00:00.000Z", "status":"active"
         })).unwrap();
         let head = CommitStreamHead {
-            stream_ref: CommitStreamRef::Realm {
+            stream_ref: StreamRef::Realm {
                 realm_id: REALM.parse().unwrap(),
             },
-            commit_id: RealmCommitId::from_digest([9; 32]),
+            commit_id: StreamCommitId::from_digest([9; 32]),
             stream_position: 9,
         };
-        SignalProductAuthority {
+        RealmSignalProductAuthority {
             authority_commit_id: head.commit_id.clone(),
             current_realm_head: head.clone(),
             current_scope_head: head,
@@ -446,7 +547,7 @@ mod tests {
             agent: None,
         }
     }
-    fn allowed(material: &SignalProductAuthority) -> bool {
+    fn allowed(material: &RealmSignalProductAuthority) -> bool {
         message_stream_allowed(
             material,
             &actor("ak:did_core:web:station-a.example"),
@@ -511,11 +612,13 @@ mod tests {
             realm_id: REALM.parse().unwrap(),
         };
         let mut evidence = material();
-        evidence.current_scope_head.stream_ref = CommitStreamRef::from_scope(&scope, None).unwrap();
+        evidence.current_scope_head.stream_ref = StreamRef::from_scope(&scope, None).unwrap();
         evidence.grants[0].actions = vec![CapabilityActionId::CALL_SIGNAL_SEND.into()];
-        evidence.grants[0].resources = vec![WireResourceSelector::realm(scope.realm_id().clone())];
+        evidence.grants[0].resources = vec![WireResourceSelector::realm(
+            scope.require_realm_id().unwrap().clone(),
+        )];
         evidence.current_grants = evidence.grants.clone();
-        let gate = |evidence: &SignalProductAuthority| {
+        let gate = |evidence: &RealmSignalProductAuthority| {
             call_invitation_allowed(evidence, &sender, &scope, at())
         };
         assert!(gate(&evidence));
@@ -555,7 +658,7 @@ mod tests {
         let mut evidence = material();
         evidence.grants[0].actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
         evidence.current_grants = evidence.grants.clone();
-        let gate = |evidence: &SignalProductAuthority| {
+        let gate = |evidence: &RealmSignalProductAuthority| {
             typing_allowed(
                 evidence,
                 &actor("ak:did_core:web:station-a.example"),
@@ -614,7 +717,7 @@ mod tests {
     fn typing_product_policy_target_time_and_unknown_predicates_fail_closed() {
         let mut evidence = material();
         evidence.profile_actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
-        let gate = |evidence: &SignalProductAuthority| {
+        let gate = |evidence: &RealmSignalProductAuthority| {
             typing_allowed(
                 evidence,
                 &actor("ak:did_core:web:station-a.example"),
@@ -675,7 +778,7 @@ mod tests {
     #[test]
     fn typing_requires_its_own_live_source_and_profile_never_bypasses_refusal() {
         let mut evidence = material();
-        let gate = |evidence: &SignalProductAuthority| {
+        let gate = |evidence: &RealmSignalProductAuthority| {
             typing_allowed(
                 evidence,
                 &actor("ak:did_core:web:station-a.example"),
@@ -737,7 +840,7 @@ mod tests {
         let mut grant = evidence.grants[0].clone();
         grant.subject = CapabilitySubject::Actor(ActorId::account(controller.clone()));
         evidence.agent = Some(SignalAgentProductAuthority { controller_account_id:controller, controller_grants:vec![grant.clone()], current_controller_grants:vec![grant], historical_controller_owner_actions:vec![], current_controller_owner_actions:vec![], historical_management_policies:vec![], current_management_policies:vec![], key_scope:serde_json::from_value(serde_json::json!({"actions":[CapabilityActionId::TYPING_BROADCAST],"resources":[{"kind":"realm","realm_id":REALM}]})).unwrap() });
-        let gate = |evidence: &SignalProductAuthority| {
+        let gate = |evidence: &RealmSignalProductAuthority| {
             typing_allowed(
                 evidence,
                 &actor("ak:did_core:web:station-a.example"),

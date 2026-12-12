@@ -96,7 +96,7 @@ impl RealmActorCreatePayload {
         let signature = &self.control_signature;
         if self.schema != Self::SCHEMA
             || actor.principal_id == self.service_id
-            || self.creation_scope.realm_id_opt() != Some(&actor.realm_id)
+            || self.creation_scope.realm_id() != Some(&actor.realm_id)
             || !matches!(&self.creation_scope, ScopeRef::Realm { .. })
             || self.external_ref.is_some()
             || !self.recovery.enabled
@@ -160,11 +160,11 @@ impl RealmActorCreatePayload {
 /// Authentication, permission and uniqueness belong to the accepting transaction.
 pub fn realm_actor_creation_current_rows(
     event: &arkret_wire::Event,
-    commit: &arkret_wire::RealmCommit,
+    commit: &arkret_wire::StreamCommit,
 ) -> Result<Vec<arkret_wire::CurrentState>> {
     use arkret_wire::{
-        ActorId, CommitStreamRef, CurrentRevision, CurrentSelector, CurrentState, EventKind,
-        RealmActorStatusGate,
+        ActorId, CurrentRevision, CurrentSelector, CurrentState, EventKind, RealmActorStatusGate,
+        StreamRef,
     };
     let invalid = || WireError::Protocol("Realm actor creation and accepting Commit differ".into());
     let candidate: RealmActorCreatePayload =
@@ -172,16 +172,16 @@ pub fn realm_actor_creation_current_rows(
     candidate.validate()?;
     let actor = &candidate.actor_id;
     let owner = actor.as_realm_actor_id().ok_or_else(invalid)?;
-    let stream = CommitStreamRef::RealmControl {
+    let stream = StreamRef::RealmControl {
         realm_id: owner.realm_id.clone(),
     };
     if event.kind != EventKind::RealmActorCreate
-        || event.realm_id != owner.realm_id
+        || event.scope_ref.realm_id() != Some(&owner.realm_id)
         || event.scope_ref
             != (ScopeRef::RealmControl {
                 realm_id: owner.realm_id.clone(),
             })
-        || commit.realm_id != owner.realm_id
+        || commit.realm_id() != Some(&owner.realm_id)
         || commit.stream_ref != stream
         || commit.event_ref != event.event_id
         || event.actor_id != ActorId::service(candidate.service_id.clone())
@@ -282,7 +282,7 @@ impl RealmActorDeviceAuthorizationValue {
             || event.executed_by.is_some()
             || event.authorization_ref.is_some()
             || event.applet_id != payload.applet_id
-            || event.realm_id != actor.realm_id
+            || event.scope_ref.realm_id() != Some(&actor.realm_id)
             || event.scope_ref
                 != (ScopeRef::RealmControl {
                     realm_id: actor.realm_id.clone(),

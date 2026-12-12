@@ -19,7 +19,7 @@ use crate::mls_envelopes::MlsCommitEnvelope;
 ///
 /// Superseded reducer, archive, and sidecar-proof carriers are
 /// deliberately absent. The accepted
-/// `RealmCommit` is the ordering and governance authority.
+/// `StreamCommit` is the ordering and governance authority.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,7 +79,6 @@ impl MlsGovernanceBindingPayload {
     }
 
     pub fn sidecar(
-        realm_id: RealmId,
         sidecar_id: SidecarId,
         base_group_state_ref: Option<EventId>,
         previous_epoch: u64,
@@ -88,10 +87,7 @@ impl MlsGovernanceBindingPayload {
         participant_authority_digest: Hash,
     ) -> Result<Self> {
         let value = Self {
-            effective_scope: ScopeRef::Sidecar {
-                realm_id,
-                sidecar_id,
-            },
+            effective_scope: ScopeRef::Sidecar { sidecar_id },
             base_group_state_ref,
             previous_epoch,
             next_epoch,
@@ -122,6 +118,7 @@ impl MlsGovernanceBindingPayload {
     }
 
     pub fn validate(&self) -> Result<()> {
+        self.effective_scope.effective_scope_key()?;
         match &self.effective_scope {
             ScopeRef::Sidecar { .. } => {
                 if self.participant_authority_digest.is_none() {

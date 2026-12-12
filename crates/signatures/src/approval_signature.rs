@@ -98,7 +98,7 @@ pub fn verify_event_approval_signature_with_verified_controller(
         )
         || signature.input.operation != operation
         || signature.input.action != action
-        || signature.input.realm_id != event.realm_id
+        || Some(&signature.input.realm_id) != event.realm_id().as_ref()
         || &signature.input.initiating_actor_id
             != if matches!(
                 signature.input.approval_context,
@@ -148,7 +148,9 @@ pub fn verify_management_event_approval_signature_with_verified_controller(
     verified_controller: Option<&arkret_wire::DidCoreId>,
 ) -> Result<(), ApprovalEventVerificationError> {
     validate_management_binding(signature, verification_time, binding)?;
-    if binding.effective_scope.realm_id_opt() != Some(&event.realm_id) {
+    if binding.effective_scope.realm_id().is_none()
+        || binding.effective_scope.realm_id() != event.realm_id().as_ref()
+    {
         return Err(ApprovalEventVerificationError::Binding);
     }
     verify_event_approval_signature_with_verified_controller(
@@ -209,7 +211,7 @@ pub fn verify_management_operation_approval_signature_with_verified_controller(
     validate_management_binding(signature, at, binding)?;
     let realm = binding
         .effective_scope
-        .realm_id_opt()
+        .realm_id()
         .ok_or(ApprovalEventVerificationError::Binding)?;
     verify_operation_approval_signature_with_verified_controller(
         signature,

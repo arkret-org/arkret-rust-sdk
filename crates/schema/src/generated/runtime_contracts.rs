@@ -3,7 +3,7 @@
 // Input: registry/agent-runtime-scope-registry.json
 // Input: registry/contract-registry.json
 // Input: deployment-probes.json
-// Entries: capability_sets=2, layers=3, feature_additions=1, bootstrap_profiles=2,
+// Entries: capability_sets=3, layers=3, feature_additions=1, bootstrap_profiles=2,
 // operation_surface_groups=33
 
 use arkret_wire::{ServiceOperationId, event_kind_str};
@@ -12,6 +12,7 @@ use arkret_wire::{ServiceOperationId, event_kind_str};
 pub enum AgentRuntimeCapability {
     E2ee,
     InteractiveChat,
+    RealtimeCall,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +31,7 @@ pub struct AgentRuntimeCapabilityDescriptor {
 pub const AGENT_RUNTIME_CAPABILITIES: &[AgentRuntimeCapabilityDescriptor] = &[
     AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::E2ee, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1], mandatory_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1] },
     AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::InteractiveChat, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1], mandatory_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1] },
+    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::RealtimeCall, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfMediaReadIceConfigV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfCallMediaExchangeIssueTokenV1], mandatory_operations: &[ServiceOperationId::SelfMediaReadIceConfigV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfSignalCommandSendV1, ServiceOperationId::SelfSignalStreamSubscribeV1] },
 ];
 
 pub const fn agent_runtime_capability_descriptor(
@@ -38,6 +40,7 @@ pub const fn agent_runtime_capability_descriptor(
     match capability {
         AgentRuntimeCapability::E2ee => &AGENT_RUNTIME_CAPABILITIES[0],
         AgentRuntimeCapability::InteractiveChat => &AGENT_RUNTIME_CAPABILITIES[1],
+        AgentRuntimeCapability::RealtimeCall => &AGENT_RUNTIME_CAPABILITIES[2],
     }
 }
 
@@ -670,9 +673,9 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfAgentCommandProvisionV1,
             ServiceOperationId::SelfAgentReadListV1,
             ServiceOperationId::SelfAgentResourceGetV1,
-            ServiceOperationId::SelfAgentSidecarCommandEnsureV1,
-            ServiceOperationId::SelfAgentSidecarResourceGetV1,
-            ServiceOperationId::SelfAgentSidecarReadListV1,
+            ServiceOperationId::SelfSidecarCommandEnsureV1,
+            ServiceOperationId::SelfSidecarResourceGetV1,
+            ServiceOperationId::SelfSidecarReadListV1,
             ServiceOperationId::SelfAgentParticipationResourceGetV1,
         ],
     },

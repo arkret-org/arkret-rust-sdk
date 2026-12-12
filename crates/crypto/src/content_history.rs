@@ -36,7 +36,7 @@ fn agent_manifest_aad(
     if prepared.state != arkret_models_crypto::ContentRecoveryPreparationState::Prepared
         || !matches!(
             prepared.replacement.endpoint,
-            arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime { .. }
+            arkret_wire::EndpointId::AgentRuntime { .. }
         )
     {
         return Err(Error::Protocol(

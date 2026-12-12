@@ -12,7 +12,7 @@ pub enum WireError {
     /// a local validation error, not a service problem or a new wire shape.
     #[error("stream {stream_ref:?} skipped readable position {expected}; received {actual}")]
     StreamPositionGap {
-        stream_ref: crate::CommitStreamRef,
+        stream_ref: crate::StreamRef,
         expected: u64,
         actual: u64,
     },

@@ -274,7 +274,7 @@ impl DeviceMessagesGetResponseBody {
         };
         let realm_actor = actor.as_realm_actor_id().ok_or_else(invalid)?;
         if !matches!(scope, arkret_wire::ScopeRef::Realm { .. })
-            || scope.realm_id_opt() != Some(&realm_actor.realm_id)
+            || scope.realm_id() != Some(&realm_actor.realm_id)
         {
             return Err(invalid());
         }
@@ -286,7 +286,7 @@ impl DeviceMessagesGetResponseBody {
             if &mls_welcome.recipient_actor_id != actor
                 || &mls_welcome.effective_scope != scope
                 || !matches!(&mls_welcome.recipient_endpoint,
-                    arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } if device_id == device)
+                    arkret_wire::EndpointId::Device { device_id } if device_id == device)
             {
                 return Err(invalid());
             }

@@ -132,7 +132,7 @@ impl Client {
     pub async fn submit_recovery_policy(
         &self,
         request: &arkret_identity::VerifiedSubmission<arkret_wire::EventAdmissionSubmission>,
-    ) -> Result<arkret_wire::RealmCommit> {
+    ) -> Result<arkret_wire::StreamCommit> {
         let wire = request.wire();
         let target =
             arkret_wire::recovery_policy_approval::RecoveryPolicyApprovalRequestBody::for_event(

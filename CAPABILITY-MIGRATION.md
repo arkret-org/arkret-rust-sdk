@@ -21,9 +21,9 @@ below cites one of them.
 ## Protocol invariants every row is measured against
 
 - A shared durable Event is submitted to the current governance Station, which
-  produces an authority-signed RealmCommit. Only the RealmCommit carries
+  produces an authority-signed StreamCommit. Only the StreamCommit carries
   `previous_commit_ref`, at the same stream position exactly `+1`, and it names
-  exactly one `event_ref` (`realm-commit.schema.json`).
+  exactly one `event_ref` (`stream-commit.schema.json`).
 - Realm and each Sidecar own independent commit streams. There is
   no global chain and no global position.
 - The single submission DTO is `EventAdmissionSubmission { event }`
@@ -56,7 +56,7 @@ below cites one of them.
 | Read-cursor position + causal relation | `read-cursor.schema.json#/$defs/position`; `zh/discovery/read-receipts.md` §6.5 | `crates/models-collaboration/src/objects/read_receipts.rs` | `read_receipts::read_cursor_tests` (8) |
 | MIMI consent request / update | `mimi-operations.schema.json#/$defs/mimi_{request,update}_consent_request_body`; ops `ak.open.mimi.command.{request,update}_consent.v1`; proof contexts `ak.mimi_{request,update}_consent_request_proof.v1` | `crates/models-collaboration/src/mimi_operations.rs` | `mimi_operations::tests` (5) |
 | Recovery policy + recovery session | `recovery-policy.schema.json`, `recovery-session.schema.json`, `high-risk-authority-proof.schema.json` | `crates/models-crypto/src/{recovery_policy,recovery_session,high_risk_authority_proof,authority_set_policy}.rs` | 28 tests across those modules |
-| Agent Sidecar object, view state, exchange control/projection/binding, MLS context | `agent-sidecar*.schema.json`, `principal-operations.schema.json#/$defs/sidecar_*` | `crates/models-collaboration/src/agent_sidecar.rs`, rebuilt three-phase `sidecar_operations.rs` | 16 tests |
+| Agent Sidecar object, view state, exchange control/projection/binding, MLS context | `sidecar*.schema.json`, `principal-operations.schema.json#/$defs/sidecar_*` | `crates/models-collaboration/src/sidecar.rs`, rebuilt three-phase `sidecar_operations.rs` | 16 tests |
 | Authority-committed Event views, object projection views and pages | `service-operation-dtos.schema.json#/$defs/{CommittedEventView,SpaceView,StrandView,SpacePage,StrandPage}` | `crates/wire/src/authority_commit.rs`, `crates/models-collaboration/src/objects/query_projection.rs` | `authority_commit::tests`, `projection_list_tests` |
 | Event submit envelope + batch submission | `service-operation-dtos.schema.json#/$defs/{EventSubmitEnvelope,EventsSubmitBatchRequestBody}` | `crates/wire/src/event_submission.rs` | round-trip plus a test asserting a bare Event array is rejected |
 | Recovery / Agent-refresh session grant branches | `service-operation-dtos.schema.json#/$defs/{RecoverySessionGrantRequestBody,AgentSessionGrantRefreshRequestBody,AgentSessionRefreshProof}` | `crates/models-collaboration/src/session_grant_bodies.rs` | module tests |
@@ -99,7 +99,7 @@ Each entry is the whole unit, with no product type left inside it.
   `bootstrap/src/{projection,self_principal_seal}.rs`,
   `signatures/src/{frozen_notary,seal_conclusion}*`,
   `schema/src/event_cell_contract.rs`. Finality is now the authority-signed
-  RealmCommit; no Seal, Cell or acknowledged control proposal exists on the wire.
+  StreamCommit; no Seal, Cell or acknowledged control proposal exists on the wire.
 - **Lattice registry and the five CRDT state models.** `crates/lattice-registry/**`,
   `state/src/state_model/**` (`causal_register`, `counter`, `domain_transition`,
   `or_set`, `ordered_log`, `sequenced_state`, `traits`),
@@ -147,7 +147,7 @@ Each entry is the whole unit, with no product type left inside it.
   *consecutive* `CommittedEventRef` values in one PCR Realm stream
   (`zh/crypto-media/device-lifecycle.md`, RecoveryTransaction termination:
   「reanchor Event 与 replacement-device authorize Event 必须分别取得同一 PCR
-  stream 中连续的 `CommittedEventRef`」). Because one RealmCommit carries exactly
+  stream 中连续的 `CommittedEventRef`」). Because one StreamCommit carries exactly
   one `event_ref`, the pair is two distinct commits and two distinct Events.
   `validate_recovery_commit_pair` now also rejects a shared `commit_id` or a
   shared `event_id`, and uses `checked_add` so a saturating stream position
@@ -188,7 +188,7 @@ Each entry is the whole unit, with no product type left inside it.
 - **Agent Sidecar `encryption_profile`.** `zh/models/sidecar.md` L61-63: the
   Sidecar's encryption activation point is its own accepted `ak.mls.genesis`, so
   neither `ak.sidecar.create` nor the materialized Sidecar object carries an
-  encryption profile field. `agent-sidecar*.schema.json` confirm it.
+  encryption profile field. `sidecar*.schema.json` confirm it.
 - **`PayloadSigner::sign_notary_payload_with_digest_suite`.** "notary" has zero
   hits across `spec/v1`; the method's only baseline caller was
   `Seal::sign_with_signer` under domain `ak.seal.commit.v1`. Authority and
@@ -255,12 +255,12 @@ type locally.
   `KeyState` has none of the first three, spells the required
   `controller_authorization_ref` as an optional `current_authorization_ref`, and
   does carry `runtime_state`.
-- `agent-operations.schema.json#/$defs/agent_sidecar_view` requires
+- `agent-operations.schema.json#/$defs/sidecar_view` requires
   `sidecar` / `desired_agent_ids` / `effective_agent_ids` / `mls_context` /
-  `access_readiness` / `pending_access_reconciliations`; the `AgentSidecarView`
-  and `AgentSidecarPage` in `agent_operations.rs` still carry the older
+  `access_readiness` / `pending_access_reconciliations`; the `SidecarView`
+  and `SidecarPage` in `agent_operations.rs` still carry the older
   `sidecar_id` / `realm_id` / `sidecar_head` shape. Every type the spec shape
-  needs now exists in `crates/models-collaboration/src/agent_sidecar.rs`.
+  needs now exists in `crates/models-collaboration/src/sidecar.rs`.
 - `crates/wire/src/authority_commit.rs` `PcrGenesisUnit` and
   `crates/models-identity/src/account.rs` `IdentityCreationEvents` are two
   carriers for the same ordered `ak.realm.create` + `ak.device.authorize` pair.

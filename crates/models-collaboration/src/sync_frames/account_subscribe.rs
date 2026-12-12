@@ -2,15 +2,15 @@
 //!
 //! The account cursor orders delivery of aggregate frames only. Durable Realm
 //! and Sidecar data remains in independent governance-authority commit
-//! streams; each timeline item retains its own `CommitStreamRef` coordinate.
+//! streams; each timeline item retains its own `StreamRef` coordinate.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use arkret_models_identity::account::AccountDataEntry;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::{
-    AccountId, ActorId, CommitStreamRef, CommittedEventView, Cursor, Event, EventId, RealmId,
-    Result, SchemaId, WireError, canonical,
+    AccountId, ActorId, CommittedEventView, Cursor, Event, EventId, RealmId, Result, SchemaId,
+    StreamRef, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -95,15 +95,6 @@ impl AccountFilter {
         )?;
         if let Some(stream_refs) = &self.stream_refs {
             bounded_unique(stream_refs, 64, "filter.stream_refs")?;
-            let realms = self.realm_ids.as_deref().unwrap_or_default();
-            if stream_refs
-                .iter()
-                .any(|stream_ref| !realms.contains(stream_ref.realm_id()))
-            {
-                return Err(protocol_error(
-                    "filter.stream_refs names a Realm absent from filter.realm_ids",
-                ));
-            }
         }
         if self.max_window_event_count.is_some_and(|limit| limit > 100) {
             return Err(protocol_error(
@@ -166,6 +157,59 @@ pub struct AccountSubscribeFrame {
     pub baseline: Option<AccountBaselineSegment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_invalidations: Option<Vec<RealmInvalidation>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_windows: Option<Vec<SidecarSyncEntry>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_admissions: Option<Vec<SidecarAdmission>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarAdmission {
+    pub sidecar_id: arkret_wire::SidecarId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub admission_generation: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarSyncEntry {
+    pub window: RealmStreamWindow,
+    pub committed_events: Vec<CommittedEventView>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub event_states: Option<Vec<RealmSyncEventState>>,
+}
+impl SidecarSyncEntry {
+    pub fn validate(&self) -> Result<()> {
+        self.window.validate()?;
+        if !matches!(self.window.stream_ref, StreamRef::Sidecar { .. })
+            || self.committed_events.len() > 100
+        {
+            return Err(protocol_error("invalid Sidecar window"));
+        }
+        for event in &self.committed_events {
+            event.validate_shape()?;
+            if event.commit().stream_ref != self.window.stream_ref {
+                return Err(protocol_error("Sidecar Event belongs to another stream"));
+            }
+        }
+        if let Some(states) = &self.event_states {
+            validate_event_states(states)?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,7 +286,28 @@ impl AccountSubscribeFrame {
         {
             return Err(protocol_error("account notifications exceed 100 items"));
         }
-        let has_data = self.realms.is_some()
+        if let Some(windows) = &self.sidecar_windows {
+            if windows.is_empty() || windows.len() > 64 {
+                return Err(protocol_error("invalid sidecar_windows length"));
+            }
+            for entry in windows {
+                entry.validate()?;
+            }
+        }
+        if let Some(entries) = &self.sidecar_admissions {
+            if entries.is_empty()
+                || entries.len() > 64
+                || entries
+                    .iter()
+                    .enumerate()
+                    .any(|(index, item)| entries[..index].contains(item))
+            {
+                return Err(protocol_error("invalid sidecar_admissions"));
+            }
+        }
+        let has_data = self.sidecar_windows.is_some()
+            || self.sidecar_admissions.is_some()
+            || self.realms.is_some()
             || self.to_device.is_some()
             || self.device_lists.is_some()
             || self.account_data.is_some()
@@ -632,24 +697,6 @@ pub enum NotificationDeltaAction {
     Remove,
 }
 
-/// Closed terminal reasons for an Agent runtime approval notification.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AgentRuntimeApprovalRemovalReason {
-    Approved,
-    Expired,
-    Renewed,
-    Deactivated,
-    Superseded,
-}
-
-/// Optional data carried by a remove delta.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRuntimeApprovalNotificationRemovalData {
-    pub reason: AgentRuntimeApprovalRemovalReason,
-}
-
 /// Closed terminal reasons for an ordinary source-Event notification row.
 ///
 /// Every value is server-observable. Inbox disposition (read / dismissed /
@@ -712,9 +759,6 @@ impl NotificationDelta {
                 NotificationDeltaAction::Remove,
                 Some(NotificationData::OrdinaryRemoval(_)),
             ) => Ok(()),
-            (NotificationIdentity::AgentApproval(_), ..) => Err(WireError::Protocol(
-                "agent runtime approval notifications are retired".to_owned(),
-            )),
             (NotificationIdentity::Projection(_), NotificationDeltaAction::Upsert, _) => {
                 Err(WireError::Protocol(
                     "ordinary notification upsert requires ordinary projection content".to_owned(),
@@ -773,11 +817,6 @@ impl<'de> Deserialize<'de> for NotificationDelta {
         let wire = NotificationDeltaWire::deserialize(deserializer)?;
         let data = match (&wire.id, wire.action, wire.data) {
             (_, _, None) => None,
-            (NotificationIdentity::AgentApproval(_), ..) => {
-                return Err(serde::de::Error::custom(
-                    "agent runtime approval notifications are retired",
-                ));
-            }
             (NotificationIdentity::Projection(_), NotificationDeltaAction::Upsert, Some(raw)) => {
                 Some(NotificationData::OrdinaryProjection(Box::new(
                     serde_json::from_value(raw).map_err(serde::de::Error::custom)?,
@@ -807,7 +846,7 @@ mod notification_delta_tests {
     const KAT_REALM: &str = "ak:realm:AdF_8ICakbYdEH0Cnl-w5o1WFlnh5rXGWqY_-_G6yM7N";
     const KAT_EVENT: &str = "ak:event:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
     const KAT_PROJECTION: &str =
-        "ak:notification_projection:AdaNq4qN-xTAcv8kCT3P9mL5AsSzg0PFlSELggvhw2Pw";
+        "ak:notification_projection:ARb9hm0FB-v02RhQsGoivvsiaqDpxXbN1LK_Z7FZ1Kya";
 
     fn kat_recipient() -> AccountId {
         AccountId::new(
@@ -816,26 +855,13 @@ mod notification_delta_tests {
         )
     }
 
-    fn approval_delta(action: &str) -> Value {
-        json!({
-            "id": "ak:notification:01964137-0000-7000-8000-000000000001",
-            "action": action,
-            "data": {
-                "approval_request_id": "agent_runtime_approval:01964137-0000-7000-8000-000000000000",
-                "agent_id": "ak:did_core:webvh:z6mkfixtureagent",
-                "requested_at": "2026-07-13T10:00:00.000Z",
-                "expires_at": "2026-07-13T10:15:00.000Z"
-            }
-        })
-    }
-
     fn ordinary_delta(action: &str, data: Value) -> Value {
         json!({"id": KAT_PROJECTION, "action": action, "data": data})
     }
 
     fn ordinary_content() -> Value {
         json!({
-            "realm_id": KAT_REALM,
+            "scope_ref":{"kind":"realm","realm_id":KAT_REALM},
             "source_event_id": KAT_EVENT,
             "notification_kind": "message",
             "priority": "normal",
@@ -859,7 +885,6 @@ mod notification_delta_tests {
             ))
             .is_err()
         );
-        assert!(serde_json::from_value::<NotificationDelta>(approval_delta("upsert")).is_err());
     }
 
     #[test]
@@ -940,26 +965,11 @@ mod notification_delta_tests {
             ))
             .is_err()
         );
-        let mut agent_remove = approval_delta("remove");
-        agent_remove["data"] = json!({"reason": "access_revoked"});
-        assert!(serde_json::from_value::<NotificationDelta>(agent_remove).is_err());
 
         // An ordinary remove carries no optional data: the reason is required.
         let mut bare = ordinary_delta("remove", json!({}));
         bare.as_object_mut().unwrap().remove("data");
         assert!(serde_json::from_value::<NotificationDelta>(bare).is_err());
-    }
-
-    #[test]
-    fn branch_data_cannot_be_delivered_under_the_other_id_form() {
-        let mut approval_under_projection = approval_delta("upsert");
-        approval_under_projection["id"] = json!(KAT_PROJECTION);
-        assert!(serde_json::from_value::<NotificationDelta>(approval_under_projection).is_err());
-
-        let mut ordinary_under_approval = ordinary_delta("upsert", ordinary_content());
-        ordinary_under_approval["id"] =
-            json!("ak:notification:01964137-0000-7000-8000-000000000001");
-        assert!(serde_json::from_value::<NotificationDelta>(ordinary_under_approval).is_err());
     }
 }
 

@@ -67,11 +67,11 @@ pub fn validate_applet_installation_coordinates(
     };
     if event.applet_id.as_ref() != Some(&registration.applet_id)
         || event.scope_ref != registration_event.scope_ref
-        || event.realm_id != registration_event.realm_id
+        || event.scope_ref != registration_event.scope_ref
         || event.authorization_ref.as_deref()
             != Some(GrantId::from_event_id(&grant_event.event_id).as_str())
         || grant.issuer_id != grant_event.actor_id
-        || grant.realm_id.as_ref() != Some(&event.realm_id)
+        || grant.realm_id.as_ref() != event.scope_ref.realm_id()
         || !grant
             .actions
             .iter()

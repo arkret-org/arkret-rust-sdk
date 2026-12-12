@@ -9,7 +9,7 @@ pub use arkret_models_collaboration::objects::media::MediaBackendKind;
 use arkret_models_collaboration::objects::media::{
     CallMediaTokenExchangeRequestBody, CallMediaTokenExchangeResponseBody, MediaBackendToken,
 };
-use arkret_wire::{ActorId, CallId, DeviceId, Did, DidCoreId, RealmId};
+use arkret_wire::{ActorId, CallId, Did, DidCoreId, EndpointId, ScopeRef};
 use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::Serialize;
@@ -53,18 +53,18 @@ pub fn validate_token_ttl(now: DateTime<Utc>, expires_at: DateTime<Utc>) -> Resu
 /// [`MediaBackendKind`] deserialization: the registry is closed, so an
 /// unrecognized label never reaches this helper.
 pub fn call_media_token_exchange(
-    realm_id: RealmId,
+    scope_ref: ScopeRef,
     call_id: CallId,
     actor_id: ActorId,
-    device_id: DeviceId,
+    endpoint: EndpointId,
     focus_id: impl Into<String>,
     join_context: arkret_models_collaboration::call_invitation::CallMediaJoinContext,
 ) -> CallMediaTokenExchangeRequestBody {
     CallMediaTokenExchangeRequestBody {
-        realm_id,
+        scope_ref,
         call_id,
         actor_id,
-        device_id,
+        endpoint,
         focus_id: focus_id.into(),
         capability_refs: None,
         desired_media: None,
@@ -187,12 +187,12 @@ fn did_from_kid(kid: &str) -> &str {
 pub struct ParticipantBindingContext<'a> {
     pub actor_id: &'a ActorId,
     pub call_id: &'a CallId,
-    pub device_id: &'a DeviceId,
+    pub endpoint: &'a EndpointId,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     pub focus_id: &'a str,
     pub participant_id: &'a str,
-    pub realm_id: &'a RealmId,
+    pub scope_ref: &'a ScopeRef,
     pub issuer_kid: &'a str,
     pub media: arkret_models_collaboration::call_invitation::CallInvitationMedia,
 }
@@ -201,8 +201,8 @@ pub struct ParticipantBindingContext<'a> {
 ///
 /// ```text
 /// "ak.media.participant_binding.v1" || 0x00 ||
-/// canonical_json({ actor_id, call_id, device_id, expires_at,
-///                  focus_id, participant_id, realm_id, media, issuer_kid })
+/// canonical_json({ actor_id, call_id, endpoint, expires_at,
+///                  focus_id, participant_id, scope_ref, media, issuer_kid })
 /// ```
 ///
 /// The first segment is the fixed ASCII label, then a single `0x00`, then the
@@ -218,11 +218,11 @@ impl<'a> ParticipantBindingContext<'a> {
         Self {
             actor_id: &outcome.actor_id,
             call_id: &outcome.call_id,
-            device_id: &outcome.device_id,
+            endpoint: &outcome.endpoint,
             expires_at: outcome.participant_binding.expires_at,
             focus_id: &outcome.focus_id,
             participant_id: &outcome.participant_id,
-            realm_id: &outcome.realm_id,
+            scope_ref: &outcome.scope_ref,
             issuer_kid: outcome.participant_binding.issuer_kid.as_str(),
             media: outcome.media.clone(),
         }
@@ -282,11 +282,11 @@ impl VerifiedCallParticipant {
                 "participant_binding_invalid: issuer or binding window differs".to_owned(),
             ));
         }
-        let device = DeviceId::new(participant.device_id.clone())?;
+
         let context = ParticipantBindingContext {
             actor_id: &participant.actor_id,
             call_id: &payload.call_id,
-            device_id: &device,
+            endpoint: &participant.endpoint,
             expires_at: binding.expires_at,
             focus_id: participant
                 .focus_id
@@ -296,7 +296,7 @@ impl VerifiedCallParticipant {
                 .participant_id
                 .as_deref()
                 .ok_or_else(|| Error::Protocol("participant ID is missing".to_owned()))?,
-            realm_id: &event.realm_id,
+            scope_ref: &event.scope_ref,
             issuer_kid: binding.issuer_kid.as_str(),
             media: participant
                 .signed_media()
@@ -366,7 +366,7 @@ impl VerifiedCallParticipant {
 /// Verify original participant bindings using keys authenticated by the enclosing
 /// own-Station result. Native issuer authority remains the Station's obligation.
 pub fn verify_call_roster_bindings(
-    realm: &RealmId,
+    scope: &ScopeRef,
     call: &CallId,
     roster: &arkret_models_collaboration::events_payloads::call::CallRosterCurrentValue,
 ) -> Result<()> {
@@ -382,17 +382,17 @@ pub fn verify_call_roster_bindings(
             (None, None) => continue,
             (Some(binding), Some(key)) => {
                 if binding.expires_at <= entry.source_commit.committed_at
-                    || entry.source_commit.realm_id != *realm
+                    || entry.source_commit.stream_ref.scope_ref() != *scope
                 {
                     return Err(Error::Protocol(
                         "Call participant original window or Realm differs".into(),
                     ));
                 }
-                let device = DeviceId::new(participant.device_id.clone())?;
+
                 let context = ParticipantBindingContext {
                     actor_id: &participant.actor_id,
                     call_id: call,
-                    device_id: &device,
+                    endpoint: &participant.endpoint,
                     expires_at: binding.expires_at,
                     issuer_kid: binding.issuer_kid.as_str(),
                     focus_id: participant.focus_id.as_deref().ok_or_else(|| {
@@ -402,7 +402,7 @@ pub fn verify_call_roster_bindings(
                         .participant_id
                         .as_deref()
                         .ok_or_else(|| Error::Protocol("Call participant ID is missing".into()))?,
-                    realm_id: realm,
+                    scope_ref: scope,
                     media: participant
                         .signed_media()
                         .map_err(|e| Error::Protocol(e.to_string()))?,
@@ -477,7 +477,7 @@ fn verify_issuer_signature(
 ///   `participant_binding.signature`, `issuer_kid`);
 /// - `participant_binding.issuer_kid` resolves to an anchored `ak.realm.media_service.service_id`
 ///   otherwise `token_issuer_unauthorised`;
-/// - the binding's `(realm_id, call_id, focus_id, actor_id, device_id)` six-tuple matches the
+/// - the binding's `(scope_ref, call_id, focus_id, actor_id, endpoint)` six-tuple matches the
 ///   request and `participant_id` matches the top-level one;
 /// - TTL ≤ 600s and not already expired (via [`validate_token_ttl`]);
 /// - `participant_binding.signature` verifies as Ed25519(ed25519) signatures over the normative
@@ -519,11 +519,11 @@ pub fn verify_call_media_token_outcome(
         )));
     }
 
-    if outcome.realm_id != request.realm_id
+    if outcome.scope_ref != request.scope_ref
         || outcome.call_id != request.call_id
         || outcome.focus_id != request.focus_id
         || outcome.actor_id != request.actor_id
-        || outcome.device_id != request.device_id
+        || outcome.endpoint != request.endpoint
         || outcome.expires_at != binding.expires_at
     {
         return Err(Error::Protocol(

@@ -14,10 +14,10 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
     )
     .unwrap();
     let request: MediaIceConfigurationRequestBody = serde_json::from_value(serde_json::json!({
-        "realm_id":"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs",
+        "scope_ref":{"kind":"realm","realm_id":"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs"},
         "call_id":"ak:call:AVxshP1cCAeTx94DZvt3ODhEjNR9Da4hbdzLBzwPU-T1",
         "actor_id":{"kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":authority.service_id}},
-        "device_id":"ak:device:01904100-0000-7000-8000-000000000005","mode":"p2p"
+        "endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000005"},"mode":"p2p"
     })).unwrap();
     let outcome = arkret_test_kit::media_ice::signed_config(&request, &authority, at).unwrap();
     let anchors = arkret_signatures::media::MediaServiceAnchors::new([(
@@ -36,9 +36,9 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
         };
     verify(&outcome).unwrap();
     assert_eq!(outcome.actor_id, request.actor_id);
-    assert_eq!(outcome.realm_id, request.realm_id);
+    assert_eq!(outcome.scope_ref, request.scope_ref);
     assert_eq!(outcome.call_id, request.call_id);
-    assert_eq!(outcome.device_id, request.device_id);
+    assert_eq!(outcome.endpoint, request.endpoint);
     for field in [
         "realm",
         "call",
@@ -51,9 +51,11 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
         let mut changed = outcome.clone();
         match field {
             "realm" => {
-                changed.realm_id = "ak:realm:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA"
-                    .parse()
-                    .unwrap()
+                changed.scope_ref = arkret_wire::ScopeRef::realm(
+                    "ak:realm:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA"
+                        .parse()
+                        .unwrap(),
+                )
             }
             "call" => {
                 changed.call_id =
@@ -64,9 +66,11 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
                 changed.actor_id = arkret_wire::ActorId::service(authority.service_id.clone())
             }
             "device" => {
-                changed.device_id = "ak:device:01904100-0000-7000-8000-000000000006"
-                    .parse()
-                    .unwrap()
+                changed.endpoint = arkret_wire::EndpointId::Device {
+                    device_id: "ak:device:01904100-0000-7000-8000-000000000006"
+                        .parse()
+                        .unwrap(),
+                }
             }
             "timestamp" => changed.issued_at += chrono::Duration::seconds(1),
             "credential" => changed.ice_servers[1].credential = Some("changed".into()),

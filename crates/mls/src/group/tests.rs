@@ -244,7 +244,7 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
         let recovery = arkret_models_crypto::ContentRecoveryBinding {
             replacement: arkret_models_crypto::ContentEndpoint {
                 actor_id: fresh.actor_id.clone(),
-                endpoint: MlsWelcomeRecipientEndpoint::Device {
+                endpoint: EndpointId::Device {
                     device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000099")
                         .unwrap(),
                 },
@@ -512,11 +512,9 @@ fn keypackage_ciphersuite_maps_only_the_active_registry_row() {
 /// the point of this test is that nothing tries.
 #[test]
 fn all_effective_scopes_use_station_verifiable_handshakes() {
-    let realm_id = RealmId::new("ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV").unwrap();
     for scope in [
         realm_scope(),
         ScopeRef::Sidecar {
-            realm_id: realm_id.clone(),
             sidecar_id: arkret_wire::SidecarId::new(
                 "ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
             )
@@ -530,7 +528,6 @@ fn all_effective_scopes_use_station_verifiable_handshakes() {
     }
 
     let sidecar = ScopeRef::Sidecar {
-        realm_id,
         sidecar_id: arkret_wire::SidecarId::new(
             "ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
         )
@@ -873,17 +870,14 @@ fn frozen_commit_recovery_preserves_live_ratchets_and_rejects_another_private_ba
 
 #[test]
 fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets() {
-    let realm_id = realm_scope().realm_id_opt().unwrap().clone();
     let sidecar_id =
         arkret_wire::SidecarId::new("ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV")
             .unwrap();
     let scope = ScopeRef::Sidecar {
-        realm_id: realm_id.clone(),
         sidecar_id: sidecar_id.clone(),
     };
     let binding_for = |base, previous, next, revision| {
         MlsGovernanceBindingPayload::sidecar(
-            realm_id.clone(),
             sidecar_id.clone(),
             base,
             previous,
@@ -1862,8 +1856,8 @@ fn application_message_pair_with_member(
 fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
     use arkret_crypto::AeadNonceReplayTracker;
     use arkret_wire::{
-        RealmCommitId, SIGNAL_AEAD_PURPOSE, SIGNAL_AEAD_SCHEME, SignalAeadBinding, SignalClass,
-        SignalKeyRef,
+        SIGNAL_AEAD_PURPOSE, SIGNAL_AEAD_SCHEME, SignalAeadBinding, SignalClass, SignalKeyRef,
+        StreamCommitId,
     };
 
     // Real Add/Welcome and production AEAD must separate same-Actor devices,
@@ -1904,12 +1898,11 @@ fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
         panic!("expected second Human Device");
     };
     assert_ne!(first_device, second_device);
-    let authority_head = RealmCommitId::from_digest([0x6a; 32]);
+    let authority_head = StreamCommitId::from_digest([0x6a; 32]);
     let key_ref = SignalKeyRef {
         group_state_ref: event(1).to_string(),
     };
     let binding = |device_id| SignalAeadBinding {
-        realm_id: scope.realm_id_opt().unwrap(),
         scope_ref: &scope,
         sender_actor_id: &actor,
         sender_device_id: Some(device_id),
@@ -2041,7 +2034,7 @@ fn application_header(
     let actor: ActorId = serde_json::from_str(&sender_domain).unwrap();
     let (endpoint, authorization_event_ref) = match &group.identity.endpoint {
         MlsEndpointIdentity::HumanDevice { device_id, .. } => (
-            MlsWelcomeRecipientEndpoint::Device {
+            EndpointId::Device {
                 device_id: device_id.clone(),
             },
             group
@@ -2054,7 +2047,7 @@ fn application_header(
             agent_key_authorize_event_id,
             ..
         } => (
-            MlsWelcomeRecipientEndpoint::AgentRuntime {
+            EndpointId::AgentRuntime {
                 verification_method: verification_method.clone(),
             },
             agent_key_authorize_event_id.clone(),
@@ -2192,7 +2185,7 @@ fn application_producer_requires_exact_accepted_endpoint_authorization() {
         before
     );
     let mut wrong = header;
-    wrong.material.content_context.producer.endpoint = MlsWelcomeRecipientEndpoint::Device {
+    wrong.material.content_context.producer.endpoint = EndpointId::Device {
         device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000099").unwrap(),
     };
     assert!(sender.encrypt_payload(wrong, b"changed endpoint").is_err());

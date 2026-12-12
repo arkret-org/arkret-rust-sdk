@@ -900,8 +900,18 @@ pub struct PollResponseHead {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageCreatePayload {
-    pub strand_id: StrandId,
-    pub track_name: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub strand_id: Option<StrandId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub track_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content: Option<ContentBlock>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -953,8 +963,8 @@ impl MessageCreatePayload {
         content: ContentBlock,
     ) -> Self {
         Self {
-            strand_id,
-            track_name: track_name.into(),
+            strand_id: Some(strand_id),
+            track_name: Some(track_name.into()),
             content: Some(content),
             encrypted_content: None,
             metadata: None,
@@ -983,8 +993,8 @@ impl MessageCreatePayload {
         encrypted_content: EncryptedEnvelope,
     ) -> Self {
         Self {
-            strand_id,
-            track_name: track_name.into(),
+            strand_id: Some(strand_id),
+            track_name: Some(track_name.into()),
             content: None,
             encrypted_content: Some(encrypted_content),
             metadata: None,
@@ -1131,6 +1141,11 @@ impl MessageCreatePayload {
     }
 
     pub fn to_value(&self) -> Result<Value> {
+        if self.strand_id.is_some() != self.track_name.is_some() {
+            return Err(WireError::Protocol(
+                "message strand and track must be provided together".into(),
+            ));
+        }
         self.validate_poll_response_heads()?;
         if self.metadata.is_some() && self.encrypted_metadata.is_some() {
             return Err(WireError::Protocol(
@@ -1238,6 +1253,18 @@ fn validate_code_content_block(block: &Value) -> ContentBlockValidationResult<()
     Ok(())
 }
 
+pub(super) fn validate_nested_content_block(block: &Value) -> ContentBlockValidationResult<()> {
+    if matches!(
+        block.get("kind").and_then(Value::as_str),
+        Some("ak.content.poll" | "ak.content.poll_response")
+    ) {
+        return Err(ContentBlockValidationError::new(
+            "polls and responses require a top-level Message",
+        ));
+    }
+    validate_content_block(block)
+}
+
 fn validate_composite_content_block(block: &Value) -> ContentBlockValidationResult<()> {
     let Some(parts) = block.get("parts").and_then(Value::as_array) else {
         return Err(ContentBlockValidationError::new(
@@ -1250,7 +1277,7 @@ fn validate_composite_content_block(block: &Value) -> ContentBlockValidationResu
         ));
     }
     for part in parts {
-        validate_content_block(part)?;
+        validate_nested_content_block(part)?;
     }
     Ok(())
 }

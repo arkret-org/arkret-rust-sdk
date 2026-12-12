@@ -22,7 +22,7 @@ fn validate(f: &Value, result: &Value) -> arkret_wire::Result<()> {
         serde_json::from_value(f["scope_retirement"]["inventory"].clone()).unwrap();
     ContentCleanupInventory {
         inventory_digest: inventory_digest(&inventory),
-        scope_cleanups: vec![serde_json::from_value(result.clone()).unwrap()],
+        scope_cleanups: vec![serde_json::from_value(result.clone())?],
     }
     .validate_for_inventory(&inventory, &inventory_digest(&inventory))
 }
@@ -76,10 +76,10 @@ fn retirement_binding_rejects_cross_subject_scope_state_and_inventory_substituti
         assert!(validate(&f, &changed).is_err(), "{pointer}");
     }
     let mut changed = original.clone();
-    changed["state"] = json!("terminated");
+    changed["retirement_proof"]["state"] = json!("terminated");
     assert!(validate(&f, &changed).is_err());
     let mut changed = original.clone();
-    changed["genesis_event_ref"] = json!(arkret_wire::EventId::from_digest(
+    changed["retirement_proof"]["genesis_event_ref"] = json!(arkret_wire::EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [91; 32],
     ));
@@ -87,12 +87,12 @@ fn retirement_binding_rejects_cross_subject_scope_state_and_inventory_substituti
 }
 
 #[test]
-fn rekeyed_result_requires_zero_old_leaves_and_nonempty_unique_references() {
+fn rekeyed_result_requires_zero_old_leaves_and_unique_references() {
     let f = fixture();
     let retired = &f["scope_retirement"]["results"]["removed"];
     let original = json!({
-        "state":"rekeyed", "effective_scope":retired["effective_scope"],
-        "genesis_event_ref":retired["genesis_event_ref"],
+        "state":"rekeyed", "effective_scope":retired["retirement_proof"]["effective_scope"],
+        "genesis_event_ref":retired["retirement_proof"]["genesis_event_ref"],
         "winning_commit":retired["retirement_proof"]["scope_cut"],
         "remaining_old_leaf_count":0,
         "root_refs":[f["kat"]["content_context"]["root_ref"]],
@@ -102,7 +102,7 @@ fn rekeyed_result_requires_zero_old_leaves_and_nonempty_unique_references() {
     for field in ["root_refs", "backup_refs"] {
         let mut changed = original.clone();
         changed[field] = json!([]);
-        assert!(validate(&f, &changed).is_err());
+        assert_eq!(validate(&f, &changed).is_ok(), field == "backup_refs");
         changed[field] = json!([original[field][0], original[field][0]]);
         assert!(validate(&f, &changed).is_err());
     }

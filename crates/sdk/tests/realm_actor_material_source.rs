@@ -33,7 +33,7 @@ fn private_current_source_is_required_and_matches_exact_row_cut() {
     assert!(serde_json::from_value::<RealmActorMaterialResponseBody>(missing).is_err());
     let stream = value["material"]["entries"][0]["source_ref"]["stream_ref"].clone();
     for (field, replacement) in [
-        ("commit_id", json!(RealmCommitId::from_digest([91; 32]))),
+        ("commit_id", json!(StreamCommitId::from_digest([91; 32]))),
         ("stream_position", json!(1)),
         (
             "stream_ref",
@@ -50,7 +50,7 @@ fn private_current_source_is_required_and_matches_exact_row_cut() {
     }
     let mut later_head = value;
     later_head["control_stream_head"]["stream_position"] = json!(7);
-    later_head["control_stream_head"]["commit_id"] = json!(RealmCommitId::from_digest([92; 32]));
+    later_head["control_stream_head"]["commit_id"] = json!(StreamCommitId::from_digest([92; 32]));
     let later: RealmActorMaterialResponseBody = serde_json::from_value(later_head).unwrap();
     later.validate().unwrap();
 }

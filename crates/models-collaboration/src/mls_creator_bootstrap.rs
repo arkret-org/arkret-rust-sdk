@@ -29,7 +29,7 @@ pub struct MlsCreatorBootstrapIntent {
     operation: MlsCreatorBootstrapOperation,
     creator_device_id: DeviceId,
     creator_signer_method: DidUrl,
-    creator_endpoint: arkret_wire::MlsWelcomeRecipientEndpoint,
+    creator_endpoint: arkret_wire::EndpointId,
     mls_group_id: MlsGroupId,
     proposed_group_genesis_binding: MlsGenesisBindingProposalCarrier,
     signed_scope_create_unit: SelfAuthoritySubmitRequestBody,
@@ -45,7 +45,7 @@ impl MlsCreatorBootstrapIntent {
         proposed_group_genesis_binding: MlsGovernanceBindingPayload,
         signed_scope_create_unit: SelfAuthoritySubmitRequestBody,
     ) -> Result<Self> {
-        let endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+        let endpoint = arkret_wire::EndpointId::Device {
             device_id: creator_device_id.clone(),
         };
         Self::new_with_endpoint(
@@ -66,7 +66,7 @@ impl MlsCreatorBootstrapIntent {
         effective_scope: ScopeRef,
         creator_device_id: DeviceId,
         creator_signer_method: DidUrl,
-        creator_endpoint: arkret_wire::MlsWelcomeRecipientEndpoint,
+        creator_endpoint: arkret_wire::EndpointId,
         proposed_group_genesis_binding: MlsGovernanceBindingPayload,
         signed_scope_create_unit: SelfAuthoritySubmitRequestBody,
     ) -> Result<Self> {
@@ -101,10 +101,10 @@ impl MlsCreatorBootstrapIntent {
         })?;
         let device_producer = create.account_device_producer()?;
         let endpoint_matches = match &self.creator_endpoint {
-            arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } => {
+            arkret_wire::EndpointId::Device { device_id } => {
                 device_id == &self.creator_device_id && device_producer.is_some()
             }
-            arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+            arkret_wire::EndpointId::AgentRuntime {
                 verification_method,
             } => verification_method == &self.creator_signer_method && device_producer.is_none(),
         };
@@ -145,7 +145,7 @@ impl MlsCreatorBootstrapIntent {
         match &self.effective_scope {
             ScopeRef::Realm { realm_id }
                 if create.kind == EventKind::RealmCreate
-                    && &create.realm_id == realm_id
+                    && create.realm_id().as_ref() == Some(realm_id)
                     && *realm_id == arkret_wire::RealmId::from_event_id(&create.event_id) => {}
             _ => {
                 return Err(WireError::Protocol(
@@ -169,7 +169,7 @@ impl MlsCreatorBootstrapIntent {
     pub fn creator_signer_method(&self) -> &DidUrl {
         &self.creator_signer_method
     }
-    pub fn creator_endpoint(&self) -> &arkret_wire::MlsWelcomeRecipientEndpoint {
+    pub fn creator_endpoint(&self) -> &arkret_wire::EndpointId {
         &self.creator_endpoint
     }
     pub fn mls_group_id(&self) -> &MlsGroupId {
@@ -210,10 +210,10 @@ impl MlsCreatorBootstrapCurrentCut {
         governance_generation: u64,
         realm_head: &arkret_wire::CommitStreamHead,
     ) -> Result<()> {
-        use arkret_wire::{CommitStreamRef, CurrentSelector};
+        use arkret_wire::{CurrentSelector, StreamRef};
 
         let stream = match scope {
-            ScopeRef::Realm { .. } => CommitStreamRef::from_scope(scope, None)?,
+            ScopeRef::Realm { .. } => StreamRef::from_scope(scope, None)?,
             _ => {
                 return Err(WireError::Protocol(
                     "creator current cut requires a Realm scope".into(),
@@ -225,11 +225,11 @@ impl MlsCreatorBootstrapCurrentCut {
         let coverage = &self.baseline.coverage;
         if !self.baseline.complete
             || !coverage.complete_for_authorized_streams
-            || coverage.realm_id != *stream.realm_id()
+            || Some(&coverage.realm_id) != stream.realm_id()
             || self.current.realm_id != coverage.realm_id
             || self.current.governance_generation != governance_generation
             || realm_head.stream_ref
-                != (CommitStreamRef::Realm {
+                != (StreamRef::Realm {
                     realm_id: coverage.realm_id.clone(),
                 })
             || !coverage.stream_heads.contains(realm_head)
@@ -239,7 +239,7 @@ impl MlsCreatorBootstrapCurrentCut {
                 .any(|head| head.stream_ref == stream)
             || coverage.stream_heads.len() != self.current.stream_heads.len()
             || coverage.stream_heads.iter().any(|head| {
-                head.stream_ref.realm_id() != &coverage.realm_id
+                head.stream_ref.realm_id() != Some(&coverage.realm_id)
                     || !self.current.stream_heads.contains(head)
             })
             || self
@@ -321,7 +321,7 @@ fn validate_creator_own_snapshot(snapshot: &arkret_wire::RealmStateSnapshot) -> 
     }
     let mut floors = std::collections::BTreeMap::new();
     for floor in &snapshot.retention_and_history_floor.stream_floors {
-        if floor.stream_ref.realm_id() != &snapshot.realm_id
+        if floor.stream_ref.realm_id() != snapshot.realm_id.as_ref()
             || floors
                 .insert(&floor.stream_ref, floor.oldest_position)
                 .is_some()
@@ -333,7 +333,7 @@ fn validate_creator_own_snapshot(snapshot: &arkret_wire::RealmStateSnapshot) -> 
     }
     if floors.len() != snapshot.visible_stream_heads.len()
         || snapshot.visible_stream_heads.iter().any(|h| {
-            h.stream_ref.realm_id() != &snapshot.realm_id
+            h.stream_ref.realm_id() != snapshot.realm_id.as_ref()
                 || floors
                     .get(&h.stream_ref)
                     .is_none_or(|p| *p > h.stream_position)
@@ -352,7 +352,7 @@ fn validate_creator_own_snapshot(snapshot: &arkret_wire::RealmStateSnapshot) -> 
             revision,
             ..
         } = row;
-        if source_stream_ref.realm_id() != &snapshot.realm_id
+        if source_stream_ref.realm_id() != snapshot.realm_id.as_ref()
             || snapshot
                 .visible_stream_heads
                 .iter()
@@ -426,8 +426,10 @@ impl MlsCreatorBootstrapAuthority {
             Self::OwnStation(cut) => {
                 cut.realm_genesis.validate()?;
                 validate_creator_own_snapshot(&cut.snapshot)?;
-                let realm_stream = arkret_wire::CommitStreamRef::Realm {
-                    realm_id: cut.snapshot.realm_id.clone(),
+                let realm_stream = arkret_wire::StreamRef::Realm {
+                    realm_id: cut.snapshot.realm_id.clone().ok_or_else(|| {
+                        WireError::Protocol("missing Realm snapshot coordinate".into())
+                    })?,
                 };
                 let distinct: std::collections::BTreeSet<_> = cut
                     .snapshot
@@ -461,7 +463,7 @@ impl MlsCreatorBootstrapAuthority {
                         .snapshot
                         .visible_stream_heads
                         .iter()
-                        .any(|h| h.stream_ref.realm_id() != &cut.snapshot.realm_id)
+                        .any(|h| h.stream_ref.realm_id() != cut.snapshot.realm_id.as_ref())
                     || genesis.len() != 1
                     || genesis[0].1.stream_position != 0
                     || genesis[0].0 != &serde_json::to_value(&cut.realm_genesis)?
@@ -493,7 +495,11 @@ impl MlsCreatorBootstrapAuthority {
     fn realm_id(&self) -> &arkret_wire::RealmId {
         match self {
             Self::NativeAudit(b) => &b.realm_id,
-            Self::OwnStation(c) => &c.snapshot.realm_id,
+            Self::OwnStation(c) => c
+                .snapshot
+                .realm_id
+                .as_ref()
+                .expect("validated full recovery cut"),
         }
     }
     fn generation(&self) -> u64 {
@@ -509,18 +515,18 @@ impl MlsCreatorBootstrapAuthority {
                 .snapshot
                 .visible_stream_heads
                 .iter()
-                .find(|h| matches!(&h.stream_ref, arkret_wire::CommitStreamRef::Realm { .. }))
+                .find(|h| matches!(&h.stream_ref, arkret_wire::StreamRef::Realm { .. }))
                 .ok_or_else(|| WireError::Protocol("own-Station cut lacks Realm head".into())),
         }
     }
-    fn validate_accepted_commit(&self, commit: &arkret_wire::RealmCommit) -> Result<()> {
+    fn validate_accepted_commit(&self, commit: &arkret_wire::StreamCommit) -> Result<()> {
         if let Self::OwnStation(cut) = self {
             let head = cut
                 .snapshot
                 .visible_stream_heads
                 .iter()
                 .find(|h| h.stream_ref == commit.stream_ref);
-            if commit.realm_id != cut.snapshot.realm_id
+            if commit.realm_id() != cut.snapshot.realm_id.as_ref()
                 || commit.governance_generation > cut.snapshot.governance_generation
                 || head.is_none_or(|h| {
                     h.stream_position < commit.stream_position
@@ -580,7 +586,7 @@ impl MlsCreatorBootstrapAuthority {
 #[serde(deny_unknown_fields)]
 pub struct MlsCreatorBootstrapAcceptedCreate {
     accepted_event: Event,
-    covering_commit: arkret_wire::RealmCommit,
+    covering_commit: arkret_wire::StreamCommit,
     digest_suite: arkret_canonical::DigestSuite,
     accepted_bytes_digest: arkret_wire::Hash,
     authority_root: MlsCreatorBootstrapAuthority,
@@ -639,7 +645,7 @@ impl MlsCreatorBootstrapDeviceAuthority {
         if intent.owner_actor_id().as_account_id() != Some(&self.account_id)
             || intent.creator_device_id() != &self.device_id
             || intent.creator_endpoint()
-                != &(arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+                != &(arkret_wire::EndpointId::Device {
                     device_id: self.device_id.clone(),
                 })
             || self.projection.device_status != arkret_models_crypto::DeviceStatus::Active
@@ -824,7 +830,7 @@ impl MlsCreatorBootstrapEpochZero {
             || event.kind != EventKind::MlsGenesis
             || &event.actor_id != intent.owner_actor_id()
             || &event.scope_ref != intent.effective_scope()
-            || Some(&event.realm_id) != intent.effective_scope().realm_id_opt()
+            || event.realm_id().as_ref() != intent.effective_scope().realm_id()
             || self.unsigned_genesis.digest_suite() != evidence.accepted_create.digest_suite()
             || event.created_at != payload.created_at
             || payload.governance_binding != evidence.governance_binding
@@ -990,7 +996,7 @@ impl MlsCreatorBootstrapAcceptedGenesis {
             || self.canonical_accepted_bytes
                 != arkret_canonical::canonical_json_bytes(&self.accepted.event)?
             || self.accepted_bytes_digest != queued.canonical_bytes_digest
-            || *self.authority_root.realm_id() != *intent.effective_scope().realm_id()
+            || Some(self.authority_root.realm_id()) != intent.effective_scope().realm_id()
             || self.accepted.commit.governance_generation > self.authority_root.generation()
         {
             return Err(WireError::Protocol(
@@ -1100,10 +1106,10 @@ impl MlsCreatorBootstrapWinner {
         payload.validate()?;
         let producer = self.accepted.event.account_device_producer()?;
         let endpoint_matches = match &payload.creator_leaf_authority.endpoint {
-            arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } => {
+            arkret_wire::EndpointId::Device { device_id } => {
                 producer.is_some_and(|producer| &producer.device_id == device_id)
             }
-            arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+            arkret_wire::EndpointId::AgentRuntime {
                 verification_method,
             } => {
                 producer.is_none()
@@ -1128,8 +1134,8 @@ impl MlsCreatorBootstrapWinner {
             || self.accepted.event.kind != EventKind::MlsGenesis
             || &self.accepted.event.scope_ref != intent.effective_scope()
             || self.accepted.commit.stream_ref
-                != arkret_wire::CommitStreamRef::from_scope(intent.effective_scope(), None)?
-            || self.authority_root.realm_id() != intent.effective_scope().realm_id()
+                != arkret_wire::StreamRef::from_scope(intent.effective_scope(), None)?
+            || Some(self.authority_root.realm_id()) != intent.effective_scope().realm_id()
             || self.accepted.commit.governance_generation > self.authority_root.generation()
             || payload.governance_binding != self.immutable_genesis_binding
             || self.immutable_genesis_binding.effective_scope() != intent.effective_scope()
@@ -2731,8 +2737,8 @@ pub fn validate_creator_genesis_absence_snapshot(
     accepted: &MlsCreatorBootstrapAcceptedCreate,
     snapshot: &arkret_wire::RealmStateSnapshot,
 ) -> Result<()> {
-    use arkret_wire::{CommitStreamRef, CurrentSelector, CurrentState};
-    let stream = CommitStreamRef::from_scope(intent.effective_scope(), None)?;
+    use arkret_wire::{CurrentSelector, CurrentState, StreamRef};
+    let stream = StreamRef::from_scope(intent.effective_scope(), None)?;
     accepted.validate_binding(intent)?;
     let root = &accepted.authority_root;
     if let MlsCreatorBootstrapAuthority::OwnStation(cut) = root
@@ -2756,13 +2762,13 @@ pub fn validate_creator_genesis_absence_snapshot(
         .iter()
         .map(|head| &head.stream_ref)
         .collect();
-    if snapshot.realm_id != *root.realm_id()
+    if snapshot.realm_id.as_ref() != Some(root.realm_id())
         || snapshot.governance_generation != root.generation()
         || distinct.len() != snapshot.visible_stream_heads.len()
         || snapshot
             .visible_stream_heads
             .iter()
-            .any(|head| head.stream_ref.realm_id() != root.realm_id())
+            .any(|head| head.stream_ref.realm_id() != Some(root.realm_id()))
         || scope_head.is_none()
         || create_head.is_none_or(|head| {
             head.stream_position < create.stream_position
@@ -2789,7 +2795,7 @@ impl MlsCreatorBootstrapAcceptedCreate {
     pub fn new(
         intent: &MlsCreatorBootstrapIntent,
         accepted_event: Event,
-        covering_commit: arkret_wire::RealmCommit,
+        covering_commit: arkret_wire::StreamCommit,
         digest_suite: arkret_canonical::DigestSuite,
         authority_root: impl Into<MlsCreatorBootstrapAuthority>,
     ) -> Result<Self> {
@@ -2830,18 +2836,15 @@ impl MlsCreatorBootstrapAcceptedCreate {
                 .verify_event_id_matches_content_with_digest_suite(self.digest_suite)?;
         }
         let original = scope_create_event(intent.signed_scope_create_unit())?;
-        let expected_stream = arkret_wire::CommitStreamRef::from_scope(
-            &original.scope_ref,
-            Some(original.realm_id.clone()),
-        )?;
+        let expected_stream =
+            arkret_wire::StreamRef::from_scope(&original.scope_ref, original.realm_id())?;
         let bytes = arkret_canonical::canonical_json_bytes(&self.accepted_event)?;
         if &self.accepted_event != original
             || self.accepted_bytes_digest.as_str()
                 != arkret_canonical::canonical::digest(self.digest_suite, &bytes)
             || self.covering_commit.event_ref != original.event_id
-            || self.covering_commit.realm_id != original.realm_id
             || self.covering_commit.stream_ref != expected_stream
-            || *self.authority_root.realm_id() != original.realm_id
+            || Some(self.authority_root.realm_id()) != original.realm_id().as_ref()
             || self.covering_commit.governance_generation > self.authority_root.generation()
             || (original.kind == EventKind::RealmCreate
                 && match &self.authority_root {
@@ -2857,8 +2860,9 @@ impl MlsCreatorBootstrapAcceptedCreate {
                         payload.object.validate()?;
                         arkret_canonical::canonical_json_bytes(&payload.object)?
                             != arkret_canonical::canonical_json_bytes(&cut.realm_genesis)?
-                            || arkret_wire::RealmId::from_event_id(&self.accepted_event.event_id)
-                                != cut.snapshot.realm_id
+                            || Some(arkret_wire::RealmId::from_event_id(
+                                &self.accepted_event.event_id,
+                            )) != cut.snapshot.realm_id
                     }
                 })
         {
@@ -2874,7 +2878,7 @@ impl MlsCreatorBootstrapAcceptedCreate {
         &self.accepted_event
     }
 
-    pub fn covering_commit(&self) -> &arkret_wire::RealmCommit {
+    pub fn covering_commit(&self) -> &arkret_wire::StreamCommit {
         &self.covering_commit
     }
 

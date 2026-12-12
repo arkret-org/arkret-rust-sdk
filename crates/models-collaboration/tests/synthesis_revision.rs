@@ -1,6 +1,6 @@
 use arkret_models_collaboration::events_payloads::StrandPatchPayload;
 use arkret_models_collaboration::objects::strand::Strand;
-use arkret_wire::{CurrentRevision, ObjectState, Patch, RealmCommitId, StrandId};
+use arkret_wire::{CurrentRevision, ObjectState, Patch, StrandId, StreamCommitId};
 use serde_json::json;
 
 #[test]
@@ -18,7 +18,7 @@ fn independent_slot_baselines_survive_card_edits_and_reject_competing_publicatio
     current.id = Some(strand_id.clone());
     current.state = Some(ObjectState::Active);
     current.synthesis_revision = Some(CurrentRevision {
-        commit_id: RealmCommitId::from_digest([12; 32]),
+        commit_id: StreamCommitId::from_digest([12; 32]),
         stream_position: 10,
     });
     let mut patch = Patch::new();
@@ -44,7 +44,7 @@ fn independent_slot_baselines_survive_card_edits_and_reject_competing_publicatio
     draft.validate_synthesis_update(&current).unwrap();
     current.metadata.as_mut().unwrap().title = Some("renamed card".into());
     draft.validate_synthesis_update(&current).unwrap();
-    current.synthesis_revision.as_mut().unwrap().commit_id = RealmCommitId::from_digest([13; 32]);
+    current.synthesis_revision.as_mut().unwrap().commit_id = StreamCommitId::from_digest([13; 32]);
     assert!(draft.validate_synthesis_update(&current).is_err());
     assert!(StrandPatchPayload::for_strand(strand_id.clone(), patch).is_err());
     let mut ordinary = Patch::new();

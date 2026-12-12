@@ -2,23 +2,22 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
-// Input: schemas/agent-sidecar-event-exchange-binding.schema.json
-// Input: schemas/agent-sidecar-exchange-control.schema.json
-// Input: schemas/agent-sidecar-exchange-projection.schema.json
-// Input: schemas/agent-sidecar-view-state.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
-// Input: schemas/decimal-integers.schema.json
+// Input: schemas/sidecar-event-exchange-binding.schema.json
+// Input: schemas/sidecar-exchange-control.schema.json
+// Input: schemas/sidecar-exchange-projection.schema.json
+// Input: schemas/sidecar-view-state.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart: `agent-sidecar-view-state.schema.json`.
+/// Counterpart: `sidecar-view-state.schema.json`.
 /// Controller-private encrypted account-data plaintext for one hosted Sidecar
 /// context. It changes only private presentation and never mutates a Strand,
 /// Track, access, read state, notification, search index, or event ownership.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarViewState {
+pub struct SidecarViewState {
     pub schema: String,
     pub controller_account_id: AccountId,
     pub sidecar_id: SidecarId,
@@ -33,7 +32,7 @@ pub struct AgentSidecarViewState {
     pub origin_device_id: DeviceId,
 }
 
-/// Counterpart: `agent-sidecar-view-state.schema.json#/$defs/strand_context_ref`.
+/// Counterpart: `sidecar-view-state.schema.json#/$defs/strand_context_ref`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -42,7 +41,7 @@ pub struct SidecarStrandContextRef {
     pub strand_id: StrandId,
 }
 
-/// Counterpart: `agent-sidecar-exchange-projection.schema.json#/$defs/folded_checkpoint`.
+/// Counterpart: `sidecar-exchange-projection.schema.json#/$defs/folded_checkpoint`.
 /// Local cache coverage. `event_ids` are the canonical sorted maximal causal
 /// heads of every contributing accepted exchange fact; `event_set_digest`
 /// commits to the canonical sorted complete contributing Event-id set;
@@ -50,16 +49,16 @@ pub struct SidecarStrandContextRef {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarFoldedCheckpoint {
+pub struct SidecarFoldedCheckpoint {
     pub event_ids: Vec<EventId>,
     pub event_set_digest: Hash,
     pub max_hlc: Hlc,
 }
 
-/// Counterpart: `agent-sidecar-exchange-projection.schema.json#/$defs/source_track_ref`.
+/// Counterpart: `sidecar-exchange-projection.schema.json#/$defs/source_track_ref`.
 /// Track coordinate of the source-routed exchange. The same closed shape backs
-/// agent-sidecar-exchange-projection.schema.json#/$defs/source_track_ref and
-/// agent-sidecar-event-exchange-binding.schema.json#/$defs/request_context/
+/// sidecar-exchange-projection.schema.json#/$defs/source_track_ref and
+/// sidecar-event-exchange-binding.schema.json#/$defs/request_context/
 /// properties/source_track_ref.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,8 +76,9 @@ pub struct SidecarSourceTrackRef {
 pub struct SidecarParticipantAuthorityPreimage {
     pub domain: String,
     pub sidecar_id: SidecarId,
-    pub realm_id: RealmId,
+    pub source_realm_id: RealmId,
     pub controller_account_id: AccountId,
+    pub controller_join_event_ref: EventId,
     pub desired_agents: Vec<SidecarParticipantAuthorityAgent>,
 }
 
@@ -89,66 +89,55 @@ pub struct SidecarParticipantAuthorityPreimage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarParticipantAuthorityAgent {
-    pub agent_id: DidCoreId,
-    pub join_event_ref: EventId,
+    pub agent_account_id: AccountId,
+    pub agent_join_event_ref: EventId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub admission_generation: u64,
 }
 
-/// Counterpart: `agent-operations.schema.json#/$defs/agent_sidecar_mls_context`.
+/// Counterpart: `agent-operations.schema.json#/$defs/sidecar_mls_context`.
 /// MLS coordinates of one Sidecar scope. The MLS scope is plaintext before its
 /// own accepted `ak.mls.genesis` and irreversibly activates to standard
 /// RFC 9420 afterwards.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarMlsContext {
+pub struct SidecarMlsContext {
     pub participant_authority_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub mls_group_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
+    pub mls_group_id: arkret_wire::MlsGroupId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub epoch: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub genesis_event_ref: Option<String>,
+    pub epoch: u64,
+    pub genesis_event_ref: EventId,
     pub current_controller_device_ready: bool,
 }
 
-/// Counterpart: `agent-operations.schema.json#/$defs/pending_sidecar_access_reconciliation`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PendingSidecarAccessReconciliation {
-    pub agent_id: DidCoreId,
-    pub provisioning_phase: SidecarAccessProvisioningPhase,
-}
-
 /// Counterpart:
-/// `current-state.schema.json#/$defs/agent_sidecar_exchange_controls_value/properties/assertions/
-/// items`. One accepted encrypted control carrier, identified by the Event's only
+/// `current-state.schema.json#/$defs/sidecar_exchange_controls_value/properties/assertions/items`.
+/// One accepted encrypted control carrier, identified by the Event's only
 /// registered keyed-set write (`current-state.schema.json`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarExchangeControlAssertion {
+pub struct SidecarExchangeControlAssertion {
     pub tag_id: crate::exact_current_state::CanonicalEventDot,
-    pub value: crate::events_payloads::sidecar::AgentSidecarExchangeControlPayload,
+    pub value: crate::events_payloads::sidecar::SidecarExchangeControlPayload,
 }
 
-/// Counterpart: `agent-sidecar-exchange-control.schema.json`.
+/// Counterpart: `sidecar-exchange-control.schema.json`.
 /// Closed plaintext encrypted inside the payload of
-/// `ak.agent.sidecar.exchange.control`. Only the Sidecar controller may author
+/// `ak.sidecar.exchange.control`. Only the Sidecar controller may author
 /// this durable private-Strand Event; it is the sole source of coordinator
 /// reassignment and terminal exchange state.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarExchangeControl {
+pub struct SidecarExchangeControl {
     pub schema: String,
     pub exchange_id: String,
     pub request_event_id: EventId,
     pub basis_event_ids: Vec<EventId>,
-    pub action: AgentSidecarExchangeAction,
+    pub action: SidecarExchangeAction,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub response_event_ids: Option<Vec<EventId>>,
@@ -163,7 +152,7 @@ pub struct AgentSidecarExchangeControl {
     pub coordinator_agent_id: Option<DidCoreId>,
 }
 
-/// Counterpart: `agent-sidecar-exchange-projection.schema.json`.
+/// Counterpart: `sidecar-exchange-projection.schema.json`.
 /// Disposable controller-device-local cache for one source-routed native
 /// Sidecar exchange. Every member is a deterministic fold of accepted
 /// Sidecar-scoped Events: this is not wire truth, not Account Data, never
@@ -171,7 +160,7 @@ pub struct AgentSidecarExchangeControl {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarExchangeProjection {
+pub struct SidecarExchangeProjection {
     pub schema: String,
     pub controller_account_id: AccountId,
     pub sidecar_id: SidecarId,
@@ -188,17 +177,17 @@ pub struct AgentSidecarExchangeProjection {
     pub participating_agent_ids: Vec<DidCoreId>,
     pub private_request_event_id: EventId,
     pub user_facing_response_event_ids: Vec<EventId>,
-    pub status: AgentSidecarExchangeStatus,
+    pub status: SidecarExchangeStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub failure_reason_code: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub terminal_event_id: Option<EventId>,
-    pub folded_checkpoint: AgentSidecarFoldedCheckpoint,
+    pub folded_checkpoint: SidecarFoldedCheckpoint,
 }
 
-/// Counterpart: `agent-sidecar-event-exchange-binding.schema.json`.
+/// Counterpart: `sidecar-event-exchange-binding.schema.json`.
 /// Closed typed binding tying one native-Sidecar-scoped Message event to one
 /// source-routed exchange. It is legal only inside encrypted metadata plaintext
 /// of an event whose `scope_ref.kind` is `sidecar`, and it is the only
@@ -207,10 +196,10 @@ pub struct AgentSidecarExchangeProjection {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarEventExchangeBinding {
+pub struct SidecarEventExchangeBinding {
     pub schema: String,
     pub exchange_id: String,
-    pub role: AgentSidecarExchangeRole,
+    pub role: SidecarExchangeRole,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub request_event_id: Option<EventId>,
@@ -222,10 +211,10 @@ pub struct AgentSidecarEventExchangeBinding {
     pub coordinator_assignment_event_id: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub request_context: Option<AgentSidecarExchangeRequestContext>,
+    pub request_context: Option<SidecarExchangeRequestContext>,
 }
 
-/// Counterpart: `agent-sidecar-event-exchange-binding.schema.json#/$defs/request_context`.
+/// Counterpart: `sidecar-event-exchange-binding.schema.json#/$defs/request_context`.
 /// Write-once exchange identity carried only on `role=request`. Any controller
 /// device rebuilding the projection copies these values verbatim, so
 /// cross-device bit-identity is anchored to the accepted request Event instead
@@ -233,7 +222,7 @@ pub struct AgentSidecarEventExchangeBinding {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarExchangeRequestContext {
+pub struct SidecarExchangeRequestContext {
     pub source_track_ref: SidecarSourceTrackRef,
     pub source_hlc: Hlc,
     pub client_order_key: String,
@@ -244,4 +233,19 @@ pub struct AgentSidecarExchangeRequestContext {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub source_checkpoint_anchor_id: Option<EventId>,
+}
+
+/// Counterpart:
+/// `agent-operations.schema.json#/$defs/sidecar_view/properties/effective_endpoints/items`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarEffectiveEndpoint {
+    pub agent_account_id: AccountId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub admission_generation: u64,
+    pub endpoint: arkret_wire::EndpointId,
+    pub authorization_event_ref: EventId,
+    pub history_floor: u64,
 }

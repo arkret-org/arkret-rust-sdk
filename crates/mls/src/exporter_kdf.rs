@@ -21,13 +21,11 @@
 //! Restored roots grant history decryption without restoring MLS membership.
 
 use arkret_canonical::canonical::canonical_json_bytes;
-use arkret_models_collaboration::events_payloads::call::{
-    CallRecordingEncryptionContext, CallRecordingId,
-};
+use arkret_models_collaboration::events_payloads::call::CallRecordingEncryptionContext;
 use arkret_models_crypto::{AttachmentContentKeyContext, ContentRootContext};
 use arkret_wire::{
-    CallId, DidCoreId, EventId, ExporterLabelDescriptor, ExporterLabelId, RealmId, ReasonCode,
-    ScopeRef, exporter_label_descriptor,
+    EventId, ExporterLabelDescriptor, ExporterLabelId, ReasonCode, ScopeRef,
+    exporter_label_descriptor,
 };
 use serde::Serialize;
 use zeroize::Zeroizing;
@@ -186,31 +184,21 @@ pub fn export_registered_secret(
 /// event coordinate. They are separate types on purpose: the registry forbids
 /// reuse between the two labels, and a shared context type would let a caller
 /// derive both keys from one value and lose that separation by accident.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct RtcTranscriptKeyContext {
-    pub realm_id: RealmId,
-    pub call_id: CallId,
-    pub focus_id: String,
-    pub recording_id: CallRecordingId,
-    pub media_service_id: DidCoreId,
-    pub transcript_start_event_id: EventId,
-}
-
-fn ensure_focus_bound(focus_id: &str) -> Result<()> {
-    arkret_wire::validate_bounded_non_typed_identifier(focus_id, 256).map_err(|reason| {
-        Error::Protocol(format!(
-            "{}: invalid RTC artifact exporter focus_id: {reason}",
-            ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED
-        ))
-    })
-}
+pub use arkret_models_collaboration::events_payloads::call::CallTranscriptEncryptionContext as RtcTranscriptKeyContext;
 
 /// Derive the 32-byte encryption key for one call recording artifact.
 pub fn derive_rtc_recording_key(
     group: &ArkretMlsGroup,
     context: &CallRecordingEncryptionContext,
 ) -> Result<Zeroizing<Vec<u8>>> {
-    ensure_focus_bound(&context.focus_id)?;
+    context.origin.validate_for_scope(&context.scope_ref)?;
+    if !matches!(group.scope(), ScopeRef::Call{parent_scope,call_id} if parent_scope.as_ref()==&context.scope_ref && call_id==&context.call_id)
+        || matches!(context.origin,arkret_models_collaboration::events_payloads::call::CaptureOrigin::ParticipantEndpoint{epoch_id,..} if epoch_id!=group.epoch())
+    {
+        return Err(Error::Protocol(
+            "RTC capture context differs from the installed epoch".into(),
+        ));
+    }
     let bytes = canonical_json_bytes(context)?;
     export_registered_secret(
         group,
@@ -225,7 +213,14 @@ pub fn derive_rtc_transcript_key(
     group: &ArkretMlsGroup,
     context: &RtcTranscriptKeyContext,
 ) -> Result<Zeroizing<Vec<u8>>> {
-    ensure_focus_bound(&context.focus_id)?;
+    context.origin.validate_for_scope(&context.scope_ref)?;
+    if !matches!(group.scope(), ScopeRef::Call{parent_scope,call_id} if parent_scope.as_ref()==&context.scope_ref && call_id==&context.call_id)
+        || matches!(context.origin,arkret_models_collaboration::events_payloads::call::CaptureOrigin::ParticipantEndpoint{epoch_id,..} if epoch_id!=group.epoch())
+    {
+        return Err(Error::Protocol(
+            "RTC capture context differs from the installed epoch".into(),
+        ));
+    }
     let bytes = canonical_json_bytes(context)?;
     export_registered_secret(
         group,
@@ -283,6 +278,8 @@ pub fn derive_reaction_routing_key(
 #[cfg(test)]
 mod tests {
     use arkret_canonical::DigestSuite;
+    use arkret_models_collaboration::events_payloads::call::CallRecordingId;
+    use arkret_wire::{CallId, DidCoreId, RealmId};
 
     use super::*;
 
@@ -513,21 +510,17 @@ mod tests {
                 ExporterLabelId::RtcRecordingKeyV1,
                 vec![
                     "call_id",
-                    "focus_id",
-                    "media_service_id",
-                    "realm_id",
                     "recording_id",
                     "recording_start_event_id",
+                    "scope_ref",
                 ],
             ),
             (
                 ExporterLabelId::RtcTranscriptKeyV1,
                 vec![
                     "call_id",
-                    "focus_id",
-                    "media_service_id",
-                    "realm_id",
                     "recording_id",
+                    "scope_ref",
                     "transcript_start_event_id",
                 ],
             ),
@@ -541,11 +534,14 @@ mod tests {
     #[test]
     fn recording_context_serializes_exactly_the_registered_fields() {
         let context = CallRecordingEncryptionContext {
-            realm_id: realm(),
+            scope_ref: ScopeRef::realm(realm()),
             call_id: call(),
-            focus_id: "focus-1".to_owned(),
             recording_id: recording(),
-            media_service_id: media_service(),
+            origin:
+                arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService {
+                    focus_id: "focus-1".to_owned(),
+                    media_service_id: media_service(),
+                },
             recording_start_event_id: EventId::from_digest(DigestSuite::Sha256, [4; 32]),
         };
         let value: serde_json::Value =
@@ -560,6 +556,7 @@ mod tests {
         let mut registered = descriptor(ExporterLabelId::RtcRecordingKeyV1)
             .context_fields
             .to_vec();
+        registered.extend(["focus_id", "media_service_id"]);
         registered.sort_unstable();
         assert_eq!(keys, registered);
     }
@@ -567,14 +564,22 @@ mod tests {
     #[test]
     fn empty_focus_id_is_refused_before_any_derivation() {
         let context = RtcTranscriptKeyContext {
-            realm_id: realm(),
+            scope_ref: ScopeRef::realm(realm()),
             call_id: call(),
-            focus_id: String::new(),
             recording_id: recording(),
-            media_service_id: media_service(),
+            origin:
+                arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService {
+                    focus_id: String::new(),
+                    media_service_id: media_service(),
+                },
             transcript_start_event_id: EventId::from_digest(DigestSuite::Sha256, [4; 32]),
         };
-        assert!(ensure_focus_bound(&context.focus_id).is_err());
+        assert!(
+            context
+                .origin
+                .validate_for_scope(&context.scope_ref)
+                .is_err()
+        );
     }
     #[test]
     fn rtc_public_derivations_apply_the_focus_profile_to_real_mls_contexts() {
@@ -586,7 +591,9 @@ mod tests {
             arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-000000000008").unwrap(),
         )
         .unwrap();
-        let group = identity.create_group(&scope()).unwrap();
+        let group = identity
+            .create_group(&ScopeRef::call(scope(), call()).unwrap())
+            .unwrap();
         for literal in [
             " ".to_owned(),
             "é".to_owned(),
@@ -596,19 +603,18 @@ mod tests {
             "🦀".repeat(257),
         ] {
             let recording = CallRecordingEncryptionContext {
-                realm_id: realm(),
+                scope_ref: ScopeRef::realm(realm()),
                 call_id: call(),
-                focus_id: literal.clone(),
                 recording_id: recording(),
-                media_service_id: media_service(),
+                origin: arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_id: literal.clone(),
+                media_service_id: media_service()},
                 recording_start_event_id: EventId::from_digest(DigestSuite::Sha256, [4; 32]),
             };
             let transcript = RtcTranscriptKeyContext {
-                realm_id: recording.realm_id.clone(),
+                scope_ref: recording.scope_ref.clone(),
                 call_id: recording.call_id.clone(),
-                focus_id: literal.clone(),
+                origin: recording.origin.clone(),
                 recording_id: recording.recording_id.clone(),
-                media_service_id: recording.media_service_id.clone(),
                 transcript_start_event_id: recording.recording_start_event_id.clone(),
             };
             let recording_key = derive_rtc_recording_key(&group, &recording);
@@ -619,8 +625,10 @@ mod tests {
                 continue;
             }
             if !arkret_canonical::canonical::is_nfc(&literal) {
-                assert_eq!(recording.focus_id, literal);
-                assert_eq!(transcript.focus_id, literal);
+                assert!(
+                    matches!(&recording.origin,arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_id,..} if focus_id==&literal)
+                );
+                assert_eq!(transcript.origin, recording.origin);
                 assert!(
                     recording_key
                         .unwrap_err()

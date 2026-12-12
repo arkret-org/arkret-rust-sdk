@@ -124,7 +124,7 @@ impl EventIntent {
     }
 
     pub fn realm_id_opt(&self) -> Option<&RealmId> {
-        self.scope_ref.realm_id_opt()
+        self.scope_ref.realm_id()
     }
 
     pub fn actor_id(&self) -> &ActorId {
@@ -292,7 +292,7 @@ impl EventIntent {
     }
 
     /// Finalize the producer Event. Stream position and predecessor are added
-    /// only to the Station-authored `RealmCommit`, never to this Event.
+    /// only to the Station-authored `StreamCommit`, never to this Event.
     pub fn author_with_digest_suite(self, digest_suite: DigestSuite) -> Result<AuthoredEvent> {
         Ok(AuthoredEvent::finalize_with_digest_suite(
             self.into_unauthored_envelope(),
@@ -302,15 +302,9 @@ impl EventIntent {
 
     fn into_unauthored_envelope(self) -> arkret_wire::Event {
         let placeholder = EventId::from_digest(DigestSuite::Sha256, [0; 32]);
-        let realm_id = self
-            .scope_ref
-            .realm_id_opt()
-            .cloned()
-            .unwrap_or_else(|| RealmId::from_event_id(&placeholder));
         arkret_wire::Event {
             event_id: placeholder,
             kind: self.kind,
-            realm_id,
             scope_ref: self.scope_ref,
             actor_id: self.actor_id,
             executed_by: self.executed_by,

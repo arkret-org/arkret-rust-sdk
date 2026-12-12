@@ -6,13 +6,13 @@
 //! to a real MLS exporter source and rejects any other key provenance with
 //! [`e2ee_key_source_unauthorised`](ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED).
 //!
-//! - Frame key: label `ak-rtc-frame-key/v1`, Context = canonical JSON of `{realm_id, call_id,
+//! - Frame key: label `ak-rtc-frame-key/v1`, Context = canonical JSON of `{scope_ref, call_id,
 //!   focus_id, epoch_id, participant_id, device_id}`.
 //!
 //! All derivations output `KDF.Nh = 32` bytes (RFC 9420 §8 `MLS-Exporter`).
 
 use arkret_canonical::canonical::canonical_json_bytes;
-use arkret_wire::{CallId, DeviceId, ExporterLabelId, RealmId, ReasonCode};
+use arkret_wire::{ActorId, CallId, EndpointId, ExporterLabelId, ReasonCode, ScopeRef};
 use serde::Serialize;
 use zeroize::Zeroizing;
 
@@ -34,6 +34,14 @@ pub const MEDIA_KEY_LEN: usize = 32;
 /// callers cannot hand in raw random bytes, only a live MLS group can satisfy
 /// the bound.
 pub trait MlsExporterSource {
+    /// Verify the exact installed Call group and epoch before deriving a frame key.
+    fn verify_call_epoch(
+        &self,
+        parent_scope: &ScopeRef,
+        call_id: &CallId,
+        epoch_id: u64,
+    ) -> Result<()>;
+
     /// Derive `length` bytes for `(label, context)` from the current epoch's
     /// key schedule. Two members on the same epoch MUST agree. The output is
     /// key material: it is returned [`Zeroizing`] so it is wiped on drop.
@@ -50,34 +58,64 @@ pub trait MlsExporterSource {
 /// canonical JSON serializer sorts keys, so the on-wire bytes are stable
 /// regardless of declaration order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct FrameKeyContext {
-    pub realm_id: RealmId,
-    pub call_id: CallId,
-    pub focus_id: String,
-    pub epoch_id: u64,
-    pub participant_id: String,
-    pub device_id: DeviceId,
+#[serde(tag = "mode", rename_all = "snake_case")]
+pub enum FrameKeyContext {
+    Direct {
+        scope_ref: ScopeRef,
+        call_id: CallId,
+        epoch_id: u64,
+        actor_id: ActorId,
+        endpoint: EndpointId,
+    },
+    Focus {
+        scope_ref: ScopeRef,
+        call_id: CallId,
+        epoch_id: u64,
+        focus_id: String,
+        participant_id: String,
+        endpoint: EndpointId,
+    },
 }
 
 impl FrameKeyContext {
-    /// Reject a context that cannot bind a single sender. `participant_id`
-    /// and `focus_id` MUST be non-empty — an empty Context or an epoch-only
-    /// binding fails closed per §8.1.
     fn ensure_sender_bound(&self) -> Result<()> {
-        if self.participant_id.trim().is_empty() {
-            return Err(Error::Protocol(format!(
-                "{}: frame key context missing sender binding (focus_id / participant_id)",
-                ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED
-            )));
-        }
-        arkret_wire::validate_bounded_non_typed_identifier(&self.focus_id, 256).map_err(
-            |reason| {
-                Error::Protocol(format!(
-                    "{}: invalid frame key focus_id: {reason}",
-                    ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED
-                ))
-            },
-        )?;
+        let scope = match self {
+            Self::Direct {
+                scope_ref,
+                actor_id,
+                ..
+            } => {
+                actor_id
+                    .validate()
+                    .map_err(|e| Error::Protocol(e.to_string()))?;
+                scope_ref
+            }
+            Self::Focus {
+                scope_ref,
+                focus_id,
+                participant_id,
+                ..
+            } => {
+                if participant_id.trim().is_empty() {
+                    return Err(Error::Protocol(format!(
+                        "{}: missing sender binding",
+                        ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED
+                    )));
+                }
+                arkret_wire::validate_bounded_non_typed_identifier(focus_id, 64).map_err(
+                    |reason| {
+                        Error::Protocol(format!(
+                            "{}: invalid frame key focus_id: {reason}",
+                            ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED
+                        ))
+                    },
+                )?;
+                scope_ref
+            }
+        };
+        scope
+            .validate_chat()
+            .map_err(|e| Error::Protocol(e.to_string()))?;
         Ok(())
     }
 }
@@ -93,6 +131,20 @@ pub fn derive_frame_key(
     context: &FrameKeyContext,
 ) -> Result<Zeroizing<Vec<u8>>> {
     context.ensure_sender_bound()?;
+    match context {
+        FrameKeyContext::Direct {
+            scope_ref,
+            call_id,
+            epoch_id,
+            ..
+        }
+        | FrameKeyContext::Focus {
+            scope_ref,
+            call_id,
+            epoch_id,
+            ..
+        } => source.verify_call_epoch(scope_ref, call_id, *epoch_id)?,
+    }
     let context_bytes = canonical_json_bytes(context)?;
     let key = source.export_secret(FRAME_KEY_LABEL, &context_bytes, MEDIA_KEY_LEN)?;
     ensure_key_len(&key)?;
@@ -125,6 +177,9 @@ mod tests {
     }
 
     impl MlsExporterSource for FixedExporter {
+        fn verify_call_epoch(&self, _: &ScopeRef, _: &CallId, _: u64) -> Result<()> {
+            Ok(())
+        }
         fn export_secret(
             &self,
             label: &str,
@@ -144,6 +199,7 @@ mod tests {
         }
     }
 
+    use arkret_wire::{DeviceId, RealmId};
     fn realm() -> RealmId {
         RealmId::new("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs").unwrap()
     }
@@ -157,13 +213,15 @@ mod tests {
     }
 
     fn frame_context() -> FrameKeyContext {
-        FrameKeyContext {
-            realm_id: realm(),
+        FrameKeyContext::Focus {
+            scope_ref: ScopeRef::realm(realm()),
             call_id: call(),
             focus_id: "fra-1".to_owned(),
             epoch_id: 7,
             participant_id: "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000".to_owned(),
-            device_id: device(),
+            endpoint: EndpointId::Device {
+                device_id: device(),
+            },
         }
     }
 
@@ -183,11 +241,15 @@ mod tests {
         let base = derive_frame_key(&exporter, &frame_context()).unwrap();
 
         let mut next_epoch = frame_context();
-        next_epoch.epoch_id = 8;
+        if let FrameKeyContext::Focus { epoch_id, .. } = &mut next_epoch {
+            *epoch_id = 8;
+        }
         assert_ne!(base, derive_frame_key(&exporter, &next_epoch).unwrap());
 
         let mut other_sender = frame_context();
-        other_sender.participant_id = "ak:rtc_participant:other".to_owned();
+        if let FrameKeyContext::Focus { participant_id, .. } = &mut other_sender {
+            *participant_id = "ak:rtc_participant:other".to_owned();
+        }
         assert_ne!(base, derive_frame_key(&exporter, &other_sender).unwrap());
     }
 
@@ -195,12 +257,16 @@ mod tests {
     fn empty_sender_binding_fails_closed() {
         let exporter = FixedExporter { seed: b"epoch-7" };
         let mut context = frame_context();
-        context.participant_id = String::new();
+        if let FrameKeyContext::Focus { participant_id, .. } = &mut context {
+            *participant_id = String::new();
+        }
         let err = derive_frame_key(&exporter, &context).unwrap_err();
         assert!(err.to_string().contains("e2ee_key_source_unauthorised"));
 
         let mut no_focus = frame_context();
-        no_focus.focus_id = String::new();
+        if let FrameKeyContext::Focus { focus_id, .. } = &mut no_focus {
+            *focus_id = String::new();
+        }
         assert!(derive_frame_key(&exporter, &no_focus).is_err());
     }
 
@@ -213,11 +279,11 @@ mod tests {
         assert_eq!(
             text,
             "{\"call_id\":\"ak:call:AVxshP1cCAeTx94DZvt3ODhEjNR9Da4hbdzLBzwPU-T1\",\
-             \"device_id\":\"ak:device:01904100-0000-7000-8000-000000000005\",\
+             \"endpoint\":{\"device_id\":\"ak:device:01904100-0000-7000-8000-000000000005\",\"kind\":\"device\"},\
              \"epoch_id\":7,\
              \"focus_id\":\"fra-1\",\
-             \"participant_id\":\"ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000\",\
-             \"realm_id\":\"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs\"}"
+             \"mode\":\"focus\",\"participant_id\":\"ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000\",\
+             \"scope_ref\":{\"kind\":\"realm\",\"realm_id\":\"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs\"}}"
         );
     }
     #[test]
@@ -225,6 +291,9 @@ mod tests {
         #[derive(Default)]
         struct CapturingExporter(std::cell::RefCell<Vec<Vec<u8>>>);
         impl MlsExporterSource for CapturingExporter {
+            fn verify_call_epoch(&self, _: &ScopeRef, _: &CallId, _: u64) -> Result<()> {
+                Ok(())
+            }
             fn export_secret(
                 &self,
                 _: &str,
@@ -236,9 +305,11 @@ mod tests {
             }
         }
         let exporter = CapturingExporter::default();
-        for literal in [" ".to_owned(), "é".to_owned(), "🦀".repeat(256)] {
+        for literal in [" ".to_owned(), "é".to_owned(), "🦀".repeat(64)] {
             let mut context = frame_context();
-            context.focus_id = literal.clone();
+            if let FrameKeyContext::Focus { focus_id, .. } = &mut context {
+                *focus_id = literal.clone();
+            }
             context.ensure_sender_bound().unwrap();
             if !arkret_canonical::canonical::is_nfc(&literal) {
                 let before = exporter.0.borrow().len();
@@ -248,7 +319,9 @@ mod tests {
                         .to_string()
                         .contains("Unicode NFC")
                 );
-                assert_eq!(context.focus_id, literal);
+                assert!(
+                    matches!(&context, FrameKeyContext::Focus{focus_id,..} if focus_id==&literal)
+                );
                 assert_eq!(exporter.0.borrow().len(), before);
                 continue;
             }
@@ -263,9 +336,11 @@ mod tests {
             assert_eq!(value["focus_id"], literal);
         }
         let before = exporter.0.borrow().len();
-        for literal in [String::new(), "ak:focus:invalid".into(), "🦀".repeat(257)] {
+        for literal in [String::new(), "ak:focus:invalid".into(), "🦀".repeat(65)] {
             let mut context = frame_context();
-            context.focus_id = literal;
+            if let FrameKeyContext::Focus { focus_id, .. } = &mut context {
+                *focus_id = literal;
+            }
             assert!(derive_frame_key(&exporter, &context).is_err());
             assert_eq!(exporter.0.borrow().len(), before);
         }

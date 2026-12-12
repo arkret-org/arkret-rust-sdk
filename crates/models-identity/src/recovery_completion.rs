@@ -124,8 +124,8 @@ impl RecoveryCompletionGrantRequestBody {
             || completion.device_authorization_event_ref.event_id
                 != receipt.recovery_unit.events[1].event.event_id
             || completion.reanchor_event_ref.stream_ref
-                != (arkret_wire::CommitStreamRef::Realm {
-                    realm_id: receipt.recovery_unit.events[0].event.realm_id.clone(),
+                != (arkret_wire::StreamRef::Realm {
+                    realm_id: receipt.recovery_unit.events[0].event.require_realm_id()?,
                 })
         {
             return Err(WireError::Protocol(

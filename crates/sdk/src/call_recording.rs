@@ -2,7 +2,7 @@
 //! in the model crates; this adapter only joins existing verified effects.
 
 use arkret_http_client::own_station_results::BoundOwnStationResponse;
-use arkret_identity::{VerifiedProducerEvent, VerifiedRealmCommit};
+use arkret_identity::{VerifiedProducerEvent, VerifiedStreamCommit};
 use arkret_mls::ArkretMlsGroup;
 use arkret_mls::call_recording::{
     FencedRecordingWriter, InstalledRecordingEpoch, RecordingEpochFence, RecordingStreamParameters,
@@ -11,14 +11,14 @@ use arkret_models_collaboration::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
 };
 use arkret_wire::{
-    CommittedEventFullView, CurrentSelector, CurrentState, EventKind, MlsGroupValue, RealmId,
-    RealmStateSnapshot, WireError,
+    CommittedEventFullView, CurrentSelector, CurrentState, EventKind, MlsGroupValue,
+    RealmStateSnapshot, StreamRef, WireError,
 };
 
 /// No deserializer or unchecked constructor. A wire MlsGroupValue or an arbitrary
 /// key_ref cannot be promoted to this local authority capability.
 pub struct BoundRecordingSource {
-    current: BoundOwnStationResponse<RealmId, RealmStateSnapshot>,
+    current: BoundOwnStationResponse<StreamRef, RealmStateSnapshot>,
     material: BoundOwnStationResponse<
         MlsMemberGroupStateMaterialReadRequestBody,
         MlsGroupStateMaterialResponseBody,
@@ -32,15 +32,15 @@ impl BoundRecordingSource {
     /// This does not fetch unavailable history or treat a Welcome as authority.
     pub fn bind(
         group: &ArkretMlsGroup,
-        current: BoundOwnStationResponse<RealmId, RealmStateSnapshot>,
+        current: BoundOwnStationResponse<StreamRef, RealmStateSnapshot>,
         material: BoundOwnStationResponse<
             MlsMemberGroupStateMaterialReadRequestBody,
             MlsGroupStateMaterialResponseBody,
         >,
         genesis_producer: &VerifiedProducerEvent,
-        genesis_commit: &VerifiedRealmCommit,
+        genesis_commit: &VerifiedStreamCommit,
         state_producer: &VerifiedProducerEvent,
-        state_commit: &VerifiedRealmCommit,
+        state_commit: &VerifiedStreamCommit,
     ) -> Result<Self, WireError> {
         if current.session() != material.session() {
             return Err(protocol(
@@ -49,8 +49,8 @@ impl BoundRecordingSource {
         }
         let snapshot = current.value().map_err(protocol)?;
         snapshot.require_full_recovery()?;
-        if &snapshot.realm_id != current.request()
-            || group.scope().realm_id_opt() != Some(current.request())
+        if snapshot.realm_id.as_ref() != current.request().realm_id()
+            || !matches!(group.scope(),arkret_wire::ScopeRef::Call{parent_scope,..} if parent_scope.as_ref()==&current.request().scope_ref())
             || material.request().caller_actor_id != group.local_actor_id().clone()
         {
             return Err(protocol(
@@ -74,9 +74,7 @@ impl BoundRecordingSource {
         let (stream, value) = matches
             .next()
             .ok_or_else(|| protocol("current winning MLS source unavailable"))?;
-        if matches.next().is_some()
-            || stream != &arkret_wire::CommitStreamRef::from_scope(group.scope(), None)?
-        {
+        if matches.next().is_some() || stream != &StreamRef::from_scope(group.scope(), None)? {
             return Err(protocol(
                 "recording current has duplicate or wrong-stream MLS source",
             ));
@@ -131,14 +129,14 @@ impl BoundRecordingSource {
         group: &ArkretMlsGroup,
         fence: &RecordingEpochFence,
         start_producer: &VerifiedProducerEvent,
-        start_commit: &VerifiedRealmCommit,
+        start_commit: &VerifiedStreamCommit,
         focus_id: String,
         parameters: RecordingStreamParameters,
     ) -> Result<FencedRecordingWriter, WireError> {
         let installed = self.installed_epoch()?;
         let start = joined_original(start_producer, start_commit)?;
         if start.event.kind != EventKind::CallRecordingStart
-            || &start.event.scope_ref != installed.effective_scope()
+            || &start.event.scope_ref != installed.effective_scope().authority_scope()
         {
             return Err(protocol(
                 "recording writer requires original accepted Start in the same effective scope",
@@ -152,7 +150,7 @@ impl BoundRecordingSource {
 
 fn joined_original(
     event: &VerifiedProducerEvent,
-    commit: &VerifiedRealmCommit,
+    commit: &VerifiedStreamCommit,
 ) -> Result<CommittedEventFullView, WireError> {
     let full = CommittedEventFullView {
         event: event.event().clone(),

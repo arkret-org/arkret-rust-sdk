@@ -229,7 +229,7 @@ impl AgentActionApprovePayload {
         )
     }
 
-    /// Whether an Event covered by a RealmCommit with `committed_at` falls
+    /// Whether an Event covered by a StreamCommit with `committed_at` falls
     /// inside this approval window.
     ///
     /// The governing Station's signed `committed_at` is the only clock: both

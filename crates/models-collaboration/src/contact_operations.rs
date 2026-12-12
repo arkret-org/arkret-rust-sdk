@@ -1131,7 +1131,8 @@ pub struct ContactPrepareRequestBody {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+        serialize_with = "crate::contact_operations::serialize_message",
+        deserialize_with = "crate::contact_operations::deserialize_message"
     )]
     pub message: Option<String>,
 }
@@ -2537,3 +2538,29 @@ pub use current_state::{
     ContactDirectionCurrent, ContactPrivateState, peer_contact_control_result_digest,
     validate_contact_operation_version,
 };
+
+fn validate_message(value: &str) -> Result<(), &'static str> {
+    if (1..=2000).contains(&value.chars().count()) {
+        Ok(())
+    } else {
+        Err("contact message must contain 1..2000 Unicode scalar values")
+    }
+}
+
+pub(crate) fn serialize_message<S: serde::Serializer>(
+    value: &Option<String>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    if let Some(message) = value {
+        validate_message(message).map_err(serde::ser::Error::custom)?;
+    }
+    value.serialize(serializer)
+}
+
+pub(crate) fn deserialize_message<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    let message = String::deserialize(deserializer)?;
+    validate_message(&message).map_err(serde::de::Error::custom)?;
+    Ok(Some(message))
+}

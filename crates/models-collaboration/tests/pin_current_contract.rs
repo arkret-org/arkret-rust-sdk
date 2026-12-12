@@ -5,8 +5,8 @@ use arkret_models_collaboration::objects::productivity::{
 };
 use arkret_models_crypto::EncryptedEnvelope;
 use arkret_wire::{
-    CommitStreamRef, CommittedEventRef, CurrentRevision, Event, EventId, PinScope, RealmCommitId,
-    RealmId,
+    CommittedEventRef, CurrentRevision, Event, EventId, PinScope, RealmId, StreamCommitId,
+    StreamRef,
 };
 use serde_json::json;
 
@@ -20,8 +20,8 @@ fn realm() -> RealmId {
 fn source(position: u8) -> CommittedEventRef {
     CommittedEventRef {
         event_id: EventId::from_digest(DigestSuite::Sha256, [position; 32]),
-        commit_id: RealmCommitId::from_digest([position; 32]),
-        stream_ref: CommitStreamRef::Realm { realm_id: realm() },
+        commit_id: StreamCommitId::from_digest([position; 32]),
+        stream_ref: StreamRef::Realm { realm_id: realm() },
         stream_position: position.into(),
     }
 }
@@ -158,13 +158,13 @@ fn current_is_closed_unique_and_ordered_and_note_sources_bind_to_the_row() {
     let stream = source(2).stream_ref;
     let revision = |position: u8, commit: u8| CurrentRevision {
         stream_position: position.into(),
-        commit_id: RealmCommitId::from_digest([commit; 32]),
+        commit_id: StreamCommitId::from_digest([commit; 32]),
     };
     current.validate_at(&stream, &revision(2, 2)).unwrap();
     current.validate_at(&stream, &revision(5, 5)).unwrap();
     assert!(current.validate_at(&stream, &revision(1, 1)).is_err());
     assert!(current.validate_at(&stream, &revision(2, 3)).is_err());
-    let foreign = CommitStreamRef::Realm {
+    let foreign = StreamRef::Realm {
         realm_id: RealmId::from_event_id(&source(7).event_id),
     };
     assert!(current.validate_at(&foreign, &revision(5, 5)).is_err());

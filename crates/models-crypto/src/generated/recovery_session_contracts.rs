@@ -40,7 +40,7 @@ pub struct RecoverySessionProofSummary {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PublicationAuthorityContext {
-    pub authority_commit_id: RealmCommitId,
+    pub authority_commit_id: StreamCommitId,
     pub scope_ref: ScopeRef,
     pub authority_set_policy: AuthoritySetPolicy,
     pub allowed_actions: Vec<String>,

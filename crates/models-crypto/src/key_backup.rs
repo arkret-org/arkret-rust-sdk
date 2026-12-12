@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use arkret_wire::{
     ActorId, BackupId, BackupSeriesId, Base64UrlString, DeviceId, DidUrl, EventId,
-    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, RealmCommitId, ReasonCode, Result, SchemaId,
+    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, ReasonCode, Result, SchemaId, StreamCommitId,
     WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
@@ -78,7 +78,7 @@ impl TryFrom<&str> for BackupKind {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyBackupSourceCommitRef {
-    pub realm_commit_id: RealmCommitId,
+    pub stream_commit_id: StreamCommitId,
     pub device_generation_ref: u64,
 }
 

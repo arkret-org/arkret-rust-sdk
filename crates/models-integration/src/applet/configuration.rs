@@ -213,7 +213,7 @@ fn validate_selection(scope: &ScopeRef, selection: &AppletConfigurationSelection
         AppletConfigurationSelection::ExistingRealmActor { actor_id } => {
             if actor_id
                 .as_realm_actor_id()
-                .is_none_or(|actor| &actor.realm_id != scope.realm_id())
+                .is_none_or(|actor| Some(&actor.realm_id) != scope.realm_id())
             {
                 return Err(invalid("selection must name a full actor in this Realm"));
             }
@@ -257,7 +257,7 @@ impl AppletConfigurationExecutionIntent {
             || self.registration_ref.stream_ref.realm_id() != self.effective_scope.realm_id()
             || !matches!(
                 self.registration_ref.stream_ref,
-                arkret_wire::CommitStreamRef::Realm { .. }
+                arkret_wire::StreamRef::Realm { .. }
             )
         {
             return Err(invalid("originator or registration scope binding differs"));
@@ -380,10 +380,10 @@ impl AppletConfigurationExecutionResponseBody {
                 .and_then(ActorId::as_realm_actor_id)
                 .ok_or_else(|| invalid("accepted actor is not a Realm identity"))?;
             let refs = self.creation_refs.as_ref().expect("checked presence");
-            if &actor.realm_id != intent.effective_scope.realm_id()
+            if Some(&actor.realm_id) != intent.effective_scope.realm_id()
                 || refs.len() != 1
                 || refs[0].stream_ref
-                    != (arkret_wire::CommitStreamRef::RealmControl {
+                    != (arkret_wire::StreamRef::RealmControl {
                         realm_id: actor.realm_id.clone(),
                     })
             {
@@ -405,11 +405,11 @@ impl AppletConfigurationExecutionResponseBody {
         if let Some(event) = &self.create_event {
             if event.kind != EventKind::RealmActorCreate
                 || event.actor_id != ActorId::service(intent.service_id.clone())
-                || event.realm_id != *intent.effective_scope.realm_id()
+                || event.scope_ref.realm_id() != intent.effective_scope.realm_id()
                 || event.applet_id.as_ref() != Some(&intent.applet_id)
                 || event.scope_ref
                     != (ScopeRef::RealmControl {
-                        realm_id: event.realm_id.clone(),
+                        realm_id: intent.effective_scope.require_realm_id()?.clone(),
                     })
             {
                 return Err(invalid(

@@ -22,8 +22,8 @@ fn control_http_metadata_is_closed_canonical_and_bound_to_private_realm() {
         actor_id: candidate.actor_id,
         control_ref: CommittedEventRef {
             event_id: EventId::from_digest(DigestSuite::Sha256, [80; 32]),
-            commit_id: RealmCommitId::from_digest([81; 32]),
-            stream_ref: CommitStreamRef::RealmControl {
+            commit_id: StreamCommitId::from_digest([81; 32]),
+            stream_ref: StreamRef::RealmControl {
                 realm_id: realm.clone(),
             },
             stream_position: 0,
@@ -45,10 +45,10 @@ fn control_http_metadata_is_closed_canonical_and_bound_to_private_realm() {
         .is_err()
     );
     let mut wrong = metadata.clone();
-    wrong.control_ref.stream_ref = CommitStreamRef::Realm { realm_id: realm };
+    wrong.control_ref.stream_ref = StreamRef::Realm { realm_id: realm };
     assert!(wrong.to_header_value().is_err());
     wrong = metadata.clone();
-    wrong.control_ref.stream_ref = CommitStreamRef::RealmControl {
+    wrong.control_ref.stream_ref = StreamRef::RealmControl {
         realm_id: RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [83; 32])),
     };
     assert!(wrong.to_header_value().is_err());
@@ -262,7 +262,7 @@ fn manager_handover_requires_two_native_rotations_new_control_and_service_accept
             witness_records: vec![],
         };
         let rev = CurrentRevision {
-            commit_id: RealmCommitId::from_digest([94; 32]),
+            commit_id: StreamCommitId::from_digest([94; 32]),
             stream_position: 4,
         };
         let unsigned = json!({
@@ -633,7 +633,7 @@ fn recovery_service_originals_verify_without_business_grants_and_bind_all_source
         bad.recovery_ref.stream_position += 1;
         assert!(verify(bad).is_err());
         let mut bad = original.clone();
-        bad.manager_ref.commit_id = RealmCommitId::from_digest([91; 32]);
+        bad.manager_ref.commit_id = StreamCommitId::from_digest([91; 32]);
         assert!(verify(bad).is_err());
         let mut bad = original.clone();
         bad.actor_id = begin.target_actor_id.clone();
@@ -702,8 +702,8 @@ fn recovery_plan() -> (
         .clone();
     let source = CommittedEventRef {
         event_id: EventId::from_digest(DigestSuite::Sha256, [70; 32]),
-        commit_id: RealmCommitId::from_digest([71; 32]),
-        stream_ref: CommitStreamRef::RealmControl { realm_id: realm },
+        commit_id: StreamCommitId::from_digest([71; 32]),
+        stream_ref: StreamRef::RealmControl { realm_id: realm },
         stream_position: 0,
     };
     let revision = CurrentRevision {
@@ -866,7 +866,7 @@ fn private_current_writer_rejects_another_subject_selector_and_gate() {
     update.kind = EventKind::RealmActorStatusSet;
     update.payload = serde_json::from_value(json!({
         "target_actor_id": candidate.actor_id, "gate":"governance", "state":"paused",
-        "expected_commit_id":RealmCommitId::from_digest([61;32])
+        "expected_commit_id":StreamCommitId::from_digest([61;32])
     }))
     .unwrap();
     let governance = CurrentSelector::RealmActorStatus {
@@ -910,7 +910,7 @@ fn private_current_material_requires_exact_original_source_coordinates() {
         match field {
             "commit_id" => {
                 source[field] = json!(format!(
-                    "ak:realm_commit:A{}",
+                    "ak:stream_commit:A{}",
                     arkret_canonical::base64url_encode([91u8; 32])
                 ))
             }
@@ -992,7 +992,9 @@ fn private_current_writer_accepts_only_the_exact_native_series_writer() {
     wrong.scope_ref = effective_scope.clone();
     assert!(validate_realm_actor_current_writer(&selector, &wrong).is_err());
     let mut wrong = event.clone();
-    wrong.realm_id = RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [93; 32]));
+    wrong.scope_ref = ScopeRef::RealmControl {
+        realm_id: RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [93; 32])),
+    };
     assert!(validate_realm_actor_current_writer(&selector, &wrong).is_err());
     let mut wrong = event.clone();
     wrong.kind = EventKind::RealmActorRecoverySet;

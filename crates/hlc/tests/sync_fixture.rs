@@ -197,8 +197,8 @@ fn a_stream_tail_is_accepted_exactly_when_it_is_continuous() {
 
         let stream_ref = &case["stream_ref"];
         assert!(
-            stream_ref["realm_id"].is_string(),
-            "{}: every commit stream is anchored in a Realm",
+            serde_json::from_value::<arkret_wire::StreamRef>(stream_ref.clone()).is_ok(),
+            "{}: commit stream must identify its own authority",
             name(case)
         );
         kinds.push(stream_ref["kind"].as_str().expect("stream kind").to_owned());

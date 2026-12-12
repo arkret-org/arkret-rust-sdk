@@ -2,7 +2,7 @@
 //! `ak.self.events.command.submit.v1`.
 //!
 //! A shared durable Event is handed to the current governance Station, which
-//! answers with an authority-signed `RealmCommit`. The only submission shape
+//! answers with an authority-signed `StreamCommit`. The only submission shape
 //! is [`EventAdmissionSubmission`]: these bodies carry producer Events and
 //! nothing else, and never a predecessor pointer or stream position of their
 //! own.

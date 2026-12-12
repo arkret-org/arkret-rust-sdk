@@ -2,7 +2,7 @@
 //! high-risk service-to-service authentication.
 
 use arkret_wire::{
-    AccountId, Did, DidCoreId, Event, EventId, Hash, ProtocolSignature, RealmCommit, RealmId,
+    AccountId, Did, DidCoreId, Event, EventId, Hash, ProtocolSignature, RealmId, StreamCommit,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -35,7 +35,7 @@ pub struct PrincipalResolutionProjection {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct PrincipalResolutionUpdatePayload {
-    pub expected_commit_id: arkret_wire::RealmCommitId,
+    pub expected_commit_id: arkret_wire::StreamCommitId,
     pub next: ResolutionCommitment,
 }
 
@@ -129,7 +129,7 @@ pub const PRINCIPAL_RESOLUTION_PROJECTION_ATTESTATION_CONTEXT: &str =
 /// Station assertion that `resolution_projection` is the current
 /// accepted value of the account's current resolution state.
 ///
-/// It carries no PCR Realm id, Event or RealmCommit. Without it the public
+/// It carries no PCR Realm id, Event or StreamCommit. Without it the public
 /// projection would be an unproven server assertion, which is what the public
 /// surface used to fall back on once the PCR material was removed from it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -175,7 +175,7 @@ impl PrincipalResolutionProjectionAttestation {
 ///
 /// This is the only unauthenticated resolution surface. It deliberately has no
 /// field for `principal_control_realm_id`, the PCR genesis Event or receipt,
-/// resolution Events or their RealmCommits: that material is
+/// resolution Events or their StreamCommits: that material is
 /// account-internal and reachable only through
 /// `ak.self.identity.read.resolution_audit.v1`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -309,15 +309,15 @@ pub struct PrincipalResolutionAuditEvidence {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub founding_device_authorize_event: Event,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub genesis_commits: [RealmCommit; 2],
+    pub genesis_commits: [StreamCommit; 2],
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub current_resolution_event: Event,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub predecessor_resolution_events: Vec<Event>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub predecessor_resolution_commits: Vec<RealmCommit>,
+    pub predecessor_resolution_commits: Vec<StreamCommit>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub accepted_commit: RealmCommit,
+    pub accepted_commit: StreamCommit,
     pub history_complete: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_audit_cursor: Option<EventId>,
@@ -340,17 +340,19 @@ impl PrincipalResolutionAuditEvidence {
             || self.predecessor_resolution_events.len() != self.predecessor_resolution_commits.len()
             || self.genesis_commits[0].event_ref != self.principal_genesis_event.event_id
             || self.accepted_commit.event_ref != self.current_resolution_event.event_id
-            || self.genesis_commits[0].realm_id != self.principal_control_realm_id
+            || self.genesis_commits[0].realm_id() != Some(&self.principal_control_realm_id)
             || self.genesis_commits[0].stream_position != 0
-            || self.accepted_commit.realm_id != self.principal_control_realm_id
+            || self.accepted_commit.realm_id() != Some(&self.principal_control_realm_id)
             || self.genesis_commits[0].stream_ref
-                != (arkret_wire::CommitStreamRef::Realm {
+                != (arkret_wire::StreamRef::Realm {
                     realm_id: self.principal_control_realm_id.clone(),
                 })
             || self.accepted_commit.stream_ref != self.genesis_commits[0].stream_ref
-            || self.principal_genesis_event.realm_id != self.principal_control_realm_id
+            || self.principal_genesis_event.realm_id().as_ref()
+                != Some(&self.principal_control_realm_id)
             || self.principal_genesis_event.kind != arkret_wire::EventKind::RealmCreate
-            || self.current_resolution_event.realm_id != self.principal_control_realm_id
+            || self.current_resolution_event.realm_id().as_ref()
+                != Some(&self.principal_control_realm_id)
         {
             return Err(arkret_wire::WireError::Protocol(
                 "principal resolution audit is not bound to one authoritative Realm stream"
@@ -364,10 +366,10 @@ impl PrincipalResolutionAuditEvidence {
             .zip(&self.predecessor_resolution_commits)
         {
             commit.validate_shape()?;
-            if commit.realm_id != self.principal_control_realm_id
+            if commit.realm_id() != Some(&self.principal_control_realm_id)
                 || commit.stream_ref != self.genesis_commits[0].stream_ref
                 || commit.event_ref != event.event_id
-                || event.realm_id != self.principal_control_realm_id
+                || event.realm_id().as_ref() != Some(&self.principal_control_realm_id)
                 || previous_position.is_some_and(|position| position <= commit.stream_position)
                 || commit.stream_position >= self.accepted_commit.stream_position
             {

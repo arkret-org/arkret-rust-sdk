@@ -55,7 +55,7 @@ pub struct Blob {
     pub blob_id: BlobId,
     pub schema: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub realm_id: Option<RealmId>,
+    pub scope_ref: Option<arkret_wire::ScopeRef>,
     pub content_digest: Hash,
     pub size_bytes: u64,
     pub media_type: String,
@@ -106,7 +106,7 @@ impl BlobVisibility {
 #[serde(deny_unknown_fields)]
 pub struct BlobUploadMetadata {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub realm_id: Option<RealmId>,
+    pub scope_ref: Option<arkret_wire::ScopeRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content_digest: Option<Hash>,
     /// Spec rename (head 37ce729): `size` → `size_bytes` on blob/media metadata.
@@ -138,7 +138,7 @@ pub struct BlobUploadResponseBody {
 pub struct BlobPresignRequestBody {
     pub blob_ref: BlobRef,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub realm_id: Option<RealmId>,
+    pub scope_ref: Option<arkret_wire::ScopeRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_age_ms: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]

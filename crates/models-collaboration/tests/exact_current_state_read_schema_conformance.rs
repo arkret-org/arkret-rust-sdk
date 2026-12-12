@@ -35,7 +35,7 @@ fn schema_accepts(fragment: &str, value: &Value) -> bool {
 
 fn moderation_request(outcome: &Value) -> Value {
     json!({
-        "realm_id": outcome["realm_id"].clone(),
+        "stream_ref": outcome["effective_stream_head"]["stream_ref"].clone(),
         "selector": outcome["current_state"]["selector"].clone()
     })
 }
@@ -55,7 +55,7 @@ fn policy_outcome() -> Value {
     let policy = "ak:policy:0198ff00-0000-7000-8000-000000000001";
     value["current_state"]["selector"] = json!({"kind":"policy", "policy_id":policy});
     value["current_state"]["value"] = json!({
-        "schema":"ak.schema.policy.v1", "id":policy, "realm_id":value["realm_id"],
+        "schema":"ak.schema.policy.v1", "id":policy, "realm_id":value["effective_stream_head"]["stream_ref"]["realm_id"],
         "policy_kind":"agent", "default_effect":"deny",
         "rules":[{"rule_id":"owned_join", "kind":"agent", "effect":"allow",
             "agent_target":{"kind":"all"}, "agent_operations":["join"]}],
@@ -125,6 +125,8 @@ fn formal_fixture_round_trips_through_strong_types() {
             serde_json::from_value(value.clone()).unwrap();
         let request = if case["name"] == "authorized_relation_never_written" {
             relation_request.clone()
+        } else if value["status"] == "member_cleanup_basis" {
+            serde_json::from_value(json!({"stream_ref":{"kind":"realm","realm_id":value["realm_id"]},"selector":value["selector"]})).unwrap()
         } else {
             serde_json::from_value(moderation_request(&value)).unwrap()
         };
@@ -187,7 +189,6 @@ fn stale_or_mismatched_same_cut_response_fails_closed() {
     let mut other_stream = value.clone();
     other_stream["current_state"]["source_stream_ref"] = json!({
         "kind": "sidecar",
-        "realm_id": value["realm_id"].clone(),
         "sidecar_id": "ak:sidecar:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
     });
     assert!(schema_accepts(
@@ -199,7 +200,7 @@ fn stale_or_mismatched_same_cut_response_fails_closed() {
 
     let mut wrong_head_commit = value;
     wrong_head_commit["effective_stream_head"]["commit_id"] =
-        json!("ak:realm_commit:AQJmSg1s9QyzppFeJL40dN92YVHZeLdBBt3UWHa9XNOD");
+        json!("ak:stream_commit:AQJmSg1s9QyzppFeJL40dN92YVHZeLdBBt3UWHa9XNOD");
     let outcome: ExactCurrentStateReadResponseBody =
         serde_json::from_value(wrong_head_commit).unwrap();
     assert!(outcome.validate_for_request(&request, 4).is_err());

@@ -110,7 +110,7 @@ impl MembershipCompensationSignerFact {
 #[serde(deny_unknown_fields)]
 pub struct MembershipCompensationOpening {
     pub nonce: Base64UrlString,
-    pub join_commit_ref: RealmCommitId,
+    pub join_commit_ref: StreamCommitId,
     pub member_event: Event,
     pub mls_join_admission_receipt: arkret_wire::MlsJoinAdmissionReceipt,
     pub compensation_submission: MembershipCompensationUnitSubmission,
@@ -147,11 +147,11 @@ impl MembershipCompensationOpening {
             .or(core.join_commit_ref.as_ref())
             != Some(&self.join_commit_ref)
             || core.join_event_ref != self.member_event.event_id
-            || core.resource_realm_id != self.member_event.realm_id
+            || Some(&core.resource_realm_id) != self.member_event.scope_ref.as_realm_scope()
             || core.subject_id != reservation.target.actor_id
             || core.admission_id.to_string() != reservation.admission_id
             || reduction.actor_id != self.member_event.actor_id
-            || reduction.realm_id != self.member_event.realm_id
+            || reduction.scope_ref != self.member_event.scope_ref
             || reduction.executed_by.as_ref() != Some(&core.executor_id)
             || reduction
                 .producer_proof

@@ -114,6 +114,7 @@ pub enum KeysBackupsListParameters {
     Device(RealmActorBackupHeadQuery),
     Manager(RealmActorArchiveInventoryQuery),
     Sidecar(SidecarBackupPrepareQuery),
+    SidecarCapture(SidecarCapturePrepareQuery),
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_active_series_state`.
@@ -126,7 +127,7 @@ pub struct RealmActorBackupActiveSeriesState {
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub recipient_ref: arkret_wire::CommittedEventRef,
-    pub authority_commit_id: arkret_wire::RealmCommitId,
+    pub authority_commit_id: arkret_wire::StreamCommitId,
     pub secret_storage: crate::BackupActiveSeriesPointer,
 }
 
@@ -334,7 +335,7 @@ pub struct RealmActorContentBackupAdmission {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,
-    pub authority_ref: arkret_wire::RealmCommitAuthorityRef,
+    pub authority_ref: arkret_wire::StreamCommitAuthorityRef,
     pub signature: arkret_wire::DetachedObjectSignature,
 }
 
@@ -362,7 +363,7 @@ pub struct RealmActorContentBackupAdmissionSignatureInput {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,
-    pub authority_ref: arkret_wire::RealmCommitAuthorityRef,
+    pub authority_ref: arkret_wire::StreamCommitAuthorityRef,
 }
 
 /// Counterpart: `realm-actor-material.schema.json#/$defs/content_backup_next_prepare_input`.
@@ -518,4 +519,32 @@ pub struct SidecarBackupSeriesContextResponseBody {
 #[serde(deny_unknown_fields)]
 pub struct SidecarBackupPrepareQuery {
     pub sidecar_id: arkret_wire::SidecarId,
+}
+
+/// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/4`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarCapturePrepareQuery {
+    pub sidecar_id: arkret_wire::SidecarId,
+    pub start_event_ref: arkret_wire::EventId,
+}
+
+/// Counterpart: `keys-operations.schema.json#/$defs/sidecar_capture_series_context_response_body`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct SidecarCaptureSeriesContextResponseBody {
+    pub sidecar_id: arkret_wire::SidecarId,
+    pub start_event_ref: arkret_wire::EventId,
+    pub series_id: arkret_wire::BackupSeriesId,
+    pub series_sequence: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub supersedes_id: Option<arkret_wire::BackupId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub supersedes_digest: Option<arkret_wire::Hash>,
+    pub recovery_policy_ref: crate::RecoveryPolicyRef,
+    pub backup_hpke: crate::RecoveryKeyAgreementEntry,
 }

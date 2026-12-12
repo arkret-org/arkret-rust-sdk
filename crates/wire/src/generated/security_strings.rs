@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=36, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=62, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=68, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -302,7 +302,11 @@ pub enum DomainSeparationId {
     CallInvitationV1,
     CallVoluntaryJoinV1,
     ConsentCurrentReadV1,
+    ContactComparisonPeerV1,
+    ContactComparisonReaderV1,
     ContactGlareUnconsumedSlotV1,
+    ContactIntroductionApproverV1,
+    ContactIntroductionCandidateV1,
     ContactNoOutgoingSlotV1,
     ContactRequestAcceptanceCoreV1,
     ContactRequestSourceCheckpointV1,
@@ -332,9 +336,11 @@ pub enum DomainSeparationId {
     MlsJoinReservationV1,
     MlsLeafAllocationV1,
     MlsRosterAuthorityManifestV1,
+    MlsRosterInstallationManifestV1,
     MlsWelcomeDeliverySignatureV1,
     PeerContactControlReceiptV1,
     PeerContactMirrorReceiptV1,
+    ProjectHeadFreshnessSignatureV1,
     RealmOrganizationStatementV1,
     RealmActorContentBackupAdmissionSignatureV1,
     RealmActorContentBackupConfirmationSignatureV1,
@@ -347,10 +353,10 @@ pub enum DomainSeparationId {
     RealmAuthorityCurrentAssertionSignatureV1,
     RealmAuthorityHandoffNewAcceptanceSignatureV1,
     RealmAuthorityHandoffOldSignatureV1,
-    RealmCommitSignatureV1,
     RealmOwnerTransferAcceptanceSignatureV1,
     RealmSnapshotSignatureV1,
     RecoveryPolicyApprovalSignatureV1,
+    StreamCommitSignatureV1,
     WebsocketAuthV1,
 }
 
@@ -368,7 +374,11 @@ impl DomainSeparationId {
         Self::CallInvitationV1,
         Self::CallVoluntaryJoinV1,
         Self::ConsentCurrentReadV1,
+        Self::ContactComparisonPeerV1,
+        Self::ContactComparisonReaderV1,
         Self::ContactGlareUnconsumedSlotV1,
+        Self::ContactIntroductionApproverV1,
+        Self::ContactIntroductionCandidateV1,
         Self::ContactNoOutgoingSlotV1,
         Self::ContactRequestAcceptanceCoreV1,
         Self::ContactRequestSourceCheckpointV1,
@@ -398,9 +408,11 @@ impl DomainSeparationId {
         Self::MlsJoinReservationV1,
         Self::MlsLeafAllocationV1,
         Self::MlsRosterAuthorityManifestV1,
+        Self::MlsRosterInstallationManifestV1,
         Self::MlsWelcomeDeliverySignatureV1,
         Self::PeerContactControlReceiptV1,
         Self::PeerContactMirrorReceiptV1,
+        Self::ProjectHeadFreshnessSignatureV1,
         Self::RealmOrganizationStatementV1,
         Self::RealmActorContentBackupAdmissionSignatureV1,
         Self::RealmActorContentBackupConfirmationSignatureV1,
@@ -413,10 +425,10 @@ impl DomainSeparationId {
         Self::RealmAuthorityCurrentAssertionSignatureV1,
         Self::RealmAuthorityHandoffNewAcceptanceSignatureV1,
         Self::RealmAuthorityHandoffOldSignatureV1,
-        Self::RealmCommitSignatureV1,
         Self::RealmOwnerTransferAcceptanceSignatureV1,
         Self::RealmSnapshotSignatureV1,
         Self::RecoveryPolicyApprovalSignatureV1,
+        Self::StreamCommitSignatureV1,
         Self::WebsocketAuthV1,
     ];
 
@@ -435,8 +447,14 @@ impl DomainSeparationId {
     pub const CALL_INVITATION_V1: &'static str = "ak.call.invitation.v1";
     pub const CALL_VOLUNTARY_JOIN_V1: &'static str = "ak.call.voluntary_join.v1";
     pub const CONSENT_CURRENT_READ_V1: &'static str = "ak.consent.current_read.v1";
+    pub const CONTACT_COMPARISON_PEER_V1: &'static str = "ak.contact.comparison.peer.v1";
+    pub const CONTACT_COMPARISON_READER_V1: &'static str = "ak.contact.comparison.reader.v1";
     pub const CONTACT_GLARE_UNCONSUMED_SLOT_V1: &'static str =
         "ak.contact.glare_unconsumed_slot.v1";
+    pub const CONTACT_INTRODUCTION_APPROVER_V1: &'static str =
+        "ak.contact.introduction.approver.v1";
+    pub const CONTACT_INTRODUCTION_CANDIDATE_V1: &'static str =
+        "ak.contact.introduction.candidate.v1";
     pub const CONTACT_NO_OUTGOING_SLOT_V1: &'static str = "ak.contact.no_outgoing_slot.v1";
     pub const CONTACT_REQUEST_ACCEPTANCE_CORE_V1: &'static str =
         "ak.contact.request_acceptance_core.v1";
@@ -479,10 +497,14 @@ impl DomainSeparationId {
     pub const MLS_LEAF_ALLOCATION_V1: &'static str = "ak.mls_leaf_allocation.v1";
     pub const MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static str =
         "ak.mls_roster_authority_manifest.v1";
+    pub const MLS_ROSTER_INSTALLATION_MANIFEST_V1: &'static str =
+        "ak.mls_roster_installation_manifest.v1";
     pub const MLS_WELCOME_DELIVERY_SIGNATURE_V1: &'static str =
         "ak.mls_welcome_delivery_signature.v1";
     pub const PEER_CONTACT_CONTROL_RECEIPT_V1: &'static str = "ak.peer_contact.control_receipt.v1";
     pub const PEER_CONTACT_MIRROR_RECEIPT_V1: &'static str = "ak.peer_contact.mirror_receipt.v1";
+    pub const PROJECT_HEAD_FRESHNESS_SIGNATURE_V1: &'static str =
+        "ak.project_head_freshness_signature.v1";
     pub const REALM_ORGANIZATION_STATEMENT_V1: &'static str = "ak.realm.organization.statement.v1";
     pub const REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1: &'static str =
         "ak.realm_actor_content_backup_admission_signature.v1";
@@ -506,12 +528,12 @@ impl DomainSeparationId {
         "ak.realm_authority_handoff_new_acceptance_signature.v1";
     pub const REALM_AUTHORITY_HANDOFF_OLD_SIGNATURE_V1: &'static str =
         "ak.realm_authority_handoff_old_signature.v1";
-    pub const REALM_COMMIT_SIGNATURE_V1: &'static str = "ak.realm_commit_signature.v1";
     pub const REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1: &'static str =
         "ak.realm_owner_transfer_acceptance_signature.v1";
     pub const REALM_SNAPSHOT_SIGNATURE_V1: &'static str = "ak.realm_snapshot_signature.v1";
     pub const RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static str =
         "ak.recovery_policy_approval.signature.v1";
+    pub const STREAM_COMMIT_SIGNATURE_V1: &'static str = "ak.stream_commit_signature.v1";
     pub const WEBSOCKET_AUTH_V1: &'static str = "ak.websocket_auth.v1";
 
     pub const fn as_str(self) -> &'static str {
@@ -530,7 +552,11 @@ impl DomainSeparationId {
             Self::CallInvitationV1 => Self::CALL_INVITATION_V1,
             Self::CallVoluntaryJoinV1 => Self::CALL_VOLUNTARY_JOIN_V1,
             Self::ConsentCurrentReadV1 => Self::CONSENT_CURRENT_READ_V1,
+            Self::ContactComparisonPeerV1 => Self::CONTACT_COMPARISON_PEER_V1,
+            Self::ContactComparisonReaderV1 => Self::CONTACT_COMPARISON_READER_V1,
             Self::ContactGlareUnconsumedSlotV1 => Self::CONTACT_GLARE_UNCONSUMED_SLOT_V1,
+            Self::ContactIntroductionApproverV1 => Self::CONTACT_INTRODUCTION_APPROVER_V1,
+            Self::ContactIntroductionCandidateV1 => Self::CONTACT_INTRODUCTION_CANDIDATE_V1,
             Self::ContactNoOutgoingSlotV1 => Self::CONTACT_NO_OUTGOING_SLOT_V1,
             Self::ContactRequestAcceptanceCoreV1 => Self::CONTACT_REQUEST_ACCEPTANCE_CORE_V1,
             Self::ContactRequestSourceCheckpointV1 => Self::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1,
@@ -570,9 +596,11 @@ impl DomainSeparationId {
             Self::MlsJoinReservationV1 => Self::MLS_JOIN_RESERVATION_V1,
             Self::MlsLeafAllocationV1 => Self::MLS_LEAF_ALLOCATION_V1,
             Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
+            Self::MlsRosterInstallationManifestV1 => Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1,
             Self::MlsWelcomeDeliverySignatureV1 => Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1,
             Self::PeerContactControlReceiptV1 => Self::PEER_CONTACT_CONTROL_RECEIPT_V1,
             Self::PeerContactMirrorReceiptV1 => Self::PEER_CONTACT_MIRROR_RECEIPT_V1,
+            Self::ProjectHeadFreshnessSignatureV1 => Self::PROJECT_HEAD_FRESHNESS_SIGNATURE_V1,
             Self::RealmOrganizationStatementV1 => Self::REALM_ORGANIZATION_STATEMENT_V1,
             Self::RealmActorContentBackupAdmissionSignatureV1 => {
                 Self::REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1
@@ -603,12 +631,12 @@ impl DomainSeparationId {
             Self::RealmAuthorityHandoffOldSignatureV1 => {
                 Self::REALM_AUTHORITY_HANDOFF_OLD_SIGNATURE_V1
             }
-            Self::RealmCommitSignatureV1 => Self::REALM_COMMIT_SIGNATURE_V1,
             Self::RealmOwnerTransferAcceptanceSignatureV1 => {
                 Self::REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1
             }
             Self::RealmSnapshotSignatureV1 => Self::REALM_SNAPSHOT_SIGNATURE_V1,
             Self::RecoveryPolicyApprovalSignatureV1 => Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1,
+            Self::StreamCommitSignatureV1 => Self::STREAM_COMMIT_SIGNATURE_V1,
             Self::WebsocketAuthV1 => Self::WEBSOCKET_AUTH_V1,
         }
     }
@@ -631,7 +659,11 @@ impl DomainSeparationId {
             Self::CALL_INVITATION_V1 => Some(Self::CallInvitationV1),
             Self::CALL_VOLUNTARY_JOIN_V1 => Some(Self::CallVoluntaryJoinV1),
             Self::CONSENT_CURRENT_READ_V1 => Some(Self::ConsentCurrentReadV1),
+            Self::CONTACT_COMPARISON_PEER_V1 => Some(Self::ContactComparisonPeerV1),
+            Self::CONTACT_COMPARISON_READER_V1 => Some(Self::ContactComparisonReaderV1),
             Self::CONTACT_GLARE_UNCONSUMED_SLOT_V1 => Some(Self::ContactGlareUnconsumedSlotV1),
+            Self::CONTACT_INTRODUCTION_APPROVER_V1 => Some(Self::ContactIntroductionApproverV1),
+            Self::CONTACT_INTRODUCTION_CANDIDATE_V1 => Some(Self::ContactIntroductionCandidateV1),
             Self::CONTACT_NO_OUTGOING_SLOT_V1 => Some(Self::ContactNoOutgoingSlotV1),
             Self::CONTACT_REQUEST_ACCEPTANCE_CORE_V1 => Some(Self::ContactRequestAcceptanceCoreV1),
             Self::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1 => {
@@ -679,9 +711,15 @@ impl DomainSeparationId {
             Self::MLS_JOIN_RESERVATION_V1 => Some(Self::MlsJoinReservationV1),
             Self::MLS_LEAF_ALLOCATION_V1 => Some(Self::MlsLeafAllocationV1),
             Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
+            Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1 => {
+                Some(Self::MlsRosterInstallationManifestV1)
+            }
             Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1 => Some(Self::MlsWelcomeDeliverySignatureV1),
             Self::PEER_CONTACT_CONTROL_RECEIPT_V1 => Some(Self::PeerContactControlReceiptV1),
             Self::PEER_CONTACT_MIRROR_RECEIPT_V1 => Some(Self::PeerContactMirrorReceiptV1),
+            Self::PROJECT_HEAD_FRESHNESS_SIGNATURE_V1 => {
+                Some(Self::ProjectHeadFreshnessSignatureV1)
+            }
             Self::REALM_ORGANIZATION_STATEMENT_V1 => Some(Self::RealmOrganizationStatementV1),
             Self::REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1 => {
                 Some(Self::RealmActorContentBackupAdmissionSignatureV1)
@@ -712,7 +750,6 @@ impl DomainSeparationId {
             Self::REALM_AUTHORITY_HANDOFF_OLD_SIGNATURE_V1 => {
                 Some(Self::RealmAuthorityHandoffOldSignatureV1)
             }
-            Self::REALM_COMMIT_SIGNATURE_V1 => Some(Self::RealmCommitSignatureV1),
             Self::REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1 => {
                 Some(Self::RealmOwnerTransferAcceptanceSignatureV1)
             }
@@ -720,6 +757,7 @@ impl DomainSeparationId {
             Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1 => {
                 Some(Self::RecoveryPolicyApprovalSignatureV1)
             }
+            Self::STREAM_COMMIT_SIGNATURE_V1 => Some(Self::StreamCommitSignatureV1),
             Self::WEBSOCKET_AUTH_V1 => Some(Self::WebsocketAuthV1),
             _ => None,
         }
@@ -1582,14 +1620,7 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         id: ExporterLabelId::RtcFrameKeyV1,
         label: "ak.rtc-frame-key/v1",
         primitive: Some("MLS-Exporter"),
-        context_fields: &[
-            "realm_id",
-            "call_id",
-            "focus_id",
-            "epoch_id",
-            "participant_id",
-            "device_id",
-        ],
+        context_fields: &["mode", "scope_ref", "call_id", "epoch_id", "endpoint"],
         output_bytes: "32",
         empty_context_forbidden: true,
         forbid_reuse_with: &["ak.rtc-recording-key/v1", "ak.rtc-transcript-key/v1"],
@@ -1599,11 +1630,9 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         label: "ak.rtc-recording-key/v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
-            "realm_id",
+            "scope_ref",
             "call_id",
-            "focus_id",
             "recording_id",
-            "media_service_id",
             "recording_start_event_id",
         ],
         output_bytes: "32",
@@ -1615,11 +1644,9 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         label: "ak.rtc-transcript-key/v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
-            "realm_id",
+            "scope_ref",
             "call_id",
-            "focus_id",
             "recording_id",
-            "media_service_id",
             "transcript_start_event_id",
         ],
         output_bytes: "32",

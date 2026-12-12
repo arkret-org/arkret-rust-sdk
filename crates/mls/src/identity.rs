@@ -55,8 +55,7 @@ pub fn mls_key_package_record_for_accepted_add(
     winning: &CommittedEventFullView,
 ) -> Result<MlsKeyPackageRecord> {
     let proof = &claim.claim_attestation;
-    if proof.effective_scope != winning.event.scope_ref
-        || proof.intended_realm_id != winning.event.realm_id
+    if proof.intended_scope != winning.event.scope_ref
         || proof.requester_actor_id != winning.event.actor_id
         || winning.commit.committed_at >= proof.expires_at
     {

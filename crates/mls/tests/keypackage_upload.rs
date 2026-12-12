@@ -29,7 +29,7 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
             .unwrap();
     let principal = DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap();
     let actor = ActorId::realm(arkret_wire::RealmActorId::new(
-        receipt.realm_id.clone(),
+        receipt.effective_scope.require_realm_id().unwrap().clone(),
         principal.clone(),
     ));
     let device = DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap();
@@ -236,7 +236,7 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
     proof.claim_authority_ref = None;
     proof.claim_id = claim_id.clone();
     proof.authorization_event_ref = authorization.clone();
-    proof.endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+    proof.endpoint = arkret_wire::EndpointId::Device {
         device_id: device_id.clone(),
     };
     proof.keypackage_ref =

@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/common-ids.schema.json
+// Input: schemas/contact-operations.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -77,8 +78,12 @@ pub struct ContactRequestedPayload {
     pub peer: ContactPeer,
     pub granted_to_peer_scopes: Vec<ContactScope>,
     pub introduction_evidence_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::contact_operations::serialize_message",
+        deserialize_with = "crate::contact_operations::deserialize_message"
+    )]
     pub message: Option<String>,
 }
 

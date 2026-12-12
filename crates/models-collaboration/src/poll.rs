@@ -1,21 +1,21 @@
 //! Poll responses reduced from one verified authority Commit stream.
 //!
 //! A response belongs to a complete Realm, poll and Actor partition.
-//! Its vote is ordered only by its accepted RealmCommit position. Producer
+//! Its vote is ordered only by its accepted StreamCommit position. Producer
 //! replacement declarations are checked at admission, never used to pick a
 //! winner. The caller verifies the Commit chain and supplies whether its scan
 //! is a contiguous prefix before showing a projection as final.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use arkret_wire::{ActorId, CommitStreamRef, CommittedEventRef, EventId, MessageId, RealmId};
+use arkret_wire::{ActorId, CommittedEventRef, EventId, MessageId, RealmId, StreamRef};
 
 use crate::events_payloads::message::PollResponseHead;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct PollPartition {
     pub realm_id: RealmId,
-    pub stream_ref: CommitStreamRef,
+    pub stream_ref: StreamRef,
     pub poll_ref: MessageId,
     pub poll_event_ref: EventId,
     pub actor_id: ActorId,
@@ -83,8 +83,8 @@ impl VerifiedPollVote {
         declared_heads: Vec<PollResponseHead>,
         mut resolve_response: impl FnMut(&EventId) -> Option<(PollPartition, CommittedEventRef)>,
     ) -> Result<Self, PollError> {
-        if matches!(partition.stream_ref, CommitStreamRef::Sidecar { .. })
-            || partition.realm_id != *partition.stream_ref.realm_id()
+        if matches!(partition.stream_ref, StreamRef::Sidecar { .. })
+            || Some(&partition.realm_id) != partition.stream_ref.realm_id()
             || partition.poll_ref != MessageId::from_event_id(&partition.poll_event_ref)
             || accepted_ref.stream_ref != partition.stream_ref
         {

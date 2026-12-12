@@ -1,6 +1,6 @@
 //! ICE configuration and call media token wire shapes.
 
-use arkret_wire::{ActorId, CallId, DeviceId, DidUrl, GrantId, RealmId, XExtensionMap};
+use arkret_wire::{ActorId, CallId, DidUrl, EndpointId, GrantId, ScopeRef, XExtensionMap};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -25,20 +25,20 @@ pub enum MediaIceMode {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MediaIceConfigurationRequestBody {
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
     pub actor_id: ActorId,
-    pub device_id: DeviceId,
+    pub endpoint: EndpointId,
     pub mode: MediaIceMode,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MediaIceConfigurationResponseBody {
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
     pub actor_id: ActorId,
-    pub device_id: DeviceId,
+    pub endpoint: EndpointId,
     pub ice_servers: Vec<MediaIceServer>,
     pub ttl_ms: u64,
     pub refresh_lead_ms: u64,
@@ -221,10 +221,10 @@ pub struct CallMediaDesiredMedia {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct CallMediaTokenExchangeRequestBody {
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
     pub actor_id: ActorId,
-    pub device_id: DeviceId,
+    pub endpoint: EndpointId,
     #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
     pub focus_id: String,
     #[serde(
@@ -242,12 +242,14 @@ pub struct CallMediaTokenExchangeRequestBody {
     pub join_context: crate::call_invitation::CallMediaJoinContext,
 }
 
+pub use arkret_models_identity::ServiceSigningKey as MediaEndpointSigner;
+
 /// Authenticated home Station attestation for a single SFU credential exchange.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerCallMediaTokenRequestBody {
     pub nonce: String,
-    pub device_signing_key_did: arkret_wire::DidKey,
+    pub endpoint_signer: MediaEndpointSigner,
     pub request: CallMediaTokenExchangeRequestBody,
 }
 
@@ -339,10 +341,10 @@ struct CallMediaTokenExchangeOutcomeWire {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     expires_at: DateTime<Utc>,
     backend_kind: MediaBackendKind,
-    realm_id: RealmId,
+    scope_ref: ScopeRef,
     call_id: CallId,
     actor_id: ActorId,
-    device_id: DeviceId,
+    endpoint: EndpointId,
     media: crate::call_invitation::CallInvitationMedia,
 }
 
@@ -359,10 +361,10 @@ pub struct CallMediaTokenExchangeResponseBody {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     pub backend_kind: MediaBackendKind,
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
     pub actor_id: ActorId,
-    pub device_id: DeviceId,
+    pub endpoint: EndpointId,
     pub media: crate::call_invitation::CallInvitationMedia,
 }
 
@@ -391,10 +393,10 @@ impl TryFrom<CallMediaTokenExchangeOutcomeWire> for CallMediaTokenExchangeRespon
             participant_binding: value.participant_binding,
             expires_at: value.expires_at,
             backend_kind: value.backend_kind,
-            realm_id: value.realm_id,
+            scope_ref: value.scope_ref,
             call_id: value.call_id,
             actor_id: value.actor_id,
-            device_id: value.device_id,
+            endpoint: value.endpoint,
             media: value.media,
         })
     }
@@ -447,7 +449,7 @@ impl CallMediaTokenExchangeRequestBody {
                         )
                     })?
                     || context.invitation.call_id != self.call_id
-                    || context.invitation.scope_ref.realm_id() != &self.realm_id
+                    || context.invitation.scope_ref != self.scope_ref
                     || !context.invitation.media.permits(&self.invitation_media())
                 {
                     return Err(arkret_wire::WireError::Protocol(
@@ -479,6 +481,7 @@ impl CallMediaTokenExchangeRequestBody {
 
 impl CallMediaTokenExchangeRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
+        self.scope_ref.validate_chat()?;
         arkret_wire::validate_bounded_non_typed_identifier(&self.focus_id, 64)
             .map_err(|error| arkret_wire::WireError::Protocol(error.into()))
     }
@@ -486,6 +489,7 @@ impl CallMediaTokenExchangeRequestBody {
 
 impl CallMediaTokenExchangeResponseBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
+        self.scope_ref.validate_chat()?;
         arkret_wire::validate_bounded_non_typed_identifier(&self.focus_id, 64)
             .map_err(|error| arkret_wire::WireError::Protocol(error.into()))?;
         if let MediaBackendToken::ArkretNative(token) = &self.backend_token {

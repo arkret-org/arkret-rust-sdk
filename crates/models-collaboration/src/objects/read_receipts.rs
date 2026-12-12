@@ -4,28 +4,20 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use arkret_wire::{
-    AccountId, ActorId, BlobRef, DeviceId, EventId, Hlc, MessageId, NotificationId,
-    NotificationKind, NotificationPriority, NotificationProjectionId, NotificationState,
-    OpaqueLocalId, OrdinaryNotificationKind, ReadCursorScope, RealmId, RelationId, Result,
-    SchemaId, StrandId, WireError, canonical,
+    AccountId, ActorId, BlobRef, DeviceId, EventId, Hlc, MessageId, NotificationKind,
+    NotificationPriority, NotificationProjectionId, NotificationState, OrdinaryNotificationKind,
+    ReadCursorScope, RealmId, RelationId, Result, SchemaId, StrandId, WireError, canonical,
 };
 pub use arkret_wire::{ReadCursorPosition, ReadMarkerResponseBody};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The identity branches have disjoint lexical spaces and authority contracts.
-///
-/// Deserialization selects the branch from the `ak:` prefix rather than trying
-/// each variant in turn: the two branches carry different authority (a
-/// deterministic projection token the recipient recomputes, versus an
-/// account-private approval UUID), so a first-variant-that-parses match would
-/// silently reclassify a malformed token instead of rejecting it.
+/// Ordinary notifications bind a single recipient and immutable Event source.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum NotificationIdentity {
     Projection(NotificationProjectionId),
-    AgentApproval(NotificationId),
 }
 
 impl<'de> Deserialize<'de> for NotificationIdentity {
@@ -40,25 +32,15 @@ impl<'de> Deserialize<'de> for NotificationIdentity {
 
 impl NotificationIdentity {
     pub fn new(value: impl Into<String>) -> Result<Self> {
-        let value = value.into();
-        if value.starts_with(NotificationProjectionId::KIND_PREFIX) {
-            Ok(Self::Projection(NotificationProjectionId::new(value)?))
-        } else {
-            Ok(Self::AgentApproval(NotificationId::new(value)?))
-        }
+        Ok(Self::Projection(NotificationProjectionId::new(
+            value.into(),
+        )?))
     }
 
     pub fn as_str(&self) -> &str {
         match self {
             Self::Projection(id) => id.as_str(),
-            Self::AgentApproval(id) => id.as_str(),
         }
-    }
-}
-
-impl From<NotificationId> for NotificationIdentity {
-    fn from(id: NotificationId) -> Self {
-        Self::AgentApproval(id)
     }
 }
 
@@ -85,7 +67,7 @@ impl fmt::Display for NotificationIdentity {
 /// 32-byte digest, base64url without padding.
 pub fn derive_notification_projection_id(
     recipient_account_id: &AccountId,
-    realm_id: &RealmId,
+    scope_ref: &arkret_wire::ScopeRef,
     source_event_id: &EventId,
     notification_kind: OrdinaryNotificationKind,
 ) -> Result<NotificationProjectionId> {
@@ -93,13 +75,13 @@ pub fn derive_notification_projection_id(
     #[derive(Serialize)]
     struct Preimage<'a> {
         recipient_account_id: &'a AccountId,
-        realm_id: &'a RealmId,
+        scope_ref: &'a arkret_wire::ScopeRef,
         source_event_id: &'a EventId,
         notification_kind: OrdinaryNotificationKind,
     }
     let preimage = Preimage {
         recipient_account_id,
-        realm_id,
+        scope_ref,
         source_event_id,
         notification_kind,
     };
@@ -484,19 +466,6 @@ pub enum NotificationSchema {
     V1,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum NotificationAccountArtifactKind {
-    AgentRuntimeApproval,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct NotificationAccountArtifact {
-    pub kind: NotificationAccountArtifactKind,
-    pub id: OpaqueLocalId,
-}
-
 /// Closed union for `notification.schema.json#/properties/source_ref`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
@@ -576,8 +545,7 @@ impl NotificationSourceRef {
 #[serde(deny_unknown_fields)]
 pub struct NotificationEventSource {
     pub source_event_id: EventId,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub realm_id: Option<RealmId>,
+    pub scope_ref: arkret_wire::ScopeRef,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_ref: Option<NotificationSourceRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -587,16 +555,9 @@ pub struct NotificationEventSource {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct NotificationAccountArtifactSource {
-    pub source_account_artifact: NotificationAccountArtifact,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum NotificationSource {
     Event(NotificationEventSource),
-    AccountArtifact(NotificationAccountArtifactSource),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -628,18 +589,14 @@ struct NotificationWire {
     id: NotificationIdentity,
     schema: NotificationSchema,
     actor_id: ActorId,
-    #[serde(default)]
-    source_event_id: Option<EventId>,
-    #[serde(default)]
-    realm_id: Option<RealmId>,
+    source_event_id: EventId,
+    scope_ref: arkret_wire::ScopeRef,
     #[serde(default)]
     source_ref: Option<NotificationSourceRef>,
     #[serde(default)]
     strand_id: Option<StrandId>,
     #[serde(default)]
     track_name: Option<String>,
-    #[serde(default)]
-    source_account_artifact: Option<NotificationAccountArtifact>,
     notification_kind: NotificationKind,
     priority: NotificationPriority,
     state: NotificationState,
@@ -658,30 +615,14 @@ impl TryFrom<NotificationWire> for Notification {
     type Error = WireError;
 
     fn try_from(wire: NotificationWire) -> Result<Self> {
-        let source = match (wire.source_event_id, wire.source_account_artifact) {
-            (Some(source_event_id), None) => NotificationSource::Event(NotificationEventSource {
-                source_event_id,
-                realm_id: wire.realm_id,
-                source_ref: wire.source_ref,
-                strand_id: wire.strand_id,
-                track_name: wire.track_name,
-            }),
-            (None, Some(source_account_artifact))
-                if wire.realm_id.is_none()
-                    && wire.source_ref.is_none()
-                    && wire.strand_id.is_none()
-                    && wire.track_name.is_none() =>
-            {
-                NotificationSource::AccountArtifact(NotificationAccountArtifactSource {
-                    source_account_artifact,
-                })
-            }
-            _ => {
-                return Err(WireError::Protocol(
-                    "notification must contain exactly one valid source branch".to_owned(),
-                ));
-            }
-        };
+        wire.scope_ref.validate_chat()?;
+        let source = NotificationSource::Event(NotificationEventSource {
+            source_event_id: wire.source_event_id,
+            scope_ref: wire.scope_ref,
+            source_ref: wire.source_ref,
+            strand_id: wire.strand_id,
+            track_name: wire.track_name,
+        });
         let notification = Self {
             id: wire.id,
             schema: wire.schema,
@@ -707,12 +648,9 @@ impl Notification {
                 let recipient = self.actor_id.as_account_id().ok_or_else(|| {
                     WireError::Protocol("notification recipient must be an AccountId".to_owned())
                 })?;
-                let realm = source.realm_id.as_ref().ok_or_else(|| {
-                    WireError::Protocol("event notification requires its source Realm".to_owned())
-                })?;
                 let expected = derive_notification_projection_id(
                     recipient,
-                    realm,
+                    &source.scope_ref,
                     &source.source_event_id,
                     OrdinaryNotificationKind::try_from(&self.notification_kind)?,
                 )?;
@@ -723,15 +661,6 @@ impl Notification {
                 }
                 if let Some(track_name) = source.track_name.as_deref() {
                     validate_notification_track_name(track_name)?;
-                }
-            }
-            NotificationSource::AccountArtifact(_) => {
-                if self.notification_kind != NotificationKind::Agent
-                    || !matches!(self.id, NotificationIdentity::AgentApproval(_))
-                {
-                    return Err(WireError::Protocol(
-                        "notification account artifact source is invalid".to_owned(),
-                    ));
                 }
             }
         }
@@ -754,7 +683,7 @@ impl OrdinaryProjectionContent {
     pub fn derive_id(&self, recipient_account_id: &AccountId) -> Result<NotificationProjectionId> {
         derive_notification_projection_id(
             recipient_account_id,
-            &self.realm_id,
+            &self.scope_ref,
             &self.source_event_id,
             self.notification_kind,
         )
@@ -791,7 +720,7 @@ impl OrdinaryProjectionContent {
             actor_id: ActorId::account(recipient_account_id.clone()),
             source: NotificationSource::Event(NotificationEventSource {
                 source_event_id: self.source_event_id,
-                realm_id: Some(self.realm_id),
+                scope_ref: self.scope_ref,
                 source_ref: self.source_ref,
                 strand_id: self.strand_id,
                 track_name: self.track_name,

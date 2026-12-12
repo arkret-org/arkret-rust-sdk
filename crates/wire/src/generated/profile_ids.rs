@@ -15,7 +15,6 @@ pub enum ProfileId {
     AgentParticipationPolicyV1,
     AgentProvisioningV1,
     AgentRuntimeV1,
-    AgentSidecarV1,
     AgentSignerEvidenceV1,
     AppletBridgeV1,
     AppletDelegatedV1,
@@ -73,6 +72,7 @@ pub enum ProfileId {
     SearchBlindIndexV1,
     SearchClientIndexV1,
     SearchForwardPrivateV1,
+    SidecarV1,
     SignalMessageStreamV1,
     SignalPeerRelayV1,
     SignatureEcdsaP256V1,
@@ -132,7 +132,6 @@ impl ProfileId {
         Self::AgentParticipationPolicyV1,
         Self::AgentProvisioningV1,
         Self::AgentRuntimeV1,
-        Self::AgentSidecarV1,
         Self::AgentSignerEvidenceV1,
         Self::AppletBridgeV1,
         Self::AppletDelegatedV1,
@@ -190,6 +189,7 @@ impl ProfileId {
         Self::SearchBlindIndexV1,
         Self::SearchClientIndexV1,
         Self::SearchForwardPrivateV1,
+        Self::SidecarV1,
         Self::SignalMessageStreamV1,
         Self::SignalPeerRelayV1,
         Self::SignatureEcdsaP256V1,
@@ -210,7 +210,6 @@ impl ProfileId {
         "ak.profile.agent_participation_policy.v1";
     pub const AGENT_PROVISIONING_V1: &'static str = "ak.profile.agent_provisioning.v1";
     pub const AGENT_RUNTIME_V1: &'static str = "ak.profile.agent_runtime.v1";
-    pub const AGENT_SIDECAR_V1: &'static str = "ak.profile.agent_sidecar.v1";
     pub const AGENT_SIGNER_EVIDENCE_V1: &'static str = "ak.profile.agent_signer_evidence.v1";
     pub const APPLET_BRIDGE_V1: &'static str = "ak.profile.applet_bridge.v1";
     pub const APPLET_DELEGATED_V1: &'static str = "ak.profile.applet_delegated.v1";
@@ -284,6 +283,7 @@ impl ProfileId {
     pub const SEARCH_BLIND_INDEX_V1: &'static str = "ak.profile.search.blind_index.v1";
     pub const SEARCH_CLIENT_INDEX_V1: &'static str = "ak.profile.search.client_index.v1";
     pub const SEARCH_FORWARD_PRIVATE_V1: &'static str = "ak.profile.search.forward_private.v1";
+    pub const SIDECAR_V1: &'static str = "ak.profile.sidecar.v1";
     pub const SIGNAL_MESSAGE_STREAM_V1: &'static str = "ak.profile.signal_message_stream.v1";
     pub const SIGNAL_PEER_RELAY_V1: &'static str = "ak.profile.signal_peer_relay.v1";
     pub const SIGNATURE_ECDSA_P256_V1: &'static str = "ak.profile.signature.ecdsa_p256.v1";
@@ -305,7 +305,6 @@ impl ProfileId {
             Self::AgentParticipationPolicyV1 => Self::AGENT_PARTICIPATION_POLICY_V1,
             Self::AgentProvisioningV1 => Self::AGENT_PROVISIONING_V1,
             Self::AgentRuntimeV1 => Self::AGENT_RUNTIME_V1,
-            Self::AgentSidecarV1 => Self::AGENT_SIDECAR_V1,
             Self::AgentSignerEvidenceV1 => Self::AGENT_SIGNER_EVIDENCE_V1,
             Self::AppletBridgeV1 => Self::APPLET_BRIDGE_V1,
             Self::AppletDelegatedV1 => Self::APPLET_DELEGATED_V1,
@@ -365,6 +364,7 @@ impl ProfileId {
             Self::SearchBlindIndexV1 => Self::SEARCH_BLIND_INDEX_V1,
             Self::SearchClientIndexV1 => Self::SEARCH_CLIENT_INDEX_V1,
             Self::SearchForwardPrivateV1 => Self::SEARCH_FORWARD_PRIVATE_V1,
+            Self::SidecarV1 => Self::SIDECAR_V1,
             Self::SignalMessageStreamV1 => Self::SIGNAL_MESSAGE_STREAM_V1,
             Self::SignalPeerRelayV1 => Self::SIGNAL_PEER_RELAY_V1,
             Self::SignatureEcdsaP256V1 => Self::SIGNATURE_ECDSA_P256_V1,
@@ -387,7 +387,6 @@ impl ProfileId {
             Self::AgentParticipationPolicyV1 => ProfileRole::Server,
             Self::AgentProvisioningV1 => ProfileRole::Server,
             Self::AgentRuntimeV1 => ProfileRole::Server,
-            Self::AgentSidecarV1 => ProfileRole::Server,
             Self::AgentSignerEvidenceV1 => ProfileRole::Interop,
             Self::AppletBridgeV1 => ProfileRole::Server,
             Self::AppletDelegatedV1 => ProfileRole::Server,
@@ -445,6 +444,7 @@ impl ProfileId {
             Self::SearchBlindIndexV1 => ProfileRole::Server,
             Self::SearchClientIndexV1 => ProfileRole::Client,
             Self::SearchForwardPrivateV1 => ProfileRole::Server,
+            Self::SidecarV1 => ProfileRole::Server,
             Self::SignalMessageStreamV1 => ProfileRole::Client,
             Self::SignalPeerRelayV1 => ProfileRole::Server,
             Self::SignatureEcdsaP256V1 => ProfileRole::Admin,
@@ -474,7 +474,6 @@ impl ProfileId {
             Self::AGENT_PARTICIPATION_POLICY_V1 => Some(Self::AgentParticipationPolicyV1),
             Self::AGENT_PROVISIONING_V1 => Some(Self::AgentProvisioningV1),
             Self::AGENT_RUNTIME_V1 => Some(Self::AgentRuntimeV1),
-            Self::AGENT_SIDECAR_V1 => Some(Self::AgentSidecarV1),
             Self::AGENT_SIGNER_EVIDENCE_V1 => Some(Self::AgentSignerEvidenceV1),
             Self::APPLET_BRIDGE_V1 => Some(Self::AppletBridgeV1),
             Self::APPLET_DELEGATED_V1 => Some(Self::AppletDelegatedV1),
@@ -542,6 +541,7 @@ impl ProfileId {
             Self::SEARCH_BLIND_INDEX_V1 => Some(Self::SearchBlindIndexV1),
             Self::SEARCH_CLIENT_INDEX_V1 => Some(Self::SearchClientIndexV1),
             Self::SEARCH_FORWARD_PRIVATE_V1 => Some(Self::SearchForwardPrivateV1),
+            Self::SIDECAR_V1 => Some(Self::SidecarV1),
             Self::SIGNAL_MESSAGE_STREAM_V1 => Some(Self::SignalMessageStreamV1),
             Self::SIGNAL_PEER_RELAY_V1 => Some(Self::SignalPeerRelayV1),
             Self::SIGNATURE_ECDSA_P256_V1 => Some(Self::SignatureEcdsaP256V1),

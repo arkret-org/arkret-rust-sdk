@@ -93,7 +93,7 @@ fn the_standard_signed_event_identity_is_pinned() {
     let event = signed.event();
     assert_eq!(
         event.event_id.as_str(),
-        "ak:event:AeZlbBfFlhs4ObtXms3ev-RJ-yXkEdeVYmx5EV5IOKde"
+        "ak:event:ASDZWME6HQBQActLHlAF9l5Q3y_nhjIbFEYYfRUebztU"
     );
     assert!(event.producer_proof.is_some());
 }

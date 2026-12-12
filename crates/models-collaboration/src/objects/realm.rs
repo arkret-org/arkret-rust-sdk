@@ -13,7 +13,7 @@ use serde_json::Value;
 pub const PRINCIPAL_CONTROL_PURPOSE: &str = "principal_control";
 
 /// Current Realm business projection. Commit ordering, finality, and Station
-/// replacement live in `RealmCommit` / `RealmAuthorityBundle`, not in mirrored
+/// replacement live in `StreamCommit` / `RealmAuthorityBundle`, not in mirrored
 /// reducer, digest-suite, or encryption-profile fields here.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

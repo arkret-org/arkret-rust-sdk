@@ -542,8 +542,8 @@
         "AgentPage",
         "AgentView",
         "KeyState",
-        "AgentSidecarView",
-        "AgentSidecarPage",
+        "SidecarView",
+        "SidecarPage",
         "KeyStateCurrentSignerEvidence"
       ]
     },
@@ -800,7 +800,7 @@
       ],
       "provides": [
         "SidecarCreatePayload",
-        "AgentSidecarExchangeControlPayload",
+        "SidecarExchangeControlPayload",
         "SidecarContextAttachPayload"
       ]
     },
@@ -959,7 +959,6 @@
         "RealmDiscoveryPayload",
         "RealmArchivePayload",
         "RealmTombstonePayload",
-        "RealmDestroyPayload",
         "ObjectLifecyclePayload"
       ]
     },
@@ -1004,7 +1003,10 @@
         "schemas/query.schema.json"
       ],
       "provides": [
-        "SortSpecification"
+        "SortSpecification",
+        "QueryProjection",
+        "QueryViewRenderer",
+        "QueryRequestBody"
       ]
     },
     {
@@ -1240,34 +1242,34 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/agent_sidecar_contracts.rs"
+        "crates/models-collaboration/src/generated/sidecar_contracts.rs"
       ],
       "owner": "arkret-models-collaboration",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
         "schemas/agent-operations.schema.json",
-        "schemas/agent-sidecar-event-exchange-binding.schema.json",
-        "schemas/agent-sidecar-exchange-control.schema.json",
-        "schemas/agent-sidecar-exchange-projection.schema.json",
-        "schemas/agent-sidecar-view-state.schema.json",
+        "schemas/sidecar-event-exchange-binding.schema.json",
+        "schemas/sidecar-exchange-control.schema.json",
+        "schemas/sidecar-exchange-projection.schema.json",
+        "schemas/sidecar-view-state.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/current-state.schema.json"
       ],
       "provides": [
-        "AgentSidecarViewState",
+        "SidecarViewState",
         "SidecarStrandContextRef",
-        "AgentSidecarFoldedCheckpoint",
+        "SidecarFoldedCheckpoint",
         "SidecarSourceTrackRef",
         "SidecarParticipantAuthorityPreimage",
         "SidecarParticipantAuthorityAgent",
-        "AgentSidecarMlsContext",
-        "PendingSidecarAccessReconciliation",
-        "AgentSidecarExchangeControlAssertion",
-        "AgentSidecarExchangeControl",
-        "AgentSidecarExchangeProjection",
-        "AgentSidecarEventExchangeBinding",
-        "AgentSidecarExchangeRequestContext"
+        "SidecarMlsContext",
+        "SidecarExchangeControlAssertion",
+        "SidecarExchangeControl",
+        "SidecarExchangeProjection",
+        "SidecarEventExchangeBinding",
+        "SidecarExchangeRequestContext",
+        "SidecarEffectiveEndpoint"
       ]
     },
     {
@@ -1559,7 +1561,7 @@
         "schemas/account-operations.schema.json",
         "schemas/authority-commit-operations.schema.json",
         "schemas/realm-authority-handoff.schema.json",
-        "schemas/realm-commit.schema.json",
+        "schemas/stream-commit.schema.json",
         "schemas/realm-read-operations.schema.json",
         "schemas/service-operation-dtos.schema.json",
         "schemas/current-state.schema.json"
@@ -1571,7 +1573,7 @@
         "ActorPrivateEventSubmitRequestBody",
         "RealmAuthorityRootValue",
         "RealmAuthorityHandoff",
-        "RealmCommit"
+        "StreamCommit"
       ]
     },
     {
@@ -1631,7 +1633,8 @@
         "InviteDirectedInviteeValue",
         "InviteLiveTargetOccupant",
         "JoinGateProof",
-        "MembershipPayload"
+        "MembershipPayload",
+        "MembershipCleanup"
       ]
     },
     {
@@ -2161,13 +2164,11 @@
         "ContentRecoveryInventoryEntry",
         "ContentRecoveryInventory",
         "ContentScopeRetirementProof",
-        "ContentScopeCleanup",
         "ContentCleanupInventory",
         "ContentRecoverySourceAttestation",
         "ContentBackupSourceAttestation",
         "ContentRecoveryScopeCleanupRequestBody",
         "ContentRecoveryScopeCleanupAuthorization",
-        "ContentScopeRetirementState",
         "ContentRetiredScopeCleanup",
         "ContentScopeCleanupPendingState",
         "ContentRecoveryScopeCleanupPending",
@@ -2257,7 +2258,9 @@
         "KeysBackupsReplaceOperationResponseBody",
         "KeysBackupsIssueUnlockChallengeBody",
         "SidecarBackupSeriesContextResponseBody",
-        "SidecarBackupPrepareQuery"
+        "SidecarBackupPrepareQuery",
+        "SidecarCapturePrepareQuery",
+        "SidecarCaptureSeriesContextResponseBody"
       ]
     },
     {
@@ -2315,7 +2318,8 @@
         "RealmActorContentBackupSealedHandoverHpkeSuite",
         "RealmActorContentBackupSealedHandover",
         "RealmActorContentBackupSource",
-        "RealmActorBackupEventMaterial"
+        "RealmActorBackupEventMaterial",
+        "DepositSignerKey"
       ]
     },
     {

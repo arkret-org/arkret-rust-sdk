@@ -99,9 +99,8 @@ mod tests {
         assert!(owner_may_grant(CapabilityActionId::REALM_NOTIFICATION_AUDIT).unwrap());
         assert!(owner_may_grant("ak.strand.create").unwrap());
         assert!(owner_may_grant(CapabilityActionId::REALM_OWNER).unwrap());
-        assert!(!owner_may_grant("ak.realm.destroy").unwrap());
         assert!(!owner_may_grant("ak.realm.tombstone").unwrap());
-        assert!(!owner_may_grant("ak.agent.sidecar.write").unwrap());
+        assert!(!owner_may_grant("ak.sidecar.write").unwrap());
         assert!(owner_may_grant("ak.rsvp.set").unwrap());
         assert!(owner_may_grant("ak.applet.bridge_error").unwrap());
         assert!(!owner_may_author_action("ak.applet.bridge_error").unwrap());
@@ -124,7 +123,7 @@ mod tests {
     #[test]
     fn owner_role_hard_denies_root_subject_personal_and_unknown_semantics() {
         for action in [
-            "ak.realm.destroy",
+            "ak.realm.tombstone",
             "ak.capability.relinquish",
             "ak.invite.accept",
             "ak.read_cursor.advance",
@@ -141,11 +140,10 @@ mod tests {
     #[test]
     fn event_coverage_does_not_confer_grant_authority() {
         assert!(
-            action_covers_event_kinds(CapabilityActionId::REALM_OWNER, "ak.agent.sidecar.write")
-                .unwrap()
+            action_covers_event_kinds(CapabilityActionId::REALM_OWNER, "ak.sidecar.write").unwrap()
         );
         assert!(
-            !action_grants_authority_for(CapabilityActionId::REALM_OWNER, "ak.agent.sidecar.write")
+            !action_grants_authority_for(CapabilityActionId::REALM_OWNER, "ak.sidecar.write")
                 .unwrap()
         );
     }

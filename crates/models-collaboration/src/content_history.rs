@@ -225,7 +225,7 @@ impl ContentRecoverySource {
             HistoricalProducerSignerFact::AccountDevice(f) => {
                 f.validate_event_binding(event, event.event_id.digest_suite_code().digest_suite())?;
                 if source.replacement.endpoint
-                    != (arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+                    != (arkret_wire::EndpointId::Device {
                         device_id: f.device_id.clone(),
                     })
                 {
@@ -242,7 +242,7 @@ impl ContentRecoverySource {
             HistoricalProducerSignerFact::AgentRuntime(f) => {
                 f.validate_event_binding(event, event.event_id.digest_suite_code().digest_suite())?;
                 if source.replacement.endpoint
-                    != (arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+                    != (arkret_wire::EndpointId::AgentRuntime {
                         verification_method: f.verification_method.clone(),
                     })
                     || f.public_key_base64url != source.replacement.signature_key_base64url

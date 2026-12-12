@@ -106,10 +106,10 @@ pub use arkret_identifiers::{
     ActorProfileId, AppletId, BackupId, BackupSeriesId, BlobId, BlobRef, BlockId, CallId,
     CallRecordingId, ConsentId, DeviceId, DeviceMessageId, DeviceMessageTransactionId, Did,
     DidCoreId, EventId, GrantId, Hash, Hlc, InviteId, InviteLocatorId, MessageId, MessageStreamId,
-    NotificationId, NotificationProjectionId, OperationId, PolicyId, RealmAuthorityHandoffId,
-    RealmCommitId, RealmId, RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId,
-    RelationId, RequestId, RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret,
-    SidecarId, SpaceId, StrandId, TransactionId, TrustDomainId, WebOrigin, new_prefixed_uuid7,
+    NotificationProjectionId, OperationId, PolicyId, RealmAuthorityHandoffId, RealmId,
+    RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId, RelationId, RequestId,
+    RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret, SidecarId, SpaceId,
+    StrandId, StreamCommitId, TransactionId, TrustDomainId, WebOrigin, new_prefixed_uuid7,
     project_did_to_core_id,
 };
 pub use arkret_identity as identity;
@@ -120,7 +120,7 @@ pub use arkret_identity::service_identity::{
     LocalDidCoreIdentity, ResolvedService, StoredDidCoreIdentity,
 };
 pub use arkret_identity::{
-    ProducerVerificationContext, PublicationRequest, VerifiedProducerEvent, VerifiedRealmCommit,
+    ProducerVerificationContext, PublicationRequest, VerifiedProducerEvent, VerifiedStreamCommit,
     VerifiedSubmission, jws, verify_pcr_genesis_events,
 };
 pub use arkret_keystore::{
@@ -139,15 +139,15 @@ pub use arkret_models_collaboration::agent_scope::{
     AgentRuntimeKeyAlgorithm, AgentRuntimeKeyPossessionProof, AgentRuntimeKeyPossessionProofKind,
     agent_requested_scope_digest, agent_runtime_key_binding_digest,
 };
-pub use arkret_models_collaboration::agent_sidecar::*;
 pub use arkret_models_collaboration::applet_installation_authority::*;
 pub use arkret_models_collaboration::authority_commit::{
     AccountDeviceHistoricalSignerFact, AgentRuntimeHistoricalSignerFact,
     AgentRuntimeHistoricalSignerFactKind, CallServiceHistoricalSignerFact,
     CallServiceHistoricalSignerFactKind, HistoricalProducerSignerFact,
-    HistoricalProducerSignerFactEntry, PeerStreamScanResponseBody, authority_forward_body_digest,
-    historical_signer_facts_digest, validate_historical_signer_fact_inventory,
-    validate_new_account_device_admission_fact,
+    HistoricalProducerSignerFactEntry, PeerStreamScanResponseBody, ProjectHead, ProjectHeadBranch,
+    ProjectHeadFreshness, ProjectHeadFreshnessUnsigned, ProjectHeadQuery, ProjectHeadStatus,
+    authority_forward_body_digest, historical_signer_facts_digest,
+    validate_historical_signer_fact_inventory, validate_new_account_device_admission_fact,
     validate_new_account_device_admission_fact_for_purpose,
 };
 pub use arkret_models_collaboration::call_invitation::*;
@@ -242,6 +242,7 @@ pub use arkret_models_collaboration::prepared_event_draft::PreparedEventDraft;
 pub use arkret_models_collaboration::principal_operations::*;
 pub use arkret_models_collaboration::session_grant_bodies::*;
 pub use arkret_models_collaboration::session_grants::*;
+pub use arkret_models_collaboration::sidecar::*;
 pub use arkret_models_collaboration::sidecar_operations::*;
 pub use arkret_models_collaboration::signal_message_stream::*;
 pub use arkret_models_collaboration::signal_operations::*;

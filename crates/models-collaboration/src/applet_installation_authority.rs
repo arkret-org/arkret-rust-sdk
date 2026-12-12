@@ -11,7 +11,7 @@ use crate::exact_current_state::ExactCurrentStateReadResponseBody;
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppletCommittedEvent {
-    pub commit: arkret_wire::RealmCommit,
+    pub commit: arkret_wire::StreamCommit,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub event: Event,
     pub producer_device_evidence: Option<arkret_models_identity::AccountDeviceSignerEvidence>,
@@ -23,7 +23,7 @@ pub struct AppletCommittedEvent {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AppletCommittedEventCarrier {
-    commit: arkret_wire::RealmCommit,
+    commit: arkret_wire::StreamCommit,
     event: Event,
     #[serde(default, deserialize_with = "deserialize_device_evidence")]
     producer_device_evidence: Option<arkret_models_identity::AccountDeviceSignerEvidence>,
@@ -164,9 +164,9 @@ impl AppletInstallationAuthority {
             || grant.applet_id.is_some()
             || registration.executed_by.is_some()
             || grant.executed_by.is_some()
-            || registration.scope_ref != arkret_wire::ScopeRef::realm(registration.realm_id.clone())
-            || grant.scope_ref != arkret_wire::ScopeRef::realm(grant.realm_id.clone())
-            || registration.realm_id != grant.realm_id
+            || registration.scope_ref.as_realm_scope().is_none()
+            || grant.scope_ref.as_realm_scope().is_none()
+            || registration.scope_ref != grant.scope_ref
             || registration.actor_id.fixed_route_service_id().is_none()
             || registration.actor_id.fixed_route_service_id()
                 != grant.actor_id.fixed_route_service_id()
@@ -289,7 +289,7 @@ impl AppletAuthorityMaterialResponseBody {
                 != arkret_wire::ScopeRef::realm(
                     request
                         .effective_scope
-                        .realm_id_opt()
+                        .realm_id()
                         .expect("validated Realm scope")
                         .clone(),
                 )
@@ -306,10 +306,12 @@ impl AppletAuthorityMaterialResponseBody {
             let id = arkret_wire::GrantId::from_event_id(&original.event.event_id);
             if original.event.kind != EventKind::CapabilityGrant
                 || original.event.scope_ref
-                    != arkret_wire::ScopeRef::realm(request.effective_scope.realm_id().clone())
+                    != arkret_wire::ScopeRef::realm(
+                        request.effective_scope.require_realm_id()?.clone(),
+                    )
                 || original.commit.stream_ref
-                    != (arkret_wire::CommitStreamRef::Realm {
-                        realm_id: request.effective_scope.realm_id().clone(),
+                    != (arkret_wire::StreamRef::Realm {
+                        realm_id: request.effective_scope.require_realm_id()?.clone(),
                     })
                 || !request.grant_ids.contains(&id)
                 || originals.insert(id, original).is_some()
@@ -332,8 +334,8 @@ impl AppletAuthorityMaterialResponseBody {
                     || row.selector.applet_id != *applet
                     || row.selector.service_id != self.service_id
                     || row.source_stream_ref
-                        != (arkret_wire::CommitStreamRef::Realm {
-                            realm_id: request.effective_scope.realm_id().clone(),
+                        != (arkret_wire::StreamRef::Realm {
+                            realm_id: request.effective_scope.require_realm_id()?.clone(),
                         })
                 {
                     return Err(WireError::Protocol(
@@ -381,7 +383,7 @@ impl AppletAuthorityMaterialResponseBody {
             let mut payload: CapabilityGrantPayload =
                 serde_json::from_value(serde_json::to_value(&original.event.payload)?)?;
             if payload.grant.realm_id.is_none() {
-                payload.grant.realm_id = request.effective_scope.realm_id_opt().cloned();
+                payload.grant.realm_id = request.effective_scope.realm_id().cloned();
             }
             if !payload
                 .grant
@@ -463,8 +465,8 @@ impl AppletAuthorityMaterialResponseBody {
             } = &self.current_binding
                 && (current_service != service_id
                     || registration_ref.stream_ref
-                        != (arkret_wire::CommitStreamRef::Realm {
-                            realm_id: request.effective_scope.realm_id().clone(),
+                        != (arkret_wire::StreamRef::Realm {
+                            realm_id: request.effective_scope.require_realm_id()?.clone(),
                         })
                     || !registration_epoch.as_str().starts_with("sha256:"))
             {
@@ -523,25 +525,24 @@ fn validate_present_current_states_for_scope(
 ) -> Result<()> {
     validate_present_current_states(results)?;
     let realm = scope
-        .realm_id_opt()
+        .realm_id()
         .ok_or_else(|| WireError::Protocol("Applet material scope has no Realm".into()))?;
     let mut generation = None;
-    let grant_stream = arkret_wire::CommitStreamRef::Realm {
+    let grant_stream = arkret_wire::StreamRef::Realm {
         realm_id: realm.clone(),
     };
     let mut heads: Vec<&arkret_wire::CommitStreamHead> = Vec::new();
     for result in results {
         let ExactCurrentStateReadResponseBody::Present {
-            realm_id,
             governance_generation,
             effective_stream_head,
             current_state: entry,
+            attribution: None,
         } = result
         else {
             unreachable!("present results validated above")
         };
-        if realm_id != realm
-            || generation.is_some_and(|expected| expected != *governance_generation)
+        if generation.is_some_and(|expected| expected != *governance_generation)
             || effective_stream_head.stream_ref != grant_stream
         {
             return Err(WireError::Protocol(
@@ -550,7 +551,7 @@ fn validate_present_current_states_for_scope(
             ));
         }
         generation = Some(*governance_generation);
-        entry.validate_covering_head(realm, effective_stream_head)?;
+        entry.validate_covering_head(effective_stream_head)?;
         if heads.iter().any(|head| {
             head.stream_ref == effective_stream_head.stream_ref && *head != effective_stream_head
         }) {
@@ -575,9 +576,15 @@ fn validate_present_current_states_for_scope(
 
 fn validate_present_current_states(results: &[ExactCurrentStateReadResponseBody]) -> Result<()> {
     if results.is_empty()
-        || results
-            .iter()
-            .any(|result| !matches!(result, ExactCurrentStateReadResponseBody::Present { .. }))
+        || results.iter().any(|result| {
+            !matches!(
+                result,
+                ExactCurrentStateReadResponseBody::Present {
+                    attribution: None,
+                    ..
+                }
+            )
+        })
     {
         return Err(WireError::Protocol(
             "Applet authority material requires nonempty present current results".into(),
@@ -622,7 +629,7 @@ mod authority_material_current_tests {
             "status":"active",
             "registration_ref":{
                 "event_id":event_id,
-                "commit_id":arkret_wire::RealmCommitId::from_digest([17;32]),
+                "commit_id":arkret_wire::StreamCommitId::from_digest([17;32]),
                 "stream_ref":{"kind":"realm","realm_id":arkret_wire::RealmId::from_event_id(&event_id)},
                 "stream_position":3,
             },
@@ -703,7 +710,7 @@ mod authority_material_current_tests {
         let present = formal_outcome("present");
         // The previous DTO accepted this bare entry and discarded its cut.
         assert!(decode(&json!([present["current_state"]])).is_err());
-        for field in ["realm_id", "governance_generation", "effective_stream_head"] {
+        for field in ["governance_generation", "effective_stream_head"] {
             let mut missing = present.clone();
             missing.as_object_mut().unwrap().remove(field);
             assert!(decode(&json!([missing])).is_err(), "{field}");
@@ -727,7 +734,10 @@ mod authority_material_current_tests {
     #[test]
     fn request_limits_unique_ids_and_effective_scope() {
         let present = formal_outcome("present");
-        let realm = serde_json::from_value(present["realm_id"].clone()).unwrap();
+        let realm = serde_json::from_value(
+            present["effective_stream_head"]["stream_ref"]["realm_id"].clone(),
+        )
+        .unwrap();
         let scope = arkret_wire::ScopeRef::Realm { realm_id: realm };
         let grant = arkret_wire::GrantId::from_event_id(&arkret_wire::EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
@@ -761,7 +771,10 @@ mod authority_material_current_tests {
     fn scope_and_current_cut_bindings_fail_closed() {
         let present = formal_outcome("present");
         let scope = arkret_wire::ScopeRef::Realm {
-            realm_id: serde_json::from_value(present["realm_id"].clone()).unwrap(),
+            realm_id: serde_json::from_value(
+                present["effective_stream_head"]["stream_ref"]["realm_id"].clone(),
+            )
+            .unwrap(),
         };
         let results = decode(&json!([present])).unwrap();
         validate_present_current_states_for_scope(&scope, &results).unwrap();
@@ -803,9 +816,10 @@ mod authority_material_current_tests {
             .is_err()
         );
         let mut other_realm = present.clone();
-        other_realm["realm_id"] = json!(arkret_wire::RealmId::from_event_id(
-            &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [99; 32])
-        ));
+        other_realm["current_state"]["source_stream_ref"]["realm_id"] =
+            json!(arkret_wire::RealmId::from_event_id(
+                &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [99; 32])
+            ));
         assert!(
             validate_present_current_states_for_scope(
                 &scope,
@@ -865,12 +879,12 @@ mod authority_material_current_tests {
         // original roots and source Events independently.
         let realm: arkret_wire::RealmId =
             serde_json::from_value(grant["realm_id"].clone()).unwrap();
-        let stream = arkret_wire::CommitStreamRef::Realm {
+        let stream = arkret_wire::StreamRef::Realm {
             realm_id: realm.clone(),
         };
-        let commit = arkret_wire::RealmCommitId::from_digest([82; 32]);
+        let commit = arkret_wire::StreamCommitId::from_digest([82; 32]);
         let value = json!({
-            "status":"present", "realm_id":realm, "governance_generation":"0",
+            "status":"present", "governance_generation":"0",
             "effective_stream_head":{"stream_ref":stream, "commit_id":commit,"stream_position":9},
             "current_state":{"selector":{"kind":"capability_grant","grant_id":grant_id},
                 "source_stream_ref":stream,"revision":{"commit_id":commit,"stream_position":9},"value":grant}
@@ -894,7 +908,7 @@ mod authority_material_current_tests {
         );
         let mut wrong_source = value.clone();
         wrong_source["current_state"]["source_stream_ref"] =
-            json!(arkret_wire::CommitStreamRef::Realm { realm_id: foreign });
+            json!(arkret_wire::StreamRef::Realm { realm_id: foreign });
         assert!(
             validate_present_current_states_for_scope(
                 &scope,

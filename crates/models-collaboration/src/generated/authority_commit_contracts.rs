@@ -30,7 +30,8 @@ pub struct HistoricalProducerSignerFactEntry {
     pub producer_signer_fact: HistoricalProducerSignerFact,
 }
 
-/// Counterpart: `authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body`.
+/// Counterpart:
+/// `authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body/oneOf/0`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerStreamScanResponseBody {
@@ -76,7 +77,7 @@ pub struct AuthorityRealmAuthorityHandoffRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct CommittedEventSubmission {
     pub event_submission: EventAdmissionSubmission,
-    pub source_commit: RealmCommit,
+    pub source_commit: StreamCommit,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub genesis_event_ref: Option<EventId>,

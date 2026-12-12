@@ -163,7 +163,7 @@ pub struct AgentKeyAuthorizePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
-    pub expected_control_commit_id: RealmCommitId,
+    pub expected_control_commit_id: StreamCommitId,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_key_revoke_payload`.

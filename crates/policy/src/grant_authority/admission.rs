@@ -7,7 +7,7 @@ use arkret_models_collaboration::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     IssuerAuthorityRef, ManagedActorRole,
 };
-use arkret_wire::{CommitStreamRef, GrantId, RealmCommit, WireResourceSelector};
+use arkret_wire::{GrantId, StreamCommit, StreamRef, WireResourceSelector};
 use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{AuthorityError, active, constraint_window, contributes, root_from_source};
@@ -17,7 +17,7 @@ use super::{AuthorityError, active, constraint_window, contributes, root_from_so
 /// later revoke/relinquish current revision. This is not a wire DTO or proof.
 pub struct GrantAdmissionSource<'a> {
     pub current: &'a CapabilityGrant,
-    pub creation_commit: &'a RealmCommit,
+    pub creation_commit: &'a StreamCommit,
 }
 
 /// Known applicable shorter limits resolved from existing policy/profile
@@ -30,7 +30,7 @@ pub type GrantPairLifetimeLimit<'a> =
 /// path. A failed guard rolls that transaction back. TTL configuration is
 /// read at that same cut and never stored as a second first-use deadline.
 pub struct GrantAdmissionContext<'a> {
-    pub accepting_commit: &'a RealmCommit,
+    pub accepting_commit: &'a StreamCommit,
     pub current_root: &'a AuthorityRootRef,
     pub max_lifetime_ms: u64,
     pub shorter_lifetime: Option<GrantPairLifetimeLimit<'a>>,
@@ -337,11 +337,10 @@ pub fn validate_grant_admission(
         AuthorityRootRef::RealmRoot { realm_id, .. }
         | AuthorityRootRef::OwnedAgent { realm_id, .. } => realm_id,
     };
-    if child.realm_id.as_ref() != Some(&accepting.realm_id)
-        || root_realm != &accepting.realm_id
+    if child.realm_id.as_ref() != Some(root_realm)
         || accepting.stream_ref
-            != (CommitStreamRef::Realm {
-                realm_id: accepting.realm_id.clone(),
+            != (StreamRef::Realm {
+                realm_id: root_realm.clone(),
             })
         || child.issuer_authority_refs.is_empty()
         || child.actions.is_empty()
@@ -377,7 +376,7 @@ pub fn validate_grant_admission(
                     || parent.realm_id != child.realm_id
                     || !matches!(&parent.subject, super::CapabilitySubject::Actor(actor) if actor == &child.issuer_id)
                     || parent.authority_root_ref != *context.current_root
-                    || creation.realm_id != accepting.realm_id
+                    || creation.realm_id() != accepting.realm_id()
                     || creation.stream_ref != accepting.stream_ref
                     || GrantId::from_event_id(&creation.event_ref) != *grant_id
                     || creation.stream_position >= accepting.stream_position

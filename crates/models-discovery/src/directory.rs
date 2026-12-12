@@ -1,7 +1,7 @@
 //! Public Realm Directory wire models.
 //!
 //! Directory results are discovery hints only. They never carry membership,
-//! join, history, Event/RealmCommit, source-reference, or authority evidence.
+//! join, history, Event/StreamCommit, source-reference, or authority evidence.
 
 use arkret_wire::{Result, WireError};
 

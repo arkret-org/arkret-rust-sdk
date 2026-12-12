@@ -110,7 +110,7 @@ impl MessageReactionsCurrentValue {
     pub fn validate_installation(
         &self,
         target_ref: &str,
-        stream: &CommitStreamRef,
+        stream: &StreamRef,
         revision: &CurrentRevision,
         head: &CommitStreamHead,
         previous: Option<(&Self, &CurrentRevision)>,
@@ -183,8 +183,8 @@ impl ReactionCurrentEntry {
             || commit.commit_id != self.source.commit_id
             || commit.stream_ref != self.source.stream_ref
             || commit.stream_position != self.source.stream_position
-            || event.realm_id != commit.realm_id
-            || CommitStreamRef::from_scope(&event.scope_ref, Some(event.realm_id.clone()))
+            || event
+                .stream_ref()
                 .map_err(|error| invalid(&error.to_string()))?
                 != commit.stream_ref
         {

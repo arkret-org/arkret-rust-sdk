@@ -48,7 +48,7 @@ fn list(pointer: Value) -> Value {
                 "station_id": "ak:did_core:web:station.example"
             },
             "control_realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
-            "authority_commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+            "authority_commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
             "secret_storage": pointer
         },
         "has_more": false
@@ -346,7 +346,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         (
             "retired source_commit_ref",
             "source_commit_ref",
-            json!({"realm_commit_id": "ak:realm_commit:x"}),
+            json!({"stream_commit_id": "ak:stream_commit:x"}),
         ),
         (
             "retired recovery_policy_ref",

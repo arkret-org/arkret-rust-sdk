@@ -80,7 +80,7 @@ fn fixture() -> (
     .unwrap();
     let event = Event {
         event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0;32]), kind: EventKind::ContactRequested,
-        realm_id: realm.clone(), scope_ref: ScopeRef::Realm { realm_id: realm }, actor_id: holder.contact_actor_id(),
+        scope_ref: ScopeRef::Realm { realm_id: realm }, actor_id: holder.contact_actor_id(),
         executed_by: None, authorization_ref: None, applet_id: None, external_ref: None, created_at: at("2026-10-16T00:00:02Z"),
         semantic_refs: Vec::new(), payload: serde_json::from_value(json!({"peer":{"kind":"human","account_id":{"principal_id":"ak:did_core:web:peer.example","station_id":"ak:did_core:web:peer-station.example"}},"granted_to_peer_scopes":["direct_message"],"introduction_evidence_digest":format!("sha256:{}","a".repeat(64))})).unwrap(), producer_proof: None,
     };
@@ -141,12 +141,12 @@ fn native_history_rejects_another_controller_and_station() {
 #[test]
 fn native_history_rejects_another_pcr_or_non_realm_scope() {
     let (mut event, holder, signer, history) = fixture();
-    event.realm_id = RealmId::from_event_id(&EventId::from_digest(
+    let changed_realm_id = RealmId::from_event_id(&EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [24; 32],
     ));
     event.scope_ref = ScopeRef::Realm {
-        realm_id: event.realm_id.clone(),
+        realm_id: changed_realm_id,
     };
     assert!(validate_agent_contact_native_history(&event, &holder, &signer, &history).is_err());
     let (mut event, holder, signer, history) = fixture();

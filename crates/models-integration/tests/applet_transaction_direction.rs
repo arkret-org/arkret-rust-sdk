@@ -27,7 +27,10 @@ fn normative_signal_only_example_selects_its_owning_realm_without_events() {
     let body: AppletEventTransactionRequestBody = serde_json::from_value(signal_example()).unwrap();
     body.validate().unwrap();
     assert!(body.events.is_empty());
-    assert_eq!(body.owning_realm().unwrap(), &body.signals[0].realm_id);
+    assert_eq!(
+        body.owning_realm().unwrap(),
+        body.signals[0].scope_ref.require_realm_id().unwrap()
+    );
     assert!(
         serde_json::to_value(body)
             .unwrap()
@@ -62,11 +65,11 @@ fn a_batch_cannot_borrow_another_signal_realm_or_scope() {
     let mut body: AppletEventTransactionRequestBody =
         serde_json::from_value(signal_example()).unwrap();
     let mut other = body.signals[0].clone();
-    other.realm_id = arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+    let alternate_realm = arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [72; 32],
     ));
-    other.scope_ref = arkret_wire::ScopeRef::realm(other.realm_id.clone());
+    other.scope_ref = arkret_wire::ScopeRef::realm(alternate_realm);
     body.signals.push(other);
     assert!(body.validate().is_err());
     body.signals.pop();
@@ -90,9 +93,9 @@ fn mixed_producer_event_and_signal_share_the_explicit_authentication_realm() {
     .unwrap();
     body.events.push(event);
     body.validate().unwrap();
-    body.events[0].realm_id = arkret_wire::RealmId::from_event_id(
+    body.events[0].scope_ref = arkret_wire::ScopeRef::realm(arkret_wire::RealmId::from_event_id(
         &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [72; 32]),
-    );
+    ));
     assert!(body.validate().is_err());
 }
 

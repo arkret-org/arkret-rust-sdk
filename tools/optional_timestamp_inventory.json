@@ -1,8 +1,8 @@
 {
   "total": 145,
   "counts": {
-    "internal": 45,
-    "optional_has_default": 97,
+    "internal": 44,
+    "optional_has_default": 98,
     "required": 3
   },
   "sites": [
@@ -79,30 +79,6 @@
       "classification": "optional_has_default"
     },
     {
-      "file": "crates/models-collaboration/src/agent_sidecar.rs",
-      "line": 58,
-      "struct_name": "AgentSidecar",
-      "field_name": "state_changed_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "agent-sidecar.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/agent_sidecar.rs",
-      "line": 66,
-      "struct_name": "AgentSidecar",
-      "field_name": "updated_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "agent-sidecar.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
       "file": "crates/models-collaboration/src/applet/registration.rs",
       "line": 1307,
       "struct_name": "AppletPackage",
@@ -152,7 +128,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 601,
+      "line": 659,
       "struct_name": "CallRecordingRetention",
       "field_name": "retention_expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -164,7 +140,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 623,
+      "line": 681,
       "struct_name": "CallRecordingDeletionAudit",
       "field_name": "completed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -176,7 +152,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/event_wire.rs",
-      "line": 121,
+      "line": 124,
       "struct_name": "Message",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -188,7 +164,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/event_wire.rs",
-      "line": 126,
+      "line": 129,
       "struct_name": "Message",
       "field_name": "edited_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -200,7 +176,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/event_wire.rs",
-      "line": 136,
+      "line": 139,
       "struct_name": "Message",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -332,7 +308,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/mimi.rs",
-      "line": 67,
+      "line": 66,
       "struct_name": "MimiRoomBindingPayload",
       "field_name": "created_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -379,8 +355,20 @@
       "classification": "optional_has_default"
     },
     {
+      "file": "crates/models-collaboration/src/events_payloads/moderation.rs",
+      "line": 62,
+      "struct_name": "ModerationReviewResolvePayload",
+      "field_name": "expires_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "event-payload.schema.json#/$defs/moderation_review_resolve_payload",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
       "file": "crates/models-collaboration/src/events_payloads/realm.rs",
-      "line": 601,
+      "line": 597,
       "struct_name": "OrganizationStatementTranscript",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -392,7 +380,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/realm.rs",
-      "line": 606,
+      "line": 602,
       "struct_name": "OrganizationStatementTranscript",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -524,7 +512,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 380,
+      "line": 386,
       "struct_name": "GrantConstraint",
       "field_name": "not_before",
       "field_type": "Option<DateTime<Utc>>",
@@ -536,7 +524,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 383,
+      "line": 389,
       "struct_name": "GrantConstraint",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -548,7 +536,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 818,
+      "line": 836,
       "struct_name": "CapabilityGrant",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -560,7 +548,7 @@
     },
     {
       "file": "crates/models-collaboration/src/governance/grant_constraint.rs",
-      "line": 826,
+      "line": 844,
       "struct_name": "CapabilityGrant",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -848,19 +836,19 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1778,
+      "line": 1772,
       "struct_name": "RealmRemark",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
       "has_default": true,
       "has_skip": true,
-      "schema_pointer": null,
-      "schema_source": "none",
-      "classification": "internal"
+      "schema_pointer": "account-preferences.schema.json#/$defs/realm_remark",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1809,
+      "line": 1803,
       "struct_name": "ContactRemark",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -872,7 +860,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2008,
+      "line": 2002,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -968,7 +956,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 622,
+      "line": 583,
       "struct_name": "Notification",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -980,7 +968,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 654,
+      "line": 611,
       "struct_name": "NotificationWire",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1028,7 +1016,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 278,
+      "line": 284,
       "struct_name": "Strand",
       "field_name": "state_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1040,7 +1028,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 288,
+      "line": 294,
       "struct_name": "Strand",
       "field_name": "stage_changed_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1052,7 +1040,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 299,
+      "line": 305,
       "struct_name": "Strand",
       "field_name": "updated_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1073,6 +1061,30 @@
       "schema_pointer": null,
       "schema_source": "none",
       "classification": "internal"
+    },
+    {
+      "file": "crates/models-collaboration/src/sidecar.rs",
+      "line": 58,
+      "struct_name": "Sidecar",
+      "field_name": "state_changed_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "sidecar.schema.json",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/models-collaboration/src/sidecar.rs",
+      "line": 66,
+      "struct_name": "Sidecar",
+      "field_name": "updated_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "sidecar.schema.json",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
     },
     {
       "file": "crates/models-collaboration/src/signal_operations.rs",
@@ -1112,7 +1124,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 208,
+      "line": 209,
       "struct_name": "RealmActorBackupMetadata",
       "field_name": "updated_at",
       "field_type": "Option<chrono::DateTime<chrono::Utc>>",
@@ -1628,7 +1640,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 833,
+      "line": 876,
       "struct_name": "SignerKeyQueryResultWireRef",
       "field_name": "accepted_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1695,18 +1707,6 @@
       "has_default": true,
       "has_skip": true,
       "schema_pointer": "grant-constraint.schema.json",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/wire/src/authority_commit.rs",
-      "line": 3068,
-      "struct_name": "MemberStateValue",
-      "field_name": "joined_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "current-state.schema.json#/$defs/member_state_value",
       "schema_source": "def-index",
       "classification": "optional_has_default"
     },

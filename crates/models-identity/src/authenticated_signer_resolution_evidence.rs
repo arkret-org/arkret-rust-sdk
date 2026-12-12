@@ -3,7 +3,7 @@
 //!
 //! The object is the portable half of signer resolution: a consumer that holds
 //! it can check which key signed, which subject owns the key, and which
-//! `RealmCommit` the binding was resolved against, without replaying a stream
+//! `StreamCommit` the binding was resolved against, without replaying a stream
 //! or asking the resolving service again. It is content addressed, so the
 //! carriers that reference it (`signer_resolution_evidence_ref` on the Agent
 //! key state and on the account lifecycle proof) commit to these exact bytes.
@@ -15,7 +15,7 @@
 
 use arkret_canonical::canonical::{canonical_json_bytes, sha256_hex};
 use arkret_wire::{
-    DidCoreId, DidUrl, ErrorCode, NonEmptyJsonObject, RealmCommitId, Result, SignerEvidenceRef,
+    DidCoreId, DidUrl, ErrorCode, NonEmptyJsonObject, Result, SignerEvidenceRef, StreamCommitId,
     WireError,
 };
 use chrono::{DateTime, Utc};
@@ -95,7 +95,7 @@ pub fn build_signer_resolution_evidence(
     subject_id: DidCoreId,
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
-    authority_commit_id: RealmCommitId,
+    authority_commit_id: StreamCommitId,
     resolved_at: DateTime<Utc>,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     let evidence = AuthenticatedSignerResolutionEvidence {
@@ -119,7 +119,7 @@ pub fn build_agent_signer_evidence(
     agent_id: DidCoreId,
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
-    authority_commit_id: RealmCommitId,
+    authority_commit_id: StreamCommitId,
     resolved_at: DateTime<Utc>,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     build_signer_resolution_evidence(
@@ -137,7 +137,7 @@ pub fn build_principal_signer_evidence(
     principal_id: DidCoreId,
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
-    authority_commit_id: RealmCommitId,
+    authority_commit_id: StreamCommitId,
     resolved_at: DateTime<Utc>,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     build_signer_resolution_evidence(
@@ -155,7 +155,7 @@ pub fn build_service_signer_evidence(
     service_id: DidCoreId,
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
-    authority_commit_id: RealmCommitId,
+    authority_commit_id: StreamCommitId,
     resolved_at: DateTime<Utc>,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     build_signer_resolution_evidence(
@@ -190,7 +190,7 @@ mod tests {
                 "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
             },
             "authority_commit_id":
-                "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+                "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
             "resolved_at": "2026-09-16T00:00:00.000Z"
         })
     }
@@ -278,7 +278,7 @@ mod tests {
 
         let mut rebound = evidence;
         rebound.authority_commit_id =
-            RealmCommitId::new("ak:realm_commit:AdA0TA9zF1BPiudM7qe4WqKZLjMn0r7--gKAHqstAWDZ")
+            StreamCommitId::new("ak:stream_commit:AdA0TA9zF1BPiudM7qe4WqKZLjMn0r7--gKAHqstAWDZ")
                 .unwrap();
         assert!(!rebound.matches_ref(&reference).unwrap());
     }
@@ -323,7 +323,7 @@ mod tests {
             DidCoreId,
             DidUrl,
             NonEmptyJsonObject,
-            RealmCommitId,
+            StreamCommitId,
             DateTime<Utc>,
         ) -> Result<AuthenticatedSignerResolutionEvidence>;
         let cases: [(EvidenceConstructor, AuthenticatedSignerKind); 3] = [

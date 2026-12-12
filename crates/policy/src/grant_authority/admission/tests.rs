@@ -2,7 +2,7 @@ use arkret_canonical::{DigestSuite, canonical_json_bytes, sha256_bytes};
 use arkret_models_collaboration::governance::grant_constraint::{
     CapabilityGrantStatus, CapabilitySubject,
 };
-use arkret_wire::{ActorId, EventId, RealmCommitId, RealmId, WireResourceSelector};
+use arkret_wire::{ActorId, EventId, RealmId, StreamCommitId, WireResourceSelector};
 use serde_json::json;
 
 use super::*;
@@ -105,26 +105,26 @@ fn child(
         issued_at: at(-100),
     }
 }
-fn commit(seed: u8, position: u64, time: DateTime<Utc>) -> RealmCommit {
+fn commit(seed: u8, position: u64, time: DateTime<Utc>) -> StreamCommit {
     // This fixture models already qualified native facts. Signature verification
     // is deliberately not claimed by this pure policy test.
     let event = EventId::from_digest(DigestSuite::Sha256, [seed; 32]);
     let time = arkret_canonical::format_timestamp_canonical(time);
-    let mut value = json!({"realm_id":realm(),"stream_ref":{"kind":"realm","realm_id":realm()},
-        "stream_position":position,"previous_commit_ref":RealmCommitId::from_digest([3;32]),
+    let mut value = json!({"stream_ref":{"kind":"realm","realm_id":realm()},
+        "stream_position":position,"previous_commit_ref":StreamCommitId::from_digest([3;32]),
         "event_ref":event,"governance_generation":"0","authority_ref":event,"committed_at":time});
-    value["commit_id"] = json!(RealmCommitId::from_digest(sha256_bytes(
+    value["commit_id"] = json!(StreamCommitId::from_digest(sha256_bytes(
         canonical_json_bytes(&value).unwrap()
     )));
-    value["signature"] = json!({"context":"ak.realm_commit_signature.v1","signature_algorithm":"Ed25519",
+    value["signature"] = json!({"context":"ak.stream_commit_signature.v1","signature_algorithm":"Ed25519",
         "verification_method":"did:web:station.example#authority","signed_digest":format!("sha256:{}","0".repeat(64)),
         "created_at":time,"signature":"A".repeat(86)});
     serde_json::from_value(value).unwrap()
 }
 fn validate(
     body: &CapabilityGrantCreateBody,
-    parents: &[(&CapabilityGrant, &RealmCommit)],
-    accepting: &RealmCommit,
+    parents: &[(&CapabilityGrant, &StreamCommit)],
+    accepting: &StreamCommit,
     ttl: u64,
 ) -> Result<DerivedGrantAuthority, AuthorityError> {
     let sources = parents
@@ -304,8 +304,13 @@ fn required_finite_root_uses_this_accepting_commit_and_new_approval_can_start_la
 #[test]
 fn profile_only_sidecar_action_is_not_generic_realm_root_authority() {
     let accepting = commit(9, 10, at(20));
-    let body = child(&[], "ak.agent.sidecar.publish", vec![resource(8)], Some(21));
-    assert!(!crate::owner_may_grant("ak.agent.sidecar.publish").unwrap());
+    let body = child(
+        &[],
+        "ak.sidecar.exchange.control",
+        vec![resource(8)],
+        Some(21),
+    );
+    assert!(!crate::owner_may_grant("ak.sidecar.exchange.control").unwrap());
     assert_eq!(
         validate(&body, &[], &accepting, 3_600_000),
         Err(AuthorityError::Coverage)

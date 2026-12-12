@@ -1,14 +1,12 @@
 //! Shared serialization and detached-signature KAT for authority objects.
 //! This material does not prove stream provenance or a live handoff import.
 use anyhow::Result;
-use arkret_wire::{
-    CommitStreamRef, Event, EventId, Hash, RealmAuthorityHandoff, RealmCommit, RealmCommitId,
-};
+use arkret_wire::{Event, EventId, Hash, RealmAuthorityHandoff, StreamCommit, StreamCommitId};
 use serde_json::json;
 
 pub const FIXTURE: &str = include_str!("../fixtures/authority-object-canonical.json");
 
-pub fn assert_canonical_objects(commit: &RealmCommit, handoff: &RealmAuthorityHandoff) {
+pub fn assert_canonical_objects(commit: &StreamCommit, handoff: &RealmAuthorityHandoff) {
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
     let bytes = |name: &str| {
         arkret_canonical::base64url::base64url_decode(fixture[name].as_str().unwrap()).unwrap()
@@ -72,7 +70,7 @@ pub fn assert_canonical_objects(commit: &RealmCommit, handoff: &RealmAuthorityHa
     }
 }
 
-pub fn objects() -> (RealmCommit, RealmAuthorityHandoff) {
+pub fn objects() -> (StreamCommit, RealmAuthorityHandoff) {
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
     (
         serde_json::from_value(fixture["commit"].clone()).unwrap(),
@@ -88,30 +86,29 @@ pub fn signed_commit(
     signing_key: &ed25519_dalek::SigningKey,
     event: &Event,
     position: u64,
-    predecessor: Option<RealmCommitId>,
+    predecessor: Option<StreamCommitId>,
     genesis: EventId,
     fact: Option<Hash>,
-) -> Result<RealmCommit> {
-    let mut value = RealmCommit {
-        commit_id: RealmCommitId::from_digest([0; 32]),
-        realm_id: event.realm_id.clone(),
-        stream_ref: CommitStreamRef::from_scope(&event.scope_ref, Some(event.realm_id.clone()))?,
+) -> Result<StreamCommit> {
+    let mut value = StreamCommit {
+        commit_id: StreamCommitId::from_digest([0; 32]),
+        stream_ref: event.stream_ref()?,
         stream_position: position,
         previous_commit_ref: predecessor,
         event_ref: event.event_id.clone(),
         governance_generation: 0,
-        authority_ref: arkret_wire::RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis),
+        authority_ref: arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis),
         committed_at: event.created_at,
         producer_signer_fact_digest: fact,
         signature: arkret_signatures::detached_object::sign_detached_object(
             &json!({}),
-            arkret_wire::DetachedSignatureContext::RealmCommit,
+            arkret_wire::DetachedSignatureContext::StreamCommit,
             verification_method.clone(),
             event.created_at,
             signing_key,
         )?,
     };
-    value.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+    value.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         &arkret_canonical::canonical_json_bytes(&arkret_canonical::unsigned_value(
             &value,
             &["commit_id", "signature"],
@@ -119,7 +116,7 @@ pub fn signed_commit(
     ));
     value.signature = arkret_signatures::detached_object::sign_detached_object(
         &arkret_canonical::unsigned_value(&value, &["signature"])?,
-        arkret_wire::DetachedSignatureContext::RealmCommit,
+        arkret_wire::DetachedSignatureContext::StreamCommit,
         verification_method.clone(),
         event.created_at,
         signing_key,
@@ -129,7 +126,7 @@ pub fn signed_commit(
     arkret_signatures::detached_object::verify_detached_object_signature(
         &value.signature,
         &arkret_canonical::unsigned_value(&value, &["signature"])?,
-        arkret_wire::DetachedSignatureContext::RealmCommit,
+        arkret_wire::DetachedSignatureContext::StreamCommit,
         &arkret_signatures::PublicKeyMaterial::Ed25519Raw {
             bytes: signing_key.verifying_key().to_bytes().to_vec(),
         },

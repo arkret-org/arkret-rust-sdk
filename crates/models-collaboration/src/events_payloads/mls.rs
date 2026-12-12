@@ -4,9 +4,9 @@ pub use arkret_models_crypto::MlsCommitPayload;
 use arkret_models_crypto::{MlsGovernanceBindingPayload, MlsKeyPackageState};
 pub use arkret_wire::MlsCommitSubmission;
 use arkret_wire::{
-    ActorId, Base64UrlString, BlobRef, DeviceId, DidCoreId, DidUrl, ErrorCode, EventId, EventKind,
-    Hash, MlsGroupId, MlsWelcomeDelivery, MlsWelcomeRecipientEndpoint, NonEmptyString, ObjectRef,
-    RealmId, Result, ScopeRef, WireError,
+    ActorId, Base64UrlString, BlobRef, DeviceId, DidCoreId, DidUrl, EndpointId, ErrorCode, EventId,
+    EventKind, Hash, MlsGroupId, MlsWelcomeDelivery, NonEmptyString, ObjectRef, Result, ScopeRef,
+    WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -162,6 +162,12 @@ impl From<MlsGenesisEpoch> for u64 {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct MlsGenesisPayload {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub encryption_backup_strategy: Option<arkret_wire::EncryptionBackupStrategy>,
     pub cipher_suite: NonEmptyString,
     pub group_info_ref: BlobRef,
     pub ratchet_tree_ref: BlobRef,
@@ -175,7 +181,9 @@ impl MlsGenesisPayload {
     pub fn validate(&self) -> Result<()> {
         self.creator_leaf_authority.validate()?;
         self.governance_binding.validate()?;
-        if self.governance_binding.previous_epoch() != 0
+        if (self.encryption_backup_strategy.is_some()
+            && self.effective_scope().sidecar_id().is_none())
+            || self.governance_binding.previous_epoch() != 0
             || self.governance_binding.next_epoch() != 0
             || self.governance_binding.base_group_state_ref().is_some()
         {
@@ -202,7 +210,7 @@ impl MlsGenesisPayload {
 #[serde(deny_unknown_fields)]
 pub struct MlsGenesisCreatorLeafAuthority {
     pub leaf_signature_key_base64url: Base64UrlString,
-    pub endpoint: MlsWelcomeRecipientEndpoint,
+    pub endpoint: EndpointId,
     pub authorization_event_ref: EventId,
 }
 
@@ -267,7 +275,7 @@ pub struct MlsKeypackagePayload {
     pub cipher_suites: Vec<String>,
     pub state: MlsKeyPackageState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub intended_realm_id: Option<RealmId>,
+    pub intended_scope: Option<ScopeRef>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -290,4 +298,4 @@ pub struct MlsProposalPayload {
 
 // Keep the transport artifacts discoverable from the payload namespace.
 pub type MlsWelcomeArtifact = MlsWelcomeDelivery;
-pub type MlsWelcomeEndpoint = MlsWelcomeRecipientEndpoint;
+pub type MlsWelcomeEndpoint = EndpointId;

@@ -15,8 +15,8 @@ fn account_data_schema_metadata_preserves_the_storage_branch() {
     }
     for (key, expected) in [
         (
-            "ak.agent.sidecar_view_state.v1:",
-            "schemas/agent-sidecar-view-state.schema.json",
+            "ak.sidecar.view_state.v1:",
+            "schemas/sidecar-view-state.schema.json",
         ),
         ("ak.draft.v1:", "schemas/draft-sync.schema.json"),
         ("ak.file_transfer.v1:", "schemas/file-transfer.schema.json"),

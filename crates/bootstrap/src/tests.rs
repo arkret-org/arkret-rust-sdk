@@ -97,7 +97,7 @@ fn self_principal_builder_emits_only_producer_content() {
     assert_eq!(authored.kind, EventKind::RealmCreate);
     assert_eq!(authored.scope_ref, ScopeRef::RealmGenesis);
     assert_eq!(
-        authored.realm_id,
+        authored.require_realm_id().unwrap(),
         RealmId::from_event_id(&authored.event_id)
     );
     assert!(authored.producer_proof.is_none());
@@ -144,7 +144,7 @@ fn identity_creation_packages_two_signed_events_without_event_predecessors() {
         &mut create,
         "did:webvh:z6mkfixture:users.example:alice#inception",
     );
-    let realm_id = create.realm_id.clone();
+    let realm_id = create.require_realm_id().unwrap();
     let actor_id = create.actor_id.clone();
     let created_at = create.created_at;
     let mut authorize = arkret_wire::AuthoredEvent::finalize_with_digest_suite(
@@ -154,7 +154,6 @@ fn identity_creation_packages_two_signed_events_without_event_predecessors() {
                 [0; 32],
             ),
             kind: EventKind::DeviceAuthorize,
-            realm_id: realm_id.clone(),
             scope_ref: ScopeRef::Realm {
                 realm_id: realm_id.clone(),
             },
@@ -178,7 +177,7 @@ fn identity_creation_packages_two_signed_events_without_event_predecessors() {
 
     let unit = build_pcr_genesis_unit(create.into_event(), authorize.into_event())
         .expect("two independently signed events form the PCR genesis unit");
-    assert_eq!(unit.create().realm_id, realm_id);
+    assert_eq!(unit.create().require_realm_id().unwrap(), realm_id);
     for event in unit.events.iter() {
         let wire = serde_json::to_value(event).unwrap();
         assert!(wire.get("previous_commit_ref").is_none());

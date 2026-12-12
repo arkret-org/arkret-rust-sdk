@@ -160,6 +160,6 @@ pub struct PolicySetStatePayload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
     )]
-    pub expected_commit_id: Option<Option<RealmCommitId>>,
+    pub expected_commit_id: Option<Option<StreamCommitId>>,
     pub value: PolicySetValue,
 }

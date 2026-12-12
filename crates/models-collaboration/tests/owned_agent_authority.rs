@@ -56,13 +56,13 @@ fn original_issuer_identity_survives_terminal_status_but_not_station_or_ref_chan
 fn exact_owned_grant_outcome_binds_value_and_disallows_never_written() {
     use arkret_models_collaboration::exact_current_state::ExactCurrentStateReadResponseBody;
     let grant = owned_grant_value();
-    let commit = arkret_wire::RealmCommitId::from_digest([32; 32]);
+    let commit = arkret_wire::StreamCommitId::from_digest([32; 32]);
     let request: ExactCurrentStateReadRequestBody = serde_json::from_value(serde_json::json!({
-        "realm_id":grant["realm_id"], "selector":{"kind":"capability_grant", "grant_id":grant["id"]}
+        "stream_ref":{"kind":"realm","realm_id":grant["realm_id"]}, "selector":{"kind":"capability_grant", "grant_id":grant["id"]}
     }))
     .unwrap();
     let value = serde_json::json!({
-        "status":"present", "realm_id":grant["realm_id"], "governance_generation":"0",
+        "status":"present",  "governance_generation":"0",
         "effective_stream_head":{"stream_ref":{"kind":"realm","realm_id":grant["realm_id"]}, "commit_id":commit,"stream_position":9},
         "current_state":{"selector":request.selector,"source_stream_ref":{"kind":"realm","realm_id":grant["realm_id"]},"revision":{"commit_id":commit,"stream_position":9},"value":grant}
     });
@@ -182,13 +182,13 @@ fn project_bootstrap_rejects_private_sidecar_selectors_and_roots() {
     .unwrap();
     let context = &fixture["root_backup"]["envelope"]["contents"][0]["root_context"];
     let realm = &context["effective_scope"];
-    let sidecar = json!({"kind":"sidecar","realm_id":realm["realm_id"],"sidecar_id":"ak:sidecar:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB"});
+    let sidecar = json!({"kind":"sidecar","sidecar_id":"ak:sidecar:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB"});
     let mut body = json!({
         "request_id":"ak:request:01964137-0000-7000-8000-000000000001",
-        "realm_id":realm["realm_id"],"membership_commit_id":"ak:realm_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB",
+        "realm_id":realm["realm_id"],"membership_commit_id":"ak:stream_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB",
         "member_account_id":{"principal_id":"ak:did_core:web:agent.example","station_id":"ak:did_core:web:home.example"},
         "content_intent":{"controller_account_id":{"principal_id":"ak:did_core:web:owner.example","station_id":"ak:did_core:web:home.example"},
-            "controller_membership_commit_id":"ak:realm_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB","agent_key_authorization_ref":context["genesis_event_ref"],
+            "controller_membership_commit_id":"ak:stream_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB","agent_key_authorization_ref":context["genesis_event_ref"],
             "action":"ak.event.read","effective_scope":realm,"request_digest":format!("sha256:{}","a".repeat(64))}
     });
     let accepted = |value: &Value| {

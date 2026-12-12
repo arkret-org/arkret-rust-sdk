@@ -62,7 +62,7 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
             "ak:did_core:webvh:z6mkfixturestationexample"}))
         .unwrap(),
         serde_json::from_value(json!({"kind":"realm", "realm_actor_id": {
-            "realm_id":original.event.realm_id,
+            "realm_id":original.event.require_realm_id().unwrap(),
             "principal_id":"ak:did_core:webvh:z6mkfixture"
         }}))
         .unwrap(),

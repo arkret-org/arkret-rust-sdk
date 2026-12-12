@@ -12,11 +12,11 @@ use arkret_models_identity::DidDocument;
 use arkret_signatures::PublicKeyMaterial;
 use arkret_signatures::detached_object::sign_detached_object;
 use arkret_wire::{
-    Base64UrlString, CommitStreamHead, CommitStreamRef, CommittedEventFullView, CommittedEventView,
+    Base64UrlString, CommitStreamHead, CommittedEventFullView, CommittedEventView,
     DetachedObjectSignature, DetachedSignatureAlgorithm, DetachedSignatureContext, Did, DidCoreId,
     DidUrl, Event, EventId, EventKind, Hash, RealmAuthorityBundle, RealmAuthorityCurrentAssertion,
-    RealmAuthorityHandoff, RealmAuthorityHandoffId, RealmAuthorityTransition, RealmCommit,
-    RealmCommitAuthorityRef, RealmCommitId, RealmId, RealmSnapshotId, ScopeRef,
+    RealmAuthorityHandoff, RealmAuthorityHandoffId, RealmAuthorityTransition, RealmId,
+    RealmSnapshotId, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
 };
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use ed25519_dalek::SigningKey;
@@ -84,11 +84,11 @@ fn core_id(did: &str) -> DidCoreId {
 }
 
 fn realm_id() -> RealmId {
-    event(EventKind::RealmCreate, 0).realm_id
+    event(EventKind::RealmCreate, 0).require_realm_id().unwrap()
 }
 
-fn realm_stream() -> CommitStreamRef {
-    CommitStreamRef::Realm {
+fn realm_stream() -> StreamRef {
+    StreamRef::Realm {
         realm_id: realm_id(),
     }
 }
@@ -132,8 +132,8 @@ fn event(kind: EventKind, seconds: i64) -> Event {
 
 /// Seal a commit exactly the way the verifier reconstructs it: the unsigned
 /// projection is the object minus its `signature` member.
-fn seal_commit(mut commit: RealmCommit, did: &str, key: &SigningKey) -> RealmCommit {
-    commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+fn seal_commit(mut commit: StreamCommit, did: &str, key: &SigningKey) -> StreamCommit {
+    commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         canonical::canonical_json_bytes(
             &canonical::unsigned_value(&commit, &["commit_id", "signature"]).unwrap(),
         )
@@ -142,7 +142,7 @@ fn seal_commit(mut commit: RealmCommit, did: &str, key: &SigningKey) -> RealmCom
     let unsigned = canonical::unsigned_value(&commit, &["signature"]).unwrap();
     commit.signature = sign_detached_object(
         &unsigned,
-        DetachedSignatureContext::RealmCommit,
+        DetachedSignatureContext::StreamCommit,
         method(did),
         issued_at(),
         key,
@@ -158,13 +158,13 @@ fn seal_commit(mut commit: RealmCommit, did: &str, key: &SigningKey) -> RealmCom
 fn commit(
     seed: u8,
     stream_position: u64,
-    previous: Option<RealmCommitId>,
+    previous: Option<StreamCommitId>,
     event_ref: &EventId,
     generation: u64,
-    authority_ref: RealmCommitAuthorityRef,
+    authority_ref: StreamCommitAuthorityRef,
     did: &str,
     key: &SigningKey,
-) -> RealmCommit {
+) -> StreamCommit {
     commit_for_realm(
         &realm_id(),
         seed,
@@ -182,18 +182,17 @@ fn commit_for_realm(
     realm: &RealmId,
     seed: u8,
     stream_position: u64,
-    previous: Option<RealmCommitId>,
+    previous: Option<StreamCommitId>,
     event_ref: &EventId,
     generation: u64,
-    authority_ref: RealmCommitAuthorityRef,
+    authority_ref: StreamCommitAuthorityRef,
     did: &str,
     key: &SigningKey,
-) -> RealmCommit {
+) -> StreamCommit {
     seal_commit(
-        RealmCommit {
-            commit_id: RealmCommitId::from_digest([seed; 32]),
-            realm_id: realm.clone(),
-            stream_ref: CommitStreamRef::Realm {
+        StreamCommit {
+            commit_id: StreamCommitId::from_digest([seed; 32]),
+            stream_ref: StreamRef::Realm {
                 realm_id: realm.clone(),
             },
             stream_position,
@@ -203,7 +202,7 @@ fn commit_for_realm(
             authority_ref,
             committed_at: issued_at(),
             producer_signer_fact_digest: None,
-            signature: placeholder_signature(DetachedSignatureContext::RealmCommit),
+            signature: placeholder_signature(DetachedSignatureContext::StreamCommit),
         },
         did,
         key,
@@ -351,7 +350,7 @@ fn chain_with_station_sources(
     genesis_event
         .refresh_content_bound_identity_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
         .unwrap();
-    let realm = genesis_event.realm_id.clone();
+    let realm = genesis_event.require_realm_id().unwrap();
     let genesis_commit = commit_for_realm(
         &realm,
         0x01,
@@ -359,13 +358,12 @@ fn chain_with_station_sources(
         None,
         &genesis_event.event_id,
         0,
-        RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
+        StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
         station_a,
         &key_a,
     );
 
     let mut change_event = event(EventKind::RealmGovernanceStationChange, 1);
-    change_event.realm_id = realm.clone();
     change_event.scope_ref = ScopeRef::Realm {
         realm_id: realm.clone(),
     };
@@ -385,7 +383,7 @@ fn chain_with_station_sources(
         Some(genesis_commit.commit_id.clone()),
         &change_event.event_id,
         0,
-        RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
+        StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
         station_a,
         &key_a,
     );
@@ -422,7 +420,6 @@ fn chain_with_station_sources(
 
     // One ordinary Realm-stream commit made after the handoff, under Station B.
     let mut item_event = event(EventKind::MessageCreate, 2);
-    item_event.realm_id = realm.clone();
     item_event.scope_ref = ScopeRef::Realm {
         realm_id: realm.clone(),
     };
@@ -436,13 +433,13 @@ fn chain_with_station_sources(
         Some(change_commit.commit_id.clone()),
         &item_event.event_id,
         1,
-        RealmCommitAuthorityRef::Handoff(handoff.handoff_id.clone()),
+        StreamCommitAuthorityRef::Handoff(handoff.handoff_id.clone()),
         station_b,
         &key_b,
     );
 
     let head = CommitStreamHead {
-        stream_ref: CommitStreamRef::Realm {
+        stream_ref: StreamRef::Realm {
             realm_id: realm.clone(),
         },
         stream_position: 2,
@@ -532,7 +529,7 @@ fn old_station_cannot_sign_new_realm_positions_after_its_handoff() {
     let mut old = chain.item.commit.clone();
     old.governance_generation = 0;
     old.authority_ref =
-        RealmCommitAuthorityRef::GenesisOrChangeEvent(chain.bundle.genesis_event.event_id.clone());
+        StreamCommitAuthorityRef::GenesisOrChangeEvent(chain.bundle.genesis_event.event_id.clone());
     old = seal_commit(old, STATION_A, &signing_key(0xA1));
     assert!(matches!(
         verified.verify_commit(&old, &chain.keys),
@@ -559,7 +556,7 @@ fn private_artifact_issuer_must_match_its_original_tenure_and_reference() {
         .new_authority_acceptance_signature
         .created_at;
     let original = &fixture.bundle.genesis_commit.authority_ref;
-    let successor = RealmCommitAuthorityRef::Handoff(transition.handoff.handoff_id.clone());
+    let successor = StreamCommitAuthorityRef::Handoff(transition.handoff.handoff_id.clone());
     assert!(verified.authorizes_issuer_at(old, Some(original), freeze));
     assert!(!verified.authorizes_issuer_at(old, Some(&successor), freeze));
     assert!(!verified.authorizes_issuer_at(
@@ -594,7 +591,7 @@ fn handoff_requires_a_governance_change_with_the_exact_payload_cas() {
             2 => {
                 transition.change_event.payload.insert(
                     "expected_realm_stream_commit_id".into(),
-                    json!(RealmCommitId::from_digest([99; 32])),
+                    json!(StreamCommitId::from_digest([99; 32])),
                 );
             }
             3 => {
@@ -718,7 +715,7 @@ fn one_changed_byte_in_a_signed_commit_fails_closed() {
     chain.bundle.genesis_commit.stream_position = 0;
     chain.bundle.genesis_commit.committed_at -= Duration::milliseconds(1);
     chain.bundle.genesis_commit.commit_id =
-        RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+        StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
             canonical::canonical_json_bytes(
                 &canonical::unsigned_value(
                     &chain.bundle.genesis_commit,
@@ -915,14 +912,14 @@ fn historical_replica_witness_binds_the_exact_commit_and_current_tenure() {
         .unwrap();
     let current = &chain.item.commit;
     assert!(witness.binds(
-        &commit.realm_id,
+        commit.require_realm_id().unwrap(),
         verified.current_generation(),
         verified.current_service_id(),
         &current.authority_ref,
         commit
     ));
     assert!(!witness.binds(
-        &commit.realm_id,
+        commit.require_realm_id().unwrap(),
         2,
         verified.current_service_id(),
         &current.authority_ref,
@@ -931,7 +928,7 @@ fn historical_replica_witness_binds_the_exact_commit_and_current_tenure() {
     let mut changed = commit.clone();
     changed.stream_position += 1;
     assert!(!witness.binds(
-        &commit.realm_id,
+        commit.require_realm_id().unwrap(),
         verified.current_generation(),
         verified.current_service_id(),
         &current.authority_ref,
@@ -957,7 +954,7 @@ fn a_commit_naming_the_wrong_installing_record_is_refused() {
     let verified = verify(&chain).unwrap();
     let mut item = chain.item.clone();
     item.commit.authority_ref =
-        RealmCommitAuthorityRef::Handoff(RealmAuthorityHandoffId::from_digest([0x99; 32]));
+        StreamCommitAuthorityRef::Handoff(RealmAuthorityHandoffId::from_digest([0x99; 32]));
     item.commit = seal_commit(item.commit, STATION_B, &signing_key(0xB2));
 
     let error = verified
@@ -1022,7 +1019,7 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
         None,
         &genesis_event.event_id,
         0,
-        RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
+        StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
         STATION_A,
         &old_key,
     );
@@ -1032,7 +1029,7 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
         Some(genesis_commit.commit_id.clone()),
         &item_event.event_id,
         0,
-        RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
+        StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis_event.event_id.clone()),
         STATION_A,
         &old_key,
     );
@@ -1045,7 +1042,7 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
         let at = issued_at() - Duration::seconds(40 - index as i64);
         commit.committed_at = at;
         commit.previous_commit_ref = previous;
-        commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+        commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
             canonical::canonical_json_bytes(
                 &canonical::unsigned_value(commit, &["commit_id", "signature"]).unwrap(),
             )
@@ -1054,7 +1051,7 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
         previous = Some(commit.commit_id.clone());
         commit.signature = sign_detached_object(
             &canonical::unsigned_value(commit, &["signature"]).unwrap(),
-            DetachedSignatureContext::RealmCommit,
+            DetachedSignatureContext::StreamCommit,
             method(STATION_A),
             at,
             &old_key,
@@ -1156,9 +1153,9 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     };
     use arkret_models_identity::ResolvedSignerKey;
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
-    let seal_fact = |mut commit: RealmCommit| {
+    let seal_fact = |mut commit: StreamCommit| {
         let unsigned = canonical::unsigned_value(&commit, &["commit_id", "signature"]).unwrap();
-        commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+        commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
             canonical::canonical_json_bytes(&unsigned).unwrap(),
         ));
         seal_commit(commit, STATION_B, &signing_key(0xB2))
@@ -1214,8 +1211,8 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
             .unwrap(),
             authorization_ref: arkret_wire::CommittedEventRef {
                 event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [71; 32]),
-                commit_id: RealmCommitId::from_digest([72; 32]),
-                stream_ref: CommitStreamRef::Realm {
+                commit_id: StreamCommitId::from_digest([72; 32]),
+                stream_ref: StreamRef::Realm {
                     realm_id: RealmId::from_event_id(&EventId::from_digest(
                         arkret_canonical::DigestSuite::Sha256,
                         [73; 32],
@@ -1224,7 +1221,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
                 stream_position: 2,
             },
             revision: arkret_wire::CurrentRevision {
-                commit_id: RealmCommitId::from_digest([74; 32]),
+                commit_id: StreamCommitId::from_digest([74; 32]),
                 stream_position: 3,
             },
             governance_generation: 4,
@@ -1318,7 +1315,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     let unsigned = canonical::unsigned_value(&altered.commit, &["signature"]).unwrap();
     altered.commit.signature = sign_detached_object(
         &unsigned,
-        DetachedSignatureContext::RealmCommit,
+        DetachedSignatureContext::StreamCommit,
         method(STATION_B),
         issued_at(),
         &signing_key(0xB2),
@@ -1390,7 +1387,6 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         Some(Hash::new(format!("blake3:{}", "00".repeat(32))).unwrap());
     assert!(unsupported_digest.validate_shape().is_err());
     let scan_request = arkret_wire::StreamScanRequestBody {
-        realm_id: accepted.commit.realm_id.clone(),
         stream_ref: accepted.commit.stream_ref.clone(),
         direction: arkret_wire::StreamScanDirection::Before(Some(
             accepted.commit.stream_position + 1,
@@ -1538,7 +1534,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         .unwrap();
     let wire = serde_json::to_value(&legacy.commit).unwrap();
     assert!(wire.get("producer_signer_fact_digest").is_none());
-    let reopened: RealmCommit = serde_json::from_value(wire).unwrap();
+    let reopened: StreamCommit = serde_json::from_value(wire).unwrap();
     reopened.verify_commit_id_matches_content().unwrap();
 }
 
@@ -1661,27 +1657,25 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     genesis.producer_proof = None;
     let genesis = finalize_event(genesis);
     let cut_realm = RealmId::from_event_id(&genesis.event_id);
-    let cut_stream = CommitStreamRef::Realm {
+    let cut_stream = StreamRef::Realm {
         realm_id: cut_realm.clone(),
     };
-    let seal_original = |mut value: RealmCommit, station: &str, key: &SigningKey| {
+    let seal_original = |mut value: StreamCommit, station: &str, key: &SigningKey| {
         let unsigned = canonical::unsigned_value(&value, &["commit_id", "signature"]).unwrap();
-        value.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+        value.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
             canonical::canonical_json_bytes(&unsigned).unwrap(),
         ));
         seal_commit(value, station, key)
     };
     chain.bundle.realm_id = cut_realm.clone();
     chain.bundle.genesis_event = genesis.clone();
-    chain.bundle.genesis_commit.realm_id = cut_realm.clone();
     chain.bundle.genesis_commit.stream_ref = cut_stream.clone();
     chain.bundle.genesis_commit.event_ref = genesis.event_id.clone();
     chain.bundle.genesis_commit.authority_ref =
-        RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis.event_id.clone());
+        StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis.event_id.clone());
     chain.bundle.genesis_commit =
         seal_original(chain.bundle.genesis_commit, STATION_A, &signing_key(0xA1));
     let transition = &mut chain.bundle.authority_transitions[0];
-    transition.change_event.realm_id = cut_realm.clone();
     transition.change_event.scope_ref = ScopeRef::Realm {
         realm_id: cut_realm.clone(),
     };
@@ -1691,13 +1685,12 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
         json!(chain.bundle.genesis_commit.commit_id),
     );
     transition.change_event = finalize_event(transition.change_event.clone());
-    transition.change_commit.realm_id = cut_realm.clone();
     transition.change_commit.stream_ref = cut_stream.clone();
     transition.change_commit.event_ref = transition.change_event.event_id.clone();
     transition.change_commit.previous_commit_ref =
         Some(chain.bundle.genesis_commit.commit_id.clone());
     transition.change_commit.authority_ref =
-        RealmCommitAuthorityRef::GenesisOrChangeEvent(genesis.event_id);
+        StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis.event_id);
     transition.change_commit = seal_original(
         transition.change_commit.clone(),
         STATION_A,
@@ -1708,13 +1701,11 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     transition.handoff.change_commit_id = transition.change_commit.commit_id.clone();
     chain.bundle.current_assertion.realm_id = cut_realm.clone();
     // The imported post-cut item is independently valid, but remains outside this frozen cut.
-    chain.item.event.realm_id = cut_realm.clone();
     chain.item.event.scope_ref = ScopeRef::Realm {
         realm_id: cut_realm.clone(),
     };
     chain.item.event.producer_proof = None;
     chain.item.event = finalize_event(chain.item.event);
-    chain.item.commit.realm_id = cut_realm.clone();
     chain.item.commit.stream_ref = cut_stream.clone();
     chain.item.commit.event_ref = chain.item.event.event_id.clone();
     chain.item.commit.previous_commit_ref = Some(transition.change_commit.commit_id.clone());
@@ -1729,7 +1720,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
         history_basis: None,
         snapshot_id: RealmSnapshotId::from_digest([0; 32]),
-        realm_id: cut_realm,
+        realm_id: Some(cut_realm),
         governance_generation: 0,
         visible_stream_heads: heads.clone(),
         current_state_entries: vec![],
@@ -1870,8 +1861,8 @@ fn service_original_fact_verifies_real_proof_and_rejects_replacement_installatio
     let event = authored.into_event();
     let coordinate = |byte| arkret_wire::CommittedEventRef {
         event_id: EventId::from_digest(suite, [byte; 32]),
-        commit_id: RealmCommitId::from_digest([byte; 32]),
-        stream_ref: CommitStreamRef::Realm {
+        commit_id: StreamCommitId::from_digest([byte; 32]),
+        stream_ref: StreamRef::Realm {
             realm_id: realm_id(),
         },
         stream_position: 0,
@@ -1898,7 +1889,7 @@ fn service_original_fact_verifies_real_proof_and_rejects_replacement_installatio
     full.commit.event_ref = full.event.event_id.clone();
     full.commit.producer_signer_fact_digest = Some(fact.digest().unwrap());
     let unsigned = canonical::unsigned_value(&full.commit, &["commit_id", "signature"]).unwrap();
-    full.commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+    full.commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         canonical::canonical_json_bytes(&unsigned).unwrap(),
     ));
     full.commit = seal_commit(full.commit, STATION_B, &signing_key(0xB2));
@@ -2081,7 +2072,7 @@ fn assert_fixed_station_endpoint_and_key_updates(purpose: &str) {
     chain.bundle.current_service_id = core_id(STATION_A);
     chain.bundle.current_generation = 0;
     let head = CommitStreamHead {
-        stream_ref: CommitStreamRef::Realm {
+        stream_ref: StreamRef::Realm {
             realm_id: chain.bundle.realm_id.clone(),
         },
         stream_position: 0,
@@ -2140,7 +2131,7 @@ fn a_different_delegated_genesis_cannot_reclassify_an_existing_human_realm() {
     fake.authorization_ref = Some(fake.event_id.clone().into());
     fake.refresh_content_bound_identity_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
         .unwrap();
-    assert_ne!(fake.realm_id, human_realm);
+    assert_ne!(fake.require_realm_id().unwrap(), human_realm);
     chain.bundle.genesis_event = fake;
     assert!(chain.bundle.validate_shape().is_err());
     assert!(verify(&chain).is_err());
@@ -2240,7 +2231,7 @@ mod cleanup_delivery {
     use arkret_models_crypto::{
         ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupRetired,
         ContentRetiredScopeCleanup, ContentScopeRetirementDeliveryAttestation,
-        ContentScopeRetirementProof, ContentScopeRetirementState,
+        ContentScopeRetirementProof,
     };
     use arkret_models_identity::AuthenticatedServiceResolution;
     use rand_core::SeedableRng as _;
@@ -2373,9 +2364,6 @@ mod cleanup_delivery {
             let response = ContentRecoveryScopeCleanupResponseBody::Retired(
                 ContentRecoveryScopeCleanupRetired {
                     cleanup: ContentRetiredScopeCleanup {
-                        state: ContentScopeRetirementState::Removed,
-                        effective_scope: a.inventory_entry.effective_scope.clone(),
-                        genesis_event_ref: a.inventory_entry.genesis_event_ref.clone(),
                         retirement_proof: proof,
                     },
                     delivery_attestation: delivery,
@@ -2594,9 +2582,9 @@ mod cleanup_delivery {
         assert!(f.source.attestation.expires_at > now() + Duration::seconds(21));
         assert!(f.verify(now() + Duration::seconds(21)).is_err());
     }
-    fn commit_at(mut value: RealmCommit, did: &str, seed: u8, at: DateTime<Utc>) -> RealmCommit {
+    fn commit_at(mut value: StreamCommit, did: &str, seed: u8, at: DateTime<Utc>) -> StreamCommit {
         value.committed_at = at;
-        value.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+        value.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
             canonical::canonical_json_bytes(
                 &canonical::unsigned_value(&value, &["commit_id", "signature"]).unwrap(),
             )
@@ -2604,7 +2592,7 @@ mod cleanup_delivery {
         ));
         value.signature = sign_detached_object(
             &canonical::unsigned_value(&value, &["signature"]).unwrap(),
-            DetachedSignatureContext::RealmCommit,
+            DetachedSignatureContext::StreamCommit,
             method(did),
             at,
             &signing_key(seed),
@@ -2621,7 +2609,6 @@ mod cleanup_delivery {
         let predecessor = f.chain.item.commit.clone();
         let previous = f.chain.bundle.authority_transitions[0].handoff.clone();
         let mut change = event(EventKind::RealmGovernanceStationChange, 3);
-        change.realm_id = realm.clone();
         change.scope_ref = ScopeRef::Realm {
             realm_id: realm.clone(),
         };
@@ -2638,7 +2625,7 @@ mod cleanup_delivery {
                 Some(predecessor.commit_id),
                 &change.event_id,
                 1,
-                RealmCommitAuthorityRef::Handoff(previous.handoff_id.clone()),
+                StreamCommitAuthorityRef::Handoff(previous.handoff_id.clone()),
                 f.new_did.as_str(),
                 &signing_key(0xB2),
             ),
@@ -2687,7 +2674,6 @@ mod cleanup_delivery {
         )
         .unwrap();
         let mut latest = event(EventKind::MessageCreate, 4);
-        latest.realm_id = realm.clone();
         latest.scope_ref = ScopeRef::Realm {
             realm_id: realm.clone(),
         };
@@ -2703,7 +2689,7 @@ mod cleanup_delivery {
                 Some(change_commit.commit_id.clone()),
                 &latest.event_id,
                 2,
-                RealmCommitAuthorityRef::Handoff(handoff.handoff_id.clone()),
+                StreamCommitAuthorityRef::Handoff(handoff.handoff_id.clone()),
                 f.old_did.as_str(),
                 &signing_key(0xA1),
             ),

@@ -26,7 +26,7 @@ pub struct AccountFilter {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
         skip_serializing_if = "Option::is_none"
     )]
-    pub stream_refs: Option<Vec<CommitStreamRef>>,
+    pub stream_refs: Option<Vec<StreamRef>>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",

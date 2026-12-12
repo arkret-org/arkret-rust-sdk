@@ -53,7 +53,7 @@ fn grant_matches_every_accepted_request_binding_and_rejects_legacy_top_level_aut
                 arkret_canonical::DigestSuite::Sha256,
                 [0x94; 32],
             )),
-            "/history_cut/commit_id" => json!(arkret_wire::RealmCommitId::from_digest([0x95; 32])),
+            "/history_cut/commit_id" => json!(arkret_wire::StreamCommitId::from_digest([0x95; 32])),
             "/history_cut/stream_ref/realm_id" => {
                 json!(arkret_wire::RealmId::from_event_id(
                     &arkret_wire::EventId::from_digest(

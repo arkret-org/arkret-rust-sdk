@@ -11,16 +11,12 @@ pub enum CapabilityActionId {
     AgentActionApprove,
     AgentActionReject,
     AgentActionRequest,
-    AgentEnsureSidecar,
     AgentJoin,
     AgentKeyAuthorize,
     AgentKeyRevoke,
     AgentProvisionIdentity,
     AgentPublish,
     AgentReplaceParticipation,
-    AgentSidecarExchangeControl,
-    AgentSidecarPublish,
-    AgentSidecarWrite,
     AppletBotProvision,
     AppletBridgeError,
     AppletConfigure,
@@ -62,6 +58,7 @@ pub enum CapabilityActionId {
     MlsHistoryRequest,
     ModerationDecision,
     ModerationDecisionLift,
+    ModerationReviewResolve,
     ObjectArchive,
     ObjectRead,
     ObjectReadContent,
@@ -88,7 +85,6 @@ pub enum CapabilityActionId {
     RealmArchive,
     RealmAuthorityReset,
     RealmCreate,
-    RealmDestroy,
     RealmDiscover,
     RealmFreeze,
     RealmGhostAudit,
@@ -98,6 +94,7 @@ pub enum CapabilityActionId {
     RealmGovernanceStationChange,
     RealmLink,
     RealmMediaService,
+    RealmMemberOriginRead,
     RealmNotificationAudit,
     RealmOwner,
     RealmOwnerTransfer,
@@ -133,6 +130,9 @@ pub enum CapabilityActionId {
     SelfKeysBackupsResourceReplaceV1,
     SelfRealmStateSnapshotReadByRefV1,
     SelfRealmStateSnapshotReadManifestHeadV1,
+    SidecarEnsure,
+    SidecarExchangeControl,
+    SidecarWrite,
     SpaceArchive,
     SpaceCreate,
     SpaceParent,
@@ -158,16 +158,12 @@ impl CapabilityActionId {
         Self::AgentActionApprove,
         Self::AgentActionReject,
         Self::AgentActionRequest,
-        Self::AgentEnsureSidecar,
         Self::AgentJoin,
         Self::AgentKeyAuthorize,
         Self::AgentKeyRevoke,
         Self::AgentProvisionIdentity,
         Self::AgentPublish,
         Self::AgentReplaceParticipation,
-        Self::AgentSidecarExchangeControl,
-        Self::AgentSidecarPublish,
-        Self::AgentSidecarWrite,
         Self::AppletBotProvision,
         Self::AppletBridgeError,
         Self::AppletConfigure,
@@ -209,6 +205,7 @@ impl CapabilityActionId {
         Self::MlsHistoryRequest,
         Self::ModerationDecision,
         Self::ModerationDecisionLift,
+        Self::ModerationReviewResolve,
         Self::ObjectArchive,
         Self::ObjectRead,
         Self::ObjectReadContent,
@@ -235,7 +232,6 @@ impl CapabilityActionId {
         Self::RealmArchive,
         Self::RealmAuthorityReset,
         Self::RealmCreate,
-        Self::RealmDestroy,
         Self::RealmDiscover,
         Self::RealmFreeze,
         Self::RealmGhostAudit,
@@ -245,6 +241,7 @@ impl CapabilityActionId {
         Self::RealmGovernanceStationChange,
         Self::RealmLink,
         Self::RealmMediaService,
+        Self::RealmMemberOriginRead,
         Self::RealmNotificationAudit,
         Self::RealmOwner,
         Self::RealmOwnerTransfer,
@@ -280,6 +277,9 @@ impl CapabilityActionId {
         Self::SelfKeysBackupsResourceReplaceV1,
         Self::SelfRealmStateSnapshotReadByRefV1,
         Self::SelfRealmStateSnapshotReadManifestHeadV1,
+        Self::SidecarEnsure,
+        Self::SidecarExchangeControl,
+        Self::SidecarWrite,
         Self::SpaceArchive,
         Self::SpaceCreate,
         Self::SpaceParent,
@@ -303,16 +303,12 @@ impl CapabilityActionId {
     pub const AGENT_ACTION_APPROVE: &'static str = "ak.agent.action_approve";
     pub const AGENT_ACTION_REJECT: &'static str = "ak.agent.action_reject";
     pub const AGENT_ACTION_REQUEST: &'static str = "ak.agent.action_request";
-    pub const AGENT_ENSURE_SIDECAR: &'static str = "ak.agent.ensure_sidecar";
     pub const AGENT_JOIN: &'static str = "ak.agent.join";
     pub const AGENT_KEY_AUTHORIZE: &'static str = "ak.agent.key.authorize";
     pub const AGENT_KEY_REVOKE: &'static str = "ak.agent.key.revoke";
     pub const AGENT_PROVISION_IDENTITY: &'static str = "ak.agent.provision_identity";
     pub const AGENT_PUBLISH: &'static str = "ak.agent.publish";
     pub const AGENT_REPLACE_PARTICIPATION: &'static str = "ak.agent.replace_participation";
-    pub const AGENT_SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.agent.sidecar.exchange.control";
-    pub const AGENT_SIDECAR_PUBLISH: &'static str = "ak.agent.sidecar.publish";
-    pub const AGENT_SIDECAR_WRITE: &'static str = "ak.agent.sidecar.write";
     pub const APPLET_BOT_PROVISION: &'static str = "ak.applet.bot.provision";
     pub const APPLET_BRIDGE_ERROR: &'static str = "ak.applet.bridge_error";
     pub const APPLET_CONFIGURE: &'static str = "ak.applet.configure";
@@ -354,6 +350,7 @@ impl CapabilityActionId {
     pub const MLS_HISTORY_REQUEST: &'static str = "ak.mls.history_request";
     pub const MODERATION_DECISION: &'static str = "ak.moderation.decision";
     pub const MODERATION_DECISION_LIFT: &'static str = "ak.moderation.decision.lift";
+    pub const MODERATION_REVIEW_RESOLVE: &'static str = "ak.moderation.review.resolve";
     pub const OBJECT_ARCHIVE: &'static str = "ak.object.archive";
     pub const OBJECT_READ: &'static str = "ak.object.read";
     pub const OBJECT_READ_CONTENT: &'static str = "ak.object.read_content";
@@ -380,7 +377,6 @@ impl CapabilityActionId {
     pub const REALM_ARCHIVE: &'static str = "ak.realm.archive";
     pub const REALM_AUTHORITY_RESET: &'static str = "ak.realm.authority.reset";
     pub const REALM_CREATE: &'static str = "ak.realm.create";
-    pub const REALM_DESTROY: &'static str = "ak.realm.destroy";
     pub const REALM_DISCOVER: &'static str = "ak.realm.discover";
     pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
     pub const REALM_GHOST_AUDIT: &'static str = "ak.realm.ghost.audit";
@@ -390,6 +386,7 @@ impl CapabilityActionId {
     pub const REALM_GOVERNANCE_STATION_CHANGE: &'static str = "ak.realm.governance_station.change";
     pub const REALM_LINK: &'static str = "ak.realm.link";
     pub const REALM_MEDIA_SERVICE: &'static str = "ak.realm.media_service";
+    pub const REALM_MEMBER_ORIGIN_READ: &'static str = "ak.realm.member_origin.read";
     pub const REALM_NOTIFICATION_AUDIT: &'static str = "ak.realm.notification.audit";
     pub const REALM_OWNER: &'static str = "ak.realm.owner";
     pub const REALM_OWNER_TRANSFER: &'static str = "ak.realm.owner.transfer";
@@ -434,6 +431,9 @@ impl CapabilityActionId {
         "ak.self.realm_state_snapshot.read.by_ref.v1";
     pub const SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1: &'static str =
         "ak.self.realm_state_snapshot.read.manifest_head.v1";
+    pub const SIDECAR_ENSURE: &'static str = "ak.sidecar.ensure";
+    pub const SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.sidecar.exchange.control";
+    pub const SIDECAR_WRITE: &'static str = "ak.sidecar.write";
     pub const SPACE_ARCHIVE: &'static str = "ak.space.archive";
     pub const SPACE_CREATE: &'static str = "ak.space.create";
     pub const SPACE_PARENT: &'static str = "ak.space.parent";
@@ -458,16 +458,12 @@ impl CapabilityActionId {
             Self::AgentActionApprove => Self::AGENT_ACTION_APPROVE,
             Self::AgentActionReject => Self::AGENT_ACTION_REJECT,
             Self::AgentActionRequest => Self::AGENT_ACTION_REQUEST,
-            Self::AgentEnsureSidecar => Self::AGENT_ENSURE_SIDECAR,
             Self::AgentJoin => Self::AGENT_JOIN,
             Self::AgentKeyAuthorize => Self::AGENT_KEY_AUTHORIZE,
             Self::AgentKeyRevoke => Self::AGENT_KEY_REVOKE,
             Self::AgentProvisionIdentity => Self::AGENT_PROVISION_IDENTITY,
             Self::AgentPublish => Self::AGENT_PUBLISH,
             Self::AgentReplaceParticipation => Self::AGENT_REPLACE_PARTICIPATION,
-            Self::AgentSidecarExchangeControl => Self::AGENT_SIDECAR_EXCHANGE_CONTROL,
-            Self::AgentSidecarPublish => Self::AGENT_SIDECAR_PUBLISH,
-            Self::AgentSidecarWrite => Self::AGENT_SIDECAR_WRITE,
             Self::AppletBotProvision => Self::APPLET_BOT_PROVISION,
             Self::AppletBridgeError => Self::APPLET_BRIDGE_ERROR,
             Self::AppletConfigure => Self::APPLET_CONFIGURE,
@@ -509,6 +505,7 @@ impl CapabilityActionId {
             Self::MlsHistoryRequest => Self::MLS_HISTORY_REQUEST,
             Self::ModerationDecision => Self::MODERATION_DECISION,
             Self::ModerationDecisionLift => Self::MODERATION_DECISION_LIFT,
+            Self::ModerationReviewResolve => Self::MODERATION_REVIEW_RESOLVE,
             Self::ObjectArchive => Self::OBJECT_ARCHIVE,
             Self::ObjectRead => Self::OBJECT_READ,
             Self::ObjectReadContent => Self::OBJECT_READ_CONTENT,
@@ -535,7 +532,6 @@ impl CapabilityActionId {
             Self::RealmArchive => Self::REALM_ARCHIVE,
             Self::RealmAuthorityReset => Self::REALM_AUTHORITY_RESET,
             Self::RealmCreate => Self::REALM_CREATE,
-            Self::RealmDestroy => Self::REALM_DESTROY,
             Self::RealmDiscover => Self::REALM_DISCOVER,
             Self::RealmFreeze => Self::REALM_FREEZE,
             Self::RealmGhostAudit => Self::REALM_GHOST_AUDIT,
@@ -545,6 +541,7 @@ impl CapabilityActionId {
             Self::RealmGovernanceStationChange => Self::REALM_GOVERNANCE_STATION_CHANGE,
             Self::RealmLink => Self::REALM_LINK,
             Self::RealmMediaService => Self::REALM_MEDIA_SERVICE,
+            Self::RealmMemberOriginRead => Self::REALM_MEMBER_ORIGIN_READ,
             Self::RealmNotificationAudit => Self::REALM_NOTIFICATION_AUDIT,
             Self::RealmOwner => Self::REALM_OWNER,
             Self::RealmOwnerTransfer => Self::REALM_OWNER_TRANSFER,
@@ -588,6 +585,9 @@ impl CapabilityActionId {
             Self::SelfRealmStateSnapshotReadManifestHeadV1 => {
                 Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1
             }
+            Self::SidecarEnsure => Self::SIDECAR_ENSURE,
+            Self::SidecarExchangeControl => Self::SIDECAR_EXCHANGE_CONTROL,
+            Self::SidecarWrite => Self::SIDECAR_WRITE,
             Self::SpaceArchive => Self::SPACE_ARCHIVE,
             Self::SpaceCreate => Self::SPACE_CREATE,
             Self::SpaceParent => Self::SPACE_PARENT,
@@ -614,16 +614,12 @@ impl CapabilityActionId {
             Self::AGENT_ACTION_APPROVE => Some(Self::AgentActionApprove),
             Self::AGENT_ACTION_REJECT => Some(Self::AgentActionReject),
             Self::AGENT_ACTION_REQUEST => Some(Self::AgentActionRequest),
-            Self::AGENT_ENSURE_SIDECAR => Some(Self::AgentEnsureSidecar),
             Self::AGENT_JOIN => Some(Self::AgentJoin),
             Self::AGENT_KEY_AUTHORIZE => Some(Self::AgentKeyAuthorize),
             Self::AGENT_KEY_REVOKE => Some(Self::AgentKeyRevoke),
             Self::AGENT_PROVISION_IDENTITY => Some(Self::AgentProvisionIdentity),
             Self::AGENT_PUBLISH => Some(Self::AgentPublish),
             Self::AGENT_REPLACE_PARTICIPATION => Some(Self::AgentReplaceParticipation),
-            Self::AGENT_SIDECAR_EXCHANGE_CONTROL => Some(Self::AgentSidecarExchangeControl),
-            Self::AGENT_SIDECAR_PUBLISH => Some(Self::AgentSidecarPublish),
-            Self::AGENT_SIDECAR_WRITE => Some(Self::AgentSidecarWrite),
             Self::APPLET_BOT_PROVISION => Some(Self::AppletBotProvision),
             Self::APPLET_BRIDGE_ERROR => Some(Self::AppletBridgeError),
             Self::APPLET_CONFIGURE => Some(Self::AppletConfigure),
@@ -665,6 +661,7 @@ impl CapabilityActionId {
             Self::MLS_HISTORY_REQUEST => Some(Self::MlsHistoryRequest),
             Self::MODERATION_DECISION => Some(Self::ModerationDecision),
             Self::MODERATION_DECISION_LIFT => Some(Self::ModerationDecisionLift),
+            Self::MODERATION_REVIEW_RESOLVE => Some(Self::ModerationReviewResolve),
             Self::OBJECT_ARCHIVE => Some(Self::ObjectArchive),
             Self::OBJECT_READ => Some(Self::ObjectRead),
             Self::OBJECT_READ_CONTENT => Some(Self::ObjectReadContent),
@@ -691,7 +688,6 @@ impl CapabilityActionId {
             Self::REALM_ARCHIVE => Some(Self::RealmArchive),
             Self::REALM_AUTHORITY_RESET => Some(Self::RealmAuthorityReset),
             Self::REALM_CREATE => Some(Self::RealmCreate),
-            Self::REALM_DESTROY => Some(Self::RealmDestroy),
             Self::REALM_DISCOVER => Some(Self::RealmDiscover),
             Self::REALM_FREEZE => Some(Self::RealmFreeze),
             Self::REALM_GHOST_AUDIT => Some(Self::RealmGhostAudit),
@@ -701,6 +697,7 @@ impl CapabilityActionId {
             Self::REALM_GOVERNANCE_STATION_CHANGE => Some(Self::RealmGovernanceStationChange),
             Self::REALM_LINK => Some(Self::RealmLink),
             Self::REALM_MEDIA_SERVICE => Some(Self::RealmMediaService),
+            Self::REALM_MEMBER_ORIGIN_READ => Some(Self::RealmMemberOriginRead),
             Self::REALM_NOTIFICATION_AUDIT => Some(Self::RealmNotificationAudit),
             Self::REALM_OWNER => Some(Self::RealmOwner),
             Self::REALM_OWNER_TRANSFER => Some(Self::RealmOwnerTransfer),
@@ -746,6 +743,9 @@ impl CapabilityActionId {
             Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1 => {
                 Some(Self::SelfRealmStateSnapshotReadManifestHeadV1)
             }
+            Self::SIDECAR_ENSURE => Some(Self::SidecarEnsure),
+            Self::SIDECAR_EXCHANGE_CONTROL => Some(Self::SidecarExchangeControl),
+            Self::SIDECAR_WRITE => Some(Self::SidecarWrite),
             Self::SPACE_ARCHIVE => Some(Self::SpaceArchive),
             Self::SPACE_CREATE => Some(Self::SpaceCreate),
             Self::SPACE_PARENT => Some(Self::SpaceParent),

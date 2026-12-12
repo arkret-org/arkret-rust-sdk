@@ -84,12 +84,12 @@ fn action_requirements_keep_admission_and_description_exercise_aligned() {
 #[test]
 fn action_requirements_preserve_closed_selector_and_unbounded_window_exceptions() {
     assert!(capability_grant_action_requirements_declared(
-        "ak.agent.sidecar.write",
+        "ak.sidecar.write",
         &[strand(STRAND_A)],
         &[]
     ));
     assert!(capability_grant_action_requirements_declared(
-        "ak.agent.sidecar.write",
+        "ak.sidecar.write",
         &[realm()],
         &[]
     ));
@@ -107,18 +107,13 @@ fn action_requirements_preserve_closed_selector_and_unbounded_window_exceptions(
 
 #[test]
 fn action_requirements_need_a_global_expiry_not_a_local_or_refusal_window() {
-    let action = "ak.agent.sidecar.publish";
+    let action = "ak.message.mention.broadcast";
     let mut expiry = window(None, Some("2026-10-06T00:00:00.000Z"));
-    let mut approval = constraint(
-        GrantConstraintKind::ClaimBased,
-        GrantConstraintEffect::Allow,
-    );
-    approval.constraint_subkind = Some(GrantConstraintSubkind::Approval);
-    approval.approval_required = Some(true);
+    let quota = rate(GrantConstraintScope::PerActor);
     assert!(capability_grant_action_requirements_declared(
         action,
         &[realm()],
-        &[expiry.clone(), approval.clone()]
+        &[expiry.clone(), quota.clone()]
     ));
     assert_eq!(
         capability_constraints_expires_at(&[expiry.clone()]),
@@ -128,7 +123,7 @@ fn action_requirements_need_a_global_expiry_not_a_local_or_refusal_window() {
     assert!(!capability_grant_action_requirements_declared(
         action,
         &[realm()],
-        &[expiry.clone(), approval.clone()]
+        &[expiry.clone(), quota.clone()]
     ));
     assert!(capability_constraints_expires_at(&[expiry.clone()]).is_none());
     expiry.applies_to_actions.clear();
@@ -136,7 +131,7 @@ fn action_requirements_need_a_global_expiry_not_a_local_or_refusal_window() {
     assert!(!capability_grant_action_requirements_declared(
         action,
         &[realm()],
-        &[expiry.clone(), approval.clone()]
+        &[expiry.clone(), quota.clone()]
     ));
     expiry.effect = GrantConstraintEffect::Allow;
     expiry.recurrence = Some(GrantConstraintRecurrence {
@@ -147,7 +142,7 @@ fn action_requirements_need_a_global_expiry_not_a_local_or_refusal_window() {
     assert!(!capability_grant_action_requirements_declared(
         action,
         &[realm()],
-        &[expiry, approval]
+        &[expiry, quota]
     ));
 }
 

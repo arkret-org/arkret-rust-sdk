@@ -38,7 +38,7 @@ pub fn material(
     let mut outer = f["kat"]["outer_event"].clone();
     outer["scope_ref"] = serde_json::to_value(scope).unwrap();
     outer["kind"] = Value::String(kind.to_owned());
-    if let Some(realm) = scope.realm_id_opt() {
+    if let Some(realm) = scope.realm_id() {
         outer["realm_id"] = serde_json::to_value(realm).unwrap();
     }
     EventContentMaterial {

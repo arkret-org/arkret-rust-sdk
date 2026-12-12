@@ -4,14 +4,14 @@
 //! emitted by `ak.self.committed_event.stream.subscribe.v1` over NDJSON and as the
 //! `payload` of a WebSocket channel frame.
 //!
-//! Every positional frame names its own `realm_id` and carries a cursor scoped
+//! Every positional frame names its own `stream_ref` and carries a cursor scoped
 //! to that subscription. There is no Realm-global position: a client resuming a
 //! subscription passes back the cursor it last saw, and per-stream continuity
 //! is re-established through [`arkret_wire::StreamScanRequestBody`], which is
-//! addressed by [`arkret_wire::CommitStreamRef`] and `stream_position`.
+//! addressed by [`arkret_wire::StreamRef`] and `stream_position`.
 
 use arkret_wire::cursor::validate_stream_cursor;
-use arkret_wire::{CommitStreamRef, CommittedEventView, RealmId, Result, WireError};
+use arkret_wire::{CommittedEventView, Result, StreamRef, WireError};
 use serde::{Deserialize, Serialize};
 
 /// Largest `reconnect_after_ms` the schema admits.
@@ -55,9 +55,8 @@ pub enum QuarantinedErrorCode {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QuarantinedPayload {
-    pub realm_id: RealmId,
     pub error_code: QuarantinedErrorCode,
-    pub affected_stream_refs: Vec<CommitStreamRef>,
+    pub affected_stream_refs: Vec<StreamRef>,
 }
 
 /// The `payload` member, typed by the frame kind that may carry it.
@@ -81,7 +80,7 @@ pub enum CommittedEventSubscribeFramePayload {
 pub struct CommittedEventSubscribeFrame {
     pub kind: CommittedEventSubscribeFrameKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub realm_id: Option<RealmId>,
+    pub stream_ref: Option<StreamRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -95,7 +94,7 @@ pub struct CommittedEventSubscribeFrame {
 pub enum CommittedEventStreamInterrupt {
     /// Frames were lost; resume the subscription from `cursor` with catch-up.
     Dropped {
-        realm_id: RealmId,
+        stream_ref: StreamRef,
         cursor: String,
         reconnect_after_ms: Option<u64>,
     },
@@ -141,7 +140,7 @@ impl CommittedEventSubscribeFrame {
             ));
         }
 
-        let has_realm = self.realm_id.is_some();
+        let has_stream = self.stream_ref.is_some();
         let has_cursor = self.cursor.is_some();
         let has_reconnect = self.reconnect_after_ms.is_some();
         let payload_shape = match &self.payload {
@@ -157,13 +156,13 @@ impl CommittedEventSubscribeFrame {
 
         let valid = match self.kind {
             CommittedEventSubscribeFrameKind::CommittedEvent => {
-                has_realm
+                !has_stream
                     && has_cursor
                     && payload_shape == PayloadShape::CommittedEvent
                     && !has_reconnect
             }
             CommittedEventSubscribeFrameKind::EpochRotation => {
-                has_realm
+                has_stream
                     && !has_cursor
                     && payload_shape == PayloadShape::EpochRotation
                     && !has_reconnect
@@ -173,7 +172,7 @@ impl CommittedEventSubscribeFrame {
                 has_cursor && payload_shape == PayloadShape::Absent && !has_reconnect
             }
             CommittedEventSubscribeFrameKind::Dropped => {
-                has_realm && has_cursor && payload_shape == PayloadShape::Absent
+                has_stream && has_cursor && payload_shape == PayloadShape::Absent
             }
             CommittedEventSubscribeFrameKind::ResyncRequired => {
                 !has_cursor && payload_shape == PayloadShape::Absent
@@ -182,10 +181,16 @@ impl CommittedEventSubscribeFrame {
                 !has_cursor && payload_shape == PayloadShape::Absent && !has_reconnect
             }
             CommittedEventSubscribeFrameKind::Heartbeat => {
-                !has_realm && !has_cursor && payload_shape == PayloadShape::Absent && !has_reconnect
+                !has_stream
+                    && !has_cursor
+                    && payload_shape == PayloadShape::Absent
+                    && !has_reconnect
             }
             CommittedEventSubscribeFrameKind::Quarantined => {
-                !has_cursor && payload_shape == PayloadShape::Quarantined && !has_reconnect
+                !has_stream
+                    && !has_cursor
+                    && payload_shape == PayloadShape::Quarantined
+                    && !has_reconnect
             }
         };
         if !valid {
@@ -195,16 +200,7 @@ impl CommittedEventSubscribeFrame {
         }
 
         if let Some(CommittedEventSubscribeFramePayload::CommittedEvent(view)) = &self.payload {
-            let realm_id = self
-                .realm_id
-                .as_ref()
-                .ok_or_else(|| protocol_error("committed_event frame requires realm_id"))?;
             view.validate_shape()?;
-            if &view.commit().realm_id != realm_id {
-                return Err(protocol_error(
-                    "committed-event frame realm_id does not match the carried Commit",
-                ));
-            }
         }
         if let Some(CommittedEventSubscribeFramePayload::Quarantined(payload)) = &self.payload
             && (payload.affected_stream_refs.is_empty()
@@ -212,14 +208,7 @@ impl CommittedEventSubscribeFrame {
                     .affected_stream_refs
                     .windows(2)
                     .any(|pair| pair[0] >= pair[1])
-                || payload
-                    .affected_stream_refs
-                    .iter()
-                    .any(|stream_ref| stream_ref.realm_id() != &payload.realm_id)
-                || self
-                    .realm_id
-                    .as_ref()
-                    .is_some_and(|realm_id| realm_id != &payload.realm_id))
+                || payload.affected_stream_refs.len() > 64)
         {
             return Err(protocol_error("invalid quarantined stream selector set"));
         }
@@ -260,10 +249,10 @@ impl CommittedEventSubscribeFrame {
         Ok(match self.kind {
             CommittedEventSubscribeFrameKind::Dropped => {
                 Some(CommittedEventStreamInterrupt::Dropped {
-                    realm_id: self
-                        .realm_id
+                    stream_ref: self
+                        .stream_ref
                         .clone()
-                        .ok_or_else(|| protocol_error("dropped frame requires realm_id"))?,
+                        .ok_or_else(|| protocol_error("dropped frame requires stream_ref"))?,
                     cursor: self
                         .cursor
                         .clone()

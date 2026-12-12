@@ -218,7 +218,7 @@ fn validate_display_members(
             ));
         }
         let intent: AppletInteractionIntent = serde_json::from_value(value.clone())?;
-        if intent.effective_scope.realm_id_opt().is_none() {
+        if intent.effective_scope.realm_id().is_none() {
             return Err(WireError::Protocol(
                 "Applet interaction intent needs business scope".into(),
             ));

@@ -61,7 +61,7 @@ fn completion_authenticates_two_actual_contiguous_commits() {
     let kat = kat();
     let completed: RecoveryTransactionCompletion =
         serde_json::from_value(kat["expected_outcome"].clone()).unwrap();
-    let commits: [RealmCommit; 2] = serde_json::from_value(kat["native_commits"].clone()).unwrap();
+    let commits: [StreamCommit; 2] = serde_json::from_value(kat["native_commits"].clone()).unwrap();
     let signer = DidUrl::new("did:web:station.example#service-1").unwrap();
     verify_recovery_completion(&completed, &commits, &signer, &station()).unwrap();
     let mut changed = commits.clone();

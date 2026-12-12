@@ -1132,7 +1132,7 @@ mod tests {
 
     fn source_commit_ref() -> KeyBackupSourceCommitRef {
         KeyBackupSourceCommitRef {
-            realm_commit_id: "ak:realm_commit:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB"
+            stream_commit_id: "ak:stream_commit:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB"
                 .parse()
                 .unwrap(),
             device_generation_ref: 4,
@@ -1556,7 +1556,7 @@ mod tests {
         assert_eq!(
             canonical["source_commit_ref"],
             json!({
-                "realm_commit_id": source_commit_ref().realm_commit_id,
+                "stream_commit_id": source_commit_ref().stream_commit_id,
                 "device_generation_ref": 4
             })
         );
@@ -1577,7 +1577,7 @@ mod tests {
         full_committed_ref["source_commit_ref"] = json!({
             "committed_event_ref": {
                 "event_id": AUTHORIZE_EVENT,
-                "commit_id": source_commit_ref().realm_commit_id,
+                "commit_id": source_commit_ref().stream_commit_id,
                 "stream_ref": {
                     "kind": "realm",
                     "realm_id": arkret_wire::RealmId::from_event_id(

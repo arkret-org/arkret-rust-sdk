@@ -8,8 +8,7 @@ use std::fmt;
 use std::sync::OnceLock;
 
 use arkret_wire::{
-    CommitStreamHead, CommitStreamRef, CurrentRevision, EventId, GrantId, RealmId, Result,
-    WireError,
+    CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, Result, StreamRef, WireError,
 };
 use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -199,8 +198,114 @@ pub struct ModerationStateExactCurrentSelector {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemberJoinOriginSelectorKind {
+    MemberJoinOrigin,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemberJoinOriginSelector {
+    pub kind: MemberJoinOriginSelectorKind,
+    pub actor_id: arkret_wire::ActorId,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemberCleanupBasisSelectorKind {
+    MemberCleanupBasis,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemberCleanupBasisSelector {
+    pub kind: MemberCleanupBasisSelectorKind,
+    pub actor_id: arkret_wire::ActorId,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemberJoinMethod {
+    Creator,
+    DirectInvite,
+    InviteLink,
+    KnockAdmitted,
+    ControllerAdded,
+    SelfJoin,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemberJoinOriginValue {
+    pub method: MemberJoinMethod,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub joined_at: chrono::DateTime<chrono::Utc>,
+    pub preceded_by_knock: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum MemberJoinAttribution {
+    Inviter {
+        inviter_account_id: arkret_wire::AccountId,
+    },
+    LinkCreator {
+        link_creator_account_id: arkret_wire::AccountId,
+    },
+    AdmittedBy {
+        admitted_by_actor_id: arkret_wire::ActorId,
+    },
+    Controller {
+        controller_actor_id: arkret_wire::ActorId,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurrentMemberJoinOrigin {
+    pub selector: MemberJoinOriginSelector,
+    pub source_stream_ref: StreamRef,
+    pub revision: CurrentRevision,
+    pub value: MemberJoinOriginValue,
+}
+impl MemberJoinOriginValue {
+    fn validate_attribution(&self, attribution: Option<&MemberJoinAttribution>) -> Result<()> {
+        use MemberJoinAttribution as A;
+        use MemberJoinMethod as M;
+        let valid = match self.method {
+            M::Creator | M::SelfJoin => attribution.is_none() && !self.preceded_by_knock,
+            M::DirectInvite => matches!(attribution, None | Some(A::Inviter { .. })),
+            M::InviteLink => matches!(attribution, None | Some(A::LinkCreator { .. })),
+            M::KnockAdmitted => {
+                self.preceded_by_knock && matches!(attribution, None | Some(A::AdmittedBy { .. }))
+            }
+            M::ControllerAdded => {
+                !self.preceded_by_knock && matches!(attribution, None | Some(A::Controller { .. }))
+            }
+        };
+        if !valid {
+            return Err(WireError::Protocol(
+                "join attribution differs from the admission method".into(),
+            ));
+        }
+        match attribution {
+            Some(A::Inviter { inviter_account_id }) => inviter_account_id.validate(),
+            Some(A::LinkCreator {
+                link_creator_account_id,
+            }) => link_creator_account_id.validate(),
+            Some(A::AdmittedBy {
+                admitted_by_actor_id,
+            }) => admitted_by_actor_id.validate(),
+            Some(A::Controller {
+                controller_actor_id,
+            }) => controller_actor_id.validate(),
+            None => Ok(()),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ExactCurrentStateSelector {
+    MemberJoinOrigin(MemberJoinOriginSelector),
+    MemberCleanupBasis(MemberCleanupBasisSelector),
+    Sidecar(SidecarExactSelector),
     Relation(RelationExactCurrentSelector),
     ModerationState(ModerationStateExactCurrentSelector),
     AgentInteraction(AgentInteractionExactCurrentSelector),
@@ -223,11 +328,99 @@ pub struct CalendarScheduleSourceExactSelector {
     pub strand_id: arkret_wire::StrandId,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SidecarExactSelector {
+    Sidecar {},
+    SidecarContext {
+        source_context_ref: arkret_wire::SidecarContextRef,
+    },
+    SidecarExchangeControls {
+        source_context_ref: arkret_wire::SidecarContextRef,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SidecarRowSelector {
+    Sidecar {
+        sidecar_id: arkret_wire::SidecarId,
+    },
+    SidecarContext {
+        sidecar_id: arkret_wire::SidecarId,
+        source_context_ref: arkret_wire::SidecarContextRef,
+    },
+    SidecarExchangeControls {
+        sidecar_id: arkret_wire::SidecarId,
+        source_context_ref: arkret_wire::SidecarContextRef,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SidecarExactValue {
+    Sidecar(crate::sidecar::Sidecar),
+    Context(crate::events_payloads::SidecarContextAttachPayload),
+    ExchangeControls(crate::sidecar::SidecarExchangeControlsValue),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarExactCurrentState {
+    pub selector: SidecarRowSelector,
+    pub source_stream_ref: StreamRef,
+    pub revision: CurrentRevision,
+    pub value: SidecarExactValue,
+}
+impl SidecarExactCurrentState {
+    fn matches(&self, requested: &SidecarExactSelector) -> bool {
+        let StreamRef::Sidecar { sidecar_id: id } = &self.source_stream_ref else {
+            return false;
+        };
+        match (&self.selector, &self.value, requested) {
+            (
+                SidecarRowSelector::Sidecar { sidecar_id },
+                SidecarExactValue::Sidecar(value),
+                SidecarExactSelector::Sidecar {},
+            ) => sidecar_id == id && &value.id == id && value.validate_shape().is_ok(),
+            (
+                SidecarRowSelector::SidecarContext {
+                    sidecar_id,
+                    source_context_ref,
+                },
+                SidecarExactValue::Context(value),
+                SidecarExactSelector::SidecarContext {
+                    source_context_ref: expected,
+                },
+            ) => {
+                sidecar_id == id
+                    && source_context_ref == expected
+                    && &value.source_context_ref == expected
+            }
+            (
+                SidecarRowSelector::SidecarExchangeControls {
+                    sidecar_id,
+                    source_context_ref,
+                },
+                SidecarExactValue::ExchangeControls(value),
+                SidecarExactSelector::SidecarExchangeControls {
+                    source_context_ref: expected,
+                },
+            ) => {
+                sidecar_id == id
+                    && source_context_ref == expected
+                    && value.validate_for_context(expected).is_ok()
+            }
+            _ => false,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CurrentCalendarScheduleSource {
     pub selector: CalendarScheduleSourceExactSelector,
-    pub source_stream_ref: CommitStreamRef,
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: arkret_wire::CalendarScheduleSourceValue,
 }
@@ -249,7 +442,7 @@ pub struct CapabilityGrantExactCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentCapabilityGrant {
     pub selector: CapabilityGrantExactCurrentSelector,
-    pub source_stream_ref: CommitStreamRef,
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: crate::governance::grant_constraint::CapabilityGrant,
 }
@@ -273,7 +466,7 @@ pub struct AppletRegistrationExactCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentAppletRegistration {
     pub selector: AppletRegistrationExactCurrentSelector,
-    pub source_stream_ref: CommitStreamRef,
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: crate::applet::AppletRegistrationPayload,
 }
@@ -282,7 +475,14 @@ impl ExactCurrentStateSelector {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Relation(selector) => selector.primary_conflict_domain.validate(),
-            Self::ModerationState(_)
+            Self::MemberJoinOrigin(row) => row.actor_id.validate(),
+            Self::MemberCleanupBasis(row) => row
+                .actor_id
+                .as_account_id()
+                .ok_or_else(|| WireError::Protocol("cleanup selector requires an Account".into()))?
+                .validate(),
+            Self::Sidecar(_)
+            | Self::ModerationState(_)
             | Self::AgentInteraction(_)
             | Self::Policy(_)
             | Self::AppletRegistration(_)
@@ -307,7 +507,7 @@ pub struct PolicyExactCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentPolicy {
     pub selector: PolicyExactCurrentSelector,
-    pub source_stream_ref: CommitStreamRef,
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: crate::governance::operation_wire::PolicySetValue,
 }
@@ -316,12 +516,19 @@ pub struct CurrentPolicy {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExactCurrentStateReadRequestBody {
-    pub realm_id: RealmId,
+    pub stream_ref: StreamRef,
     pub selector: ExactCurrentStateSelector,
 }
 
 impl ExactCurrentStateReadRequestBody {
     pub fn validate(&self) -> Result<()> {
+        if matches!(self.stream_ref, StreamRef::Sidecar { .. })
+            != matches!(self.selector, ExactCurrentStateSelector::Sidecar(_))
+        {
+            return Err(WireError::Protocol(
+                "exact-current selector differs from requested stream".into(),
+            ));
+        }
         self.selector.validate()
     }
 }
@@ -338,12 +545,14 @@ pub struct PeerExactCurrentStateReadRequestBody {
 impl PeerExactCurrentStateReadRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.requester_account_id.validate()?;
-        self.selector.validate()
+        self.self_request().validate()
     }
 
     pub fn self_request(&self) -> ExactCurrentStateReadRequestBody {
         ExactCurrentStateReadRequestBody {
-            realm_id: self.realm_id.clone(),
+            stream_ref: StreamRef::Realm {
+                realm_id: self.realm_id.clone(),
+            },
             selector: self.selector.clone(),
         }
     }
@@ -353,8 +562,8 @@ impl PeerExactCurrentStateReadRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct CurrentRelation {
     pub selector: RelationExactCurrentSelector,
-    /// Exact stream of the covering RealmCommit named by `revision.commit_id`.
-    pub source_stream_ref: CommitStreamRef,
+    /// Exact stream of the covering StreamCommit named by `revision.commit_id`.
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: Relation,
 }
@@ -392,8 +601,8 @@ pub struct ModerationStateValue {
 #[serde(deny_unknown_fields)]
 pub struct CurrentModerationState {
     pub selector: ModerationStateExactCurrentSelector,
-    /// Exact stream of the covering RealmCommit named by `revision.commit_id`.
-    pub source_stream_ref: CommitStreamRef,
+    /// Exact stream of the covering StreamCommit named by `revision.commit_id`.
+    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: ModerationStateValue,
 }
@@ -401,6 +610,8 @@ pub struct CurrentModerationState {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ExactCurrentState {
+    MemberJoinOrigin(CurrentMemberJoinOrigin),
+    Sidecar(SidecarExactCurrentState),
     Relation(CurrentRelation),
     ModerationState(CurrentModerationState),
     AgentInteraction(CurrentAgentInteraction),
@@ -413,12 +624,8 @@ pub enum ExactCurrentState {
 impl ExactCurrentState {
     /// Structural cut binding shared by exact reads and Applet material supply.
     /// This does not grant either read authority or authenticate the head.
-    pub(crate) fn validate_covering_head(
-        &self,
-        realm_id: &RealmId,
-        head: &CommitStreamHead,
-    ) -> Result<()> {
-        if head.stream_ref.realm_id() != realm_id || self.source_stream_ref() != &head.stream_ref {
+    pub(crate) fn validate_covering_head(&self, head: &CommitStreamHead) -> Result<()> {
+        if self.source_stream_ref() != &head.stream_ref {
             return Err(WireError::Protocol(
                 "exact-current source stream differs from the effective stream head or Realm"
                     .into(),
@@ -438,6 +645,8 @@ impl ExactCurrentState {
 
     fn revision(&self) -> &CurrentRevision {
         match self {
+            Self::MemberJoinOrigin(entry) => &entry.revision,
+            Self::Sidecar(entry) => &entry.revision,
             Self::Relation(entry) => &entry.revision,
             Self::ModerationState(entry) => &entry.revision,
             Self::AgentInteraction(entry) => &entry.revision,
@@ -448,8 +657,10 @@ impl ExactCurrentState {
         }
     }
 
-    fn source_stream_ref(&self) -> &CommitStreamRef {
+    fn source_stream_ref(&self) -> &StreamRef {
         match self {
+            Self::MemberJoinOrigin(entry) => &entry.source_stream_ref,
+            Self::Sidecar(entry) => &entry.source_stream_ref,
             Self::Relation(entry) => &entry.source_stream_ref,
             Self::ModerationState(entry) => &entry.source_stream_ref,
             Self::AgentInteraction(entry) => &entry.source_stream_ref,
@@ -461,6 +672,18 @@ impl ExactCurrentState {
     }
 
     fn matches_selector(&self, requested: &ExactCurrentStateSelector) -> bool {
+        if let (
+            Self::MemberJoinOrigin(entry),
+            ExactCurrentStateSelector::MemberJoinOrigin(selector),
+        ) = (self, requested)
+        {
+            return entry.selector == *selector;
+        }
+        if let (Self::Sidecar(entry), ExactCurrentStateSelector::Sidecar(selector)) =
+            (self, requested)
+        {
+            return entry.matches(selector);
+        }
         if let (
             Self::AppletRegistration(entry),
             ExactCurrentStateSelector::AppletRegistration(selector),
@@ -509,11 +732,22 @@ impl ExactCurrentState {
 
     fn validate_value(&self, realm_id: &RealmId) -> Result<()> {
         match self {
+            Self::MemberJoinOrigin(entry) => {
+                if matches!(&entry.source_stream_ref,StreamRef::Realm{realm_id:source} if source==realm_id)
+                {
+                    Ok(())
+                } else {
+                    Err(WireError::Protocol(
+                        "join origin requires the Realm stream".into(),
+                    ))
+                }
+            }
+            Self::Sidecar(_) => Err(WireError::Protocol("Sidecar entry on Realm stream".into())),
             Self::AppletRegistration(entry) => {
                 if entry.value.applet_id != entry.selector.applet_id
                     || entry.value.service_id != entry.selector.service_id
                     || entry.source_stream_ref
-                        != (CommitStreamRef::Realm {
+                        != (StreamRef::Realm {
                             realm_id: realm_id.clone(),
                         })
                 {
@@ -527,7 +761,7 @@ impl ExactCurrentState {
                 entry.value.validate()?;
                 if &entry.selector.policy_id != entry.value.policy_id()
                     || !matches!(&entry.source_stream_ref,
-                        CommitStreamRef::Realm { realm_id: source }
+                        StreamRef::Realm { realm_id: source }
                         if source == realm_id)
                 {
                     return Err(WireError::Protocol(
@@ -558,7 +792,7 @@ impl ExactCurrentState {
                     || entry.value.realm_id.as_ref() != Some(realm_id)
                     || entry.value.owned_agent_issuer().is_none()
                     || entry.source_stream_ref
-                        != (CommitStreamRef::Realm {
+                        != (StreamRef::Realm {
                             realm_id: realm_id.clone(),
                         })
                 {
@@ -570,7 +804,7 @@ impl ExactCurrentState {
             }
             Self::AgentInteraction(entry) => {
                 if entry.source_stream_ref
-                    != (CommitStreamRef::Realm {
+                    != (StreamRef::Realm {
                         realm_id: realm_id.clone(),
                     })
                 {
@@ -633,6 +867,7 @@ impl ExactCurrentState {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum NeverWrittenExactCurrentSelector {
+    Sidecar(SidecarExactSelector),
     AppletRegistration(AppletRegistrationExactCurrentSelector),
     Policy(PolicyExactCurrentSelector),
     Relation(RelationExactCurrentSelector),
@@ -647,15 +882,26 @@ pub enum NeverWrittenExactCurrentSelector {
     reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
 )]
 pub enum ExactCurrentStateReadResponseBody {
-    Present {
+    MemberCleanupBasis {
         realm_id: RealmId,
+        selector: MemberCleanupBasisSelector,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        governance_generation: u64,
+        join_commit_id: arkret_wire::StreamCommitId,
+    },
+    Present {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
+        attribution: Option<MemberJoinAttribution>,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         governance_generation: u64,
         effective_stream_head: CommitStreamHead,
         current_state: ExactCurrentState,
     },
     NeverWritten {
-        realm_id: RealmId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         governance_generation: u64,
         effective_stream_head: CommitStreamHead,
@@ -673,23 +919,42 @@ impl ExactCurrentStateReadResponseBody {
         expected_governance_generation: u64,
     ) -> Result<()> {
         request.validate()?;
-        let (realm_id, generation, head) = match self {
+        if let Self::MemberCleanupBasis {
+            realm_id,
+            selector,
+            governance_generation,
+            ..
+        } = self
+        {
+            if !matches!(&request.selector,ExactCurrentStateSelector::MemberCleanupBasis(requested) if requested==selector)
+                || request.stream_ref
+                    != (StreamRef::Realm {
+                        realm_id: realm_id.clone(),
+                    })
+                || expected_governance_generation != *governance_generation
+            {
+                return Err(WireError::Protocol(
+                    "cleanup answer differs from requested membership cut".into(),
+                ));
+            }
+            return Ok(());
+        }
+        let (generation, head) = match self {
+            Self::MemberCleanupBasis { .. } => unreachable!(),
             Self::Present {
-                realm_id,
                 governance_generation,
                 effective_stream_head,
                 ..
             }
             | Self::NeverWritten {
-                realm_id,
                 governance_generation,
                 effective_stream_head,
                 ..
-            } => (realm_id, governance_generation, effective_stream_head),
+            } => (governance_generation, effective_stream_head),
         };
-        if realm_id != &request.realm_id || head.stream_ref.realm_id() != &request.realm_id {
+        if head.stream_ref != request.stream_ref {
             return Err(WireError::Protocol(
-                "exact-current response Realm differs from request".to_owned(),
+                "exact-current response stream differs from request".to_owned(),
             ));
         }
         if *generation != expected_governance_generation {
@@ -698,25 +963,25 @@ impl ExactCurrentStateReadResponseBody {
             ));
         }
         match self {
+            Self::MemberCleanupBasis { .. } => unreachable!(),
             Self::NeverWritten { selector, .. } => {
                 if matches!(
                     selector,
                     NeverWrittenExactCurrentSelector::AppletRegistration(_)
                         | NeverWrittenExactCurrentSelector::AgentInteraction(_)
                         | NeverWrittenExactCurrentSelector::Policy(_)
-                ) && head.stream_ref
-                    != (CommitStreamRef::Realm {
-                        realm_id: realm_id.clone(),
-                    })
+                ) && !matches!(head.stream_ref, StreamRef::Realm { .. })
                 {
                     return Err(WireError::Protocol(
                         "Agent interaction absence must use the Realm stream".into(),
                     ));
                 }
-                if !matches!(
-                    (&request.selector, selector),
-                    (ExactCurrentStateSelector::Relation(requested), NeverWrittenExactCurrentSelector::Relation(actual)) if requested == actual
-                ) && !matches!((&request.selector, selector), (ExactCurrentStateSelector::AgentInteraction(requested), NeverWrittenExactCurrentSelector::AgentInteraction(actual)) if requested == actual)
+                if !matches!((&request.selector, selector),(ExactCurrentStateSelector::Sidecar(a),NeverWrittenExactCurrentSelector::Sidecar(b)) if a==b)
+                    && !matches!(
+                        (&request.selector, selector),
+                        (ExactCurrentStateSelector::Relation(requested), NeverWrittenExactCurrentSelector::Relation(actual)) if requested == actual
+                    )
+                    && !matches!((&request.selector, selector), (ExactCurrentStateSelector::AgentInteraction(requested), NeverWrittenExactCurrentSelector::AgentInteraction(actual)) if requested == actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::AppletRegistration(requested),NeverWrittenExactCurrentSelector::AppletRegistration(actual)) if requested==actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::Policy(requested),NeverWrittenExactCurrentSelector::Policy(actual)) if requested==actual)
                 {
@@ -727,8 +992,20 @@ impl ExactCurrentStateReadResponseBody {
             }
             Self::Present {
                 current_state: entry,
+                attribution,
                 ..
             } => {
+                match entry {
+                    ExactCurrentState::MemberJoinOrigin(row) => {
+                        row.value.validate_attribution(attribution.as_ref())?
+                    }
+                    _ if attribution.is_some() => {
+                        return Err(WireError::Protocol(
+                            "attribution requires member join origin".into(),
+                        ));
+                    }
+                    _ => {}
+                }
                 if !entry.matches_selector(&request.selector) {
                     return Err(WireError::Protocol(
                         "exact-current present selector differs from request".to_owned(),
@@ -736,8 +1013,10 @@ impl ExactCurrentStateReadResponseBody {
                 }
                 // The revision position is only comparable on its own covering
                 // stream; never bound a row by another stream's same position.
-                entry.validate_covering_head(realm_id, head)?;
-                entry.validate_value(realm_id)?;
+                entry.validate_covering_head(head)?;
+                if let Some(realm_id) = request.stream_ref.realm_id() {
+                    entry.validate_value(realm_id)?;
+                }
             }
         }
         Ok(())
@@ -807,11 +1086,11 @@ mod calendar_current_pair_tests {
     fn rows() -> (RealmId, Vec<CurrentState>) {
         let realm = RealmId::from_event_id(&event(1));
         let id = StrandId::from_event_id(&event(2));
-        let stream = CommitStreamRef::Realm {
+        let stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
         let revision = CurrentRevision {
-            commit_id: arkret_wire::RealmCommitId::from_digest([5; 32]),
+            commit_id: arkret_wire::StreamCommitId::from_digest([5; 32]),
             stream_position: 5,
         };
         let mut strand = crate::objects::strand::Strand::discussion(
@@ -829,7 +1108,7 @@ mod calendar_current_pair_tests {
             },
             source: Some(CommittedEventRef {
                 event_id: event(3),
-                commit_id: arkret_wire::RealmCommitId::from_digest([3; 32]),
+                commit_id: arkret_wire::StreamCommitId::from_digest([3; 32]),
                 stream_ref: stream.clone(),
                 stream_position: 3,
             }),

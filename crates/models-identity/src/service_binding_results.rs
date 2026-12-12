@@ -5,7 +5,7 @@
 //! authority or a portable authorization credential.
 
 use arkret_wire::{
-    Did, DidCoreId, DidUrl, ErrorCode, RealmId, ReasonCode, RequestId, Result, ServiceKind,
+    Did, DidCoreId, DidUrl, ErrorCode, ReasonCode, RequestId, Result, ScopeRef, ServiceKind,
     WireError,
 };
 use chrono::{DateTime, Duration, Utc};
@@ -85,11 +85,12 @@ impl ServiceSigningKey {
 #[serde(deny_unknown_fields)]
 pub struct MediaServiceBindingRequestBody {
     pub request_id: RequestId,
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
 }
 
 impl MediaServiceBindingRequestBody {
     pub fn validate(&self) -> Result<()> {
+        self.scope_ref.validate_chat()?;
         binding_bytes(self, true)?;
         Ok(())
     }
@@ -100,7 +101,7 @@ impl MediaServiceBindingRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct MediaServiceBindingResponseBody {
     pub request_id: RequestId,
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub route: ServiceResolutionProjection,
     pub signing_keys: Vec<ServiceSigningKey>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -111,6 +112,7 @@ pub struct MediaServiceBindingResponseBody {
 
 impl MediaServiceBindingResponseBody {
     pub fn validate(&self) -> Result<()> {
+        self.scope_ref.validate_chat()?;
         binding_bytes(self, false)?;
         self.route.validate()?;
         if ![
@@ -159,7 +161,7 @@ impl MediaServiceBindingResponseBody {
     ) -> Result<()> {
         request.validate()?;
         self.validate()?;
-        if self.request_id != request.request_id || self.realm_id != request.realm_id {
+        if self.request_id != request.request_id || self.scope_ref != request.scope_ref {
             return Err(binding_error(
                 ErrorCode::StateMismatch,
                 "media service result differs from the exact request",
@@ -197,8 +199,10 @@ mod tests {
     fn media_binding_uses_the_registered_closed_shape_and_actual_issuer_role() {
         let request = MediaServiceBindingRequestBody {
             request_id: RequestId::new_v7_at(1_740_000_000_000),
-            realm_id: RealmId::new("ak:realm:AV1bzsPGpTD74Cq12d9EOrCkieTddiSndS0kDtK1W2hM")
-                .unwrap(),
+            scope_ref: ScopeRef::realm(
+                arkret_wire::RealmId::new("ak:realm:AV1bzsPGpTD74Cq12d9EOrCkieTddiSndS0kDtK1W2hM")
+                    .unwrap(),
+            ),
         };
         let wire = serde_json::to_value(&request).unwrap();
         assert_eq!(wire.as_object().unwrap().len(), 2);
@@ -209,7 +213,7 @@ mod tests {
         let now = arkret_canonical::normalize_timestamp_canonical(Utc::now());
         let mut outcome = MediaServiceBindingResponseBody {
             request_id: request.request_id.clone(),
-            realm_id: request.realm_id.clone(),
+            scope_ref: request.scope_ref.clone(),
             route: ServiceResolutionProjection {
                 service_id: arkret_wire::project_did_to_core_id(&did).unwrap(),
                 service_kind: "station".into(),

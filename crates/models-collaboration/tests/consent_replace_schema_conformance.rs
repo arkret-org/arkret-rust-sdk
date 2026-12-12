@@ -115,7 +115,7 @@ fn consent_introduction_is_an_event_id_and_current_revision_is_not_its_wire_shap
     let valid = json!({"kind":"consent_grant","consent_grant_ref":event_id});
     let invalid_ref = json!({"kind":"consent_grant","consent_grant_ref":{
         "event_id":event_id,
-        "commit_id":"ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+        "commit_id":"ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         "stream_ref":{"kind":"realm","realm_id":"ak:realm:AZocxLUuB-7lfxVbVJzNCcxSEn-aDa07Di6MnigFwGfd"},
         "stream_position":12
     }});

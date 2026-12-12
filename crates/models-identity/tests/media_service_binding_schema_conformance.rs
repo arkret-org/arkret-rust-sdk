@@ -25,7 +25,7 @@ fn schema_accepts(fragment: &str, value: &Value) -> bool {
 fn media_binding_uses_session_identity_and_exact_closed_response() {
     let query = json!({
         "request_id": "ak:request:0196419b-0000-7000-8000-000000000001",
-        "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
+        "scope_ref":{"kind":"realm","realm_id":"ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"}
     });
     assert!(schema_accepts(
         "#/$defs/media_service_binding_request_body",
@@ -39,7 +39,7 @@ fn media_binding_uses_session_identity_and_exact_closed_response() {
     let service = arkret_wire::project_did_to_core_id(&did).unwrap();
     let value = json!({
         "request_id": request.request_id,
-        "realm_id": request.realm_id,
+        "scope_ref": request.scope_ref,
         "route": {
             "service_id": service,
             "service_kind": "station",

@@ -9,20 +9,17 @@ use arkret_models_identity::{AuthenticatedSignerResolutionEvidence, ResolutionCo
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     AccountId, BlobRef, Did, DidCoreId, DidUrl, EventAdmissionSubmission, EventId, Hash,
-    IdempotencyKey, NonEmptyString, OpaqueLocalId, ProtocolOpaqueId, ProtocolOperationId,
-    RealmCommitId, RealmId, Result, SignerEvidenceRef, WireError, canonical,
+    IdempotencyKey, NonEmptyString, OpaqueLocalId, ProtocolOpaqueId, ProtocolOperationId, RealmId,
+    Result, SignerEvidenceRef, StreamCommitId, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use crate::agent_scope::AgentKeyPairRequestBody;
-use crate::agent_sidecar::{
-    AgentSidecar, AgentSidecarAccessReadiness, AgentSidecarMlsContext,
-    PendingSidecarAccessReconciliation,
-};
 use crate::events_payloads::agent::AgentKeyScope;
 use crate::governance::agent_artifacts::AgentKeyAuthorizationState;
+use crate::sidecar::{Sidecar, SidecarAccessReadiness, SidecarMlsContext};
 use crate::string_marker;
 
 /// Canonical `kind` of the controller approval binding object defined by
@@ -77,8 +74,6 @@ pub struct AgentProvisionPrepareRequestBody {
     pub did: Did,
     pub slug: String,
     pub requested_scope: AgentKeyScope,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pairing_ttl_ms: Option<u64>,
     pub controller_station_id: DidCoreId,
 }
 
@@ -98,8 +93,6 @@ pub struct AgentProvisionCommitRequestBody {
     pub allocation_handle: ProtocolOpaqueId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub provision_event: EventAdmissionSubmission,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pairing_ttl_ms: Option<u64>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -206,27 +199,22 @@ pub struct AgentRenewPairingResponseBody {
 pub enum AgentRuntimeState {
     PendingRuntimeKey,
     Ready,
-    Replacing,
-    PairingExpired,
 }
 
 impl AgentRuntimeState {
-    /// The `agent_runtime_state` wire token, spelled exactly once here.
+    /// Authorization readiness is derived solely from the active runtime key.
     pub fn as_wire_str(self) -> &'static str {
         match self {
             Self::PendingRuntimeKey => "pending_runtime_key",
             Self::Ready => "ready",
-            Self::Replacing => "replacing",
-            Self::PairingExpired => "pairing_expired",
         }
     }
 
-    pub fn derive(has_active_authorization: bool, has_open_pairing_handle: bool) -> Self {
-        match (has_active_authorization, has_open_pairing_handle) {
-            (true, true) => Self::Replacing,
-            (true, false) => Self::Ready,
-            (false, true) => Self::PendingRuntimeKey,
-            (false, false) => Self::PairingExpired,
+    pub fn derive(has_active_authorization: bool) -> Self {
+        if has_active_authorization {
+            Self::Ready
+        } else {
+            Self::PendingRuntimeKey
         }
     }
 }
@@ -244,12 +232,6 @@ pub enum AgentReadinessState {
 #[serde(rename_all = "snake_case")]
 pub enum AgentReadinessBlocker {
     RuntimeKeyMissing,
-    PairingOpen,
-    RecoveryStale,
-    SessionMissing,
-    KeypackageEmpty,
-    ReplyCapabilityMissing,
-    MlsRejoinRequired,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -520,10 +502,10 @@ impl KeyState {
                     != Some(&self.controller_account_id)
                 || event.authorization_ref.as_deref()
                     != Some(self.controller_authorization_ref.as_str())
-                || event.realm_id != self.principal_control_realm_id
-                || commit.realm_id != self.principal_control_realm_id
+                || event.realm_id().as_ref() != Some(&self.principal_control_realm_id)
+                || commit.realm_id() != Some(&self.principal_control_realm_id)
                 || commit.stream_ref
-                    != (arkret_wire::CommitStreamRef::Realm {
+                    != (arkret_wire::StreamRef::Realm {
                         realm_id: self.principal_control_realm_id.clone(),
                     })
                 || commit.event_ref != event.event_id
@@ -633,35 +615,51 @@ impl AgentPage {
     }
 }
 
-// Read projection of one hosted Sidecar at its stream's committed head.
-//
-// `desired_agent_ids` and `effective_agent_ids` are derived, never authored:
-// the effective set is a subset of the desired set, and the controller is
-// represented by `sidecar.controller_account_id` rather than being duplicated
-// into either array.
-// Field declaration order is byte-for-byte the properties order of
-// agent-operations.schema.json#/$defs/agent_sidecar_view.
-
-impl AgentSidecarView {
+impl SidecarView {
     pub fn validate(&self) -> Result<()> {
         self.sidecar.validate_shape()?;
-        self.mls_context.validate_shape()?;
-        let desired: std::collections::BTreeSet<_> = self.desired_agent_ids.iter().collect();
-        let effective: std::collections::BTreeSet<_> = self.effective_agent_ids.iter().collect();
-        if desired.len() != self.desired_agent_ids.len()
-            || effective.len() != self.effective_agent_ids.len()
-            || !effective.is_subset(&desired)
+        let authority = &self.participant_authority;
+        let digest = authority.digest()?;
+        let scope = arkret_wire::ScopeRef::Sidecar {
+            sidecar_id: self.sidecar.id.clone(),
+        };
+        if authority.sidecar_id != self.sidecar.id
+            || authority.source_realm_id != self.sidecar.source_realm_id
+            || authority.controller_account_id != self.sidecar.controller_account_id
         {
             return Err(WireError::Protocol(
-                "Sidecar effective Agents must be a unique subset of desired Agents".to_owned(),
+                "Sidecar authority must bind this owner and project".into(),
             ));
+        }
+        if let Some(mls) = &self.mls_context {
+            if mls.participant_authority_digest != digest
+                || mls.mls_group_id != scope.canonical_mls_group_id()?
+            {
+                return Err(WireError::Protocol(
+                    "Sidecar MLS context differs from the current authority".into(),
+                ));
+            }
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for active in &self.effective_endpoints {
+            if !authority.desired_agents.iter().any(|agent| {
+                agent.agent_account_id == active.agent_account_id
+                    && agent.admission_generation == active.admission_generation
+            }) || !seen.insert(arkret_canonical::canonical_json_bytes(&(
+                &active.agent_account_id,
+                &active.endpoint,
+            ))?) {
+                return Err(WireError::Protocol(
+                    "Sidecar effective endpoint is duplicated or outside its admission".into(),
+                ));
+            }
         }
         Ok(())
     }
 }
 
 // Field declaration order is byte-for-byte the properties order of
-// agent-operations.schema.json#/$defs/agent_sidecar_page.
+// agent-operations.schema.json#/$defs/sidecar_page.
 
 #[cfg(test)]
 mod tests {
@@ -672,7 +670,7 @@ mod tests {
         let now = Utc::now();
         let mut outcome = AgentRuntimeApprovalStatusResponseBody {
             lifecycle: AgentLifecycleState::Active,
-            runtime_state: AgentRuntimeState::PairingExpired,
+            runtime_state: AgentRuntimeState::PendingRuntimeKey,
             readiness: AgentReadiness {
                 state: AgentReadinessState::NotReady,
                 blockers: vec![AgentReadinessBlocker::RuntimeKeyMissing],
@@ -807,8 +805,6 @@ mod tests {
         for state in [
             AgentRuntimeState::PendingRuntimeKey,
             AgentRuntimeState::Ready,
-            AgentRuntimeState::Replacing,
-            AgentRuntimeState::PairingExpired,
         ] {
             assert_eq!(
                 serde_json::to_value(state).unwrap(),
@@ -875,7 +871,7 @@ mod tests {
 
     /// The projection is a read view, not a commit coordinate carrier: the
     /// closed schema has no `provision_ref`; callers track their own accepted
-    /// Event/RealmCommit coordinates from the governance submit path.
+    /// Event/StreamCommit coordinates from the governance submit path.
     #[test]
     fn an_agent_projection_carries_no_commit_coordinate() {
         serde_json::from_value::<AgentProjection>(agent_projection_value())
@@ -883,7 +879,7 @@ mod tests {
         let mut value = agent_projection_value();
         value["provision_ref"] = serde_json::json!({
             "event_id": "ak:event:sha256:AAAA",
-            "commit_id": "ak:realm_commit:AAAA",
+            "commit_id": "ak:stream_commit:AAAA",
             "stream_ref": { "kind": "realm", "realm_id": "ak:realm:AAAA" },
             "stream_position": 1
         });
@@ -912,7 +908,7 @@ mod tests {
 
 include!("generated/agent_operations_contracts.rs");
 
-impl AgentSidecarPage {
+impl SidecarPage {
     pub fn validate(&self) -> Result<()> {
         arkret_wire::cursor::validate_page_boundary(
             self.sidecars.len(),
@@ -968,7 +964,7 @@ pub struct AgentIssuerView {
     pub agent_account_id: AccountId,
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
-    pub control_commit_id: RealmCommitId,
+    pub control_commit_id: StreamCommitId,
     pub lifecycle: AgentLifecycleState,
     pub current_key_authorization: Box<arkret_wire::CommittedEventView>,
     pub current_signer_evidence: KeyStateCurrentSignerEvidence,

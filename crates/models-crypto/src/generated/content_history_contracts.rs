@@ -9,7 +9,6 @@
 // Input: schemas/event-payload.schema.json
 // Input: schemas/key-backup.schema.json
 // Input: schemas/keypackage-operations.schema.json
-// Input: schemas/mls-welcome-delivery.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -35,7 +34,7 @@ pub struct ContentRootContext {
 #[serde(deny_unknown_fields)]
 pub struct ContentEndpoint {
     pub actor_id: arkret_wire::ActorId,
-    pub endpoint: arkret_wire::MlsWelcomeRecipientEndpoint,
+    pub endpoint: arkret_wire::EndpointId,
     pub authorization_event_ref: arkret_wire::EventId,
     pub signature_key_base64url: String,
 }
@@ -342,34 +341,6 @@ pub enum ContentScopeRetirementProof {
     },
 }
 
-/// Counterpart: `content-encryption.schema.json#/$defs/scope_cleanup`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(tag = "state", deny_unknown_fields)]
-pub enum ContentScopeCleanup {
-    #[serde(rename = "rekeyed")]
-    Rekeyed {
-        effective_scope: arkret_wire::ScopeRef,
-        genesis_event_ref: arkret_wire::EventId,
-        winning_commit: arkret_wire::CommittedEventRef,
-        remaining_old_leaf_count: u32,
-        root_refs: Vec<arkret_wire::Hash>,
-        backup_refs: Vec<arkret_wire::BackupId>,
-    },
-    #[serde(rename = "removed")]
-    Removed {
-        effective_scope: arkret_wire::ScopeRef,
-        genesis_event_ref: arkret_wire::EventId,
-        retirement_proof: ContentScopeRetirementProof,
-    },
-    #[serde(rename = "terminated")]
-    Terminated {
-        effective_scope: arkret_wire::ScopeRef,
-        genesis_event_ref: arkret_wire::EventId,
-        retirement_proof: ContentScopeRetirementProof,
-    },
-}
-
 /// Counterpart: `content-encryption.schema.json#/$defs/cleanup_inventory`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -452,28 +423,11 @@ pub struct ContentRecoveryScopeCleanupAuthorization {
     pub signature: crate::artifacts_keys::KeyOperationSignature,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/1/properties/
-/// cleanup/properties/state`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum ContentScopeRetirementState {
-    #[serde(rename = "removed")]
-    Removed,
-    #[serde(rename = "terminated")]
-    Terminated,
-}
-
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/1/properties/
-/// cleanup`.
+/// Counterpart: `content-encryption.schema.json#/$defs/scope_cleanup/oneOf/1`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRetiredScopeCleanup {
-    pub state: ContentScopeRetirementState,
-    pub effective_scope: arkret_wire::ScopeRef,
-    pub genesis_event_ref: arkret_wire::EventId,
     pub retirement_proof: ContentScopeRetirementProof,
 }
 

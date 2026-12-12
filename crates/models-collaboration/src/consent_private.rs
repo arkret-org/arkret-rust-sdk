@@ -132,7 +132,7 @@ impl ConsentPrivateProxyResponseBody {
             || self.realm_id != request.realm_id
             || self.governance_generation != request.governance_generation
             || self.effective_stream_head.stream_ref
-                != (arkret_wire::CommitStreamRef::Realm {
+                != (arkret_wire::StreamRef::Realm {
                     realm_id: request.realm_id.clone(),
                 })
             || self.response_body.kind() != request.command.kind()
@@ -153,7 +153,7 @@ impl ConsentPrivateProxyResponseBody {
 #[cfg(test)]
 mod tests {
     use arkret_wire::{
-        AccountId, ActorId, CommitStreamHead, CommitStreamRef, DeviceId, RealmCommitId, RealmId,
+        AccountId, ActorId, CommitStreamHead, DeviceId, RealmId, StreamCommitId, StreamRef,
     };
 
     use super::*;
@@ -225,11 +225,11 @@ mod tests {
             realm_id: request.realm_id.clone(),
             governance_generation: 2,
             effective_stream_head: CommitStreamHead {
-                stream_ref: CommitStreamRef::Realm {
+                stream_ref: StreamRef::Realm {
                     realm_id: request.realm_id.clone(),
                 },
                 stream_position: 9,
-                commit_id: RealmCommitId::from_digest([17; 32]),
+                commit_id: StreamCommitId::from_digest([17; 32]),
             },
             evaluated_at: at,
             expires_at: request.expires_at,
@@ -270,11 +270,11 @@ mod tests {
             holder_account_id: request.holder_account_id,
             governance_generation: 2,
             effective_stream_head: CommitStreamHead {
-                stream_ref: CommitStreamRef::Realm {
+                stream_ref: StreamRef::Realm {
                     realm_id: request.realm_id,
                 },
                 stream_position: 9,
-                commit_id: RealmCommitId::from_digest([17; 32]),
+                commit_id: StreamCommitId::from_digest([17; 32]),
             },
             nonce: arkret_canonical::base64url_encode([7; 16]),
             state_digest: arkret_wire::Hash::new(arkret_canonical::sha256_digest(
@@ -349,7 +349,7 @@ impl ConsentPrivateEffectsPublishRequestBody {
             || self.realm_id != *realm
             || self.governance_generation != generation
             || self.effective_stream_head.stream_ref
-                != (arkret_wire::CommitStreamRef::Realm {
+                != (arkret_wire::StreamRef::Realm {
                     realm_id: realm.clone(),
                 })
             || self.evaluated_at > at
@@ -397,9 +397,9 @@ mod publication_tests {
             governance_generation: 2,
             nonce: arkret_canonical::base64url_encode([19; 32]),
             effective_stream_head: arkret_wire::CommitStreamHead {
-                stream_ref: arkret_wire::CommitStreamRef::Realm { realm_id: realm },
+                stream_ref: arkret_wire::StreamRef::Realm { realm_id: realm },
                 stream_position: 9,
-                commit_id: arkret_wire::RealmCommitId::from_digest([22; 32]),
+                commit_id: arkret_wire::StreamCommitId::from_digest([22; 32]),
             },
             evaluated_at: at,
             expires_at: at + chrono::Duration::seconds(30),

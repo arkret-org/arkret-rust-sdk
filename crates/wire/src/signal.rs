@@ -25,8 +25,8 @@ use crate::event_envelope::ScopeRef;
 use crate::generated::ProofContextId;
 use crate::primitives::Audience;
 use crate::{
-    ActorId, Base64UrlString, DeviceId, Did, DidUrl, EventId, ExporterLabelId, Hash, RealmCommitId,
-    RealmId, canonical, project_did_to_core_id,
+    ActorId, Base64UrlString, DeviceId, Did, DidUrl, EventId, ExporterLabelId, Hash, RealmId,
+    StreamCommitId, canonical, project_did_to_core_id,
 };
 
 /// Construction identifier of the v1 Signal payload.
@@ -156,13 +156,12 @@ pub struct SignalKeyRef {
 /// from [`SignalEnvelope::aead_binding`] with no allocation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SignalAeadBinding<'a> {
-    pub realm_id: &'a RealmId,
     pub scope_ref: &'a ScopeRef,
     pub sender_actor_id: &'a ActorId,
     pub sender_device_id: Option<&'a DeviceId>,
     /// Exact head of this scope's independent commit stream used for current
     /// sender authorization.
-    pub authority_commit_id: &'a RealmCommitId,
+    pub authority_commit_id: &'a StreamCommitId,
     pub signal_class: SignalClass,
     pub sent_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
@@ -184,14 +183,9 @@ impl SignalAeadBinding<'_> {
     /// under a header an ingress would then reject.
     pub fn validate(&self) -> Result<()> {
         self.sender_actor_id.validate()?;
-        if self.scope_ref.realm_id_opt() != Some(self.realm_id) {
-            return Err(WireError::Protocol(
-                "signal scope_ref.realm_id must equal the envelope realm_id".to_owned(),
-            ));
-        }
         if !matches!(
             self.scope_ref,
-            ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. }
+            ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. } | ScopeRef::Call { .. }
         ) {
             return Err(WireError::Protocol(
                 "Signal requires a content scope".to_owned(),
@@ -240,10 +234,6 @@ impl SignalAeadBinding<'_> {
     /// than the raw bytes means a receiver AADs whatever it actually read.
     pub fn aad_bytes(&self, nonce: &str) -> Result<Vec<u8>> {
         let mut object = serde_json::Map::new();
-        object.insert(
-            "realm_id".to_owned(),
-            Value::String(self.realm_id.as_str().to_owned()),
-        );
         object.insert(
             "scope_ref".to_owned(),
             serde_json::to_value(self.scope_ref)?,
@@ -325,7 +315,6 @@ pub struct SignalProof {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignalEnvelope {
-    pub realm_id: RealmId,
     pub scope_ref: ScopeRef,
     pub sender_actor_id: ActorId,
     #[serde(
@@ -334,7 +323,7 @@ pub struct SignalEnvelope {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub sender_device_id: Option<DeviceId>,
-    pub authority_commit_id: RealmCommitId,
+    pub authority_commit_id: StreamCommitId,
     pub signal_class: SignalClass,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub sent_at: DateTime<Utc>,
@@ -379,7 +368,6 @@ impl SignalEnvelope {
     /// a finished envelope cannot drift apart in what they authenticate.
     pub fn aead_binding(&self) -> SignalAeadBinding<'_> {
         SignalAeadBinding {
-            realm_id: &self.realm_id,
             scope_ref: &self.scope_ref,
             sender_actor_id: &self.sender_actor_id,
             sender_device_id: self.sender_device_id.as_ref(),
@@ -614,9 +602,7 @@ impl SignalRelayRequestBody {
             )));
         }
         for signal in &self.signals {
-            if signal.realm_id != self.realm_id
-                || signal.scope_ref.realm_id_opt() != Some(&self.realm_id)
-            {
+            if signal.scope_ref.as_realm_scope() != Some(&self.realm_id) {
                 return Err(WireError::Protocol(
                     "signal relay request and every envelope must use one realm_id".to_owned(),
                 ));
@@ -673,7 +659,7 @@ mod tests {
             actor(),
             device(),
             DidUrl::new(format!("{}#{}", actor_did(), device())).unwrap(),
-            RealmCommitId::from_digest([0xaa; 32]),
+            StreamCommitId::from_digest([0xaa; 32]),
             signal_class,
             sent_at(),
             sent_at() + Duration::seconds(ttl_seconds),
@@ -685,7 +671,7 @@ mod tests {
         let signal = envelope(SignalClass::Session, 30);
         let mut wire = serde_json::to_value(signal).unwrap();
         wire["parent_realm_authority_commit_id"] =
-            serde_json::json!(RealmCommitId::from_digest([0x41; 32]));
+            serde_json::json!(StreamCommitId::from_digest([0x41; 32]));
         assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
     }
 

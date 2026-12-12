@@ -173,7 +173,7 @@ impl Client {
             .signal_send_batch_with_transport_observation(&batch)
             .await?;
         let expected_digest = envelope.envelope_digest()?;
-        let [outcome] = response.outcomes.as_slice() else {
+        let [outcome] = response.results.as_slice() else {
             return Err(Error::Protocol(
                 "single Signal batch must return exactly one outcome".into(),
             ));
@@ -181,13 +181,13 @@ impl Client {
         match outcome {
             SignalBatchItemOutcome::Accepted {
                 accepted: true,
-                realm_id,
+                scope_ref,
                 envelope_digest,
                 dispatched_recipient_count,
-            } if *realm_id == envelope.realm_id && *envelope_digest == expected_digest => Ok((
+            } if *scope_ref == envelope.scope_ref && *envelope_digest == expected_digest => Ok((
                 SignalSubmitResponseBody {
                     accepted: true,
-                    realm_id: realm_id.clone(),
+                    scope_ref: scope_ref.clone(),
                     envelope_digest: envelope_digest.clone(),
                     dispatched_recipient_count: *dispatched_recipient_count,
                     server_received_at: Some(response.server_received_at),
@@ -196,11 +196,11 @@ impl Client {
             )),
             SignalBatchItemOutcome::Rejected {
                 accepted: false,
-                realm_id,
+                scope_ref,
                 envelope_digest,
                 error_code,
                 reason_code,
-            } if *realm_id == envelope.realm_id && *envelope_digest == expected_digest => {
+            } if *scope_ref == envelope.scope_ref && *envelope_digest == expected_digest => {
                 Err(Error::SignalRejected {
                     error_code: error_code.clone(),
                     reason_code: reason_code.clone(),

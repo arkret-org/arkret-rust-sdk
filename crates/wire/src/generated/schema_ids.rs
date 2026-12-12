@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=227, active=227
+// Entries: schema_ids=239, active=239
 
 use serde::{Deserialize, Serialize};
 
@@ -29,11 +29,6 @@ pub enum SchemaId {
     AgentProducerEvidenceV1,
     AgentProvisionV1,
     AgentRequestedScopeDisclosureV1,
-    AgentSidecarV1,
-    AgentSidecarEventExchangeBindingV1,
-    AgentSidecarExchangeControlV1,
-    AgentSidecarExchangeProjectionV1,
-    AgentSidecarViewStateV1,
     AppletAuthorityMaterialV1,
     AppletBotAuthoringRequestBasisV1,
     AppletBotOperationsV1,
@@ -62,6 +57,7 @@ pub enum SchemaId {
     CallSignalPlaintextV1,
     CallTranscriptArtifactV1,
     CapabilityV1,
+    ClientUiStateV1,
     CommittedEventSubscribeFrameV1,
     CommonIdsV1,
     ConsentOperationsV1,
@@ -94,6 +90,7 @@ pub enum SchemaId {
     DndScheduleV1,
     DraftSyncV1,
     EncryptedEnvelopeV1,
+    EncryptedIndexManifestV1,
     ErasureReceiptV1,
     ErasureReceiptOperationsV1,
     ErasureVerificationStubV1,
@@ -141,6 +138,7 @@ pub enum SchemaId {
     MlsRosterAuthorityV1,
     MlsWelcomeDeliveryV1,
     NotificationV1,
+    NotificationInboxV1,
     ObjectAddressingV1,
     PatchV1,
     PersonalProductivityV1,
@@ -155,17 +153,18 @@ pub enum SchemaId {
     PrivateProfileFieldsV1,
     PublicKeyV1,
     PushOperationsV1,
+    PushRulesV1,
     QueryV1,
     ReadCursorV1,
     ReadCursorOperationsV1,
     ReadCursorUpdateV1,
     ReadReceiptV1,
+    ReadReceiptPreferencesV1,
     RealmV1,
     RealmActorCreateV1,
     RealmActorMaterialV1,
     RealmAuthorityBundleV1,
     RealmAuthorityHandoffV1,
-    RealmCommitV1,
     RealmGenesisV1,
     RealmGhostV1,
     RealmInviteLinkV1,
@@ -183,8 +182,10 @@ pub enum SchemaId {
     RealmOrganizationOperationsV1,
     RealmProfileV1,
     RealmReadOperationsV1,
+    RealmRemarkV1,
     RealmStateSnapshotV1,
     RealmStreamPageV1,
+    RealmTagsV1,
     RecoveryCompletionAttestationV1,
     RecoveryPolicyV1,
     RecoveryReceiptV1,
@@ -195,8 +196,11 @@ pub enum SchemaId {
     RecoverySessionV1,
     RegistrationDidEvidenceV1,
     RelationV1,
+    ReminderV1,
     ResourceSelectorV1,
     RsvpV1,
+    SavedItemV1,
+    ScheduledSendV1,
     ScopeRetirementDeliveryAttestationV1,
     ScopeRetirementProofV1,
     SdkConformanceClaimV1,
@@ -206,6 +210,11 @@ pub enum SchemaId {
     ServiceDescribeV1,
     ServiceIdentityBundleV1,
     ServiceOperationDtosV1,
+    SidecarV1,
+    SidecarEventExchangeBindingV1,
+    SidecarExchangeControlV1,
+    SidecarExchangeProjectionV1,
+    SidecarViewStateV1,
     SignalEnvelopeV1,
     SignalMessageStreamV1,
     SignalPresenceV1,
@@ -214,8 +223,11 @@ pub enum SchemaId {
     SignalTypingV1,
     SignerKeyQueryRequestV1,
     SignerKeyQueryResponseBodyV1,
+    SnoozeV1,
     SpaceV1,
+    StickerCollectionV1,
     StrandV1,
+    StreamCommitV1,
     StringProfilesV1,
     TimeV1,
     TransportBindingV1,
@@ -260,11 +272,6 @@ impl SchemaId {
         Self::AgentProducerEvidenceV1,
         Self::AgentProvisionV1,
         Self::AgentRequestedScopeDisclosureV1,
-        Self::AgentSidecarV1,
-        Self::AgentSidecarEventExchangeBindingV1,
-        Self::AgentSidecarExchangeControlV1,
-        Self::AgentSidecarExchangeProjectionV1,
-        Self::AgentSidecarViewStateV1,
         Self::AppletAuthorityMaterialV1,
         Self::AppletBotAuthoringRequestBasisV1,
         Self::AppletBotOperationsV1,
@@ -293,6 +300,7 @@ impl SchemaId {
         Self::CallSignalPlaintextV1,
         Self::CallTranscriptArtifactV1,
         Self::CapabilityV1,
+        Self::ClientUiStateV1,
         Self::CommittedEventSubscribeFrameV1,
         Self::CommonIdsV1,
         Self::ConsentOperationsV1,
@@ -325,6 +333,7 @@ impl SchemaId {
         Self::DndScheduleV1,
         Self::DraftSyncV1,
         Self::EncryptedEnvelopeV1,
+        Self::EncryptedIndexManifestV1,
         Self::ErasureReceiptV1,
         Self::ErasureReceiptOperationsV1,
         Self::ErasureVerificationStubV1,
@@ -372,6 +381,7 @@ impl SchemaId {
         Self::MlsRosterAuthorityV1,
         Self::MlsWelcomeDeliveryV1,
         Self::NotificationV1,
+        Self::NotificationInboxV1,
         Self::ObjectAddressingV1,
         Self::PatchV1,
         Self::PersonalProductivityV1,
@@ -386,17 +396,18 @@ impl SchemaId {
         Self::PrivateProfileFieldsV1,
         Self::PublicKeyV1,
         Self::PushOperationsV1,
+        Self::PushRulesV1,
         Self::QueryV1,
         Self::ReadCursorV1,
         Self::ReadCursorOperationsV1,
         Self::ReadCursorUpdateV1,
         Self::ReadReceiptV1,
+        Self::ReadReceiptPreferencesV1,
         Self::RealmV1,
         Self::RealmActorCreateV1,
         Self::RealmActorMaterialV1,
         Self::RealmAuthorityBundleV1,
         Self::RealmAuthorityHandoffV1,
-        Self::RealmCommitV1,
         Self::RealmGenesisV1,
         Self::RealmGhostV1,
         Self::RealmInviteLinkV1,
@@ -414,8 +425,10 @@ impl SchemaId {
         Self::RealmOrganizationOperationsV1,
         Self::RealmProfileV1,
         Self::RealmReadOperationsV1,
+        Self::RealmRemarkV1,
         Self::RealmStateSnapshotV1,
         Self::RealmStreamPageV1,
+        Self::RealmTagsV1,
         Self::RecoveryCompletionAttestationV1,
         Self::RecoveryPolicyV1,
         Self::RecoveryReceiptV1,
@@ -426,8 +439,11 @@ impl SchemaId {
         Self::RecoverySessionV1,
         Self::RegistrationDidEvidenceV1,
         Self::RelationV1,
+        Self::ReminderV1,
         Self::ResourceSelectorV1,
         Self::RsvpV1,
+        Self::SavedItemV1,
+        Self::ScheduledSendV1,
         Self::ScopeRetirementDeliveryAttestationV1,
         Self::ScopeRetirementProofV1,
         Self::SdkConformanceClaimV1,
@@ -437,6 +453,11 @@ impl SchemaId {
         Self::ServiceDescribeV1,
         Self::ServiceIdentityBundleV1,
         Self::ServiceOperationDtosV1,
+        Self::SidecarV1,
+        Self::SidecarEventExchangeBindingV1,
+        Self::SidecarExchangeControlV1,
+        Self::SidecarExchangeProjectionV1,
+        Self::SidecarViewStateV1,
         Self::SignalEnvelopeV1,
         Self::SignalMessageStreamV1,
         Self::SignalPresenceV1,
@@ -445,8 +466,11 @@ impl SchemaId {
         Self::SignalTypingV1,
         Self::SignerKeyQueryRequestV1,
         Self::SignerKeyQueryResponseBodyV1,
+        Self::SnoozeV1,
         Self::SpaceV1,
+        Self::StickerCollectionV1,
         Self::StrandV1,
+        Self::StreamCommitV1,
         Self::StringProfilesV1,
         Self::TimeV1,
         Self::TransportBindingV1,
@@ -491,11 +515,6 @@ impl SchemaId {
         Self::AgentProducerEvidenceV1,
         Self::AgentProvisionV1,
         Self::AgentRequestedScopeDisclosureV1,
-        Self::AgentSidecarV1,
-        Self::AgentSidecarEventExchangeBindingV1,
-        Self::AgentSidecarExchangeControlV1,
-        Self::AgentSidecarExchangeProjectionV1,
-        Self::AgentSidecarViewStateV1,
         Self::AppletAuthorityMaterialV1,
         Self::AppletBotAuthoringRequestBasisV1,
         Self::AppletBotOperationsV1,
@@ -524,6 +543,7 @@ impl SchemaId {
         Self::CallSignalPlaintextV1,
         Self::CallTranscriptArtifactV1,
         Self::CapabilityV1,
+        Self::ClientUiStateV1,
         Self::CommittedEventSubscribeFrameV1,
         Self::CommonIdsV1,
         Self::ConsentOperationsV1,
@@ -556,6 +576,7 @@ impl SchemaId {
         Self::DndScheduleV1,
         Self::DraftSyncV1,
         Self::EncryptedEnvelopeV1,
+        Self::EncryptedIndexManifestV1,
         Self::ErasureReceiptV1,
         Self::ErasureReceiptOperationsV1,
         Self::ErasureVerificationStubV1,
@@ -603,6 +624,7 @@ impl SchemaId {
         Self::MlsRosterAuthorityV1,
         Self::MlsWelcomeDeliveryV1,
         Self::NotificationV1,
+        Self::NotificationInboxV1,
         Self::ObjectAddressingV1,
         Self::PatchV1,
         Self::PersonalProductivityV1,
@@ -617,17 +639,18 @@ impl SchemaId {
         Self::PrivateProfileFieldsV1,
         Self::PublicKeyV1,
         Self::PushOperationsV1,
+        Self::PushRulesV1,
         Self::QueryV1,
         Self::ReadCursorV1,
         Self::ReadCursorOperationsV1,
         Self::ReadCursorUpdateV1,
         Self::ReadReceiptV1,
+        Self::ReadReceiptPreferencesV1,
         Self::RealmV1,
         Self::RealmActorCreateV1,
         Self::RealmActorMaterialV1,
         Self::RealmAuthorityBundleV1,
         Self::RealmAuthorityHandoffV1,
-        Self::RealmCommitV1,
         Self::RealmGenesisV1,
         Self::RealmGhostV1,
         Self::RealmInviteLinkV1,
@@ -645,8 +668,10 @@ impl SchemaId {
         Self::RealmOrganizationOperationsV1,
         Self::RealmProfileV1,
         Self::RealmReadOperationsV1,
+        Self::RealmRemarkV1,
         Self::RealmStateSnapshotV1,
         Self::RealmStreamPageV1,
+        Self::RealmTagsV1,
         Self::RecoveryCompletionAttestationV1,
         Self::RecoveryPolicyV1,
         Self::RecoveryReceiptV1,
@@ -657,8 +682,11 @@ impl SchemaId {
         Self::RecoverySessionV1,
         Self::RegistrationDidEvidenceV1,
         Self::RelationV1,
+        Self::ReminderV1,
         Self::ResourceSelectorV1,
         Self::RsvpV1,
+        Self::SavedItemV1,
+        Self::ScheduledSendV1,
         Self::ScopeRetirementDeliveryAttestationV1,
         Self::ScopeRetirementProofV1,
         Self::SdkConformanceClaimV1,
@@ -668,6 +696,11 @@ impl SchemaId {
         Self::ServiceDescribeV1,
         Self::ServiceIdentityBundleV1,
         Self::ServiceOperationDtosV1,
+        Self::SidecarV1,
+        Self::SidecarEventExchangeBindingV1,
+        Self::SidecarExchangeControlV1,
+        Self::SidecarExchangeProjectionV1,
+        Self::SidecarViewStateV1,
         Self::SignalEnvelopeV1,
         Self::SignalMessageStreamV1,
         Self::SignalPresenceV1,
@@ -676,8 +709,11 @@ impl SchemaId {
         Self::SignalTypingV1,
         Self::SignerKeyQueryRequestV1,
         Self::SignerKeyQueryResponseBodyV1,
+        Self::SnoozeV1,
         Self::SpaceV1,
+        Self::StickerCollectionV1,
         Self::StrandV1,
+        Self::StreamCommitV1,
         Self::StringProfilesV1,
         Self::TimeV1,
         Self::TransportBindingV1,
@@ -739,7 +775,7 @@ impl SchemaId {
     /// binding authority, verification method, state digest and observation window.
     pub const AGENT_AUTHORITY_STATE_ATTESTATION_V1: &'static str =
         "ak.schema.agent_authority_state_attestation.v1";
-    /// Portable Agent Authority state evidence: one exact confirmed RealmCommit state, its JCS
+    /// Portable Agent Authority state evidence: one exact confirmed StreamCommit state, its JCS
     /// SHA-256 digest and the single Agent Authority attestation over that digest.
     pub const AGENT_AUTHORITY_STATE_EVIDENCE_V1: &'static str =
         "ak.schema.agent_authority_state_evidence.v1";
@@ -758,26 +794,6 @@ impl SchemaId {
     /// challenge. A distinct consumer from Agent SessionGrant issuance.
     pub const AGENT_REQUESTED_SCOPE_DISCLOSURE_V1: &'static str =
         "ak.schema.agent_requested_scope_disclosure.v1";
-    /// Controller-owned private AI workspace with native Sidecar scope and ownership-derived Agent
-    /// access. Its participant set is fixed by its controller binding. See zh/models/sidecar.md.
-    pub const AGENT_SIDECAR_V1: &'static str = "ak.schema.agent_sidecar.v1";
-    /// Closed exchange binding inside the encrypted metadata plaintext of Sidecar-scoped Message
-    /// events. Sole normative declaration of explicit user-facing/internal response disposition.
-    /// Never legal in plaintext metadata or shared Realm events. See zh/models/sidecar.md section
-    /// 8.
-    pub const AGENT_SIDECAR_EVENT_EXCHANGE_BINDING_V1: &'static str =
-        "ak.schema.agent_sidecar_event_exchange_binding.v1";
-    /// Closed plaintext encrypted by ak.agent.sidecar.exchange.control. Sole durable source of
-    /// Sidecar exchange coordinator reassignment and terminal state.
-    pub const AGENT_SIDECAR_EXCHANGE_CONTROL_V1: &'static str =
-        "ak.schema.agent_sidecar_exchange_control.v1";
-    /// Disposable controller-device-local Event-fold cache for one source-routed Sidecar exchange.
-    /// Not Account Data or wire truth.
-    pub const AGENT_SIDECAR_EXCHANGE_PROJECTION_V1: &'static str =
-        "ak.schema.agent_sidecar_exchange_projection.v1";
-    /// Controller-private decrypted Account Data for per-context Sidecar pin and local collapse
-    /// state; it does not carry a display mode.
-    pub const AGENT_SIDECAR_VIEW_STATE_V1: &'static str = "ak.schema.agent_sidecar_view_state.v1";
     /// Exact Service-authenticated parent grant and current material; no group content.
     pub const APPLET_AUTHORITY_MATERIAL_V1: &'static str = "ak.schema.applet_authority_material.v1";
     /// Exact installed Service Bot creation intent and scope.
@@ -837,7 +853,7 @@ impl SchemaId {
     /// Authority submission, stream scan, authority bundle and handoff operations.
     pub const AUTHORITY_COMMIT_OPERATIONS_V1: &'static str =
         "ak.schema.authority_commit_operations.v1";
-    /// Recovery or admission signer policy accepted at one RealmCommit.
+    /// Recovery or admission signer policy accepted at one StreamCommit.
     pub const AUTHORITY_SET_POLICY_V1: &'static str = "ak.schema.authority_set_policy.v1";
     /// Closed request/response DTO bundle for ak.self.keys.read.lookup.v1,
     /// ak.peer.keys.read.lookup.v1, and key backup put/list/delete/unlock operations.
@@ -865,6 +881,8 @@ impl SchemaId {
     /// retention audit.
     pub const CALL_TRANSCRIPT_ARTIFACT_V1: &'static str = "ak.schema.call_transcript_artifact.v1";
     pub const CAPABILITY_V1: &'static str = "ak.schema.capability.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.client.ui_state.
+    pub const CLIENT_UI_STATE_V1: &'static str = "ak.schema.client_ui_state.v1";
     /// Closed data/control frame union for ak.self.committed_event.stream.subscribe.v1.
     pub const COMMITTED_EVENT_SUBSCRIBE_FRAME_V1: &'static str =
         "ak.schema.committed_event_subscribe_frame.v1";
@@ -940,12 +958,12 @@ impl SchemaId {
     /// (stage / finalize / resolve / code claim / status). See device-lifecycle.md §2.1.1.
     pub const DEVICE_PAIRING_OPERATIONS_V1: &'static str = "ak.schema.device_pairing_operations.v1";
     /// Closed PCR-policy recovery payload binding one account-local lineage, accepted
-    /// policy/session, monotonic PCR generation CAS, complete pre-fence RealmCommit checkpoint and
+    /// policy/session, monotonic PCR generation CAS, complete pre-fence StreamCommit checkpoint and
     /// replacement authorization digest.
     pub const DEVICE_REANCHOR_V1: &'static str = "ak.schema.device_reanchor.v1";
     /// Authority-commit-owned durable state for ak.device.revoke security transactions: exact
     /// authority/device/generation binding, universal revocation_pending gates, terminal
-    /// command-result release, fault retention and consecutive same-stream RealmCommit finality.
+    /// command-result release, fault retention and consecutive same-stream StreamCommit finality.
     pub const DEVICE_REVOCATION_STATE_V1: &'static str = "ak.schema.device_revocation_state.v1";
     /// Verified DID binding contracts behind identity/did-usage-and-verification.md §5: canonical
     /// evidence receipt (evidence_digest), canonical resolver policy snapshot (policy_digest),
@@ -971,6 +989,9 @@ impl SchemaId {
     /// Encrypted account-data plaintext shape for cross-device draft sync.
     pub const DRAFT_SYNC_V1: &'static str = "ak.schema.draft_sync.v1";
     pub const ENCRYPTED_ENVELOPE_V1: &'static str = "ak.schema.encrypted_envelope.v1";
+    /// Holder-side encrypted Account Data plaintext for
+    /// ak.search.index_manifest.v1:&lt;scope_key&gt;.
+    pub const ENCRYPTED_INDEX_MANIFEST_V1: &'static str = "ak.schema.encrypted_index_manifest.v1";
     /// Signed hard-erasure receipt payload for ak.audit.erasure_receipt
     pub const ERASURE_RECEIPT_V1: &'static str = "ak.schema.erasure_receipt.v1";
     /// Closed service-to-service submission, signed acceptance and retrieval carriers for erasure
@@ -1029,12 +1050,12 @@ impl SchemaId {
     /// notify the holder.
     pub const INVITE_RECEIVE_POLICY_V1: &'static str = "ak.schema.invite_receive_policy.v1";
     /// Encrypted signed append-only key-backup envelope. Its only optional source checkpoint is
-    /// source_commit_ref{realm_commit_id,device_generation_ref}; source_ref, nested/full
+    /// source_commit_ref{stream_commit_id,device_generation_ref}; source_ref, nested/full
     /// CommittedEventRef, string generation, Seal and frontier forms are not v1 wire.
     pub const KEY_BACKUP_V1: &'static str = "ak.schema.key_backup.v1";
     /// Signed principal-control record selecting the active backup series for one (actor_id,
     /// backup_kind), with the sole source anchor
-    /// source_commit_ref{realm_commit_id,device_generation_ref}.
+    /// source_commit_ref{stream_commit_id,device_generation_ref}.
     pub const KEY_BACKUP_ACTIVE_SERIES_V1: &'static str = "ak.schema.key_backup_active_series.v1";
     /// Canonical plaintext keybag opened from a ak.schema.key_backup.v1 envelope.
     pub const KEY_BACKUP_PLAINTEXT_V1: &'static str = "ak.schema.key_backup_plaintext.v1";
@@ -1089,6 +1110,9 @@ impl SchemaId {
     /// Producer-signed recipient Welcome delivery.
     pub const MLS_WELCOME_DELIVERY_V1: &'static str = "ak.schema.mls_welcome_delivery.v1";
     pub const NOTIFICATION_V1: &'static str = "ak.schema.notification.v1";
+    /// Holder-side encrypted Account Data plaintext for
+    /// ak.notifications.inbox.&lt;notification_id&gt;.
+    pub const NOTIFICATION_INBOX_V1: &'static str = "ak.schema.notification_inbox.v1";
     /// Canonical address-link target descriptor and signed token claims.
     pub const OBJECT_ADDRESSING_V1: &'static str = "ak.schema.object_addressing.v1";
     /// Registered schema for the canonical Arkret field-patch wire format.
@@ -1111,7 +1135,7 @@ impl SchemaId {
     /// Signed online invite locator asserting an exact AccountId for private invite delivery.
     pub const PRINCIPAL_LOCATOR_V1: &'static str = "ak.schema.principal_locator.v1";
     /// Closed wire carriers scoped to a single principal: PCR genesis, participation replacement,
-    /// history ingress contracts, Sidecar staging and shared primitives.
+    /// history ingress contracts, atomic Sidecar creation and shared primitives.
     pub const PRINCIPAL_OPERATIONS_V1: &'static str = "ak.schema.principal_operations.v1";
     /// Closed adapter-discriminated registration anchor consumed identically by human registration
     /// and PCR genesis.
@@ -1126,6 +1150,8 @@ impl SchemaId {
     pub const PUBLIC_KEY_V1: &'static str = "ak.schema.public_key.v1";
     /// Closed request/response DTO bundle for push device registration and push wakeup delivery.
     pub const PUSH_OPERATIONS_V1: &'static str = "ak.schema.push_operations.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.push_rules.
+    pub const PUSH_RULES_V1: &'static str = "ak.schema.push_rules.v1";
     /// Canonical wire schema for client query / projection (query_request) and search
     /// (search_request) request bodies plus reusable filter / sort / relation-query $defs. The
     /// OpenAPI QueryRequestBody / SearchRequestBody / QueryFilter / FieldFilter / BooleanFilter /
@@ -1142,6 +1168,8 @@ impl SchemaId {
     pub const READ_CURSOR_UPDATE_V1: &'static str = "ak.schema.read_cursor_update.v1";
     /// Closed decrypted Signal payload profile for ak.receipt.read timeline read hints.
     pub const READ_RECEIPT_V1: &'static str = "ak.schema.read_receipt.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.read_receipt.preferences.
+    pub const READ_RECEIPT_PREFERENCES_V1: &'static str = "ak.schema.read_receipt_preferences.v1";
     pub const REALM_V1: &'static str = "ak.schema.realm.v1";
     /// Realm-owned Applet Bot/Ghost private identity/control contract.
     pub const REALM_ACTOR_CREATE_V1: &'static str = "ak.schema.realm_actor_create.v1";
@@ -1151,8 +1179,6 @@ impl SchemaId {
     pub const REALM_AUTHORITY_BUNDLE_V1: &'static str = "ak.schema.realm_authority_bundle.v1";
     /// Dual-signed planned authority generation transfer.
     pub const REALM_AUTHORITY_HANDOFF_V1: &'static str = "ak.schema.realm_authority_handoff.v1";
-    /// Authority-signed finality record for one Realm or Sidecar stream.
-    pub const REALM_COMMIT_V1: &'static str = "ak.schema.realm_commit.v1";
     pub const REALM_GENESIS_V1: &'static str = "ak.schema.realm_genesis.v1";
     /// Closed schemas for lightweight external bridge Ghost Actors (ActorId kind=ghost,
     /// realm_ghost_status, and ak.realm.ghost.{create,profile.update,status.set}).
@@ -1210,11 +1236,15 @@ impl SchemaId {
     /// Closed response DTOs for ACL-filtered enumeration of one Realm authority streams; see
     /// zh/sync/service-surface.md section 4.6.
     pub const REALM_READ_OPERATIONS_V1: &'static str = "ak.schema.realm_read_operations.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.contacts.realm.&lt;realm_id&gt;.
+    pub const REALM_REMARK_V1: &'static str = "ak.schema.realm_remark.v1";
     pub const REALM_STATE_SNAPSHOT_V1: &'static str = "ak.schema.realm_state_snapshot.v1";
     /// Paginated ACL-filtered enumeration outcome of one Realm's authority streams: per-stream
     /// head_commit_ref, next_position and the caller's readable_floor, plus next_cursor and
     /// has_more.
     pub const REALM_STREAM_PAGE_V1: &'static str = "ak.schema.realm_stream_page.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.tags.realm.&lt;realm_id&gt;.
+    pub const REALM_TAGS_V1: &'static str = "ak.schema.realm_tags.v1";
     /// Coordinator-signed proof of a durably completed RecoveryTransaction for recovery grant
     /// promotion.
     pub const RECOVERY_COMPLETION_ATTESTATION_V1: &'static str =
@@ -1248,9 +1278,17 @@ impl SchemaId {
     /// Account-local registration DID evidence retained for onboarding and recovery audit.
     pub const REGISTRATION_DID_EVIDENCE_V1: &'static str = "ak.schema.registration_did_evidence.v1";
     pub const RELATION_V1: &'static str = "ak.schema.relation.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.reminders.v1:&lt;id&gt;.
+    pub const REMINDER_V1: &'static str = "ak.schema.reminder.v1";
     pub const RESOURCE_SELECTOR_V1: &'static str = "ak.schema.resource_selector.v1";
     /// Payload schema for ak.rsvp.set.
     pub const RSVP_V1: &'static str = "ak.schema.rsvp.v1";
+    /// Holder-side encrypted Account Data plaintext for
+    /// ak.saved.v1:&lt;collection_key&gt;:&lt;target_key&gt;.
+    pub const SAVED_ITEM_V1: &'static str = "ak.schema.saved_item.v1";
+    /// Holder-side encrypted Account Data plaintext for
+    /// ak.scheduled_send.v1:&lt;scheduled_send_id&gt;.
+    pub const SCHEDULED_SEND_V1: &'static str = "ak.schema.scheduled_send.v1";
     /// Fresh current-governor delivery binding an immutable historical scope proof and exact
     /// current request.
     pub const SCOPE_RETIREMENT_DELIVERY_ATTESTATION_V1: &'static str =
@@ -1279,6 +1317,25 @@ impl SchemaId {
     /// Canonical DTO bundle for service operation request/response shapes migrated out of OpenAPI
     /// inline components.
     pub const SERVICE_OPERATION_DTOS_V1: &'static str = "ak.schema.service_operation_dtos.v1";
+    /// Controller-owned private AI workspace with native Sidecar scope and ownership-derived Agent
+    /// access. Its participant set is fixed by its controller binding. See zh/models/sidecar.md.
+    pub const SIDECAR_V1: &'static str = "ak.schema.sidecar.v1";
+    /// Closed exchange binding inside the permitted plaintext metadata or authenticated encrypted
+    /// metadata of Sidecar-scoped Message events. Sole normative declaration of explicit
+    /// user-facing/internal response disposition. Never legal in plaintext metadata or shared Realm
+    /// events. See zh/models/sidecar.md section 8.
+    pub const SIDECAR_EVENT_EXCHANGE_BINDING_V1: &'static str =
+        "ak.schema.sidecar_event_exchange_binding.v1";
+    /// Closed control selected by the signed protection of ak.sidecar.exchange.control. Sole
+    /// durable source of Sidecar exchange coordinator reassignment and terminal state.
+    pub const SIDECAR_EXCHANGE_CONTROL_V1: &'static str = "ak.schema.sidecar_exchange_control.v1";
+    /// Disposable controller-device-local Event-fold cache for one source-routed Sidecar exchange.
+    /// Not Account Data or wire truth.
+    pub const SIDECAR_EXCHANGE_PROJECTION_V1: &'static str =
+        "ak.schema.sidecar_exchange_projection.v1";
+    /// Controller-private decrypted Account Data for per-context Sidecar pin and local collapse
+    /// state; it does not carry a display mode.
+    pub const SIDECAR_VIEW_STATE_V1: &'static str = "ak.schema.sidecar_view_state.v1";
     /// Encrypted-only Signal envelope with exact ordinary Realm authority_commit_id; it enters
     /// proof digest and pre-encryption AAD. Product payloads remain encrypted.
     pub const SIGNAL_ENVELOPE_V1: &'static str = "ak.schema.signal_envelope.v1";
@@ -1305,8 +1362,14 @@ impl SchemaId {
     /// while unavailable echoes the exact selector.
     pub const SIGNER_KEY_QUERY_RESPONSE_BODY_V1: &'static str =
         "ak.schema.signer_key_query_response_body.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.snooze.v1:&lt;target_key&gt;.
+    pub const SNOOZE_V1: &'static str = "ak.schema.snooze.v1";
     pub const SPACE_V1: &'static str = "ak.schema.space.v1";
+    /// Holder-side encrypted Account Data plaintext for ak.collections.stickers.
+    pub const STICKER_COLLECTION_V1: &'static str = "ak.schema.sticker_collection.v1";
     pub const STRAND_V1: &'static str = "ak.schema.strand.v1";
+    /// Authority-signed finality record for one Realm or Sidecar stream.
+    pub const STREAM_COMMIT_V1: &'static str = "ak.schema.stream_commit.v1";
     /// Shared coarse JSON Schema shapes for Arkret human identifiers, IDNA domains, handles, acct
     /// URIs, and human-readable text profiles.
     pub const STRING_PROFILES_V1: &'static str = "ak.schema.string_profiles.v1";
@@ -1380,13 +1443,6 @@ impl SchemaId {
             Self::AgentProducerEvidenceV1 => Self::AGENT_PRODUCER_EVIDENCE_V1,
             Self::AgentProvisionV1 => Self::AGENT_PROVISION_V1,
             Self::AgentRequestedScopeDisclosureV1 => Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_V1,
-            Self::AgentSidecarV1 => Self::AGENT_SIDECAR_V1,
-            Self::AgentSidecarEventExchangeBindingV1 => {
-                Self::AGENT_SIDECAR_EVENT_EXCHANGE_BINDING_V1
-            }
-            Self::AgentSidecarExchangeControlV1 => Self::AGENT_SIDECAR_EXCHANGE_CONTROL_V1,
-            Self::AgentSidecarExchangeProjectionV1 => Self::AGENT_SIDECAR_EXCHANGE_PROJECTION_V1,
-            Self::AgentSidecarViewStateV1 => Self::AGENT_SIDECAR_VIEW_STATE_V1,
             Self::AppletAuthorityMaterialV1 => Self::APPLET_AUTHORITY_MATERIAL_V1,
             Self::AppletBotAuthoringRequestBasisV1 => Self::APPLET_BOT_AUTHORING_REQUEST_BASIS_V1,
             Self::AppletBotOperationsV1 => Self::APPLET_BOT_OPERATIONS_V1,
@@ -1423,6 +1479,7 @@ impl SchemaId {
             Self::CallSignalPlaintextV1 => Self::CALL_SIGNAL_PLAINTEXT_V1,
             Self::CallTranscriptArtifactV1 => Self::CALL_TRANSCRIPT_ARTIFACT_V1,
             Self::CapabilityV1 => Self::CAPABILITY_V1,
+            Self::ClientUiStateV1 => Self::CLIENT_UI_STATE_V1,
             Self::CommittedEventSubscribeFrameV1 => Self::COMMITTED_EVENT_SUBSCRIBE_FRAME_V1,
             Self::CommonIdsV1 => Self::COMMON_IDS_V1,
             Self::ConsentOperationsV1 => Self::CONSENT_OPERATIONS_V1,
@@ -1459,6 +1516,7 @@ impl SchemaId {
             Self::DndScheduleV1 => Self::DND_SCHEDULE_V1,
             Self::DraftSyncV1 => Self::DRAFT_SYNC_V1,
             Self::EncryptedEnvelopeV1 => Self::ENCRYPTED_ENVELOPE_V1,
+            Self::EncryptedIndexManifestV1 => Self::ENCRYPTED_INDEX_MANIFEST_V1,
             Self::ErasureReceiptV1 => Self::ERASURE_RECEIPT_V1,
             Self::ErasureReceiptOperationsV1 => Self::ERASURE_RECEIPT_OPERATIONS_V1,
             Self::ErasureVerificationStubV1 => Self::ERASURE_VERIFICATION_STUB_V1,
@@ -1508,6 +1566,7 @@ impl SchemaId {
             Self::MlsRosterAuthorityV1 => Self::MLS_ROSTER_AUTHORITY_V1,
             Self::MlsWelcomeDeliveryV1 => Self::MLS_WELCOME_DELIVERY_V1,
             Self::NotificationV1 => Self::NOTIFICATION_V1,
+            Self::NotificationInboxV1 => Self::NOTIFICATION_INBOX_V1,
             Self::ObjectAddressingV1 => Self::OBJECT_ADDRESSING_V1,
             Self::PatchV1 => Self::PATCH_V1,
             Self::PersonalProductivityV1 => Self::PERSONAL_PRODUCTIVITY_V1,
@@ -1522,17 +1581,18 @@ impl SchemaId {
             Self::PrivateProfileFieldsV1 => Self::PRIVATE_PROFILE_FIELDS_V1,
             Self::PublicKeyV1 => Self::PUBLIC_KEY_V1,
             Self::PushOperationsV1 => Self::PUSH_OPERATIONS_V1,
+            Self::PushRulesV1 => Self::PUSH_RULES_V1,
             Self::QueryV1 => Self::QUERY_V1,
             Self::ReadCursorV1 => Self::READ_CURSOR_V1,
             Self::ReadCursorOperationsV1 => Self::READ_CURSOR_OPERATIONS_V1,
             Self::ReadCursorUpdateV1 => Self::READ_CURSOR_UPDATE_V1,
             Self::ReadReceiptV1 => Self::READ_RECEIPT_V1,
+            Self::ReadReceiptPreferencesV1 => Self::READ_RECEIPT_PREFERENCES_V1,
             Self::RealmV1 => Self::REALM_V1,
             Self::RealmActorCreateV1 => Self::REALM_ACTOR_CREATE_V1,
             Self::RealmActorMaterialV1 => Self::REALM_ACTOR_MATERIAL_V1,
             Self::RealmAuthorityBundleV1 => Self::REALM_AUTHORITY_BUNDLE_V1,
             Self::RealmAuthorityHandoffV1 => Self::REALM_AUTHORITY_HANDOFF_V1,
-            Self::RealmCommitV1 => Self::REALM_COMMIT_V1,
             Self::RealmGenesisV1 => Self::REALM_GENESIS_V1,
             Self::RealmGhostV1 => Self::REALM_GHOST_V1,
             Self::RealmInviteLinkV1 => Self::REALM_INVITE_LINK_V1,
@@ -1554,8 +1614,10 @@ impl SchemaId {
             Self::RealmOrganizationOperationsV1 => Self::REALM_ORGANIZATION_OPERATIONS_V1,
             Self::RealmProfileV1 => Self::REALM_PROFILE_V1,
             Self::RealmReadOperationsV1 => Self::REALM_READ_OPERATIONS_V1,
+            Self::RealmRemarkV1 => Self::REALM_REMARK_V1,
             Self::RealmStateSnapshotV1 => Self::REALM_STATE_SNAPSHOT_V1,
             Self::RealmStreamPageV1 => Self::REALM_STREAM_PAGE_V1,
+            Self::RealmTagsV1 => Self::REALM_TAGS_V1,
             Self::RecoveryCompletionAttestationV1 => Self::RECOVERY_COMPLETION_ATTESTATION_V1,
             Self::RecoveryPolicyV1 => Self::RECOVERY_POLICY_V1,
             Self::RecoveryReceiptV1 => Self::RECOVERY_RECEIPT_V1,
@@ -1570,8 +1632,11 @@ impl SchemaId {
             Self::RecoverySessionV1 => Self::RECOVERY_SESSION_V1,
             Self::RegistrationDidEvidenceV1 => Self::REGISTRATION_DID_EVIDENCE_V1,
             Self::RelationV1 => Self::RELATION_V1,
+            Self::ReminderV1 => Self::REMINDER_V1,
             Self::ResourceSelectorV1 => Self::RESOURCE_SELECTOR_V1,
             Self::RsvpV1 => Self::RSVP_V1,
+            Self::SavedItemV1 => Self::SAVED_ITEM_V1,
+            Self::ScheduledSendV1 => Self::SCHEDULED_SEND_V1,
             Self::ScopeRetirementDeliveryAttestationV1 => {
                 Self::SCOPE_RETIREMENT_DELIVERY_ATTESTATION_V1
             }
@@ -1583,6 +1648,11 @@ impl SchemaId {
             Self::ServiceDescribeV1 => Self::SERVICE_DESCRIBE_V1,
             Self::ServiceIdentityBundleV1 => Self::SERVICE_IDENTITY_BUNDLE_V1,
             Self::ServiceOperationDtosV1 => Self::SERVICE_OPERATION_DTOS_V1,
+            Self::SidecarV1 => Self::SIDECAR_V1,
+            Self::SidecarEventExchangeBindingV1 => Self::SIDECAR_EVENT_EXCHANGE_BINDING_V1,
+            Self::SidecarExchangeControlV1 => Self::SIDECAR_EXCHANGE_CONTROL_V1,
+            Self::SidecarExchangeProjectionV1 => Self::SIDECAR_EXCHANGE_PROJECTION_V1,
+            Self::SidecarViewStateV1 => Self::SIDECAR_VIEW_STATE_V1,
             Self::SignalEnvelopeV1 => Self::SIGNAL_ENVELOPE_V1,
             Self::SignalMessageStreamV1 => Self::SIGNAL_MESSAGE_STREAM_V1,
             Self::SignalPresenceV1 => Self::SIGNAL_PRESENCE_V1,
@@ -1591,8 +1661,11 @@ impl SchemaId {
             Self::SignalTypingV1 => Self::SIGNAL_TYPING_V1,
             Self::SignerKeyQueryRequestV1 => Self::SIGNER_KEY_QUERY_REQUEST_V1,
             Self::SignerKeyQueryResponseBodyV1 => Self::SIGNER_KEY_QUERY_RESPONSE_BODY_V1,
+            Self::SnoozeV1 => Self::SNOOZE_V1,
             Self::SpaceV1 => Self::SPACE_V1,
+            Self::StickerCollectionV1 => Self::STICKER_COLLECTION_V1,
             Self::StrandV1 => Self::STRAND_V1,
+            Self::StreamCommitV1 => Self::STREAM_COMMIT_V1,
             Self::StringProfilesV1 => Self::STRING_PROFILES_V1,
             Self::TimeV1 => Self::TIME_V1,
             Self::TransportBindingV1 => Self::TRANSPORT_BINDING_V1,
@@ -1646,17 +1719,6 @@ impl SchemaId {
             Self::AgentRequestedScopeDisclosureV1 => {
                 "schemas/agent-requested-scope-disclosure.schema.json"
             }
-            Self::AgentSidecarV1 => "schemas/agent-sidecar.schema.json",
-            Self::AgentSidecarEventExchangeBindingV1 => {
-                "schemas/agent-sidecar-event-exchange-binding.schema.json"
-            }
-            Self::AgentSidecarExchangeControlV1 => {
-                "schemas/agent-sidecar-exchange-control.schema.json"
-            }
-            Self::AgentSidecarExchangeProjectionV1 => {
-                "schemas/agent-sidecar-exchange-projection.schema.json"
-            }
-            Self::AgentSidecarViewStateV1 => "schemas/agent-sidecar-view-state.schema.json",
             Self::AppletAuthorityMaterialV1 => "schemas/applet-authority-material.schema.json",
             Self::AppletBotAuthoringRequestBasisV1 => {
                 "schemas/applet-install-authoring.schema.json"
@@ -1701,6 +1763,7 @@ impl SchemaId {
             Self::CallSignalPlaintextV1 => "schemas/call-signal-plaintext.schema.json",
             Self::CallTranscriptArtifactV1 => "schemas/call-transcript-artifact.schema.json",
             Self::CapabilityV1 => "schemas/capability-grant.schema.json",
+            Self::ClientUiStateV1 => "schemas/account-preferences.schema.json",
             Self::CommittedEventSubscribeFrameV1 => {
                 "schemas/committed-event-subscribe-frame.schema.json"
             }
@@ -1741,6 +1804,7 @@ impl SchemaId {
             Self::DndScheduleV1 => "schemas/dnd-schedule.schema.json",
             Self::DraftSyncV1 => "schemas/draft-sync.schema.json",
             Self::EncryptedEnvelopeV1 => "schemas/encrypted-envelope.schema.json",
+            Self::EncryptedIndexManifestV1 => "schemas/search-service.schema.json",
             Self::ErasureReceiptV1 => "schemas/erasure-receipt.schema.json",
             Self::ErasureReceiptOperationsV1 => "schemas/erasure-receipt-operations.schema.json",
             Self::ErasureVerificationStubV1 => "schemas/erasure-verification-stub.schema.json",
@@ -1796,6 +1860,7 @@ impl SchemaId {
             Self::MlsRosterAuthorityV1 => "schemas/mls-roster-authority.schema.json",
             Self::MlsWelcomeDeliveryV1 => "schemas/mls-welcome-delivery.schema.json",
             Self::NotificationV1 => "schemas/notification.schema.json",
+            Self::NotificationInboxV1 => "schemas/account-preferences.schema.json",
             Self::ObjectAddressingV1 => "schemas/object-addressing.schema.json",
             Self::PatchV1 => "schemas/patch.schema.json",
             Self::PersonalProductivityV1 => "schemas/personal-productivity.schema.json",
@@ -1812,17 +1877,18 @@ impl SchemaId {
             Self::PrivateProfileFieldsV1 => "schemas/private-profile-fields.schema.json",
             Self::PublicKeyV1 => "schemas/public-key.schema.json",
             Self::PushOperationsV1 => "schemas/push-operations.schema.json",
+            Self::PushRulesV1 => "schemas/push-rules.schema.json",
             Self::QueryV1 => "schemas/query.schema.json",
             Self::ReadCursorV1 => "schemas/read-cursor.schema.json",
             Self::ReadCursorOperationsV1 => "schemas/read-cursor-operations.schema.json",
             Self::ReadCursorUpdateV1 => "schemas/device-message.schema.json",
             Self::ReadReceiptV1 => "schemas/read-receipt.schema.json",
+            Self::ReadReceiptPreferencesV1 => "schemas/account-preferences.schema.json",
             Self::RealmV1 => "schemas/realm.schema.json",
             Self::RealmActorCreateV1 => "schemas/realm-actor.schema.json",
             Self::RealmActorMaterialV1 => "schemas/realm-actor-material.schema.json",
             Self::RealmAuthorityBundleV1 => "schemas/realm-authority-bundle.schema.json",
             Self::RealmAuthorityHandoffV1 => "schemas/realm-authority-handoff.schema.json",
-            Self::RealmCommitV1 => "schemas/realm-commit.schema.json",
             Self::RealmGenesisV1 => "schemas/realm-genesis.schema.json",
             Self::RealmGhostV1 => "schemas/realm-ghost.schema.json",
             Self::RealmInviteLinkV1 => "schemas/realm-invite-link.schema.json",
@@ -1842,8 +1908,10 @@ impl SchemaId {
             }
             Self::RealmProfileV1 => "schemas/realm-profile.schema.json",
             Self::RealmReadOperationsV1 => "schemas/realm-read-operations.schema.json",
+            Self::RealmRemarkV1 => "schemas/account-preferences.schema.json",
             Self::RealmStateSnapshotV1 => "schemas/realm-state-snapshot.schema.json",
             Self::RealmStreamPageV1 => "schemas/realm-read-operations.schema.json",
+            Self::RealmTagsV1 => "schemas/account-preferences.schema.json",
             Self::RecoveryCompletionAttestationV1 => "schemas/recovery-authority.schema.json",
             Self::RecoveryPolicyV1 => "schemas/recovery-policy.schema.json",
             Self::RecoveryReceiptV1 => "schemas/recovery-receipt.schema.json",
@@ -1856,8 +1924,11 @@ impl SchemaId {
             Self::RecoverySessionV1 => "schemas/recovery-session.schema.json",
             Self::RegistrationDidEvidenceV1 => "schemas/registration-did-evidence.schema.json",
             Self::RelationV1 => "schemas/relation.schema.json",
+            Self::ReminderV1 => "schemas/personal-productivity.schema.json",
             Self::ResourceSelectorV1 => "schemas/resource-selector.schema.json",
             Self::RsvpV1 => "schemas/rsvp.schema.json",
+            Self::SavedItemV1 => "schemas/personal-productivity.schema.json",
+            Self::ScheduledSendV1 => "schemas/personal-productivity.schema.json",
             Self::ScopeRetirementDeliveryAttestationV1 => "schemas/content-encryption.schema.json",
             Self::ScopeRetirementProofV1 => "schemas/content-encryption.schema.json",
             Self::SdkConformanceClaimV1 => "schemas/sdk-conformance-claim.schema.json",
@@ -1867,6 +1938,13 @@ impl SchemaId {
             Self::ServiceDescribeV1 => "schemas/service-describe.schema.json",
             Self::ServiceIdentityBundleV1 => "schemas/service-identity-bundle.schema.json",
             Self::ServiceOperationDtosV1 => "schemas/service-operation-dtos.schema.json",
+            Self::SidecarV1 => "schemas/sidecar.schema.json",
+            Self::SidecarEventExchangeBindingV1 => {
+                "schemas/sidecar-event-exchange-binding.schema.json"
+            }
+            Self::SidecarExchangeControlV1 => "schemas/sidecar-exchange-control.schema.json",
+            Self::SidecarExchangeProjectionV1 => "schemas/sidecar-exchange-projection.schema.json",
+            Self::SidecarViewStateV1 => "schemas/sidecar-view-state.schema.json",
             Self::SignalEnvelopeV1 => "schemas/signal-envelope.schema.json",
             Self::SignalMessageStreamV1 => "schemas/signal-message-stream.schema.json",
             Self::SignalPresenceV1 => "schemas/signal-presence.schema.json",
@@ -1875,8 +1953,11 @@ impl SchemaId {
             Self::SignalTypingV1 => "schemas/signal-typing.schema.json",
             Self::SignerKeyQueryRequestV1 => "schemas/signer-key-operations.schema.json",
             Self::SignerKeyQueryResponseBodyV1 => "schemas/signer-key-operations.schema.json",
+            Self::SnoozeV1 => "schemas/personal-productivity.schema.json",
             Self::SpaceV1 => "schemas/space.schema.json",
+            Self::StickerCollectionV1 => "schemas/account-preferences.schema.json",
             Self::StrandV1 => "schemas/strand.schema.json",
+            Self::StreamCommitV1 => "schemas/stream-commit.schema.json",
             Self::StringProfilesV1 => "schemas/string-profiles.schema.json",
             Self::TimeV1 => "schemas/time.schema.json",
             Self::TransportBindingV1 => "schemas/transport-binding.schema.json",
@@ -1926,15 +2007,6 @@ impl SchemaId {
             Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_V1 => {
                 Some(Self::AgentRequestedScopeDisclosureV1)
             }
-            Self::AGENT_SIDECAR_V1 => Some(Self::AgentSidecarV1),
-            Self::AGENT_SIDECAR_EVENT_EXCHANGE_BINDING_V1 => {
-                Some(Self::AgentSidecarEventExchangeBindingV1)
-            }
-            Self::AGENT_SIDECAR_EXCHANGE_CONTROL_V1 => Some(Self::AgentSidecarExchangeControlV1),
-            Self::AGENT_SIDECAR_EXCHANGE_PROJECTION_V1 => {
-                Some(Self::AgentSidecarExchangeProjectionV1)
-            }
-            Self::AGENT_SIDECAR_VIEW_STATE_V1 => Some(Self::AgentSidecarViewStateV1),
             Self::APPLET_AUTHORITY_MATERIAL_V1 => Some(Self::AppletAuthorityMaterialV1),
             Self::APPLET_BOT_AUTHORING_REQUEST_BASIS_V1 => {
                 Some(Self::AppletBotAuthoringRequestBasisV1)
@@ -1977,6 +2049,7 @@ impl SchemaId {
             Self::CALL_SIGNAL_PLAINTEXT_V1 => Some(Self::CallSignalPlaintextV1),
             Self::CALL_TRANSCRIPT_ARTIFACT_V1 => Some(Self::CallTranscriptArtifactV1),
             Self::CAPABILITY_V1 => Some(Self::CapabilityV1),
+            Self::CLIENT_UI_STATE_V1 => Some(Self::ClientUiStateV1),
             Self::COMMITTED_EVENT_SUBSCRIBE_FRAME_V1 => Some(Self::CommittedEventSubscribeFrameV1),
             Self::COMMON_IDS_V1 => Some(Self::CommonIdsV1),
             Self::CONSENT_OPERATIONS_V1 => Some(Self::ConsentOperationsV1),
@@ -2013,6 +2086,7 @@ impl SchemaId {
             Self::DND_SCHEDULE_V1 => Some(Self::DndScheduleV1),
             Self::DRAFT_SYNC_V1 => Some(Self::DraftSyncV1),
             Self::ENCRYPTED_ENVELOPE_V1 => Some(Self::EncryptedEnvelopeV1),
+            Self::ENCRYPTED_INDEX_MANIFEST_V1 => Some(Self::EncryptedIndexManifestV1),
             Self::ERASURE_RECEIPT_V1 => Some(Self::ErasureReceiptV1),
             Self::ERASURE_RECEIPT_OPERATIONS_V1 => Some(Self::ErasureReceiptOperationsV1),
             Self::ERASURE_VERIFICATION_STUB_V1 => Some(Self::ErasureVerificationStubV1),
@@ -2064,6 +2138,7 @@ impl SchemaId {
             Self::MLS_ROSTER_AUTHORITY_V1 => Some(Self::MlsRosterAuthorityV1),
             Self::MLS_WELCOME_DELIVERY_V1 => Some(Self::MlsWelcomeDeliveryV1),
             Self::NOTIFICATION_V1 => Some(Self::NotificationV1),
+            Self::NOTIFICATION_INBOX_V1 => Some(Self::NotificationInboxV1),
             Self::OBJECT_ADDRESSING_V1 => Some(Self::ObjectAddressingV1),
             Self::PATCH_V1 => Some(Self::PatchV1),
             Self::PERSONAL_PRODUCTIVITY_V1 => Some(Self::PersonalProductivityV1),
@@ -2078,17 +2153,18 @@ impl SchemaId {
             Self::PRIVATE_PROFILE_FIELDS_V1 => Some(Self::PrivateProfileFieldsV1),
             Self::PUBLIC_KEY_V1 => Some(Self::PublicKeyV1),
             Self::PUSH_OPERATIONS_V1 => Some(Self::PushOperationsV1),
+            Self::PUSH_RULES_V1 => Some(Self::PushRulesV1),
             Self::QUERY_V1 => Some(Self::QueryV1),
             Self::READ_CURSOR_V1 => Some(Self::ReadCursorV1),
             Self::READ_CURSOR_OPERATIONS_V1 => Some(Self::ReadCursorOperationsV1),
             Self::READ_CURSOR_UPDATE_V1 => Some(Self::ReadCursorUpdateV1),
             Self::READ_RECEIPT_V1 => Some(Self::ReadReceiptV1),
+            Self::READ_RECEIPT_PREFERENCES_V1 => Some(Self::ReadReceiptPreferencesV1),
             Self::REALM_V1 => Some(Self::RealmV1),
             Self::REALM_ACTOR_CREATE_V1 => Some(Self::RealmActorCreateV1),
             Self::REALM_ACTOR_MATERIAL_V1 => Some(Self::RealmActorMaterialV1),
             Self::REALM_AUTHORITY_BUNDLE_V1 => Some(Self::RealmAuthorityBundleV1),
             Self::REALM_AUTHORITY_HANDOFF_V1 => Some(Self::RealmAuthorityHandoffV1),
-            Self::REALM_COMMIT_V1 => Some(Self::RealmCommitV1),
             Self::REALM_GENESIS_V1 => Some(Self::RealmGenesisV1),
             Self::REALM_GHOST_V1 => Some(Self::RealmGhostV1),
             Self::REALM_INVITE_LINK_V1 => Some(Self::RealmInviteLinkV1),
@@ -2112,8 +2188,10 @@ impl SchemaId {
             Self::REALM_ORGANIZATION_OPERATIONS_V1 => Some(Self::RealmOrganizationOperationsV1),
             Self::REALM_PROFILE_V1 => Some(Self::RealmProfileV1),
             Self::REALM_READ_OPERATIONS_V1 => Some(Self::RealmReadOperationsV1),
+            Self::REALM_REMARK_V1 => Some(Self::RealmRemarkV1),
             Self::REALM_STATE_SNAPSHOT_V1 => Some(Self::RealmStateSnapshotV1),
             Self::REALM_STREAM_PAGE_V1 => Some(Self::RealmStreamPageV1),
+            Self::REALM_TAGS_V1 => Some(Self::RealmTagsV1),
             Self::RECOVERY_COMPLETION_ATTESTATION_V1 => Some(Self::RecoveryCompletionAttestationV1),
             Self::RECOVERY_POLICY_V1 => Some(Self::RecoveryPolicyV1),
             Self::RECOVERY_RECEIPT_V1 => Some(Self::RecoveryReceiptV1),
@@ -2130,8 +2208,11 @@ impl SchemaId {
             Self::RECOVERY_SESSION_V1 => Some(Self::RecoverySessionV1),
             Self::REGISTRATION_DID_EVIDENCE_V1 => Some(Self::RegistrationDidEvidenceV1),
             Self::RELATION_V1 => Some(Self::RelationV1),
+            Self::REMINDER_V1 => Some(Self::ReminderV1),
             Self::RESOURCE_SELECTOR_V1 => Some(Self::ResourceSelectorV1),
             Self::RSVP_V1 => Some(Self::RsvpV1),
+            Self::SAVED_ITEM_V1 => Some(Self::SavedItemV1),
+            Self::SCHEDULED_SEND_V1 => Some(Self::ScheduledSendV1),
             Self::SCOPE_RETIREMENT_DELIVERY_ATTESTATION_V1 => {
                 Some(Self::ScopeRetirementDeliveryAttestationV1)
             }
@@ -2143,6 +2224,11 @@ impl SchemaId {
             Self::SERVICE_DESCRIBE_V1 => Some(Self::ServiceDescribeV1),
             Self::SERVICE_IDENTITY_BUNDLE_V1 => Some(Self::ServiceIdentityBundleV1),
             Self::SERVICE_OPERATION_DTOS_V1 => Some(Self::ServiceOperationDtosV1),
+            Self::SIDECAR_V1 => Some(Self::SidecarV1),
+            Self::SIDECAR_EVENT_EXCHANGE_BINDING_V1 => Some(Self::SidecarEventExchangeBindingV1),
+            Self::SIDECAR_EXCHANGE_CONTROL_V1 => Some(Self::SidecarExchangeControlV1),
+            Self::SIDECAR_EXCHANGE_PROJECTION_V1 => Some(Self::SidecarExchangeProjectionV1),
+            Self::SIDECAR_VIEW_STATE_V1 => Some(Self::SidecarViewStateV1),
             Self::SIGNAL_ENVELOPE_V1 => Some(Self::SignalEnvelopeV1),
             Self::SIGNAL_MESSAGE_STREAM_V1 => Some(Self::SignalMessageStreamV1),
             Self::SIGNAL_PRESENCE_V1 => Some(Self::SignalPresenceV1),
@@ -2151,8 +2237,11 @@ impl SchemaId {
             Self::SIGNAL_TYPING_V1 => Some(Self::SignalTypingV1),
             Self::SIGNER_KEY_QUERY_REQUEST_V1 => Some(Self::SignerKeyQueryRequestV1),
             Self::SIGNER_KEY_QUERY_RESPONSE_BODY_V1 => Some(Self::SignerKeyQueryResponseBodyV1),
+            Self::SNOOZE_V1 => Some(Self::SnoozeV1),
             Self::SPACE_V1 => Some(Self::SpaceV1),
+            Self::STICKER_COLLECTION_V1 => Some(Self::StickerCollectionV1),
             Self::STRAND_V1 => Some(Self::StrandV1),
+            Self::STREAM_COMMIT_V1 => Some(Self::StreamCommitV1),
             Self::STRING_PROFILES_V1 => Some(Self::StringProfilesV1),
             Self::TIME_V1 => Some(Self::TimeV1),
             Self::TRANSPORT_BINDING_V1 => Some(Self::TransportBindingV1),

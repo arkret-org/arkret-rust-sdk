@@ -19,13 +19,12 @@ pub fn structural_signal_envelope_at(
     sender_actor_id: ActorId,
     sender_device_id: crate::DeviceId,
     verification_method: crate::DidUrl,
-    authority_commit_id: crate::RealmCommitId,
+    authority_commit_id: crate::StreamCommitId,
     signal_class: crate::SignalClass,
     sent_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
 ) -> crate::SignalEnvelope {
     let mut envelope = crate::SignalEnvelope {
-        realm_id: scope_ref.realm_id().clone(),
         scope_ref,
         sender_actor_id,
         sender_device_id: Some(sender_device_id),
@@ -59,31 +58,30 @@ pub fn structural_signal_envelope_at(
 
 /// Structural storage-test Commit. Its artificial ID/digest/signature must
 /// never be used to demonstrate accepted-chain or cryptographic validity.
-pub fn structural_realm_commit_at(
+pub fn structural_stream_commit_at(
     event: &Event,
     realm_id: crate::RealmId,
     position: u64,
     verification_method: crate::DidUrl,
     committed_at: DateTime<Utc>,
-) -> crate::RealmCommit {
-    crate::RealmCommit {
+) -> crate::StreamCommit {
+    crate::StreamCommit {
         producer_signer_fact_digest: None,
-        commit_id: crate::RealmCommitId::from_digest([position as u8; 32]),
-        stream_ref: crate::CommitStreamRef::Realm {
+        commit_id: crate::StreamCommitId::from_digest([position as u8; 32]),
+        stream_ref: crate::StreamRef::Realm {
             realm_id: realm_id.clone(),
         },
-        realm_id,
         stream_position: position,
-        previous_commit_ref: Some(crate::RealmCommitId::from_digest([0x09; 32])),
+        previous_commit_ref: Some(crate::StreamCommitId::from_digest([0x09; 32])),
         event_ref: event.event_id.clone(),
         governance_generation: 0,
-        authority_ref: crate::RealmCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
+        authority_ref: crate::StreamCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
             [0x61; 32],
         )),
         committed_at,
         signature: crate::DetachedObjectSignature {
-            context: crate::DetachedSignatureContext::RealmCommit,
+            context: crate::DetachedSignatureContext::StreamCommit,
             signature_algorithm: crate::DetachedSignatureAlgorithm::Ed25519,
             verification_method,
             signed_digest: Hash::new(format!("sha256:{}", "3".repeat(64))).unwrap(),

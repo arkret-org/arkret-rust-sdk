@@ -30,5 +30,5 @@ pub struct ActorProfileUpdatePayload {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub expected_commit_id: Option<RealmCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
 }

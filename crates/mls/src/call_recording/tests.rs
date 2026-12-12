@@ -18,7 +18,11 @@ fn realm() -> RealmId {
     RealmId::from_event_id(&event_id(1))
 }
 fn scope() -> ScopeRef {
-    ScopeRef::Realm { realm_id: realm() }
+    ScopeRef::call(
+        ScopeRef::realm(realm()),
+        arkret_wire::CallId::from_event_id(&event_id(4)),
+    )
+    .unwrap()
 }
 fn blob(bytes: &[u8]) -> BlobRef {
     BlobRef::new(format!("ak:blob:{}", sha256_digest(bytes))).unwrap()
@@ -37,17 +41,17 @@ fn shape_receipt(
     position: u64,
 ) -> CommittedEventFullView {
     let event: Event = serde_json::from_value(json!({
-        "event_id":id,"kind":kind,"realm_id":realm(),"scope_ref":scope(),"actor_id":actor(),
+        "event_id":id,"kind":kind,"scope_ref":scope(),"actor_id":actor(),
         "created_at":"2026-11-15T00:00:00.000Z","payload":payload
     }))
     .unwrap();
     let commit = serde_json::from_value(json!({
-        "commit_id":arkret_wire::RealmCommitId::from_digest([0x33;32]),
-        "realm_id":realm(),"stream_ref":{"kind":"realm","realm_id":realm()},
-        "stream_position":position,"previous_commit_ref":if position == 0 { serde_json::Value::Null } else { json!(arkret_wire::RealmCommitId::from_digest([0x22;32])) },
+        "commit_id":arkret_wire::StreamCommitId::from_digest([0x33;32]),
+        "stream_ref":{"kind":"realm","realm_id":realm()},
+        "stream_position":position,"previous_commit_ref":if position == 0 { serde_json::Value::Null } else { json!(arkret_wire::StreamCommitId::from_digest([0x22;32])) },
         "event_ref":event.event_id,"governance_generation":"0","authority_ref":event_id(9),
         "committed_at":"2026-11-15T00:00:00.000Z",
-        "signature":{"context":"ak.realm_commit_signature.v1","signature_algorithm":"Ed25519",
+        "signature":{"context":"ak.stream_commit_signature.v1","signature_algorithm":"Ed25519",
             "verification_method":"did:web:station.example#authority","signed_digest":format!("sha256:{}", "33".repeat(32)),
             "created_at":"2026-11-15T00:00:00.000Z","signature":base64url_encode([0u8;64])}
     })).unwrap();
@@ -64,7 +68,6 @@ fn material(
     MlsGroupStateMaterialResponseBody,
 ) {
     let request = MlsGroupStateMaterialRequestBody {
-        realm_id: realm(),
         effective_scope: scope(),
         mls_group_id: group.group_id(),
         epoch: group.epoch(),
@@ -77,7 +80,6 @@ fn material(
         max_response_bytes: None,
     };
     let response = MlsGroupStateMaterialResponseBody {
-        realm_id: realm(),
         effective_scope: scope(),
         mls_group_id: group.group_id(),
         epoch: group.epoch(),
@@ -137,13 +139,13 @@ fn fixture() -> (
 fn start(q: &EventId) -> (Event, CallRecordingStartPayload) {
     let payload: CallRecordingStartPayload = serde_json::from_value(json!({
         "call_id":arkret_wire::CallId::from_event_id(&event_id(4)),"recording_id":"segment-1",
-        "recording_agent_id":"ak:did_core:web:media.example","capture_kind":"recording","mode":"audio","visible_notice":true,
+        "capture_producer":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},"capture_kind":"recording","mode":"audio","visible_notice":true,
         "capture_metadata":{"key_ref":{"algorithm":"MLS","group_state_ref":q},
             "retention":{"consent_confirmed":true,"retention_expires_at":"2027-11-15T00:00:00.000Z"}}
     })).unwrap();
     let event = arkret_wire::test_support::raw_event_for_actor_at(
         EventKind::CallRecordingStart.as_str(),
-        scope(),
+        ScopeRef::realm(realm()),
         actor(),
         serde_json::to_value(&payload).unwrap(),
         "2026-11-15T00:00:00.000Z".parse().unwrap(),
@@ -166,7 +168,7 @@ fn artifact(
 ) -> CallRecordingArtifact {
     CallRecordingArtifact {
         schema: CallRecordingArtifact::SCHEMA.to_owned(),
-        realm_id: realm(),
+        scope_ref: ScopeRef::realm(realm()),
         call_id: start.call_id.clone(),
         recording_id: start.recording_id.clone(),
         recording_start_event_id: output.encryption().context.recording_start_event_id.clone(),
@@ -177,7 +179,7 @@ fn artifact(
         encryption: output.encryption().clone(),
         retention_policy_id: None,
         retention: start.capture_metadata.retention.clone(),
-        produced_by: start.recording_agent_id.clone(),
+        produced_by: start.capture_producer.clone(),
         recording_initiator_capability_ref: arkret_wire::GrantId::from_event_id(&event_id(8)),
         created_at: "2026-11-15T00:00:00.000Z".parse().unwrap(),
         deletion_audit: None,

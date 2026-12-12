@@ -102,7 +102,11 @@ impl SpaceRebalanceRanksPayload {
                 "expected_card_count must be in 1..=1000000".to_owned(),
             ));
         }
-        if !self.expected_list_snapshot_digest.as_str().starts_with("sha256:") {
+        if !self
+            .expected_list_snapshot_digest
+            .as_str()
+            .starts_with("sha256:")
+        {
             return Err(WireError::Protocol(
                 "expected_list_snapshot_digest must be a sha256 digest".to_owned(),
             ));

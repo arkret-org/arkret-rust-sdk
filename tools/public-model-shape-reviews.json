@@ -25,7 +25,7 @@
     {
       "owners": [
         "crates/models-collaboration/src/events_payloads/generated/mimi_contracts.rs::MimiRoomBindingPayloadBindingScope",
-        "crates/models-collaboration/src/generated/agent_sidecar_contracts.rs::SidecarStrandContextRef"
+        "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarStrandContextRef"
       ],
       "reason": "A MIMI provider binding target and a Sidecar strand context have independent context and admission obligations."
     },

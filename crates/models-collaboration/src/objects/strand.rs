@@ -206,6 +206,12 @@ pub const PROFILE_SUBTREE_ACTIVATION_PAIRS: &[(&str, &str)] =
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct MessageMetadata {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_exchange_binding: Option<crate::sidecar::SidecarEventExchangeBinding>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fields: BTreeMap<String, Value>,
     #[serde(flatten)]
@@ -313,10 +319,10 @@ impl Strand {
     /// same-valued sets and explicit unsets. Admission checks its CAS separately.
     pub fn accepted_synthesis_revision(
         event: &arkret_wire::Event,
-        commit: &arkret_wire::RealmCommit,
+        commit: &arkret_wire::StreamCommit,
         previous: Option<&arkret_wire::CurrentRevision>,
     ) -> Result<Option<arkret_wire::CurrentRevision>> {
-        if commit.event_ref != event.event_id || commit.realm_id != event.realm_id {
+        if commit.event_ref != event.event_id || commit.stream_ref != event.stream_ref()? {
             return Err(WireError::Protocol(
                 "Synthesis revision has no matching accepted source".into(),
             ));

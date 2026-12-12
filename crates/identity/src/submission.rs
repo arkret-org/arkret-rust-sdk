@@ -2,14 +2,14 @@
 //!
 //! Verification here authenticates the exact producer bytes against a caller's
 //! trusted signing context. It does not establish current server authorization,
-//! acceptance, Realm ordering, or the authority's independent RealmCommit.
+//! acceptance, Realm ordering, or the authority's independent StreamCommit.
 
 use arkret_canonical::DigestSuite;
 use arkret_event_draft::{ValidatedExtensionPayload, validate_event_for_submit};
 use arkret_signatures::{
     EventProofBuilder, PublicKeyMaterial, verify_ed25519_detached_jws_proof_with_digest_suite,
 };
-use arkret_wire::{ActorId, DidUrl, Event, RealmCommit};
+use arkret_wire::{ActorId, DidUrl, Event, StreamCommit};
 use serde::{Serialize, Serializer};
 
 use crate::test_material::{PublicKeyFingerprintInput, enforce_formal_test_material_policy};
@@ -240,13 +240,13 @@ impl Serialize for VerifiedProducerEvent {
 
 /// An immutable authority Commit authenticated against a verified Realm chain.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct VerifiedRealmCommit {
-    commit: RealmCommit,
+pub struct VerifiedStreamCommit {
+    commit: StreamCommit,
 }
 
-impl VerifiedRealmCommit {
+impl VerifiedStreamCommit {
     pub fn verify(
-        commit: RealmCommit,
+        commit: StreamCommit,
         authority: &crate::VerifiedRealmAuthority,
         keys: &dyn crate::RealmAuthorityKeyDirectory,
     ) -> Result<Self> {
@@ -257,7 +257,7 @@ impl VerifiedRealmCommit {
         Ok(Self { commit })
     }
 
-    pub fn commit(&self) -> &RealmCommit {
+    pub fn commit(&self) -> &StreamCommit {
         &self.commit
     }
 
@@ -267,7 +267,7 @@ impl VerifiedRealmCommit {
     }
 }
 
-impl Serialize for VerifiedRealmCommit {
+impl Serialize for VerifiedStreamCommit {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         self.commit.serialize(serializer)
     }
@@ -292,11 +292,11 @@ impl<T: PublicationRequest> VerifiedSubmission<T> {
     pub fn from_verified_parts(
         request: T,
         events: &[VerifiedProducerEvent],
-        commits: &[VerifiedRealmCommit],
+        commits: &[VerifiedStreamCommit],
     ) -> Result<Self> {
         request.validate_publication_shape()?;
         let wire_events = request.producer_events();
-        let wire_commits = request.realm_commits();
+        let wire_commits = request.stream_commits();
         if wire_events.len() != events.len() || wire_commits.len() != commits.len() {
             return Err(IdentityError::Protocol(
                 "publication verification does not cover every original exactly once".to_owned(),
@@ -345,7 +345,7 @@ impl<T: PublicationRequest> VerifiedSubmission<T> {
         let original_events = self.request.producer_events();
         let next_events = request.producer_events();
         if original_events.len() != next_events.len()
-            || self.request.realm_commits() != request.realm_commits()
+            || self.request.stream_commits() != request.stream_commits()
         {
             return Err(IdentityError::Protocol(
                 "publication rebinding changes the verified original set".to_owned(),

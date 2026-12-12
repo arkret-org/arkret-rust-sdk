@@ -310,15 +310,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAgentSidecarCommandEnsureV1,
+                operation_id: ServiceOperationId::SelfSidecarCommandEnsureV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAgentSidecarReadListV1,
+                operation_id: ServiceOperationId::SelfSidecarReadListV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAgentSidecarResourceGetV1,
+                operation_id: ServiceOperationId::SelfSidecarResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],

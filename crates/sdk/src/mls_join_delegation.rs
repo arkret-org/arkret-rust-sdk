@@ -49,7 +49,7 @@ pub fn verify_mls_join_delegation_author(
             actor: event.actor_id.clone(),
             verification_method: proof.verification_method.clone(),
             public_key: key.clone(),
-            digest_suite: event.realm_id.digest_suite_code().digest_suite(),
+            digest_suite: event.event_id.digest_suite_code().digest_suite(),
         },
     )
     .map_err(|e| WireError::Protocol(e.to_string()))?;

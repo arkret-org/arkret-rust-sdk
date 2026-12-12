@@ -2,7 +2,7 @@
 //!
 //! Producer Events are authored directly through [`crate::TypedEventDraft`].
 //! There is no second signed operation envelope and no producer-side causal
-//! chain; ordering belongs exclusively to Station-authored RealmCommit streams.
+//! chain; ordering belongs exclusively to Station-authored StreamCommit streams.
 
 use arkret_models_crypto::mls_envelopes::{
     MlsCommitEnvelope, MlsProposalEnvelope, MlsWelcomeEnvelope,
@@ -43,7 +43,6 @@ pub struct ProjectedEventOperation {
     pub operation_id: OperationId,
     pub record_kind: String,
     pub operation_kind: OperationKind,
-    pub realm_id: RealmId,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub object_id: Option<String>,
     pub event_kind: EventKind,
@@ -59,6 +58,10 @@ pub struct ProjectedEventOperation {
 
 impl ProjectedEventOperation {
     pub const SCHEMA: &'static str = "org.arkret.sdk.projected_event_operation.v1";
+
+    pub fn require_realm_id(&self) -> Result<RealmId> {
+        Ok(self.projection_input()?.require_realm_id()?)
+    }
 
     pub fn from_accepted_event(
         operation_id: OperationId,
@@ -77,7 +80,6 @@ impl ProjectedEventOperation {
             operation_id,
             record_kind: "operation".to_owned(),
             operation_kind,
-            realm_id: event.realm_id.clone(),
             object_id,
             event_kind: event.kind.clone(),
             payload,
@@ -106,14 +108,8 @@ impl ProjectedEventOperation {
 
     /// Attach receiver-verified Commit coordinates without changing the Event.
     pub fn with_committed_ref(mut self, reference: arkret_wire::CommittedEventRef) -> Result<Self> {
-        let stream = arkret_wire::CommitStreamRef::from_scope(
-            &self.context.accepted_scope_ref,
-            Some(self.realm_id.clone()),
-        )?;
-        if reference.event_id != self.context.accepted_event_id
-            || reference.stream_ref != stream
-            || reference.stream_ref.realm_id() != &self.realm_id
-        {
+        let stream = self.projection_input()?.stream_ref()?;
+        if reference.event_id != self.context.accepted_event_id || reference.stream_ref != stream {
             return Err(EventDraftError::Protocol(
                 "accepting Commit does not cover the projected Event scope".to_owned(),
             ));
@@ -143,7 +139,7 @@ impl ProjectedEventOperation {
             event_id: self.context.event_id.clone(),
             actor_id: self.context.sender.clone(),
             authorization_ref: self.context.authorization_ref.clone(),
-            realm_id: self.realm_id.clone(),
+            scope_ref: self.context.accepted_scope_ref.clone(),
             created_at: self.created_at,
             payload: payload.into_iter().collect(),
             semantic_refs: self.semantic_refs.clone(),
@@ -191,7 +187,7 @@ mod local_operation_sealed {
 }
 
 /// Type binding for local MLS scheduler records. They are never Events and do
-/// not participate in RealmCommit stream ordering.
+/// not participate in StreamCommit stream ordering.
 pub trait LocalOperationSpec: local_operation_sealed::Sealed + 'static {
     const OBJECT_KIND: &'static str;
     type Payload: Clone + Serialize;
@@ -344,8 +340,7 @@ impl MlsEnvelopeOperationExt for MlsWelcomeEnvelope {
 mod committed_projection_tests {
     use arkret_models_collaboration::events_payloads::{ContentBlock, MessageCreatePayload};
     use arkret_wire::{
-        AccountId, CommitStreamRef, CommittedEventRef, DidCoreId, RealmCommitId, StrandId,
-        event_spec,
+        AccountId, CommittedEventRef, DidCoreId, StrandId, StreamCommitId, StreamRef, event_spec,
     };
     use chrono::TimeZone;
 
@@ -396,11 +391,14 @@ mod committed_projection_tests {
     fn accepting_ref(event: &Event) -> CommittedEventRef {
         CommittedEventRef {
             event_id: event.event_id.clone(),
-            commit_id: RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+            commit_id: StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
                 event.event_id.as_str().as_bytes(),
             )),
-            stream_ref: CommitStreamRef::from_scope(&event.scope_ref, Some(event.realm_id.clone()))
-                .unwrap(),
+            stream_ref: StreamRef::from_scope(
+                &event.scope_ref,
+                Some(event.require_realm_id().unwrap()),
+            )
+            .unwrap(),
             stream_position: 7,
         }
     }
@@ -434,8 +432,8 @@ mod committed_projection_tests {
         let (event, operation) =
             authored_projection(ScopeRef::Realm { realm_id: realm() }, "realm message");
         let mismatches = [
-            CommitStreamRef::from_scope(&foreign_scope(), None).unwrap(),
-            CommitStreamRef::Realm {
+            StreamRef::from_scope(&foreign_scope(), None).unwrap(),
+            StreamRef::Realm {
                 realm_id: RealmId::new("ak:realm:AR8FzptqPhujyMqtDIr2CTaKC301-QQGktovEDdHy_6R")
                     .unwrap(),
             },
@@ -451,7 +449,7 @@ mod committed_projection_tests {
         let (foreign_event, foreign_operation) =
             authored_projection(foreign_scope(), "foreign message");
         let mut reference = accepting_ref(&foreign_event);
-        reference.stream_ref = CommitStreamRef::Realm { realm_id: realm() };
+        reference.stream_ref = StreamRef::Realm { realm_id: realm() };
         assert!(matches!(
             foreign_operation.with_committed_ref(reference),
             Err(EventDraftError::Protocol(_))

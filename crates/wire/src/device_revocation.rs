@@ -9,8 +9,8 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AcceptedDevicePossessionProof, AccountId, DeviceId, ErrorCode, EventId, Hash, RealmCommitId,
-    Result, WireError,
+    AcceptedDevicePossessionProof, AccountId, DeviceId, ErrorCode, EventId, Hash, Result,
+    StreamCommitId, WireError,
 };
 
 /// Hard admission-use deadline bound: `expires_at` is no later than 30 seconds
@@ -454,7 +454,7 @@ pub struct AccountDeviceRevocationAdmissionRecord {
     /// Present only when `decision` is
     /// [`AccountDeviceRevocationAdmissionDecision::Revoked`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub accepted_commit_id: Option<RealmCommitId>,
+    pub accepted_commit_id: Option<StreamCommitId>,
 }
 
 /// Only `allow` discloses the origin-derived binding; withholding it from
@@ -464,7 +464,7 @@ fn validate_gate_decision_witness(
     decision: AccountDeviceRevocationAdmissionDecision,
     target_device_authorize_event_id: Option<&EventId>,
     target_device_generation_ref: Option<u64>,
-    accepted_commit_id: Option<&RealmCommitId>,
+    accepted_commit_id: Option<&StreamCommitId>,
 ) -> Result<()> {
     let derived_binding = match (
         target_device_authorize_event_id,
@@ -724,8 +724,8 @@ mod tests {
         EventId::from_event_digest(&hash('e')).unwrap()
     }
 
-    fn accepted_commit_id() -> RealmCommitId {
-        RealmCommitId::from_digest([9_u8; 32])
+    fn accepted_commit_id() -> StreamCommitId {
+        StreamCommitId::from_digest([9_u8; 32])
     }
 
     fn request() -> AccountDeviceRevocationAdmissionInput {

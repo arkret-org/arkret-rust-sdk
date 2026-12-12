@@ -645,10 +645,7 @@ pub fn verify_organization_pcr_governance_change_authority(
     if event.kind != arkret_wire::EventKind::RealmGovernanceStationChange
         || event.actor_id.as_account_id() != Some(inception.holder())
         || event.executed_by.is_none()
-        || event.scope_ref
-            != (arkret_wire::ScopeRef::Realm {
-                realm_id: event.realm_id.clone(),
-            })
+        || event.scope_ref.as_realm_scope().is_none()
         || event.applet_id.is_some()
         || event.authorization_ref.is_none()
     {

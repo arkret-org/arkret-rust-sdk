@@ -30,7 +30,7 @@ impl CurrentScopeReadReceiptPolicy {
     /// Enforce the selector/source binding after current proof verification.
     pub fn validate(&self) -> Result<()> {
         if self.selector != CurrentSelector::ScopeReadReceiptPolicy
-            || !matches!(self.source_stream_ref, CommitStreamRef::Realm { .. })
+            || !matches!(self.source_stream_ref, StreamRef::Realm { .. })
         {
             return Err(WireError::Protocol(
                 "receipt policy requires its Realm stream".to_owned(),
@@ -53,7 +53,7 @@ mod tests {
         let wire = json!({
             "selector":{"kind":"scope_read_receipt_policy"},
             "source_stream_ref":scope,
-            "revision":{"commit_id":"ak:realm_commit:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5","stream_position":1},
+            "revision":{"commit_id":"ak:stream_commit:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5","stream_position":1},
             "value":{"visibility":"private"}
         });
         let current: CurrentScopeReadReceiptPolicy = serde_json::from_value(wire.clone()).unwrap();

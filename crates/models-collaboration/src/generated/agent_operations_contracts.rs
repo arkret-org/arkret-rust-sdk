@@ -112,10 +112,10 @@ pub struct KeyState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub current_key_authorization: Option<Box<arkret_wire::CommittedEventView>>,
-    pub control_commit_id: RealmCommitId,
+    pub control_commit_id: StreamCommitId,
 }
 
-/// Counterpart: `agent-operations.schema.json#/$defs/agent_sidecar_view`.
+/// Counterpart: `agent-operations.schema.json#/$defs/sidecar_view`.
 /// Read projection of one hosted Sidecar at its stream's committed head.
 ///
 /// `desired_agent_ids` and `effective_agent_ids` are derived, never authored:
@@ -125,21 +125,22 @@ pub struct KeyState {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarView {
-    pub sidecar: AgentSidecar,
-    pub desired_agent_ids: Vec<DidCoreId>,
-    pub effective_agent_ids: Vec<DidCoreId>,
-    pub mls_context: AgentSidecarMlsContext,
-    pub access_readiness: AgentSidecarAccessReadiness,
-    pub pending_access_reconciliations: Vec<PendingSidecarAccessReconciliation>,
+pub struct SidecarView {
+    pub sidecar: Sidecar,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub mls_context: Option<SidecarMlsContext>,
+    pub access_readiness: SidecarAccessReadiness,
+    pub participant_authority: crate::sidecar::SidecarParticipantAuthorityPreimage,
+    pub effective_endpoints: Vec<crate::sidecar::SidecarEffectiveEndpoint>,
 }
 
-/// Counterpart: `agent-operations.schema.json#/$defs/agent_sidecar_page`.
+/// Counterpart: `agent-operations.schema.json#/$defs/sidecar_page`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentSidecarPage {
-    pub sidecars: Vec<AgentSidecarView>,
+pub struct SidecarPage {
+    pub sidecars: Vec<SidecarView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_cursor: Option<NonEmptyString>,

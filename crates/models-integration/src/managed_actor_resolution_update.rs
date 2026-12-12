@@ -1,7 +1,7 @@
 //! Private managed-runtime resolution update closure.
 //! Mirrors applet-edge-operations.schema.json's closed update evidence carrier.
 use arkret_models_identity::{AuthenticatedServiceResolution, ResolutionMethodHistoryEvidence};
-use arkret_wire::{Event, EventKind, RealmCommit, Result, ScopeRef, WireError};
+use arkret_wire::{Event, EventKind, Result, ScopeRef, StreamCommit, WireError};
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 pub struct ManagedActorResolutionUpdateEvidence {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub resolution_event: Event,
-    pub commits: Vec<RealmCommit>,
+    pub commits: Vec<StreamCommit>,
     pub method_history_evidence: ResolutionMethodHistoryEvidence,
     pub attester_resolution: AuthenticatedServiceResolution,
 }
@@ -23,7 +23,7 @@ impl ManagedActorResolutionUpdateEvidence {
         self.method_history_evidence.validate_shape()?;
         let event = &self.resolution_event;
         if event.kind != EventKind::IdentityResolutionUpdate
-            || !matches!(&event.scope_ref,ScopeRef::Realm{realm_id} if realm_id==&event.realm_id)
+            || !matches!(&event.scope_ref, ScopeRef::Realm { .. })
             || event
                 .actor_id
                 .as_account_id()
@@ -34,7 +34,7 @@ impl ManagedActorResolutionUpdateEvidence {
                     .into(),
             ));
         }
-        let mut previous: Option<&RealmCommit> = None;
+        let mut previous: Option<&StreamCommit> = None;
         for commit in &self.commits {
             commit.validate_content_address()?;
             if commit.producer_signer_fact_digest.is_some() {
@@ -42,9 +42,7 @@ impl ManagedActorResolutionUpdateEvidence {
                     "managed PCR lineage must not carry ordinary producer signer facts".into(),
                 ));
             }
-            if commit.realm_id != event.realm_id
-                || !matches!(&commit.stream_ref,arkret_wire::CommitStreamRef::Realm{realm_id} if realm_id==&event.realm_id)
-            {
+            if commit.stream_ref.scope_ref() != event.scope_ref {
                 return Err(WireError::Protocol(
                     "managed resolution lineage crosses PCR Realms".into(),
                 ));

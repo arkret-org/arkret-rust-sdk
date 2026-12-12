@@ -3,7 +3,7 @@
 use arkret_models_collaboration::events_payloads::message::{ContentBlock, MessageCreatePayload};
 use arkret_test_kit::authority_objects::signed_commit;
 use arkret_test_kit::{SignedEventFixtureBuilder, seeded_signer, subjects};
-use arkret_wire::{ActorId, Event, RealmCommitId, ScopeRef};
+use arkret_wire::{ActorId, Event, ScopeRef, StreamCommitId};
 
 fn event(scope: ScopeRef, sequence: u64) -> Event {
     SignedEventFixtureBuilder::new(
@@ -31,7 +31,6 @@ fn signed_authority_material_preserves_independent_streams_and_refuses_bad_succe
         realm_id: subjects::realm_id(),
     };
     let sidecar = ScopeRef::Sidecar {
-        realm_id: subjects::realm_id(),
         sidecar_id: "ak:sidecar:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA"
             .parse()
             .unwrap(),
@@ -74,7 +73,7 @@ fn signed_authority_material_preserves_independent_streams_and_refuses_bad_succe
     next.validate_successor_of(&first).unwrap();
     assert!(next.validate_successor_of(&private_first).is_err());
     for (position, previous) in [
-        (1, Some(RealmCommitId::from_digest([93; 32]))),
+        (1, Some(StreamCommitId::from_digest([93; 32]))),
         (2, Some(first.commit_id.clone())),
         (0, None),
     ] {
@@ -122,7 +121,7 @@ fn signed_authority_material_preserves_independent_streams_and_refuses_bad_succe
         arkret_signatures::detached_object::verify_detached_object_signature(
             &corrupt.signature,
             &arkret_canonical::unsigned_value(&corrupt, &["signature"]).unwrap(),
-            arkret_wire::DetachedSignatureContext::RealmCommit,
+            arkret_wire::DetachedSignatureContext::StreamCommit,
             &arkret_signatures::PublicKeyMaterial::Ed25519Raw {
                 bytes: authority.verifying_key().to_bytes().to_vec()
             }
@@ -155,7 +154,7 @@ fn another_valid_signature_for_the_same_commit_preserves_its_identity() {
     let mut sealed_again = commit.clone();
     sealed_again.signature = arkret_signatures::detached_object::sign_detached_object(
         &body,
-        arkret_wire::DetachedSignatureContext::RealmCommit,
+        arkret_wire::DetachedSignatureContext::StreamCommit,
         method,
         commit.signature.created_at + chrono::Duration::seconds(1),
         &authority,
@@ -164,7 +163,7 @@ fn another_valid_signature_for_the_same_commit_preserves_its_identity() {
     arkret_signatures::detached_object::verify_detached_object_signature(
         &sealed_again.signature,
         &body,
-        arkret_wire::DetachedSignatureContext::RealmCommit,
+        arkret_wire::DetachedSignatureContext::StreamCommit,
         &arkret_signatures::PublicKeyMaterial::Ed25519Raw {
             bytes: authority.verifying_key().to_bytes().to_vec(),
         },

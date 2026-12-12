@@ -11,9 +11,9 @@ use arkret_crypto::{AeadNonceContext, AeadNonceReplayTracker, compose_aead_nonce
 use arkret_models_crypto::{ContentEndpoint, MlsEndpointIdentity};
 use arkret_signatures::{PublicKeyMaterial, verify_ed25519_signal_proof};
 use arkret_wire::{
-    EventId, MAX_SIGNAL_PLAINTEXT_BYTES, MlsWelcomeRecipientEndpoint, RealmCommitId, ReasonCode,
-    SIGNAL_AEAD_PURPOSE, SIGNAL_AEAD_SCHEME, SignalAeadBinding, SignalEncryptedPayload,
-    SignalEnvelope, StationSigningKey,
+    EndpointId, EventId, MAX_SIGNAL_PLAINTEXT_BYTES, ReasonCode, SIGNAL_AEAD_PURPOSE,
+    SIGNAL_AEAD_SCHEME, SignalAeadBinding, SignalEncryptedPayload, SignalEnvelope,
+    StationSigningKey, StreamCommitId,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
@@ -273,7 +273,7 @@ impl ArkretMlsGroup {
         envelope: &SignalEnvelope,
         current_authority: SignalSenderAuthority<'_>,
         accepted_group_state_ref: &str,
-        accepted_authority_commit_id: &RealmCommitId,
+        accepted_authority_commit_id: &StreamCommitId,
         replay: &mut AeadNonceReplayTracker,
     ) -> Result<Vec<u8>> {
         envelope.validate_structural()?;
@@ -334,7 +334,7 @@ impl ArkretMlsGroup {
         envelope: &SignalEnvelope,
         key: &StationSigningKey,
         accepted_group_state_ref: &str,
-        accepted_authority_commit_id: &RealmCommitId,
+        accepted_authority_commit_id: &StreamCommitId,
         replay: &mut AeadNonceReplayTracker,
     ) -> Result<Vec<u8>> {
         key.validate()?;
@@ -440,7 +440,7 @@ impl ArkretMlsGroup {
         let leaf = self.verified_signal_sender_leaf(binding)?;
         let (endpoint, authorization_event_ref) = match &leaf.endpoint {
             MlsEndpointIdentity::HumanDevice { device_id, .. } => (
-                MlsWelcomeRecipientEndpoint::Device {
+                EndpointId::Device {
                     device_id: device_id.clone(),
                 },
                 leaf.device_authorize_event_id.clone().ok_or_else(|| {
@@ -452,7 +452,7 @@ impl ArkretMlsGroup {
                 agent_key_authorize_event_id,
                 ..
             } => (
-                MlsWelcomeRecipientEndpoint::AgentRuntime {
+                EndpointId::AgentRuntime {
                     verification_method: verification_method.clone(),
                 },
                 agent_key_authorize_event_id.clone(),

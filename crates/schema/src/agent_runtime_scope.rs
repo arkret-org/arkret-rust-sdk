@@ -50,13 +50,6 @@ pub fn selected_agent_runtime_capabilities(
         .collect::<BTreeSet<_>>();
     let mut selected = Vec::new();
     for descriptor in AGENT_RUNTIME_CAPABILITIES {
-        if descriptor
-            .mandatory_operations
-            .iter()
-            .any(|operation| !descriptor.activation_operations.contains(operation))
-        {
-            return Err(AgentRuntimeScopeError::InconsistentDescriptor);
-        }
         let is_selected = match descriptor.selection_rule {
             AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions => descriptor
                 .activation_operations

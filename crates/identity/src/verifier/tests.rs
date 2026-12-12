@@ -469,7 +469,6 @@ mod event_proof {
             event_id: EventId::new("ak:event:AZL87nwhLc8pnnvIhrfEQSfNkZvdPzaV3rFGVoJCQWW6")
                 .expect("valid event id"),
             kind: "ak.message.create".into(),
-            realm_id: realm(),
             scope_ref: ScopeRef::Realm { realm_id: realm() },
             actor_id: ActorId::service(
                 arkret_wire::project_did_to_core_id(&did()).expect("registered DID adapter"),

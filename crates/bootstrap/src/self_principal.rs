@@ -78,14 +78,13 @@ pub fn build_self_principal_pcr_create(
 /// Validate the closed producer-owned portion of a self-principal create.
 ///
 /// `require_proof` is used at the acceptance boundary. Commit ancestry is
-/// intentionally not checked here: it belongs to the RealmCommit stream.
+/// intentionally not checked here: it belongs to the StreamCommit stream.
 pub fn validate_self_principal_pcr_create(
     event: &Event,
     require_proof: bool,
 ) -> arkret_wire::Result<()> {
     if event.kind != EventKind::RealmCreate
         || event.scope_ref != ScopeRef::RealmGenesis
-        || event.realm_id != arkret_wire::RealmId::from_event_id(&event.event_id)
         || event.executed_by.is_some()
         || event.authorization_ref.is_some()
         || event.applet_id.is_some()
@@ -134,7 +133,7 @@ pub fn validate_self_principal_pcr_create(
 /// the atomic PCR genesis unit.
 ///
 /// The Account Authority submits the unit to the current governance Station in
-/// this exact order, and the Station produces one RealmCommit for each Event in
+/// this exact order, and the Station produces one StreamCommit for each Event in
 /// the Realm stream. `principal-operations.schema.json#/$defs/pcr_genesis_unit`
 /// is the single carrier for the pair, so there is no second Rust shape that
 /// holds the same two Events under different member names.

@@ -1,5 +1,6 @@
 use std::sync::Mutex;
 
+use arkret_wire::RealmId;
 use ed25519_dalek::SigningKey;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -154,9 +155,14 @@ fn native_bound_results_expire_without_a_new_network_request() {
 fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
     let (raw, source) = native("http://localhost:1234/");
     let own = OwnStationDeviceClient::new(raw, source).unwrap();
-    let realm = own.context.effective_scope.realm_id().clone();
-    let stream = CommitStreamRef::from_scope(&own.context.effective_scope, None).unwrap();
-    let sibling = CommitStreamRef::from_scope(
+    let realm = own
+        .context
+        .effective_scope
+        .require_realm_id()
+        .unwrap()
+        .clone();
+    let stream = StreamRef::from_scope(&own.context.effective_scope, None).unwrap();
+    let sibling = StreamRef::from_scope(
         &ScopeRef::Realm {
             realm_id: RealmId::from_event_id(&EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
@@ -172,12 +178,12 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
         history_basis: None,
         snapshot_id: RealmSnapshotId::from_digest([129; 32]),
-        realm_id: realm.clone(),
+        realm_id: Some(realm.clone()),
         governance_generation: 0,
         visible_stream_heads: vec![arkret_wire::CommitStreamHead {
             stream_ref: stream.clone(),
             stream_position: 0,
-            commit_id: arkret_wire::RealmCommitId::from_digest([130; 32]),
+            commit_id: arkret_wire::StreamCommitId::from_digest([130; 32]),
         }],
         current_state_entries: vec![],
         retention_and_history_floor: arkret_wire::RetentionAndHistoryFloor {
@@ -197,12 +203,34 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
             signature: arkret_wire::Base64UrlString::new("AA").unwrap(),
         },
     };
-    own.check_snapshot_scope(&realm, &snapshot).unwrap();
+    own.check_snapshot_scope(
+        &StreamRef::Realm {
+            realm_id: realm.clone(),
+        },
+        &snapshot,
+    )
+    .unwrap();
     snapshot.visible_stream_heads[0].stream_ref = sibling.clone();
-    assert!(own.check_snapshot_scope(&realm, &snapshot).is_err());
+    assert!(
+        own.check_snapshot_scope(
+            &StreamRef::Realm {
+                realm_id: realm.clone()
+            },
+            &snapshot
+        )
+        .is_err()
+    );
     snapshot.visible_stream_heads[0].stream_ref = stream;
     snapshot.retention_and_history_floor.stream_floors[0].stream_ref = sibling.clone();
-    assert!(own.check_snapshot_scope(&realm, &snapshot).is_err());
+    assert!(
+        own.check_snapshot_scope(
+            &StreamRef::Realm {
+                realm_id: realm.clone()
+            },
+            &snapshot
+        )
+        .is_err()
+    );
     snapshot.retention_and_history_floor.stream_floors[0].stream_ref =
         snapshot.visible_stream_heads[0].stream_ref.clone();
     snapshot.current_state_entries.push(CurrentState::Value {
@@ -214,7 +242,15 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
         },
         value: serde_json::json!({}),
     });
-    assert!(own.check_snapshot_scope(&realm, &snapshot).is_err());
+    assert!(
+        own.check_snapshot_scope(
+            &StreamRef::Realm {
+                realm_id: realm.clone()
+            },
+            &snapshot
+        )
+        .is_err()
+    );
     snapshot.current_state_entries.clear();
     snapshot.current_state_entries.push(CurrentState::Value {
         selector: arkret_wire::CurrentSelector::MlsGroup {
@@ -232,5 +268,13 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
         },
         value: serde_json::json!({}),
     });
-    assert!(own.check_snapshot_scope(&realm, &snapshot).is_err());
+    assert!(
+        own.check_snapshot_scope(
+            &StreamRef::Realm {
+                realm_id: realm.clone()
+            },
+            &snapshot
+        )
+        .is_err()
+    );
 }

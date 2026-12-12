@@ -103,6 +103,23 @@ impl Client {
         Ok(outcome)
     }
 
+    /// Fetch the signed project heads for the destination Station. The receiver verifies
+    /// the original signature and reconciles the result with the continuous local cut.
+    pub async fn project_head_freshness(
+        &self,
+        request: &arkret_models_collaboration::authority_commit::ProjectHeadQuery,
+        governance: &arkret_wire::DidCoreId,
+        destination: &arkret_wire::DidCoreId,
+        options: &ClientRequestOptions,
+    ) -> Result<arkret_models_collaboration::authority_commit::ProjectHeadFreshness> {
+        request.validate()?;
+        let result: arkret_models_collaboration::authority_commit::ProjectHeadFreshness = self
+            .post_with_options("/_arkret/peer/streams/scan", request, options)
+            .await?;
+        result.validate_for_request(request, governance, destination, chrono::Utc::now())?;
+        Ok(result)
+    }
+
     /// Resolve the nonce-bound genesis-to-current authority chain.
     pub async fn realm_authority_bundle(
         &self,

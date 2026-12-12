@@ -18,10 +18,10 @@ pub fn signed_config(
     issued_at: DateTime<Utc>,
 ) -> Result<MediaIceConfigurationResponseBody> {
     let mut outcome = MediaIceConfigurationResponseBody {
-        realm_id: request.realm_id.clone(),
+        scope_ref: request.scope_ref.clone(),
         call_id: request.call_id.clone(),
         actor_id: request.actor_id.clone(),
-        device_id: request.device_id.clone(),
+        endpoint: request.endpoint.clone(),
         ice_servers: vec![
             MediaIceServer {
                 urls: vec!["stun:stun.server.local:3478".into()],

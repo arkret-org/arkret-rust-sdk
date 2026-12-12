@@ -44,7 +44,7 @@ fn original_device_pair() -> AppletCommittedEvent {
         &key,
     )
     .unwrap();
-    let commit: arkret_wire::RealmCommit =
+    let commit: arkret_wire::StreamCommit =
         serde_json::from_value(transcript["commit"].clone()).unwrap();
     arkret_signatures::device_projection::verify_device_projection_attestation(
         &attestation,
@@ -199,7 +199,7 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
         RealmDeviceHistoricalSignerFact, RealmDeviceHistoricalSignerFactKind,
     };
     use arkret_signatures::{Ed25519PayloadSigner, SignEventOptions, sign_event};
-    use arkret_wire::{AuthoredEvent, Base64UrlString, DidUrl, RealmActorId, RealmCommitId};
+    use arkret_wire::{AuthoredEvent, Base64UrlString, DidUrl, RealmActorId, StreamCommitId};
 
     let mut pair = original_device_pair();
     let did = Did::new("did:webvh:zRealmActorFixture:realm.example").unwrap();
@@ -207,7 +207,10 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     let device = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000007").unwrap();
     let method = DidUrl::new(format!("{did}#{device}")).unwrap();
     let key = ed25519_dalek::SigningKey::from_bytes(&[0x72; 32]);
-    pair.event.actor_id = ActorId::realm(RealmActorId::new(pair.event.realm_id.clone(), principal));
+    pair.event.actor_id = ActorId::realm(RealmActorId::new(
+        pair.event.require_realm_id().unwrap(),
+        principal,
+    ));
     pair.event.producer_proof = None;
     let mut authored = AuthoredEvent::finalize_with_digest_suite(
         pair.event,
@@ -238,13 +241,13 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     };
     pair.commit.event_ref = pair.event.event_id.clone();
     pair.commit.producer_signer_fact_digest = Some(fact.digest().unwrap());
-    pair.commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+    pair.commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         pair.commit.canonical_id_bytes().unwrap(),
     ));
     let unsigned = arkret_canonical::unsigned_value(&pair.commit, &["signature"]).unwrap();
     pair.commit.signature = arkret_signatures::detached_object::sign_detached_object(
         &unsigned,
-        arkret_wire::DetachedSignatureContext::RealmCommit,
+        arkret_wire::DetachedSignatureContext::StreamCommit,
         pair.commit.signature.verification_method.clone(),
         pair.commit.committed_at,
         &ed25519_dalek::SigningKey::from_bytes(&[0x73; 32]),

@@ -1,6 +1,6 @@
 //! Closed Realm authority-signer configuration and frozen signer descriptors.
 //!
-//! The Realm authority is the governance Station that signs `RealmCommit`; a
+//! The Realm authority is the governance Station that signs `StreamCommit`; a
 //! closed Realm freezes its single verification method and public key here so
 //! no key rotation can widen the accepted signer set.
 

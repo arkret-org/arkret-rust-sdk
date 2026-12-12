@@ -18,7 +18,7 @@ use arkret_models_integration::{
 };
 use arkret_wire::{
     ActorPrivateEventSubmitRequestBody, AuthoritySubmitRequestBody, Event,
-    EventAdmissionSubmission, EventsSubmitBatchRequestBody, MlsCommitSubmission, RealmCommit,
+    EventAdmissionSubmission, EventsSubmitBatchRequestBody, MlsCommitSubmission, StreamCommit,
 };
 
 mod sealed {
@@ -29,7 +29,7 @@ mod sealed {
 /// Downstream crates cannot define another request interpretation.
 pub trait PublicationRequest: sealed::Sealed {
     fn producer_events(&self) -> Vec<&Event>;
-    fn realm_commits(&self) -> Vec<&RealmCommit> {
+    fn stream_commits(&self) -> Vec<&StreamCommit> {
         Vec::new()
     }
     fn validate_publication_shape(&self) -> arkret_wire::Result<()>;
@@ -141,11 +141,7 @@ request!(
 request!(
     SidecarEnsureRequestBody,
     self,
-    match self {
-        Self::Prepare(_) => Vec::new(),
-        Self::Commit(value) => vec![&value.create_event, &value.context_attach_event],
-        Self::Attach(value) => vec![&value.context_attach_event],
-    },
+    vec![&self.create_event, &self.context_attach_event],
     self.validate_shape()
 );
 request!(
@@ -227,7 +223,7 @@ impl PublicationRequest for AppletTransactionRequestBody {
             Self::Authoring(_) => Vec::new(),
         }
     }
-    fn realm_commits(&self) -> Vec<&RealmCommit> {
+    fn stream_commits(&self) -> Vec<&StreamCommit> {
         Vec::new()
     }
     fn validate_publication_shape(&self) -> arkret_wire::Result<()> {
@@ -278,7 +274,7 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
         }
     }
 
-    fn realm_commits(&self) -> Vec<&RealmCommit> {
+    fn stream_commits(&self) -> Vec<&StreamCommit> {
         match self {
             Self::AuthorityForwardEvent(_) => Vec::new(),
             Self::AuthorityForwardMls(_) => Vec::new(),

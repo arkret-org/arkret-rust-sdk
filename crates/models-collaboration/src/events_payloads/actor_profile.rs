@@ -16,7 +16,7 @@ impl ActorProfileCreatePayload {
         ActorProfile::materialize_create(
             self.object.clone(),
             ActorProfileId::from_event_id(&event.event_id),
-            event.realm_id.clone(),
+            event.require_realm_id()?,
             event.created_at,
         )
     }
@@ -159,7 +159,6 @@ mod tests {
         serde_json::from_value(json!({
             "event_id": "ak:event:AQsHmGu_9sPOyJ4aG8VlWQBp8wGGhdC-BjfAaXqrIbk-",
             "kind": kind,
-            "realm_id": REALM,
             "scope_ref": {"kind": "realm", "realm_id": REALM},
             "actor_id": {"kind": "account", "account_id": {"principal_id": PRINCIPAL, "station_id": STATION}},
             "created_at": created_at,

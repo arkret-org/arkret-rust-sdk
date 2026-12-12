@@ -364,6 +364,12 @@ pub fn has_retired_session_constraint(value: &Value) -> bool {
 /// Strong wire DTO for `grant-constraint.schema.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GrantConstraint {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub grantee_join_commit_id: Option<arkret_wire::StreamCommitId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
     pub constraint_id: Option<String>,
@@ -553,6 +559,17 @@ pub struct GrantConstraint {
 impl GrantConstraint {
     /// Validate the scoped identifiers before using a directly constructed constraint.
     pub fn validate_identifiers(&self) -> Result<()> {
+        if self.grantee_join_commit_id.is_some()
+            && (self.constraint_kind != GrantConstraintKind::ScopeLimitation
+                || self.effect != GrantConstraintEffect::Allow
+                || self.evaluation_class != Some(EvaluationClass::RealmState)
+                || self.constraint_subkind.is_some()
+                || !self.applies_to_actions.is_empty())
+        {
+            return Err(WireError::Protocol(
+                "member-origin grant lacks an exact current join constraint".into(),
+            ));
+        }
         for identifier in self
             .constraint_id
             .as_deref()
@@ -577,6 +594,7 @@ impl GrantConstraint {
     pub fn new(constraint_kind: GrantConstraintKind, effect: GrantConstraintEffect) -> Self {
         Self {
             constraint_id: None,
+            grantee_join_commit_id: None,
             constraint_kind,
             effect,
             evaluation_class: None,

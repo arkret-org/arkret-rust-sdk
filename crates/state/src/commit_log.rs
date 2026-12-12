@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use arkret_identifiers::{EventId, RealmCommitId};
+use arkret_identifiers::{EventId, StreamCommitId};
 use arkret_wire::{
-    CommitStreamHead, CommitStreamRef, CommittedEventFullView, CommittedEventView, Event,
-    ReadableFloor, ReadableFloorReason, RealmCommit, StreamScanDirection, StreamScanRequestBody,
+    CommitStreamHead, CommittedEventFullView, CommittedEventView, Event, ReadableFloor,
+    ReadableFloorReason, StreamCommit, StreamRef, StreamScanDirection, StreamScanRequestBody,
     StreamScanResponseBody,
 };
 use thiserror::Error;
@@ -13,17 +13,17 @@ pub type CommitLogResult<T> = Result<T, CommitLogError>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum AppendOutcome {
-    Committed(RealmCommit),
-    Duplicate(RealmCommit),
+    Committed(StreamCommit),
+    Duplicate(StreamCommit),
 }
 
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum CommitLogError {
-    #[error("invalid RealmCommit: {0}")]
+    #[error("invalid StreamCommit: {0}")]
     InvalidCommit(String),
     #[error("event_ref does not match the submitted Event")]
     EventReferenceMismatch,
-    #[error("RealmCommit stream does not match the Event scope")]
+    #[error("StreamCommit stream does not match the Event scope")]
     StreamMismatch,
     #[error("stream head changed")]
     HeadConflict,
@@ -37,13 +37,13 @@ pub enum CommitLogError {
 /// before this call. The store owns the final compare-and-swap that prevents
 /// two commits from occupying one position in the same independent stream.
 pub trait AuthorityCommitStore: Send + Sync {
-    fn append(&self, event: &Event, commit: RealmCommit) -> CommitLogResult<AppendOutcome>;
+    fn append(&self, event: &Event, commit: StreamCommit) -> CommitLogResult<AppendOutcome>;
 
-    fn stream_head(&self, stream_ref: &CommitStreamRef) -> Option<CommitStreamHead>;
+    fn stream_head(&self, stream_ref: &StreamRef) -> Option<CommitStreamHead>;
 
-    fn commit(&self, commit_id: &RealmCommitId) -> Option<RealmCommit>;
+    fn commit(&self, commit_id: &StreamCommitId) -> Option<StreamCommit>;
 
-    fn commit_for_event(&self, event_id: &EventId) -> Option<RealmCommit>;
+    fn commit_for_event(&self, event_id: &EventId) -> Option<StreamCommit>;
 
     fn scan(&self, request: &StreamScanRequestBody) -> CommitLogResult<StreamScanResponseBody>;
 }
@@ -55,27 +55,24 @@ pub struct MemoryAuthorityCommitStore {
 
 #[derive(Default)]
 struct MemoryAuthorityCommitStoreInner {
-    heads: BTreeMap<CommitStreamRef, RealmCommitId>,
-    commits: BTreeMap<RealmCommitId, RealmCommit>,
+    heads: BTreeMap<StreamRef, StreamCommitId>,
+    commits: BTreeMap<StreamCommitId, StreamCommit>,
     events: BTreeMap<EventId, Event>,
-    by_event: BTreeMap<EventId, RealmCommitId>,
-    by_stream_position: BTreeMap<(CommitStreamRef, u64), RealmCommitId>,
+    by_event: BTreeMap<EventId, StreamCommitId>,
+    by_stream_position: BTreeMap<(StreamRef, u64), StreamCommitId>,
 }
 
 impl AuthorityCommitStore for MemoryAuthorityCommitStore {
-    fn append(&self, event: &Event, commit: RealmCommit) -> CommitLogResult<AppendOutcome> {
+    fn append(&self, event: &Event, commit: StreamCommit) -> CommitLogResult<AppendOutcome> {
         commit
             .validate_shape()
             .map_err(|error| CommitLogError::InvalidCommit(error.to_string()))?;
         if commit.event_ref != event.event_id {
             return Err(CommitLogError::EventReferenceMismatch);
         }
-        let expected_stream = CommitStreamRef::from_scope(
-            &event.scope_ref,
-            (event.scope_ref == arkret_wire::ScopeRef::RealmGenesis)
-                .then_some(event.realm_id.clone()),
-        )
-        .map_err(|error| CommitLogError::InvalidCommit(error.to_string()))?;
+        let expected_stream = event
+            .stream_ref()
+            .map_err(|error| CommitLogError::InvalidCommit(error.to_string()))?;
         if commit.stream_ref != expected_stream {
             return Err(CommitLogError::StreamMismatch);
         }
@@ -124,7 +121,7 @@ impl AuthorityCommitStore for MemoryAuthorityCommitStore {
         Ok(AppendOutcome::Committed(commit))
     }
 
-    fn stream_head(&self, stream_ref: &CommitStreamRef) -> Option<CommitStreamHead> {
+    fn stream_head(&self, stream_ref: &StreamRef) -> Option<CommitStreamHead> {
         let inner = self.inner.lock().expect("authority commit store poisoned");
         let commit_id = inner.heads.get(stream_ref)?;
         let commit = inner.commits.get(commit_id)?;
@@ -135,7 +132,7 @@ impl AuthorityCommitStore for MemoryAuthorityCommitStore {
         })
     }
 
-    fn commit(&self, commit_id: &RealmCommitId) -> Option<RealmCommit> {
+    fn commit(&self, commit_id: &StreamCommitId) -> Option<StreamCommit> {
         self.inner
             .lock()
             .expect("authority commit store poisoned")
@@ -144,7 +141,7 @@ impl AuthorityCommitStore for MemoryAuthorityCommitStore {
             .cloned()
     }
 
-    fn commit_for_event(&self, event_id: &EventId) -> Option<RealmCommit> {
+    fn commit_for_event(&self, event_id: &EventId) -> Option<StreamCommit> {
         let inner = self.inner.lock().expect("authority commit store poisoned");
         inner
             .by_event
@@ -233,10 +230,10 @@ impl AuthorityCommitStore for MemoryAuthorityCommitStore {
 #[cfg(test)]
 mod tests {
     use arkret_canonical::DigestSuite;
-    use arkret_identifiers::{DidCoreId, EventId, RealmCommitId, RealmId, SidecarId};
+    use arkret_identifiers::{DidCoreId, EventId, RealmId, SidecarId, StreamCommitId};
     use arkret_wire::{
         ActorId, Base64UrlString, DetachedObjectSignature, DetachedSignatureAlgorithm,
-        DetachedSignatureContext, DidUrl, EventKind, Hash, RealmCommitAuthorityRef, ScopeRef,
+        DetachedSignatureContext, DidUrl, EventKind, Hash, ScopeRef, StreamCommitAuthorityRef,
     };
     use chrono::{TimeZone, Utc};
 
@@ -250,7 +247,6 @@ mod tests {
         Event {
             event_id: EventId::from_digest(DigestSuite::Sha256, [byte; 32]),
             kind: EventKind::MessageCreate,
-            realm_id: realm(),
             scope_ref,
             actor_id: ActorId::service(
                 DidCoreId::new("ak:did_core:web:authority.example").unwrap(),
@@ -269,26 +265,25 @@ mod tests {
     fn commit(
         byte: u8,
         event: &Event,
-        stream_ref: CommitStreamRef,
+        stream_ref: StreamRef,
         position: u64,
-        previous: Option<RealmCommitId>,
-    ) -> RealmCommit {
-        RealmCommit {
-            commit_id: RealmCommitId::from_digest([byte; 32]),
-            realm_id: realm(),
+        previous: Option<StreamCommitId>,
+    ) -> StreamCommit {
+        StreamCommit {
+            commit_id: StreamCommitId::from_digest([byte; 32]),
             stream_ref,
             stream_position: position,
             previous_commit_ref: previous,
             event_ref: event.event_id.clone(),
             governance_generation: 0,
-            authority_ref: RealmCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
+            authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
                 DigestSuite::Sha256,
                 [9; 32],
             )),
             committed_at: Utc.with_ymd_and_hms(2026, 9, 16, 0, 0, 1).unwrap(),
             producer_signer_fact_digest: None,
             signature: DetachedObjectSignature {
-                context: DetachedSignatureContext::RealmCommit,
+                context: DetachedSignatureContext::StreamCommit,
                 signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
                 verification_method: DidUrl::new("did:web:authority.example#key-1").unwrap(),
                 signed_digest: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
@@ -301,9 +296,8 @@ mod tests {
     #[test]
     fn realm_and_sidecar_advance_independently() {
         let store = MemoryAuthorityCommitStore::default();
-        let realm_stream = CommitStreamRef::Realm { realm_id: realm() };
-        let sidecar_stream = CommitStreamRef::Sidecar {
-            realm_id: realm(),
+        let realm_stream = StreamRef::Realm { realm_id: realm() };
+        let sidecar_stream = StreamRef::Sidecar {
             sidecar_id: SidecarId::from_event_id(&EventId::from_digest(
                 DigestSuite::Sha256,
                 [2; 32],
@@ -311,11 +305,11 @@ mod tests {
         };
         let realm_event = event(3, ScopeRef::Realm { realm_id: realm() });
         let sidecar_event = event(4, sidecar_stream.scope_ref());
-        let realm_commit = commit(5, &realm_event, realm_stream.clone(), 0, None);
+        let stream_commit = commit(5, &realm_event, realm_stream.clone(), 0, None);
         let sidecar_commit = commit(6, &sidecar_event, sidecar_stream.clone(), 0, None);
 
         assert!(matches!(
-            store.append(&realm_event, realm_commit),
+            store.append(&realm_event, stream_commit),
             Ok(AppendOutcome::Committed(_))
         ));
         assert!(matches!(
@@ -332,7 +326,7 @@ mod tests {
     #[test]
     fn scan_supports_both_directions_and_reports_physical_floor() {
         let store = MemoryAuthorityCommitStore::default();
-        let stream_ref = CommitStreamRef::Realm { realm_id: realm() };
+        let stream_ref = StreamRef::Realm { realm_id: realm() };
         let mut previous = None;
         for position in 0..3 {
             let item = event(position as u8 + 30, ScopeRef::Realm { realm_id: realm() });
@@ -347,7 +341,6 @@ mod tests {
             store.append(&item, sealed).unwrap();
         }
         let request = |direction| StreamScanRequestBody {
-            realm_id: realm(),
             stream_ref: stream_ref.clone(),
             direction,
             limit: 2,
@@ -392,24 +385,17 @@ mod tests {
     #[test]
     fn cross_stream_predecessor_is_rejected() {
         let store = MemoryAuthorityCommitStore::default();
-        let realm_stream = CommitStreamRef::Realm { realm_id: realm() };
+        let realm_stream = StreamRef::Realm { realm_id: realm() };
         let first_event = event(10, ScopeRef::Realm { realm_id: realm() });
         let first = commit(11, &first_event, realm_stream, 0, None);
         store.append(&first_event, first.clone()).unwrap();
 
         let sidecar_id =
             SidecarId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [12; 32]));
-        let sidecar_stream = CommitStreamRef::Sidecar {
-            realm_id: realm(),
+        let sidecar_stream = StreamRef::Sidecar {
             sidecar_id: sidecar_id.clone(),
         };
-        let second_event = event(
-            13,
-            ScopeRef::Sidecar {
-                realm_id: realm(),
-                sidecar_id,
-            },
-        );
+        let second_event = event(13, ScopeRef::Sidecar { sidecar_id });
         let invalid = commit(14, &second_event, sidecar_stream, 1, Some(first.commit_id));
         assert_eq!(
             store.append(&second_event, invalid),

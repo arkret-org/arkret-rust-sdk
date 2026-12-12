@@ -305,7 +305,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(event.event().kind, event_spec::DeviceReanchor::KIND);
-        assert_eq!(event.event().realm_id, realm_id);
+        assert_eq!(event.event().require_realm_id().unwrap(), realm_id);
         assert_eq!(
             event
                 .event()

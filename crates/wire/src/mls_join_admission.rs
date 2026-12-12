@@ -5,9 +5,9 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ActorId, Base64UrlString, DidCoreId, DidUrl, Event, EventId, Hash, KeypackageClaimId,
-    MlsGroupId, MlsWelcomeRecipientEndpoint, NonEmptyString, RealmCommitAuthorityRef,
-    RealmCommitId, RealmId, Result, ScopeRef, WireError,
+    ActorId, Base64UrlString, DidCoreId, DidUrl, EndpointId, Event, EventId, Hash,
+    KeypackageClaimId, MlsGroupId, NonEmptyString, RealmId, Result, ScopeRef,
+    StreamCommitAuthorityRef, StreamCommitId, WireError,
 };
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -34,18 +34,17 @@ pub struct KeyPackageClaimAttestation {
     pub claim_request_id: Base64UrlString,
     pub request_digest: Hash,
     pub claim_id: KeypackageClaimId,
-    pub intended_realm_id: RealmId,
-    pub effective_scope: ScopeRef,
+    pub intended_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub target_membership_commit_id: Option<RealmCommitId>,
+    pub target_membership_commit_id: Option<StreamCommitId>,
     pub requester_actor_id: ActorId,
     pub actor_id: ActorId,
-    pub endpoint: MlsWelcomeRecipientEndpoint,
+    pub endpoint: EndpointId,
     pub authorization_event_ref: EventId,
     pub keypackage_ref: NonEmptyString,
     pub leaf_signature_key_base64url: Base64UrlString,
@@ -54,7 +53,7 @@ pub struct KeyPackageClaimAttestation {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub claim_authority_ref: Option<RealmCommitAuthorityRef>,
+    pub claim_authority_ref: Option<StreamCommitAuthorityRef>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub claimed_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -74,8 +73,7 @@ impl KeyPackageClaimAttestation {
         if (self.leaf_allocation_digest.is_some() && self.target_membership_commit_id.is_none())
             || self.claimed_at >= self.expires_at
             || !(22..=128).contains(&self.claim_request_id.as_str().len())
-            || self.effective_scope.realm_id_opt() != Some(&self.intended_realm_id)
-            || self.effective_scope.canonical_mls_group_id()? != self.mls_group_id
+            || self.intended_scope.canonical_mls_group_id()? != self.mls_group_id
             || matches!(self.requester_actor_id, ActorId::Service { .. })
         {
             return Err(invalid());
@@ -84,7 +82,7 @@ impl KeyPackageClaimAttestation {
             (ActorId::Account { account_id }, None)
                 if account_id.station_id == self.issuer_station_id => {}
             (ActorId::Realm { .. }, Some(_))
-                if matches!(self.endpoint, MlsWelcomeRecipientEndpoint::Device { .. }) => {}
+                if matches!(self.endpoint, EndpointId::Device { .. }) => {}
             _ => return Err(invalid()),
         }
         if self
@@ -206,7 +204,7 @@ impl From<ClaimFinalityPending> for bool {
 #[serde(deny_unknown_fields)]
 pub struct MlsJoinSigner {
     pub actor_id: ActorId,
-    pub endpoint: MlsWelcomeRecipientEndpoint,
+    pub endpoint: EndpointId,
     pub authorization_event_ref: EventId,
     pub verification_method: DidUrl,
 }
@@ -230,7 +228,7 @@ pub struct MlsReplacedLeaf {
 pub struct MlsLeafAllocation {
     pub nonce: Base64UrlString,
     pub genesis_event_ref: EventId,
-    pub target_membership_commit_id: RealmCommitId,
+    pub target_membership_commit_id: StreamCommitId,
     pub effective_scope: ScopeRef,
     pub mls_group_id: MlsGroupId,
     pub target: MlsJoinSigner,
@@ -274,10 +272,7 @@ impl MlsLeafAllocation {
             || !matches!(self.effective_scope, ScopeRef::Realm { .. })
             || self.effective_scope.canonical_mls_group_id()? != self.mls_group_id
             || self.target.actor_id.as_account_id().is_none()
-            || !matches!(
-                self.target.endpoint,
-                MlsWelcomeRecipientEndpoint::Device { .. }
-            )
+            || !matches!(self.target.endpoint, EndpointId::Device { .. })
         {
             return Err(WireError::Protocol(
                 "invalid leaf allocation authorization".into(),
@@ -432,7 +427,7 @@ impl MlsJoinReservation {
         if !membership
             || event.producer_proof.is_none()
             || event.event_id != self.join_event_ref
-            || event.realm_id != self.realm_id
+            || event.realm_id().as_ref() != Some(&self.realm_id)
             || event.scope_ref != self.effective_scope
             || canonical_sha256(event)? != self.join_event_envelope_digest.as_str()
         {
@@ -515,7 +510,7 @@ pub struct MembershipCompensationDelegationCore {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub join_commit_ref: Option<RealmCommitId>,
+    pub join_commit_ref: Option<StreamCommitId>,
     pub subject_id: ActorId,
     pub executor_id: ActorId,
     pub executor_service_id: DidCoreId,

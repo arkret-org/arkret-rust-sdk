@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/forbidden-wire-fields.json
-// Entries: forbidden_wire_fields=225
+// Entries: forbidden_wire_fields=224
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ForbiddenWireSelector {
@@ -2746,20 +2746,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
         value_pointer: "",
     },
     ForbiddenWireFieldDescriptor {
-        id: "stage",
-        context: "pending_sidecar_access_reconciliation",
-        rejection_level: "hard_reject",
-        selectors: &[ForbiddenWireSelector {
-            document_kind: "schema_instance",
-            schema_ref: "agent-operations.schema.json#/$defs/pending_sidecar_access_reconciliation",
-            instance_pointer: "",
-            match_scope: "root",
-        }],
-        match_kind: "field",
-        match_values: &["stage"],
-        value_pointer: "",
-    },
-    ForbiddenWireFieldDescriptor {
         id: "sidecar_exchange_binding",
         context: "plaintext_metadata_or_shared_scope_payload",
         rejection_level: "hard_reject",
@@ -2994,12 +2980,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             },
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/realm_destroy_payload",
-                instance_pointer: "",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/realm_tombstone_payload",
                 instance_pointer: "",
                 match_scope: "root",
@@ -3029,12 +3009,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/realm_archive_payload",
-                instance_pointer: "",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/realm_destroy_payload",
                 instance_pointer: "",
                 match_scope: "root",
             },
@@ -3074,12 +3048,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             },
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/realm_destroy_payload",
-                instance_pointer: "",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/realm_tombstone_payload",
                 instance_pointer: "",
                 match_scope: "root",
@@ -3109,12 +3077,6 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/realm_archive_payload",
-                instance_pointer: "",
-                match_scope: "root",
-            },
-            ForbiddenWireSelector {
-                document_kind: "schema_instance",
-                schema_ref: "event-payload.schema.json#/$defs/realm_destroy_payload",
                 instance_pointer: "",
                 match_scope: "root",
             },

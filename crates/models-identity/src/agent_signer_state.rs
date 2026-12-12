@@ -151,8 +151,8 @@ pub(crate) fn self_signer_error(code: ErrorCode, message: &str) -> WireError {
 #[cfg(test)]
 mod tests {
     use arkret_wire::{
-        AccountId, ActorId, Base64UrlString, CommitStreamRef, DidCoreId, DidUrl, EventId,
-        RealmCommitId, RealmId,
+        AccountId, ActorId, Base64UrlString, DidCoreId, DidUrl, EventId, RealmId, StreamCommitId,
+        StreamRef,
     };
     use serde_json::json;
 
@@ -185,7 +185,7 @@ mod tests {
 
     fn revision(position: u64, byte: u8) -> CurrentRevision {
         CurrentRevision {
-            commit_id: RealmCommitId::from_digest([byte; 32]),
+            commit_id: StreamCommitId::from_digest([byte; 32]),
             stream_position: position,
         }
     }
@@ -193,8 +193,8 @@ mod tests {
     fn status_ref(position: u64, byte: u8) -> CommittedEventRef {
         CommittedEventRef {
             event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [byte; 32]),
-            commit_id: RealmCommitId::from_digest([byte; 32]),
-            stream_ref: CommitStreamRef::Realm {
+            commit_id: StreamCommitId::from_digest([byte; 32]),
+            stream_ref: StreamRef::Realm {
                 realm_id: realm_id(),
             },
             stream_position: position,
@@ -220,7 +220,7 @@ mod tests {
         let mut value = serde_json::to_value(signing_key()).unwrap();
         value.as_object_mut().unwrap().insert(
             "revision".to_owned(),
-            json!({"commit_id": "ak:realm_commit:1", "stream_position": 4}),
+            json!({"commit_id": "ak:stream_commit:1", "stream_position": 4}),
         );
         assert!(serde_json::from_value::<StationSigningKey>(value).is_err());
     }

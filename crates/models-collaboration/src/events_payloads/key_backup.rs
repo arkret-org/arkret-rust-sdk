@@ -141,7 +141,7 @@ impl UnsignedKeyBackupActiveSeries {
         active_series_id: BackupSeriesId,
         series_pointer_version: u64,
         previous_series_ids: Vec<BackupSeriesId>,
-        realm_commit_id: RealmCommitId,
+        stream_commit_id: StreamCommitId,
         issued_at: DateTime<Utc>,
         verification_method: DidUrl,
         trust_anchor: ControllerBackupTrustAnchor,
@@ -182,7 +182,7 @@ impl UnsignedKeyBackupActiveSeries {
             series_pointer_version,
             previous_series_ids,
             source_commit_ref: KeyBackupSourceCommitRef {
-                realm_commit_id,
+                stream_commit_id,
                 device_generation_ref: trust_anchor.generation_ref,
             },
             issued_at,
@@ -645,7 +645,7 @@ mod tests {
             BackupSeriesId::new("ak:backup_series:01997c77-7ac0-7000-8000-000000000001").unwrap(),
             1,
             Vec::new(),
-            RealmCommitId::from_digest([7; 32]),
+            StreamCommitId::from_digest([7; 32]),
             Utc.with_ymd_and_hms(2026, 9, 20, 0, 0, 0).unwrap(),
             DidUrl::new("did:web:account.example#device-1").unwrap(),
             ControllerBackupTrustAnchor {
@@ -692,7 +692,7 @@ mod tests {
         assert_eq!(
             value["source_commit_ref"],
             json!({
-                "realm_commit_id": record.source_commit_ref.as_ref().unwrap().realm_commit_id,
+                "stream_commit_id": record.source_commit_ref.as_ref().unwrap().stream_commit_id,
                 "device_generation_ref": 3,
             })
         );
@@ -712,12 +712,12 @@ mod tests {
             arkret_canonical::from_canonical_json_slice(&record.signing_payload_bytes().unwrap())
                 .unwrap();
         assert_eq!(
-            unsigned["source_commit_ref"]["realm_commit_id"],
+            unsigned["source_commit_ref"]["stream_commit_id"],
             record
                 .source_commit_ref
                 .as_ref()
                 .unwrap()
-                .realm_commit_id
+                .stream_commit_id
                 .as_str()
         );
         assert_eq!(unsigned["source_commit_ref"]["device_generation_ref"], 3);
@@ -745,7 +745,7 @@ mod tests {
         old_nested["source_commit_ref"] = json!({
             "commit_ref": {
                 "event_id": "ak:event:ASWGTju1AH5ri82iFC0b-lZTclyFRuOI8TagaYiq5ZD2",
-                "commit_id": RealmCommitId::from_digest([7; 32]),
+                "commit_id": StreamCommitId::from_digest([7; 32]),
                 "stream_ref": {
                     "kind": "realm",
                     "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"

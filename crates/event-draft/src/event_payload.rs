@@ -28,8 +28,8 @@ use arkret_models_collaboration::governance::realm_invite_link::{
 };
 use arkret_models_collaboration::governance::realm_lifecycle::{
     HistoryAccessPayload, ObjectLifecyclePayload, RealmArchivePayload,
-    RealmAssetPrivacyPolicyPayload, RealmDestroyPayload, RealmDiscoveryPayload,
-    RealmJoinRulePayload, RealmSchemaPayload, RealmTombstonePayload,
+    RealmAssetPrivacyPolicyPayload, RealmDiscoveryPayload, RealmJoinRulePayload,
+    RealmSchemaPayload, RealmTombstonePayload,
 };
 use arkret_models_collaboration::object_lifecycle::{
     SpaceObjectTombstonePayload, SpaceStateTransitionPayload,
@@ -184,10 +184,8 @@ macro_rules! event_payload_accessors {
             )+
 
             fn as_mls_history_recovery(&self) -> Result<ContentRecoveryCheckpoint> {
-                match self.as_mls_history_progress()? {
-                    HistoryRecoveryProgress::Endpoint(record) => Ok(record),
-                    _ => Err(WireError::Protocol("expected an endpoint recovery checkpoint".into())),
-                }
+                let HistoryRecoveryProgress::Endpoint(record) = self.as_mls_history_progress()?;
+                Ok(record)
             }
 
             fn as_message_event_payload(&self) -> Result<MessageEventPayload> {
@@ -234,11 +232,12 @@ event_payload_accessors! {
     event_spec::RealmFreeze => (as_realm_freeze, RealmFreezePayload),
     event_spec::RealmUnfreeze => (as_realm_unfreeze, RealmFreezePayload),
     event_spec::RealmTombstone => (as_realm_tombstone, RealmTombstonePayload),
-    event_spec::RealmDestroy => (as_realm_destroy, RealmDestroyPayload),
-    event_spec::SidecarMemberState => (as_sidecar_member_state, SidecarMemberStatePayload),
-    event_spec::SidecarCreate => (as_sidecar_create, SidecarCreatePayload),
+    event_spec::SidecarAudienceConfirm => (as_sidecar_audience_confirm, SidecarAudienceConfirmPayload, SidecarAudienceConfirmPayload::validate),
+    event_spec::SidecarPermissionSet => (as_sidecar_permission_set, SidecarPermissionSetPayload, SidecarPermissionSetPayload::validate),
+    event_spec::SidecarEndpointConfirm => (as_sidecar_endpoint_confirm, SidecarEndpointConfirmPayload, SidecarEndpointConfirmPayload::validate),
+    event_spec::SidecarCreate => (as_sidecar_create, SidecarCreatePayload, SidecarCreatePayload::validate),
     event_spec::SidecarContextAttach => (as_sidecar_context_attach, SidecarContextAttachPayload, SidecarContextAttachPayload::validate),
-    event_spec::AgentSidecarExchangeControl => (as_agent_sidecar_exchange_control, AgentSidecarExchangeControlPayload),
+    event_spec::SidecarExchangeControl => (as_sidecar_exchange_control, SidecarExchangeControlPayload, SidecarExchangeControlPayload::validate),
     event_spec::IdentityAccountabilityGrant => (as_identity_accountability_grant, AccountabilityGrantPayload),
     event_spec::MemberState => (as_member_state, MembershipPayload),
     event_spec::MemberIdentityUpdate => (as_member_identity_update, MemberIdentityUpdatePayload),
@@ -313,6 +312,7 @@ event_payload_accessors! {
     event_spec::AuditAccessed => (as_audit_accessed, AuditAccessedPayload),
     event_spec::AuditErasureReceipt => (as_audit_erasure_receipt, ErasureReceipt),
     event_spec::ModerationDecision => (as_moderation_decision, ModerationDecisionPayload),
+    event_spec::ModerationReviewResolve => (as_moderation_review_resolve, ModerationReviewResolvePayload, ModerationReviewResolvePayload::validate),
     event_spec::ModerationDecisionLift => (as_moderation_decision_lift, ModerationDecisionLiftPayload),
     event_spec::ReadCursorAdvance => (as_read_cursor_advance, ReadCursor),
     event_spec::RealmInviteLinkCreate => (as_realm_invite_link_create, RealmInviteLinkCreatePayload, RealmInviteLinkCreatePayload::validate),
@@ -371,7 +371,6 @@ mod tests {
         Event {
             event_id: event_id(0xa0),
             kind: EventKind::MessageCreate,
-            realm_id: realm(),
             scope_ref: scope(),
             actor_id: arkret_wire::ActorId::account(arkret_wire::AccountId::new(alice(), alice())),
             created_at: "2026-04-26T00:00:00.000Z".parse().unwrap(),
@@ -395,8 +394,11 @@ mod tests {
         let event = base_event();
         let payload = event.as_message_create().unwrap();
 
-        assert_eq!(payload.strand_id, StrandId::from_event_id(&event_id(0x6c)));
-        assert_eq!(payload.track_name, "discussion");
+        assert_eq!(
+            payload.strand_id.unwrap(),
+            StrandId::from_event_id(&event_id(0x6c))
+        );
+        assert_eq!(payload.track_name.unwrap(), "discussion");
         assert_eq!(
             payload
                 .content

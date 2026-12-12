@@ -90,7 +90,6 @@ pub fn verify_mls_roster_recovery_record(
     };
     if accepted_base.event.event_id != *payload.base_group_state_ref()
         || accepted_base.event.scope_ref != commit_event.scope_ref
-        || accepted_base.event.realm_id != commit_event.realm_id
         || accepted_base.commit.stream_ref != covering_commit.stream_ref
         || accepted_base.commit.stream_position >= covering_commit.stream_position
         || base_epoch != payload.base_epoch()
@@ -140,7 +139,6 @@ pub fn verify_mls_recovery_roster_path(
         serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
             .map_err(roster_error)?;
     let request = MlsGroupStateMaterialRequestBody {
-        realm_id: commit_event.realm_id.clone(),
         effective_scope: commit_event.scope_ref.clone(),
         mls_group_id: payload.mls_group_id()?,
         epoch: payload.base_epoch(),
@@ -297,6 +295,16 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
         expected_authority_head_event_ref,
         governance_resolution,
     )?;
+    first.validate_selection(request)?;
+    if let Some(installation) = &first.installation {
+        verify_station_signature(
+            expected_governance_station,
+            first.manifest.issued_at,
+            &installation.manifest.signature,
+            &installation.manifest.signing_bytes()?,
+            governance_resolution,
+        )?;
+    }
     verify_roster_page_set(pages, |record| {
         if matches!(record, MlsRosterRecord::Recovery { .. }) {
             checked_recovery_key(
@@ -333,7 +341,15 @@ fn verify_roster_page_set(
     let first = pages
         .first()
         .ok_or_else(|| WireError::Protocol("MLS roster has no pages".into()))?;
-    if pages.len() as u64 != first.manifest.page_count {
+    let view = first.installation.as_ref().map(|v| &v.manifest);
+    let (expected_records, expected_digest) = view.map_or(
+        (
+            first.manifest.total_record_count,
+            &first.manifest.records_digest,
+        ),
+        |selection| (selection.total_record_count, &selection.records_digest),
+    );
+    if pages.len() as u64 != first.selected_page_count() {
         return Err(WireError::Protocol(
             "MLS roster page count mismatch".to_owned(),
         ));
@@ -341,16 +357,19 @@ fn verify_roster_page_set(
     let manifest_bytes = arkret_canonical::canonical_json_bytes(&first.manifest)
         .map_err(|error| WireError::Protocol(error.to_string()))?;
     let mut records = Vec::new();
+    let mut projected = Vec::new();
+    let mut previous_source = None;
     for (index, page) in pages.iter().enumerate() {
         page.validate_continuation()?;
         let response_bytes = arkret_canonical::canonical_json_bytes(page)
             .map_err(|error| WireError::Protocol(error.to_string()))?;
-        if page.page_index != index as u64
+        if page.installation.as_ref().map(|v| &v.manifest) != view
+            || page.page_index != index as u64
             || arkret_canonical::canonical_json_bytes(&page.manifest)
                 .map_err(|error| WireError::Protocol(error.to_string()))?
                 != manifest_bytes
             || page.records.is_empty()
-            || page.records.len() > 8
+            || page.records.len() > 256
             || response_bytes.len() > 2_097_152
             || (index + 1 < pages.len()) != page.has_more
         {
@@ -358,16 +377,36 @@ fn verify_roster_page_set(
                 "MLS roster page is missing, reordered or from another cut".to_owned(),
             ));
         }
+        if let Some(installation) = &page.installation {
+            for (source, record) in installation.sources.iter().zip(&page.records) {
+                if previous_source.is_some_and(|index| source.record_index <= index) {
+                    return Err(roster_error(
+                        "MLS installation sources must preserve full roster order",
+                    ));
+                }
+                previous_source = Some(source.record_index);
+                projected.push((
+                    page.page_index,
+                    source.record_index,
+                    &source.purpose,
+                    record,
+                ));
+            }
+        }
         records.extend(page.records.iter());
     }
-    if records.len() as u64 != first.manifest.total_record_count {
+    if records.len() as u64 != expected_records {
         return Err(WireError::Protocol(
             "MLS roster record count mismatch".to_owned(),
         ));
     }
-    let digest = arkret_canonical::canonical_sha256(&records)
-        .map_err(|error| WireError::Protocol(error.to_string()))?;
-    if digest != first.manifest.records_digest.as_str() {
+    let digest = if view.is_some() {
+        arkret_canonical::canonical_sha256(&projected)
+    } else {
+        arkret_canonical::canonical_sha256(&records)
+    }
+    .map_err(|error| WireError::Protocol(error.to_string()))?;
+    if digest != expected_digest.as_str() {
         return Err(WireError::Protocol(
             "MLS roster record digest mismatch".to_owned(),
         ));
@@ -398,8 +437,7 @@ fn verify_roster_page_set(
             } if index > 0 => {
                 if !seen_claims.insert(claim_attestation.claim_id.as_str())
                     || sender_actor_id != &claim_attestation.requester_actor_id
-                    || claim_attestation.intended_realm_id != first.manifest.realm_id
-                    || claim_attestation.effective_scope != first.manifest.effective_scope
+                    || claim_attestation.intended_scope != first.manifest.effective_scope
                     || claim_attestation.mls_group_id != first.manifest.mls_group_id
                     || *record_epoch > first.manifest.target_epoch
                 {
@@ -439,8 +477,7 @@ fn verify_roster_page_set(
                 let payload: arkret_models_crypto::MlsCommitPayload =
                     serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
                         .map_err(roster_error)?;
-                if commit_event.realm_id != first.manifest.realm_id
-                    || commit_event.scope_ref != first.manifest.effective_scope
+                if commit_event.scope_ref != first.manifest.effective_scope
                     || payload.mls_group_id()? != first.manifest.mls_group_id
                     || payload.next_epoch() > first.manifest.target_epoch
                     || previous_add.as_ref().is_some_and(|(position, epoch, ..)| {
@@ -593,11 +630,20 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
         expected_head,
         resolution,
     )?;
-    page.validate_continuation()?;
+    page.validate_selection(request)?;
+    if let Some(installation) = &page.installation {
+        verify_station_signature(
+            governance,
+            page.manifest.issued_at,
+            &installation.manifest.signature,
+            &installation.manifest.signing_bytes()?,
+            resolution,
+        )?;
+    }
     if page.records.is_empty()
-        || page.records.len() > 8
-        || page.page_index >= page.manifest.page_count
-        || page.has_more != (page.page_index + 1 < page.manifest.page_count)
+        || page.records.len() > 256
+        || page.page_index >= page.selected_page_count()
+        || page.has_more != (page.page_index + 1 < page.selected_page_count())
     {
         return Err(roster_error("MLS roster page shape is invalid"));
     }
@@ -734,6 +780,7 @@ pub fn verified_sidecar_root_context(
     pages: &[MlsSelfRosterAuthorityReadResponseBody],
     request: &arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
     cipher_suite: &str,
+    initial_encryption_mode: arkret_models_collaboration::sidecar::SidecarEncryptionMode,
 ) -> Result<arkret_models_crypto::ContentRootContext, WireError> {
     let verified = verify_mls_member_roster_authority_pages(pages, request)?;
     let manifest = &pages[0].roster.manifest;
@@ -759,7 +806,16 @@ pub fn verified_sidecar_root_context(
         epoch: request.target_epoch,
         cipher_suite: cipher_suite.to_owned(),
         encryption_backup_strategy: strategy,
-        backup_strategy_ref: request.realm_id.event_id(),
+        backup_strategy_ref: match initial_encryption_mode {
+            arkret_models_collaboration::sidecar::SidecarEncryptionMode::MlsRequired => request
+                .effective_scope
+                .sidecar_id()
+                .ok_or_else(|| roster_error("missing Sidecar"))?
+                .event_id(),
+            arkret_models_collaboration::sidecar::SidecarEncryptionMode::PlaintextAllowed => {
+                manifest.genesis_event_ref.clone()
+            }
+        },
     };
     context.validate()?;
     Ok(context)
@@ -775,6 +831,7 @@ pub fn verify_mls_self_roster_authority_pages(
         .first()
         .ok_or_else(|| roster_error("self MLS roster has no pages"))?;
     first.roster.manifest.validate_for_request(request)?;
+    first.roster.validate_selection(request)?;
     if first.roster.manifest.governance_station_id != *governance
         || first.roster.manifest.authority_head_commit_event_ref != *expected_head
     {
@@ -798,6 +855,14 @@ pub fn verify_mls_self_roster_authority_pages(
             &page.roster.manifest.signing_bytes()?,
             &page.manifest_signing_key,
         )?;
+        if let Some(installation) = &page.roster.installation {
+            verify_self_station_signature(
+                governance,
+                &installation.manifest.signature,
+                &installation.manifest.signing_bytes()?,
+                &page.manifest_signing_key,
+            )?;
+        }
         let mut keys = page.add_signing_keys.iter();
         let recovery_count = page
             .roster
@@ -966,7 +1031,7 @@ mod roster_bindings {
         MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
     };
     use arkret_models_crypto::MlsEndpointIdentity;
-    use arkret_wire::MlsWelcomeRecipientEndpoint;
+    use arkret_wire::EndpointId;
 
     use super::*;
 
@@ -975,7 +1040,6 @@ mod roster_bindings {
         manifest: &MlsRosterAuthorityManifest,
     ) -> MlsMemberGroupStateMaterialReadRequestBody {
         MlsMemberGroupStateMaterialReadRequestBody {
-            realm_id: request.realm_id.clone(),
             effective_scope: request.effective_scope.clone(),
             mls_group_id: request.mls_group_id.clone(),
             epoch: Default::default(),
@@ -1008,8 +1072,7 @@ mod roster_bindings {
         let payload: arkret_models_crypto::MlsCommitPayload =
             serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
                 .map_err(roster_error)?;
-        if request.realm_id != commit_event.realm_id
-            || request.effective_scope != commit_event.scope_ref
+        if request.effective_scope != commit_event.scope_ref
             || request.mls_group_id != payload.mls_group_id()?
             || request.target_epoch < payload.next_epoch()
         {
@@ -1018,7 +1081,6 @@ mod roster_bindings {
             ));
         }
         let result = MlsMemberGroupStateMaterialReadRequestBody {
-            realm_id: request.realm_id.clone(),
             effective_scope: request.effective_scope.clone(),
             mls_group_id: request.mls_group_id.clone(),
             epoch: payload.base_epoch(),
@@ -1192,7 +1254,7 @@ mod roster_bindings {
             return Err("signed MLS Genesis leaf differs from RFC public tree".to_owned());
         }
         let mut authorities = vec![authority_from_record(
-            &request.realm_id,
+            &request.effective_scope,
             actor_id,
             leaf_signature_key_base64url,
             endpoint,
@@ -1236,7 +1298,7 @@ mod roster_bindings {
                     crate::Base64UrlString::new(replacement.signature_key_base64url.clone())
                         .map_err(str::to_owned)?;
                 authorities.push(authority_from_record(
-                    &request.realm_id,
+                    &request.effective_scope,
                     &replacement.actor_id,
                     &signature_key,
                     &replacement.endpoint,
@@ -1263,7 +1325,7 @@ mod roster_bindings {
                 return Err("signed MLS Add differs from its RFC KeyPackage leaf".to_owned());
             }
             authorities.push(authority_from_record(
-                &request.realm_id,
+                &request.effective_scope,
                 &attestation.actor_id,
                 &attestation.leaf_signature_key_base64url,
                 &attestation.endpoint,
@@ -1277,21 +1339,21 @@ mod roster_bindings {
     }
 
     fn authority_from_record(
-        realm_id: &arkret_wire::RealmId,
+        scope: &arkret_wire::ScopeRef,
         actor_id: &ActorId,
         signature_key: &crate::Base64UrlString,
-        endpoint: &MlsWelcomeRecipientEndpoint,
+        endpoint: &EndpointId,
         authorization_event_ref: &EventId,
     ) -> Result<MlsVerifiedLeafBinding, String> {
         let (endpoint, device_authorize_event_id) = match endpoint {
-            MlsWelcomeRecipientEndpoint::Device { device_id } => (
+            EndpointId::Device { device_id } => (
                 MlsEndpointIdentity::human_device(
                     actor_id.signing_principal_id().clone(),
                     device_id.clone(),
                 ),
                 Some(authorization_event_ref.clone()),
             ),
-            MlsWelcomeRecipientEndpoint::AgentRuntime {
+            EndpointId::AgentRuntime {
                 verification_method,
             } => (
                 MlsEndpointIdentity::agent_runtime(
@@ -1310,7 +1372,7 @@ mod roster_bindings {
             (MlsEndpointIdentity::HumanDevice { .. }, ActorId::Account { .. })
             | (MlsEndpointIdentity::AgentRuntime { .. }, ActorId::Account { .. }) => {}
             (MlsEndpointIdentity::HumanDevice { .. }, ActorId::Realm { realm_actor_id })
-                if &realm_actor_id.realm_id == realm_id => {}
+                if Some(&realm_actor_id.realm_id) == scope.as_realm_scope() => {}
             _ => return Err("MLS roster endpoint differs from the Actor kind or Realm".to_owned()),
         }
         Ok(MlsVerifiedLeafBinding {
@@ -1367,7 +1429,7 @@ mod roster_bindings {
                 realm_id: realm.clone(),
                 principal_id: principal.clone(),
             });
-            let device = MlsWelcomeRecipientEndpoint::Device {
+            let device = EndpointId::Device {
                 device_id: "ak:device:0196419b-0000-7000-8000-000000000001"
                     .parse()
                     .unwrap(),
@@ -1375,21 +1437,52 @@ mod roster_bindings {
             let key = crate::Base64UrlString::new("AQ".to_owned()).unwrap();
             let event =
                 EventId::new("ak:event:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1").unwrap();
-            let binding = authority_from_record(&realm, &actor, &key, &device, &event).unwrap();
+            let binding = authority_from_record(
+                &arkret_wire::ScopeRef::realm(realm.clone()),
+                &actor,
+                &key,
+                &device,
+                &event,
+            )
+            .unwrap();
             assert_eq!(binding.actor_id, actor);
             assert_eq!(binding.device_authorize_event_id, Some(event.clone()));
             let other = "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
                 .parse()
                 .unwrap();
-            assert!(authority_from_record(&other, &actor, &key, &device, &event).is_err());
             assert!(
-                authority_from_record(&realm, &ActorId::service(principal), &key, &device, &event)
-                    .is_err()
+                authority_from_record(
+                    &arkret_wire::ScopeRef::realm(other),
+                    &actor,
+                    &key,
+                    &device,
+                    &event
+                )
+                .is_err()
             );
-            let agent = MlsWelcomeRecipientEndpoint::AgentRuntime {
+            assert!(
+                authority_from_record(
+                    &arkret_wire::ScopeRef::realm(realm.clone()),
+                    &ActorId::service(principal),
+                    &key,
+                    &device,
+                    &event
+                )
+                .is_err()
+            );
+            let agent = EndpointId::AgentRuntime {
                 verification_method: DidUrl::new("did:web:bot.example#agent").unwrap(),
             };
-            assert!(authority_from_record(&realm, &actor, &key, &agent, &event).is_err());
+            assert!(
+                authority_from_record(
+                    &arkret_wire::ScopeRef::realm(realm.clone()),
+                    &actor,
+                    &key,
+                    &agent,
+                    &event
+                )
+                .is_err()
+            );
         }
 
         fn actor() -> ActorId {

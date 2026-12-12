@@ -77,11 +77,11 @@ impl ManagementReviewRequestBody {
                 candidate.validate().is_ok()
                     && event.kind == arkret_wire::EventKind::RealmActorCreate
                     && event.actor_id == ActorId::service(candidate.service_id.clone())
-                    && event.realm_id == candidate.actor_id.as_realm_actor_id().unwrap().realm_id
-                    && event.scope_ref
-                        == (ScopeRef::RealmControl {
-                            realm_id: event.realm_id.clone(),
-                        })
+                    && candidate
+                        .actor_id
+                        .as_realm_actor_id()
+                        .is_some_and(|actor| Some(&actor.realm_id) == event.scope_ref.realm_id())
+                    && matches!(event.scope_ref, ScopeRef::RealmControl { .. })
                     && event.executed_by.is_none()
                     && event.applet_id.as_ref() == Some(&candidate.applet_id)
                     && event.authorization_ref.as_deref()
@@ -115,15 +115,11 @@ impl ManagementReviewRequestBody {
                             arkret_wire::EventKind::ProfileCreate
                                 | arkret_wire::EventKind::ProfileUpdate
                         )
-                        && event
-                            .actor_id
-                            .as_realm_actor_id()
-                            .is_some_and(|actor| actor.realm_id == event.realm_id)
-                        && event.scope_ref
-                            == (ScopeRef::RealmControl {
-                                realm_id: event.realm_id.clone(),
-                            })
-                        && event.realm_id == *self.effective_scope.realm_id()
+                        && event.actor_id.as_realm_actor_id().is_some_and(|actor| {
+                            Some(&actor.realm_id) == event.scope_ref.realm_id()
+                        })
+                        && matches!(event.scope_ref, ScopeRef::RealmControl { .. })
+                        && event.scope_ref.realm_id() == self.effective_scope.realm_id()
                         && event.applet_id.is_some()
                         && event.executed_by.is_none()
                         && event.authorization_ref.is_none()

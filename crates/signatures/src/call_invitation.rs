@@ -160,11 +160,10 @@ mod tests {
     }
     fn envelope(key: &SigningKey) -> SignalEnvelope {
         let mut envelope: SignalEnvelope = serde_json::from_value(json!({
-            "realm_id":"ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI",
             "scope_ref":{"kind":"realm","realm_id":"ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI"},
             "sender_actor_id":ActorId::account(account("alice")),
             "sender_device_id":"ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb",
-            "authority_commit_id":arkret_wire::RealmCommitId::from_digest([42;32]),
+            "authority_commit_id":arkret_wire::StreamCommitId::from_digest([42;32]),
             "signal_class":"setup", "sent_at":"2026-10-14T08:00:00.000Z", "expires_at":"2026-10-14T08:01:00.000Z",
             "encrypted_payload":{"scheme":arkret_wire::SIGNAL_AEAD_SCHEME,"key_ref":{"group_state_ref":"ak:event:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM"},"purpose":arkret_wire::SIGNAL_AEAD_PURPOSE,"aead_profile":"MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519","epoch":"7","nonce":"AAAAAAAAAAAAAAAA","ciphertext":"Q2lwaGVydGV4dFBsYWNlaG9sZGVy"},
             "proof":{"kind":"detached_jws","verification_method":"did:web:alice.example#ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb","envelope_digest":format!("sha256:{}","0".repeat(64)),"jws":"AA..AA"}
@@ -177,6 +176,8 @@ mod tests {
     }
     fn invitation(key: &SigningKey, envelope: &SignalEnvelope) -> CallInvitationEnvelope {
         let mut value = CallInvitationEnvelope {
+            holder_admission_generation: None,
+            inviter_admission_generation: None,
             inviter_actor_id: envelope.sender_actor_id.clone(),
             holder_account_id: account("bob"),
             scope_ref: envelope.scope_ref.clone(),
@@ -232,9 +233,11 @@ mod tests {
             admission_phase: CallInvitationAdmissionPhase::MediaToken,
             audience_actor_id: ActorId::service("ak:did_core:web:media.example".parse().unwrap()),
             subject_actor_id: ActorId::account(invitation.holder_account_id.clone()),
-            subject_device_id: "ak:device:01904100-0000-7000-8000-cccccccccccc"
-                .parse()
-                .unwrap(),
+            subject_endpoint: arkret_wire::EndpointId::Device {
+                device_id: "ak:device:01904100-0000-7000-8000-cccccccccccc"
+                    .parse()
+                    .unwrap(),
+            },
             nonce: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".into(),
             focus_id: Some("fra-1".into()),
             desired_media: Some(invitation.media.clone()),
@@ -295,7 +298,7 @@ mod tests {
         let row: CurrentConsent = serde_json::from_value(json!({
             "selector":{"kind":"consent","peer_id":peer},
             "source_stream_ref":{"kind":"realm","realm_id":"ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI"},
-            "revision":{"commit_id":arkret_wire::RealmCommitId::from_digest([3;32]),"stream_position":1},
+            "revision":{"commit_id":arkret_wire::StreamCommitId::from_digest([3;32]),"stream_position":1},
             "value":{"permissions":[{"consent_scope":"voice_call"}]}
         })).unwrap();
         assert!(consent_value_permits_call(&row, &peer, &media, now()));

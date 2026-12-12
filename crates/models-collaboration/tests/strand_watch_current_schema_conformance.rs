@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 const REALM: &str = "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19";
 const STRAND: &str = "ak:strand:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0";
-const COMMIT: &str = "ak:realm_commit:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
+const COMMIT: &str = "ak:stream_commit:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
 
 fn actor() -> Value {
     json!({
@@ -269,7 +269,6 @@ fn malformed_or_mismatched_outcome_fails_closed() {
     let mut other_stream = current(Value::Null);
     other_stream["current_state"]["source_stream_ref"] = json!({
         "kind": "sidecar",
-        "realm_id": REALM,
         "sidecar_id": "ak:sidecar:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
     });
     assert!(schema_accepts(
@@ -325,7 +324,7 @@ fn peer_watch_answer_binds_the_nonce_verified_generation_and_rejects_sidecar_hea
         assert!(outcome.validate_for_generation(&wrong, 2).is_err());
     }
     let mut invalid = never_written();
-    invalid["stream_head"]["stream_ref"] = json!({"kind":"sidecar","realm_id":REALM,
+    invalid["stream_head"]["stream_ref"] = json!({"kind":"sidecar",
         "sidecar_id":arkret_wire::SidecarId::from_event_id(&arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[19;32]))});
     let outcome: StrandWatchCurrentResponseBody = serde_json::from_value(invalid).unwrap();
     assert!(outcome.validate_for_generation(&request, 2).is_err());

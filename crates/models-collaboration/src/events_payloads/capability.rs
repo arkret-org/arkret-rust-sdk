@@ -19,7 +19,7 @@ impl CapabilityGrantCreateBody {
         if self
             .actions
             .iter()
-            .any(|action| action == CapabilityActionId::AGENT_SIDECAR_WRITE)
+            .any(|action| action == CapabilityActionId::SIDECAR_WRITE)
             && self
                 .constraints
                 .iter()

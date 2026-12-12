@@ -10,8 +10,8 @@
 
 use arkret_wire::{
     AccountId, Base64UrlString, CommitStreamHead, DeviceId, DidCoreId, DidKey, DidUrl, Hash,
-    PolicyId, RealmCommitId, RecoverySessionId, RequestId, Result, SchemaId, ScopeRef,
-    SessionGrantRef, TransactionId, TrustDomainId, WireError,
+    PolicyId, RecoverySessionId, RequestId, Result, SchemaId, ScopeRef, SessionGrantRef,
+    StreamCommitId, TransactionId, TrustDomainId, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -341,14 +341,14 @@ mod tests {
 
     fn publication_authority_context_value() -> serde_json::Value {
         json!({
-            "authority_commit_id": RealmCommitId::from_digest([9; 32]),
+            "authority_commit_id": StreamCommitId::from_digest([9; 32]),
             "scope_ref": {"kind": "realm", "realm_id": realm_id()},
             "authority_set_policy": {
                 "schema": "ak.schema.authority_set_policy.v1",
                 "authority_set_id": "ak.authority_set.principal_control.v1",
                 "policy_kind": "principal_control",
                 "scope_ref": {"kind": "realm", "realm_id": realm_id()},
-                "source_commit_id": RealmCommitId::from_digest([9; 32]),
+                "source_commit_id": StreamCommitId::from_digest([9; 32]),
                 "authorization_rules": [{
                     "rule_id": "identity_recovery",
                     "issuer_role": "identity_recovery",
@@ -381,7 +381,7 @@ mod tests {
             "realm_stream_head": {
                 "stream_ref": {"kind": "realm", "realm_id": realm_id()},
                 "stream_position": 12,
-                "commit_id": RealmCommitId::from_digest([9; 32])
+                "commit_id": StreamCommitId::from_digest([9; 32])
             },
             "publication_authority_context": publication_authority_context_value(),
             "publication_authority_context_digest": digest(0xab),

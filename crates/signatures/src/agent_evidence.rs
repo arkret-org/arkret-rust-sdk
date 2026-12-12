@@ -1,7 +1,7 @@
 //! Account Authority signing and independent verification of the controller
 //! lifecycle gate an Agent Authority carries inside portable signer evidence.
 //!
-//! The gate is not an Event and not a `RealmCommit` witness: it is a short
+//! The gate is not an Event and not a `StreamCommit` witness: it is a short
 //! lived, Account Authority-owned assertion about one controller principal,
 //! signed under its own domain separation label so it can never be replayed as
 //! any other object. Verifying it is a consumer obligation, not the issuer's,

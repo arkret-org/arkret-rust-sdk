@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, CommittedEventRef, CurrentRevision, DeviceId, DidUrl,
-    ErrorCode, RealmId, RequestId, Result,
+    ErrorCode, RealmId, RequestId, Result, StreamRef,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -18,14 +18,14 @@ use crate::agent_signer_state::{
 fn validate_query_recipient(
     account: Option<&AccountId>,
     actor: Option<&ActorId>,
-    realm: &RealmId,
+    stream: &StreamRef,
 ) -> Result<()> {
     match (account, actor) {
         (Some(account), None) => account.validate(),
         (None, Some(actor))
             if actor
                 .as_realm_actor_id()
-                .is_some_and(|id| &id.realm_id == realm) =>
+                .is_some_and(|id| Some(&id.realm_id) == stream.realm_id()) =>
         {
             actor.validate()
         }
@@ -47,7 +47,7 @@ pub const MAX_SIGNER_KEY_QUERIES: usize = 64;
 /// axes separately is part of the canonical wire contract.
 ///
 /// A historical selector addresses its Event by [`CommittedEventRef`]: under
-/// authority-commit only the authority-signed `RealmCommit` carries stream
+/// authority-commit only the authority-signed `StreamCommit` carries stream
 /// position, so a bare `event_id` cannot say which accepted position is meant.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "verification_mode", rename_all = "snake_case")]
@@ -180,6 +180,12 @@ impl SignerKeyQuerySelector {
     }
 
     pub fn validate(&self, realm_id: &RealmId) -> Result<()> {
+        self.validate_for_stream(&StreamRef::Realm {
+            realm_id: realm_id.clone(),
+        })
+    }
+
+    pub fn validate_for_stream(&self, stream: &StreamRef) -> Result<()> {
         let service = matches!(
             self,
             Self::HistoricalEvent {
@@ -196,7 +202,7 @@ impl SignerKeyQuerySelector {
                 && self
                     .actor()
                     .as_realm_actor_id()
-                    .is_none_or(|actor| &actor.realm_id != realm_id)
+                    .is_none_or(|actor| Some(&actor.realm_id) != stream.realm_id())
             || (!service && !realm && self.actor().as_account_id().is_none())
         {
             return Err(self_signer_error(
@@ -207,11 +213,11 @@ impl SignerKeyQuerySelector {
         self.actor().validate()?;
         if self
             .committed_event_ref()
-            .is_some_and(|reference| reference.stream_ref.realm_id() != realm_id)
+            .is_some_and(|reference| &reference.stream_ref != stream)
         {
             return Err(self_signer_error(
                 ErrorCode::StateMismatch,
-                "historical signer Event belongs to another Realm",
+                "historical signer Event belongs to another stream",
             ));
         }
         Ok(())
@@ -302,7 +308,7 @@ impl HistoricalSignerKeyQuerySender {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SignerKeysQueryRequestBody {
     pub request_id: RequestId,
-    pub realm_id: RealmId,
+    pub stream_ref: StreamRef,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -324,7 +330,7 @@ impl SignerKeysQueryRequestBody {
         validate_query_recipient(
             self.recipient_account_id.as_ref(),
             self.recipient_actor_id.as_ref(),
-            &self.realm_id,
+            &self.stream_ref,
         )?;
         if self.queries.is_empty() || self.queries.len() > MAX_SIGNER_KEY_QUERIES {
             return Err(self_signer_error(
@@ -334,7 +340,7 @@ impl SignerKeysQueryRequestBody {
         }
         let mut seen = BTreeSet::new();
         for selector in &self.queries {
-            selector.validate(&self.realm_id)?;
+            selector.validate_for_stream(&self.stream_ref)?;
             if !seen.insert(arkret_canonical::canonical_json_bytes(selector)?) {
                 return Err(self_signer_error(
                     ErrorCode::SchemaViolation,
@@ -391,7 +397,20 @@ impl ResolvedSignerKey {
         selector: &SignerKeyQuerySelector,
         realm_id: &RealmId,
     ) -> Result<()> {
-        selector.validate(realm_id)?;
+        self.validate_for_stream_selector(
+            selector,
+            &StreamRef::Realm {
+                realm_id: realm_id.clone(),
+            },
+        )
+    }
+
+    pub fn validate_for_stream_selector(
+        &self,
+        selector: &SignerKeyQuerySelector,
+        stream: &StreamRef,
+    ) -> Result<()> {
+        selector.validate_for_stream(stream)?;
         self.validate()?;
         if matches!(
             selector,
@@ -482,15 +501,15 @@ pub struct ServiceHistoricalSigningKey {
 impl ServiceHistoricalSigningKey {
     pub fn validate(&self) -> Result<()> {
         validate_ed25519_public_key(self.public_key_base64url.as_str())?;
-        let realm = self.effective_scope.realm_id_opt().ok_or_else(|| {
+        let realm = self.effective_scope.realm_id().ok_or_else(|| {
             self_signer_error(
                 ErrorCode::SchemaViolation,
                 "Service key lacks a collaboration scope",
             )
         })?;
         if !matches!(self.effective_scope, arkret_wire::ScopeRef::Realm { .. })
-            || self.registration_ref.stream_ref.realm_id() != realm
-            || self.authorization_ref.stream_ref.realm_id() != realm
+            || self.registration_ref.stream_ref.realm_id() != Some(realm)
+            || self.authorization_ref.stream_ref.realm_id() != Some(realm)
         {
             return Err(self_signer_error(
                 ErrorCode::StateMismatch,
@@ -511,7 +530,7 @@ impl ServiceHistoricalSigningKey {
             SignerKeyQuerySelector::HistoricalEvent {
                 sender: HistoricalSignerKeyQuerySender::Service { .. }
             }
-        ) || self.effective_scope.realm_id_opt() != Some(realm)
+        ) || self.effective_scope.realm_id() != Some(realm)
         {
             return Err(self_signer_error(
                 ErrorCode::StateMismatch,
@@ -540,12 +559,27 @@ pub struct CallServiceHistoricalSigningKey {
 }
 
 impl CallServiceHistoricalSigningKey {
+    pub fn validate_for_stream(&self, stream: &StreamRef) -> Result<()> {
+        match stream {
+            StreamRef::Sidecar { .. }
+                if self.media_assignment_ref.is_none() && self.governance_generation == 0 =>
+            {
+                validate_ed25519_public_key(self.public_key_base64url.as_str())
+            }
+            StreamRef::Realm { realm_id } => self.validate_for_realm(realm_id),
+            _ => Err(self_signer_error(
+                ErrorCode::StateMismatch,
+                "Call authority differs from its parent stream",
+            )),
+        }
+    }
+
     pub fn validate_for_realm(&self, realm: &RealmId) -> Result<()> {
         validate_ed25519_public_key(self.public_key_base64url.as_str())?;
         if self
             .media_assignment_ref
             .as_ref()
-            .is_some_and(|value| value.stream_ref.realm_id() != realm)
+            .is_some_and(|value| value.stream_ref.realm_id() != Some(realm))
         {
             return Err(self_signer_error(
                 ErrorCode::StateMismatch,
@@ -683,8 +717,14 @@ impl SignerKeyResolution {
     }
 
     pub fn validate(&self, realm_id: &RealmId) -> Result<()> {
+        self.validate_for_stream(&StreamRef::Realm {
+            realm_id: realm_id.clone(),
+        })
+    }
+
+    pub fn validate_for_stream(&self, stream: &StreamRef) -> Result<()> {
         validate_self_signer_bytes(self, SELF_SIGNER_RESULT_MAX_BYTES, false)?;
-        self.selector().validate(realm_id)?;
+        self.selector().validate_for_stream(stream)?;
         match self {
             Self::HistoricalRealmDeviceResolved { selector, key, .. } => {
                 if !matches!(
@@ -725,7 +765,7 @@ impl SignerKeyResolution {
                         "current signer-key result requires a current_admission selector",
                     ));
                 }
-                key.validate_for_selector(selector, realm_id)
+                key.validate_for_stream_selector(selector, stream)
             }
             Self::HistoricalResolved { selector, key, .. } => {
                 if !selector.is_historical()
@@ -745,7 +785,7 @@ impl SignerKeyResolution {
                         "historical signer-key result requires a historical_event selector",
                     ));
                 }
-                key.validate_for_selector(selector, realm_id)
+                key.validate_for_stream_selector(selector, stream)
             }
             Self::HistoricalCallServiceResolved { selector, key, .. } => {
                 if !matches!(
@@ -759,15 +799,18 @@ impl SignerKeyResolution {
                         "Call Service key requires an exact historical Service selector",
                     ));
                 }
-                key.validate_for_realm(realm_id)
+                key.validate_for_stream(stream)
             }
             Self::HistoricalServiceResolved { selector, key, .. } => {
-                key.validate_for_selector(selector, realm_id)
+                key.validate_for_selector(selector, stream.require_realm_id()?)
             }
             Self::CompensationDeviceResolved { selector, key, .. } => {
-                key.validate_for_selector(selector, realm_id)
+                key.validate_for_selector(selector, stream.require_realm_id()?)
             }
-            Self::CompensationStationResolved { key, .. } => key.validate(),
+            Self::CompensationStationResolved { key, .. } => {
+                stream.require_realm_id()?;
+                key.validate()
+            }
             Self::Unavailable { .. } => Ok(()),
         }
     }
@@ -1203,7 +1246,7 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SignerKeyQueryResponseBody {
     pub request_id: RequestId,
-    pub realm_id: RealmId,
+    pub stream_ref: StreamRef,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1225,7 +1268,7 @@ impl SignerKeyQueryResponseBody {
         validate_query_recipient(
             self.recipient_account_id.as_ref(),
             self.recipient_actor_id.as_ref(),
-            &self.realm_id,
+            &self.stream_ref,
         )?;
         if self.resolutions.is_empty() || self.resolutions.len() > MAX_SIGNER_KEY_QUERIES {
             return Err(self_signer_error(
@@ -1235,7 +1278,7 @@ impl SignerKeyQueryResponseBody {
         }
         let mut seen = BTreeSet::new();
         for result in &self.resolutions {
-            result.validate(&self.realm_id)?;
+            result.validate_for_stream(&self.stream_ref)?;
             if !seen.insert(arkret_canonical::canonical_json_bytes(result.selector())?) {
                 return Err(self_signer_error(
                     ErrorCode::SchemaViolation,
@@ -1250,7 +1293,7 @@ impl SignerKeyQueryResponseBody {
         request.validate()?;
         self.validate()?;
         if self.request_id != request.request_id
-            || self.realm_id != request.realm_id
+            || self.stream_ref != request.stream_ref
             || self.recipient_account_id != request.recipient_account_id
             || self.recipient_actor_id != request.recipient_actor_id
         {
@@ -1281,7 +1324,7 @@ impl SignerKeyQueryResponseBody {
 
 #[cfg(test)]
 mod tests {
-    use arkret_wire::{CommitStreamRef, DidCoreId, EventId, RealmCommitId};
+    use arkret_wire::{DidCoreId, EventId, StreamCommitId, StreamRef};
     use serde_json::json;
 
     use super::*;
@@ -1308,8 +1351,8 @@ mod tests {
     fn committed_ref(position: u64, byte: u8) -> CommittedEventRef {
         CommittedEventRef {
             event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [byte; 32]),
-            commit_id: RealmCommitId::from_digest([byte; 32]),
-            stream_ref: CommitStreamRef::Realm {
+            commit_id: StreamCommitId::from_digest([byte; 32]),
+            stream_ref: StreamRef::Realm {
                 realm_id: realm_id(),
             },
             stream_position: position,
@@ -1325,7 +1368,7 @@ mod tests {
     fn resolved_key(authorization: CommittedEventRef, revision_position: u64) -> ResolvedSignerKey {
         ResolvedSignerKey {
             revision: CurrentRevision {
-                commit_id: RealmCommitId::from_digest([0xfe; 32]),
+                commit_id: StreamCommitId::from_digest([0xfe; 32]),
                 stream_position: revision_position,
             },
             public_key_base64url: public_key(),
@@ -1548,7 +1591,7 @@ mod tests {
         let foreign_realm =
             RealmId::new("ak:realm:AQkDA7LFmM6XXBNpdAmM31bTMIpBgRDpMuNP9JKuT-JB").unwrap();
         let mut foreign_target = committed_ref(12, 0x11);
-        foreign_target.stream_ref = CommitStreamRef::Realm {
+        foreign_target.stream_ref = StreamRef::Realm {
             realm_id: foreign_realm.clone(),
         };
         let target_error = SignerKeyResolution::HistoricalResolved {
@@ -1561,7 +1604,7 @@ mod tests {
         assert!(target_error.to_string().contains("historical signer Event"));
 
         let mut foreign_authorization = committed_ref(7, 0x22);
-        foreign_authorization.stream_ref = CommitStreamRef::Realm {
+        foreign_authorization.stream_ref = StreamRef::Realm {
             realm_id: foreign_realm,
         };
         SignerKeyResolution::HistoricalResolved {
@@ -1589,7 +1632,7 @@ mod tests {
             ),
         };
         let revision = CurrentRevision {
-            commit_id: RealmCommitId::from_digest([0xfe; 32]),
+            commit_id: StreamCommitId::from_digest([0xfe; 32]),
             stream_position: 9,
         };
 
@@ -1626,7 +1669,9 @@ mod tests {
     fn an_outcome_answers_every_exact_selector_once() {
         let request = SignerKeysQueryRequestBody {
             request_id: RequestId::new("ak:request:01904100-0000-7000-8000-000000000001").unwrap(),
-            realm_id: realm_id(),
+            stream_ref: StreamRef::Realm {
+                realm_id: realm_id(),
+            },
             recipient_account_id: Some(account_id()),
             recipient_actor_id: None,
             queries: vec![device_selector()],
@@ -1635,7 +1680,9 @@ mod tests {
 
         let outcome = SignerKeyQueryResponseBody {
             request_id: request.request_id.clone(),
-            realm_id: realm_id(),
+            stream_ref: StreamRef::Realm {
+                realm_id: realm_id(),
+            },
             recipient_account_id: Some(account_id()),
             recipient_actor_id: None,
             resolutions: vec![SignerKeyResolution::Unavailable {

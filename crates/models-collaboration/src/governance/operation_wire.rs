@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use arkret_models_crypto::recovery_policy::RecoveryPolicy;
 use arkret_wire::{
     AccountId, ActorId, GrantId, Hash, InviteId, InviteState, PolicyEffect, PolicyId, PolicyKind,
-    RealmCommitId, RealmId, Result, SchemaId, WireError, XExtensionMap,
+    RealmId, Result, SchemaId, StreamCommitId, WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -715,7 +715,7 @@ mod policy_set_state_tests {
         assert!(missing.validate().is_err());
         for revision in [
             Value::Null,
-            json!("ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4"),
+            json!("ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4"),
         ] {
             value["expected_commit_id"] = revision;
             let payload: PolicySetStatePayload = serde_json::from_value(value.clone()).unwrap();

@@ -90,7 +90,7 @@ pub use helpers::{DidWebvhUrlError, did_webvh_parts, host_is_safe_for_outbound, 
 pub use realm_authority_chain::{
     RealmAuthorityChainError, RealmAuthorityConvergenceError, RealmAuthorityFreshness,
     RealmAuthorityKeyDirectory, RealmAuthorityKeyLookup, RealmAuthorityKeyMap,
-    VerifiedHistoricalRealmCommit, VerifiedRealmAuthority, converge_verified_realm_authorities,
+    VerifiedHistoricalStreamCommit, VerifiedRealmAuthority, converge_verified_realm_authorities,
     verify_realm_authority_bundle,
 };
 pub use records::*;
@@ -102,7 +102,7 @@ pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use serde_json::Value;
 pub use service_resolution_evidence::*;
 pub use submission::{
-    ProducerVerificationContext, PublicationRequest, VerifiedProducerEvent, VerifiedRealmCommit,
+    ProducerVerificationContext, PublicationRequest, VerifiedProducerEvent, VerifiedStreamCommit,
     VerifiedSubmission, verify_pcr_genesis_events,
 };
 pub use verifier::{

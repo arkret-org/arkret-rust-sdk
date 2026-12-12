@@ -2,14 +2,14 @@
 
 use std::collections::BTreeSet;
 
-use arkret_wire::{CommitStreamRef, CurrentRevision, Result, WireError};
+use arkret_wire::{CurrentRevision, Result, StreamRef, WireError};
 
 use super::call::*;
 
 fn invalid(message: &str) -> WireError {
     WireError::Protocol(message.to_owned())
 }
-fn revision(commit: &arkret_wire::RealmCommit) -> CurrentRevision {
+fn revision(commit: &arkret_wire::StreamCommit) -> CurrentRevision {
     CurrentRevision {
         commit_id: commit.commit_id.clone(),
         stream_position: commit.stream_position,
@@ -17,11 +17,7 @@ fn revision(commit: &arkret_wire::RealmCommit) -> CurrentRevision {
 }
 
 impl CallRosterCurrentValue {
-    pub fn validate_for_axis(
-        &self,
-        stream: &CommitStreamRef,
-        current: &CurrentRevision,
-    ) -> Result<()> {
+    pub fn validate_for_axis(&self, stream: &StreamRef, current: &CurrentRevision) -> Result<()> {
         self.validate_sources(stream, current)
     }
     pub fn apply_delta(
@@ -44,7 +40,7 @@ impl CallRosterCurrentValue {
         let mut entries = previous.map(|p| p.entries.clone()).unwrap_or_default();
         match &source.value {
             CallRosterDelta::Join { participant } => {
-                entries.retain(|entry| !matches!(&entry.value, CallRosterDelta::Join { participant: old } if old.actor_id == participant.actor_id && old.device_id == participant.device_id));
+                entries.retain(|entry| !matches!(&entry.value, CallRosterDelta::Join { participant: old } if old.actor_id == participant.actor_id && old.endpoint == participant.endpoint));
                 entries.push(CallRosterEntry {
                     tag_id: source.tag_id.clone(),
                     source_commit: source.source_commit.clone(),
@@ -54,11 +50,9 @@ impl CallRosterCurrentValue {
             }
             CallRosterDelta::Leave {
                 actor_id,
-                device_id,
+                endpoint,
                 expected_commit_id,
             } => {
-                arkret_wire::DeviceId::new(device_id.clone())
-                    .map_err(|error| invalid(&error.to_string()))?;
                 if previous
                     .is_none_or(|p| p.last_source.source_commit.commit_id != *expected_commit_id)
                     || key.is_some()
@@ -68,7 +62,7 @@ impl CallRosterCurrentValue {
                     ));
                 }
                 let old_len = entries.len();
-                entries.retain(|entry| !matches!(&entry.value, CallRosterDelta::Join { participant } if participant.actor_id == *actor_id && participant.device_id == *device_id));
+                entries.retain(|entry| !matches!(&entry.value, CallRosterDelta::Join { participant } if participant.actor_id == *actor_id && participant.endpoint == *endpoint));
                 if entries.len() == old_len {
                     return Err(invalid("Call leave target is absent"));
                 }
@@ -97,8 +91,6 @@ impl CallRosterCurrentValue {
                 return Err(invalid("Call roster entry is not a join"));
             };
             participant.validate_binding_carrier().map_err(invalid)?;
-            arkret_wire::DeviceId::new(participant.device_id.clone())
-                .map_err(|error| invalid(&error.to_string()))?;
             if participant
                 .participant_binding
                 .as_ref()
@@ -109,8 +101,8 @@ impl CallRosterCurrentValue {
                 ));
             }
 
-            if !identities.insert((participant.actor_id.clone(), participant.device_id.clone())) {
-                return Err(invalid("Call roster repeats an actor/device"));
+            if !identities.insert((participant.actor_id.clone(), participant.endpoint.clone())) {
+                return Err(invalid("Call roster repeats an actor/endpoint"));
             }
             if participant.participant_binding.is_some() != entry.participant_signing_key.is_some()
             {
@@ -143,11 +135,9 @@ impl CallRosterCurrentValue {
             }
             CallRosterDelta::Leave {
                 actor_id,
-                device_id,
+                endpoint,
                 expected_commit_id,
             } => {
-                arkret_wire::DeviceId::new(device_id.clone())
-                    .map_err(|error| invalid(&error.to_string()))?;
                 if expected_commit_id == &self.last_source.source_commit.commit_id
                     || self.entries.iter().any(|e| {
                         e.source_commit.stream_position
@@ -158,7 +148,7 @@ impl CallRosterCurrentValue {
                         "Call leave provenance does not follow its prior axis",
                     ));
                 }
-                if identities.contains(&(actor_id.clone(), device_id.clone())) {
+                if identities.contains(&(actor_id.clone(), endpoint.clone())) {
                     return Err(invalid("Call roster retains its latest departed leg"));
                 }
             }
@@ -172,7 +162,7 @@ impl CallRosterCurrentValue {
             .map(|(participant, _)| participant)
             .collect())
     }
-    pub fn active_participants(&self) -> Result<Vec<(CallParticipant, arkret_wire::RealmCommit)>> {
+    pub fn active_participants(&self) -> Result<Vec<(CallParticipant, arkret_wire::StreamCommit)>> {
         self.validate_effective_entries()?;
         self.entries
             .iter()
@@ -187,11 +177,7 @@ impl CallRosterCurrentValue {
 }
 
 impl CallModerationCurrentValue {
-    pub fn validate_for_axis(
-        &self,
-        stream: &CommitStreamRef,
-        current: &CurrentRevision,
-    ) -> Result<()> {
+    pub fn validate_for_axis(&self, stream: &StreamRef, current: &CurrentRevision) -> Result<()> {
         self.validate_sources(stream, current)
     }
     pub fn apply_delta(previous: Option<&Self>, source: CallModerationSource) -> Result<Self> {
@@ -213,13 +199,13 @@ impl CallModerationCurrentValue {
         match &source.value {
             CallModerationDelta::StopTrack {
                 actor_id,
-                device_id,
+                endpoint,
                 media,
                 ..
             } => {
                 entries.retain(|entry| !matches!(&entry.value,
-                    CallModerationDelta::StopTrack { actor_id: old_actor, device_id: old_device, media: old_media, .. }
-                    if old_actor == actor_id && old_device == device_id && old_media == media));
+                    CallModerationDelta::StopTrack { actor_id: old_actor, endpoint: old_device, media: old_media, .. }
+                    if old_actor == actor_id && old_device == endpoint && old_media == media));
                 entries.push(CallModerationEntry {
                     tag_id: source.tag_id.clone(),
                     source_commit: source.source_commit.clone(),
@@ -227,7 +213,7 @@ impl CallModerationCurrentValue {
                 });
             }
             CallModerationDelta::RemoveParticipant { removal } => {
-                entries.retain(|entry|!matches!(&entry.value, CallModerationDelta::RemoveParticipant { removal:old } if old.actor_id==removal.actor_id && old.device_id==removal.device_id && old.action==removal.action));
+                entries.retain(|entry|!matches!(&entry.value, CallModerationDelta::RemoveParticipant { removal:old } if old.actor_id==removal.actor_id && old.endpoint==removal.endpoint && old.action==removal.action));
                 entries.push(CallModerationEntry {
                     tag_id: source.tag_id.clone(),
                     source_commit: source.source_commit.clone(),
@@ -269,7 +255,7 @@ impl CallModerationCurrentValue {
         for entry in &self.entries {
             if let CallModerationDelta::StopTrack {
                 actor_id,
-                device_id,
+                endpoint,
                 media,
                 track_id,
             } = &entry.value
@@ -282,7 +268,7 @@ impl CallModerationCurrentValue {
                     || !identities.insert(arkret_canonical::canonical_json_bytes(&(
                         "stop_track",
                         actor_id,
-                        device_id,
+                        endpoint,
                         media,
                     ))?)
                 {
@@ -295,15 +281,11 @@ impl CallModerationCurrentValue {
             let CallModerationDelta::RemoveParticipant { removal } = &entry.value else {
                 return Err(invalid("Call moderation entry is not a removal"));
             };
-            if let Some(device) = &removal.device_id {
-                arkret_wire::DeviceId::new(device.clone())
-                    .map_err(|error| invalid(&error.to_string()))?;
-            }
-            if (removal.action == CallParticipantRemovalAction::Kick) != removal.device_id.is_some()
+            if (removal.action == CallParticipantRemovalAction::Kick) != removal.endpoint.is_some()
                 || !identities.insert(arkret_canonical::canonical_json_bytes(&(
                     "remove_participant",
                     removal.actor_id.clone(),
-                    removal.device_id.clone(),
+                    removal.endpoint.clone(),
                     removal.action == CallParticipantRemovalAction::Kick,
                 ))?)
             {

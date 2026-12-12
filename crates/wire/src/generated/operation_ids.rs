@@ -111,9 +111,6 @@ pub enum ServiceOperationId {
     SelfAgentParticipationResourceGetV1,
     SelfAgentReadListV1,
     SelfAgentResourceGetV1,
-    SelfAgentSidecarCommandEnsureV1,
-    SelfAgentSidecarReadListV1,
-    SelfAgentSidecarResourceGetV1,
     SelfAppletAuthorityReadMaterialV1,
     SelfAppletBotCommandPrepareV1,
     SelfAppletCommandInstallV1,
@@ -194,6 +191,9 @@ pub enum ServiceOperationId {
     SelfSecurityTransactionCommandContinueV1,
     SelfSecurityTransactionCommandCreateV1,
     SelfSecurityTransactionResourceGetV1,
+    SelfSidecarCommandEnsureV1,
+    SelfSidecarReadListV1,
+    SelfSidecarResourceGetV1,
     SelfSignalCommandSendV1,
     SelfSignalStreamSubscribeV1,
     SelfSignerKeysReadResolveV1,
@@ -307,9 +307,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_AGENT_READ_LIST_V1,
     ServiceOperationId::SELF_AGENT_RESOURCE_GET_V1,
-    ServiceOperationId::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1,
-    ServiceOperationId::SELF_AGENT_SIDECAR_READ_LIST_V1,
-    ServiceOperationId::SELF_AGENT_SIDECAR_RESOURCE_GET_V1,
     ServiceOperationId::SELF_APPLET_AUTHORITY_READ_MATERIAL_V1,
     ServiceOperationId::SELF_APPLET_BOT_COMMAND_PREPARE_V1,
     ServiceOperationId::SELF_APPLET_COMMAND_INSTALL_V1,
@@ -390,6 +387,9 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1,
+    ServiceOperationId::SELF_SIDECAR_COMMAND_ENSURE_V1,
+    ServiceOperationId::SELF_SIDECAR_READ_LIST_V1,
+    ServiceOperationId::SELF_SIDECAR_RESOURCE_GET_V1,
     ServiceOperationId::SELF_SIGNAL_COMMAND_SEND_V1,
     ServiceOperationId::SELF_SIGNAL_STREAM_SUBSCRIBE_V1,
     ServiceOperationId::SELF_SIGNER_KEYS_READ_RESOLVE_V1,
@@ -543,9 +543,6 @@ impl ServiceOperationId {
         Self::SelfAgentParticipationResourceGetV1,
         Self::SelfAgentReadListV1,
         Self::SelfAgentResourceGetV1,
-        Self::SelfAgentSidecarCommandEnsureV1,
-        Self::SelfAgentSidecarReadListV1,
-        Self::SelfAgentSidecarResourceGetV1,
         Self::SelfAppletAuthorityReadMaterialV1,
         Self::SelfAppletBotCommandPrepareV1,
         Self::SelfAppletCommandInstallV1,
@@ -626,6 +623,9 @@ impl ServiceOperationId {
         Self::SelfSecurityTransactionCommandContinueV1,
         Self::SelfSecurityTransactionCommandCreateV1,
         Self::SelfSecurityTransactionResourceGetV1,
+        Self::SelfSidecarCommandEnsureV1,
+        Self::SelfSidecarReadListV1,
+        Self::SelfSidecarResourceGetV1,
         Self::SelfSignalCommandSendV1,
         Self::SelfSignalStreamSubscribeV1,
         Self::SelfSignerKeysReadResolveV1,
@@ -815,11 +815,6 @@ impl ServiceOperationId {
         "ak.self.agent.participation.resource.get.v1";
     pub const SELF_AGENT_READ_LIST_V1: &'static str = "ak.self.agent.read.list.v1";
     pub const SELF_AGENT_RESOURCE_GET_V1: &'static str = "ak.self.agent.resource.get.v1";
-    pub const SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1: &'static str =
-        "ak.self.agent.sidecar.command.ensure.v1";
-    pub const SELF_AGENT_SIDECAR_READ_LIST_V1: &'static str = "ak.self.agent.sidecar.read.list.v1";
-    pub const SELF_AGENT_SIDECAR_RESOURCE_GET_V1: &'static str =
-        "ak.self.agent.sidecar.resource.get.v1";
     pub const SELF_APPLET_AUTHORITY_READ_MATERIAL_V1: &'static str =
         "ak.self.applet.authority.read.material.v1";
     pub const SELF_APPLET_BOT_COMMAND_PREPARE_V1: &'static str =
@@ -959,6 +954,9 @@ impl ServiceOperationId {
         "ak.self.security_transaction.command.create.v1";
     pub const SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1: &'static str =
         "ak.self.security_transaction.resource.get.v1";
+    pub const SELF_SIDECAR_COMMAND_ENSURE_V1: &'static str = "ak.self.sidecar.command.ensure.v1";
+    pub const SELF_SIDECAR_READ_LIST_V1: &'static str = "ak.self.sidecar.read.list.v1";
+    pub const SELF_SIDECAR_RESOURCE_GET_V1: &'static str = "ak.self.sidecar.resource.get.v1";
     pub const SELF_SIGNAL_COMMAND_SEND_V1: &'static str = "ak.self.signal.command.send.v1";
     pub const SELF_SIGNAL_STREAM_SUBSCRIBE_V1: &'static str = "ak.self.signal.stream.subscribe.v1";
     pub const SELF_SIGNER_KEYS_READ_RESOLVE_V1: &'static str =
@@ -1140,9 +1138,6 @@ impl ServiceOperationId {
             }
             Self::SelfAgentReadListV1 => Self::SELF_AGENT_READ_LIST_V1,
             Self::SelfAgentResourceGetV1 => Self::SELF_AGENT_RESOURCE_GET_V1,
-            Self::SelfAgentSidecarCommandEnsureV1 => Self::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1,
-            Self::SelfAgentSidecarReadListV1 => Self::SELF_AGENT_SIDECAR_READ_LIST_V1,
-            Self::SelfAgentSidecarResourceGetV1 => Self::SELF_AGENT_SIDECAR_RESOURCE_GET_V1,
             Self::SelfAppletAuthorityReadMaterialV1 => Self::SELF_APPLET_AUTHORITY_READ_MATERIAL_V1,
             Self::SelfAppletBotCommandPrepareV1 => Self::SELF_APPLET_BOT_COMMAND_PREPARE_V1,
             Self::SelfAppletCommandInstallV1 => Self::SELF_APPLET_COMMAND_INSTALL_V1,
@@ -1267,6 +1262,9 @@ impl ServiceOperationId {
             Self::SelfSecurityTransactionResourceGetV1 => {
                 Self::SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1
             }
+            Self::SelfSidecarCommandEnsureV1 => Self::SELF_SIDECAR_COMMAND_ENSURE_V1,
+            Self::SelfSidecarReadListV1 => Self::SELF_SIDECAR_READ_LIST_V1,
+            Self::SelfSidecarResourceGetV1 => Self::SELF_SIDECAR_RESOURCE_GET_V1,
             Self::SelfSignalCommandSendV1 => Self::SELF_SIGNAL_COMMAND_SEND_V1,
             Self::SelfSignalStreamSubscribeV1 => Self::SELF_SIGNAL_STREAM_SUBSCRIBE_V1,
             Self::SelfSignerKeysReadResolveV1 => Self::SELF_SIGNER_KEYS_READ_RESOLVE_V1,
@@ -1484,11 +1482,6 @@ impl ServiceOperationId {
             }
             Self::SELF_AGENT_READ_LIST_V1 => Some(Self::SelfAgentReadListV1),
             Self::SELF_AGENT_RESOURCE_GET_V1 => Some(Self::SelfAgentResourceGetV1),
-            Self::SELF_AGENT_SIDECAR_COMMAND_ENSURE_V1 => {
-                Some(Self::SelfAgentSidecarCommandEnsureV1)
-            }
-            Self::SELF_AGENT_SIDECAR_READ_LIST_V1 => Some(Self::SelfAgentSidecarReadListV1),
-            Self::SELF_AGENT_SIDECAR_RESOURCE_GET_V1 => Some(Self::SelfAgentSidecarResourceGetV1),
             Self::SELF_APPLET_AUTHORITY_READ_MATERIAL_V1 => {
                 Some(Self::SelfAppletAuthorityReadMaterialV1)
             }
@@ -1657,6 +1650,9 @@ impl ServiceOperationId {
             Self::SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1 => {
                 Some(Self::SelfSecurityTransactionResourceGetV1)
             }
+            Self::SELF_SIDECAR_COMMAND_ENSURE_V1 => Some(Self::SelfSidecarCommandEnsureV1),
+            Self::SELF_SIDECAR_READ_LIST_V1 => Some(Self::SelfSidecarReadListV1),
+            Self::SELF_SIDECAR_RESOURCE_GET_V1 => Some(Self::SelfSidecarResourceGetV1),
             Self::SELF_SIGNAL_COMMAND_SEND_V1 => Some(Self::SelfSignalCommandSendV1),
             Self::SELF_SIGNAL_STREAM_SUBSCRIBE_V1 => Some(Self::SelfSignalStreamSubscribeV1),
             Self::SELF_SIGNER_KEYS_READ_RESOLVE_V1 => Some(Self::SelfSignerKeysReadResolveV1),
@@ -3148,7 +3144,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Closed peer ingress semantic branch. Schema validation proves that final otherwise can only be registered_atomic_unit.\",\"request_path\":\"/branch\"},\"effect_branches\":[{\"effect\":{\"event_kind_sources\":[\"$request.event_submission.event.kind\",\"$request.mls_submission.commit_event.kind\",\"$request.atomic_submission.events[*].event.kind\"],\"kind\":\"event_log\",\"rationale\":\"Only the verified current governance Station performs first admission and signs the new RealmCommit.\"},\"equals\":\"authority_forward\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"stores_exact_source_committed_replicas_without_new_event_finality_resigning_or_second_fanout\"},\"equals\":\"committed_replication\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"atomically_materializes_a_registered_source_committed_unit_without_new_event_finality_resigning_or_second_fanout\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"Closed peer ingress semantic branch. Schema validation proves that final otherwise can only be registered_atomic_unit.\",\"request_path\":\"/branch\"},\"effect_branches\":[{\"effect\":{\"event_kind_sources\":[\"$request.event_submission.event.kind\",\"$request.mls_submission.commit_event.kind\",\"$request.atomic_submission.events[*].event.kind\"],\"kind\":\"event_log\",\"rationale\":\"Only the verified current governance Station performs first admission and signs the new StreamCommit.\"},\"equals\":\"authority_forward\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"stores_exact_source_committed_replicas_without_new_event_finality_resigning_or_second_fanout\"},\"equals\":\"committed_replication\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"atomically_materializes_a_registered_source_committed_unit_without_new_event_finality_resigning_or_second_fanout\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -3254,7 +3250,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
-                "No Arkret Event or RealmCommit is admitted. Persist the native per-episode fence, exact intent, original source, private proof and current-authorized replay state atomically; no membership or secret is created.",
+                "No Arkret Event or StreamCommit is admitted. Persist the native per-episode fence, exact intent, original source, private proof and current-authorized replay state atomically; no membership or secret is created.",
             ),
             branch_contract_json: None,
         }),
@@ -3885,60 +3881,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentSidecarCommandEnsureV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/agent-sidecars/ensure",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("idempotency_key"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/principal-operations.schema.json#/$defs/agent_sidecar_ensure_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/principal-operations.schema.json#/$defs/sidecar_ensure_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::EventLog,
-            target: Some(DurableEventTarget::Static(&[
-                "ak.sidecar.create",
-                "ak.sidecar.context.attach",
-            ])),
-            rationale: None,
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentSidecarReadListV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/agent-sidecars",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/agent_sidecar_page"),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAgentSidecarResourceGetV1,
-        http_method: "GET",
-        http_path: "/_arkret/self/agent-sidecars/{sidecar_id}",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/agent_sidecar_view"),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAppletAuthorityReadMaterialV1,
         http_method: "POST",
         http_path: "/_arkret/self/applets/{applet_id}/authority/material",
@@ -4187,7 +4129,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("binary_stream"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
+        idempotency_mechanism: Some("idempotency_key"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/blob-operations.schema.json#/$defs/blob_upload_request_body",
@@ -4382,7 +4324,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.rejected\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.rejected\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -4407,7 +4349,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.requested\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.requested\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -4432,7 +4374,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.accepted\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.accepted\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -4457,7 +4399,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.scope.update\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.scope.update\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -4482,7 +4424,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or RealmCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.tombstone\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.tombstone\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -5247,7 +5189,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
-                "No Arkret Event or RealmCommit is admitted. Persist the native per-episode fence, exact intent, original source, private proof and current-authorized replay state atomically; no membership or secret is created.",
+                "No Arkret Event or StreamCommit is admitted. Persist the native per-episode fence, exact intent, original source, private proof and current-authorized replay state atomically; no membership or secret is created.",
             ),
             branch_contract_json: None,
         }),
@@ -5597,6 +5539,60 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/security-transaction.schema.json"),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfSidecarCommandEnsureV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/sidecars/ensure",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/principal-operations.schema.json#/$defs/sidecar_ensure_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/principal-operations.schema.json#/$defs/sidecar_ensure_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::EventLog,
+            target: Some(DurableEventTarget::Static(&[
+                "ak.sidecar.create",
+                "ak.sidecar.context.attach",
+            ])),
+            rationale: None,
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfSidecarReadListV1,
+        http_method: "GET",
+        http_path: "/_arkret/self/sidecars",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/sidecar_page"),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfSidecarResourceGetV1,
+        http_method: "GET",
+        http_path: "/_arkret/self/sidecars/{sidecar_id}",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/sidecar_view"),
         uncertain_outcome: None,
         durable_effect: None,
     },

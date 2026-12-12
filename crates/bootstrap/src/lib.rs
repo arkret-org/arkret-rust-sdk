@@ -2,7 +2,7 @@
 //!
 //! Bootstrap produces content-bound Events which a producer signs. The current
 //! governance Station validates those immutable Events and appends one
-//! [`arkret_wire::RealmCommit`] per Event to the appropriate independent Realm
+//! [`arkret_wire::StreamCommit`] per Event to the appropriate independent Realm
 //! or Sidecar stream.
 
 mod agent;

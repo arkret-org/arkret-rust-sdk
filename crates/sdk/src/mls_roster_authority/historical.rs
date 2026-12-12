@@ -63,8 +63,7 @@ impl VerifiedMlsHistoricalContentRoster {
         entry: &arkret_models_crypto::ContentRecoveryInventoryEntry,
         replacement: &ContentEndpoint,
     ) -> Result<(), String> {
-        let arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } = &replacement.endpoint
-        else {
+        let arkret_wire::EndpointId::Device { device_id } = &replacement.endpoint else {
             return Err("Human recovery requires a replacement Device".into());
         };
         if [
@@ -134,7 +133,7 @@ impl VerifiedMlsHistoricalContentRoster {
         }
         let endpoint = ContentEndpoint {
             actor_id: actor.clone(),
-            endpoint: arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+            endpoint: arkret_wire::EndpointId::Device {
                 device_id: device.clone(),
             },
             authorization_event_ref: binding
@@ -169,7 +168,7 @@ impl VerifiedMlsHistoricalContentRoster {
         };
         let endpoint = ContentEndpoint {
             actor_id: actor.clone(),
-            endpoint: arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+            endpoint: arkret_wire::EndpointId::AgentRuntime {
                 verification_method: method.clone(),
             },
             authorization_event_ref: agent_key_authorize_event_id.clone(),
@@ -214,7 +213,7 @@ impl VerifiedMlsHistoricalContentRoster {
         endpoint.validate().map_err(|error| error.to_string())?;
         if endpoint.actor_id != *actor
             || !matches!(&endpoint.endpoint,
-            arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } if device_id == device)
+            arkret_wire::EndpointId::Device { device_id } if device_id == device)
         {
             return Err("attachment producer differs from the actual authoring Device".into());
         }
@@ -240,7 +239,7 @@ impl VerifiedMlsHistoricalContentRoster {
         original: &Event,
         envelope: &EncryptedEnvelope,
     ) -> Result<EventContentMaterial, String> {
-        let suite = original.realm_id.digest_suite_code().digest_suite();
+        let suite = original.event_id.digest_suite_code().digest_suite();
         original
             .verify_event_id_matches_content_with_digest_suite(suite)
             .map_err(|error| error.to_string())?;
@@ -503,12 +502,11 @@ fn material_request_for_original(
     original
         .event
         .verify_event_id_matches_content_with_digest_suite(
-            original.event.realm_id.digest_suite_code().digest_suite(),
+            original.event.event_id.digest_suite_code().digest_suite(),
         )
         .map_err(|error| error.to_string())?;
     if original.event.event_id != *expected_event
         || original.event.scope_ref != roster.effective_scope
-        || original.event.realm_id != roster.realm_id
     {
         return Err("historical group original differs from the exact accepted cut".into());
     }
@@ -545,7 +543,6 @@ fn material_request_for_original(
     }
     Ok((
         MlsMemberGroupStateMaterialReadRequestBody {
-            realm_id: roster.realm_id.clone(),
             effective_scope: roster.effective_scope.clone(),
             mls_group_id: roster.mls_group_id.clone(),
             epoch: expected_epoch,

@@ -263,7 +263,7 @@
       "action": "Keep this private encrypted-slot projection after validate_event_payload; decode and validate every selected slot as EncryptedEnvelope or the authoritative typed Patch/location carrier.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The closed EventKind dispatch locates encrypted slots in already validated heterogeneous SDK payloads. It does not expose an independently authorable public kind/data pair; every discovered encrypted value is decoded to its authoritative validated type before use.",
-      "evidence": "match kind { EventKind::MessageCreate | EventKind::MessageRevise => { optional(payload, \"encrypted_content\", \"/payload\", &mut out)?; optional(payload, \"encrypted_metadata\", \"/payload\", &mut out)?; } EventKind::ReactionAdd | EventKind::ReactionRemove | EventKind::AgentSidecarEx..."
+      "evidence": "match kind { EventKind::MessageCreate | EventKind::MessageRevise => { optional(payload, \"encrypted_content\", \"/payload\", &mut out)?; optional(payload, \"encrypted_metadata\", \"/payload\", &mut out)?; } EventKind::ReactionAdd | EventKind::ReactionRemove | EventKind::SidecarEx..."
     },
     {
       "finding": "closed_dispatch:crates/event-draft/src/metadata_send_gate.rs::project:2d4c16cd89259b7b",
@@ -3566,15 +3566,15 @@
       "evidence": "public serde_json::Value field"
     },
     {
-      "finding": "coland/crates/storage/src/sidecars.rs::AgentSidecarContextRecord.normalized_context_ref",
+      "finding": "coland/crates/storage/src/sidecars.rs::SidecarContextRecord.normalized_context_ref",
       "category": "public_value_field",
-      "rust_field": "coland/crates/storage/src/sidecars.rs::AgentSidecarContextRecord.normalized_context_ref",
+      "rust_field": "coland/crates/storage/src/sidecars.rs::SidecarContextRecord.normalized_context_ref",
       "crate": "storage",
       "file": "coland/crates/storage/src/sidecars.rs",
       "path": "coland/crates/storage/src/sidecars.rs",
-      "owner": "AgentSidecarContextRecord",
+      "owner": "SidecarContextRecord",
       "owner_repository": "coland",
-      "symbol": "AgentSidecarContextRecord.normalized_context_ref",
+      "symbol": "SidecarContextRecord.normalized_context_ref",
       "field": "normalized_context_ref",
       "discriminator": null,
       "data_field": "normalized_context_ref",
@@ -8938,7 +8938,7 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary.",
-      "evidence": "json!({ \"id\": id, \"schema\": arkret_wire::SchemaId::AGENT_SIDECAR_V1, \"realm_id\": event.realm_id, \"source_realm_id\":source, \"controller_account_id\": controller, \"state\": \"active\", \"created_at\": arkret_canonical::format_timestamp_canonical(event.created_at), \"updated_at\": arkret..."
+      "evidence": "json!({ \"id\": id, \"schema\": arkret_wire::SchemaId::SIDECAR_V1, \"realm_id\": event.realm_id, \"source_realm_id\":source, \"controller_account_id\": controller, \"state\": \"active\", \"created_at\": arkret_canonical::format_timestamp_canonical(event.created_at), \"updated_at\": arkret..."
     },
     {
       "finding": "json_authoring:crates/crypto/src/account_data_crypto.rs::derive_account_data_value_key:4d08de2df0786f0a",
@@ -10804,15 +10804,15 @@
       "discriminator": null,
       "data_field": "signature",
       "rust_type": null,
-      "spec_pointer": "realm-commit.schema.json",
+      "spec_pointer": "stream-commit.schema.json",
       "schema_shape": "unknown",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
-      "authority": "realm-commit.schema.json",
+      "authority": "stream-commit.schema.json",
       "action": "Retain only this typed canonical projection or validated temporary conversion; do not extend it to unvalidated protocol authoring.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact operation validates a typed RealmCommit, serializes it, and removes only commit_id and signature to rederive the original immutable content ID. Every other actual member remains committed; the hash must equal the typed commit_id. It does not change a durable Commit or establish signer authority. The content ID and signature projections are separately specified in zh/sync/authority-commit-log.md section 3 and the normative producer fact commitment section.",
+      "reason": "This exact operation validates a typed StreamCommit, serializes it, and removes only commit_id and signature to rederive the original immutable content ID. Every other actual member remains committed; the hash must equal the typed commit_id. It does not change a durable Commit or establish signer authority. The content ID and signature projections are separately specified in zh/sync/authority-commit-log.md section 3 and the normative producer fact commitment section.",
       "evidence": "object.remove(\"signature\");"
     },
     {

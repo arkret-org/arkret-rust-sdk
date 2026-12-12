@@ -1,9 +1,9 @@
 //! Private exact-selector control material, never a member history feed.
 use arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact;
 use arkret_wire::{
-    ActorId, AuthoritySubmitResponseBody, CommitStreamHead, CommitStreamRef, CommittedEventRef,
-    CurrentSelector, CurrentState, DetachedObjectSignature, DetachedSignatureContext, Event, Hash,
-    RealmCommit, RealmCommitAuthorityRef, RealmId, Result, WireError,
+    ActorId, AuthoritySubmitResponseBody, CommitStreamHead, CommittedEventRef, CurrentSelector,
+    CurrentState, DetachedObjectSignature, DetachedSignatureContext, Event, Hash, RealmId, Result,
+    StreamCommit, StreamCommitAuthorityRef, StreamRef, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -155,7 +155,7 @@ pub enum RealmActorMaterial {
     },
     Event {
         event: Event,
-        commit: RealmCommit,
+        commit: StreamCommit,
         producer_signer_fact: HistoricalProducerSignerFact,
     },
     RequestStatus {
@@ -175,7 +175,7 @@ pub struct RealmActorMaterialResponseBody {
     pub requester_actor_id: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
-    pub authority_ref: RealmCommitAuthorityRef,
+    pub authority_ref: StreamCommitAuthorityRef,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub control_stream_head: Option<CommitStreamHead>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -197,7 +197,7 @@ pub struct RealmActorMaterialSignatureInput {
     pub requester_actor_id: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
-    pub authority_ref: RealmCommitAuthorityRef,
+    pub authority_ref: StreamCommitAuthorityRef,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub control_stream_head: Option<CommitStreamHead>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -289,7 +289,7 @@ impl RealmActorMaterialRequestBody {
             }
             Self::Event { target, .. }
                 if target.stream_ref
-                    != (CommitStreamRef::RealmControl {
+                    != (StreamRef::RealmControl {
                         realm_id: actor.realm_id.clone(),
                     }) =>
             {
@@ -317,7 +317,7 @@ impl RealmActorMaterialResponseBody {
         {
             return Err(invalid());
         }
-        let stream = CommitStreamRef::RealmControl {
+        let stream = StreamRef::RealmControl {
             realm_id: self.realm_id.clone(),
         };
         if self
@@ -383,7 +383,7 @@ impl RealmActorMaterialResponseBody {
                 if self.control_stream_head.is_none()
                     || commit.stream_ref != stream
                     || commit.event_ref != event.event_id
-                    || event.realm_id != self.realm_id
+                    || event.scope_ref.realm_id() != Some(&self.realm_id)
                     || event.scope_ref
                         != (arkret_wire::ScopeRef::RealmControl {
                             realm_id: self.realm_id.clone(),
@@ -635,7 +635,7 @@ pub fn validate_realm_actor_current_writer(
     } else {
         event.payload.get("target_actor_id")
     };
-    if event.realm_id != subject.realm_id
+    if event.scope_ref.realm_id() != Some(&subject.realm_id)
         || event.scope_ref
             != (ScopeRef::RealmControl {
                 realm_id: subject.realm_id.clone(),
@@ -744,7 +744,7 @@ mod revoke_tests {
         let token = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB";
         let source = json!({
             "event_id":format!("ak:event:{token}"),
-            "commit_id":format!("ak:realm_commit:{token}"),
+            "commit_id":format!("ak:stream_commit:{token}"),
             "stream_ref":{"kind":"realm_control","realm_id":format!("ak:realm:{token}")},
             "stream_position":0
         });

@@ -1,7 +1,7 @@
 //! Sidecar Event payloads.
 
 use arkret_models_crypto::EncryptedEnvelope;
-use arkret_wire::{EventId, Result, SidecarId, WireError};
+use arkret_wire::{EventId, RealmId, Result, WireError};
 use serde::{Deserialize, Serialize};
 
 use crate::sidecar_operations::SidecarContextRef;
@@ -35,69 +35,111 @@ impl SidecarContextAttachPayload {
     }
 }
 
-// Counterpart for
-// `event-payload.schema.json#/$defs/agent_sidecar_exchange_control_payload`.
-//
-// Outer payload of `ak.agent.sidecar.exchange.control`. `sidecar_id` and
-// `source_context_ref` route the Event inside a native Sidecar scope; the
-// plaintext inside `encrypted_payload` is
-// [`crate::agent_sidecar::AgentSidecarExchangeControl`], which only the
-// Sidecar controller can open.
-// Field declaration order is byte-for-byte the properties order of
-// event-payload.schema.json#/$defs/agent_sidecar_exchange_control_payload.
-
 include!("generated/sidecar_contracts.rs");
 
-/// Controller-signed enrollment in a single home-governed Sidecar.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(try_from = "SidecarMemberStateFields")]
-pub struct SidecarMemberStatePayload {
-    pub agent_account_id: arkret_wire::AccountId,
-    pub membership: SidecarMembership,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub predecessor_event_ref: Option<EventId>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub private_reply_allowed: Option<bool>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SidecarMemberStateFields {
-    agent_account_id: arkret_wire::AccountId,
-    membership: SidecarMembership,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    predecessor_event_ref: Option<EventId>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    private_reply_allowed: Option<bool>,
-}
-
-impl TryFrom<SidecarMemberStateFields> for SidecarMemberStatePayload {
-    type Error = &'static str;
-    fn try_from(value: SidecarMemberStateFields) -> std::result::Result<Self, Self::Error> {
-        if value.private_reply_allowed.is_some()
-            && (value.membership != SidecarMembership::Join
-                || value.private_reply_allowed != Some(true))
+impl SidecarCreatePayload {
+    pub fn validate(&self) -> Result<()> {
+        if self.encryption_backup_strategy.is_some()
+            != (self.encryption_mode == crate::sidecar::SidecarEncryptionMode::MlsRequired)
         {
-            return Err("private reply permission requires an explicit join");
+            return Err(WireError::Protocol(
+                "only an MLS-required creation carries a backup strategy".into(),
+            ));
         }
-        Ok(Self {
-            agent_account_id: value.agent_account_id,
-            membership: value.membership,
-            predecessor_event_ref: value.predecessor_event_ref,
-            private_reply_allowed: value.private_reply_allowed,
-        })
+        Ok(())
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SidecarMembership {
-    Join,
-    Leave,
+impl SidecarExchangeControlPayload {
+    pub fn validate(&self) -> Result<()> {
+        if self.plaintext_control.is_some() == self.encrypted_payload.is_some() {
+            return Err(WireError::Protocol(
+                "a Sidecar exchange carries exactly one control representation".into(),
+            ));
+        }
+        if let Some(control) = &self.plaintext_control {
+            control.validate_shape()?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SidecarAudienceConfirmPayload {
+    pub participant_authority: crate::sidecar::SidecarParticipantAuthorityPreimage,
+    pub participant_authority_digest: arkret_wire::Hash,
+    pub encryption_mode: crate::sidecar::SidecarEncryptionMode,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub genesis_event_ref: Option<EventId>,
+}
+
+impl SidecarAudienceConfirmPayload {
+    pub fn validate(&self) -> Result<()> {
+        if self.participant_authority.digest()? != self.participant_authority_digest {
+            return Err(WireError::Protocol(
+                "Sidecar audience confirmation differs from its signed authority".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SidecarPermissionSetPayload {
+    pub agent_account_id: arkret_wire::AccountId,
+    pub controller_join_event_id: EventId,
+    pub agent_join_event_id: EventId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub admission_generation: u64,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    pub reply_allowed: bool,
+    pub call_initiate_allowed: bool,
+    pub allowed_call_media: crate::call_invitation::CallInvitationMedia,
+    pub recording_allowed: bool,
+    pub transcription_allowed: bool,
+}
+
+impl SidecarPermissionSetPayload {
+    pub fn validate(&self) -> Result<()> {
+        let media = &self.allowed_call_media;
+        if !self.call_initiate_allowed && (media.audio || media.video || media.screen) {
+            return Err(WireError::Protocol(
+                "disabled Agent call initiation requires empty media permissions".into(),
+            ));
+        }
+        self.agent_account_id.validate()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SidecarEndpointConfirmPayload {
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub admission_generation: u64,
+    pub endpoint: arkret_wire::EndpointId,
+    pub authorization_event_ref: EventId,
+    pub audience_event_ref: EventId,
+}
+
+impl SidecarEndpointConfirmPayload {
+    pub fn validate(&self) -> Result<()> {
+        if !matches!(self.endpoint, arkret_wire::EndpointId::AgentRuntime { .. }) {
+            return Err(WireError::Protocol(
+                "Sidecar confirmation requires the signed runtime endpoint".into(),
+            ));
+        }
+        Ok(())
+    }
 }

@@ -13,9 +13,9 @@ use arkret_models_identity::authenticated_signer_resolution_evidence::{
 };
 use arkret_wire::{
     ActorId, AppletId, AppletRevokeMode, BlobRef, CommittedEventRef, Did, DidCoreId, DidUrl, Event,
-    EventAdmissionSubmission, EventId, GrantId, Hash, PayloadSigner, ProtocolOperationId,
-    RealmCommitId, RealmId, ReasonCode, Result, ScopeRef, SignalEnvelope, SignerEvidenceRef,
-    WireError, canonical,
+    EventAdmissionSubmission, EventId, GrantId, Hash, PayloadSigner, ProtocolOperationId, RealmId,
+    ReasonCode, Result, ScopeRef, SignalEnvelope, SignerEvidenceRef, StreamCommitId, WireError,
+    canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -196,19 +196,13 @@ impl AppletEventTransactionRequestBody {
         let mut scopes = self
             .events
             .iter()
-            .map(|event| (&event.realm_id, &event.scope_ref))
-            .chain(
-                self.signals
-                    .iter()
-                    .map(|signal| (&signal.realm_id, &signal.scope_ref)),
-            );
-        let (realm, scope) = scopes.next().ok_or_else(|| {
+            .map(|event| &event.scope_ref)
+            .chain(self.signals.iter().map(|signal| &signal.scope_ref));
+        let scope = scopes.next().ok_or_else(|| {
             WireError::Protocol("applet transaction requires at least one Event or Signal".into())
         })?;
-        if scope.realm_id_opt() != Some(realm)
-            || scopes
-                .any(|(candidate, scope)| candidate != realm || scope.realm_id_opt() != Some(realm))
-        {
+        let realm = scope.require_realm_id()?;
+        if scopes.any(|scope| scope.realm_id() != Some(realm)) {
             return Err(WireError::Protocol(
                 "one Applet transaction requires one common Realm".into(),
             ));
@@ -478,7 +472,7 @@ pub struct AppletCapabilityRevokeIntent {
     /// Exact revision of the same active Grant selected by the governing
     /// Station's preview snapshot. This value is covered by the canonical
     /// revoke-plan digest and copied unchanged into the signed revoke Event.
-    pub expected_commit_id: RealmCommitId,
+    pub expected_commit_id: StreamCommitId,
     pub registration_epoch: Hash,
     pub reason_code: ReasonCode,
 }
@@ -619,7 +613,7 @@ pub enum AppletRevokeLocalEffectStatus {
     Rejected,
 }
 
-/// Service-local revoke effect identity. Event and RealmCommit identifiers
+/// Service-local revoke effect identity. Event and StreamCommit identifiers
 /// are rejected because only Event admission can produce the corresponding
 /// committed effect coordinate.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -642,7 +636,7 @@ impl AppletRevokeLocalEffectRef {
         };
         let valid_kind = !kind.is_empty()
             && kind != "event"
-            && kind != "realm_commit"
+            && kind != "stream_commit"
             && kind.bytes().enumerate().all(|(index, byte)| {
                 byte.is_ascii_lowercase() || (index > 0 && (byte.is_ascii_digit() || byte == b'_'))
             });
@@ -837,7 +831,7 @@ impl AppletRevokeResponseBody {
                     if expected.get(&reference.event_id) != Some(&step.effect_kind)
                         || !seen.insert(&reference.event_id)
                         || reference.stream_ref
-                            != arkret_wire::CommitStreamRef::from_scope(
+                            != arkret_wire::StreamRef::from_scope(
                                 &request
                                     .capability_revoke_events
                                     .iter()
@@ -848,7 +842,7 @@ impl AppletRevokeResponseBody {
                                     .ok_or_else(invalid)?
                                     .event
                                     .scope_ref,
-                                Some(request.effective_scope.realm_id().clone()),
+                                None,
                             )?
                     {
                         return Err(invalid());
@@ -1428,7 +1422,7 @@ pub struct AppletManagedActorAuthoringRequest {
     pub basis: AppletManagedActorAuthoringBasis,
     /// Current governance Station service identity for the target Realm.
     ///
-    /// The Station signs the resulting RealmCommit after revalidating this
+    /// The Station signs the resulting StreamCommit after revalidating this
     /// request at the stream head, so the request binds the identity and
     /// nothing else: a frozen generation or signer set here would be a second,
     /// staler answer to a question the commit re-asks.
@@ -1722,7 +1716,7 @@ impl AppletManagedDeviceMetadata {
         if self
             .actor_id
             .as_realm_actor_id()
-            .is_none_or(|actor| self.effective_scope.realm_id_opt() != Some(&actor.realm_id))
+            .is_none_or(|actor| self.effective_scope.realm_id() != Some(&actor.realm_id))
         {
             return Err(WireError::Protocol(
                 "managed Device metadata requires an exact Realm actor and scope".into(),

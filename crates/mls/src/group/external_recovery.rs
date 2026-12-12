@@ -77,7 +77,6 @@ impl PreparedMlsRecoveryExternalCommit {
         };
         if accepted_base.event.event_id != current.current_mls_commit_event_ref
             || accepted_base.event.scope_ref != current.effective_scope
-            || current.effective_scope.realm_id_opt() != Some(&accepted_base.event.realm_id)
             || base_binding.effective_scope() != &current.effective_scope
             || base_binding.next_epoch() != current.epoch
             || material.ratchet_tree_ref != current.public_tree_ref
@@ -88,7 +87,6 @@ impl PreparedMlsRecoveryExternalCommit {
             ));
         }
         let request = MlsGroupStateMaterialRequestBody {
-            realm_id: accepted_base.event.realm_id.clone(),
             effective_scope: current.effective_scope.clone(),
             mls_group_id: current.effective_scope.canonical_mls_group_id()?,
             epoch: current.epoch,
@@ -268,7 +266,7 @@ impl PreparedMlsRecoveryExternalCommit {
         })
     }
 
-    /// The caller independently verifies the original Event and RealmCommit,
+    /// The caller independently verifies the original Event and StreamCommit,
     /// native recovery source and installed roster bindings first. Returning a
     /// group permits security cleanup only while the global barrier is pending.
     pub fn install_accepted(
@@ -342,7 +340,7 @@ fn validate_replacement_identity(
     let endpoint_matches = match (&identity.endpoint, &recovery.replacement.endpoint) {
         (
             MlsEndpointIdentity::HumanDevice { device_id, .. },
-            MlsWelcomeRecipientEndpoint::Device { device_id: target },
+            EndpointId::Device { device_id: target },
         ) => device_id == target,
         (
             MlsEndpointIdentity::AgentRuntime {
@@ -350,7 +348,7 @@ fn validate_replacement_identity(
                 agent_key_authorize_event_id,
                 ..
             },
-            MlsWelcomeRecipientEndpoint::AgentRuntime {
+            EndpointId::AgentRuntime {
                 verification_method: target,
             },
         ) => {

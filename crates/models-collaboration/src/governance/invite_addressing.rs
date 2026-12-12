@@ -9,9 +9,9 @@ use arkret_models_identity::{HandleClaim, RouteAssistance, ServiceResolutionCarr
 use arkret_wire::event_envelope::Event;
 use arkret_wire::serde_helpers::{canonical_timestamp, optional_canonical_timestamp};
 use arkret_wire::{
-    AccountId, ActorId, BlobRef, CommitStreamRef, DidCoreId, EventId, Hash, InviteId,
-    InviteLocatorId, InviteReceiveAction, RealmCommit, RealmId, Result, SchemaId,
-    UnknownInviteAction, WireError,
+    AccountId, ActorId, BlobRef, DidCoreId, EventId, Hash, InviteId, InviteLocatorId,
+    InviteReceiveAction, RealmId, Result, SchemaId, StreamCommit, StreamRef, UnknownInviteAction,
+    WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -423,7 +423,7 @@ impl SelfInviteDispatchRequestBody {
 impl InviteDeliveryRequestBody {
     pub fn new(
         invite_event: Event,
-        invite_commit: RealmCommit,
+        invite_commit: StreamCommit,
         producer_signer_fact: Option<crate::authority_commit::AccountDeviceHistoricalSignerFact>,
         authority_locator_hints: Vec<RealmJoinCandidate>,
         invite_address: InviteAddress,
@@ -505,7 +505,7 @@ impl InviteDeliveryRequestBody {
         }
         if !matches!(
             &self.invite_commit.stream_ref,
-            CommitStreamRef::Realm { realm_id } if *realm_id == self.invite_event.realm_id
+            StreamRef::Realm { realm_id } if Some(realm_id) == self.invite_event.scope_ref.as_realm_scope()
         ) {
             return Err(WireError::Protocol(
                 "invite_delivery_request.invite_commit MUST be on the invite Event's Realm stream"

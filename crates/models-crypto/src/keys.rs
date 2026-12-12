@@ -512,9 +512,7 @@ impl PeerKeysQueryRequestBody {
         if let PeerKeysRelationshipBasis::MlsJoinReservation { reservation } =
             &self.relationship_basis
         {
-            let arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } =
-                &reservation.target.endpoint
-            else {
+            let arkret_wire::EndpointId::Device { device_id } = &reservation.target.endpoint else {
                 return Err(arkret_wire::WireError::Protocol(
                     "reservation target needs a device".into(),
                 ));
@@ -1349,7 +1347,7 @@ impl ForwardDeviceProjectionAttestationCore {
             || source.authorization_ref.event_id != self.device_authorize_event_id
             || !matches!(
                 &source.authorization_ref.stream_ref,
-                arkret_wire::CommitStreamRef::Realm { .. }
+                arkret_wire::StreamRef::Realm { .. }
             )
             || source.authorization_ref.stream_position > source.revision.stream_position
             || (source.authorization_ref.commit_id == source.revision.commit_id

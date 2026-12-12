@@ -181,7 +181,7 @@ fn summary_value() -> serde_json::Value {
         "policy_id": fixtures::POLICY_ID,
         "account_id": fixtures::account_id(),
         "policy_revision": 1,
-        "acceptance_basis_ref": RealmCommitId::from_digest([3; 32]),
+        "acceptance_basis_ref": StreamCommitId::from_digest([3; 32]),
         "trust_domain": fixtures::TRUST_DOMAIN,
         "issued_at": "2026-08-01T00:00:00.000Z",
         "methods": [fixtures::recovery_unlock_method()]

@@ -59,7 +59,7 @@ fn fixture_intent(independent: bool) -> MlsCreatorBootstrapIntent {
     });
     let scope = {
         ScopeRef::Realm {
-            realm_id: create.realm_id.clone(),
+            realm_id: create.require_realm_id().unwrap(),
         }
     };
     MlsCreatorBootstrapIntent::new(
@@ -180,7 +180,7 @@ fn runtime_endpoint_does_not_classify_an_agent_account_as_a_human_device() {
         .as_mut()
         .unwrap()
         .verification_method = method.clone();
-    let endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+    let endpoint = arkret_wire::EndpointId::AgentRuntime {
         verification_method: method.clone(),
     };
     let mut runtime = MlsCreatorBootstrapIntent::new_with_endpoint(
@@ -194,12 +194,12 @@ fn runtime_endpoint_does_not_classify_an_agent_account_as_a_human_device() {
     )
     .unwrap();
     runtime.validate().unwrap();
-    runtime.creator_endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+    runtime.creator_endpoint = arkret_wire::EndpointId::Device {
         device_id: runtime.creator_device_id.clone(),
     };
     assert!(runtime.validate().is_err());
     let mut device = fixture_intent(false);
-    device.creator_endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+    device.creator_endpoint = arkret_wire::EndpointId::AgentRuntime {
         verification_method: device.creator_signer_method.clone(),
     };
     assert!(device.validate().is_err());
@@ -212,20 +212,20 @@ fn current_cut(
     arkret_wire::CommitStreamHead,
     MlsCreatorBootstrapCurrentCut,
 ) {
-    use arkret_wire::{CommitStreamHead, CommitStreamRef, RealmCommitId};
+    use arkret_wire::{CommitStreamHead, StreamCommitId, StreamRef};
 
     use crate::sync_frames::current_states::AccountCurrentCoverage;
 
     let scope = fixture_intent(independent).effective_scope;
-    let stream = CommitStreamRef::from_scope(&scope, None).unwrap();
-    let realm_id = stream.realm_id().clone();
+    let stream = StreamRef::from_scope(&scope, None).unwrap();
+    let realm_id = stream.require_realm_id().unwrap().clone();
     let realm_head = CommitStreamHead {
-        stream_ref: CommitStreamRef::Realm {
+        stream_ref: StreamRef::Realm {
             realm_id: realm_id.clone(),
         },
         stream_position: 7,
-        commit_id: RealmCommitId::new(
-            "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+        commit_id: StreamCommitId::new(
+            "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         )
         .unwrap(),
     };
@@ -295,7 +295,7 @@ fn creator_cut_cannot_mix_generations_heads_realms_or_duplicate_coverage() {
     assert!(altered.validate_absence_binding(&scope, 3, &head).is_err());
     altered = cut.clone();
     let mut other = current_cut(false).1;
-    other.stream_ref = arkret_wire::CommitStreamRef::Realm {
+    other.stream_ref = arkret_wire::StreamRef::Realm {
         realm_id: arkret_wire::RealmId::new(
             "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
         )
@@ -334,16 +334,16 @@ fn accepted_create(
     independent: bool,
 ) -> (MlsCreatorBootstrapIntent, MlsCreatorBootstrapAcceptedCreate) {
     use arkret_wire::{
-        Base64UrlString, CommitStreamHead, CommitStreamRef, DetachedObjectSignature,
-        DetachedSignatureAlgorithm, DetachedSignatureContext, RealmAuthorityBundle,
-        RealmAuthorityCurrentAssertion, RealmCommit, RealmCommitAuthorityRef, RealmCommitId,
+        Base64UrlString, CommitStreamHead, DetachedObjectSignature, DetachedSignatureAlgorithm,
+        DetachedSignatureContext, RealmAuthorityBundle, RealmAuthorityCurrentAssertion,
+        StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
     };
 
     let intent = fixture_intent(independent);
     let root_event = scope_create_event(intent.signed_scope_create_unit())
         .unwrap()
         .clone();
-    let realm_id = root_event.realm_id.clone();
+    let realm_id = root_event.require_realm_id().unwrap();
     let service = DidCoreId::new("ak:did_core:web:station.example").unwrap();
     let timestamp = root_event.created_at;
     // These detached signatures exercise shape bindings only. No test
@@ -359,23 +359,22 @@ fn accepted_create(
         created_at: timestamp,
         signature: Base64UrlString::new("AA").unwrap(),
     };
-    let root_commit = RealmCommit {
-        commit_id: RealmCommitId::new(
-            "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+    let root_commit = StreamCommit {
+        commit_id: StreamCommitId::new(
+            "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         )
         .unwrap(),
-        realm_id: realm_id.clone(),
-        stream_ref: CommitStreamRef::Realm {
+        stream_ref: StreamRef::Realm {
             realm_id: realm_id.clone(),
         },
         stream_position: 0,
         previous_commit_ref: None,
         event_ref: root_event.event_id.clone(),
         governance_generation: 0,
-        authority_ref: RealmCommitAuthorityRef::GenesisOrChangeEvent(root_event.event_id.clone()),
+        authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(root_event.event_id.clone()),
         committed_at: timestamp,
         producer_signer_fact_digest: None,
-        signature: signature(DetachedSignatureContext::RealmCommit),
+        signature: signature(DetachedSignatureContext::StreamCommit),
     };
     let head = CommitStreamHead {
         stream_ref: root_commit.stream_ref.clone(),
@@ -432,7 +431,7 @@ fn absence_snapshot(
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
         history_basis: None,
         snapshot_id: arkret_wire::RealmSnapshotId::from_digest([3; 32]),
-        realm_id: root.realm_id.clone(),
+        realm_id: Some(root.realm_id.clone()),
         governance_generation: root.current_generation,
         visible_stream_heads: vec![head.clone()],
         current_state_entries: vec![],
@@ -505,7 +504,7 @@ fn agent_creator_fixture() -> (
     let (mut intent, mut create) = accepted_create(false);
     let method = DidUrl::new("did:web:alice.example#runtime").unwrap();
     intent.creator_signer_method = method.clone();
-    intent.creator_endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+    intent.creator_endpoint = arkret_wire::EndpointId::AgentRuntime {
         verification_method: method.clone(),
     };
     let SelfAuthoritySubmitRequestBody::Event(original) = &mut intent.signed_scope_create_unit
@@ -750,6 +749,7 @@ fn epoch_zero_fixture(
     };
     let at = evidence.creator_authority.verified_at();
     let payload = crate::events_payloads::MlsGenesisPayload {
+        encryption_backup_strategy: None,
         cipher_suite: arkret_wire::NonEmptyString::new(
             arkret_wire::generated::security_strings::MLS_CIPHERSUITES
                 .iter()
@@ -873,7 +873,7 @@ fn creator_new_query_cut_keeps_the_original_governance_pin_immutable() {
     // Shape-only later cut. Its real signatures are verified by the host.
     let mut root = create.authority_root().unwrap().clone();
     root.realm_stream_head.stream_position += 1;
-    root.realm_stream_head.commit_id = arkret_wire::RealmCommitId::from_digest([23; 32]);
+    root.realm_stream_head.commit_id = arkret_wire::StreamCommitId::from_digest([23; 32]);
     root.current_assertion.realm_stream_head = root.realm_stream_head.clone();
     let current = MlsCreatorBootstrapAcceptedCreate::new(
         &intent,
@@ -907,8 +907,8 @@ fn own_creator_cut(
         .current_state_entries
         .push(arkret_wire::CurrentState::Value {
             selector: arkret_wire::CurrentSelector::RealmGenesis,
-            source_stream_ref: arkret_wire::CommitStreamRef::Realm {
-                realm_id: snapshot.realm_id.clone(),
+            source_stream_ref: arkret_wire::StreamRef::Realm {
+                realm_id: snapshot.realm_id.clone().unwrap(),
             },
             revision: arkret_wire::CurrentRevision {
                 commit_id: native.covering_commit.commit_id.clone(),
@@ -2018,8 +2018,7 @@ fn accepted_creation_cannot_rebind_proof_commit_scope_or_digest_suite() {
     assert!(altered.validate_binding(&intent).is_err());
     altered = accepted.clone();
     altered.covering_commit.stream_ref =
-        arkret_wire::CommitStreamRef::from_scope(fixture_intent(false).effective_scope(), None)
-            .unwrap();
+        arkret_wire::StreamRef::from_scope(fixture_intent(false).effective_scope(), None).unwrap();
     assert!(altered.validate_binding(&intent).is_err());
     altered = accepted.clone();
     altered.digest_suite = arkret_canonical::DigestSuite::Blake3;

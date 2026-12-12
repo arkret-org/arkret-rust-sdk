@@ -10,7 +10,7 @@
 //! Realm links do not propagate membership, policy, or capability state.
 
 use arkret_wire::{
-    Cursor, DidCoreId, ErrorCode, RealmCommitId, RealmId, ReasonCode, Result, WireError,
+    Cursor, DidCoreId, ErrorCode, RealmId, ReasonCode, Result, StreamCommitId, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -483,7 +483,7 @@ pub struct RealmOrganizationRelationshipView {
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
     pub revokes_statement_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub realm_commit_ref: Option<RealmCommitId>,
+    pub stream_commit_ref: Option<StreamCommitId>,
     pub issuer_role: RealmOrganizationIssuerRole,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegation_ref: Option<String>,

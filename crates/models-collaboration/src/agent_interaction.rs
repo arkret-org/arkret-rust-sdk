@@ -1,6 +1,6 @@
 //! Realm-local Agent interaction mode; capability and participation stay independent.
 use arkret_wire::{
-    AccountId, CommitStreamRef, CurrentRevision, RealmCommitId, RealmId, Result, WireError,
+    AccountId, CurrentRevision, RealmId, Result, StreamCommitId, StreamRef, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -39,7 +39,9 @@ pub fn agent_interaction_from_verified_exact_read(
     use crate::exact_current_state::*;
     let selector = AgentInteractionExactCurrentSelector::new(agent.clone());
     let request = ExactCurrentStateReadRequestBody {
-        realm_id: realm_id.clone(),
+        stream_ref: StreamRef::Realm {
+            realm_id: realm_id.clone(),
+        },
         selector: ExactCurrentStateSelector::AgentInteraction(selector),
     };
     outcome.validate_for_request(&request, governance_generation)?;
@@ -84,10 +86,10 @@ mod tests {
             assert!(serde_json::from_value::<AgentInteractionSetPayload>(bad).is_err());
         }
         let mut present = value;
-        present["expected_commit_id"] = json!(RealmCommitId::from_digest([41; 32]));
+        present["expected_commit_id"] = json!(StreamCommitId::from_digest([41; 32]));
         assert!(serde_json::from_value::<AgentInteractionSetPayload>(present.clone()).is_ok());
         present["expected_commit_id"] =
-            json!({"commit_id":RealmCommitId::from_digest([41;32]),"stream_position":3});
+            json!({"commit_id":StreamCommitId::from_digest([41;32]),"stream_position":3});
         assert!(serde_json::from_value::<AgentInteractionSetPayload>(present).is_err());
     }
 }

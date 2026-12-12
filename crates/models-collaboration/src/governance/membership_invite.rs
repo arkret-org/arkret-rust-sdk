@@ -125,6 +125,7 @@ impl MembershipPayload {
             membership_cause: None,
             agent_controller_binding: None,
             invite_ref: None,
+            cleanup: None,
         }
     }
 
@@ -141,6 +142,7 @@ impl MembershipPayload {
             membership_cause: None,
             agent_controller_binding: None,
             invite_ref: None,
+            cleanup: None,
         }
     }
 

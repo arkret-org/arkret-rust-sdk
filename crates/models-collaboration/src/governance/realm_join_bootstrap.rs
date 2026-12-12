@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 
 use arkret_wire::{
-    CommitStreamHead, CommitStreamRef, CommittedEventFullView, RealmCommitId, Result, WireError,
+    CommitStreamHead, CommittedEventFullView, Result, StreamCommitId, StreamRef, WireError,
 };
 
 pub use super::realm_join_intake::{
@@ -34,7 +34,7 @@ pub struct RealmJoinBootstrapStreamScan {
     pub next_stream_position: u64,
     /// Commit the next accepted item must name in `previous_commit_ref`.
     /// `None` only while the stream is still at its genesis position.
-    pub expected_previous_commit_id: Option<RealmCommitId>,
+    pub expected_previous_commit_id: Option<StreamCommitId>,
     /// Advertised head this scan has to reach before the joiner is caught up.
     pub target: CommitStreamHead,
 }
@@ -58,7 +58,7 @@ impl RealmJoinBootstrapStreamScan {
 #[derive(Clone, Debug)]
 pub struct RealmJoinBootstrapAssembly {
     outcome: PeerRealmJoinBootstrapResponseBody,
-    scans: BTreeMap<CommitStreamRef, RealmJoinBootstrapStreamScan>,
+    scans: BTreeMap<StreamRef, RealmJoinBootstrapStreamScan>,
 }
 
 impl RealmJoinBootstrapAssembly {
@@ -74,14 +74,18 @@ impl RealmJoinBootstrapAssembly {
         if outcome.visible_stream_heads.is_empty() {
             return Err(invalid("realm join bootstrap advertises no visible stream"));
         }
-        let realm_id = outcome.snapshot.realm_id.clone();
+        let realm_id = outcome
+            .snapshot
+            .realm_id
+            .clone()
+            .ok_or_else(|| invalid("Realm bootstrap requires a Realm snapshot"))?;
         if outcome.authority_bundle.realm_id != realm_id {
             return Err(invalid(
                 "realm join bootstrap snapshot and authority bundle name different Realms",
             ));
         }
 
-        let mut floors: BTreeMap<CommitStreamRef, (u64, RealmCommitId)> = BTreeMap::new();
+        let mut floors: BTreeMap<StreamRef, (u64, StreamCommitId)> = BTreeMap::new();
         for floor in &outcome.snapshot.visible_stream_heads {
             let previous = floors.insert(
                 floor.stream_ref.clone(),
@@ -96,7 +100,7 @@ impl RealmJoinBootstrapAssembly {
 
         let mut scans = BTreeMap::new();
         for head in &outcome.visible_stream_heads {
-            if *head.stream_ref.realm_id() != realm_id {
+            if head.stream_ref.realm_id() != Some(&realm_id) {
                 return Err(invalid(
                     "realm join bootstrap advertises a stream outside the snapshot Realm",
                 ));
@@ -137,12 +141,12 @@ impl RealmJoinBootstrapAssembly {
     }
 
     /// Scan state for every advertised stream, keyed by stream.
-    pub fn scans(&self) -> &BTreeMap<CommitStreamRef, RealmJoinBootstrapStreamScan> {
+    pub fn scans(&self) -> &BTreeMap<StreamRef, RealmJoinBootstrapStreamScan> {
         &self.scans
     }
 
     /// Advertised streams the joiner has not yet scanned to the head.
-    pub fn incomplete_streams(&self) -> Vec<&CommitStreamRef> {
+    pub fn incomplete_streams(&self) -> Vec<&StreamRef> {
         self.scans
             .iter()
             .filter(|(_, scan)| !scan.is_complete())
@@ -152,14 +156,14 @@ impl RealmJoinBootstrapAssembly {
 
     /// Accept the next committed item of one advertised stream.
     ///
-    /// Only the RealmCommit carries `previous_commit_ref`, and one stream
+    /// Only the StreamCommit carries `previous_commit_ref`, and one stream
     /// advances by exactly one position, so an item is admissible only at the
     /// scan's own next position with the previous commit it names. An item for
     /// an unadvertised stream, a gap, a repeat, or a position past the
     /// advertised head is rejected rather than buffered.
     pub fn append(&mut self, item: &CommittedEventFullView) -> Result<()> {
         item.validate_shape()?;
-        if item.commit.realm_id != self.outcome.snapshot.realm_id {
+        if item.commit.realm_id() != self.outcome.snapshot.realm_id.as_ref() {
             return Err(invalid(
                 "realm join bootstrap item crosses the bootstrapped Realm",
             ));
@@ -217,9 +221,9 @@ mod tests {
     use arkret_wire::{
         Base64UrlString, DetachedObjectSignature, DetachedSignatureAlgorithm,
         DetachedSignatureContext, DidCoreId, DidUrl, Event, EventId, EventKind, Hash,
-        HistoryAccess, RealmAuthorityBundle, RealmAuthorityCurrentAssertion, RealmCommit,
-        RealmCommitAuthorityRef, RealmCommitId, RealmId, RealmSnapshotId, RealmStateSnapshot,
-        RequestId, RetentionAndHistoryFloor, ScopeRef, SidecarId,
+        HistoryAccess, RealmAuthorityBundle, RealmAuthorityCurrentAssertion, RealmId,
+        RealmSnapshotId, RealmStateSnapshot, RequestId, RetentionAndHistoryFloor, ScopeRef,
+        SidecarId, StreamCommit, StreamCommitAuthorityRef, StreamCommitId,
     };
     use chrono::{TimeZone, Utc};
     use serde_json::json;
@@ -233,9 +237,8 @@ mod tests {
         ))
     }
 
-    fn sidecar_stream(realm: &RealmId) -> CommitStreamRef {
-        CommitStreamRef::Sidecar {
-            realm_id: realm.clone(),
+    fn sidecar_stream() -> StreamRef {
+        StreamRef::Sidecar {
             sidecar_id: SidecarId::from_event_id(&EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [0x22; 32],
@@ -254,11 +257,11 @@ mod tests {
         }
     }
 
-    fn commit_id(seed: u8) -> RealmCommitId {
-        RealmCommitId::from_digest([seed; 32])
+    fn commit_id(seed: u8) -> StreamCommitId {
+        StreamCommitId::from_digest([seed; 32])
     }
 
-    fn head(stream_ref: CommitStreamRef, stream_position: u64, seed: u8) -> CommitStreamHead {
+    fn head(stream_ref: StreamRef, stream_position: u64, seed: u8) -> CommitStreamHead {
         CommitStreamHead {
             stream_ref,
             stream_position,
@@ -266,23 +269,19 @@ mod tests {
         }
     }
 
-    fn scope_of(stream_ref: &CommitStreamRef) -> ScopeRef {
+    fn scope_of(stream_ref: &StreamRef) -> ScopeRef {
         match stream_ref {
-            CommitStreamRef::Realm { realm_id } => ScopeRef::Realm {
+            StreamRef::Realm { realm_id } => ScopeRef::Realm {
                 realm_id: realm_id.clone(),
             },
-            CommitStreamRef::Sidecar {
-                realm_id,
-                sidecar_id,
-            } => ScopeRef::Sidecar {
-                realm_id: realm_id.clone(),
+            StreamRef::Sidecar { sidecar_id } => ScopeRef::Sidecar {
                 sidecar_id: sidecar_id.clone(),
             },
             _ => unreachable!("closed commit stream family"),
         }
     }
 
-    fn fixture_event(stream_ref: &CommitStreamRef) -> Event {
+    fn fixture_event(stream_ref: &StreamRef) -> Event {
         arkret_wire::test_support::raw_event_at(
             EventKind::MessageCreate.as_str(),
             scope_of(stream_ref),
@@ -295,54 +294,51 @@ mod tests {
     }
 
     fn item(
-        stream_ref: &CommitStreamRef,
+        stream_ref: &StreamRef,
         stream_position: u64,
         previous: Option<u8>,
         seed: u8,
     ) -> CommittedEventFullView {
         let event = fixture_event(stream_ref);
         CommittedEventFullView {
-            commit: RealmCommit {
+            commit: StreamCommit {
                 commit_id: commit_id(seed),
-                realm_id: stream_ref.realm_id().clone(),
                 stream_ref: stream_ref.clone(),
                 stream_position,
                 previous_commit_ref: previous.map(commit_id),
                 event_ref: event.event_id.clone(),
                 governance_generation: 0,
-                authority_ref: RealmCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
-                    arkret_canonical::DigestSuite::Sha256,
-                    [0x33; 32],
-                )),
+                authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(
+                    EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0x33; 32]),
+                ),
                 committed_at: Utc.timestamp_opt(1_800_000_001, 0).unwrap(),
                 producer_signer_fact_digest: None,
-                signature: signature(DetachedSignatureContext::RealmCommit),
+                signature: signature(DetachedSignatureContext::StreamCommit),
             },
             event,
         }
     }
 
     fn bundle(realm: &RealmId) -> RealmAuthorityBundle {
-        let realm_stream = CommitStreamRef::Realm {
+        let realm_stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
         let genesis_event = fixture_event(&realm_stream);
         RealmAuthorityBundle {
             realm_id: realm.clone(),
-            genesis_commit: RealmCommit {
+            genesis_commit: StreamCommit {
                 commit_id: commit_id(0x01),
-                realm_id: realm.clone(),
                 stream_ref: realm_stream.clone(),
                 stream_position: 0,
                 previous_commit_ref: None,
                 event_ref: genesis_event.event_id.clone(),
                 governance_generation: 0,
-                authority_ref: RealmCommitAuthorityRef::GenesisOrChangeEvent(
+                authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(
                     genesis_event.event_id.clone(),
                 ),
                 committed_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
                 producer_signer_fact_digest: None,
-                signature: signature(DetachedSignatureContext::RealmCommit),
+                signature: signature(DetachedSignatureContext::StreamCommit),
             },
             producer_signer_fact: None,
             genesis_event,
@@ -370,7 +366,7 @@ mod tests {
             purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
             history_basis: None,
             snapshot_id: RealmSnapshotId::from_digest([0x44; 32]),
-            realm_id: realm.clone(),
+            realm_id: Some(realm.clone()),
             governance_generation: 0,
             visible_stream_heads: floors,
             current_state_entries: Vec::new(),
@@ -400,7 +396,7 @@ mod tests {
     #[test]
     fn bootstrap_rejects_missing_committed_fact_and_explicit_null() {
         let realm = realm_id();
-        let stream = CommitStreamRef::Realm {
+        let stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
         let mut response = outcome(
@@ -423,7 +419,7 @@ mod tests {
     #[test]
     fn outcome_round_trips_and_rejects_unknown_and_missing_members() {
         let realm = realm_id();
-        let stream = CommitStreamRef::Realm {
+        let stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
         let source = outcome(
@@ -451,20 +447,16 @@ mod tests {
     #[test]
     fn assembly_completes_only_after_every_advertised_head_is_reached() {
         let realm = realm_id();
-        let realm_stream = CommitStreamRef::Realm {
+        let realm_stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
-        let sidecar = sidecar_stream(&realm);
         let mut assembly = RealmJoinBootstrapAssembly::new(outcome(
             &realm,
             vec![head(realm_stream.clone(), 0, 0x01)],
-            vec![
-                head(realm_stream.clone(), 2, 0x03),
-                head(sidecar.clone(), 0, 0x09),
-            ],
+            vec![head(realm_stream.clone(), 2, 0x03)],
         ))
         .unwrap();
-        assert_eq!(assembly.incomplete_streams().len(), 2);
+        assert_eq!(assembly.incomplete_streams().len(), 1);
         assert!(assembly.finish().is_err());
 
         assembly
@@ -474,10 +466,6 @@ mod tests {
         assembly
             .append(&item(&realm_stream, 2, Some(0x02), 0x03))
             .unwrap();
-        assert_eq!(assembly.incomplete_streams().len(), 1);
-        assert!(assembly.finish().is_err());
-
-        assembly.append(&item(&sidecar, 0, None, 0x09)).unwrap();
         assert!(assembly.incomplete_streams().is_empty());
         assembly.finish().unwrap();
     }
@@ -485,10 +473,10 @@ mod tests {
     #[test]
     fn assembly_rejects_gaps_repeats_and_unadvertised_streams() {
         let realm = realm_id();
-        let realm_stream = CommitStreamRef::Realm {
+        let realm_stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
-        let sidecar = sidecar_stream(&realm);
+        let sidecar = sidecar_stream();
         let mut assembly = RealmJoinBootstrapAssembly::new(outcome(
             &realm,
             vec![head(realm_stream.clone(), 0, 0x01)],
@@ -532,10 +520,10 @@ mod tests {
     #[test]
     fn assembly_rejects_an_answer_whose_floor_and_heads_disagree() {
         let realm = realm_id();
-        let realm_stream = CommitStreamRef::Realm {
+        let realm_stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
-        let sidecar = sidecar_stream(&realm);
+        let sidecar = sidecar_stream();
 
         assert!(
             RealmJoinBootstrapAssembly::new(outcome(&realm, Vec::new(), Vec::new())).is_err(),

@@ -16,7 +16,6 @@ pub mod actor_profile_resolution;
 pub mod agent_interaction;
 pub mod agent_operations;
 pub mod agent_scope;
-pub mod agent_sidecar;
 pub mod applet_installation_authority;
 pub mod authority_commit;
 pub mod call_invitation;
@@ -49,6 +48,7 @@ pub mod realm_actor_content_backup;
 mod serde_absence;
 pub mod session_grant_bodies;
 pub mod session_grants;
+pub mod sidecar;
 pub mod sidecar_operations;
 pub mod signal_message_stream;
 pub mod signal_operations;
@@ -79,9 +79,8 @@ macro_rules! string_marker {
 pub(crate) use string_marker;
 
 pub mod signal_delivery;
-pub use signal_delivery::{
-    SignalAgentProductAuthority, SignalDeliveryAuthority, SignalProductAuthority, SignalStreamFrame,
-};
+pub use signal_delivery::*;
+pub use signal_message_stream::SignalTargetRef;
 
 pub mod applet;
 pub mod artifacts_applet;

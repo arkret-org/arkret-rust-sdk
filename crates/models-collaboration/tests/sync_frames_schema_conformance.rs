@@ -297,7 +297,7 @@ const REALM_A: &str = "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19";
 const REALM_B: &str = "ak:realm:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0";
 const STRAND: &str = "ak:strand:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0";
 const EVENT_A: &str = "ak:event:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
-const COMMIT_A: &str = "ak:realm_commit:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
+const COMMIT_A: &str = "ak:stream_commit:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
 
 fn actor(principal: &str) -> Value {
     json!({
@@ -681,7 +681,6 @@ fn current_coverage_is_per_stream_and_never_a_single_position() {
                 {
                     "stream_ref": {
                         "kind": "sidecar",
-                        "realm_id": REALM_A,
                         "sidecar_id": REALM_B.replace("ak:realm:", "ak:sidecar:"),
                     },
                     "stream_position": 3,
@@ -739,7 +738,12 @@ fn account_frame_field_order_matches_the_schema() {
     // the schema order is asserted against the populated members only.
     let expected = members_at(&schema_text(ACCOUNT_FRAME), &["properties"])
         .into_iter()
-        .filter(|key| key != "reconnect_after_ms")
+        .filter(|key| {
+            !matches!(
+                key.as_str(),
+                "reconnect_after_ms" | "sidecar_windows" | "sidecar_admissions"
+            )
+        })
         .collect::<Vec<_>>();
     assert_eq!(declaration_order(&frame), expected);
 }
@@ -848,7 +852,9 @@ fn realm_sync_event_state_matches_its_schema_shape() {
 fn events_frame_top_level_order_matches_the_schema() {
     let frame = CommittedEventSubscribeFrame {
         kind: CommittedEventSubscribeFrameKind::Dropped,
-        realm_id: Some(REALM_A.parse().unwrap()),
+        stream_ref: Some(arkret_wire::StreamRef::Realm {
+            realm_id: REALM_A.parse().unwrap(),
+        }),
         cursor: Some("ak:cursor:abc".to_owned()),
         payload: None,
         reconnect_after_ms: Some(1_000),
@@ -880,10 +886,10 @@ fn every_events_control_frame_is_accepted_by_the_schema_and_the_type() {
         json!({"kind": "heartbeat"}),
         json!({
             "kind": "epoch_rotation",
-            "realm_id": REALM_A,
+            "stream_ref":{"kind":"realm","realm_id":REALM_A},
             "payload": {"new_epoch": 3},
         }),
-        json!({"kind": "dropped", "realm_id": REALM_A, "cursor": "ak:cursor:abc"}),
+        json!({"kind": "dropped", "stream_ref":{"kind":"realm","realm_id":REALM_A}, "cursor": "ak:cursor:abc"}),
         json!({"kind": "resync_required", "reconnect_after_ms": 2000}),
         json!({"kind": "unauthorized"}),
     ] {
@@ -900,16 +906,16 @@ fn the_type_refuses_every_shape_the_schema_refuses() {
     for value in [
         // heartbeat carries no coordinate at all
         json!({"kind": "heartbeat", "cursor": "ak:cursor:abc"}),
-        json!({"kind": "heartbeat", "realm_id": REALM_A}),
+        json!({"kind": "heartbeat", "stream_ref":{"kind":"realm","realm_id":REALM_A}}),
         // checkpoint has no payload and no reconnect delay
         json!({"kind": "checkpoint", "cursor": "ak:cursor:abc", "reconnect_after_ms": 10}),
         // an event frame needs its Realm, cursor and payload together
-        json!({"kind": "event", "realm_id": REALM_A}),
+        json!({"kind": "event", "stream_ref":{"kind":"realm","realm_id":REALM_A}}),
         json!({"kind": "event", "cursor": "ak:cursor:abc"}),
         // epoch_rotation is positionless
         json!({
             "kind": "epoch_rotation",
-            "realm_id": REALM_A,
+            "stream_ref":{"kind":"realm","realm_id":REALM_A},
             "cursor": "ak:cursor:abc",
             "payload": {"new_epoch": 3},
         }),
@@ -930,7 +936,7 @@ fn the_type_refuses_every_shape_the_schema_refuses() {
 #[test]
 fn a_dropped_frame_keeps_its_own_realm_and_cursor() {
     let frame = CommittedEventSubscribeFrame::from_ndjson_line(
-        &json!({"kind": "dropped", "realm_id": REALM_A, "cursor": "ak:cursor:abc"}).to_string(),
+        &json!({"kind": "dropped", "stream_ref":{"kind":"realm","realm_id":REALM_A}, "cursor": "ak:cursor:abc"}).to_string(),
     )
     .unwrap()
     .unwrap();
@@ -944,7 +950,7 @@ fn a_dropped_frame_keeps_its_own_realm_and_cursor() {
 fn the_events_trace_refuses_a_frame_after_a_terminal_one() {
     let mut trace = CommittedEventStreamTrace::new(false, None);
     let dropped = CommittedEventSubscribeFrame::from_ndjson_line(
-        &json!({"kind": "dropped", "realm_id": REALM_A, "cursor": "ak:cursor:abc"}).to_string(),
+        &json!({"kind": "dropped", "stream_ref":{"kind":"realm","realm_id":REALM_A}, "cursor": "ak:cursor:abc"}).to_string(),
     )
     .unwrap()
     .unwrap();
@@ -1043,7 +1049,7 @@ fn websocket_connection_drain_matches_its_schema_shape_and_order() {
 #[test]
 fn websocket_events_open_parameters_match_their_schema_shape_and_order() {
     let value = json!({
-        "realm_ids": [REALM_A],
+        "stream_refs": [{"kind":"realm","realm_id":REALM_A}],
         "actor_ids": [actor("ak:did_core:web:alice.example")],
         "after": "ak:cursor:abc",
         "catchup": true,
@@ -1106,7 +1112,7 @@ fn full_account_filter() -> Value {
         "realm_ids": [REALM_A, REALM_B],
         "stream_refs": [
             {"kind": "realm", "realm_id": REALM_A},
-            {"kind": "sidecar", "realm_id": REALM_B, "sidecar_id": SIDECAR_B},
+            {"kind": "sidecar", "sidecar_id": SIDECAR_B},
         ],
         "max_window_event_count": 100,
         "lazy_load_members": false,
@@ -1182,7 +1188,6 @@ fn account_filter_rejects_retired_and_out_of_bound_members_on_both_sides() {
                         .map(|index| {
                             json!({
                                 "kind": "sidecar",
-                                "realm_id": REALM_A,
                                 "sidecar_id": sidecar_id(index),
                             })
                         })
@@ -1230,8 +1235,7 @@ fn account_filter_rejects_retired_and_out_of_bound_members_on_both_sides() {
         );
     }
 
-    // The Realm-membership rule of `stream_refs` is normative prose, not a
-    // schema keyword: the schema admits the shape and the DTO refuses it.
+    // Exact streams are independent of the selected Realm details.
     let foreign = with(
         "stream_refs",
         json!([{"kind": "realm", "realm_id": REALM_B}]),
@@ -1240,7 +1244,7 @@ fn account_filter_rejects_retired_and_out_of_bound_members_on_both_sides() {
     foreign["realm_ids"] = json!([REALM_A]);
     validate_fragment(ACCOUNT_FRAME, "#/$defs/account_filter", &foreign);
     let parsed: AccountFilter = serde_json::from_value(foreign).unwrap();
-    assert!(parsed.validate().is_err());
+    parsed.validate().unwrap();
 }
 
 #[test]
@@ -1249,7 +1253,7 @@ fn websocket_client_open_frame_validates_against_the_schema() {
         "kind": "open",
         "channel_id": "events-1",
         "operation_id": "ak.self.committed_event.stream.subscribe.v1",
-        "parameters": {"realm_ids": [REALM_A]},
+        "parameters": {"stream_refs": [{"kind":"realm","realm_id":REALM_A}]},
     });
     validate_fragment(WEBSOCKET_FRAME, "#/$defs/open_events", &value);
     let frame: WebSocketClientFrame = serde_json::from_value(value.clone()).unwrap();

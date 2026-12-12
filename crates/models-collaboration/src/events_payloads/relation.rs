@@ -18,11 +18,11 @@ fn relation_update_path_allowed(path: &str) -> bool {
 
 fn deserialize_required_nullable_commit_id<'de, D>(
     deserializer: D,
-) -> std::result::Result<Option<RealmCommitId>, D::Error>
+) -> std::result::Result<Option<StreamCommitId>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    Option::<RealmCommitId>::deserialize(deserializer)
+    Option::<StreamCommitId>::deserialize(deserializer)
 }
 
 #[derive(Deserialize)]
@@ -30,14 +30,14 @@ where
 struct RelationCreatePayloadWire {
     primary_conflict_domain: RelationPrimaryConflictDomain,
     #[serde(deserialize_with = "deserialize_required_nullable_commit_id")]
-    expected_commit_id: Option<RealmCommitId>,
+    expected_commit_id: Option<StreamCommitId>,
     relation: RelationDefinition,
 }
 
 impl RelationCreatePayload {
     pub fn try_new(
         primary_conflict_domain: RelationPrimaryConflictDomain,
-        expected_commit_id: Option<RealmCommitId>,
+        expected_commit_id: Option<StreamCommitId>,
         relation: RelationDefinition,
     ) -> Result<Self> {
         let payload = Self {
@@ -81,7 +81,7 @@ impl<'de> Deserialize<'de> for RelationCreatePayload {
 #[serde(deny_unknown_fields)]
 struct RelationUpdatePayloadWire {
     primary_conflict_domain: RelationPrimaryConflictDomain,
-    expected_commit_id: RealmCommitId,
+    expected_commit_id: StreamCommitId,
     patch: Patch,
     relation_id: RelationId,
 }
@@ -125,7 +125,7 @@ impl<'de> Deserialize<'de> for RelationUpdatePayload {
 #[serde(deny_unknown_fields)]
 struct RelationTombstonePayloadWire {
     primary_conflict_domain: RelationPrimaryConflictDomain,
-    expected_commit_id: RealmCommitId,
+    expected_commit_id: StreamCommitId,
     relation_id: RelationId,
     reason: Option<NonEmptyString>,
 }
@@ -177,7 +177,7 @@ mod tests {
     }
 
     fn commit_id() -> Value {
-        json!("ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4")
+        json!("ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4")
     }
 
     fn create_payload() -> Value {
@@ -306,10 +306,10 @@ include!("generated/relation_contracts.rs");
 pub struct RelationReplacePayload {
     pub old_primary_conflict_domain: RelationPrimaryConflictDomain,
     pub old_relation_id: RelationId,
-    pub old_expected_commit_id: RealmCommitId,
+    pub old_expected_commit_id: StreamCommitId,
     pub new_primary_conflict_domain: RelationPrimaryConflictDomain,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub new_expected_commit_id: Option<RealmCommitId>,
+    pub new_expected_commit_id: Option<StreamCommitId>,
     pub relation: RelationDefinition,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,

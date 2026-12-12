@@ -59,7 +59,7 @@ pub struct InviteDeliveryEntry {
 pub struct InviteDeliveryRequestBody {
     pub schema: String,
     pub invite_event: Event,
-    pub invite_commit: RealmCommit,
+    pub invite_commit: StreamCommit,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

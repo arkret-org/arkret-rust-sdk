@@ -65,7 +65,7 @@ pub struct AttachmentContentKeyContext {
 impl AttachmentContentKeyContext {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         self.producer.validate()?;
-        self.effective_scope.canonical_mls_group_id()?;
+        self.effective_scope.validate_chat()?;
         let valid = match self.scheme.as_str() {
             "ak.blob.whole_file_aead.v1" => matches!(
                 self.encryption_algorithm.as_str(),

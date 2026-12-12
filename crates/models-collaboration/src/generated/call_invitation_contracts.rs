@@ -4,6 +4,7 @@
 // Input: schemas/common-ids.schema.json
 // Input: schemas/consent-operations.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/decimal-integers.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -99,8 +100,10 @@ pub enum CallRefreshJoinKind {
 pub struct CallInvitationEnvelope {
     pub inviter_actor_id: arkret_wire::ActorId,
     pub holder_account_id: arkret_wire::AccountId,
-    #[serde(with = "super::invitation_realm_scope")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = super::InvitationRealmScope)))]
+    #[serde(
+        serialize_with = "arkret_wire::ScopeRef::serialize_chat",
+        deserialize_with = "arkret_wire::ScopeRef::deserialize_chat"
+    )]
     pub scope_ref: arkret_wire::ScopeRef,
     pub call_id: arkret_wire::CallId,
     pub media: CallInvitationMedia,
@@ -108,6 +111,14 @@ pub struct CallInvitationEnvelope {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
     pub proof: CallInvitationProof,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub holder_admission_generation: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub inviter_admission_generation: Option<u64>,
 }
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/send_request_body`.
@@ -137,7 +148,7 @@ pub struct CallInvitationAdmissionRequestBody {
     pub admission_phase: CallInvitationAdmissionPhase,
     pub audience_actor_id: arkret_wire::ActorId,
     pub subject_actor_id: arkret_wire::ActorId,
-    pub subject_device_id: arkret_wire::DeviceId,
+    pub subject_endpoint: arkret_wire::EndpointId,
     pub nonce: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_focus_identifier")]
@@ -245,7 +256,7 @@ pub struct ConsentCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentConsent {
     pub selector: ConsentCurrentSelector,
-    pub source_stream_ref: arkret_wire::CommitStreamRef,
+    pub source_stream_ref: arkret_wire::StreamRef,
     pub revision: arkret_wire::CurrentRevision,
     pub value: crate::consent_operations::ConsentValue,
 }

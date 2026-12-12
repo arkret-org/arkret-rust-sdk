@@ -153,8 +153,8 @@ use arkret_models_identity::agent_authority_evidence::*;
 use arkret_models_identity::agent_signer_evidence::*;
 use arkret_models_identity::{AuthenticatedSignerKind, AuthenticatedSignerResolutionEvidence};
 use arkret_wire::{
-    CurrentRevision, CurrentSelector, CurrentState, DetachedSignatureContext, RealmCommit,
-    RealmCommitId,
+    CurrentRevision, CurrentSelector, CurrentState, DetachedSignatureContext, StreamCommit,
+    StreamCommitId,
 };
 
 fn sign(event: Event, method: &str, seed: [u8; 32]) -> Event {
@@ -177,17 +177,17 @@ fn sign(event: Event, method: &str, seed: [u8; 32]) -> Event {
 fn commit(
     event: &Event,
     genesis: &Event,
-    previous: Option<&RealmCommit>,
+    previous: Option<&StreamCommit>,
     station: &Station,
-) -> RealmCommit {
+) -> StreamCommit {
     let at = event.created_at + Duration::seconds(1);
-    let mut commit: RealmCommit = serde_json::from_value(json!({
-        "commit_id": RealmCommitId::from_digest([0;32]), "realm_id": event.realm_id,
-        "stream_ref": {"kind":"realm", "realm_id":event.realm_id},
+    let mut commit: StreamCommit = serde_json::from_value(json!({
+        "commit_id": StreamCommitId::from_digest([0;32]),
+        "stream_ref": {"kind":"realm", "realm_id":event.require_realm_id().unwrap()},
         "stream_position":previous.map_or(0,|p|p.stream_position+1),
         "previous_commit_ref":previous.map(|p|&p.commit_id), "event_ref":event.event_id,
         "governance_generation":"0","authority_ref":genesis.event_id,"committed_at":at,
-        "signature":{"context":"ak.realm_commit_signature.v1","signature_algorithm":"Ed25519",
+        "signature":{"context":"ak.stream_commit_signature.v1","signature_algorithm":"Ed25519",
           "verification_method":station.method,"signed_digest":format!("sha256:{}","0".repeat(64)),
           "created_at":at,"signature":"AA"}
     }))
@@ -195,13 +195,13 @@ fn commit(
     let mut body = serde_json::to_value(&commit).unwrap();
     body.as_object_mut().unwrap().remove("commit_id");
     body.as_object_mut().unwrap().remove("signature");
-    commit.commit_id = RealmCommitId::from_digest(arkret_canonical::sha256_bytes(
+    commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         arkret_canonical::canonical_json_bytes(&body).unwrap(),
     ));
     let unsigned = arkret_canonical::canonical::unsigned_value(&commit, &["signature"]).unwrap();
     commit.signature = arkret_signatures::detached_object::sign_detached_object(
         &unsigned,
-        DetachedSignatureContext::RealmCommit,
+        DetachedSignatureContext::StreamCommit,
         station.method.clone(),
         at,
         &station.signing_key,
@@ -258,7 +258,10 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let method = format!("{PRINCIPAL_DID}#{DEVICE}");
     let genesis = sign(genesis, &method, DEVICE_SEED);
     assert_eq!(genesis.scope_ref, ScopeRef::RealmGenesis);
-    assert_eq!(genesis.realm_id, RealmId::from_event_id(&genesis.event_id));
+    assert_eq!(
+        genesis.require_realm_id().unwrap(),
+        RealmId::from_event_id(&genesis.event_id)
+    );
     let raw = SigningKey::from_bytes(&[88; 32]).verifying_key().to_bytes();
     let encoded = arkret_canonical::base64url_encode(raw);
     let runtime = format!("{agent_did}#runtime-key");
@@ -266,15 +269,15 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let mut key = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.agent.key.authorize",
         ScopeRef::Realm {
-            realm_id: genesis.realm_id.clone(),
+            realm_id: genesis.require_realm_id().unwrap(),
         },
         ActorId::account(agent.clone()),
         json!({
             "agent_id":agent.principal_id,"key_id":"runtime-key","verification_method":runtime,
             "public_key":{"kty":"OKP","kid":runtime,"algorithm":"Ed25519","key":encoded},
             "accountable_principal_id":controller.principal_id,
-            "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":genesis.realm_id}]},
-            "audience":["station.example"],"expected_control_commit_id":RealmCommitId::from_digest([42;32]),"issued_at":arkret_canonical::format_timestamp_canonical(issued)
+            "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":genesis.require_realm_id().unwrap()}]},
+            "audience":["station.example"],"expected_control_commit_id":StreamCommitId::from_digest([42;32]),"issued_at":arkret_canonical::format_timestamp_canonical(issued)
         }),
         issued,
     )
@@ -303,7 +306,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         issued_at: issued,
         expires_at: None,
     };
-    let current = |commit: &RealmCommit, selector: CurrentSelector, value: serde_json::Value| {
+    let current = |commit: &StreamCommit, selector: CurrentSelector, value: serde_json::Value| {
         CurrentState::Value {
             selector,
             source_stream_ref: commit.stream_ref.clone(),
@@ -373,7 +376,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         ],
         commits: vec![first.clone(), last.clone()],
         authority_bundle: AgentAcceptedAuthorityBundle {
-            realm_id: genesis.realm_id.clone(),
+            realm_id: genesis.require_realm_id().unwrap(),
             genesis_event: genesis.clone(),
             genesis_commit: first,
             signer_histories: vec![station.service_resolution.clone()],
@@ -435,7 +438,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let event = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.message.create",
         ScopeRef::Realm {
-            realm_id: genesis.realm_id,
+            realm_id: genesis.require_realm_id().unwrap(),
         },
         ActorId::account(agent),
         json!({"body":"hello"}),

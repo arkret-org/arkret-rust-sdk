@@ -12,7 +12,7 @@
 #[serde(deny_unknown_fields)]
 pub struct CapabilityRevokePayload {
     pub grant_id: GrantId,
-    pub expected_commit_id: RealmCommitId,
+    pub expected_commit_id: StreamCommitId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,
@@ -25,7 +25,7 @@ pub struct CapabilityRevokePayload {
 #[serde(deny_unknown_fields)]
 pub struct CapabilityRelinquishPayload {
     pub grant_id: GrantId,
-    pub expected_commit_id: RealmCommitId,
+    pub expected_commit_id: StreamCommitId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,

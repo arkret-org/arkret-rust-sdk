@@ -580,9 +580,9 @@ pub fn verify_agent_runtime_key_claim(
         claim.proof_of_possession.expires_at,
     )?;
     let signature = Signature::from_bytes(&raw_sig);
-    verifying_key
-        .verify(&transcript, &signature)
-        .map_err(|_| Error::Protocol("agent runtime key claim PoP signature is invalid".to_owned()))?;
+    verifying_key.verify(&transcript, &signature).map_err(|_| {
+        Error::Protocol("agent runtime key claim PoP signature is invalid".to_owned())
+    })?;
     Ok((raw_pk, public_key_digest))
 }
 
@@ -957,7 +957,7 @@ mod tests {
             supersedes: Vec::new(),
             revocation_check_ref: None,
             runtime_attestation: None,
-            expected_control_commit_id: arkret_wire::RealmCommitId::from_digest([0x42; 32]),
+            expected_control_commit_id: arkret_wire::StreamCommitId::from_digest([0x42; 32]),
         };
         let authorize_event = arkret_wire::test_support::raw_event_for_actor_at(
             EventKind::AgentKeyAuthorize.to_string(),

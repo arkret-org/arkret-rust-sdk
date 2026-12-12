@@ -2,7 +2,7 @@
 
 use arkret_crypto::AeadNonceReplayTracker;
 use arkret_models_crypto::ContentEndpoint;
-use arkret_wire::{RealmCommitId, SignalEnvelope, SignalProof, StationSigningKey};
+use arkret_wire::{SignalEnvelope, SignalProof, StationSigningKey, StreamCommitId};
 use ed25519_dalek::SigningKey;
 
 use super::*;
@@ -11,7 +11,7 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
     let endpoint = group.local_content_endpoint().unwrap();
     let actor = endpoint.actor_id.clone();
     let (device, method) = match endpoint.endpoint {
-        MlsWelcomeRecipientEndpoint::Device { device_id } => {
+        EndpointId::Device { device_id } => {
             let principal = actor
                 .signing_principal_id()
                 .as_str()
@@ -22,18 +22,17 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
                     .unwrap();
             (Some(device_id), method)
         }
-        MlsWelcomeRecipientEndpoint::AgentRuntime {
+        EndpointId::AgentRuntime {
             verification_method,
         } => (None, verification_method),
     };
     // Native producer and accepted MLS leaf keys are deliberately independent.
     let key = SigningKey::from_bytes(&[91; 32]);
     let mut envelope = SignalEnvelope {
-        realm_id: group.scope().realm_id_opt().unwrap().clone(),
         scope_ref: group.scope().clone(),
         sender_actor_id: actor.clone(),
         sender_device_id: device,
-        authority_commit_id: RealmCommitId::from_digest([31; 32]),
+        authority_commit_id: StreamCommitId::from_digest([31; 32]),
         signal_class: arkret_wire::SignalClass::Session,
         sent_at: "2026-11-11T00:00:00Z".parse().unwrap(),
         expires_at: "2026-11-11T00:00:20Z".parse().unwrap(),

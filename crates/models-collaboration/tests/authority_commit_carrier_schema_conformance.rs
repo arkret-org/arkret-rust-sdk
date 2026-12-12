@@ -177,8 +177,7 @@ const PEER_SCHEMA: &str = "authority-commit-operations.schema.json";
 fn source_commit_for(submission: &Value) -> Value {
     let event = &submission["event"];
     json!({
-        "commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
-        "realm_id": event["realm_id"],
+        "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         "stream_ref": event["scope_ref"],
         "stream_position": 0,
         "previous_commit_ref": null,
@@ -187,7 +186,7 @@ fn source_commit_for(submission: &Value) -> Value {
         "authority_ref": event["event_id"],
         "committed_at": "2026-09-20T00:00:00.000Z",
         "signature": {
-            "context": "ak.realm_commit_signature.v1",
+            "context": "ak.stream_commit_signature.v1",
             "signature_algorithm": "Ed25519",
             "verification_method": "did:web:station.example#authority",
             "signed_digest": format!("sha256:{}", "4".repeat(64)),
@@ -457,8 +456,8 @@ fn producer_device_evidence() -> ForwardAccountDeviceSignerEvidence {
                             "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
                         )
                         .unwrap(),
-                        commit_id: arkret_wire::RealmCommitId::from_digest([42; 32]),
-                        stream_ref: arkret_wire::CommitStreamRef::Realm {
+                        commit_id: arkret_wire::StreamCommitId::from_digest([42; 32]),
+                        stream_ref: arkret_wire::StreamRef::Realm {
                             realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
                                 arkret_canonical::DigestSuite::Sha256,
                                 [43; 32],
@@ -467,7 +466,7 @@ fn producer_device_evidence() -> ForwardAccountDeviceSignerEvidence {
                         stream_position: 2,
                     },
                     revision: arkret_wire::CurrentRevision {
-                        commit_id: arkret_wire::RealmCommitId::from_digest([44; 32]),
+                        commit_id: arkret_wire::StreamCommitId::from_digest([44; 32]),
                         stream_position: 3,
                     },
                     governance_generation: 0,
@@ -947,8 +946,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     ).unwrap();
     event.executed_by = Some(controller.clone());
     event.authorization_ref = Some(pending.pcr_cut.event_id.clone().into());
-    let arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } = &replacement.endpoint
-    else {
+    let arkret_wire::EndpointId::Device { device_id } = &replacement.endpoint else {
         panic!("Human replacement expected")
     };
     let method = DidUrl::new(format!("did:webvh:z6mkfixture:alice.example#{device_id}")).unwrap();
@@ -984,7 +982,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
         event_id: event.event_id.clone(),
         actor: controller,
         device_id: match replacement.endpoint {
-            arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } => device_id,
+            arkret_wire::EndpointId::Device { device_id } => device_id,
             _ => panic!("Human replacement expected"),
         },
         verification_method: method,
@@ -1064,7 +1062,7 @@ fn service_terminal_grant_fact_binds_realm_governance_and_effect() {
     ));
     assert_eq!(
         full.event.scope_ref,
-        arkret_wire::ScopeRef::realm(full.event.realm_id.clone())
+        arkret_wire::ScopeRef::realm(full.event.require_realm_id().unwrap())
     );
     fact.validate_commit_binding(&full, arkret_canonical::DigestSuite::Sha256)
         .unwrap();

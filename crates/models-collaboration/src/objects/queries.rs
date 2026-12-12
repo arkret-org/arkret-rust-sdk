@@ -121,3 +121,71 @@ impl RelationQuery {
 }
 
 include!("generated/queries_contracts.rs");
+
+fn validate_query_realms(realms: &[arkret_wire::RealmId]) -> std::result::Result<(), &'static str> {
+    if realms.is_empty()
+        || realms
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != realms.len()
+    {
+        return Err("query requires a nonempty list of distinct Realms");
+    }
+    Ok(())
+}
+
+fn serialize_query_realms<S: serde::Serializer>(
+    realms: &[arkret_wire::RealmId],
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    validate_query_realms(realms).map_err(serde::ser::Error::custom)?;
+    realms.serialize(serializer)
+}
+fn deserialize_query_realms<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<arkret_wire::RealmId>, D::Error> {
+    let values = Vec::<arkret_wire::RealmId>::deserialize(deserializer)?;
+    validate_query_realms(&values).map_err(serde::de::Error::custom)?;
+    Ok(values)
+}
+
+impl QueryRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        validate_query_realms(&self.realm_ids)
+            .map_err(|error| WireError::Protocol(error.into()))?;
+        if self.limit.is_some_and(|limit| !(1..=1000).contains(&limit))
+            || self
+                .object_kinds
+                .as_ref()
+                .is_some_and(|kinds| kinds.is_empty() || kinds.iter().any(String::is_empty))
+            || self.facets.as_ref().is_some_and(|facets| {
+                facets.is_empty()
+                    || facets
+                        .iter()
+                        .collect::<std::collections::BTreeSet<_>>()
+                        .len()
+                        != facets.len()
+            })
+            || self
+                .order_by
+                .as_ref()
+                .is_some_and(|order| order.iter().any(|entry| entry.field.is_empty()))
+        {
+            return Err(WireError::Protocol("invalid query bounds or facets".into()));
+        }
+        if let Some(Some(relation)) = &self.relation {
+            relation.validate_endpoints()?;
+        }
+        for filter in self.filters.iter().flatten() {
+            filter.validate()?;
+        }
+        if let Some(Some(cursor)) = &self.cursor {
+            arkret_wire::cursor::validate_stream_cursor(cursor, "query cursor")?;
+        }
+        if let Some(wait) = &self.wait_for {
+            arkret_wire::cursor::validate_stream_cursor(wait, "query wait_for")?;
+        }
+        Ok(())
+    }
+}

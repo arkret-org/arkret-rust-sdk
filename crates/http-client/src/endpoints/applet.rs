@@ -692,8 +692,7 @@ mod native_retry_tests {
             RealmActorControlHttpMetadata, RealmActorMaterialRequestBody,
         };
         use arkret_wire::{
-            CommitStreamRef, CommittedEventRef, CurrentSelector, RealmActorId, RealmCommitId,
-            RealmId,
+            CommittedEventRef, CurrentSelector, RealmActorId, RealmId, StreamCommitId, StreamRef,
         };
         let key = SigningKey::from_bytes(&[91; 32]);
         let method = "did:webvh:zcontrol:applet.example#managed-controller";
@@ -709,8 +708,8 @@ mod native_retry_tests {
             actor_id: actor.clone(),
             control_ref: CommittedEventRef {
                 event_id: event,
-                commit_id: RealmCommitId::from_digest([93; 32]),
-                stream_ref: CommitStreamRef::RealmControl { realm_id: realm },
+                commit_id: StreamCommitId::from_digest([93; 32]),
+                stream_ref: StreamRef::RealmControl { realm_id: realm },
                 stream_position: 7,
             },
             nonce: arkret_canonical::base64url_encode([94; 32]),
@@ -869,7 +868,7 @@ mod native_retry_tests {
                 AppletId::new("ak:applet:01964137-0000-7000-8000-000000000081").unwrap();
             let metadata = AppletManagedDeviceMetadata {
                 actor_id: ActorId::realm(arkret_wire::RealmActorId {
-                    realm_id: scope.realm_id().clone(),
+                    realm_id: scope.require_realm_id().unwrap().clone(),
                     principal_id: account.principal_id.clone(),
                 }),
                 device_id: DeviceId::new("ak:device:01964137-0000-7000-8000-000000000081").unwrap(),
@@ -884,7 +883,6 @@ mod native_retry_tests {
             let event = Event {
                 event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [85; 32]),
                 kind: EventKind::MessageCreate,
-                realm_id: realm,
                 scope_ref: scope,
                 actor_id: metadata.actor_id.clone(),
                 created_at: "2026-10-17T00:00:00.000Z".parse().unwrap(),
@@ -1105,7 +1103,7 @@ mod native_retry_tests {
         };
         let metadata = AppletManagedDeviceMetadata {
             actor_id: ActorId::realm(arkret_wire::RealmActorId {
-                realm_id: scope.realm_id().clone(),
+                realm_id: scope.require_realm_id().unwrap().clone(),
                 principal_id: account.principal_id.clone(),
             }),
             device_id: device.clone(),
@@ -1120,7 +1118,7 @@ mod native_retry_tests {
         getrandom::fill(&mut entropy).unwrap();
         let id = arkret_canonical::base64url_encode(entropy);
         let mut body:KeyPackagesClaimRequestBody=serde_json::from_value(json!({
-            "claim_request_id":id,"target_actor_id":metadata.actor_id,"requester_actor_id":metadata.actor_id,"intended_realm_id":scope.realm_id(),"effective_scope":scope,"mls_group_id":scope.canonical_mls_group_id().unwrap(),"claim_purpose":"realm_membership","required_capabilities":["ak.content.v1"],
+            "claim_request_id":id,"target_actor_id":metadata.actor_id,"requester_actor_id":metadata.actor_id,"intended_scope":scope,"mls_group_id":scope.canonical_mls_group_id().unwrap(),"claim_purpose":"realm_membership","required_capabilities":["ak.content.v1"],
             "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::minutes(1)),"target_device_ids":[device],"service_binding":{"source_id":station,"destination_id":station},
             "requester_authorization":{"kind":"realm_device","verification_method":method,"requester_device_id":device,"device_authorize_event_id":authorization,"signed_at":arkret_canonical::format_timestamp_canonical(at),"signature":{"kid":method,"signature_algorithm":"Ed25519","signature":"AA"}}
         })).unwrap();

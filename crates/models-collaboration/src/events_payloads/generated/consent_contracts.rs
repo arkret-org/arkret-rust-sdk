@@ -40,6 +40,6 @@ pub struct ConsentPermission {
 pub struct ConsentReplacePayload {
     pub peer: ConsentPeer,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub expected_commit_id: Option<RealmCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
     pub permissions: Vec<ConsentPermission>,
 }

@@ -1,24 +1,23 @@
 use arkret_canonical::{DigestSuite, canonical_json_bytes, sha256_bytes};
 use arkret_models_collaboration::events_payloads::call::*;
 use arkret_models_collaboration::exact_current_state::CanonicalEventDot;
-use arkret_wire::{CurrentRevision, EventId, RealmCommit, RealmCommitId};
+use arkret_wire::{CurrentRevision, EventId, StreamCommit, StreamCommitId};
 use serde_json::json;
 
-fn commit(byte: u8, position: u64) -> RealmCommit {
+fn commit(byte: u8, position: u64) -> StreamCommit {
     let event = EventId::from_digest(DigestSuite::Sha256, [byte; 32]);
     let mut value = json!({
-        "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
         "stream_ref": {"kind":"realm","realm_id":"ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"},
         "stream_position": position,
-        "previous_commit_ref": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+        "previous_commit_ref": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         "event_ref": event, "governance_generation":"0",
         "authority_ref": event,
         "committed_at":"2026-10-15T00:00:00.000Z"
     });
-    let id = RealmCommitId::from_digest(sha256_bytes(canonical_json_bytes(&value).unwrap()));
+    let id = StreamCommitId::from_digest(sha256_bytes(canonical_json_bytes(&value).unwrap()));
     value["commit_id"] = json!(id);
     value["signature"] = json!({
-        "context":"ak.realm_commit_signature.v1", "signature_algorithm":"Ed25519",
+        "context":"ak.stream_commit_signature.v1", "signature_algorithm":"Ed25519",
         "verification_method":"did:web:station.example#authority",
         "signed_digest":format!("sha256:{}", "0".repeat(64)),
         "created_at":"2026-10-15T00:00:00.000Z", "signature":"A".repeat(86)
@@ -26,7 +25,7 @@ fn commit(byte: u8, position: u64) -> RealmCommit {
     serde_json::from_value(value).unwrap()
 }
 
-fn revision(commit: &RealmCommit) -> CurrentRevision {
+fn revision(commit: &StreamCommit) -> CurrentRevision {
     CurrentRevision {
         commit_id: commit.commit_id.clone(),
         stream_position: commit.stream_position,
@@ -40,14 +39,14 @@ fn participant_actor(station: &str) -> arkret_wire::ActorId {
     ))
 }
 
-fn join(commit: RealmCommit, device: &str) -> CallRosterSource {
+fn join(commit: StreamCommit, device: &str) -> CallRosterSource {
     CallRosterSource {
         tag_id: CanonicalEventDot::new(commit.event_ref.clone(), 7)
             .unwrap()
             .to_string(),
         source_commit: commit,
         value: serde_json::from_value(json!({"operation":"join", "participant":{
-            "actor_id":participant_actor("ak:did_core:web:station.example"), "device_id":device
+            "actor_id":participant_actor("ak:did_core:web:station.example"), "endpoint":{"kind":"device","device_id":device}
         }}))
         .unwrap(),
     }
@@ -85,7 +84,11 @@ fn complete_roster_replaces_join_and_retains_empty_last_source() {
         source_commit: left.clone(),
         value: CallRosterDelta::Leave {
             actor_id: participant_actor("ak:did_core:web:station.example"),
-            device_id: "ak:device:01964137-0000-7000-8000-000000000001".into(),
+            endpoint: arkret_wire::EndpointId::Device {
+                device_id: "ak:device:01964137-0000-7000-8000-000000000001"
+                    .parse()
+                    .unwrap(),
+            },
             expected_commit_id: expected,
         },
     };
@@ -183,7 +186,11 @@ fn roster_keeps_same_principal_at_different_stations_separate() {
             source_commit: left,
             value: CallRosterDelta::Leave {
                 actor_id: participant_actor("ak:did_core:web:station.example"),
-                device_id: "ak:device:01964137-0000-7000-8000-000000000001".into(),
+                endpoint: arkret_wire::EndpointId::Device {
+                    device_id: "ak:device:01964137-0000-7000-8000-000000000001"
+                        .parse()
+                        .unwrap(),
+                },
                 expected_commit_id: second.commit_id,
             },
         },
@@ -202,7 +209,7 @@ fn moderation_restore_removes_only_the_exact_full_actor_ban_and_keeps_kick() {
     let second = commit(0x11, 5);
     let restored = commit(0x33, 8);
     let target = participant_actor("ak:did_core:web:station.example");
-    let source = |commit: &RealmCommit, value| CallModerationSource {
+    let source = |commit: &StreamCommit, value| CallModerationSource {
         tag_id: CanonicalEventDot::new(commit.event_ref.clone(), 6)
             .unwrap()
             .to_string(),
@@ -212,7 +219,7 @@ fn moderation_restore_removes_only_the_exact_full_actor_ban_and_keeps_kick() {
     let removal = |action, device: Option<&str>| {
         let mut value = json!({"operation":"remove_participant","removal":{"actor_id":target,"action":action,"removed_by":"ak:did_core:web:moderator.example","removed_at":"2026-10-15T00:00:00.000Z"}});
         if let Some(device) = device {
-            value["removal"]["device_id"] = json!(device)
+            value["removal"]["endpoint"] = json!({"kind":"device","device_id":device})
         }
         value
     };
@@ -263,7 +270,7 @@ fn normative_checkpoints_match_the_actual_incremental_projector() {
     let mut roster = None;
     let mut moderation = None;
     for (row, checkpoint) in rows.iter().zip(checkpoints) {
-        let commit: RealmCommit = serde_json::from_value(row["commit"].clone()).unwrap();
+        let commit: StreamCommit = serde_json::from_value(row["commit"].clone()).unwrap();
         let payload = &row["event"]["payload"];
         if let Some(delta) = payload.get("roster_delta") {
             let value: CallRosterDelta = serde_json::from_value(delta.clone()).unwrap();

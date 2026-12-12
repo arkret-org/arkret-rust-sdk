@@ -2,7 +2,8 @@
 
 use arkret_wire::{
     AccountId, ActorId, AuditReasonText, BackupId, BackupSeriesId, Base64UrlString, Cursor,
-    DeviceId, DidCoreId, DidUrl, Hash, NonEmptyString, RealmCommitId, RecoverySessionId, RequestId,
+    DeviceId, DidCoreId, DidUrl, Hash, NonEmptyString, RecoverySessionId, RequestId,
+    StreamCommitId,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -89,7 +90,7 @@ mod active_series_state_tests {
                 "station_id": "ak:did_core:web:station.example"
             },
             "control_realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
-            "authority_commit_id": "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+            "authority_commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
             "secret_storage": {"state": "absent"}
         })
     }
@@ -119,7 +120,7 @@ mod active_series_state_tests {
             .as_object_mut()
             .unwrap()
             .remove("authority_commit_id");
-        old_alias["source_commit_ref"] = json!({"realm_commit_id": value["authority_commit_id"]});
+        old_alias["source_commit_ref"] = json!({"stream_commit_id": value["authority_commit_id"]});
         assert!(serde_json::from_value::<BackupActiveSeriesState>(old_alias).is_err());
 
         let mut unknown = state();

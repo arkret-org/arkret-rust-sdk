@@ -214,7 +214,7 @@ pub fn verify_mls_claim_finality(
 ) -> Result<(), WireError> {
     original.validate_shape()?;
     if proof.claim_attestation != *original
-        || authority.realm_id() != &original.intended_realm_id
+        || Some(authority.realm_id()) != original.intended_scope.as_realm_scope()
         || !authority.authorizes_generation_issuer_at(
             &proof.governance_station_id,
             proof.governance_generation,

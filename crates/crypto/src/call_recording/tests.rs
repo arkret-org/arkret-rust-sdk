@@ -185,7 +185,7 @@ fn valid_whole_digest_cannot_hide_tag_aad_key_order_or_geometry_errors() {
                 bytes.extend_from_slice(&first);
             }
             4 => artifact.media_type = "audio/webm".into(),
-            5 => artifact.encryption.context.focus_id = "another-focus".into(),
+            5 => if let arkret_models_collaboration::events_payloads::call::CaptureOrigin::MediaService{focus_id,..}=&mut artifact.encryption.context.origin { *focus_id="another-focus".into(); },
             _ => unreachable!(),
         }
         // A new valid BlobRef is intentionally supplied; AEAD remains mandatory.

@@ -6,8 +6,8 @@
 use arkret_identifiers::{
     ActorProfileId, AppletId, CallId, CallRecordingId, Did, DidCoreId, EventId, GrantId, Hash,
     InviteId, KeypackageClaimId, MessageId, MlsWelcomeDeliveryId, PolicyId,
-    RealmAuthorityHandoffId, RealmCommitId, RealmId, RealmSnapshotId, RelationId, SidecarId,
-    SpaceId, StrandId,
+    RealmAuthorityHandoffId, RealmId, RealmSnapshotId, RelationId, SidecarId, SpaceId, StrandId,
+    StreamCommitId,
 };
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::ser::SerializeMap;
@@ -35,26 +35,23 @@ use crate::{
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 #[non_exhaustive]
-pub enum CommitStreamRef {
-    Realm {
-        realm_id: RealmId,
-    },
-    RealmControl {
-        realm_id: RealmId,
-    },
-    Sidecar {
-        realm_id: RealmId,
-        sidecar_id: SidecarId,
-    },
+pub enum StreamRef {
+    Realm { realm_id: RealmId },
+    RealmControl { realm_id: RealmId },
+    Sidecar { sidecar_id: SidecarId },
 }
 
-impl CommitStreamRef {
-    pub fn realm_id(&self) -> &RealmId {
+impl StreamRef {
+    pub fn realm_id(&self) -> Option<&RealmId> {
         match self {
-            Self::Realm { realm_id }
-            | Self::RealmControl { realm_id }
-            | Self::Sidecar { realm_id, .. } => realm_id,
+            Self::Realm { realm_id } | Self::RealmControl { realm_id } => Some(realm_id),
+            Self::Sidecar { .. } => None,
         }
+    }
+
+    pub fn require_realm_id(&self) -> Result<&RealmId> {
+        self.realm_id()
+            .ok_or_else(|| WireError::Protocol("expected a Realm stream".into()))
     }
 
     /// The resource scope of this independent stream. Authenticate the
@@ -67,11 +64,7 @@ impl CommitStreamRef {
             Self::RealmControl { realm_id } => ScopeRef::RealmControl {
                 realm_id: realm_id.clone(),
             },
-            Self::Sidecar {
-                realm_id,
-                sidecar_id,
-            } => ScopeRef::Sidecar {
-                realm_id: realm_id.clone(),
+            Self::Sidecar { sidecar_id } => ScopeRef::Sidecar {
                 sidecar_id: sidecar_id.clone(),
             },
         }
@@ -92,13 +85,16 @@ impl CommitStreamRef {
             ScopeRef::RealmControl { realm_id } => Ok(Self::RealmControl {
                 realm_id: realm_id.clone(),
             }),
-            ScopeRef::Sidecar {
-                realm_id,
-                sidecar_id,
-            } => Ok(Self::Sidecar {
-                realm_id: realm_id.clone(),
+            ScopeRef::Sidecar { sidecar_id } => Ok(Self::Sidecar {
                 sidecar_id: sidecar_id.clone(),
             }),
+            ScopeRef::Call { parent_scope, .. } => {
+                parent_scope.validate_chat()?;
+                Self::from_scope(parent_scope, None)
+            }
+            ScopeRef::SidecarGenesis => Err(WireError::Protocol(
+                "Sidecar genesis requires its creating Event".into(),
+            )),
         }
     }
 }
@@ -106,8 +102,10 @@ impl CommitStreamRef {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DetachedSignatureContext {
-    #[serde(rename = "ak.realm_commit_signature.v1")]
-    RealmCommit,
+    #[serde(rename = "ak.project_head_freshness_signature.v1")]
+    ProjectHeadFreshness,
+    #[serde(rename = "ak.stream_commit_signature.v1")]
+    StreamCommit,
     #[serde(rename = "ak.realm_authority_handoff_old_signature.v1")]
     RealmAuthorityHandoffOld,
     #[serde(rename = "ak.realm_authority_handoff_new_acceptance_signature.v1")]
@@ -144,6 +142,9 @@ impl DetachedSignatureContext {
     /// one context can never verify under another.
     pub fn as_wire_str(self) -> &'static str {
         match self {
+            Self::ProjectHeadFreshness => {
+                crate::DomainSeparationId::PROJECT_HEAD_FRESHNESS_SIGNATURE_V1
+            }
             Self::RealmOwnerTransferAcceptance => {
                 crate::DomainSeparationId::REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1
             }
@@ -171,7 +172,7 @@ impl DetachedSignatureContext {
             Self::RealmActorMaterial => {
                 crate::DomainSeparationId::REALM_ACTOR_MATERIAL_SIGNATURE_V1
             }
-            Self::RealmCommit => crate::DomainSeparationId::REALM_COMMIT_SIGNATURE_V1,
+            Self::StreamCommit => crate::DomainSeparationId::STREAM_COMMIT_SIGNATURE_V1,
             Self::RealmAuthorityHandoffOld => {
                 crate::DomainSeparationId::REALM_AUTHORITY_HANDOFF_OLD_SIGNATURE_V1
             }
@@ -190,7 +191,7 @@ impl DetachedSignatureContext {
 
     /// Every context the closed enum admits, in declaration order.
     pub const ALL: [Self; 15] = [
-        Self::RealmCommit,
+        Self::StreamCommit,
         Self::RealmAuthorityHandoffOld,
         Self::RealmAuthorityHandoffNewAcceptance,
         Self::RealmAuthorityCurrentAssertion,
@@ -230,7 +231,7 @@ pub enum DetachedSignatureAlgorithm {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum RealmCommitAuthorityRef {
+pub enum StreamCommitAuthorityRef {
     GenesisOrChangeEvent(EventId),
     Handoff(RealmAuthorityHandoffId),
 }
@@ -269,12 +270,12 @@ impl CalendarScheduleSourceValue {
     pub fn validate_for_current(
         &self,
         realm: &RealmId,
-        stream: &CommitStreamRef,
+        stream: &StreamRef,
         revision: &CurrentRevision,
     ) -> Result<()> {
         if self.strand_revision != *revision
-            || self.effective_scope.realm_id_opt() != Some(realm)
-            || CommitStreamRef::from_scope(&self.effective_scope, None)? != *stream
+            || self.effective_scope.realm_id() != Some(realm)
+            || StreamRef::from_scope(&self.effective_scope, None)? != *stream
         {
             return Err(WireError::Protocol(
                 "Calendar source differs from its paired Strand cut".into(),
@@ -329,26 +330,33 @@ impl RealmAuthorityRootValue {
     }
 }
 
-impl RealmCommit {
+impl StreamCommit {
+    pub fn realm_id(&self) -> Option<&RealmId> {
+        self.stream_ref.realm_id()
+    }
+    pub fn require_realm_id(&self) -> Result<&RealmId> {
+        self.stream_ref.require_realm_id()
+    }
+
     /// Re-derive the original content address without resolving its signer.
     /// This is required by both native auditors and own-Station consumers;
     /// it does not authenticate the governing signature or establish authority.
     pub fn validate_content_address(&self) -> Result<()> {
         self.validate_shape()?;
         let bytes = self.canonical_id_bytes()?;
-        if self.commit_id != RealmCommitId::from_digest(crate::canonical::sha256_bytes(&bytes)) {
+        if self.commit_id != StreamCommitId::from_digest(crate::canonical::sha256_bytes(&bytes)) {
             return Err(WireError::Protocol(
-                "RealmCommit ID differs from its canonical content".to_owned(),
+                "StreamCommit ID differs from its canonical content".to_owned(),
             ));
         }
         Ok(())
     }
 
-    /// The one canonical body used to derive a RealmCommit content address.
+    /// The one canonical body used to derive a StreamCommit content address.
     pub fn canonical_id_bytes(&self) -> Result<Vec<u8>> {
         let mut body = serde_json::to_value(self)?;
         let object = body.as_object_mut().ok_or_else(|| {
-            WireError::Protocol("RealmCommit identity is not an object".to_owned())
+            WireError::Protocol("StreamCommit identity is not an object".to_owned())
         })?;
         object.remove("commit_id");
         object.remove("signature");
@@ -370,11 +378,6 @@ impl RealmCommit {
                 "Human signer fact digest requires fixed SHA256".into(),
             ));
         }
-        if &self.realm_id != self.stream_ref.realm_id() {
-            return Err(WireError::Protocol(
-                "RealmCommit realm_id must equal stream_ref.realm_id".to_owned(),
-            ));
-        }
         if self.stream_position == 0 && self.previous_commit_ref.is_some() {
             return Err(WireError::Protocol(
                 "stream position 0 must have a null previous_commit_ref".to_owned(),
@@ -385,9 +388,9 @@ impl RealmCommit {
                 "non-genesis stream position requires previous_commit_ref".to_owned(),
             ));
         }
-        if self.signature.context != DetachedSignatureContext::RealmCommit {
+        if self.signature.context != DetachedSignatureContext::StreamCommit {
             return Err(WireError::Protocol(
-                "RealmCommit requires the realm commit signature context".to_owned(),
+                "StreamCommit requires the realm commit signature context".to_owned(),
             ));
         }
         Ok(())
@@ -398,11 +401,11 @@ impl RealmCommit {
         previous.validate_shape()?;
         if self.stream_ref != previous.stream_ref {
             return Err(WireError::Protocol(
-                "RealmCommit predecessor must be in the same independent stream".to_owned(),
+                "StreamCommit predecessor must be in the same independent stream".to_owned(),
             ));
         }
         let expected = previous.stream_position.checked_add(1).ok_or_else(|| {
-            WireError::Protocol("RealmCommit predecessor position overflows".to_owned())
+            WireError::Protocol("StreamCommit predecessor position overflows".to_owned())
         })?;
         if self.stream_position > expected {
             return Err(WireError::StreamPositionGap {
@@ -413,12 +416,13 @@ impl RealmCommit {
         }
         if self.stream_position != expected {
             return Err(WireError::Protocol(
-                "RealmCommit stream_position must increase by exactly one".to_owned(),
+                "StreamCommit stream_position must increase by exactly one".to_owned(),
             ));
         }
         if self.previous_commit_ref.as_ref() != Some(&previous.commit_id) {
             return Err(WireError::Protocol(
-                "RealmCommit previous_commit_ref does not name the previous stream head".to_owned(),
+                "StreamCommit previous_commit_ref does not name the previous stream head"
+                    .to_owned(),
             ));
         }
         Ok(())
@@ -429,9 +433,9 @@ impl RealmCommit {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommitStreamHead {
-    pub stream_ref: CommitStreamRef,
+    pub stream_ref: StreamRef,
     pub stream_position: u64,
-    pub commit_id: RealmCommitId,
+    pub commit_id: StreamCommitId,
 }
 
 impl RealmAuthorityHandoff {
@@ -502,7 +506,7 @@ pub fn detached_signature_service_id(signature: &DetachedObjectSignature) -> Res
 #[serde(deny_unknown_fields)]
 pub struct RealmAuthorityTransition {
     pub change_event: Event,
-    pub change_commit: RealmCommit,
+    pub change_commit: StreamCommit,
     pub handoff: RealmAuthorityHandoff,
 }
 
@@ -510,10 +514,9 @@ impl RealmAuthorityTransition {
     pub fn validate_shape(&self) -> Result<()> {
         self.change_commit.validate_shape()?;
         self.handoff.validate_shape()?;
-        if self.change_event.realm_id != self.handoff.realm_id
-            || self.change_commit.realm_id != self.handoff.realm_id
+        if self.change_event.realm_id().as_ref() != Some(&self.handoff.realm_id)
             || self.change_commit.stream_ref
-                != (CommitStreamRef::Realm {
+                != (StreamRef::Realm {
                     realm_id: self.handoff.realm_id.clone(),
                 })
             || self.change_commit.event_ref != self.change_event.event_id
@@ -522,7 +525,7 @@ impl RealmAuthorityTransition {
             || self.change_commit.governance_generation != self.handoff.from_generation
         {
             return Err(WireError::Protocol(
-                "authority transition change Event, RealmCommit, and handoff disagree".to_owned(),
+                "authority transition change Event, StreamCommit, and handoff disagree".to_owned(),
             ));
         }
         Ok(())
@@ -548,7 +551,7 @@ impl RealmAuthorityCurrentAssertion {
     pub fn validate_shape(&self) -> Result<()> {
         let nonce_len = self.nonce.as_str().len();
         if self.realm_stream_head.stream_ref
-            != (CommitStreamRef::Realm {
+            != (StreamRef::Realm {
                 realm_id: self.realm_id.clone(),
             })
             || self.signature.context != DetachedSignatureContext::RealmAuthorityCurrentAssertion
@@ -574,7 +577,7 @@ impl RealmAuthorityCurrentAssertion {
 pub struct RealmAuthorityBundle {
     pub realm_id: RealmId,
     pub genesis_event: Event,
-    pub genesis_commit: RealmCommit,
+    pub genesis_commit: StreamCommit,
     /// Raw closed dependency boundary; the identity verifier decodes the sole
     /// OrganizationGenesisSignerFact before establishing the first governor.
     #[serde(
@@ -771,21 +774,20 @@ impl RealmAuthorityBundle {
         }
         self.genesis_commit.validate_shape()?;
         self.current_assertion.validate_shape()?;
-        if self.genesis_event.realm_id != self.realm_id
-            || self.genesis_commit.realm_id != self.realm_id
+        if self.genesis_event.realm_id().as_ref() != Some(&self.realm_id)
             || self.genesis_commit.stream_ref
-                != (CommitStreamRef::Realm {
+                != (StreamRef::Realm {
                     realm_id: self.realm_id.clone(),
                 })
             || self.genesis_commit.stream_position != 0
             || self.genesis_commit.event_ref != self.genesis_event.event_id
             || self.genesis_commit.governance_generation != 0
             || self.genesis_commit.authority_ref
-                != RealmCommitAuthorityRef::GenesisOrChangeEvent(
+                != StreamCommitAuthorityRef::GenesisOrChangeEvent(
                     self.genesis_event.event_id.clone(),
                 )
             || self.realm_stream_head.stream_ref
-                != (CommitStreamRef::Realm {
+                != (StreamRef::Realm {
                     realm_id: self.realm_id.clone(),
                 })
             || self.current_assertion.realm_id != self.realm_id
@@ -864,7 +866,7 @@ impl RealmAuthorityBundle {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StreamHistoryFloor {
-    pub stream_ref: CommitStreamRef,
+    pub stream_ref: StreamRef,
     pub oldest_position: u64,
 }
 
@@ -889,9 +891,9 @@ pub enum RealmSnapshotPurpose {
 #[serde(deny_unknown_fields)]
 pub struct RealmSnapshotHistoryBasis {
     pub account_id: AccountId,
-    pub stream_ref: CommitStreamRef,
+    pub stream_ref: StreamRef,
     pub anchor_position: u64,
-    pub anchor_commit_ref: RealmCommitId,
+    pub anchor_commit_ref: StreamCommitId,
     pub accepted_dependency_refs: Vec<CommittedEventRef>,
 }
 
@@ -900,7 +902,12 @@ pub struct RealmSnapshotHistoryBasis {
 #[serde(deny_unknown_fields)]
 pub struct RealmStateSnapshot {
     pub snapshot_id: RealmSnapshotId,
-    pub realm_id: RealmId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub realm_id: Option<RealmId>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
@@ -935,12 +942,25 @@ impl RealmStateSnapshot {
     pub fn validate_purpose(&self) -> Result<()> {
         let reject = || WireError::Protocol("snapshot purpose or history coverage mismatch".into());
         let basis = match (&self.purpose, &self.history_basis) {
-            (RealmSnapshotPurpose::FullRecovery, None) => return Ok(()),
+            (RealmSnapshotPurpose::FullRecovery, None)
+                if self.realm_id.is_some()
+                    && self
+                        .visible_stream_heads
+                        .iter()
+                        .all(|head| head.stream_ref.realm_id() == self.realm_id.as_ref())
+                    && self
+                        .retention_and_history_floor
+                        .stream_floors
+                        .iter()
+                        .all(|floor| floor.stream_ref.realm_id() == self.realm_id.as_ref()) =>
+            {
+                return Ok(());
+            }
             (RealmSnapshotPurpose::StreamHistory, Some(basis)) => basis,
             _ => return Err(reject()),
         };
         basis.account_id.validate()?;
-        if basis.stream_ref.realm_id() != &self.realm_id {
+        if basis.stream_ref.realm_id() != self.realm_id.as_ref() {
             return Err(reject());
         }
         let target = self
@@ -953,10 +973,10 @@ impl RealmStateSnapshot {
         {
             return Err(reject());
         }
-        let mut streams = std::collections::BTreeSet::from([basis.stream_ref.clone()]);
+        let streams = std::collections::BTreeSet::from([basis.stream_ref.clone()]);
         match &basis.stream_ref {
-            CommitStreamRef::Realm { .. } if basis.accepted_dependency_refs.is_empty() => {}
-            CommitStreamRef::Sidecar { .. } => {
+            StreamRef::Realm { .. } if basis.accepted_dependency_refs.is_empty() => {}
+            StreamRef::Sidecar { .. } => {
                 let (create_ref, value) = self.sidecar_history_definition()?;
                 let controller: AccountId =
                     serde_json::from_value(value["controller_account_id"].clone())?;
@@ -964,27 +984,10 @@ impl RealmStateSnapshot {
                 if controller.station_id != basis.account_id.station_id {
                     return Err(reject());
                 }
-                if controller == basis.account_id {
-                    streams.insert(create_ref.stream_ref.clone());
-                    let head = self
-                        .visible_stream_heads
-                        .iter()
-                        .find(|head| head.stream_ref == create_ref.stream_ref)
-                        .ok_or_else(reject)?;
-                    if create_ref.stream_position > head.stream_position
-                        || (create_ref.stream_position == head.stream_position
-                            && create_ref.commit_id != head.commit_id)
-                        || !self
-                            .retention_and_history_floor
-                            .stream_floors
-                            .iter()
-                            .any(|floor| {
-                                floor.stream_ref == create_ref.stream_ref
-                                    && floor.oldest_position <= create_ref.stream_position
-                            })
-                    {
-                        return Err(reject());
-                    }
+                if create_ref.stream_position == basis.anchor_position
+                    && create_ref.commit_id != basis.anchor_commit_ref
+                {
+                    return Err(reject());
                 }
             }
             _ => return Err(reject()),
@@ -1002,13 +1005,13 @@ impl RealmStateSnapshot {
             }
             match (&basis.stream_ref, selector) {
                 (
-                    CommitStreamRef::Sidecar {
+                    StreamRef::Sidecar {
                         sidecar_id: target, ..
                     },
                     CurrentSelector::Sidecar { sidecar_id },
                 ) if target == sidecar_id => {}
                 (_, CurrentSelector::Sidecar { .. })
-                | (CommitStreamRef::Sidecar { .. }, CurrentSelector::MemberState { .. }) => {
+                | (StreamRef::Sidecar { .. }, CurrentSelector::MemberState { .. }) => {
                     return Err(reject());
                 }
                 _ if *source_stream_ref == basis.stream_ref
@@ -1049,37 +1052,40 @@ impl RealmStateSnapshot {
 
     /// Locate the exact definition row and its single accepted creation reference.
     /// Use validate_purpose for the full signed window, including recipient coverage.
-    pub fn sidecar_history_definition(&self) -> Result<(&CommittedEventRef, &Value)> {
+    pub fn sidecar_history_definition(&self) -> Result<(CommittedEventRef, &Value)> {
         let reject = || WireError::Protocol("invalid personal Sidecar creation dependency".into());
         let basis = self.history_basis.as_ref().ok_or_else(reject)?;
-        let CommitStreamRef::Sidecar { sidecar_id, .. } = &basis.stream_ref else {
+        let StreamRef::Sidecar { sidecar_id, .. } = &basis.stream_ref else {
             return Err(reject());
         };
-        let [reference] = basis.accepted_dependency_refs.as_slice() else {
+        if !basis.accepted_dependency_refs.is_empty() {
             return Err(reject());
         };
         let CurrentState::Value { source_stream_ref, revision, value, .. } = self.current_state_entries.iter()
             .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { sidecar_id: found }, .. } if found == sidecar_id))
             .ok_or_else(reject)?;
         if value["state"].as_str() != Some("active")
-            || value["schema"].as_str() != Some(crate::SchemaId::AGENT_SIDECAR_V1)
+            || value["schema"].as_str() != Some(crate::SchemaId::SIDECAR_V1)
             || value["id"].as_str() != Some(sidecar_id.as_str())
-            || value["realm_id"].as_str() != Some(self.realm_id.as_str())
+            || self.realm_id.is_some()
             || value["source_realm_id"]
                 .as_str()
                 .and_then(|id| RealmId::new(id.to_owned()).ok())
-                .is_none_or(|id| id == self.realm_id)
+                .is_none()
             || self.governance_generation != 0
             || self.signature.context != DetachedSignatureContext::RealmSnapshot
             || detached_signature_service_id(&self.signature)? != basis.account_id.station_id
-            || !matches!(source_stream_ref, CommitStreamRef::Realm {realm_id} if realm_id == &self.realm_id)
-            || reference.stream_ref != *source_stream_ref
-            || reference.commit_id != revision.commit_id
-            || reference.stream_position != revision.stream_position
-            || SidecarId::from_event_id(&reference.event_id) != *sidecar_id
+            || source_stream_ref != &basis.stream_ref
+            || revision.stream_position != 0
         {
             return Err(reject());
         }
+        let reference = CommittedEventRef {
+            event_id: sidecar_id.event_id(),
+            stream_ref: source_stream_ref.clone(),
+            commit_id: revision.commit_id.clone(),
+            stream_position: revision.stream_position,
+        };
         Ok((reference, value))
     }
 }
@@ -1089,14 +1095,14 @@ impl RealmStateSnapshot {
     pub fn active_realm_member_revision(&self, member: &ActorId) -> Option<CurrentRevision> {
         self.current_state_entries
             .iter()
-            .find_map(|entry| entry.active_realm_member_revision(&self.realm_id, member))
+            .find_map(|entry| entry.active_realm_member_revision(self.realm_id.as_ref()?, member))
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub enum MlsWelcomeRecipientEndpoint {
+pub enum EndpointId {
     Device { device_id: DeviceId },
     AgentRuntime { verification_method: DidUrl },
 }
@@ -1105,11 +1111,10 @@ pub enum MlsWelcomeRecipientEndpoint {
 #[serde(deny_unknown_fields)]
 pub struct MlsWelcomeDelivery {
     pub welcome_id: MlsWelcomeDeliveryId,
-    pub realm_id: RealmId,
     pub effective_scope: ScopeRef,
     pub commit_event_ref: EventId,
     pub recipient_actor_id: ActorId,
-    pub recipient_endpoint: MlsWelcomeRecipientEndpoint,
+    pub recipient_endpoint: EndpointId,
     pub keypackage_claim_ref: KeypackageClaimId,
     pub ciphertext_base64url: Base64UrlString,
     pub producer_proof: DetachedObjectSignature,
@@ -1144,13 +1149,7 @@ impl MlsWelcomeDelivery {
                 "MLS Welcome ciphertext must be canonical unpadded base64url".to_owned(),
             ));
         }
-        if self.effective_scope == ScopeRef::RealmGenesis
-            || self.effective_scope.realm_id_opt() != Some(&self.realm_id)
-        {
-            return Err(WireError::Protocol(
-                "MLS Welcome effective_scope must belong to realm_id".to_owned(),
-            ));
-        }
+        self.effective_scope.canonical_effective_scope_key_bytes()?;
         if self.producer_proof.context != DetachedSignatureContext::MlsWelcomeDelivery {
             return Err(WireError::Protocol(
                 "MLS Welcome delivery requires its dedicated signature context".to_owned(),
@@ -1472,7 +1471,7 @@ pub struct ReadMarkerResponseBody {
 
 /// Outcome of `ak.self.actor_private_events.command.submit.v1`, discriminated
 /// by `event_kind`. An exact retry returns the first stored outcome; no
-/// RealmCommit exists for these writes.
+/// StreamCommit exists for these writes.
 ///
 /// Spec: `service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitResponseBody`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1634,7 +1633,7 @@ impl ApprovalSignatureInput {
         ) || self.action != CapabilityActionId::StrandMove
             || event.kind != crate::EventKind::StrandMove
             || self.operation != operation
-            || self.realm_id != event.realm_id
+            || event.realm_id().as_ref() != Some(&self.realm_id)
             || self.initiating_actor_id != event.actor_id
             || event.payload.get("target_space_id")
                 != Some(&Value::String(list_space_id.as_str().to_owned()))
@@ -1796,8 +1795,8 @@ impl PcrGenesisUnit {
         if create.kind != crate::EventKind::RealmCreate
             || authorize.kind != crate::EventKind::DeviceAuthorize
             || create.actor_id != authorize.actor_id
-            || create.realm_id != authorize.realm_id
-            || create.realm_id != RealmId::from_event_id(&create.event_id)
+            || create.realm_id() != authorize.realm_id()
+            || create.realm_id() != Some(RealmId::from_event_id(&create.event_id))
             || create.event_id == authorize.event_id
         {
             return Err(WireError::Protocol(
@@ -1905,8 +1904,7 @@ impl<Source> MlsCommitSubmission<Source> {
         }
         for welcome in &self.welcomes {
             welcome.validate_shape()?;
-            if welcome.realm_id != self.commit_event.realm_id
-                || welcome.effective_scope != self.commit_event.scope_ref
+            if welcome.effective_scope != self.commit_event.scope_ref
                 || welcome.commit_event_ref != self.commit_event.event_id
             {
                 return Err(WireError::Protocol(
@@ -1960,7 +1958,7 @@ impl<'de> Deserialize<'de> for UuidV7 {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CurrentRevision {
-    pub commit_id: RealmCommitId,
+    pub commit_id: StreamCommitId,
     pub stream_position: u64,
 }
 
@@ -2094,7 +2092,7 @@ pub enum CurrentSelector {
         sidecar_id: SidecarId,
         source_context_ref: SidecarContextRef,
     },
-    AgentSidecarExchangeControls {
+    SidecarExchangeControls {
         sidecar_id: SidecarId,
         source_context_ref: SidecarContextRef,
     },
@@ -2364,7 +2362,7 @@ enum FlatCurrentSelector {
         sidecar_id: SidecarId,
         source_context_ref: SidecarContextRef,
     },
-    AgentSidecarExchangeControls {
+    SidecarExchangeControls {
         sidecar_id: SidecarId,
         source_context_ref: SidecarContextRef,
     },
@@ -2751,10 +2749,10 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                         sidecar_id,
                         source_context_ref,
                     },
-                    FlatCurrentSelector::AgentSidecarExchangeControls {
+                    FlatCurrentSelector::SidecarExchangeControls {
                         sidecar_id,
                         source_context_ref,
-                    } => Self::AgentSidecarExchangeControls {
+                    } => Self::SidecarExchangeControls {
                         sidecar_id,
                         source_context_ref,
                     },
@@ -3060,12 +3058,6 @@ pub enum MembershipState {
 #[serde(deny_unknown_fields)]
 pub struct MemberStateValue {
     pub membership: MembershipState,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "crate::serde_helpers::optional_canonical_timestamp"
-    )]
-    pub joined_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -3095,7 +3087,7 @@ pub struct MlsGroupValue {
 pub enum CurrentState {
     Value {
         selector: CurrentSelector,
-        source_stream_ref: CommitStreamRef,
+        source_stream_ref: StreamRef,
         revision: CurrentRevision,
         value: Value,
     },
@@ -3110,7 +3102,7 @@ impl CurrentState {
     ) -> Option<CurrentRevision> {
         let Self::Value {
             selector: CurrentSelector::MemberState { actor_id },
-            source_stream_ref: CommitStreamRef::Realm { realm_id },
+            source_stream_ref: StreamRef::Realm { realm_id },
             revision,
             value,
         } = self
@@ -3189,7 +3181,7 @@ pub enum AuthorityRejectionStatus {
 pub enum AuthoritySubmitResponseBody {
     Accepted {
         status: AuthorityCommitStatus,
-        commit: RealmCommit,
+        commit: StreamCommit,
     },
     Rejected {
         status: AuthorityRejectionStatus,
@@ -3216,12 +3208,8 @@ impl AuthoritySubmitResponseBody {
             AuthoritySubmitRequestBody::MlsCommit(submission) => &submission.commit_event,
         };
         if let Self::Accepted { commit, .. } = self {
-            let expected_stream =
-                CommitStreamRef::from_scope(&event.scope_ref, Some(event.realm_id.clone()))?;
-            if commit.realm_id != event.realm_id
-                || commit.stream_ref != expected_stream
-                || commit.event_ref != event.event_id
-            {
+            let expected_stream = event.stream_ref()?;
+            if commit.stream_ref != expected_stream || commit.event_ref != event.event_id {
                 return Err(WireError::Protocol(
                     "authority submit outcome does not commit the submitted Event in its scope stream"
                         .to_owned(),
@@ -3234,8 +3222,7 @@ impl AuthoritySubmitResponseBody {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StreamScanRequestBody {
-    pub realm_id: RealmId,
-    pub stream_ref: CommitStreamRef,
+    pub stream_ref: StreamRef,
     pub direction: StreamScanDirection,
     pub limit: u16,
 }
@@ -3251,8 +3238,7 @@ impl Serialize for StreamScanRequestBody {
     where
         S: Serializer,
     {
-        let mut map = serializer.serialize_map(Some(4))?;
-        map.serialize_entry("realm_id", &self.realm_id)?;
+        let mut map = serializer.serialize_map(Some(3))?;
         map.serialize_entry("stream_ref", &self.stream_ref)?;
         match self.direction {
             StreamScanDirection::After(position) => {
@@ -3276,8 +3262,7 @@ impl<'de> Deserialize<'de> for StreamScanRequestBody {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Raw {
-            realm_id: RealmId,
-            stream_ref: CommitStreamRef,
+            stream_ref: StreamRef,
             #[serde(default)]
             after_position: Option<Value>,
             #[serde(default)]
@@ -3310,7 +3295,6 @@ impl<'de> Deserialize<'de> for StreamScanRequestBody {
             StreamScanDirection::Before(parse_position(raw.before_position)?)
         };
         Ok(Self {
-            realm_id: raw.realm_id,
             stream_ref: raw.stream_ref,
             direction,
             limit: raw.limit,
@@ -3320,11 +3304,6 @@ impl<'de> Deserialize<'de> for StreamScanRequestBody {
 
 impl StreamScanRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if &self.realm_id != self.stream_ref.realm_id() {
-            return Err(WireError::Protocol(
-                "stream scan realm_id must equal stream_ref.realm_id".to_owned(),
-            ));
-        }
         if !(1..=1000).contains(&self.limit) {
             return Err(WireError::Protocol(
                 "stream scan limit must be in 1..=1000".to_owned(),
@@ -3338,7 +3317,7 @@ impl StreamScanRequestBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommittedEventFullView {
-    pub commit: RealmCommit,
+    pub commit: StreamCommit,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub event: Event,
 }
@@ -3346,11 +3325,8 @@ pub struct CommittedEventFullView {
 impl CommittedEventFullView {
     pub fn validate_shape(&self) -> Result<()> {
         self.commit.validate_shape()?;
-        let expected_stream =
-            CommitStreamRef::from_scope(&self.event.scope_ref, Some(self.event.realm_id.clone()))?;
-        if self.commit.realm_id != self.event.realm_id
-            || self.commit.stream_ref != expected_stream
-            || self.commit.event_ref != self.event.event_id
+        let expected_stream = self.event.stream_ref()?;
+        if self.commit.stream_ref != expected_stream || self.commit.event_ref != self.event.event_id
         {
             return Err(WireError::Protocol(
                 "committed Event view must bind the exact Event and its independent scope stream"
@@ -3379,7 +3355,7 @@ pub struct EventDisclosure {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommittedEventWithheldView {
-    pub commit: RealmCommit,
+    pub commit: StreamCommit,
     pub event_disclosure: EventDisclosure,
 }
 
@@ -3401,7 +3377,7 @@ impl CommittedEventView {
     }
 
     #[must_use]
-    pub fn commit(&self) -> &RealmCommit {
+    pub fn commit(&self) -> &StreamCommit {
         match self {
             Self::Full(view) => &view.commit,
             Self::Withheld(view) => &view.commit,
@@ -3438,8 +3414,8 @@ impl CommittedEventView {
 #[serde(deny_unknown_fields)]
 pub struct CommittedEventRef {
     pub event_id: EventId,
-    pub commit_id: RealmCommitId,
-    pub stream_ref: CommitStreamRef,
+    pub commit_id: StreamCommitId,
+    pub stream_ref: StreamRef,
     pub stream_position: u64,
 }
 
@@ -3475,7 +3451,7 @@ pub enum ReadableFloorReason {
 #[serde(deny_unknown_fields)]
 pub struct ReadableFloor {
     pub oldest_position: u64,
-    pub floor_commit_id: RealmCommitId,
+    pub floor_commit_id: StreamCommitId,
     pub floor_reason: ReadableFloorReason,
 }
 
@@ -3515,9 +3491,7 @@ impl StreamScanResponseBody {
         }
         for item in &self.committed_events {
             item.validate_shape()?;
-            if item.commit().realm_id != request.realm_id
-                || item.commit().stream_ref != request.stream_ref
-            {
+            if item.commit().stream_ref != request.stream_ref {
                 return Err(WireError::Protocol(
                     "stream scan item does not belong to the requested stream".to_owned(),
                 ));
@@ -3656,7 +3630,7 @@ impl RealmStreamPage {
     pub fn validate_rows(realm_id: &RealmId, streams: &[RealmStreamView]) -> Result<()> {
         let mut previous: Option<Vec<u8>> = None;
         for row in streams {
-            if row.stream_ref.realm_id() != realm_id {
+            if row.stream_ref.realm_id() != Some(realm_id) {
                 return Err(WireError::Protocol(
                     "realm stream list row belongs to another Realm".to_owned(),
                 ));

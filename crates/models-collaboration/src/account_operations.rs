@@ -6,7 +6,7 @@ use arkret_models_identity::{
     HandleClaim, IdentityCreationRegistration, PublishedIdentityRegistration,
 };
 use arkret_wire::{
-    Did, DidCoreId, EventAdmissionSubmission, EventKind, Hash, RealmCommit, Result, WireError,
+    Did, DidCoreId, EventAdmissionSubmission, EventKind, Hash, Result, StreamCommit, WireError,
     project_did_to_core_id,
 };
 use serde::{Deserialize, Serialize};
@@ -111,7 +111,7 @@ pub struct AccountRegisterResponseBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub registration_audit: Option<AccountRegistrationAudit>,
     pub binding_receipt: AccountBindingReceipt,
-    pub pcr_genesis_commits: [RealmCommit; 2],
+    pub pcr_genesis_commits: [StreamCommit; 2],
     pub issued_session: SessionGrantResponseBody,
 }
 

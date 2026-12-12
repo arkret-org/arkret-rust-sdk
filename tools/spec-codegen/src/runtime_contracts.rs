@@ -672,13 +672,6 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
         if activation.len() != rule.activation_operations.len() {
             bail!("capability_sets.{name} repeats an activation operation");
         }
-        if rule
-            .mandatory_operations
-            .iter()
-            .any(|operation| !activation.contains(operation))
-        {
-            bail!("capability_sets.{name} mandatory operations are not activation operations");
-        }
     }
     for group in &inputs.operations.surface_groups {
         for value in &group.operations {

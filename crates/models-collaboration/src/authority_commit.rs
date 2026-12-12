@@ -15,11 +15,11 @@ use arkret_schema::{
     RealmBootstrapPresence, RealmBootstrapProfile, realm_bootstrap_profile_descriptor,
 };
 use arkret_wire::{
-    AccountDeviceProducer, ActorId, CommitStreamHead, CommitStreamRef, DetachedSignatureContext,
-    DidCoreId, DidUrl, ErrorCode, Event, EventAdmissionSubmission, EventId, EventKind, Hash,
+    AccountDeviceProducer, ActorId, CommitStreamHead, DetachedSignatureContext, DidCoreId, DidUrl,
+    ErrorCode, Event, EventAdmissionSubmission, EventId, EventKind, Hash,
     MembershipCompensationDelegationRef, MlsCommitSubmission, MlsWelcomeDelivery,
-    RealmAuthorityBundle, RealmAuthorityHandoff, RealmCommit, RealmCommitId, RealmId,
-    RealmStateSnapshot, Result, UuidV7, WireError, detached_signature_service_id,
+    RealmAuthorityBundle, RealmAuthorityHandoff, RealmId, RealmStateSnapshot, Result, StreamCommit,
+    StreamCommitId, StreamRef, UuidV7, WireError, detached_signature_service_id,
 };
 use chrono::{DateTime, Utc};
 pub use organization_genesis::*;
@@ -34,6 +34,7 @@ use crate::objects::direct_conversation::DirectConversationFoundingAuthorityEvid
 pub enum PeerStreamScanRequestBody {
     Replication(arkret_wire::StreamScanRequestBody),
     OwnedAgent(Box<OwnedAgentStreamScanRequestBody>),
+    HeadFreshness(ProjectHeadQuery),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -41,7 +42,7 @@ pub enum PeerStreamScanRequestBody {
 pub struct OwnedAgentStreamScanRequestBody {
     pub request_id: arkret_wire::RequestId,
     pub member_account_id: arkret_wire::AccountId,
-    pub membership_commit_id: RealmCommitId,
+    pub membership_commit_id: StreamCommitId,
     pub content_intent: crate::governance::realm_join_intake::OwnedAgentContentIntent,
     pub session_grant_id: arkret_wire::SessionGrantId,
     pub scan: arkret_wire::StreamScanRequestBody,
@@ -62,7 +63,6 @@ impl OwnedAgentStreamScanRequestBody {
                 | StrandRead
         ) || !matches!(intent.effective_scope, arkret_wire::ScopeRef::Realm { .. })
             || intent.effective_scope != self.scan.stream_ref.scope_ref()
-            || self.scan.stream_ref.realm_id() != &self.scan.realm_id
             || intent.controller_account_id.station_id != self.member_account_id.station_id
             || intent.controller_account_id == self.member_account_id
         {
@@ -224,30 +224,30 @@ impl ServiceHistoricalSignerFact {
                         != Some(payload.authorization_ref.as_str())
                     || event.scope_ref
                         != (arkret_wire::ScopeRef::RealmControl {
-                            realm_id: event.realm_id.clone(),
+                            realm_id: event.require_realm_id()?,
                         })
                     || self.key.effective_scope
-                        != arkret_wire::ScopeRef::realm(event.realm_id.clone())
+                        != arkret_wire::ScopeRef::realm(event.require_realm_id()?)
             } else if event.kind == EventKind::RealmActorCreate {
                 event.scope_ref
                     != (arkret_wire::ScopeRef::RealmControl {
-                        realm_id: event.realm_id.clone(),
+                        realm_id: event.require_realm_id()?,
                     })
                     || event.payload.get("creation_scope")
                         != Some(&serde_json::to_value(&self.key.effective_scope)?)
-                    || self.key.effective_scope.realm_id_opt() != Some(&event.realm_id)
+                    || self.key.effective_scope.realm_id() != event.realm_id().as_ref()
             } else if matches!(
                 event.kind,
                 EventKind::CapabilityGrant | EventKind::CapabilityRevoke
             ) && event.executed_by.is_none()
             {
                 self.validate_finite_service_governance_shape(event)?;
-                event.scope_ref != arkret_wire::ScopeRef::realm(event.realm_id.clone())
+                event.scope_ref != arkret_wire::ScopeRef::realm(event.require_realm_id()?)
                     || !matches!(
                         self.key.effective_scope,
                         arkret_wire::ScopeRef::Realm { .. }
                     )
-                    || self.key.effective_scope.realm_id_opt() != Some(&event.realm_id)
+                    || self.key.effective_scope.realm_id() != event.realm_id().as_ref()
             } else {
                 event.scope_ref != self.key.effective_scope
             }
@@ -277,12 +277,12 @@ impl ServiceHistoricalSignerFact {
                         .grant
                         .realm_id
                         .as_ref()
-                        .is_some_and(|realm| realm != &event.realm_id)
+                        .is_some_and(|realm| Some(realm) != event.realm_id().as_ref())
                     || !matches!(
                         &payload.grant.subject,
                         crate::governance::grant_constraint::CapabilitySubject::Actor(
                             ActorId::Realm { realm_actor_id }
-                        ) if realm_actor_id.realm_id == event.realm_id
+                        ) if Some(&realm_actor_id.realm_id) == event.scope_ref.realm_id()
                     )
                 {
                     return Err(WireError::Protocol(
@@ -318,7 +318,7 @@ impl ServiceHistoricalSignerFact {
             ));
         }
         for reference in [&self.key.registration_ref, &self.key.authorization_ref] {
-            if reference.stream_ref.realm_id() != &full.commit.realm_id {
+            if reference.stream_ref.realm_id() != full.commit.realm_id() {
                 return Err(WireError::Protocol(
                     "Service installation source belongs to another Realm".into(),
                 ));
@@ -373,7 +373,7 @@ impl CallServiceHistoricalSignerFact {
         };
 
         self.digest()?;
-        self.key.validate_for_realm(&event.realm_id)?;
+        self.key.validate_for_stream(&event.stream_ref()?)?;
         event.verify_producer_proof_self_consistency(suite)?;
         if event.kind != EventKind::CallState
             || self.event_id != event.event_id
@@ -587,7 +587,7 @@ impl AgentRuntimeHistoricalSignerFact {
     pub fn digest(&self) -> Result<Hash> {
         arkret_models_crypto::ContentEndpoint {
             actor_id: self.actor_id.clone(),
-            endpoint: arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+            endpoint: arkret_wire::EndpointId::AgentRuntime {
                 verification_method: self.verification_method.clone(),
             },
             authorization_event_ref: self.authorization_event_ref.clone(),
@@ -689,7 +689,7 @@ impl CommittedEventSubmission {
     #[must_use]
     pub fn from_source_submission(
         source: &EventAdmissionSubmission,
-        source_commit: RealmCommit,
+        source_commit: StreamCommit,
         producer_signer_fact: Option<HistoricalProducerSignerFact>,
         genesis_event_ref: Option<EventId>,
         welcomes: Option<Vec<MlsWelcomeDelivery>>,
@@ -721,10 +721,7 @@ impl CommittedEventSubmission {
         let event = &self.event_submission.event;
         if event.kind == EventKind::SidecarCreate
             || matches!(event.scope_ref, arkret_wire::ScopeRef::Sidecar { .. })
-            || matches!(
-                self.source_commit.stream_ref,
-                CommitStreamRef::Sidecar { .. }
-            )
+            || matches!(self.source_commit.stream_ref, StreamRef::Sidecar { .. })
         {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
@@ -825,8 +822,7 @@ impl CommittedEventSubmission {
             }
             for welcome in welcomes {
                 welcome.validate_shape()?;
-                if welcome.realm_id != event.realm_id
-                    || welcome.effective_scope != event.scope_ref
+                if welcome.effective_scope != event.scope_ref
                     || welcome.commit_event_ref != event.event_id
                 {
                     return Err(WireError::Protocol(
@@ -836,10 +832,8 @@ impl CommittedEventSubmission {
                 }
             }
         }
-        let expected_stream =
-            CommitStreamRef::from_scope(&event.scope_ref, Some(event.realm_id.clone()))?;
+        let expected_stream = event.stream_ref()?;
         if self.source_commit.event_ref != event.event_id
-            || self.source_commit.realm_id != event.realm_id
             || self.source_commit.stream_ref != expected_stream
         {
             return Err(WireError::Protocol(
@@ -876,7 +870,7 @@ impl OrdinaryRealmBootstrapUnitSubmission {
                 "ordinary Realm bootstrap requires the complete registered unit".to_owned(),
             )
         })?;
-        if first.event.realm_id != RealmId::from_event_id(&first.event.event_id) {
+        if first.event.scope_ref != arkret_wire::ScopeRef::RealmGenesis {
             return Err(WireError::Protocol(
                 "ordinary Realm bootstrap Realm ID must derive from its genesis Event".to_owned(),
             ));
@@ -902,7 +896,7 @@ impl OrdinaryRealmBootstrapUnitSubmission {
         }
         for event in &self.events {
             event.validate()?;
-            if event.event.realm_id != first.event.realm_id
+            if event.event.stream_ref()? != first.event.stream_ref()?
                 || event.event.actor_id != first.event.actor_id
             {
                 return Err(WireError::Protocol(
@@ -1002,7 +996,7 @@ pub struct MembershipCompensationTerminalCertificate {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub join_commit_ref: Option<RealmCommitId>,
+    pub join_commit_ref: Option<StreamCommitId>,
     pub delegation_id: MembershipCompensationDelegationRef,
     pub status: MembershipCompensationTerminalStatus,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
@@ -1108,7 +1102,7 @@ impl PeerAuthorityForwardCompensationRequestBody {
                 .producer_proof
                 .as_ref()
                 .is_none_or(|p| p.verification_method != core.verification_method)
-            || event.realm_id != core.resource_realm_id
+            || event.scope_ref.as_realm_scope() != Some(&core.resource_realm_id)
             || event.payload.get("member_id") != Some(&serde_json::to_value(&core.subject_id)?)
             || event
                 .payload
@@ -1770,23 +1764,18 @@ pub enum AggregateAcceptanceStatus {
 pub struct OrdinaryRealmBootstrapAcceptanceOutcome {
     pub unit_kind: OrdinaryRealmBootstrapUnitKind,
     pub status: AggregateAcceptanceStatus,
-    pub commits: Vec<RealmCommit>,
+    pub commits: Vec<StreamCommit>,
 }
 
 impl OrdinaryRealmBootstrapAcceptanceOutcome {
     pub fn validate(&self) -> Result<()> {
         if !(7..=9).contains(&self.commits.len()) {
             return Err(WireError::Protocol(
-                "ordinary Realm bootstrap outcome requires 7..=9 RealmCommits".to_owned(),
+                "ordinary Realm bootstrap outcome requires 7..=9 StreamCommits".to_owned(),
             ));
         }
         let first = &self.commits[0];
-        if first.stream_position != 0
-            || !matches!(
-                &first.stream_ref,
-                CommitStreamRef::Realm { realm_id } if realm_id == &first.realm_id
-            )
-        {
+        if first.stream_position != 0 || !matches!(&first.stream_ref, StreamRef::Realm { .. }) {
             return Err(WireError::Protocol(
                 "ordinary Realm bootstrap must begin at position zero in its Realm stream"
                     .to_owned(),
@@ -1794,9 +1783,9 @@ impl OrdinaryRealmBootstrapAcceptanceOutcome {
         }
         for commit in &self.commits {
             commit.validate_shape()?;
-            if commit.realm_id != first.realm_id || commit.stream_ref != first.stream_ref {
+            if commit.stream_ref != first.stream_ref {
                 return Err(WireError::Protocol(
-                    "ordinary Realm bootstrap RealmCommits must share one Realm stream".to_owned(),
+                    "ordinary Realm bootstrap StreamCommits must share one Realm stream".to_owned(),
                 ));
             }
         }
@@ -1805,7 +1794,7 @@ impl OrdinaryRealmBootstrapAcceptanceOutcome {
                 && pair[1].previous_commit_ref == Some(pair[0].commit_id.clone())
         }) {
             return Err(WireError::Protocol(
-                "ordinary Realm bootstrap RealmCommits must be consecutive".to_owned(),
+                "ordinary Realm bootstrap StreamCommits must be consecutive".to_owned(),
             ));
         }
         Ok(())
@@ -1817,7 +1806,7 @@ impl OrdinaryRealmBootstrapAcceptanceOutcome {
 pub struct DirectConversationFoundingAcceptanceOutcome {
     pub unit_kind: DirectConversationFoundingUnitKind,
     pub status: AggregateAcceptanceStatus,
-    pub commits: [RealmCommit; 4],
+    pub commits: [StreamCommit; 4],
 }
 
 impl DirectConversationFoundingAcceptanceOutcome {
@@ -1828,13 +1817,11 @@ impl DirectConversationFoundingAcceptanceOutcome {
         let first = &self.commits[0];
         if first.stream_position != 0
             || first.previous_commit_ref.is_some()
-            || self.commits.iter().any(|commit| {
-                commit.realm_id != first.realm_id
-                    || commit.stream_ref
-                        != CommitStreamRef::Realm {
-                            realm_id: first.realm_id.clone(),
-                        }
-            })
+            || !matches!(first.stream_ref, StreamRef::Realm { .. })
+            || self
+                .commits
+                .iter()
+                .any(|commit| commit.stream_ref != first.stream_ref)
         {
             return Err(WireError::Protocol(
                 "Direct Conversation founding must begin at zero in one Realm stream".to_owned(),
@@ -1857,7 +1844,7 @@ impl DirectConversationFoundingAcceptanceOutcome {
 pub struct MembershipCompensationAcceptanceOutcome {
     pub unit_kind: MembershipCompensationUnitKind,
     pub status: AggregateAcceptanceStatus,
-    pub commit: RealmCommit,
+    pub commit: StreamCommit,
 }
 
 impl MembershipCompensationAcceptanceOutcome {
@@ -2154,7 +2141,7 @@ impl PeerAuthoritySubmitResponseBody {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum DirectConversationFoundingMissingDependency {
     CommittedEvent { event_id: EventId },
-    RealmCommit { commit_id: RealmCommitId },
+    StreamCommit { commit_id: StreamCommitId },
     ContactRoundEvidence { source_event_ref: EventId },
     AgentProvisionRef { source_event_ref: EventId },
     ServiceVerificationMethod { verification_method: DidUrl },
@@ -2253,7 +2240,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
                         .final_stream_heads
                         .contains(&manifest.effective_stream_head)
                     || manifest.effective_stream_head.stream_ref
-                        != (CommitStreamRef::Realm {
+                        != (StreamRef::Realm {
                             realm_id: manifest.realm_id.clone(),
                         })
                     || nonce.len() < 16
@@ -2307,7 +2294,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
             .is_some_and(|entries| {
                 entries
                     .iter()
-                    .any(|entry| entry.target.stream_ref.realm_id() != &self.handoff.realm_id)
+                    .any(|entry| entry.target.stream_ref.realm_id() != Some(&self.handoff.realm_id))
             })
         {
             return Err(WireError::Protocol(
@@ -2347,7 +2334,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
                     || self
                         .final_stream_heads
                         .iter()
-                        .find(|head| matches!(head.stream_ref, CommitStreamRef::Realm { .. }))
+                        .find(|head| matches!(head.stream_ref, StreamRef::Realm { .. }))
                         != Some(&manifest.effective_stream_head)
                     || manifest.digest()? != *digest
                 {
@@ -2371,7 +2358,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
             || self
                 .final_stream_heads
                 .iter()
-                .any(|head| head.stream_ref.realm_id() != &self.handoff.realm_id)
+                .any(|head| head.stream_ref.realm_id() != Some(&self.handoff.realm_id))
         {
             return Err(WireError::Protocol(
                 "authority handoff final stream heads must be non-empty, sorted, unique, and same-Realm"
@@ -2381,7 +2368,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
         let heads_digest = Hash::new(arkret_canonical::canonical_sha256(
             &self.final_stream_heads,
         )?)?;
-        let realm_stream_ref = CommitStreamRef::Realm {
+        let realm_stream_ref = StreamRef::Realm {
             realm_id: self.handoff.realm_id.clone(),
         };
         let final_realm_head = self
@@ -2396,7 +2383,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
         if heads_digest != self.handoff.final_stream_heads_digest
             || final_realm_head.commit_id != self.handoff.change_commit_id
             || self.snapshot.snapshot_id != self.handoff.snapshot_ref
-            || self.snapshot.realm_id != self.handoff.realm_id
+            || self.snapshot.realm_id.as_ref() != Some(&self.handoff.realm_id)
             || self.snapshot.governance_generation != self.handoff.from_generation
             || self.snapshot.visible_stream_heads != self.final_stream_heads
             || self.snapshot.signature.context != DetachedSignatureContext::RealmSnapshot
@@ -2474,7 +2461,7 @@ impl PcrPrivateHandoffManifest {
             || arkret_canonical::base64url_encode(&nonce) != self.nonce
             || !self.state_digest.as_str().starts_with("sha256:")
             || self.effective_stream_head.stream_ref
-                != (CommitStreamRef::Realm {
+                != (StreamRef::Realm {
                     realm_id: self.realm_id.clone(),
                 })
         {
@@ -2541,7 +2528,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
                         "imported original is outside the frozen handoff streams".into(),
                     )
                 })?;
-            if full.commit.realm_id != self.handoff.realm_id
+            if full.commit.realm_id() != Some(&self.handoff.realm_id)
                 || full.commit.governance_generation > self.handoff.from_generation
                 || full.commit.stream_position > head.stream_position
                 || (full.commit.stream_position == head.stream_position
@@ -2773,15 +2760,15 @@ pub fn validate_new_account_device_admission_fact_for_purpose(
             };
             if event.executed_by.is_some()
                 || event.actor_id != replacement.actor_id
-                || event.scope_ref != arkret_wire::ScopeRef::realm(event.realm_id.clone())
+                || event.scope_ref != arkret_wire::ScopeRef::realm(event.require_realm_id()?)
                 || replacement.endpoint
-                    != (arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+                    != (arkret_wire::EndpointId::Device {
                         device_id: device.device_id.clone(),
                     })
                 || replacement.authorization_event_ref != device.key.authorization_ref.event_id
                 || device.key.authorization_ref.stream_ref
-                    != (CommitStreamRef::Realm {
-                        realm_id: event.realm_id.clone(),
+                    != (StreamRef::Realm {
+                        realm_id: event.require_realm_id()?,
                     })
             {
                 return Err(WireError::Protocol(
@@ -2824,8 +2811,8 @@ impl RealmRecoveryServiceHistoricalSignerFact {
     ) -> Result<()> {
         self.digest()?;
         event.verify_producer_proof_self_consistency(suite)?;
-        let control_stream = CommitStreamRef::RealmControl {
-            realm_id: event.realm_id.clone(),
+        let control_stream = StreamRef::RealmControl {
+            realm_id: event.require_realm_id()?,
         };
         let invalid = || {
             WireError::Protocol(
@@ -2840,10 +2827,10 @@ impl RealmRecoveryServiceHistoricalSignerFact {
             || self
                 .target_actor_id
                 .as_realm_actor_id()
-                .is_none_or(|a| a.realm_id != event.realm_id)
+                .is_none_or(|a| Some(&a.realm_id) != event.scope_ref.realm_id())
             || event.scope_ref
                 != (arkret_wire::ScopeRef::RealmControl {
-                    realm_id: event.realm_id.clone(),
+                    realm_id: event.require_realm_id()?,
                 })
             || event
                 .producer_proof
@@ -2977,7 +2964,7 @@ impl RealmDeviceHistoricalSignerFact {
             || event
                 .actor_id
                 .as_realm_actor_id()
-                .is_none_or(|actor| actor.realm_id != event.realm_id)
+                .is_none_or(|actor| Some(&actor.realm_id) != event.scope_ref.realm_id())
             || self.authorized_generation_ref == 0
             || self
                 .verification_method
@@ -3014,7 +3001,7 @@ impl RealmControlHistoricalSignerFact {
             || event
                 .actor_id
                 .as_realm_actor_id()
-                .is_none_or(|actor| actor.realm_id != event.realm_id)
+                .is_none_or(|actor| Some(&actor.realm_id) != event.scope_ref.realm_id())
             || event
                 .producer_proof
                 .as_ref()
@@ -3022,11 +3009,11 @@ impl RealmControlHistoricalSignerFact {
                 != Some(&self.verification_method)
             || event.scope_ref
                 != (arkret_wire::ScopeRef::RealmControl {
-                    realm_id: event.realm_id.clone(),
+                    realm_id: event.require_realm_id()?,
                 })
             || self.control_event_ref.stream_ref
-                != (CommitStreamRef::RealmControl {
-                    realm_id: event.realm_id.clone(),
+                != (StreamRef::RealmControl {
+                    realm_id: event.require_realm_id()?,
                 })
         {
             return Err(WireError::Protocol(
@@ -3054,6 +3041,160 @@ impl ForwardedAuthorityResponseBody {
         match self {
             Self::Ordinary(value) => value.validate_shape(),
             Self::MembershipCompensation(value) => value.validate(),
+        }
+    }
+}
+
+/// Bounded freshness query for a Station's authorized project replication feeds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProjectHeadBranch {
+    HeadFreshness,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectHeadQuery {
+    pub branch: ProjectHeadBranch,
+    pub request_nonce: String,
+    pub realm_ids: Vec<RealmId>,
+}
+
+impl ProjectHeadQuery {
+    pub fn validate(&self) -> Result<()> {
+        if !(1..=256).contains(&self.realm_ids.len())
+            || self
+                .realm_ids
+                .windows(2)
+                .any(|ids| ids[0].as_str() >= ids[1].as_str())
+            || self.request_nonce.len() != 22
+            || arkret_canonical::base64url_decode(&self.request_nonce).map_or(true, |raw| {
+                raw.len() != 16 || arkret_canonical::base64url_encode(raw) != self.request_nonce
+            })
+            || arkret_canonical::canonical_json_bytes(self)?.len() > 16384
+        {
+            return Err(WireError::Protocol("invalid project head query".into()));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProjectHeadStatus {
+    Restricted,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum ProjectHead {
+    Visible {
+        realm_id: RealmId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        governance_generation: u64,
+        stream_position: u64,
+        commit_id: StreamCommitId,
+    },
+    Restricted {
+        realm_id: RealmId,
+        status: ProjectHeadStatus,
+    },
+}
+impl ProjectHead {
+    pub fn realm_id(&self) -> &RealmId {
+        match self {
+            Self::Visible { realm_id, .. } | Self::Restricted { realm_id, .. } => realm_id,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectHeadFreshness {
+    pub branch: ProjectHeadBranch,
+    pub request_nonce: String,
+    pub destination_station_id: DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub evaluated_at: DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: DateTime<Utc>,
+    pub heads: Vec<ProjectHead>,
+    pub signature: arkret_wire::DetachedObjectSignature,
+}
+
+impl ProjectHeadFreshness {
+    /// Use this body with the ordinary detached-object verifier and the original Station key.
+    pub fn unsigned_body(&self) -> ProjectHeadFreshnessUnsigned {
+        ProjectHeadFreshnessUnsigned {
+            branch: self.branch,
+            request_nonce: self.request_nonce.clone(),
+            destination_station_id: self.destination_station_id.clone(),
+            evaluated_at: self.evaluated_at,
+            expires_at: self.expires_at,
+            heads: self.heads.clone(),
+        }
+    }
+
+    /// Structural binding only. The receiver must authenticate the original, consume
+    /// its one-use nonce, account for clock uncertainty and reconcile every visible head.
+    pub fn validate_for_request(
+        &self,
+        request: &ProjectHeadQuery,
+        governance: &DidCoreId,
+        destination: &DidCoreId,
+        now: DateTime<Utc>,
+    ) -> Result<()> {
+        request.validate()?;
+        if &self.destination_station_id != destination
+            || self.request_nonce != request.request_nonce
+            || self.signature.context != DetachedSignatureContext::ProjectHeadFreshness
+            || &detached_signature_service_id(&self.signature)? != governance
+            || self.evaluated_at > now
+            || self.expires_at <= now
+            || self.expires_at - self.evaluated_at > chrono::Duration::seconds(60)
+            || self.heads.len() != request.realm_ids.len()
+            || self
+                .heads
+                .iter()
+                .zip(&request.realm_ids)
+                .any(|(head, realm)| head.realm_id() != realm)
+            || arkret_canonical::canonical_json_bytes(self)?.len() > 65536
+        {
+            return Err(WireError::Protocol(
+                "project head freshness does not match the authorized query".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Signing input for project head freshness. Always supply the detached signature
+/// before sending it over the peer stream scan endpoint.
+#[derive(Clone, Debug, Serialize)]
+pub struct ProjectHeadFreshnessUnsigned {
+    pub branch: ProjectHeadBranch,
+    pub request_nonce: String,
+    pub destination_station_id: DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub evaluated_at: DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: DateTime<Utc>,
+    pub heads: Vec<ProjectHead>,
+}
+
+impl ProjectHeadFreshnessUnsigned {
+    pub fn into_signed(
+        self,
+        signature: arkret_wire::DetachedObjectSignature,
+    ) -> ProjectHeadFreshness {
+        ProjectHeadFreshness {
+            branch: self.branch,
+            request_nonce: self.request_nonce,
+            destination_station_id: self.destination_station_id,
+            evaluated_at: self.evaluated_at,
+            expires_at: self.expires_at,
+            heads: self.heads,
+            signature,
         }
     }
 }

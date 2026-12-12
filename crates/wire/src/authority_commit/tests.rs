@@ -42,12 +42,8 @@ fn approval_shape_fixture() -> ApprovalSignature {
 
 #[test]
 fn approval_submission_carrier_accepts_omission_or_array_but_rejects_null() {
-    let realm = RealmId::from_event_id(&EventId::from_digest(
-        arkret_canonical::DigestSuite::Sha256,
-        [31; 32],
-    ));
     // Codec shape only; actual signature admission is tested by consumers.
-    let event = sidecar_item(realm, 1).event;
+    let event = sidecar_item(1).event;
     let mut value = serde_json::to_value(EventAdmissionSubmission::new(event)).unwrap();
     let omitted: EventAdmissionSubmission = serde_json::from_value(value.clone()).unwrap();
     assert!(omitted.approval_signatures.is_none());
@@ -101,7 +97,7 @@ fn approval_shape_validates_nonce_character_boundaries_and_registered_primitives
             [32; 32],
         )),
         list_policy_revision: CurrentRevision {
-            commit_id: RealmCommitId::from_digest([33; 32]),
+            commit_id: StreamCommitId::from_digest([33; 32]),
             stream_position: 9_007_199_254_740_992,
         },
     };
@@ -1017,15 +1013,12 @@ fn signature(context: DetachedSignatureContext) -> DetachedObjectSignature {
     }
 }
 
-fn sidecar_item(realm_id: RealmId, stream_position: u64) -> CommittedEventFullView {
+fn sidecar_item(stream_position: u64) -> CommittedEventFullView {
     let sidecar_id = SidecarId::from_event_id(&EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [0x22; 32],
     ));
-    let stream_ref = CommitStreamRef::Sidecar {
-        realm_id: realm_id.clone(),
-        sidecar_id,
-    };
+    let stream_ref = StreamRef::Sidecar { sidecar_id };
     let event = test_support::raw_event_at(
         EventKind::MessageCreate.as_str(),
         stream_ref.scope_ref(),
@@ -1036,22 +1029,21 @@ fn sidecar_item(realm_id: RealmId, stream_position: u64) -> CommittedEventFullVi
     )
     .unwrap();
     CommittedEventFullView {
-        commit: RealmCommit {
-            commit_id: RealmCommitId::from_digest([stream_position as u8 + 1; 32]),
-            realm_id,
+        commit: StreamCommit {
+            commit_id: StreamCommitId::from_digest([stream_position as u8 + 1; 32]),
             stream_ref,
             stream_position,
             previous_commit_ref: (stream_position > 0)
-                .then(|| RealmCommitId::from_digest([stream_position as u8; 32])),
+                .then(|| StreamCommitId::from_digest([stream_position as u8; 32])),
             event_ref: event.event_id.clone(),
             governance_generation: 0,
-            authority_ref: RealmCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
+            authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [0x33; 32],
             )),
             committed_at: Utc.timestamp_opt(1_800_000_001, 0).unwrap(),
             producer_signer_fact_digest: None,
-            signature: signature(DetachedSignatureContext::RealmCommit),
+            signature: signature(DetachedSignatureContext::StreamCommit),
         },
         event,
     }
@@ -1060,22 +1052,20 @@ fn sidecar_item(realm_id: RealmId, stream_position: u64) -> CommittedEventFullVi
 #[test]
 fn committed_event_view_rejects_a_commit_bound_to_another_independent_stream() {
     let realm_id = realm(0x10);
-    let mut item = sidecar_item(realm_id.clone(), 0);
-    item.commit.stream_ref = CommitStreamRef::Realm { realm_id };
+    let mut item = sidecar_item(0);
+    item.commit.stream_ref = StreamRef::Realm { realm_id };
     assert!(item.validate_shape().is_err());
 }
 
 #[test]
 fn scan_without_after_position_starts_at_that_streams_genesis() {
-    let realm_id = realm(0x10);
     let request = StreamScanRequestBody {
-        realm_id: realm_id.clone(),
-        stream_ref: sidecar_item(realm_id.clone(), 0).commit.stream_ref,
+        stream_ref: sidecar_item(0).commit.stream_ref,
         direction: StreamScanDirection::After(None),
         limit: 10,
     };
     let outcome = StreamScanResponseBody {
-        committed_events: vec![CommittedEventView::Full(sidecar_item(realm_id, 1))],
+        committed_events: vec![CommittedEventView::Full(sidecar_item(1))],
         readable_floor: None,
         truncated: false,
     };
@@ -1084,7 +1074,7 @@ fn scan_without_after_position_starts_at_that_streams_genesis() {
 
 #[test]
 fn independent_stream_gap_is_distinct_from_a_fork_or_rollback() {
-    let first = sidecar_item(realm(0x10), 0).commit;
+    let first = sidecar_item(0).commit;
     let mut next = first.clone();
     next.stream_position = 2;
     next.previous_commit_ref = Some(first.commit_id.clone());
@@ -1097,7 +1087,7 @@ fn independent_stream_gap_is_distinct_from_a_fork_or_rollback() {
         })
     ));
     next.stream_position = 1;
-    next.previous_commit_ref = Some(RealmCommitId::from_digest([99; 32]));
+    next.previous_commit_ref = Some(StreamCommitId::from_digest([99; 32]));
     assert!(matches!(
         next.validate_successor_of(&first),
         Err(WireError::Protocol(_))
@@ -1113,34 +1103,32 @@ fn every_stream_rejects_gaps_duplicate_positions_and_foreign_predecessors() {
     let collaboration = realm(0x10);
     let pcr = realm(0x11);
     let streams = [
-        CommitStreamRef::Realm {
+        StreamRef::Realm {
             realm_id: collaboration.clone(),
         },
-        CommitStreamRef::Sidecar {
-            realm_id: collaboration,
+        StreamRef::Sidecar {
             sidecar_id: SidecarId::from_event_id(&EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [0x12; 32],
             )),
         },
-        CommitStreamRef::Realm { realm_id: pcr },
+        StreamRef::Realm { realm_id: pcr },
     ];
     for stream in &streams {
-        let mut first = sidecar_item(stream.realm_id().clone(), 0).commit;
+        let mut first = sidecar_item(0).commit;
         first.stream_ref = stream.clone();
         first.validate_shape().unwrap();
         let mut next = first.clone();
         next.stream_position = 1;
-        next.commit_id = RealmCommitId::from_digest([0x22; 32]);
+        next.commit_id = StreamCommitId::from_digest([0x22; 32]);
         next.previous_commit_ref = Some(first.commit_id.clone());
         next.validate_successor_of(&first).unwrap();
-        let restored: RealmCommit =
+        let restored: StreamCommit =
             serde_json::from_slice(&serde_json::to_vec(&first).unwrap()).unwrap();
         next.validate_successor_of(&restored).unwrap();
         for other in &streams {
             if other != stream {
                 let mut foreign = first.clone();
-                foreign.realm_id = other.realm_id().clone();
                 foreign.stream_ref = other.clone();
                 assert!(next.validate_successor_of(&foreign).is_err());
             }
@@ -1151,21 +1139,19 @@ fn every_stream_rejects_gaps_duplicate_positions_and_foreign_predecessors() {
             assert!(wrong.validate_successor_of(&first).is_err());
         }
         let mut wrong = next;
-        wrong.previous_commit_ref = Some(RealmCommitId::from_digest([0x23; 32]));
+        wrong.previous_commit_ref = Some(StreamCommitId::from_digest([0x23; 32]));
         assert!(wrong.validate_successor_of(&first).is_err());
     }
 }
 
 #[test]
 fn scan_request_has_exactly_one_present_direction_even_when_null() {
-    let realm_id = realm(0x10);
-    let stream_ref = sidecar_item(realm_id.clone(), 0).commit.stream_ref;
+    let stream_ref = sidecar_item(0).commit.stream_ref;
     for direction in [
         StreamScanDirection::After(None),
         StreamScanDirection::Before(None),
     ] {
         let request = StreamScanRequestBody {
-            realm_id: realm_id.clone(),
             stream_ref: stream_ref.clone(),
             direction,
             limit: 3,
@@ -1185,7 +1171,6 @@ fn scan_request_has_exactly_one_present_direction_even_when_null() {
         );
     }
     let base = serde_json::to_value(StreamScanRequestBody {
-        realm_id,
         stream_ref,
         direction: StreamScanDirection::After(None),
         limit: 3,
@@ -1207,11 +1192,8 @@ fn scan_request_has_exactly_one_present_direction_even_when_null() {
 
 #[test]
 fn before_scan_requires_descending_chain_and_verifiable_floor() {
-    let realm_id = realm(0x10);
-    let rows = [6, 5, 4]
-        .map(|position| CommittedEventView::Full(sidecar_item(realm_id.clone(), position)));
+    let rows = [6, 5, 4].map(|position| CommittedEventView::Full(sidecar_item(position)));
     let request = StreamScanRequestBody {
-        realm_id,
         stream_ref: rows[0].commit().stream_ref.clone(),
         direction: StreamScanDirection::Before(None),
         limit: 3,
@@ -1259,7 +1241,7 @@ fn before_scan_requires_descending_chain_and_verifiable_floor() {
 
 #[test]
 fn committed_event_view_has_only_full_and_withheld_wire_branches() {
-    let full = sidecar_item(realm(0x10), 0);
+    let full = sidecar_item(0);
     let full_value = serde_json::to_value(CommittedEventView::Full(full.clone())).unwrap();
     assert!(full_value.get("event").is_some());
     assert!(full_value.get("event_disclosure").is_none());
@@ -1323,15 +1305,15 @@ fn approval_time_uses_the_generated_future_only_boundary() {
 }
 
 #[test]
-fn realm_stream_list_enforces_order_floor_and_continuation() {
+fn realm_stream_list_enforces_identity_floor_and_continuation() {
     let realm_id: RealmId = "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru"
         .parse()
         .unwrap();
-    let head: RealmCommitId = "ak:realm_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4"
+    let head: StreamCommitId = "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4"
         .parse()
         .unwrap();
     let realm_row = RealmStreamView {
-        stream_ref: CommitStreamRef::Realm {
+        stream_ref: StreamRef::Realm {
             realm_id: realm_id.clone(),
         },
         head_commit_ref: head.clone(),
@@ -1379,49 +1361,6 @@ fn realm_stream_list_enforces_order_floor_and_continuation() {
     });
     assert!(floor_past_head.validate().is_err());
 
-    let sidecar_row = RealmStreamView {
-        stream_ref: CommitStreamRef::Sidecar {
-            realm_id,
-            sidecar_id: "ak:sidecar:AUifoAUG8AEOHYXp999WnI7WlLt19ByDoqYUsFwbw4A4"
-                .parse()
-                .unwrap(),
-        },
-        head_commit_ref: head,
-        next_position: 1,
-        readable_floor: None,
-    };
-    let mut ordered = page.clone();
-    ordered.streams = vec![sidecar_row, realm_row.clone()];
-    let first = canonical_json_bytes_for_test(&ordered.streams[0].stream_ref);
-    let second = canonical_json_bytes_for_test(&ordered.streams[1].stream_ref);
-    if first > second {
-        ordered.streams.reverse();
-    }
-    ordered.validate().unwrap();
-    let mut full_cut = ordered.clone();
-    full_cut.streams = (0u64..501)
-        .map(|index| {
-            let mut token = [0u8; 33];
-            token[0] = 1;
-            token[1..9].copy_from_slice(&index.to_be_bytes());
-            let mut row = realm_row.clone();
-            row.stream_ref = CommitStreamRef::Sidecar {
-                realm_id: full_cut.realm_id.clone(),
-                sidecar_id: SidecarId::from_event_id(&EventId::from_token_bytes(token).unwrap()),
-            };
-            row
-        })
-        .collect();
-    full_cut
-        .streams
-        .sort_by_cached_key(|row| canonical_json_bytes_for_test(&row.stream_ref));
-    RealmStreamPage::validate_rows(&full_cut.realm_id, &full_cut.streams).unwrap();
-    assert!(full_cut.validate().is_err());
-    full_cut.streams[500] = full_cut.streams[499].clone();
-    assert!(RealmStreamPage::validate_rows(&full_cut.realm_id, &full_cut.streams).is_err());
-    let mut reversed = ordered.clone();
-    reversed.streams.reverse();
-    assert!(reversed.validate().is_err());
     let mut duplicated = page.clone();
     duplicated.streams = vec![realm_row.clone(), realm_row];
     assert!(duplicated.validate().is_err());
@@ -1433,15 +1372,11 @@ fn realm_stream_list_enforces_order_floor_and_continuation() {
     assert!(foreign.validate().is_err());
 }
 
-fn canonical_json_bytes_for_test(value: &CommitStreamRef) -> Vec<u8> {
-    arkret_canonical::canonical::canonical_json_bytes(value).unwrap()
-}
-
 #[test]
 fn list_wip_approval_context_is_closed_and_revision_bound() {
     let list = SpaceId::new("ak:space:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7").unwrap();
     let revision = CurrentRevision {
-        commit_id: RealmCommitId::from_digest([7; 32]),
+        commit_id: StreamCommitId::from_digest([7; 32]),
         stream_position: 9,
     };
     let context = ApprovalContext::ListWip {
@@ -1526,17 +1461,17 @@ fn read_receipt_policy_is_a_realm_singleton() {
 fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [91; 32]);
     let realm_id = RealmId::from_event_id(&event);
-    let stream_ref = CommitStreamRef::Realm {
+    let stream_ref = StreamRef::Realm {
         realm_id: realm_id.clone(),
     };
-    let commit_id = RealmCommitId::from_digest([92; 32]);
+    let commit_id = StreamCommitId::from_digest([92; 32]);
     let account = AccountId::new(
         DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
         DidCoreId::new("ak:did_core:web:station.example").unwrap(),
     );
     let mut snapshot = RealmStateSnapshot {
         snapshot_id: RealmSnapshotId::from_digest([93; 32]),
-        realm_id: realm_id.clone(),
+        realm_id: Some(realm_id.clone()),
         governance_generation: 0,
         purpose: RealmSnapshotPurpose::StreamHistory,
         history_basis: Some(RealmSnapshotHistoryBasis {
@@ -1577,12 +1512,11 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     assert!(serde_json::from_value::<RealmStateSnapshot>(null_basis).is_err());
     snapshot = original;
     snapshot.visible_stream_heads.push(CommitStreamHead {
-        stream_ref: CommitStreamRef::Sidecar {
-            realm_id,
+        stream_ref: StreamRef::Sidecar {
             sidecar_id: SidecarId::from_event_id(&event),
         },
         stream_position: 0,
-        commit_id: RealmCommitId::from_digest([94; 32]),
+        commit_id: StreamCommitId::from_digest([94; 32]),
     });
     assert!(snapshot.validate_purpose().is_err());
 }

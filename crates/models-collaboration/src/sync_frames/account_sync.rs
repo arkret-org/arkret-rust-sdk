@@ -9,8 +9,8 @@
 use std::collections::BTreeSet;
 
 use arkret_wire::{
-    ActorId, BlobRef, CommitStreamRef, CommittedEventRef, RealmCommitId, RealmId, RealmSnapshotId,
-    Result, WireError, string_profiles,
+    ActorId, BlobRef, CommittedEventRef, RealmId, RealmSnapshotId, Result, StreamCommitId,
+    StreamRef, WireError, string_profiles,
 };
 use serde::{Deserialize, Serialize};
 
@@ -183,7 +183,7 @@ impl StateAtWindowStart {
 #[serde(deny_unknown_fields)]
 pub struct StreamWindowStartBasis {
     pub anchor_position: u64,
-    pub anchor_commit_ref: RealmCommitId,
+    pub anchor_commit_ref: StreamCommitId,
     pub snapshot_ref: RealmSnapshotId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
@@ -212,8 +212,8 @@ impl StreamWindowStartBasis {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmStreamWindow {
-    pub stream_ref: CommitStreamRef,
-    pub head_commit_ref: RealmCommitId,
+    pub stream_ref: StreamRef,
+    pub head_commit_ref: StreamCommitId,
     pub next_position: u64,
     pub limited: bool,
     pub max_window_event_count: u32,

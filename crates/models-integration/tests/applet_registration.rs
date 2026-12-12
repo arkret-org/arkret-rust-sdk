@@ -14,9 +14,9 @@ use arkret_models_integration::{
 };
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_wire::{
-    ActorId, AppletId, CommitStreamRef, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId,
-    Hash, PayloadSignature, PayloadSigner, PlanId, ProducerEventProof, RealmCommitId, RealmId,
-    Result as WireResult, ScopeRef, SidecarId,
+    ActorId, AppletId, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId, Hash,
+    PayloadSignature, PayloadSigner, PlanId, ProducerEventProof, RealmId, Result as WireResult,
+    ScopeRef, SidecarId, StreamCommitId, StreamRef,
 };
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
@@ -101,10 +101,10 @@ fn governance_station_id() -> DidCoreId {
     actor("station")
 }
 
-fn committed_ref(stream_ref: CommitStreamRef, seed: u8, stream_position: u64) -> CommittedEventRef {
+fn committed_ref(stream_ref: StreamRef, seed: u8, stream_position: u64) -> CommittedEventRef {
     CommittedEventRef {
         event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [seed; 32]),
-        commit_id: RealmCommitId::from_digest([seed.wrapping_add(1); 32]),
+        commit_id: StreamCommitId::from_digest([seed.wrapping_add(1); 32]),
         stream_ref,
         stream_position,
     }
@@ -654,7 +654,7 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
     let value = serde_json::to_value(&plan).unwrap();
     assert_eq!(value["effective_scope"]["kind"], "realm");
     let round_trip: AppletInstallPlan = serde_json::from_value(value.clone()).unwrap();
-    assert_eq!(round_trip.effective_scope.realm_id(), &realm());
+    assert_eq!(round_trip.effective_scope.realm_id(), Some(&realm()));
 
     let reference = EventId::from_digest(canonical::DigestSuite::Sha256, [106; 32]);
     let mut digests = std::collections::BTreeSet::new();
@@ -693,15 +693,14 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
 fn committed_applet_refs_preserve_independent_realm_and_sidecar_streams() {
     let realm_id = realm();
     let realm_ref = committed_ref(
-        CommitStreamRef::Realm {
+        StreamRef::Realm {
             realm_id: realm_id.clone(),
         },
         7,
         4,
     );
     let sidecar_ref = committed_ref(
-        CommitStreamRef::Sidecar {
-            realm_id,
+        StreamRef::Sidecar {
             sidecar_id: SidecarId::new("ak:sidecar:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml")
                 .unwrap(),
         },

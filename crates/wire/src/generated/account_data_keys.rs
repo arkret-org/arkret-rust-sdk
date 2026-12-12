@@ -15,7 +15,6 @@ pub enum AccountDataKey {
     AccountBlocklist,
     AccountHolderQuarantine,
     AccountInviteDelivery,
-    AgentSidecarViewStateV1,
     ClientUiState,
     CollectionsStickers,
     ContactsActor,
@@ -33,6 +32,7 @@ pub enum AccountDataKey {
     SavedV1,
     ScheduledSendV1,
     SearchIndexManifestV1,
+    SidecarViewStateV1,
     SnoozeV1,
     TagsRealm,
 }
@@ -42,7 +42,6 @@ impl AccountDataKey {
         Self::AccountBlocklist,
         Self::AccountHolderQuarantine,
         Self::AccountInviteDelivery,
-        Self::AgentSidecarViewStateV1,
         Self::ClientUiState,
         Self::CollectionsStickers,
         Self::ContactsActor,
@@ -60,6 +59,7 @@ impl AccountDataKey {
         Self::SavedV1,
         Self::ScheduledSendV1,
         Self::SearchIndexManifestV1,
+        Self::SidecarViewStateV1,
         Self::SnoozeV1,
         Self::TagsRealm,
     ];
@@ -91,19 +91,7 @@ impl AccountDataKey {
     ///
     /// Key pattern: `ak.account.invite_delivery`.
     pub const ACCOUNT_INVITE_DELIVERY: &'static str = "ak.account.invite_delivery";
-    /// Controller-private per-context Sidecar hosted-view state. controller_account_key is
-    /// derive_account_data_key(RFC8785_JCS(controller_account_id)) from models/account-data.md
-    /// section 2; the structured AccountId is never inserted directly into the colon-delimited key.
-    /// Synchronizes only pin/local-collapse state and HLC, without changing either Strand, Track,
-    /// access, read, watch, notification, or search state. The source Strand always merges
-    /// authorized private Sidecar requests and user-facing replies for the controller, without
-    /// publish or a display-mode field.
-    ///
-    /// Key pattern:
-    /// `ak.agent.sidecar_view_state.v1:<controller_account_key>:<target_realm_id>:
-    /// <target_strand_id>`.
-    pub const AGENT_SIDECAR_VIEW_STATE_V1: &'static str = "ak.agent.sidecar_view_state.v1";
-    /// Private client UI state such as sidebar, recent realms (canonical key recent_realms),
+    /// Private client UI state such as sidebar, recent realms (canonical key recent_realm_ids),
     /// language, and layout preferences.
     ///
     /// Key pattern: `ak.client.ui_state`.
@@ -193,10 +181,22 @@ impl AccountDataKey {
     ///
     /// Key pattern: `ak.scheduled_send.v1:<scheduled_send_id>`.
     pub const SCHEDULED_SEND_V1: &'static str = "ak.scheduled_send.v1";
-    /// Encrypted client search-index manifest keyed by an HMAC-derived realm_key.
+    /// Encrypted client search-index manifest keyed by scope_key derived from the domain and exact
+    /// scope_ref.
     ///
-    /// Key pattern: `ak.search.index_manifest.v1:<realm_key>`.
+    /// Key pattern: `ak.search.index_manifest.v1:<scope_key>`.
     pub const SEARCH_INDEX_MANIFEST_V1: &'static str = "ak.search.index_manifest.v1";
+    /// Controller-private per-context Sidecar hosted-view state. controller_account_key is
+    /// derive_account_data_key(RFC8785_JCS(controller_account_id)) from models/account-data.md
+    /// section 2; the structured AccountId is never inserted directly into the colon-delimited key.
+    /// Synchronizes only pin/local-collapse state and HLC, without changing either Strand, Track,
+    /// access, read, watch, notification, or search state. The source Strand always merges
+    /// authorized private Sidecar requests and user-facing replies for the controller, without
+    /// publish or a display-mode field.
+    ///
+    /// Key pattern:
+    /// `ak.sidecar.view_state.v1:<controller_account_key>:<target_realm_id>:<target_strand_id>`.
+    pub const SIDECAR_VIEW_STATE_V1: &'static str = "ak.sidecar.view_state.v1";
     /// Principal-private snooze state keyed by HMAC-derived target_key.
     ///
     /// Key pattern: `ak.snooze.v1:<target_key>`.
@@ -211,7 +211,6 @@ impl AccountDataKey {
             Self::AccountBlocklist => Self::ACCOUNT_BLOCKLIST,
             Self::AccountHolderQuarantine => Self::ACCOUNT_HOLDER_QUARANTINE,
             Self::AccountInviteDelivery => Self::ACCOUNT_INVITE_DELIVERY,
-            Self::AgentSidecarViewStateV1 => Self::AGENT_SIDECAR_VIEW_STATE_V1,
             Self::ClientUiState => Self::CLIENT_UI_STATE,
             Self::CollectionsStickers => Self::COLLECTIONS_STICKERS,
             Self::ContactsActor => Self::CONTACTS_ACTOR,
@@ -229,6 +228,7 @@ impl AccountDataKey {
             Self::SavedV1 => Self::SAVED_V1,
             Self::ScheduledSendV1 => Self::SCHEDULED_SEND_V1,
             Self::SearchIndexManifestV1 => Self::SEARCH_INDEX_MANIFEST_V1,
+            Self::SidecarViewStateV1 => Self::SIDECAR_VIEW_STATE_V1,
             Self::SnoozeV1 => Self::SNOOZE_V1,
             Self::TagsRealm => Self::TAGS_REALM,
         }
@@ -249,7 +249,6 @@ impl AccountDataKey {
             Self::ACCOUNT_BLOCKLIST => Some(Self::AccountBlocklist),
             Self::ACCOUNT_HOLDER_QUARANTINE => Some(Self::AccountHolderQuarantine),
             Self::ACCOUNT_INVITE_DELIVERY => Some(Self::AccountInviteDelivery),
-            Self::AGENT_SIDECAR_VIEW_STATE_V1 => Some(Self::AgentSidecarViewStateV1),
             Self::CLIENT_UI_STATE => Some(Self::ClientUiState),
             Self::COLLECTIONS_STICKERS => Some(Self::CollectionsStickers),
             Self::CONTACTS_ACTOR => Some(Self::ContactsActor),
@@ -267,6 +266,7 @@ impl AccountDataKey {
             Self::SAVED_V1 => Some(Self::SavedV1),
             Self::SCHEDULED_SEND_V1 => Some(Self::ScheduledSendV1),
             Self::SEARCH_INDEX_MANIFEST_V1 => Some(Self::SearchIndexManifestV1),
+            Self::SIDECAR_VIEW_STATE_V1 => Some(Self::SidecarViewStateV1),
             Self::SNOOZE_V1 => Some(Self::SnoozeV1),
             Self::TAGS_REALM => Some(Self::TagsRealm),
             _ => None,

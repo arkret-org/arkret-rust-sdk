@@ -27,10 +27,16 @@ fn anchors_with_issuer_key(key: &SigningKey) -> MediaServiceAnchors {
 
 fn token_request() -> CallMediaTokenExchangeRequestBody {
     call_media_token_exchange(
-        RealmId::new("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs").unwrap(),
+        ScopeRef::realm(
+            arkret_wire::RealmId::new("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs")
+                .unwrap(),
+        ),
         CallId::new("ak:call:AVxshP1cCAeTx94DZvt3ODhEjNR9Da4hbdzLBzwPU-T1").unwrap(),
         ActorId::service(actor("alice")),
-        DeviceId::new("ak:device:01904100-0000-7000-8000-000000000005").unwrap(),
+        EndpointId::Device {
+            device_id: arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-000000000005")
+                .unwrap(),
+        },
         "fra-1",
         arkret_models_collaboration::call_invitation::CallMediaJoinContext::Voluntary(
             arkret_models_collaboration::call_invitation::CallVoluntaryJoinContext {
@@ -65,7 +71,7 @@ fn home_relay_preserves_the_voluntary_signature_input() {
     for request in [absent, empty] {
         let relay = serde_json::json!({
             "nonce": arkret_canonical::base64url_encode([2; 32]),
-            "device_signing_key_did": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
+            "endpoint_signer":{"verification_method":"did:web:alice.example#key","public_key_base64url":arkret_canonical::base64url_encode([2;32])},
             "request": request,
         });
         let dto: PeerCallMediaTokenRequestBody = serde_json::from_value(relay.clone()).unwrap();
@@ -81,10 +87,10 @@ fn token_outcome(
 ) -> CallMediaTokenExchangeResponseBody {
     let identity = "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000".to_owned();
     CallMediaTokenExchangeResponseBody {
-        realm_id: request.realm_id.clone(),
+        scope_ref: request.scope_ref.clone(),
         call_id: request.call_id.clone(),
         actor_id: request.actor_id.clone(),
-        device_id: request.device_id.clone(),
+        endpoint: request.endpoint.clone(),
         focus_id: request.focus_id.clone(),
         backend_kind: MediaBackendKind::Livekit,
         connect_url: "wss://livekit-fra.example.com".to_owned(),
@@ -128,7 +134,7 @@ fn normative_current_bindings_verify_original_keys_and_reject_tuple_substitution
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/call-current-fixture.json")
             .expect("pinned Call fixture must be available");
-    let realm = serde_json::from_value(fixture["request_context"]["realm_id"].clone()).unwrap();
+    let realm = serde_json::from_value(fixture["request_context"]["stream_ref"].clone()).unwrap();
     let call = serde_json::from_value(fixture["request_context"]["call_id"].clone()).unwrap();
     for checkpoint in fixture["checkpoints"].as_array().unwrap() {
         for row in checkpoint["current_state_entries"].as_array().unwrap() {
@@ -152,7 +158,7 @@ fn normative_current_bindings_verify_original_keys_and_reject_tuple_substitution
                     serde_json::json!("ak:did_core:web:other.example"),
                 ),
                 (
-                    "/entries/0/value/participant/device_id",
+                    "/entries/0/value/participant/endpoint/device_id",
                     serde_json::json!("ak:device:01964137-0000-7000-8000-000000000099"),
                 ),
                 (
@@ -381,9 +387,12 @@ fn complete_account_device_and_media_are_directly_signed() {
     media.media.screen = true;
     assert!(verify_call_media_token_outcome(&request, &media, &anchors, now).is_err());
     let mut device = accepted;
-    device.device_id = DeviceId::new("ak:device:01904100-0000-7000-8000-00000000000a").unwrap();
+    device.endpoint = EndpointId::Device {
+        device_id: arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-00000000000a")
+            .unwrap(),
+    };
     wrong_request = request;
-    wrong_request.device_id = device.device_id.clone();
+    wrong_request.endpoint = device.endpoint.clone();
     assert!(verify_call_media_token_outcome(&wrong_request, &device, &anchors, now).is_err());
 }
 

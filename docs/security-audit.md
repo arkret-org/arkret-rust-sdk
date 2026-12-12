@@ -147,8 +147,8 @@ has staged at least one chain envelope.
 that its events or private locators leak into the source Strand, or that a
 caller fabricates a Sidecar identity or participation list.
 
-*Mitigations.* `ak.profile.agent_sidecar.v1` exposes only the self-scoped
-`ak.self.agent.sidecar.command.ensure.v1` aggregate and dedicated get/list reads.
+*Mitigations.* `ak.profile.sidecar.v1` exposes only the self-scoped
+`ak.self.sidecar.command.ensure.v1` aggregate and dedicated get/list reads.
 The authority projection derives the Sidecar singleton from the create Event and binds an
 independent MLS group directly to the native Sidecar scope. Participants are
 the controller plus ownership-derived Agents and cannot be edited through a

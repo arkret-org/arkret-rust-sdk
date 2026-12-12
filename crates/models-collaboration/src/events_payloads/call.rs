@@ -1,7 +1,7 @@
 //! Call-state and call-participant payloads.
 
 use arkret_models_crypto::EncryptedAttachmentKeyRef;
-use arkret_wire::{ActorId, CurrentRevision, DeviceId, DidCoreId, ExporterLabelId, SchemaId};
+use arkret_wire::{ActorId, CurrentRevision, DidCoreId, ExporterLabelId, SchemaId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -60,7 +60,7 @@ pub struct CallParticipant {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answer_invitation: Option<CallAnswerInvitation>,
     pub actor_id: ActorId,
-    pub device_id: String,
+    pub endpoint: EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub joined_at: Option<DateTime<Utc>>,
@@ -86,7 +86,7 @@ struct CallParticipantWire {
     )]
     answer_invitation: Option<CallAnswerInvitation>,
     actor_id: ActorId,
-    device_id: String,
+    endpoint: EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     joined_at: Option<DateTime<Utc>>,
@@ -118,7 +118,7 @@ impl TryFrom<CallParticipantWire> for CallParticipant {
         let participant = Self {
             answer_invitation: value.answer_invitation,
             actor_id: value.actor_id,
-            device_id: value.device_id,
+            endpoint: value.endpoint,
             joined_at: value.joined_at,
             foci_preferred: value.foci_preferred,
             participant_id: value.participant_id,
@@ -188,7 +188,7 @@ pub enum CallParticipantRemovalAction {
 pub struct CallParticipantRemoval {
     pub actor_id: ActorId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub device_id: Option<String>,
+    pub endpoint: Option<EndpointId>,
     pub action: CallParticipantRemovalAction,
     pub removed_by: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -206,9 +206,9 @@ pub enum CallRosterDelta {
     },
     Leave {
         actor_id: ActorId,
-        device_id: String,
+        endpoint: EndpointId,
         /// Exact source Commit ID of the complete roster value the producer read.
-        expected_commit_id: RealmCommitId,
+        expected_commit_id: StreamCommitId,
     },
 }
 
@@ -224,11 +224,11 @@ pub enum CallModerationDelta {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         restored_at: DateTime<Utc>,
         /// Exact source Commit ID of the complete moderation axis the producer read.
-        expected_commit_id: RealmCommitId,
+        expected_commit_id: StreamCommitId,
     },
     StopTrack {
         actor_id: ActorId,
-        device_id: DeviceId,
+        endpoint: EndpointId,
         track_id: String,
         media: CallModeratedTrackMedia,
     },
@@ -318,13 +318,72 @@ impl<'de> Deserialize<'de> for VisibleCaptureNotice {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum CaptureProducer {
+    MediaService {
+        service_id: DidCoreId,
+    },
+    ParticipantEndpoint {
+        actor_id: ActorId,
+        endpoint: EndpointId,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum CaptureOrigin {
+    MediaService {
+        #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
+        focus_id: String,
+        media_service_id: DidCoreId,
+    },
+    ParticipantEndpoint {
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        epoch_id: u64,
+        producer_actor_id: ActorId,
+        producer_endpoint: EndpointId,
+    },
+}
+impl CaptureOrigin {
+    pub fn producer(&self) -> CaptureProducer {
+        match self {
+            Self::MediaService {
+                media_service_id, ..
+            } => CaptureProducer::MediaService {
+                service_id: media_service_id.clone(),
+            },
+            Self::ParticipantEndpoint {
+                producer_actor_id,
+                producer_endpoint,
+                ..
+            } => CaptureProducer::ParticipantEndpoint {
+                actor_id: producer_actor_id.clone(),
+                endpoint: producer_endpoint.clone(),
+            },
+        }
+    }
+    pub fn validate_for_scope(&self, scope: &ScopeRef) -> Result<()> {
+        scope.validate_chat()?;
+        match self {
+            Self::MediaService { focus_id, .. } if scope.as_realm_scope().is_some() => {
+                validate_bounded_non_typed_identifier(focus_id, 256)
+                    .map_err(|e| WireError::Protocol(format!("invalid focus_id: {e}")))
+            }
+            Self::ParticipantEndpoint {
+                producer_actor_id, ..
+            } if producer_actor_id.as_account_id().is_some() => producer_actor_id.validate(),
+            _ => schema_violation("capture producer unavailable for this scope"),
+        }
+    }
+}
+
 /// Typed payload for `ak.call.recording.start`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "CallRecordingStartPayloadWire")]
 pub struct CallRecordingStartPayload {
     pub call_id: CallId,
     pub recording_id: CallRecordingId,
-    pub recording_agent_id: DidCoreId,
+    pub capture_producer: CaptureProducer,
     pub capture_kind: RecordingCaptureKind,
     pub mode: RecordingMode,
     pub visible_notice: VisibleCaptureNotice,
@@ -336,7 +395,7 @@ pub struct CallRecordingStartPayload {
 struct CallRecordingStartPayloadWire {
     call_id: CallId,
     recording_id: CallRecordingId,
-    recording_agent_id: DidCoreId,
+    capture_producer: CaptureProducer,
     capture_kind: RecordingCaptureKind,
     mode: RecordingMode,
     visible_notice: VisibleCaptureNotice,
@@ -350,7 +409,7 @@ impl TryFrom<CallRecordingStartPayloadWire> for CallRecordingStartPayload {
         let payload = Self {
             call_id: value.call_id,
             recording_id: value.recording_id,
-            recording_agent_id: value.recording_agent_id,
+            capture_producer: value.capture_producer,
             capture_kind: value.capture_kind,
             mode: value.mode,
             visible_notice: value.visible_notice,
@@ -441,14 +500,12 @@ pub enum CallRecordingDeletionStatus {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct CallRecordingEncryptionContext {
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub focus_id: String,
+    #[serde(flatten)]
+    pub origin: CaptureOrigin,
     pub recording_id: CallRecordingId,
-    pub media_service_id: DidCoreId,
     pub recording_start_event_id: EventId,
 }
 
@@ -565,8 +622,9 @@ impl CallRecordingEncryption {
         }
         validate_recording_nonce_prefix(&self.nonce_prefix)?;
         recording_stream_geometry(16, self.segment_bytes)?;
-        validate_bounded_non_typed_identifier(&self.context.focus_id, 256)
-            .map_err(|e| WireError::Protocol(e.into()))?;
+        self.context
+            .origin
+            .validate_for_scope(&self.context.scope_ref)?;
         self.key_ref.group_state_ref.event_id()?;
         Ok(())
     }
@@ -585,7 +643,7 @@ impl CallRecordingEncryption {
             || self.context.recording_start_event_id != *start_id
             || self.context.call_id != start.call_id
             || self.context.recording_id != start.recording_id
-            || self.context.media_service_id != start.recording_agent_id
+            || self.context.origin.producer() != start.capture_producer
         {
             return schema_violation("recording encryption differs from original signed Start");
         }
@@ -652,23 +710,22 @@ impl CallRecordingArtifact {
                 exporterlabelid_rtc_recording_key_v1 = ExporterLabelId::RTC_RECORDING_KEY_V1
             ));
         }
-        if self.encryption.context.realm_id != self.realm_id
+        if self.encryption.context.scope_ref != self.scope_ref
             || self.encryption.context.call_id != self.call_id
             || self.encryption.context.recording_id != self.recording_id
             || self.encryption.context.recording_start_event_id != self.recording_start_event_id
         {
             return schema_violation(
-                "recording artifact encryption.context must bind realm_id/call_id/recording_id/recording_start_event_id",
+                "recording artifact encryption.context must bind scope_ref/call_id/recording_id/recording_start_event_id",
             );
         }
-        if validate_bounded_non_typed_identifier(&self.encryption.context.focus_id, 256).is_err() {
-            return recording_artifact_pipeline_bypassed(
-                "recording artifact encryption.context.focus_id is required",
-            );
-        }
-        if self.encryption.context.media_service_id.as_core_id() != self.produced_by.as_core_id() {
+        self.encryption
+            .context
+            .origin
+            .validate_for_scope(&self.scope_ref)?;
+        if self.encryption.context.origin.producer() != self.produced_by {
             return schema_violation(
-                "recording artifact produced_by must match encryption.context.media_service_id",
+                "recording artifact production source differs from encryption context",
             );
         }
         if self.retention_policy_id.is_none() && self.retention.retention_expires_at.is_none() {
@@ -802,14 +859,12 @@ impl CallRecordingMetadata {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct CallTranscriptEncryptionContext {
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub focus_id: String,
+    #[serde(flatten)]
+    pub origin: CaptureOrigin,
     pub recording_id: CallRecordingId,
-    pub media_service_id: DidCoreId,
     pub transcript_start_event_id: EventId,
 }
 
@@ -843,7 +898,7 @@ fn deserialize_transcript_exporter_label<'de, D: serde::Deserializer<'de>>(
 #[serde(deny_unknown_fields)]
 pub struct CallTranscriptArtifact {
     pub schema: String,
-    pub realm_id: RealmId,
+    pub scope_ref: ScopeRef,
     pub call_id: CallId,
     pub recording_id: CallRecordingId,
     pub transcript_start_event_id: EventId,
@@ -864,7 +919,7 @@ pub struct CallTranscriptArtifact {
     )]
     pub retention_policy_id: Option<PolicyId>,
     pub retention: CallRecordingRetention,
-    pub produced_by: DidCoreId,
+    pub produced_by: CaptureProducer,
     pub transcript_initiator_capability_ref: GrantId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
@@ -884,11 +939,11 @@ impl CallTranscriptArtifact {
         let c = &enc.context;
         if self.schema != Self::SCHEMA
             || enc.exporter_label != ExporterLabelId::RTC_TRANSCRIPT_KEY_V1
-            || c.realm_id != self.realm_id
+            || c.scope_ref != self.scope_ref
             || c.call_id != self.call_id
             || c.recording_id != self.recording_id
             || c.transcript_start_event_id != self.transcript_start_event_id
-            || c.media_service_id != self.produced_by
+            || c.origin.producer() != self.produced_by
             || !self.blob_ref.as_str().starts_with("ak:blob:")
             || self
                 .language
@@ -900,8 +955,7 @@ impl CallTranscriptArtifact {
                 "transcript artifact must bind its exact Call, Start, exporter and ciphertext",
             );
         }
-        validate_bounded_non_typed_identifier(&c.focus_id, 256)
-            .map_err(|e| WireError::Protocol(e.into()))?;
+        c.origin.validate_for_scope(&c.scope_ref)?;
         validate_recording_media_type(&self.media_type)?;
         validate_recording_nonce_prefix(&enc.nonce_prefix)?;
         recording_stream_geometry(self.size_bytes, enc.segment_bytes)?;
@@ -1124,7 +1178,7 @@ pub struct CallStateTransition {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallTimeoutBasis {
-    pub expected_commit_id: RealmCommitId,
+    pub expected_commit_id: StreamCommitId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
     #[serde(
@@ -1132,7 +1186,7 @@ pub struct CallTimeoutBasis {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
-    pub expected_roster_commit_id: Option<RealmCommitId>,
+    pub expected_roster_commit_id: Option<StreamCommitId>,
 }
 
 /// The lifecycle current includes the accepted creation's null predecessor;
@@ -1220,7 +1274,7 @@ pub struct CallRecordingTransition {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
-    pub expected_commit_id: Option<RealmCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1249,7 +1303,7 @@ pub struct CallTranscriptTransition {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
-    pub expected_commit_id: Option<RealmCommitId>,
+    pub expected_commit_id: Option<StreamCommitId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1310,8 +1364,8 @@ impl CallStatePayload {
         }
         if let Some(CallModerationDelta::RemoveParticipant { removal }) = &self.moderation_delta {
             let valid_subject = match removal.action {
-                CallParticipantRemovalAction::Kick => removal.device_id.is_some(),
-                CallParticipantRemovalAction::Ban => removal.device_id.is_none(),
+                CallParticipantRemovalAction::Kick => removal.endpoint.is_some(),
+                CallParticipantRemovalAction::Ban => removal.endpoint.is_none(),
             };
             if !valid_subject {
                 return Err(ErrorCode::SCHEMA_VIOLATION);
@@ -1490,9 +1544,9 @@ mod call_current_tests {
             to: CallLifecycleState::Ended,
             failure_reason_code: None,
             timeout_basis: Some(CallTimeoutBasis {
-                expected_commit_id: RealmCommitId::from_digest([4; 32]),
+                expected_commit_id: StreamCommitId::from_digest([4; 32]),
                 governance_generation: 7,
-                expected_roster_commit_id: Some(RealmCommitId::from_digest([5; 32])),
+                expected_roster_commit_id: Some(StreamCommitId::from_digest([5; 32])),
             }),
         };
         let event = serde_json::to_value(&transition).unwrap();
@@ -1577,17 +1631,16 @@ include!("generated/call_contracts.rs");
 
 /// Validate exact effective-entry provenance against the axis last source.
 fn validate_call_sources<'a>(
-    entries: impl IntoIterator<Item = (&'a str, &'a RealmCommit)>,
-    last: (&str, &RealmCommit),
-    stream: &CommitStreamRef,
+    entries: impl IntoIterator<Item = (&'a str, &'a StreamCommit)>,
+    last: (&str, &StreamCommit),
+    stream: &StreamRef,
     revision: &CurrentRevision,
     write_index: usize,
 ) -> Result<()> {
-    let validate = |tag: &str, commit: &RealmCommit| -> Result<()> {
+    let validate = |tag: &str, commit: &StreamCommit| -> Result<()> {
         commit.validate_shape()?;
         commit.validate_content_address()?;
         if commit.stream_ref != *stream
-            || commit.realm_id != *stream.realm_id()
             || tag != format!("{}:{}", commit.event_ref, write_index)
             || commit.stream_position > revision.stream_position
         {
@@ -1618,11 +1671,7 @@ fn validate_call_sources<'a>(
 }
 
 impl CallRosterCurrentValue {
-    pub fn validate_sources(
-        &self,
-        stream: &CommitStreamRef,
-        revision: &CurrentRevision,
-    ) -> Result<()> {
+    pub fn validate_sources(&self, stream: &StreamRef, revision: &CurrentRevision) -> Result<()> {
         validate_call_sources(
             self.entries
                 .iter()
@@ -1636,11 +1685,7 @@ impl CallRosterCurrentValue {
     }
 }
 impl CallModerationCurrentValue {
-    pub fn validate_sources(
-        &self,
-        stream: &CommitStreamRef,
-        revision: &CurrentRevision,
-    ) -> Result<()> {
+    pub fn validate_sources(&self, stream: &StreamRef, revision: &CurrentRevision) -> Result<()> {
         validate_call_sources(
             self.entries
                 .iter()
@@ -1674,7 +1719,7 @@ impl CallParticipant {
 
 /// Validate and collect the sparse original Commits of complete Call axes.
 /// They are signature inputs, never a contiguous replay window or a head.
-pub fn call_current_source_commits(rows: &[CurrentState]) -> Result<Vec<RealmCommit>> {
+pub fn call_current_source_commits(rows: &[CurrentState]) -> Result<Vec<StreamCommit>> {
     let mut commits = BTreeMap::new();
     for row in rows {
         let CurrentState::Value {

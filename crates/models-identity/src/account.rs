@@ -1548,7 +1548,7 @@ impl IdentityCreationRegistration {
                 .actor_id
                 .signing_principal_id()
                 != &self.control_proof.principal_id
-            || self.pcr_genesis_unit.create().realm_id != self.control_proof.pcr_realm_id
+            || self.pcr_genesis_unit.create().require_realm_id()? != self.control_proof.pcr_realm_id
             || Hash::new(canonical::canonical_sha256(
                 &self.pcr_genesis_unit.create().payload,
             )?)? != self.control_proof.realm_create_payload_digest
@@ -1629,7 +1629,7 @@ impl PublishedIdentityRegistration {
                 .actor_id
                 .signing_principal_id()
                 != &proof.principal_id
-            || self.pcr_genesis_unit.create().realm_id != proof.pcr_realm_id
+            || self.pcr_genesis_unit.create().require_realm_id()? != proof.pcr_realm_id
             || Hash::new(canonical::canonical_sha256(
                 &self.pcr_genesis_unit.create().payload,
             )?)? != proof.realm_create_payload_digest

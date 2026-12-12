@@ -623,7 +623,7 @@ pub const SUPPORTED_SPECIAL_FORM_ID_KINDS: &[&str] = &[
     "organization_registration_receipt",
     "plan",
     "realm_authority_handoff",
-    "realm_commit",
+    "stream_commit",
     "realm_snapshot",
     "service_registration_receipt",
     "signer_evidence",
@@ -1188,7 +1188,7 @@ mod tests {
             "realm_id": "ak:realm:AeI0Z4D734iPt9RpF51PAg0CRjLSQmxPqv9NgUmBJiQi"
         });
         let revision = serde_json::json!({
-            "commit_id": arkret_wire::RealmCommitId::from_digest([0x44; 32]),
+            "commit_id": arkret_wire::StreamCommitId::from_digest([0x44; 32]),
             "stream_position": 2
         });
         let policy_value = serde_json::json!({
@@ -1284,7 +1284,7 @@ mod tests {
             "realm_id": fixture["identity_creation_control_transcript"]["signed_object"]["pcr_realm_id"]
         });
         let revision = serde_json::json!({
-            "commit_id": arkret_wire::RealmCommitId::from_digest([0x44; 32]),
+            "commit_id": arkret_wire::StreamCommitId::from_digest([0x44; 32]),
             "stream_position": 2
         });
         let samples = [
@@ -1360,7 +1360,7 @@ mod tests {
             "realm_id": "ak:realm:ARn9Y97Ha81FH12YY8HLiDixId_wA5Wx2c25p82mJcJ5"
         });
         let revision = serde_json::json!({
-            "commit_id": arkret_wire::RealmCommitId::from_digest([0x55; 32]),
+            "commit_id": arkret_wire::StreamCommitId::from_digest([0x55; 32]),
             "stream_position": 2
         });
         for (schema_id, selector, value) in [

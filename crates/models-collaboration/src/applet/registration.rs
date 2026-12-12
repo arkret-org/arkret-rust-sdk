@@ -525,7 +525,7 @@ pub struct AppletRegistrationEpochDidDocument {
 pub struct AppletRegistrationPayload {
     pub applet_id: AppletId,
     pub service_id: DidCoreId,
-    pub expected_commit_id: Option<arkret_wire::RealmCommitId>,
+    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
     pub controller_principal_id: DidCoreId,
     pub base_url: String,
     pub claimed_profiles: Vec<String>,
@@ -576,7 +576,7 @@ struct AppletRegistrationPayloadWire {
     applet_id: AppletId,
     service_id: DidCoreId,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    expected_commit_id: Option<arkret_wire::RealmCommitId>,
+    expected_commit_id: Option<arkret_wire::StreamCommitId>,
     controller_principal_id: DidCoreId,
     base_url: String,
     claimed_profiles: Vec<String>,
@@ -1566,7 +1566,7 @@ impl AppletPackage {
     pub fn to_registration(
         &self,
         registration_epoch_evidence: &AppletRegistrationEpochEvidence,
-        expected_commit_id: Option<arkret_wire::RealmCommitId>,
+        expected_commit_id: Option<arkret_wire::StreamCommitId>,
     ) -> Result<AppletRegistrationPayload> {
         self.validate_with_epoch_evidence(registration_epoch_evidence)?;
         Ok(AppletRegistrationPayload {

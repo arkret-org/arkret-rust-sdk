@@ -20,7 +20,7 @@
 pub struct BackupActiveSeriesState {
     pub account_id: AccountId,
     pub control_realm_id: arkret_wire::RealmId,
-    pub authority_commit_id: RealmCommitId,
+    pub authority_commit_id: StreamCommitId,
     pub secret_storage: BackupActiveSeriesPointer,
 }
 

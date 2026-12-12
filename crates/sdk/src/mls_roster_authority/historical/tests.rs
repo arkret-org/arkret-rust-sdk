@@ -12,7 +12,7 @@ use arkret_models_crypto::{
 };
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, BlobRef, Did, DidCoreId, DidUrl, EncryptedPayloadScheme,
-    RealmCommit, RealmCommitId, RealmId, ScopeRef,
+    RealmId, ScopeRef, StreamCommit, StreamCommitId,
 };
 use serde_json::json;
 
@@ -35,23 +35,27 @@ fn signed_event(event: Event, seed: [u8; 32]) -> Event {
 
 fn covering_commit(event: Event) -> CommittedEventFullView {
     let root = EventId::from_digest(
-        event.realm_id.digest_suite_code().digest_suite(),
-        event.realm_id.digest_bytes(),
+        event
+            .require_realm_id()
+            .unwrap()
+            .digest_suite_code()
+            .digest_suite(),
+        event.require_realm_id().unwrap().digest_bytes(),
     );
     let mut body = json!({
-        "realm_id":event.realm_id,"stream_ref":arkret_wire::CommitStreamRef::Realm { realm_id:event.realm_id.clone() },
+        "stream_ref":arkret_wire::StreamRef::Realm { realm_id:event.require_realm_id().unwrap() },
         "stream_position":0,"previous_commit_ref":null,"event_ref":event.event_id,
         "governance_generation":"0","authority_ref":root,
         "committed_at":arkret_canonical::format_timestamp_canonical(event.created_at),
     });
-    body["commit_id"] = serde_json::to_value(RealmCommitId::from_digest(sha256_bytes(
+    body["commit_id"] = serde_json::to_value(StreamCommitId::from_digest(sha256_bytes(
         canonical_json_bytes(&body).unwrap(),
     )))
     .unwrap();
     body["signature"] = serde_json::to_value(
         arkret_signatures::detached_object::sign_detached_object(
             &body,
-            arkret_wire::DetachedSignatureContext::RealmCommit,
+            arkret_wire::DetachedSignatureContext::StreamCommit,
             DidUrl::new(STATION_METHOD).unwrap(),
             event.created_at,
             &ed25519_dalek::SigningKey::from_bytes(&[43; 32]),
@@ -59,7 +63,7 @@ fn covering_commit(event: Event) -> CommittedEventFullView {
         .unwrap(),
     )
     .unwrap();
-    let commit: RealmCommit = serde_json::from_value(body).unwrap();
+    let commit: StreamCommit = serde_json::from_value(body).unwrap();
     commit.validate_content_address().unwrap();
     CommittedEventFullView { event, commit }
 }
@@ -179,8 +183,12 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
         cipher_suite: group.group_ciphersuite_canonical_id().unwrap().to_owned(),
         encryption_backup_strategy: arkret_wire::EncryptionBackupStrategy::EpochContentRoots,
         backup_strategy_ref: EventId::from_digest(
-            scope.realm_id().digest_suite_code().digest_suite(),
-            scope.realm_id().digest_bytes(),
+            scope
+                .require_realm_id()
+                .unwrap()
+                .digest_suite_code()
+                .digest_suite(),
+            scope.require_realm_id().unwrap().digest_bytes(),
         ),
     };
     let root = group.export_content_root(&context).unwrap();
@@ -242,7 +250,8 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
     );
     let original = signed_event(original, native_seed);
     let request = MlsMemberRosterAuthorityReadRequestBody {
-        realm_id: scope.realm_id().clone(),
+        installation_nonce: None,
+        full_manifest_digest: None,
         effective_scope: scope.clone(),
         mls_group_id: scope.canonical_mls_group_id().unwrap(),
         target_commit_event_ref: genesis.event.event_id.clone(),
@@ -251,7 +260,6 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
         cursor: None,
     };
     let material = MlsGroupStateMaterialResponseBody {
-        realm_id: request.realm_id.clone(),
         effective_scope: scope,
         mls_group_id: request.mls_group_id.clone(),
         epoch: 0,
@@ -273,11 +281,11 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
                 .signature_key_base64url,
         )
         .unwrap(),
-        endpoint: arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id: device },
+        endpoint: arkret_wire::EndpointId::Device { device_id: device },
         authorization_event_ref: authorize,
     }];
     let manifest = sign_manifest(json!({
-        "governance_station_id":"ak:did_core:web:archive-station.example","realm_id":request.realm_id,
+        "governance_station_id":"ak:did_core:web:archive-station.example",
         "effective_scope":request.effective_scope,"mls_group_id":request.mls_group_id,
         "genesis_event_ref":genesis.event.event_id,"group_info_ref":info_ref,"ratchet_tree_ref":tree_ref,
         "target_commit_event_ref":genesis.event.event_id,"target_epoch":"0","authority_head_commit_event_ref":genesis.event.event_id,
@@ -286,6 +294,7 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
     }));
     let pages = vec![MlsSelfRosterAuthorityReadResponseBody {
         roster: MlsRosterAuthorityReadResponseBody {
+            installation: None,
             manifest,
             page_index: 0,
             records,
@@ -417,7 +426,7 @@ fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
     let old = &before.bindings[0];
     let MlsEndpointIdentity::HumanDevice {
         principal_id,
-        device_id,
+        device_id: _,
     } = &old.endpoint
     else {
         panic!("expected the original Device leaf");
@@ -507,7 +516,7 @@ fn later_reader_fixture() -> Fixture {
         unreachable!()
     };
     let actor = attestation.actor_id.clone();
-    let arkret_wire::MlsWelcomeRecipientEndpoint::AgentRuntime {
+    let arkret_wire::EndpointId::AgentRuntime {
         verification_method,
     } = &attestation.endpoint
     else {
@@ -611,8 +620,7 @@ fn later_reader_fixture() -> Fixture {
     *sender_actor_id = input.original.actor_id.clone();
     *proposal_wire_base64url =
         Base64UrlString::new(arkret_canonical::base64url_encode(&proposal.proposal_wire)).unwrap();
-    attestation.intended_realm_id = input.request.realm_id.clone();
-    attestation.effective_scope = input.request.effective_scope.clone();
+    attestation.intended_scope = input.request.effective_scope.clone();
     attestation.mls_group_id = input.request.mls_group_id.clone();
     attestation.requester_actor_id = input.original.actor_id.clone();
     attestation.source_station_id = input
@@ -726,7 +734,7 @@ fn later_reader_opens_original_attachment_with_public_epoch_and_retained_root() 
     materials.content_original = None;
     let roster = verify_mls_self_historical_content_roster(materials).unwrap();
     let producer = roster.content_endpoint(&input.original).unwrap();
-    let arkret_wire::MlsWelcomeRecipientEndpoint::Device { device_id } = &producer.endpoint else {
+    let arkret_wire::EndpointId::Device { device_id } = &producer.endpoint else {
         unreachable!()
     };
     roster
@@ -849,7 +857,7 @@ fn later_reader_opens_original_attachment_with_public_epoch_and_retained_root() 
             .is_err()
     );
     changed = producer;
-    changed.endpoint = arkret_wire::MlsWelcomeRecipientEndpoint::Device {
+    changed.endpoint = arkret_wire::EndpointId::Device {
         device_id: "ak:device:01904100-0000-7000-8000-000000000099"
             .parse()
             .unwrap(),

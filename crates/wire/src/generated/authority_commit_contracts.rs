@@ -4,9 +4,9 @@
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/realm-authority-handoff.schema.json
-// Input: schemas/realm-commit.schema.json
 // Input: schemas/realm-read-operations.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/stream-commit.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -28,8 +28,8 @@ pub struct MlsGroupStateMaterial {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmStreamView {
-    pub stream_ref: CommitStreamRef,
-    pub head_commit_ref: RealmCommitId,
+    pub stream_ref: StreamRef,
+    pub head_commit_ref: StreamCommitId,
     pub next_position: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -100,7 +100,7 @@ pub struct RealmAuthorityHandoff {
     pub pcr_private_state_digest: Option<Hash>,
     pub snapshot_ref: RealmSnapshotId,
     pub change_event_ref: EventId,
-    pub change_commit_id: RealmCommitId,
+    pub change_commit_id: StreamCommitId,
     pub old_authority_signature: DetachedObjectSignature,
     pub new_authority_acceptance_signature: DetachedObjectSignature,
     #[serde(
@@ -117,22 +117,21 @@ pub struct RealmAuthorityHandoff {
     pub mls_admission_floor_at: Option<DateTime<Utc>>,
 }
 
-/// Counterpart: `realm-commit.schema.json`.
+/// Counterpart: `stream-commit.schema.json`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RealmCommit {
-    pub commit_id: RealmCommitId,
-    pub realm_id: RealmId,
-    pub stream_ref: CommitStreamRef,
+pub struct StreamCommit {
+    pub commit_id: StreamCommitId,
+    pub stream_ref: StreamRef,
     pub stream_position: u64,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub previous_commit_ref: Option<RealmCommitId>,
+    pub previous_commit_ref: Option<StreamCommitId>,
     pub event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,
-    pub authority_ref: RealmCommitAuthorityRef,
+    pub authority_ref: StreamCommitAuthorityRef,
     #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
     pub committed_at: DateTime<Utc>,
     #[serde(

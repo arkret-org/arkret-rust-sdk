@@ -150,9 +150,9 @@ impl MessageAuthoringIntent {
 
     pub fn payload(&self) -> MessageCreatePayload {
         let mut payload = MessageCreatePayload {
-            strand_id: self.strand_id.clone(),
+            strand_id: Some(self.strand_id.clone()),
             track_name: match self.track_name {
-                MessageTrackName::Discussion => "discussion".to_owned(),
+                MessageTrackName::Discussion => Some("discussion".to_owned()),
             },
             content: None,
             encrypted_content: None,

@@ -11,7 +11,7 @@
 /// The revoked subject account is derived exclusively from the Event envelope
 /// `actor_id`, so the payload carries no `principal_id` mirror. It likewise
 /// carries no checkpoint, generation or pending-selector member: the permanent
-/// cutoff is the accepted `RealmCommit` covering this Event, and the
+/// cutoff is the accepted `StreamCommit` covering this Event, and the
 /// `revocation_pending` record for the reducer-derived authorization and
 /// generation is created by first durable acceptance, never self-reported by
 /// the producer.

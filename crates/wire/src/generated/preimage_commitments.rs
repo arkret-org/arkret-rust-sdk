@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=56
+// Entries: preimage_commitments=67
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -28,6 +28,16 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
+        schema_file: "schemas/agent-operations.schema.json",
+        json_pointer: "/$defs/sidecar_participant_authority_preimage/properties/controller_join_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/agent-operations.schema.json",
+        json_pointer: "/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items/properties/agent_join_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
         schema_file: "schemas/agent-provision.schema.json",
         json_pointer: "/properties/principal_control_realm_id",
         commitment: PreimageCommitment::LaterSubmission,
@@ -44,7 +54,12 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/call-recording-artifact.schema.json",
-        json_pointer: "/$defs/recording_encryption/properties/context/properties/recording_start_event_id",
+        json_pointer: "/$defs/recording_encryption/properties/context/oneOf/0/properties/recording_start_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/call-recording-artifact.schema.json",
+        json_pointer: "/$defs/recording_encryption/properties/context/oneOf/1/properties/recording_start_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -54,7 +69,12 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/call-transcript-artifact.schema.json",
-        json_pointer: "/$defs/transcript_encryption/properties/context/properties/transcript_start_event_id",
+        json_pointer: "/$defs/transcript_encryption/properties/context/oneOf/0/properties/transcript_start_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/call-transcript-artifact.schema.json",
+        json_pointer: "/$defs/transcript_encryption/properties/context/oneOf/1/properties/transcript_start_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -264,12 +284,32 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/sidecar_audience_confirm_payload/properties/genesis_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
         json_pointer: "/$defs/sidecar_context_attach_payload/properties/predecessor_event_ref",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
-        json_pointer: "/$defs/sidecar_member_state_payload/properties/predecessor_event_ref",
+        json_pointer: "/$defs/sidecar_endpoint_confirm_payload/properties/audience_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/sidecar_endpoint_confirm_payload/properties/authorization_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/sidecar_permission_set_payload/properties/agent_join_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/sidecar_permission_set_payload/properties/controller_join_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -279,12 +319,12 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/key-backup-active-series.schema.json",
-        json_pointer: "/properties/custody_authorization_ref",
+        json_pointer: "/properties/signature_proof/properties/device_authorize_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
-        schema_file: "schemas/key-backup-active-series.schema.json",
-        json_pointer: "/properties/signature_proof/properties/device_authorize_event_id",
+        schema_file: "schemas/message.schema.json",
+        json_pointer: "/$defs/contact_verification_device/properties/device_authorize_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -300,6 +340,21 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/resource-selector.schema.json",
         json_pointer: "/properties/event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/sidecar-event-exchange-binding.schema.json",
+        json_pointer: "/properties/coordinator_assignment_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/sidecar-event-exchange-binding.schema.json",
+        json_pointer: "/properties/request_event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/sidecar-exchange-control.schema.json",
+        json_pointer: "/properties/request_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
 ];

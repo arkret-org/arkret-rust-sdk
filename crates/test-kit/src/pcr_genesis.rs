@@ -166,7 +166,7 @@ impl HumanPcrOriginalsFixture {
         let mut authorize =
             arkret_event_draft::TypedEventDraft::<arkret_wire::event_spec::DeviceAuthorize>::new(
                 ScopeRef::Realm {
-                    realm_id: create.realm_id.clone(),
+                    realm_id: arkret_wire::RealmId::from_event_id(&create.event_id),
                 },
                 ActorId::account(account.clone()),
                 payload,
@@ -215,7 +215,9 @@ impl HumanPcrOriginalsFixture {
         CurrentPrincipalResponseBody {
             request_id,
             account_id: self.account.clone(),
-            principal_control_realm_id: self.unit.create().realm_id.clone(),
+            principal_control_realm_id: arkret_wire::RealmId::from_event_id(
+                &self.unit.create().event_id,
+            ),
             resolution_projection: PrincipalResolutionProjection {
                 did: self.resolution.did.clone(),
                 method_history_head: self.resolution.method_history_head.clone(),

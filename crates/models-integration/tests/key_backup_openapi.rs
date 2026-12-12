@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 
 #[test]
 fn json_output_registers_each_live_backup_branch() {
-    for doc in [
-        document::<Json<KeysBackupsListResponseBody>>(),
-        document::<Json<KeysBackupsUnlockResponseBody>>(),
+    for (doc, branches) in [
+        (document::<Json<KeysBackupsListResponseBody>>(), 5),
+        (document::<Json<KeysBackupsUnlockResponseBody>>(), 4),
     ] {
         let root = &doc["operation"]["responses"]["200"]["content"]["application/json"]["schema"];
         let reference = root["$ref"].as_str().unwrap();
@@ -18,7 +18,7 @@ fn json_output_registers_each_live_backup_branch() {
             .as_array()
             .or_else(|| model["oneOf"].as_array())
             .unwrap();
-        assert_eq!(union.len(), 4, "Account, Device, Manager and Sidecar");
+        assert_eq!(union.len(), branches);
         check_refs(&doc, &doc);
     }
 }

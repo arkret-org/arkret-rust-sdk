@@ -101,3 +101,23 @@ fn submit_and_peer_read_operations_use_the_current_authority_commit_types() {
     assert_closed_empty::<AuthoritySubmitRequestBody>();
     assert_closed_empty::<StreamScanRequestBody>();
 }
+
+#[test]
+fn project_head_query_round_trips_on_the_peer_scan_branch() {
+    use arkret_models_collaboration::authority_commit::{
+        PeerStreamScanRequestBody, ProjectHeadBranch, ProjectHeadQuery,
+    };
+
+    let event = arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [14; 32]);
+    let query = ProjectHeadQuery {
+        branch: ProjectHeadBranch::HeadFreshness,
+        realm_ids: vec![arkret_wire::RealmId::from_event_id(&event)],
+        request_nonce: arkret_canonical::base64url_encode([7; 16]),
+    };
+    query.validate().unwrap();
+    assert_schema_and_serde::<PeerStreamScanRequestBody>(
+        "authority-commit-operations.schema.json",
+        "#/$defs/peer_stream_scan_request_body",
+        serde_json::to_value(query).unwrap(),
+    );
+}

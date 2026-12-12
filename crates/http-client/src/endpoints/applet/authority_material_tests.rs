@@ -95,7 +95,7 @@ fn fixture() -> (
     value["authority_depth"] = json!(1);
     value["authority_root_ref"] = value["issuer_authority_refs"][0].clone();
     let current = ExactCurrentStateReadResponseBody::Present {
-        realm_id: realm,
+        attribution: None,
         governance_generation: 0,
         effective_stream_head: CommitStreamHead {
             stream_ref: grant_commit.stream_ref.clone(),
@@ -226,13 +226,13 @@ fn realm_material_binds_governance_and_exact_resources() {
             .len(),
         1
     );
-    let governance = ScopeRef::realm(request.effective_scope.realm_id().clone());
+    let governance = ScopeRef::realm(request.effective_scope.require_realm_id().unwrap().clone());
     for original in &outcome.grant_events {
         assert_eq!(original.event.scope_ref, governance);
         assert_eq!(
             original.commit.stream_ref,
-            arkret_wire::CommitStreamRef::Realm {
-                realm_id: request.effective_scope.realm_id().clone(),
+            arkret_wire::StreamRef::Realm {
+                realm_id: request.effective_scope.require_realm_id().unwrap().clone(),
             }
         );
     }
@@ -259,8 +259,7 @@ fn realm_material_binds_governance_and_exact_resources() {
     } = &mut wrong_source.current_states[0]
     {
         let stream =
-            arkret_wire::CommitStreamRef::from_scope(&different_scope.effective_scope, None)
-                .unwrap();
+            arkret_wire::StreamRef::from_scope(&different_scope.effective_scope, None).unwrap();
         row.source_stream_ref = stream.clone();
         effective_stream_head.stream_ref = stream;
     }
