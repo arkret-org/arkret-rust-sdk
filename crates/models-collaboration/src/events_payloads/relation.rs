@@ -195,6 +195,25 @@ mod tests {
     }
 
     #[test]
+    fn replace_keeps_the_original_tuple_and_checks_the_new_definition() {
+        let old = domain();
+        let mut new = old.clone();
+        let mut relation = create_payload()["relation"].clone();
+        new["to_ref"] = json!("ak:strand:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7");
+        relation["to_ref"] = new["to_ref"].clone();
+        let payload: RelationReplacePayload = serde_json::from_value(json!({
+            "old_primary_conflict_domain":old,
+            "old_relation_id":"ak:relation:AUifoAUG8AEOHYXp999WnI7WlLt19ByDoqYUsFwbw4A4",
+            "old_expected_commit_id":commit_id(),
+            "new_primary_conflict_domain":new,
+            "new_expected_commit_id":null,
+            "relation":relation
+        }))
+        .unwrap();
+        payload.validate().unwrap();
+    }
+
+    #[test]
     fn create_requires_nullable_revision_and_exact_primary_domain() {
         let payload: RelationCreatePayload = serde_json::from_value(create_payload()).unwrap();
         assert!(payload.expected_commit_id.is_none());
@@ -317,12 +336,25 @@ pub struct RelationReplacePayload {
 
 impl RelationReplacePayload {
     pub fn validate(&self) -> Result<()> {
-        self.old_primary_conflict_domain.validate()?;
-        self.new_primary_conflict_domain.validate()?;
-        self.old_primary_conflict_domain
-            .validate_for_definition(&self.relation)?;
-        self.new_primary_conflict_domain
-            .validate_for_definition(&self.relation)?;
+        let old = &self.old_primary_conflict_domain;
+        let new = &self.new_primary_conflict_domain;
+        old.validate()?;
+        new.validate_for_definition(&self.relation)?;
+        if old.domain_kind != new.domain_kind
+            || old.relation_kind != new.relation_kind
+            || old.from_ref != new.from_ref
+        {
+            return schema_violation(
+                "replacement must preserve domain kind, relation kind and origin",
+            );
+        }
+        if let Some(previous_target) = &old.to_ref {
+            if previous_target == &self.relation.to_ref {
+                return schema_violation(ReasonCode::RELATION_REPLACE_SAME_TARGET);
+            }
+        } else if self.new_expected_commit_id.as_ref() != Some(&self.old_expected_commit_id) {
+            return schema_violation("a single from domain has one expected Commit");
+        }
         if let Some(reason) = &self.reason
             && (reason.is_empty() || reason.chars().count() > 4096)
         {

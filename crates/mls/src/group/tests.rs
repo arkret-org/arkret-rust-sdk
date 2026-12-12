@@ -1624,9 +1624,13 @@ fn add_proposal_parser_does_not_bind_reused_leaf_index_to_old_device() {
             &remove_binding,
         )
         .unwrap();
-    tracker
+    let transition = tracker
         .process_public_handshake(&decode(&removed.commit.commit).unwrap())
         .unwrap();
+    let crate::MlsPublicHandshakeTransition::Commit { pure_removals, .. } = transition else {
+        panic!("expected the signed Remove Commit")
+    };
+    assert_eq!(pure_removals, Some(vec![first_leaves[0].leaf_index]));
     group
         .merge_accepted_commit_envelope(
             &removed.commit,

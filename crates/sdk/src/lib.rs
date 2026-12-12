@@ -88,9 +88,10 @@ pub use arkret_event_draft::{
     EventSpec, ExtensionPayloadValidator, GhostActorProfileRequest, LocalOperationDraft,
     LocalOperationSpec, MessageEventPayload, MlsEnvelopeOperationExt, ProjectedEventOperation,
     ProjectionContext, RsvpAuthoring, RsvpResponseBranch, StrandCreateObject, TypedEventDraft,
-    ValidatedExtensionPayload, accountability_grant_intent, event_draft_kind_conformance_vectors,
-    local_operation_spec, rank_between, rank_exhausted,
-    validate_cross_station_content_backup_sources, validate_event_payload,
+    ValidatedExtensionPayload, accountability_grant_intent, apply_rank_rebalance,
+    event_draft_kind_conformance_vectors, local_operation_spec, prepare_rank_rebalance,
+    rank_between, rank_exhausted, validate_cross_station_content_backup_sources,
+    validate_event_payload,
 };
 pub use arkret_hlc::{
     CURSOR_HANDLE_MIN_LEN, Cursor, CursorPurpose, HlcGenerator, generate_cursor_handle,

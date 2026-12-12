@@ -353,6 +353,11 @@ pub enum MlsPublicHandshakeTransition {
         consumed_proposals: Vec<MlsVerifiedConsumedProposal>,
         referenced_proposal_refs: Vec<Vec<u8>>,
         removed_leaf_indices: Vec<u32>,
+        /// Exact sorted targets when the member Commit carries only distinct
+        /// Removes, its required UpdatePath and the required governance binding
+        /// refresh. Authority must still check the binding and recompute all
+        /// targets and sender eligibility at its own locked cut.
+        pure_removals: Option<Vec<u32>>,
         /// A remove followed by an add at the same index occurs in both lists.
         added_leaves: Vec<MlsPublicEndpointLeaf>,
         /// Staged Add identity for each installed leaf. External commits have
@@ -813,6 +818,22 @@ impl MlsPublicGroupTracker {
                     .collect::<Vec<_>>();
                 removed.sort();
                 removed.dedup();
+                // An Arkret member Commit must refresh 0xF1C0 via one RFC
+                // GroupContextExtensions proposal. All other extensions must
+                // survive unchanged. Compare the actual proposal queue before
+                // merging, not just the leaves that happened to disappear.
+                let removal_base = (matches!(sender, Sender::Member(_))
+                    && staged.update_path_leaf_node().is_some()
+                    && !removed.is_empty()
+                    && removed.len() == staged.remove_proposals().count()
+                    && staged.queued_proposals().count() == removed.len() + 1
+                    && staged.queued_proposals().any(|proposal| {
+                        matches!(
+                            proposal.proposal(),
+                            openmls::prelude::Proposal::GroupContextExtensions(_)
+                        )
+                    }))
+                .then(|| self.public_group.group_context().extensions().clone());
                 let mut updated = staged
                     .update_proposals()
                     .filter_map(|p| {
@@ -970,7 +991,21 @@ impl MlsPublicGroupTracker {
                 for index in &removed {
                     updated.remove(index);
                 }
+                let pure_removals = removal_base.and_then(|mut before| {
+                    let governance = openmls::prelude::ExtensionType::Unknown(
+                        arkret_models_crypto::MLS_GOVERNANCE_BINDING_EXTENSION_TYPE,
+                    );
+                    let mut after = self.public_group.group_context().extensions().clone();
+                    before.remove(governance)?;
+                    after.remove(governance)?;
+                    let binding = self.governance_binding().ok()?;
+                    (before == after
+                        && binding.previous_epoch() == previous_epoch
+                        && binding.next_epoch() == self.epoch())
+                    .then(|| removed.clone())
+                });
                 Ok(MlsPublicHandshakeTransition::Commit {
+                    pure_removals,
                     sender_class,
                     sender_leaf,
                     previous_epoch,

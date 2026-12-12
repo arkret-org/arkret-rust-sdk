@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_wire::base64url::base64url_encode;
 use arkret_wire::{
-    AccountDataKey, ActorId, BlobId, CallId, DeviceId, DidCoreId, EventId,
+    AccountDataKey, ActorId, BlobRef, CallId, DeviceId, DidCoreId, EventId,
     HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, Hlc, RealmId, Result, ScheduledSendId, SchemaId,
     ScopeRef, StrandId, WireError, canonical,
 };
@@ -1322,7 +1322,7 @@ impl SearchPolicy {
 #[serde(deny_unknown_fields)]
 pub struct EncryptedShardRef {
     pub shard_key: String,
-    pub blob_ref: BlobId,
+    pub blob_ref: BlobRef,
 }
 
 impl EncryptedShardRef {
@@ -1339,6 +1339,10 @@ impl EncryptedShardRef {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EncryptedIndexManifest {
+    #[serde(
+        serialize_with = "ScopeRef::serialize_chat",
+        deserialize_with = "ScopeRef::deserialize_chat"
+    )]
     pub scope_ref: ScopeRef,
     pub index_generation: u64,
     pub shards: Vec<EncryptedShardRef>,
@@ -1346,6 +1350,16 @@ pub struct EncryptedIndexManifest {
 }
 
 impl EncryptedIndexManifest {
+    pub fn validate_for_account_data_key(&self, namespace_key: &[u8], key: &str) -> Result<()> {
+        self.validate()?;
+        if search_index_manifest_account_data_key(namespace_key, &self.scope_ref)? != key {
+            return Err(WireError::Protocol(
+                "decrypted search manifest differs from its account data scope".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         self.scope_ref.validate_chat()?;
         if self.shards.is_empty() {
@@ -1710,6 +1724,10 @@ pub enum FileTransferStatus {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BlindIndexQuery {
+    #[serde(
+        serialize_with = "ScopeRef::serialize_chat",
+        deserialize_with = "ScopeRef::deserialize_chat"
+    )]
     pub effective_scope: ScopeRef,
     pub epoch: u64,
     pub index_generation: u64,
@@ -2322,13 +2340,12 @@ pub fn draft_account_data_key(
 
 pub fn search_index_manifest_account_data_key(
     namespace_key: &[u8],
-    realm_id: &RealmId,
+    scope_ref: &ScopeRef,
 ) -> Result<String> {
-    Ok(format!(
-        "{accountdatakey_search_index_manifest_v1}:{}",
-        realm_key(namespace_key, realm_id.as_str())?,
-        accountdatakey_search_index_manifest_v1 = AccountDataKey::SEARCH_INDEX_MANIFEST_V1
-    ))
+    scope_ref.validate_chat()?;
+    let namespace = AccountDataKey::SEARCH_INDEX_MANIFEST_V1;
+    let suffix = derive_account_data_key(namespace_key, &(namespace, scope_ref))?;
+    Ok(format!("{namespace}:{suffix}"))
 }
 
 pub fn file_transfer_account_data_key(namespace_key: &[u8], transfer_id: &str) -> Result<String> {
@@ -2450,8 +2467,8 @@ pub fn validate_private_account_data_key(key: &str) -> Result<()> {
             private_key_error()
         };
     }
-    if let Some(realm_key) = key.strip_prefix("ak.search.index_manifest.v1:") {
-        return if looks_derived_key(realm_key) {
+    if let Some(scope_key) = key.strip_prefix("ak.search.index_manifest.v1:") {
+        return if looks_derived_key(scope_key) {
             Ok(())
         } else {
             private_key_error()
@@ -2850,4 +2867,39 @@ fn deserialize_ui_extensions<'de, D: serde::Deserializer<'de>>(
     let entries = UiExtensions::deserialize(de)?;
     validate_ui_extensions(&entries).map_err(serde::de::Error::custom)?;
     Ok(entries)
+}
+
+#[cfg(test)]
+mod search_manifest_tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn encrypted_shards_keep_upload_addresses_under_each_native_scope() {
+        let namespace = [71u8; 32];
+        for scope in [
+            json!({"kind":"realm","realm_id":"ak:realm:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7"}),
+            json!({"kind":"sidecar","sidecar_id":"ak:sidecar:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7"}),
+        ] {
+            let wire = json!({
+                "scope_ref":scope,"index_generation":3,"updated_hlc":"1770000000000:1:test",
+                "shards":[
+                    {"shard_key":"aabbccddeeff0011","blob_ref":format!("ak:blob:sha256:{}", "1".repeat(64))},
+                    {"shard_key":"1122334455667788","blob_ref":format!("ak:blob:blake3:{}", "a".repeat(64))}
+                ]
+            });
+            let manifest: EncryptedIndexManifest = serde_json::from_value(wire.clone()).unwrap();
+            let suffix =
+                derive_account_data_key(&namespace, &json!(["ak.search.index_manifest.v1", scope]))
+                    .unwrap();
+            manifest
+                .validate_for_account_data_key(
+                    &namespace,
+                    &format!("ak.search.index_manifest.v1:{suffix}"),
+                )
+                .unwrap();
+            assert_eq!(serde_json::to_value(&manifest).unwrap(), wire);
+        }
+    }
 }

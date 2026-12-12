@@ -34,8 +34,8 @@ pub struct StrandStageSetPayload {
 /// `target_space_id` — writers MUST NOT put `list_space_id` directly on the
 /// payload (`additionalProperties:false` enforces this; the reducer compiles
 /// `target_space_id` into the position cell). `from_space_id` is an optional
-/// hint the reducer can infer. Required: `board_space_id`, `strand_id`,
-/// `target_space_id`, `rank`.
+/// hint the reducer can infer. Clearing requires a null destination and
+/// an exact position preimage. Only placement carries a rank.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StrandMovePayload {
@@ -44,8 +44,11 @@ pub struct StrandMovePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub from_space_id: Option<SpaceId>,
-    pub target_space_id: SpaceId,
-    pub rank: String,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub target_space_id: Option<SpaceId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub rank: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"

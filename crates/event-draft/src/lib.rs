@@ -60,7 +60,10 @@ pub use operation::{
     ProjectionContext, local_operation_spec,
 };
 pub use payloads::StrandCreateObject;
-pub use rank::{canonical_even_ranks, rank_between, rank_exhausted};
+pub use rank::{
+    apply_rank_rebalance, canonical_even_ranks, prepare_rank_rebalance, rank_between,
+    rank_exhausted,
+};
 pub use registry::{
     EventDraftKindConformanceVector, EventDraftKindRegistry, EventDraftKindSpec,
     EventDraftKindValidation, event_draft_kind_conformance_vectors,

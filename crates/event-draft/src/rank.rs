@@ -1,5 +1,8 @@
 //! LexoRank-style rank interval arithmetic for container ordering drafts.
 
+use arkret_models_collaboration::events_payloads::SpaceRebalanceRanksPayload;
+use arkret_wire::{Hash, ReasonCode, SpaceId, StrandId};
+
 use crate::{EventDraftError, Result};
 
 const RANK_ALPHABET: &[u8; 62] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -114,9 +117,133 @@ pub fn canonical_even_ranks(n: usize) -> Result<Vec<String>> {
     Ok(out)
 }
 
+/// Active positions read at a single board/list cut, ordered by rank and
+/// Strand id. The caller supplies the complete list and checks authority.
+struct ListSnapshot {
+    ordered: Vec<(StrandId, String)>,
+}
+
+impl ListSnapshot {
+    fn new(mut positions: Vec<(StrandId, String)>) -> Result<Self> {
+        let mut ids = std::collections::BTreeSet::new();
+        for (strand, rank) in &positions {
+            if rank.is_empty() || !ids.insert(strand) {
+                return Err(EventDraftError::Protocol(
+                    "list snapshot requires one nonempty rank per Strand".into(),
+                ));
+            }
+            validate_rank_boundary(rank)?;
+        }
+        positions.sort_unstable_by(|(a, x), (b, y)| x.cmp(y).then_with(|| a.cmp(b)));
+        Ok(Self { ordered: positions })
+    }
+
+    fn digest(&self) -> Result<Hash> {
+        #[derive(serde::Serialize)]
+        struct Position<'a> {
+            strand_id: &'a StrandId,
+            rank: &'a str,
+        }
+        let before: Vec<_> = self
+            .ordered
+            .iter()
+            .map(|(strand_id, rank)| Position { strand_id, rank })
+            .collect();
+        Ok(Hash::new(arkret_canonical::canonical_sha256(&before)?)?)
+    }
+
+    fn require_rebalance(&self) -> Result<()> {
+        if self.ordered.first().is_some_and(|(_, rank)| rank == "0")
+            || self.ordered.iter().any(|(_, rank)| rank.len() >= 64)
+            || rank_exhausted(self.ordered.last().map(|(_, rank)| rank.as_str()), None)?
+        {
+            return Ok(());
+        }
+        for pair in self.ordered.windows(2) {
+            let (left, right) = (&pair[0].1, &pair[1].1);
+            if left == right || rank_exhausted(Some(left), Some(right))? {
+                return Ok(());
+            }
+        }
+        Err(EventDraftError::Protocol(
+            ReasonCode::RANK_REBALANCE_NOT_NEEDED.into(),
+        ))
+    }
+}
+
+/// Draft the fixed-size §3.6.1 guard from the observed complete list.
+pub fn prepare_rank_rebalance(
+    board_space_id: SpaceId,
+    list_space_id: SpaceId,
+    positions: Vec<(StrandId, String)>,
+) -> Result<SpaceRebalanceRanksPayload> {
+    let snapshot = ListSnapshot::new(positions)?;
+    snapshot.require_rebalance()?;
+    let payload = SpaceRebalanceRanksPayload {
+        board_space_id,
+        list_space_id,
+        expected_card_count: snapshot.ordered.len() as u64,
+        expected_list_snapshot_digest: snapshot.digest()?,
+    };
+    payload.validate()?;
+    Ok(payload)
+}
+
+/// Verify the count and exact ordered snapshot before computing the only
+/// permitted new ranks. Persist all returned values under one StreamCommit.
+pub fn apply_rank_rebalance(
+    payload: &SpaceRebalanceRanksPayload,
+    positions: Vec<(StrandId, String)>,
+) -> Result<Vec<(StrandId, String)>> {
+    payload.validate()?;
+    if positions.len() as u64 != payload.expected_card_count {
+        return Err(EventDraftError::Protocol(
+            ReasonCode::RANK_REBALANCE_STALE_SNAPSHOT.into(),
+        ));
+    }
+    let snapshot = ListSnapshot::new(positions)?;
+    if snapshot.digest()? != payload.expected_list_snapshot_digest {
+        return Err(EventDraftError::Protocol(
+            ReasonCode::RANK_REBALANCE_STALE_SNAPSHOT.into(),
+        ));
+    }
+    snapshot.require_rebalance()?;
+    let ranks = canonical_even_ranks(snapshot.ordered.len())?;
+    Ok(snapshot
+        .ordered
+        .into_iter()
+        .map(|(strand, _)| strand)
+        .zip(ranks)
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::canonical_even_ranks;
+    use super::*;
+
+    #[test]
+    fn authority_rebalance_preserves_total_order_across_snapshot_read_orders() {
+        let board = SpaceId::new("ak:space:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7").unwrap();
+        let list = SpaceId::new("ak:space:AUl4PuPYccbXn1G6ELp6eIIBxEMjcgAj8cXBfX9KLb1G").unwrap();
+        let a = StrandId::new("ak:strand:AUifoAUG8AEOHYXp999WnI7WlLt19ByDoqYUsFwbw4A4").unwrap();
+        let b = StrandId::new("ak:strand:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7").unwrap();
+        for (first, second) in [
+            ("0".into(), "T".into()),
+            ("P".into(), "P".into()),
+            ("V".into(), "V0".into()),
+            ("M".into(), "z".repeat(128)),
+            ("1".repeat(64), "A".into()),
+        ] {
+            let mut positions = vec![(b.clone(), second), (a.clone(), first)];
+            let guard =
+                prepare_rank_rebalance(board.clone(), list.clone(), positions.clone()).unwrap();
+            positions.reverse();
+            assert_eq!(
+                apply_rank_rebalance(&guard, positions).unwrap(),
+                vec![(a.clone(), "L00000".into()), (b.clone(), "f00000".into())],
+            );
+        }
+    }
 
     #[test]
     fn canonical_even_ranks_kats() {

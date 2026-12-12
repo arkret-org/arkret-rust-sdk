@@ -252,7 +252,7 @@ event_payload_accessors! {
     event_spec::StrandRestore => (as_strand_restore, ObjectLifecyclePayload),
     event_spec::StrandStageSet => (as_strand_stage_set, StrandStageSetPayload),
     event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandPatchPayload),
-    event_spec::StrandMove => (as_strand_move, StrandMovePayload),
+    event_spec::StrandMove => (as_strand_move, StrandMovePayload, StrandMovePayload::validate),
     event_spec::StrandReorder => (as_strand_reorder, StrandReorderPayload),
     event_spec::AgentInteractionSet => (as_agent_interaction_set, AgentInteractionSetPayload),
     event_spec::StrandWatchSet => (as_strand_watch_set, StrandWatchSetPayload),

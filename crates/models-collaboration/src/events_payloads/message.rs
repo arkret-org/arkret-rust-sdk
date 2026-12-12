@@ -1310,7 +1310,7 @@ fn validate_code_content_block(block: &Value) -> ContentBlockValidationResult<()
 pub(super) fn validate_nested_content_block(block: &Value) -> ContentBlockValidationResult<()> {
     if matches!(
         block.get("kind").and_then(Value::as_str),
-        Some("ak.content.poll" | "ak.content.poll_response" | "ak.content.contact_verification")
+        Some(CONTENT_KIND_POLL | CONTENT_KIND_POLL_RESPONSE | "ak.content.contact_verification")
     ) {
         return Err(ContentBlockValidationError::new(
             "interactive controls require a top-level Message",

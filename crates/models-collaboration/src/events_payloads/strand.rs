@@ -313,10 +313,26 @@ impl StrandMovePayload {
         Self {
             board_space_id,
             strand_id,
-            target_space_id,
-            rank: rank.into(),
+            target_space_id: Some(target_space_id),
+            rank: Some(rank.into()),
             from_space_id: None,
             expected_position: None,
+        }
+    }
+
+    /// Remove only the board position that was actually observed.
+    pub fn clear(
+        board_space_id: SpaceId,
+        strand_id: StrandId,
+        expected_position: StrandPositionCurrent,
+    ) -> Self {
+        Self {
+            board_space_id,
+            strand_id,
+            target_space_id: None,
+            rank: None,
+            from_space_id: None,
+            expected_position: Some(Some(expected_position)),
         }
     }
 
@@ -336,7 +352,34 @@ impl StrandMovePayload {
         self
     }
 
+    pub fn validate(&self) -> Result<()> {
+        match (&self.target_space_id, &self.rank, &self.expected_position) {
+            (Some(_), Some(rank), _) => validate_chat_rank(rank)?,
+            (None, None, Some(Some(_))) => {}
+            _ => {
+                return Err(WireError::Protocol(
+                    "placement needs a rank and clearing needs an exact preimage without rank"
+                        .into(),
+                ));
+            }
+        }
+        if let Some(expected) = &self.expected_position {
+            if let Some(previous) = expected {
+                validate_chat_rank(&previous.rank)?;
+            }
+            if self.from_space_id.as_ref().is_some_and(|source| {
+                expected.as_ref().map(|position| &position.list_space_id) != Some(source)
+            }) {
+                return Err(WireError::Protocol(
+                    "source list differs from the position preimage".into(),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub fn to_value(&self) -> Result<Value> {
+        self.validate()?;
         serde_json::to_value(self)
             .map_err(|err| WireError::Protocol(format!("strand move payload serialize: {err}")))
     }
@@ -452,6 +495,24 @@ mod position_preimage_tests {
     use serde_json::json;
 
     use super::{StrandMovePayload, StrandReorderPayload};
+
+    #[test]
+    fn clear_position_round_trips_with_its_whole_preimage_and_no_rank() {
+        let board = "ak:space:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7";
+        let strand = "ak:strand:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7";
+        let preimage = json!({"list_space_id":"ak:space:AUl4PuPYccbXn1G6ELp6eIIBxEMjcgAj8cXBfX9KLb1G","rank":"a0"});
+        let clear = StrandMovePayload::clear(
+            arkret_wire::SpaceId::new(board).unwrap(),
+            arkret_wire::StrandId::new(strand).unwrap(),
+            serde_json::from_value(preimage.clone()).unwrap(),
+        );
+        let wire = json!({"board_space_id":board,"strand_id":strand,"target_space_id":null,"expected_position":preimage});
+        assert_eq!(clear.to_value().unwrap(), wire);
+        assert_eq!(
+            serde_json::from_value::<StrandMovePayload>(wire).unwrap(),
+            clear
+        );
+    }
 
     #[test]
     fn move_can_compare_absence_and_reorder_compares_a_complete_position() {

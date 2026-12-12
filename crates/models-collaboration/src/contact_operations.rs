@@ -2140,7 +2140,7 @@ struct ContactViewWire {
     state: ContactState,
     #[serde(default)]
     request_event_ref: Option<EventId>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_message")]
     request_message: Option<String>,
     #[serde(default)]
     response_event_ref: Option<EventId>,
@@ -2430,6 +2430,23 @@ mod contact_list_projection_tests {
         let row: ContactView = serde_json::from_value(pending).unwrap();
         assert_eq!(row.state, ContactState::PendingIncoming);
         assert!(row.next_prepare_input.is_none());
+    }
+
+    #[test]
+    fn pending_incoming_preserves_the_full_signed_unicode_message() {
+        let mut pending = accepted_row();
+        let object = pending.as_object_mut().unwrap();
+        object.insert("state".into(), json!("pending_incoming"));
+        object.remove("next_prepare_input");
+        object.remove("effective_scopes");
+        let message = format!(" e\u{301}{} ", "🦜".repeat(1996));
+        object.insert("request_message".into(), json!(message));
+        let row: ContactView = serde_json::from_value(pending).unwrap();
+        assert_eq!(row.request_message.as_deref(), Some(message.as_str()));
+        assert_eq!(
+            serde_json::to_value(row).unwrap()["request_message"],
+            message
+        );
     }
 
     #[test]
