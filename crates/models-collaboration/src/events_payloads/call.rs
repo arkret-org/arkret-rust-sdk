@@ -660,6 +660,42 @@ impl CallRecordingEncryption {
     }
 }
 
+impl CallTranscriptEncryption {
+    pub fn validate(&self) -> Result<()> {
+        if self.exporter_label != ExporterLabelId::RTC_TRANSCRIPT_KEY_V1 {
+            return schema_violation("transcript exporter label mismatch");
+        }
+        validate_recording_nonce_prefix(&self.nonce_prefix)?;
+        recording_stream_geometry(16, self.segment_bytes)?;
+        self.context
+            .origin
+            .validate_for_scope(&self.context.scope_ref)?;
+        self.key_ref.group_state_ref.event_id()?;
+        Ok(())
+    }
+
+    pub fn validate_start_binding(
+        &self,
+        start_id: &EventId,
+        start: &CallRecordingStartPayload,
+    ) -> Result<()> {
+        start
+            .validate()
+            .map_err(|e| WireError::Protocol(e.into()))?;
+        self.validate()?;
+        if start.capture_kind != RecordingCaptureKind::Transcript
+            || start.capture_metadata.key_ref.as_ref() != Some(&self.key_ref)
+            || self.context.transcript_start_event_id != *start_id
+            || self.context.call_id != start.call_id
+            || self.context.recording_id != start.recording_id
+            || self.context.origin.producer() != start.capture_producer
+        {
+            return schema_violation("transcript encryption differs from original signed Start");
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallRecordingRetention {

@@ -1,4 +1,4 @@
-//! RTC recording STREAM codec. This is not the attachment codec.
+//! RTC recording and transcript STREAM codec.
 //!
 //! The key must come from the original authorized MLS epoch. This byte layer
 //! does not establish current authority or execute a host's epoch-install fence.
@@ -10,7 +10,8 @@ use arkret_canonical::base64url_encode;
 use arkret_canonical::canonical::{ContentHasher, DigestSuite, canonical_json_bytes, digest_suite};
 use arkret_models_collaboration::events_payloads::call::{
     CallRecordingArtifact, CallRecordingEncryption, CallRecordingEncryptionAlgorithm,
-    CallRecordingEncryptionContext, recording_stream_geometry, validate_recording_media_type,
+    CallRecordingEncryptionContext, CallTranscriptArtifact, CallTranscriptEncryption,
+    CallTranscriptEncryptionContext, recording_stream_geometry, validate_recording_media_type,
     validate_recording_nonce_prefix,
 };
 use arkret_models_crypto::{EncryptedAttachmentKeyRef, MAX_SEGMENT_COUNT};
@@ -25,16 +26,33 @@ use crate::{Error, Result};
 const TAG_BYTES: usize = 16;
 
 #[derive(Serialize)]
-struct SegmentAad<'a> {
-    encryption_algorithm: &'a str,
-    exporter_label: &'a str,
-    context: &'a CallRecordingEncryptionContext,
-    key_ref: &'a EncryptedAttachmentKeyRef,
-    nonce_prefix: &'a Base64UrlString,
-    segment_bytes: u32,
+struct SegmentAad<'a, E> {
+    #[serde(flatten)]
+    encryption: &'a E,
     media_type: &'a str,
     segment_index: u32,
     last_segment_flag: u8,
+}
+
+// The two descriptors have distinct labels and Start fields. Retain the
+// signed representation of each descriptor when authenticating a segment.
+fn segment_aad<E: Serialize>(
+    encryption: &E,
+    media_type: &str,
+    segment_index: u32,
+    last: bool,
+) -> Result<Vec<u8>> {
+    if segment_index >= MAX_SEGMENT_COUNT {
+        return Err(Error::Protocol(
+            "capture segment index exceeds STREAM bound".into(),
+        ));
+    }
+    Ok(canonical_json_bytes(&SegmentAad {
+        encryption,
+        media_type,
+        segment_index,
+        last_segment_flag: u8::from(last),
+    })?)
 }
 
 /// The online transcript excludes output-derived lengths and BlobRef.
@@ -46,22 +64,7 @@ pub fn recording_segment_aad(
 ) -> Result<Vec<u8>> {
     encryption.validate()?;
     validate_recording_media_type(media_type)?;
-    if segment_index >= MAX_SEGMENT_COUNT {
-        return Err(Error::Protocol(
-            "recording segment index exceeds STREAM bound".into(),
-        ));
-    }
-    Ok(canonical_json_bytes(&SegmentAad {
-        encryption_algorithm: encryption.encryption_algorithm.as_str(),
-        exporter_label: &encryption.exporter_label,
-        context: &encryption.context,
-        key_ref: &encryption.key_ref,
-        nonce_prefix: &encryption.nonce_prefix,
-        segment_bytes: encryption.segment_bytes,
-        media_type,
-        segment_index,
-        last_segment_flag: u8::from(last_segment),
-    })?)
+    segment_aad(encryption, media_type, segment_index, last_segment)
 }
 
 /// `prefix[19] || u32_be(index) || last_flag[1]`.
@@ -80,15 +83,18 @@ pub fn recording_segment_nonce(prefix: &[u8; 19], index: u32, last: bool) -> Res
 
 /// Local completion coordinates, not another wire descriptor. Hosts copy these
 /// values into the single CallRecordingArtifact and freeze the exact ciphertext.
-pub struct RecordingStreamOutput {
-    encryption: CallRecordingEncryption,
+pub type RecordingStreamOutput = CaptureStreamOutput<CallRecordingEncryption>;
+pub type TranscriptStreamOutput = CaptureStreamOutput<CallTranscriptEncryption>;
+
+pub struct CaptureStreamOutput<E> {
+    encryption: E,
     media_type: String,
     size_bytes: u64,
     blob_ref: BlobRef,
 }
 
-impl RecordingStreamOutput {
-    pub fn encryption(&self) -> &CallRecordingEncryption {
+impl<E> CaptureStreamOutput<E> {
+    pub fn encryption(&self) -> &E {
         &self.encryption
     }
     pub fn media_type(&self) -> &str {
@@ -104,9 +110,13 @@ impl RecordingStreamOutput {
 
 /// Holds at most the last plaintext segment. A failed emit poisons this attempt:
 /// the sink may already have persisted bytes and must not be retried as encryption.
-pub struct RecordingStreamEncoder {
+pub type RecordingStreamEncoder = CaptureStreamEncoder<CallRecordingEncryption>;
+pub type TranscriptStreamEncoder = CaptureStreamEncoder<CallTranscriptEncryption>;
+
+pub struct CaptureStreamEncoder<E> {
+    segment_bytes: u32,
     key: Zeroizing<[u8; 32]>,
-    encryption: CallRecordingEncryption,
+    encryption: E,
     media_type: String,
     prefix: [u8; 19],
     pending: Zeroizing<Vec<u8>>,
@@ -116,7 +126,7 @@ pub struct RecordingStreamEncoder {
     failed: bool,
 }
 
-impl RecordingStreamEncoder {
+impl CaptureStreamEncoder<CallRecordingEncryption> {
     /// A new attempt always draws a fresh prefix, including an attempt following
     /// partial output or a crash. Exact retry reuses frozen bytes, not this method.
     pub fn fresh(
@@ -162,10 +172,51 @@ impl RecordingStreamEncoder {
             segment_bytes,
         };
         encryption.validate()?;
+        Self::configured(key, encryption, prefix, segment_bytes, media_type, suite)
+    }
+}
+
+impl CaptureStreamEncoder<CallTranscriptEncryption> {
+    pub fn fresh(
+        key: [u8; 32],
+        context: CallTranscriptEncryptionContext,
+        key_ref: EncryptedAttachmentKeyRef,
+        segment_bytes: u32,
+        media_type: String,
+        suite: DigestSuite,
+    ) -> Result<Self> {
+        let key = Zeroizing::new(key);
+        let mut prefix = [0; 19];
+        getrandom::fill(&mut prefix).map_err(|error| Error::Crypto(error.to_string()))?;
+        let encryption = CallTranscriptEncryption {
+            encryption_algorithm:
+                CallRecordingEncryptionAlgorithm::MlsExporterAeadXchacha20poly1305Stream,
+            exporter_label: ExporterLabelId::RTC_TRANSCRIPT_KEY_V1.to_owned(),
+            context,
+            key_ref,
+            segment_bytes,
+            nonce_prefix: Base64UrlString::new(base64url_encode(prefix))
+                .map_err(|error| Error::Protocol(error.to_owned()))?,
+        };
+        encryption.validate()?;
+        Self::configured(key, encryption, prefix, segment_bytes, media_type, suite)
+    }
+}
+
+impl<E: Serialize> CaptureStreamEncoder<E> {
+    fn configured(
+        key: Zeroizing<[u8; 32]>,
+        encryption: E,
+        prefix: [u8; 19],
+        segment_bytes: u32,
+        media_type: String,
+        suite: DigestSuite,
+    ) -> Result<Self> {
         validate_recording_media_type(&media_type)?;
         Ok(Self {
             key,
             encryption,
+            segment_bytes,
             media_type,
             prefix,
             pending: Zeroizing::new(Vec::with_capacity(segment_bytes as usize)),
@@ -176,7 +227,7 @@ impl RecordingStreamEncoder {
         })
     }
 
-    pub fn encryption(&self) -> &CallRecordingEncryption {
+    pub fn encryption(&self) -> &E {
         &self.encryption
     }
 
@@ -191,7 +242,7 @@ impl RecordingStreamEncoder {
             return Err(Error::Protocol("recording attempt is poisoned".into()));
         }
         while !plaintext.is_empty() {
-            if self.pending.len() == self.encryption.segment_bytes as usize
+            if self.pending.len() == self.segment_bytes as usize
                 && let Err(error) = self.emit_segment(false, &mut emit)
             {
                 self.failed = true;
@@ -199,7 +250,7 @@ impl RecordingStreamEncoder {
             }
             let take = plaintext
                 .len()
-                .min(self.encryption.segment_bytes as usize - self.pending.len());
+                .min(self.segment_bytes as usize - self.pending.len());
             self.pending.extend_from_slice(&plaintext[..take]);
             plaintext = &plaintext[take..];
         }
@@ -217,7 +268,7 @@ impl RecordingStreamEncoder {
             ));
         }
         let nonce = recording_segment_nonce(&self.prefix, self.index, last)?;
-        let aad = recording_segment_aad(&self.encryption, &self.media_type, self.index, last)?;
+        let aad = segment_aad(&self.encryption, &self.media_type, self.index, last)?;
         let cipher = XChaCha20Poly1305::new((&*self.key).into());
         let ciphertext = cipher
             .encrypt(
@@ -248,17 +299,17 @@ impl RecordingStreamEncoder {
     pub fn finish(
         mut self,
         mut emit: impl FnMut(&[u8]) -> Result<()>,
-    ) -> Result<RecordingStreamOutput> {
+    ) -> Result<CaptureStreamOutput<E>> {
         if self.failed {
             return Err(Error::Protocol("recording attempt is poisoned".into()));
         }
         self.emit_segment(true, &mut emit)?;
-        let (_, count) = recording_stream_geometry(self.size_bytes, self.encryption.segment_bytes)?;
+        let (_, count) = recording_stream_geometry(self.size_bytes, self.segment_bytes)?;
         if count != self.index {
             return Err(Error::Protocol("recording stream geometry mismatch".into()));
         }
         let blob_ref = BlobRef::new(format!("ak:blob:{}", self.hasher.finish()))?;
-        Ok(RecordingStreamOutput {
+        Ok(CaptureStreamOutput {
             encryption: self.encryption,
             media_type: self.media_type,
             size_bytes: self.size_bytes,
@@ -271,9 +322,13 @@ impl RecordingStreamEncoder {
 /// `finish` verifies the whole BlobRef. A host must not publish/mark complete or
 /// replace the durable artifact before that final success. No sink retry is
 /// allowed after an uncertain write; create a fresh decoder for frozen bytes.
-pub struct RecordingStreamDecoder {
+pub type RecordingStreamDecoder = CaptureStreamDecoder<CallRecordingEncryption>;
+pub type TranscriptStreamDecoder = CaptureStreamDecoder<CallTranscriptEncryption>;
+
+pub struct CaptureStreamDecoder<E> {
+    segment_bytes: u32,
     key: Zeroizing<[u8; 32]>,
-    encryption: CallRecordingEncryption,
+    encryption: E,
     media_type: String,
     prefix: [u8; 19],
     pending: Zeroizing<Vec<u8>>,
@@ -287,14 +342,50 @@ pub struct RecordingStreamDecoder {
     failed: bool,
 }
 
-impl RecordingStreamDecoder {
+impl CaptureStreamDecoder<CallRecordingEncryption> {
     pub fn new(key: [u8; 32], artifact: &CallRecordingArtifact) -> Result<Self> {
         let key = Zeroizing::new(key);
         artifact.validate()?;
-        let (plaintext_size, count) =
-            recording_stream_geometry(artifact.size_bytes, artifact.encryption.segment_bytes)?;
-        let digest = artifact
-            .blob_ref
+        Self::configured(
+            key,
+            artifact.encryption.clone(),
+            validate_recording_nonce_prefix(&artifact.encryption.nonce_prefix)?,
+            artifact.encryption.segment_bytes,
+            artifact.media_type.clone(),
+            &artifact.blob_ref,
+            artifact.size_bytes,
+        )
+    }
+}
+
+impl CaptureStreamDecoder<CallTranscriptEncryption> {
+    pub fn new(key: [u8; 32], artifact: &CallTranscriptArtifact) -> Result<Self> {
+        let key = Zeroizing::new(key);
+        artifact.validate()?;
+        Self::configured(
+            key,
+            artifact.encryption.clone(),
+            validate_recording_nonce_prefix(&artifact.encryption.nonce_prefix)?,
+            artifact.encryption.segment_bytes,
+            artifact.media_type.clone(),
+            &artifact.blob_ref,
+            artifact.size_bytes,
+        )
+    }
+}
+
+impl<E: Serialize> CaptureStreamDecoder<E> {
+    fn configured(
+        key: Zeroizing<[u8; 32]>,
+        encryption: E,
+        prefix: [u8; 19],
+        segment_bytes: u32,
+        media_type: String,
+        blob_ref: &BlobRef,
+        size_bytes: u64,
+    ) -> Result<Self> {
+        let (plaintext_size, count) = recording_stream_geometry(size_bytes, segment_bytes)?;
+        let digest = blob_ref
             .as_str()
             .strip_prefix("ak:blob:")
             .ok_or_else(|| Error::Protocol("invalid recording BlobRef".into()))?;
@@ -304,14 +395,13 @@ impl RecordingStreamDecoder {
             .0;
         Ok(Self {
             key,
-            encryption: artifact.encryption.clone(),
-            media_type: artifact.media_type.clone(),
-            prefix: validate_recording_nonce_prefix(&artifact.encryption.nonce_prefix)?,
-            pending: Zeroizing::new(Vec::with_capacity(
-                artifact.encryption.segment_bytes as usize + TAG_BYTES,
-            )),
+            encryption,
+            segment_bytes,
+            media_type,
+            prefix,
+            pending: Zeroizing::new(Vec::with_capacity(segment_bytes as usize + TAG_BYTES)),
             expected_digest: digest.to_owned(),
-            expected_size: artifact.size_bytes,
+            expected_size: size_bytes,
             plaintext_size,
             count,
             next: 0,
@@ -354,10 +444,9 @@ impl RecordingStreamDecoder {
             }
             let last = self.next + 1 == self.count;
             let plain_len = if last {
-                self.plaintext_size
-                    - u64::from(self.encryption.segment_bytes) * u64::from(self.count - 1)
+                self.plaintext_size - u64::from(self.segment_bytes) * u64::from(self.count - 1)
             } else {
-                u64::from(self.encryption.segment_bytes)
+                u64::from(self.segment_bytes)
             };
             let segment_len = usize::try_from(plain_len)
                 .map_err(|_| Error::Protocol("recording segment exceeds address space".into()))?
@@ -367,8 +456,7 @@ impl RecordingStreamDecoder {
             ciphertext = &ciphertext[take..];
             if self.pending.len() == segment_len {
                 let nonce = recording_segment_nonce(&self.prefix, self.next, last)?;
-                let aad =
-                    recording_segment_aad(&self.encryption, &self.media_type, self.next, last)?;
+                let aad = segment_aad(&self.encryption, &self.media_type, self.next, last)?;
                 let cipher = XChaCha20Poly1305::new((&*self.key).into());
                 let plaintext = Zeroizing::new(
                     cipher
@@ -424,21 +512,34 @@ pub fn decrypt_recording(
     artifact: &CallRecordingArtifact,
     ciphertext: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>> {
-    artifact.validate()?;
-    if u64::try_from(ciphertext.len()).ok() != Some(artifact.size_bytes) {
+    decrypt_capture(RecordingStreamDecoder::new(*key, artifact)?, ciphertext)
+}
+
+/// Authenticate the entire original transcript before releasing any bytes.
+pub fn decrypt_transcript(
+    key: &[u8; 32],
+    artifact: &CallTranscriptArtifact,
+    ciphertext: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
+    decrypt_capture(TranscriptStreamDecoder::new(*key, artifact)?, ciphertext)
+}
+
+fn decrypt_capture<E: Serialize>(
+    mut decoder: CaptureStreamDecoder<E>,
+    ciphertext: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
+    if u64::try_from(ciphertext.len()).ok() != Some(decoder.expected_size) {
         return Err(Error::Protocol(
-            "recording stored ciphertext length differs from artifact".into(),
+            "capture stored ciphertext length differs from artifact".into(),
         ));
     }
-    let (plain_bytes, _) =
-        recording_stream_geometry(artifact.size_bytes, artifact.encryption.segment_bytes)?;
+    let plain_bytes = decoder.plaintext_size;
     let capacity = usize::try_from(plain_bytes)
         .map_err(|_| Error::Protocol("recording plaintext exceeds address space".into()))?;
     let mut plaintext = Zeroizing::new(Vec::new());
     plaintext
         .try_reserve_exact(capacity)
         .map_err(|_| Error::Protocol("recording plaintext allocation failed".into()))?;
-    let mut decoder = RecordingStreamDecoder::new(*key, artifact)?;
     decoder.push_to(ciphertext, |segment| {
         plaintext.extend_from_slice(segment);
         Ok(())

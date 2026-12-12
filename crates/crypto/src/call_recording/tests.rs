@@ -252,3 +252,65 @@ fn uncertain_sink_poisoning_requires_fresh_attempt_and_prefix() {
             .is_err()
     );
 }
+
+#[test]
+fn transcript_uses_its_signed_start_context_for_recovery_and_fresh_streams() {
+    let data = arkret_schema_conformance::spec_json_artifact("fixtures/call-current-fixture.json")
+        .unwrap();
+    let sample = &data["capture_transcripts"]["transcript_codec_kat"];
+    let mut artifact: CallTranscriptArtifact =
+        serde_json::from_value(sample["artifact"].clone()).unwrap();
+    let key: [u8; 32] = decode(&sample["expected"]["key"]).try_into().unwrap();
+    #[cfg(feature = "aead")]
+    {
+        let actual = crate::mls_exporter::mls_exporter_from_secret(
+            &decode(&sample["qualified_source"]["exporter_secret"]),
+            ExporterLabelId::RTC_TRANSCRIPT_KEY_V1,
+            &canonical_json_bytes(&artifact.encryption.context).unwrap(),
+            32,
+        )
+        .unwrap();
+        assert_eq!(actual.as_slice(), key);
+    }
+    let expected = decode(&sample["plaintext"]);
+    let stored = decode(&sample["expected"]["ciphertext"]);
+    assert_eq!(
+        decrypt_transcript(&key, &artifact, &stored)
+            .unwrap()
+            .as_slice(),
+        expected
+    );
+    let mut encoder = TranscriptStreamEncoder::fresh(
+        key,
+        artifact.encryption.context.clone(),
+        artifact.encryption.key_ref.clone(),
+        artifact.encryption.segment_bytes,
+        artifact.media_type.clone(),
+        DigestSuite::Sha256,
+    )
+    .unwrap();
+    let mut ciphertext = Vec::new();
+    for chunk in expected.chunks(47) {
+        encoder
+            .push_to(chunk, |part| {
+                ciphertext.extend_from_slice(part);
+                Ok(())
+            })
+            .unwrap();
+    }
+    let output = encoder
+        .finish(|part| {
+            ciphertext.extend_from_slice(part);
+            Ok(())
+        })
+        .unwrap();
+    artifact.encryption = output.encryption().clone();
+    artifact.blob_ref = output.blob_ref().clone();
+    artifact.size_bytes = output.size_bytes();
+    assert_eq!(
+        decrypt_transcript(&key, &artifact, &ciphertext)
+            .unwrap()
+            .as_slice(),
+        expected
+    );
+}
