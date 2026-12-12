@@ -74,25 +74,28 @@ pub(crate) fn validate_backup_source_candidates(
     events: &[&Event],
     sources: Option<&[ContentBackupSource]>,
 ) -> Result<()> {
-    let Some(sources) = sources else {
-        return Ok(());
-    };
-    if sources.is_empty() || sources.len() > events.len() || sources.len() > 2 {
+    let sources = sources.unwrap_or_default();
+    let mut required = Vec::new();
+    for event in events {
+        let payload = serde_json::to_value(&event.payload)?;
+        if !crate::content_slots::registered_content_slots(&event.kind, &payload)?.is_empty()
+            && event.account_device_producer()?.is_some()
+        {
+            required.push(*event);
+        }
+    }
+    if sources.len() != required.len() || sources.len() > 2 {
         return Err(WireError::Protocol(
-            "invalid number of original backup sources".to_owned(),
+            "expected one custody source per encrypted Human Device original".into(),
         ));
     }
-    let mut next = 0;
-    for source in sources {
+    for (source, event) in sources.iter().zip(required) {
         source.attestation.validate()?;
-        let offset = events[next..]
-            .iter()
-            .position(|e| e.event_id == source.attestation.event_ref)
-            .ok_or_else(|| {
-                WireError::Protocol("extra, duplicate or unordered backup source".to_owned())
-            })?;
-        let event = events[next + offset];
-        next += offset + 1;
+        if source.attestation.event_ref != event.event_id {
+            return Err(WireError::Protocol(
+                "backup sources differ from original submission order".into(),
+            ));
+        }
         let declared = &source.attestation;
         let account = declared
             .producer

@@ -25,6 +25,7 @@ pub mod consent_private;
 pub mod contact_operations;
 pub mod contact_trust;
 pub mod content_history;
+pub mod content_slots;
 pub mod device_messages;
 pub mod device_pairing;
 pub mod direct_conversation;

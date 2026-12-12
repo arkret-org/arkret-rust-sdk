@@ -868,6 +868,24 @@ fn genesis_material_members_bound_the_pair_to_the_group_state_material_response(
 }
 
 #[test]
+fn clear_forwarding_accepts_an_explicit_empty_source_list_without_normalizing_its_signed_body() {
+    let evidence = serde_json::to_value(producer_device_evidence()).unwrap();
+    let mut value = forward(&submission_signed_with(DEVICE_FRAGMENT), Some(&evidence));
+    value["content_backup_sources"] = json!([]);
+    assert_schema_and_serde::<PeerAuthoritySubmitRequestBody>(
+        PEER_SCHEMA,
+        "#/$defs/peer_submit_request_body",
+        value.clone(),
+    );
+    let request: PeerAuthorityForwardEventRequestBody = serde_json::from_value(value).unwrap();
+    request.validate().unwrap();
+    assert_eq!(
+        serde_json::to_value(&request).unwrap()["content_backup_sources"],
+        json!([])
+    );
+}
+
+#[test]
 fn backup_sources_reject_present_null_on_forward_carriers() {
     let mut single =
         json!({"branch":"authority_forward", "event_submission":approved_event_submission()});

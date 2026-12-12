@@ -177,3 +177,30 @@ fn source_completeness_requires_an_actual_original() {
         .is_err()
     );
 }
+
+#[test]
+fn agent_realm_slots_keep_root_commitments_with_omitted_or_empty_sources() {
+    // Structural slot projection only. Authority admission separately verifies
+    // the actual runtime signature and the endpoint's native authorization.
+    let mut shape = cases().remove(0);
+    let method = "did:webvh:z6mkfixture:alice.example#runtime-key";
+    shape["producer"]["endpoint"] = json!({"kind":"agent_runtime","verification_method":method});
+    shape["event"]["producer_proof"]["verification_method"] = json!(method);
+    for slot in ["encrypted_content", "encrypted_metadata"] {
+        shape["event"]["payload"][slot]["encryption_context"]["protection"]["backup_refs"] =
+            json!([]);
+    }
+    let event: Event = serde_json::from_value(shape["event"].clone()).unwrap();
+    let producer: ContentEndpoint = serde_json::from_value(shape["producer"].clone()).unwrap();
+    let destination = DidCoreId::new("ak:did_core:web:governor.example").unwrap();
+    for sources in [None, Some([].as_slice())] {
+        arkret_event_draft::validate_cross_station_content_backup_sources(
+            &[&event],
+            sources,
+            std::slice::from_ref(&producer),
+            &destination,
+            "2026-11-08T00:00:02.000Z".parse().unwrap(),
+        )
+        .unwrap();
+    }
+}
