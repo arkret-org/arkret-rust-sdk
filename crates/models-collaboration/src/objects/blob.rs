@@ -7,7 +7,7 @@ pub use arkret_models_crypto::encrypted_attachment::{
     StreamEncryptionScheme, WholeFileEncryptedAttachment, WholeFileEncryptionAlgorithm,
     WholeFileEncryptionScheme,
 };
-use arkret_wire::{ActorId, BlobId, BlobRef, DidCoreId, DidUrl, Hash, RealmId, SchemaId};
+use arkret_wire::{ActorId, BlobId, BlobRef, DidCoreId, DidUrl, Hash, SchemaId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -171,8 +171,12 @@ pub struct BlobPresignAccessScope {
 pub struct BlobPresignPayload {
     pub scheme: String,
     pub blob_ref: BlobRef,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub realm_id: Option<RealmId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub scope_ref: Option<arkret_wire::ScopeRef>,
     pub issuer_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
