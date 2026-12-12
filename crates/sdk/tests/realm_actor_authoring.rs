@@ -67,7 +67,7 @@ fn candidate() -> (RealmActorCreatePayload, Ed25519PayloadSigner) {
         arkret_canonical::ed25519_pubkey_to_did_key_multibase(next.verifying_key().as_bytes());
     let inception = prepare_realm_actor_inception(&RealmActorInceptionInput {
         principal_endpoint: &endpoint,
-        local_id: "ghost-1",
+        local_id: "bot-1",
         version_created_at: at,
         root_seed: &root,
         next_root_public_key_multibase: &next_key,
@@ -115,14 +115,13 @@ fn candidate() -> (RealmActorCreatePayload, Ed25519PayloadSigner) {
         "schema": RealmActorCreatePayload::SCHEMA,
         "actor_id": {"kind":"realm", "realm_actor_id": {"realm_id":realm,"principal_id":project_did_to_core_id(&document.id).unwrap()}},
         "applet_id":"ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb", "service_id":service,
-        "actor_role":"ghost", "request_id":"ak:request:01904100-0000-7000-8000-aaaaaaaaaaaa",
+        "actor_role":"bot", "request_id":"ak:request:01904100-0000-7000-8000-aaaaaaaaaaaa",
         "creation_scope":{"kind":"realm","realm_id":realm},
         "registration_ref":EventId::from_digest(DigestSuite::Sha256,[36;32]),
         "creation_authorization_ref":GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256,[37;32])),
         "initial_resolution":{"did":document.id,"method_history_head":head,"version_id":inception.version_id},
         "method_history_evidence":evidence,"control_method_kid":method,
         "expires_at":"2026-10-20T00:05:00.000Z",
-        "external_ref":{"protocol":"matrix","instance_id":"chat.example","external_id":"external-user"},
         "recovery":{"kind":"manager_native","enabled":true,"content_backup_recipient":{
             "key_agreement_ref":format!("{}#content-backup",document.id),
             "hpke_suite":"ak.hpke_x25519_aead_chacha20poly1305.v1",
@@ -502,9 +501,9 @@ fn management_review_is_bound_to_the_exact_service_candidate_and_business_scope(
     .unwrap();
     let mut review = ManagementReviewRequestBody {
         configuration_ref: None,
-        request_id: "0123456789012345678901".into(),
+        request_id: "ak:request:01904100-0000-7000-8000-cccccccccccc".into(),
         effective_scope: candidate.creation_scope,
-        management_operation: ManagementOperation::MapGhost,
+        management_operation: ManagementOperation::CreateBot,
         requester_actor_id: event.actor_id.clone(),
         target: ManagementReviewTarget::Event {
             event: Box::new(event),

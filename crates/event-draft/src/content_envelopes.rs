@@ -69,8 +69,6 @@ impl EventContentEnvelopesExt for Event {
                 | EventKind::SpaceUpdate
                 | EventKind::StrandUpdate
                 | EventKind::StrandTracksUpdate
-                | EventKind::ProfileCreate
-                | EventKind::ProfileUpdate
         ) {
             return Ok(Vec::new());
         }
@@ -246,11 +244,6 @@ mod tests {
     fn registered_slots_include_non_message_carriers_and_original_paths() {
         for (kind, payload, path) in [
             (
-                EventKind::ProfileCreate,
-                json!({"object":{"encrypted_private_fields":encrypted()}}),
-                "/payload/object/encrypted_private_fields",
-            ),
-            (
                 EventKind::PinAdd,
                 json!({"encrypted_note": encrypted()}),
                 "/payload/encrypted_note",
@@ -278,29 +271,15 @@ mod tests {
     }
 
     #[test]
-    fn private_profile_projects_only_its_registered_whole_slot() {
-        for value in [encrypted(), json!({"$op":"set","value":encrypted()})] {
-            let payload = json!({"patch":{"encrypted_private_fields": value}});
-            let entries = project(&EventKind::ProfileUpdate, &payload).unwrap();
-            assert_eq!(entries.len(), 1);
-            let entry = &entries[0];
-            assert_eq!(
-                payload
-                    .pointer(entry.content_path.strip_prefix("/payload").unwrap())
-                    .unwrap(),
-                &serde_json::to_value(&entry.envelope).unwrap()
-            );
-        }
-        for patch in [
-            json!({"encrypted_private_fields.ciphertext":"AA"}),
-            json!({"encrypted_private_fields":{"$op":"unset"}}),
-            json!({"encrypted_private_fields":null}),
-        ] {
-            assert!(project(&EventKind::ProfileUpdate, &json!({"patch":patch})).is_err());
-        }
-        let opaque = json!({"patch":{"profile_fields.private":encrypted()}});
+    fn private_profile_deletion_uses_the_holder_account_data_register() {
+        let deletion = json!({
+            "key":arkret_wire::AccountDataKey::PROFILE_PRIVATE_FIELDS,
+            "expected_server_revision":1,
+            "tombstone":true,
+        });
+        crate::validate_event_payload(&EventKind::AccountDataSet, &deletion).unwrap();
         assert!(
-            project(&EventKind::ProfileUpdate, &opaque)
+            project(&EventKind::AccountDataSet, &deletion)
                 .unwrap()
                 .is_empty()
         );

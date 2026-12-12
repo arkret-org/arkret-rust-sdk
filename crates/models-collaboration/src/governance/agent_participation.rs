@@ -253,10 +253,10 @@ mod observation_tests {
         entry.next_replace_input = None;
         entry.validate().unwrap();
         let wire = serde_json::to_value(&entry).unwrap();
-        assert_eq!(wire["version"], maximum.to_string());
+        assert_eq!(wire["revision"], maximum.to_string());
         assert!(wire.get("next_replace_input").is_none());
         assert!(serde_json::from_value::<AgentParticipationView>(wire).is_ok());
-        let exhausted = serde_json::json!({"expected_version": maximum.to_string()});
+        let exhausted = serde_json::json!({"expected_server_revision": maximum.to_string()});
         assert!(serde_json::from_value::<ParticipationNextReplaceInput>(exhausted).is_err());
         assert!(
             serde_json::to_value(ParticipationNextReplaceInput {

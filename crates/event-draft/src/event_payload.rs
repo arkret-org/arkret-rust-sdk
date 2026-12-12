@@ -297,7 +297,7 @@ event_payload_accessors! {
     event_spec::ContactScopeUpdate => (as_contact_scope_update, ContactScopeUpdatePayload),
     event_spec::AccountDataSet => (as_account_data_set, AccountDataSetPayload),
     event_spec::ProfileCreate => (as_profile_create, ActorProfileCreatePayload),
-    event_spec::ProfileUpdate => (as_profile_update, ActorProfileUpdatePayload),
+    event_spec::ProfileUpdate => (as_profile_update, ActorProfileUpdatePayload, ActorProfileUpdatePayload::validate_paths),
     event_spec::ProfileRealmOverride => (as_profile_realm_override, ProfileRealmOverridePayload),
     event_spec::KeyBackupActiveSeries => (as_key_backup_active_series, KeyBackupActiveSeries, |payload: &KeyBackupActiveSeries| validate_key_backup_active_series_record(payload).map_err(|error| WireError::Protocol(error.to_string()))),
     event_spec::DeviceAuthorize => (as_device_authorize, DeviceAuthorizePayload, |payload: &DeviceAuthorizePayload| payload.validate_wire_constraints().map_err(|reason| WireError::Protocol(reason.to_owned()))),

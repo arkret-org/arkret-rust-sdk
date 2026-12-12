@@ -8,14 +8,27 @@ fn generated_http_metadata_preserves_head_and_exact_key_carriers() {
     assert!(!head.is_empty());
     assert!(head.iter().all(|response| !response.problem_body));
     let get = ServiceOperationId::SelfBlobResourceGetV1.http_responses();
-    for status in [307, 308] {
-        let redirect = get
+    for (status, required) in [
+        (
+            200,
+            &["Cache-Control", "Content-Disposition", "Content-Type"][..],
+        ),
+        (
+            206,
+            &[
+                "Cache-Control",
+                "Content-Disposition",
+                "Content-Range",
+                "Content-Type",
+            ][..],
+        ),
+    ] {
+        let download = get
             .iter()
             .find(|response| response.status == status)
             .unwrap();
-        assert!(!redirect.problem_body);
-        assert_eq!(redirect.headers, &["Location"]);
-        assert_eq!(redirect.required_headers, &["Location"]);
+        assert!(!download.problem_body);
+        assert_eq!(download.required_headers, required);
     }
     assert_eq!(
         ServiceOperationId::PeerErasureReceiptCommandSubmitV1.idempotency_carrier(),

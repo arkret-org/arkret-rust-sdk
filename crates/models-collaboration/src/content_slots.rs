@@ -106,12 +106,6 @@ pub fn registered_content_slots(
             "/payload/identity_payload",
             &mut out,
         )?,
-        EventKind::ProfileCreate => optional(
-            &payload["object"],
-            "encrypted_private_fields",
-            "/payload/object",
-            &mut out,
-        )?,
         EventKind::SpaceCreate | EventKind::StrandCreate => {
             let object = &payload["object"];
             optional(object, "encrypted_metadata", "/payload/object", &mut out)?;
@@ -132,10 +126,7 @@ pub fn registered_content_slots(
                 strand_metadata(&object["metadata"], "/payload/object/metadata", &mut out)?;
             }
         }
-        EventKind::SpaceUpdate
-        | EventKind::StrandUpdate
-        | EventKind::StrandTracksUpdate
-        | EventKind::ProfileUpdate => {
+        EventKind::SpaceUpdate | EventKind::StrandUpdate | EventKind::StrandTracksUpdate => {
             if let Some(patch) = payload.get("patch") {
                 project_patch(kind, patch, &mut out)?;
             }
@@ -152,21 +143,17 @@ fn project_patch(kind: &EventKind, raw: &Value, out: &mut Vec<EventContentEnvelo
         let segments = parse_object_path(path)?;
         let fields = segments.iter().map(String::as_str).collect::<Vec<_>>();
         let slot = match fields.as_slice() {
-            ["encrypted_private_fields"] => *kind == EventKind::ProfileUpdate,
-            _ if *kind == EventKind::ProfileUpdate => false,
             ["encrypted_metadata"] => true,
             ["encrypted_content"] => *kind != EventKind::SpaceUpdate,
             ["tracks", "synthesis", "encrypted_content"] => *kind == EventKind::StrandUpdate,
             _ => false,
         };
         // Patching inside an envelope is never a new complete content intent.
-        let partial = (*kind == EventKind::ProfileUpdate
-            && matches!(fields.as_slice(), ["encrypted_private_fields", _, ..]))
-            || matches!(
-                fields.as_slice(),
-                ["encrypted_content" | "encrypted_metadata", _, ..]
-                    | ["tracks", "synthesis", "encrypted_content", _, ..]
-            );
+        let partial = matches!(
+            fields.as_slice(),
+            ["encrypted_content" | "encrypted_metadata", _, ..]
+                | ["tracks", "synthesis", "encrypted_content", _, ..]
+        );
         if partial {
             return Err(invalid(
                 "encrypted carrier requires a whole-envelope replacement",
