@@ -3,8 +3,9 @@ use arkret_models_collaboration::governance::realm_governance::{
     RealmLinkDirection, RealmLinkKind, RealmLinkList, RealmLinkListQuery, RealmLinkPage,
     RealmOrganizationRelationshipList, RealmOrganizationRelationshipPage,
 };
-use arkret_wire::{Cursor, RealmId};
+use arkret_wire::{Cursor, RealmId, ServiceOperationId as Operation};
 
+use crate::request::bind;
 use crate::{Client, Error, Result};
 
 impl Client {
@@ -46,19 +47,13 @@ impl Client {
         realm: &RealmId,
         typed_query: &RealmLinkListQuery,
     ) -> Result<RealmLinkPage> {
-        let mut query = url::form_urlencoded::Serializer::new(String::new());
-        for (key, value) in typed_query
+        let pairs = typed_query
             .to_query_pairs()
-            .map_err(|error| Error::Protocol(error.to_string()))?
-        {
-            query.append_pair(key, &value);
-        }
-        let page: RealmLinkPage = self
-            .get(&format!(
-                "/_arkret/self/realms/{realm}/links?{}",
-                query.finish()
-            ))
-            .await?;
+            .map_err(|error| Error::Protocol(error.to_string()))?;
+        let builder = self
+            .operation_request(bind(Operation::SelfRealmLinkReadListV1, realm)?)?
+            .query(&pairs);
+        let page: RealmLinkPage = self.send_json(builder).await?;
         page.validate_for_request(
             realm,
             typed_query.direction,
@@ -79,15 +74,12 @@ impl Client {
         let mut seen = std::collections::BTreeSet::new();
         let mut cursor: Option<Cursor> = None;
         loop {
-            let path = if let Some(cursor) = &cursor {
-                let query = url::form_urlencoded::Serializer::new(String::new())
-                    .append_pair("cursor", cursor.as_str())
-                    .finish();
-                format!("/_arkret/self/realms/{realm_id}/organizations?{query}")
-            } else {
-                format!("/_arkret/self/realms/{realm_id}/organizations")
-            };
-            let page: RealmOrganizationRelationshipPage = self.get(&path).await?;
+            let mut builder = self
+                .operation_request(bind(Operation::SelfRealmOrganizationReadListV1, realm_id)?)?;
+            if let Some(cursor) = &cursor {
+                builder = builder.query(&[("cursor", cursor.as_str())]);
+            }
+            let page: RealmOrganizationRelationshipPage = self.send_json(builder).await?;
             page.validate()?;
             if &page.realm_id != realm_id {
                 return Err(Error::Protocol(

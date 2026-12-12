@@ -26,8 +26,8 @@ use arkret_models_identity::signer_key_operations::{
 use arkret_models_identity::{CurrentPrincipalRequestBody, CurrentPrincipalResponseBody};
 use arkret_wire::{
     AccountId, CommittedEventView, DidCoreId, EventId, RealmId, RealmSnapshotId,
-    RealmStateSnapshot, RealmStreamPage, SessionGrantRef, StreamScanRequestBody,
-    StreamScanResponseBody,
+    RealmStateSnapshot, RealmStreamPage, ServiceOperationId as Operation, SessionGrantRef,
+    StreamScanRequestBody, StreamScanResponseBody,
 };
 
 use crate::{Auth, Client, ClientRequestOptions, Error, Result};
@@ -322,7 +322,7 @@ impl OwnStationStateClient {
             .client
             .send_json(
                 self.client
-                    .request(reqwest::Method::GET, "/_arkret/self/keys/backups")?
+                    .operation_request(Operation::SelfKeysBackupsReadListV1)?
                     .query(&pairs),
             )
             .await?;
@@ -348,7 +348,7 @@ impl OwnStationStateClient {
             .client
             .send_json(
                 self.client
-                    .request(reqwest::Method::GET, "/_arkret/self/keys/backups")?
+                    .operation_request(Operation::SelfKeysBackupsReadListV1)?
                     .query(&pairs),
             )
             .await?;

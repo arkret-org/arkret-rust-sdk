@@ -14,15 +14,12 @@ use arkret_models_collaboration::sidecar_operations::{
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
 };
-use arkret_wire::{RealmId, SidecarId};
-use reqwest::Method;
+use arkret_wire::{RealmId, ServiceOperationId as Operation, SidecarId};
 
+use crate::request::bind;
 use crate::{Client, Error, Result};
 
 const AGENTS_PATH: &str = "/_arkret/self/agents";
-const SIGNER_KEYS_QUERY_PATH: &str = "/_arkret/self/signer-keys/query";
-const SIDECARS_PATH: &str = "/_arkret/self/sidecars";
-const SIDECAR_ENSURE_PATH: &str = "/_arkret/self/sidecars/ensure";
 
 impl Client {
     /// `POST /_arkret/self/signer-keys/query`
@@ -44,7 +41,7 @@ impl Client {
         request: &SignerKeysQueryRequestBody,
     ) -> Result<SignerKeyQueryResponseBody> {
         request.validate()?;
-        let builder = self.request(Method::POST, SIGNER_KEYS_QUERY_PATH)?;
+        let builder = self.operation_request(Operation::SelfSignerKeysReadResolveV1)?;
         let builder = self.canonical_json_body(builder, request)?;
         let outcome: SignerKeyQueryResponseBody = self
             .send_json_limited(
@@ -61,7 +58,8 @@ impl Client {
         &self,
         request: &VerifiedSubmission<AgentProvisionRequestBody>,
     ) -> Result<AgentProvisionResponseBody> {
-        self.post(AGENTS_PATH, request).await
+        self.send_operation(Operation::SelfAgentCommandProvisionV1, request)
+            .await
     }
 
     /// `GET /_arkret/self/agents` (`ak.self.agent.read.list.v1`).
@@ -75,7 +73,7 @@ impl Client {
         limit: Option<u32>,
     ) -> Result<AgentPage> {
         let builder = self
-            .request(Method::GET, AGENTS_PATH)?
+            .operation_request(Operation::SelfAgentReadListV1)?
             .query(&[("cursor", cursor)])
             .query(&[("limit", limit)]);
         let page: AgentPage = self.send_json(builder).await?;
@@ -103,8 +101,11 @@ impl Client {
     /// `GET /_arkret/self/agents/{agent_id}`
     /// (`ak.self.agent.resource.get.v1`).
     pub async fn agent_get(&self, agent_id: &str) -> Result<AgentView> {
-        let path = format!("{}/{}", AGENTS_PATH, agent_path_component(agent_id)?);
-        self.get(&path).await
+        let path = bind(
+            Operation::SelfAgentResourceGetV1,
+            agent_path_component(agent_id)?,
+        )?;
+        self.get_operation(path).await
     }
 
     /// `GET /_arkret/self/agents/{agent_id}/participation`
@@ -113,12 +114,11 @@ impl Client {
         &self,
         agent_id: &str,
     ) -> Result<AgentParticipationResponseBody> {
-        let path = format!(
-            "{}/{}/participation",
-            AGENTS_PATH,
-            agent_path_component(agent_id)?
-        );
-        self.get(&path).await
+        let path = bind(
+            Operation::SelfAgentParticipationResourceGetV1,
+            agent_path_component(agent_id)?,
+        )?;
+        self.get_operation(path).await
     }
 
     /// `PUT /_arkret/self/agents/{agent_id}/participation`
@@ -133,7 +133,10 @@ impl Client {
             AGENTS_PATH,
             agent_path_component(agent_id)?
         );
-        self.put(&path, request).await
+        self.send_json(
+            self.canonical_json_body(self.request(reqwest::Method::PUT, &path)?, request)?,
+        )
+        .await
     }
 
     /// `POST /_arkret/self/sidecars/ensure`
@@ -142,13 +145,15 @@ impl Client {
         &self,
         request: &VerifiedSubmission<SidecarEnsureRequestBody>,
     ) -> Result<SidecarEnsureResponseBody> {
-        self.post(SIDECAR_ENSURE_PATH, request).await
+        self.send_operation(Operation::SelfSidecarCommandEnsureV1, request)
+            .await
     }
 
     /// `GET /_arkret/self/sidecars/{sidecar_id}`
     /// (`ak.self.sidecar.resource.get.v1`).
     pub async fn sidecar_get(&self, sidecar_id: &SidecarId) -> Result<SidecarView> {
-        self.get(&format!("{SIDECARS_PATH}/{sidecar_id}")).await
+        self.get_operation(bind(Operation::SelfSidecarResourceGetV1, sidecar_id)?)
+            .await
     }
 
     /// `GET /_arkret/self/sidecars`
@@ -159,7 +164,9 @@ impl Client {
         query: &arkret_wire::cursor::PageQuery,
     ) -> Result<SidecarPage> {
         query.validate(100)?;
-        let mut builder = self.request(Method::GET, SIDECARS_PATH)?.query(query);
+        let mut builder = self
+            .operation_request(Operation::SelfSidecarReadListV1)?
+            .query(query);
         if let Some(source_realm_id) = source_realm_id {
             builder = builder.query(&[("source_realm_id", source_realm_id.as_str())]);
         }

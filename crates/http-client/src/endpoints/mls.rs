@@ -8,12 +8,9 @@ use arkret_models_collaboration::mls_roster_authority::{
     MlsMemberRosterAuthorityReadRequestBody, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody,
 };
-use arkret_wire::{
-    PATH_PEER_MLS_CLAIM_FINALITY, PATH_PEER_MLS_GROUP_STATE_MATERIAL,
-    PATH_PEER_MLS_ROSTER_AUTHORITY, PATH_SELF_MLS_GROUP_STATE_MATERIAL,
-    PATH_SELF_MLS_ROSTER_AUTHORITY,
-};
+use arkret_wire::ServiceOperationId as Operation;
 
+use crate::request::bind;
 use crate::{Client, Result, reject_path_segment};
 
 impl Client {
@@ -30,7 +27,7 @@ impl Client {
             .verify_member_event(event)
             .map_err(|e| crate::Error::Protocol(e.to_string()))?;
         let response: Response = self
-            .post("/_arkret/self/mls/join-receipts/issue", request)
+            .send_operation(Operation::SelfMlsCommandIssueJoinReceiptV1, request)
             .await?;
         let exact = match (request, &response) {
             (
@@ -58,7 +55,7 @@ impl Client {
         &self,
         request: &arkret_wire::KeyPackageDisposalRequestBody,
     ) -> Result<arkret_wire::KeyPackageDisposalResponseBody> {
-        self.post(arkret_wire::PATH_SELF_KEYPACKAGE_DISPOSAL, request)
+        self.send_operation(Operation::SelfKeysKeypackagesReadDisposalV1, request)
             .await
     }
 
@@ -71,7 +68,7 @@ impl Client {
     ) -> Result<arkret_models_crypto::ContentRecoveryScopeCleanupSelfResponseBody> {
         request.validate()?;
         let result: arkret_models_crypto::ContentRecoveryScopeCleanupSelfResponseBody = self
-            .post(arkret_wire::PATH_SELF_MLS_RECOVERY_SCOPE_CLEANUP, request)
+            .send_operation(Operation::SelfMlsCommandReconcileRecoveryScopeV1, request)
             .await?;
         result.validate_for_request(request)?;
         Ok(result)
@@ -86,7 +83,7 @@ impl Client {
     ) -> Result<arkret_models_crypto::ContentRecoveryScopeCleanupResponseBody> {
         request.validate_shape()?;
         let result: arkret_models_crypto::ContentRecoveryScopeCleanupResponseBody = self
-            .post(arkret_wire::PATH_PEER_MLS_RECOVERY_SCOPE_CLEANUP, request)
+            .send_operation(Operation::PeerMlsCommandReconcileRecoveryScopeV1, request)
             .await?;
         result.validate_for_source(&request.attestation)?;
         Ok(result)
@@ -100,9 +97,10 @@ impl Client {
     ) -> Result<arkret_models_crypto::ContentRecoveryPreparation> {
         reject_path_segment(authorization_event_ref.as_str())?;
         let outcome: arkret_models_crypto::ContentRecoveryPreparation = self
-            .get(&format!(
-                "/_arkret/self/mls/content-recoveries/{authorization_event_ref}"
-            ))
+            .get_operation(bind(
+                Operation::SelfMlsContentRecoveryResourceGetV1,
+                authorization_event_ref,
+            )?)
             .await?;
         outcome.validate_for_authorization(authorization_event_ref)?;
         Ok(outcome)
@@ -116,7 +114,7 @@ impl Client {
     ) -> Result<MlsGroupStateMaterialResponseBody> {
         request.validate()?;
         let outcome: MlsGroupStateMaterialResponseBody = self
-            .post(PATH_SELF_MLS_GROUP_STATE_MATERIAL, request)
+            .send_operation(Operation::SelfMlsReadGroupStateMaterialV1, request)
             .await?;
         outcome.validate_for_request(&request.as_peer_request())?;
         Ok(outcome)
@@ -129,7 +127,7 @@ impl Client {
     ) -> Result<MlsGroupStateMaterialResponseBody> {
         request.validate()?;
         let outcome: MlsGroupStateMaterialResponseBody = self
-            .post(PATH_PEER_MLS_GROUP_STATE_MATERIAL, request)
+            .send_operation(Operation::PeerMlsReadGroupStateMaterialV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -141,7 +139,8 @@ impl Client {
         request: &arkret_wire::MlsClaimFinalityRequestBody,
     ) -> Result<arkret_wire::MlsClaimFinalityResponseBody> {
         request.claim_attestation.validate_shape()?;
-        self.post(PATH_PEER_MLS_CLAIM_FINALITY, request).await
+        self.send_operation(Operation::PeerMlsReadClaimFinalityV1, request)
+            .await
     }
 
     /// Fetch one signed page from the current governance Station.
@@ -150,8 +149,9 @@ impl Client {
         request: &MlsRosterAuthorityReadRequestBody,
     ) -> Result<MlsRosterAuthorityReadResponseBody> {
         request.validate()?;
-        let page: MlsRosterAuthorityReadResponseBody =
-            self.post(PATH_PEER_MLS_ROSTER_AUTHORITY, request).await?;
+        let page: MlsRosterAuthorityReadResponseBody = self
+            .send_operation(Operation::PeerMlsReadRosterAuthorityV1, request)
+            .await?;
         page.validate_continuation()?;
         Ok(page)
     }
@@ -165,7 +165,7 @@ impl Client {
     > {
         request.validate()?;
         let page: arkret_models_collaboration::mls_roster_authority::MlsSelfRosterAuthorityReadResponseBody =
-            self.post(PATH_SELF_MLS_ROSTER_AUTHORITY, request).await?;
+            self.send_operation(Operation::SelfMlsReadRosterAuthorityV1, request).await?;
         page.roster.validate_continuation()?;
         Ok(page)
     }

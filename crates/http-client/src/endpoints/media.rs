@@ -4,6 +4,7 @@ use arkret_models_collaboration::objects::media::{
     CallMediaTokenExchangeRequestBody, CallMediaTokenExchangeResponseBody,
     MediaIceConfigurationRequestBody, MediaIceConfigurationResponseBody,
 };
+use arkret_wire::ServiceOperationId as Operation;
 
 use crate::{Client, Result};
 
@@ -15,7 +16,8 @@ impl Client {
         request
             .invitation
             .validate_for_envelope(&request.envelope)?;
-        self.post("/_arkret/self/rtc/invitation", request).await
+        self.send_operation(Operation::SelfCallInvitationCommandSendV1, request)
+            .await
     }
 
     /// Structural transport only. Before editing, installation or permission
@@ -27,7 +29,8 @@ impl Client {
     ) -> Result<arkret_models_collaboration::call_invitation::ConsentCurrentReadResponseBody> {
         request.validate()?;
         let outcome: arkret_models_collaboration::call_invitation::ConsentCurrentReadResponseBody =
-            self.post("/_arkret/self/consent/current", request).await?;
+            self.send_operation(Operation::SelfConsentReadCurrentV1, request)
+                .await?;
         outcome.validate_for_request(request, outcome.governance_generation, chrono::Utc::now())?;
         Ok(outcome)
     }
@@ -35,7 +38,8 @@ impl Client {
         &self,
         request: &MediaIceConfigurationRequestBody,
     ) -> Result<MediaIceConfigurationResponseBody> {
-        self.post("/_arkret/self/rtc/ice-config", request).await
+        self.send_operation(Operation::SelfMediaReadIceConfigV1, request)
+            .await
     }
 
     /// AKP-0010 — exchange a committed `session_focus` for a backend media
@@ -53,6 +57,7 @@ impl Client {
         request: &CallMediaTokenExchangeRequestBody,
     ) -> Result<CallMediaTokenExchangeResponseBody> {
         request.validate()?;
-        self.post("/_arkret/self/rtc/token", request).await
+        self.send_operation(Operation::SelfCallMediaExchangeIssueTokenV1, request)
+            .await
     }
 }

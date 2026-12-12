@@ -1,180 +1,12 @@
-//! Pins every `/_arkret/...` path this client sends to the generated service
-//! operation registry.
-//!
-//! `crates/server` builds its routing table straight from
-//! [`SERVICE_OPERATION_DESCRIPTORS`], so a spec path change moves the server
-//! automatically. The client still spells most paths as string literals.
-//! Generated bindings need no exemption: `tests/session_revoke.rs` captures
-//! the SessionGrant revocation request on the wire. For hand-written paths,
-//! a rename in `operation-registry.json` would regenerate the descriptors, keep the
-//! server correct, and leave this crate silently issuing 404s.
-//!
-//! Scanning source text rather than refactoring 137 call sites onto descriptor
-//! lookups keeps the gate independent of how any single endpoint builds its
-//! URL — `format!` with inline captures, positional arguments, or a plain
-//! literal all normalise to the same template.
+//! Typed endpoints bind generated IDs. Their complete method/path round trip
+//! is checked in request.rs, with live transport cases in the endpoint tests.
+//! Keep an independent drift check for remaining protocol literals, including
+//! request expectations. Discover source files directly so new modules are covered.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use arkret_wire::SERVICE_OPERATION_DESCRIPTORS;
-
-/// Every client source file, so a new endpoint module cannot join the crate
-/// without either appearing here or failing [`sources_cover_the_crate`].
-const SOURCES: &[(&str, &str)] = &[
-    (
-        "endpoints/session_revoke.rs",
-        include_str!("../src/endpoints/session_revoke.rs"),
-    ),
-    (
-        "own_station_device_results.rs",
-        include_str!("../src/own_station_device_results.rs"),
-    ),
-    (
-        "own_station_device_results/tests.rs",
-        include_str!("../src/own_station_device_results/tests.rs"),
-    ),
-    (
-        "endpoints/applet/authority_material_tests.rs",
-        include_str!("../src/endpoints/applet/authority_material_tests.rs"),
-    ),
-    (
-        "own_station_results/consent_current.rs",
-        include_str!("../src/own_station_results/consent_current.rs"),
-    ),
-    (
-        "own_station_results/consent_current/tests.rs",
-        include_str!("../src/own_station_results/consent_current/tests.rs"),
-    ),
-    (
-        "own_station_results.rs",
-        include_str!("../src/own_station_results.rs"),
-    ),
-    (
-        "station_connection.rs",
-        include_str!("../src/station_connection.rs"),
-    ),
-    (
-        "account_subscribe.rs",
-        include_str!("../src/account_subscribe.rs"),
-    ),
-    ("builder.rs", include_str!("../src/builder.rs")),
-    (
-        "client_internals.rs",
-        include_str!("../src/client_internals.rs"),
-    ),
-    ("endpoints.rs", include_str!("../src/endpoints.rs")),
-    (
-        "endpoints/organization_registration.rs",
-        include_str!("../src/endpoints/organization_registration.rs"),
-    ),
-    (
-        "endpoints/realm_read.rs",
-        include_str!("../src/endpoints/realm_read.rs"),
-    ),
-    (
-        "endpoints/account.rs",
-        include_str!("../src/endpoints/account.rs"),
-    ),
-    (
-        "endpoints/agent.rs",
-        include_str!("../src/endpoints/agent.rs"),
-    ),
-    (
-        "endpoints/applet.rs",
-        include_str!("../src/endpoints/applet.rs"),
-    ),
-    (
-        "endpoints/browser_blob.rs",
-        include_str!("../src/endpoints/browser_blob.rs"),
-    ),
-    (
-        "endpoints/data.rs",
-        include_str!("../src/endpoints/data.rs"),
-    ),
-    (
-        "endpoints/events.rs",
-        include_str!("../src/endpoints/events.rs"),
-    ),
-    (
-        "endpoints/key_backup.rs",
-        include_str!("../src/endpoints/key_backup.rs"),
-    ),
-    ("endpoints/mls.rs", include_str!("../src/endpoints/mls.rs")),
-    (
-        "endpoints/security.rs",
-        include_str!("../src/endpoints/security.rs"),
-    ),
-    (
-        "key_backup_client.rs",
-        include_str!("../src/key_backup_client.rs"),
-    ),
-    (
-        "endpoints/authority.rs",
-        include_str!("../src/endpoints/authority.rs"),
-    ),
-    (
-        "endpoints/identity.rs",
-        include_str!("../src/endpoints/identity.rs"),
-    ),
-    (
-        "endpoints/invite.rs",
-        include_str!("../src/endpoints/invite.rs"),
-    ),
-    (
-        "endpoints/media.rs",
-        include_str!("../src/endpoints/media.rs"),
-    ),
-    (
-        "endpoints/message_authoring.rs",
-        include_str!("../src/endpoints/message_authoring.rs"),
-    ),
-    (
-        "endpoints/mimi.rs",
-        include_str!("../src/endpoints/mimi.rs"),
-    ),
-    (
-        "endpoints/peer.rs",
-        include_str!("../src/endpoints/peer.rs"),
-    ),
-    (
-        "endpoints/push.rs",
-        include_str!("../src/endpoints/push.rs"),
-    ),
-    (
-        "endpoints/realm_join.rs",
-        include_str!("../src/endpoints/realm_join.rs"),
-    ),
-    (
-        "endpoints/signal.rs",
-        include_str!("../src/endpoints/signal.rs"),
-    ),
-    ("error.rs", include_str!("../src/error.rs")),
-    (
-        "http_did_resolver.rs",
-        include_str!("../src/http_did_resolver.rs"),
-    ),
-    ("lib.rs", include_str!("../src/lib.rs")),
-    (
-        "mimi_directory.rs",
-        include_str!("../src/mimi_directory.rs"),
-    ),
-    ("request.rs", include_str!("../src/request.rs")),
-    ("retry_budget.rs", include_str!("../src/retry_budget.rs")),
-    (
-        "service_method_resolution.rs",
-        include_str!("../src/service_method_resolution.rs"),
-    ),
-    (
-        "service_resolution_fetcher.rs",
-        include_str!("../src/service_resolution_fetcher.rs"),
-    ),
-    (
-        "subscribe_body.rs",
-        include_str!("../src/subscribe_body.rs"),
-    ),
-    ("tests.rs", include_str!("../src/tests.rs")),
-    ("tls_roots.rs", include_str!("../src/tls_roots.rs")),
-];
 
 /// Literals that are deliberately not operation paths. Each entry states why,
 /// because an unexplained entry here is indistinguishable from a suppressed
@@ -235,23 +67,27 @@ fn registry_paths() -> BTreeSet<String> {
         .collect()
 }
 
-fn rust_sources_under(
-    directory: &std::path::Path,
-    source_root: &std::path::Path,
-    sources: &mut BTreeSet<String>,
-) {
-    for entry in std::fs::read_dir(directory).expect("client source directory is readable") {
-        let entry = entry.expect("client source directory entry is readable");
-        let path = entry.path();
+fn unregistered_paths(literals: &[String], registered: &BTreeSet<String>) -> BTreeSet<String> {
+    literals
+        .iter()
+        .filter(|literal| {
+            let normalised = normalise(literal);
+            !registered.contains(&normalised)
+                && !NON_OPERATION_LITERALS
+                    .iter()
+                    .any(|(path, _)| *path == normalised)
+        })
+        .cloned()
+        .collect()
+}
+
+fn visit_sources(directory: &Path, check: &mut impl FnMut(&Path, &str)) {
+    for entry in std::fs::read_dir(directory).expect("client sources are readable") {
+        let path = entry.unwrap().path();
         if path.is_dir() {
-            rust_sources_under(&path, source_root, sources);
+            visit_sources(&path, check);
         } else if path.extension().is_some_and(|extension| extension == "rs") {
-            let relative = path
-                .strip_prefix(source_root)
-                .expect("source file is below client source root")
-                .to_string_lossy()
-                .replace('\\', "/");
-            sources.insert(relative);
+            check(&path, &std::fs::read_to_string(&path).unwrap());
         }
     }
 }
@@ -259,97 +95,37 @@ fn rust_sources_under(
 #[test]
 fn every_client_path_is_a_registered_operation_path() {
     let registered = registry_paths();
-    let exempt: BTreeSet<&str> = NON_OPERATION_LITERALS
+    let mut unused: BTreeSet<_> = NON_OPERATION_LITERALS
         .iter()
-        .map(|(literal, _)| *literal)
+        .map(|(path, _)| *path)
         .collect();
-
-    let mut unregistered: Vec<String> = Vec::new();
-    for (file, source) in SOURCES {
-        for literal in arkret_path_literals(source) {
-            let normalised = normalise(&literal);
-            if registered.contains(&normalised) || exempt.contains(normalised.as_str()) {
-                continue;
-            }
-            unregistered.push(format!("{file}: {literal}"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    visit_sources(&root, &mut |file, source| {
+        let literals = arkret_path_literals(source);
+        let unexpected = unregistered_paths(&literals, &registered);
+        assert!(
+            unexpected.is_empty(),
+            "{}: unregistered literals: {unexpected:?}",
+            file.display()
+        );
+        for literal in literals {
+            unused.remove(normalise(&literal).as_str());
         }
-    }
-    unregistered.sort();
-    unregistered.dedup();
-
-    assert!(
-        unregistered.is_empty(),
-        "these client paths are not in the generated service operation registry, so the \
-         client would call an endpoint the protocol does not define:\n  {}\n\
-         Fix the path, or — if it is genuinely not an operation target — add it to \
-         NON_OPERATION_LITERALS with a reason.",
-        unregistered.join("\n  ")
-    );
+    });
+    assert!(unused.is_empty(), "stale path exemptions: {unused:?}");
 }
 
 #[test]
-fn exemptions_still_occur_in_the_source() {
-    let present: BTreeSet<String> = SOURCES
-        .iter()
-        .flat_map(|(_, source)| arkret_path_literals(source))
-        .map(|literal| normalise(&literal))
-        .collect();
-
-    let stale: Vec<&str> = NON_OPERATION_LITERALS
-        .iter()
-        .map(|(literal, _)| *literal)
-        .filter(|literal| !present.contains(&normalise(literal)))
-        .collect();
-
-    assert!(
-        stale.is_empty(),
-        "NON_OPERATION_LITERALS exempts paths that no longer appear in the client: \
-         {stale:?}. Delete them so the exemption list cannot accumulate blanket \
-         suppressions."
-    );
-}
-
-/// Guard for the guard: if the extractor or the descriptor table returned
-/// nothing, the assertion above would pass while checking nothing at all.
-#[test]
-fn both_sides_of_the_comparison_are_populated() {
-    let registered = registry_paths();
-    assert!(
-        registered.len() > 100,
-        "SERVICE_OPERATION_DESCRIPTORS yielded only {} distinct paths",
-        registered.len()
-    );
-
-    let scanned: BTreeSet<String> = SOURCES
-        .iter()
-        .flat_map(|(_, source)| arkret_path_literals(source))
-        .map(|literal| normalise(&literal))
-        .collect();
-    assert!(
-        scanned.len() > 100,
-        "the client path scanner found only {} distinct paths; it has stopped matching \
-         the way endpoints spell their URLs",
-        scanned.len()
-    );
-}
-
-/// The scan is only as complete as [`SOURCES`]. A new endpoint module that
-/// nobody adds here would be invisible to the gate.
-#[test]
-fn sources_cover_the_crate() {
-    let listed: BTreeSet<&str> = SOURCES.iter().map(|(name, _)| *name).collect();
-    let source_root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src"));
-    let mut on_disk = BTreeSet::new();
-    rust_sources_under(source_root, source_root, &mut on_disk);
-
-    let unscanned: Vec<&String> = on_disk
-        .iter()
-        .filter(|name| !listed.contains(name.as_str()))
-        .collect();
-    assert!(
-        unscanned.is_empty(),
-        "client source files are not covered by the path gate: {unscanned:?}. Add them to \
-         SOURCES."
+fn scanner_distinguishes_registered_templates_and_unregistered_literals() {
+    let sample = r#"
+        "/_arkret/describe"
+        "/_arkret/self/realms/{id}/streams?limit=1"
+        "/_arkret/unregistered"
+        "/_arkret/self/"
+    "#;
+    assert_eq!(
+        unregistered_paths(&arkret_path_literals(sample), &registry_paths()),
+        BTreeSet::from(["/_arkret/unregistered".to_owned()])
     );
 }
 

@@ -7,9 +7,9 @@ use arkret_models_collaboration::signal_operations::{
     SignalBatchItemOutcome, SignalBatchSubmitRequestBody, SignalBatchSubmitResponseBody,
     SignalSubmitResponseBody,
 };
-use arkret_wire::SignalEnvelope;
+use arkret_wire::{ServiceOperationId as Operation, SignalEnvelope};
+use reqwest::Response;
 use reqwest::header::CONTENT_TYPE;
-use reqwest::{Method, Response};
 use web_time::Instant;
 
 use crate::client_internals::{MAX_RESPONSE_BODY_BYTES, read_body_limited};
@@ -82,8 +82,10 @@ impl Client {
     /// Relay an exact peer Signal batch under its registered retry policy.
     pub async fn relay_signals(&self, request: &arkret_wire::SignalRelayRequestBody) -> Result<()> {
         request.validate()?;
-        let builder =
-            self.canonical_json_body(self.request(Method::POST, "/_arkret/peer/signal")?, request)?;
+        let builder = self.canonical_json_body(
+            self.operation_request(Operation::PeerSignalCommandRelayV1)?,
+            request,
+        )?;
         let response = self.send_response(builder).await?;
         if response.status() != reqwest::StatusCode::NO_CONTENT {
             return Err(Error::Protocol(
@@ -124,8 +126,10 @@ impl Client {
         for envelope in &batch.signals {
             envelope.validate_structural()?;
         }
-        let request =
-            self.canonical_json_body(self.request(Method::POST, "/_arkret/self/signal")?, batch)?;
+        let request = self.canonical_json_body(
+            self.operation_request(Operation::SelfSignalCommandSendV1)?,
+            batch,
+        )?;
         let started = Instant::now();
         let response = self.send_response(request).await?;
         let status = response.status().as_u16();
@@ -229,14 +233,14 @@ impl Client {
         Ok(response)
     }
 
-    fn signal_subscribe_request(&self) -> Result<reqwest::RequestBuilder> {
+    fn signal_subscribe_request(&self) -> Result<crate::request::PlannedRequest> {
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(
             reqwest::header::ACCEPT,
             reqwest::header::HeaderValue::from_static("application/x-ndjson"),
         );
         let builder = self
-            .request_unbounded(Method::GET, "/_arkret/self/signal/subscribe")?
+            .request_unbounded(Operation::SelfSignalStreamSubscribeV1)?
             .headers(headers);
         crate::client_internals::validate_request_builder(&builder)?;
         Ok(builder)

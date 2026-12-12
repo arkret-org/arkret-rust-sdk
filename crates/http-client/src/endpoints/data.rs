@@ -17,7 +17,7 @@ use arkret_models_crypto::{
 };
 use arkret_models_discovery::{ServiceDescribe, TransportBinding};
 use arkret_models_identity::account::{AccountDataEntry, AccountDataPage};
-use arkret_wire::BlobRef;
+use arkret_wire::{BlobRef, ServiceOperationId as Operation};
 use reqwest::Method;
 use reqwest::header::{HeaderMap, RANGE};
 use url::Url;
@@ -25,6 +25,7 @@ use url::Url;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::client_internals::read_body_limited;
 use crate::client_internals::{MAX_RESPONSE_BODY_BYTES, validate_base_url, validate_header_value};
+use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Error, Result, reject_path_segment};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -145,7 +146,7 @@ impl Client {
     ) -> Result<arkret_models_collaboration::consent_operations::ConsentPage> {
         query.validate(200)?;
         let builder = self
-            .request(Method::GET, "/_arkret/self/consent/results")?
+            .operation_request(Operation::SelfConsentReadListV1)?
             .query(query);
         let page: arkret_models_collaboration::consent_operations::ConsentPage =
             self.send_json(builder).await?;
@@ -160,7 +161,7 @@ impl Client {
     ) -> Result<arkret_models_collaboration::objects::read_receipts::ReadCursorPage> {
         query.validate(200)?;
         let mut builder = self
-            .request(Method::GET, "/_arkret/self/read-cursors")?
+            .operation_request(Operation::SelfReadCursorReadListV1)?
             .query(query);
         if let Some(realm_id) = realm_id {
             builder = builder.query(&[("realm_id", realm_id.as_str())]);
@@ -171,7 +172,7 @@ impl Client {
         Ok(page)
     }
 
-    fn tus_request(&self, method: Method, url: Url) -> Result<reqwest::RequestBuilder> {
+    fn tus_request(&self, method: Method, url: Url) -> Result<crate::request::PlannedRequest> {
         validate_base_url(&url, self.allow_insecure_localhost)?;
         if url.origin() != self.base_url.origin() {
             return Err(Error::Protocol(
@@ -188,14 +189,18 @@ impl Client {
             Some(timeout) => builder.timeout(timeout),
             None => builder,
         };
-        self.apply_auth(builder, &method_for_auth, &url)
+        Ok(crate::request::PlannedRequest {
+            operation: None,
+            builder: self.apply_auth(builder, &method_for_auth, &url)?,
+        })
     }
 
     pub async fn blob_presign(
         &self,
         body: &BlobPresignRequestBody,
     ) -> Result<BlobPresignResponseBody> {
-        self.post("/_arkret/self/blob/presign", body).await
+        self.send_operation(Operation::SelfBlobCommandPresignV1, body)
+            .await
     }
 
     pub async fn blob_upload_bytes(
@@ -260,7 +265,7 @@ impl Client {
         }
         body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
         let builder = self
-            .request(Method::POST, "/_arkret/self/blob/upload")?
+            .operation_request(Operation::SelfBlobUploadCreateV1)?
             .header(
                 reqwest::header::CONTENT_TYPE,
                 format!("multipart/form-data; boundary={boundary}"),
@@ -332,7 +337,7 @@ impl Client {
             form = form.text("filename", filename.clone());
         }
         let builder = self
-            .request(Method::POST, "/_arkret/self/blob/upload")?
+            .operation_request(Operation::SelfBlobUploadCreateV1)?
             .multipart(form);
         self.send_json(builder).await
     }
@@ -358,8 +363,11 @@ impl Client {
         options: &BlobDownloadOptions,
         request_options: &ClientRequestOptions,
     ) -> Result<BlobDownloadResponse> {
-        let mut builder =
-            self.blob_read_request(Method::GET, blob_ref, options.purpose.as_deref())?;
+        let mut builder = self.blob_read_request(
+            Operation::SelfBlobResourceGetV1,
+            blob_ref,
+            options.purpose.as_deref(),
+        )?;
         if let Some(range) = options
             .range
             .as_deref()
@@ -393,7 +401,8 @@ impl Client {
         purpose: Option<&str>,
         request_options: &ClientRequestOptions,
     ) -> Result<HeaderMap> {
-        let builder = self.blob_read_request(Method::HEAD, blob_ref, purpose)?;
+        let builder =
+            self.blob_read_request(Operation::SelfBlobResourceHeadV1, blob_ref, purpose)?;
         let response = self
             .execute_direct_blob_read(self.apply_request_options(builder, request_options)?)
             .await?;
@@ -409,12 +418,12 @@ impl Client {
 
     fn blob_read_request(
         &self,
-        method: Method,
+        operation: Operation,
         blob_ref: &BlobRef,
         purpose: Option<&str>,
-    ) -> Result<reqwest::RequestBuilder> {
+    ) -> Result<crate::request::PlannedRequest> {
         let mut builder = self
-            .request(method, "/_arkret/self/blob/get")?
+            .operation_request(operation)?
             .query(&[("blob_ref", blob_ref.as_str())]);
         if let Some(purpose) = purpose.map(str::trim).filter(|value| !value.is_empty()) {
             builder = builder.query(&[("purpose", purpose)]);
@@ -425,7 +434,7 @@ impl Client {
     #[cfg(not(target_arch = "wasm32"))]
     async fn execute_direct_blob_read(
         &self,
-        builder: reqwest::RequestBuilder,
+        builder: crate::request::PlannedRequest,
     ) -> Result<BlobDownloadResponse> {
         let mut direct = self.clone();
         direct.http = self.direct_blob_http.clone().ok_or_else(|| {
@@ -635,7 +644,9 @@ impl Client {
         request: &KeysQueryRequestBody,
     ) -> Result<KeysQueryResponseBody> {
         request.validate()?;
-        let outcome: KeysQueryResponseBody = self.post("/_arkret/self/keys/query", request).await?;
+        let outcome: KeysQueryResponseBody = self
+            .send_operation(Operation::SelfKeysReadLookupV1, request)
+            .await?;
         outcome.validate()?;
         Ok(outcome)
     }
@@ -644,7 +655,7 @@ impl Client {
         &self,
         request: &KeyPackagesUploadRequestBody,
     ) -> Result<KeyPackagesUploadResponseBody> {
-        self.post("/_arkret/self/keys/keypackages/upload", request)
+        self.send_operation(Operation::SelfKeysKeypackagesUploadCreateV1, request)
             .await
     }
 
@@ -652,8 +663,8 @@ impl Client {
         &self,
         request: &KeyPackagesClaimRequestBody,
     ) -> Result<KeyPackagesClaimResponseBody> {
-        self.post_with_options(
-            "/_arkret/self/keys/keypackages/claim",
+        self.send_operation_with_options(
+            Operation::SelfKeysKeypackagesCommandClaimV1,
             request,
             &ClientRequestOptions::new().idempotency_key(request.claim_request_id.as_str()),
         )
@@ -664,7 +675,7 @@ impl Client {
         &self,
         request: &KeyPackagesConsumeRequestBody,
     ) -> Result<KeyPackagesConsumeResponseBody> {
-        self.post("/_arkret/self/keys/keypackages/consume", request)
+        self.send_operation(Operation::SelfKeysKeypackagesCommandConsumeV1, request)
             .await
     }
 
@@ -672,7 +683,7 @@ impl Client {
         &self,
         request: &KeyPackagesRevokeRequestBody,
     ) -> Result<KeyPackagesRevokeResponseBody> {
-        self.post("/_arkret/self/keys/keypackages/revoke", request)
+        self.send_operation(Operation::SelfKeysKeypackagesCommandRevokeV1, request)
             .await
     }
 
@@ -682,7 +693,7 @@ impl Client {
         &self,
         request: &KeyPackagesClaimQueryRequestBody,
     ) -> Result<KeyPackagesClaimResponseBody> {
-        self.post("/_arkret/self/keys/keypackages/claims/query", request)
+        self.send_operation(Operation::SelfKeysKeypackagesReadClaimV1, request)
             .await
     }
 
@@ -695,7 +706,7 @@ impl Client {
     ) -> Result<AccountDataPage> {
         query.validate(200)?;
         let builder = self
-            .request(Method::GET, "/_arkret/self/account-data")?
+            .operation_request(Operation::SelfAccountDataReadListV1)?
             .query(query);
         let list: AccountDataPage = self.send_json(builder).await?;
         list.validate()?;
@@ -705,8 +716,11 @@ impl Client {
     /// Read one account-data entry.
     pub async fn account_data_get(&self, account_data_key: &str) -> Result<AccountDataEntry> {
         reject_path_segment(account_data_key)?;
-        self.get(&format!("/_arkret/self/account-data/{account_data_key}"))
-            .await
+        self.get_operation(bind(
+            Operation::SelfAccountDataResourceGetV1,
+            account_data_key,
+        )?)
+        .await
     }
 
     pub async fn send_device_messages(
@@ -715,8 +729,12 @@ impl Client {
         request: &DeviceMessagesSendRequestBody,
     ) -> Result<DeviceMessagesSendResponseBody> {
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
-        self.post_with_options("/_arkret/self/device-messages", request, &options)
-            .await
+        self.send_operation_with_options(
+            Operation::SelfDeviceMessagesCommandSendV1,
+            request,
+            &options,
+        )
+        .await
     }
 
     pub async fn receive_device_messages(
@@ -724,7 +742,7 @@ impl Client {
         after: Option<&str>,
         limit: Option<u32>,
     ) -> Result<DeviceMessagesGetResponseBody> {
-        let mut builder = self.request(Method::GET, "/_arkret/self/device-messages")?;
+        let mut builder = self.operation_request(Operation::SelfDeviceMessagesReadListV1)?;
         if let Some(after) = after {
             builder = builder.query(&[("after", after)]);
         }
@@ -738,7 +756,7 @@ impl Client {
         &self,
         request: &DeviceMessagesAcknowledgementRequestBody,
     ) -> Result<DeviceMessagesAcknowledgementResponseBody> {
-        self.post("/_arkret/self/device-messages/ack", request)
+        self.send_operation(Operation::SelfDeviceMessagesCommandAckV1, request)
             .await
     }
 }

@@ -1,7 +1,7 @@
 //! Typed service-authenticated peer query endpoints.
 
 use arkret_models_crypto::keys::{PeerKeysQueryRequestBody, PeerKeysQueryResponseBody};
-use arkret_wire::PATH_PEER_KEYS_QUERY;
+use arkret_wire::ServiceOperationId as Operation;
 
 use crate::{Client, Result};
 
@@ -16,7 +16,7 @@ impl Client {
     {
         request.validate()?;
         let builder = self
-            .service_request(reqwest::Method::POST, "/_arkret/peer/current-state/exact")?
+            .service_request(Operation::PeerCurrentStateReadExactV1)?
             .header(
                 crate::HEADER_SOURCE_SERVICE_ID,
                 request.requester_account_id.station_id.as_str(),
@@ -43,7 +43,9 @@ impl Client {
     ) -> Result<PeerKeysQueryResponseBody> {
         request.validate()?;
         request.destination_station_id()?;
-        let outcome: PeerKeysQueryResponseBody = self.post(PATH_PEER_KEYS_QUERY, request).await?;
+        let outcome: PeerKeysQueryResponseBody = self
+            .send_operation(Operation::PeerKeysReadLookupV1, request)
+            .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
     }
@@ -58,12 +60,11 @@ impl Client {
         expected_governance_generation: u64,
     ) -> Result<arkret_models_collaboration::strand_watch_operations::StrandWatchCurrentResponseBody>
     {
-        use arkret_models_collaboration::strand_watch_operations::{
-            PEER_STRAND_WATCH_CURRENT_PATH, StrandWatchCurrentResponseBody,
-        };
+        use arkret_models_collaboration::strand_watch_operations::StrandWatchCurrentResponseBody;
         request.validate()?;
-        let outcome: StrandWatchCurrentResponseBody =
-            self.post(PEER_STRAND_WATCH_CURRENT_PATH, request).await?;
+        let outcome: StrandWatchCurrentResponseBody = self
+            .send_operation(Operation::PeerStrandWatchReadCurrentV1, request)
+            .await?;
         outcome
             .validate_for_generation(request, expected_governance_generation)
             .map_err(|error| crate::Error::Protocol(error.to_owned()))?;

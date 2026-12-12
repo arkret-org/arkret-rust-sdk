@@ -11,6 +11,11 @@ use arkret_signatures::http_signature::{
     parse_signature_input, sign_http_message_for_scenario, sign_message,
 };
 use arkret_wire::{Problem, ServiceOperationId};
+
+use crate::request::{PlannedRequest, Target};
+
+#[cfg(test)]
+thread_local! { pub(crate) static REVERSE_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue, USER_AGENT};
 use reqwest::{Method, RequestBuilder, Response};
 use serde::Serialize;
@@ -82,75 +87,9 @@ impl Client {
         &self.retry
     }
 
-    pub(crate) fn request(&self, method: Method, path: &str) -> Result<RequestBuilder> {
-        let builder = self.request_unbounded(method, path)?;
-        // Bound every regular request when the caller did not configure
-        // an explicit client-wide timeout (reqwest's own default is no
-        // timeout at all). Streaming endpoints use `request_unbounded`.
-        #[cfg(not(target_arch = "wasm32"))]
-        let builder = match self.default_timeout {
-            Some(timeout) => builder.timeout(timeout),
-            None => builder,
-        };
-        Ok(builder)
-    }
-
-    pub(crate) fn canonical_json_body<T: Serialize + ?Sized>(
-        &self,
-        builder: RequestBuilder,
-        body: &T,
-    ) -> Result<RequestBuilder> {
-        let bytes = arkret_canonical::canonical::canonical_json_bytes(body)?;
-        Ok(builder.header(CONTENT_TYPE, "application/json").body(bytes))
-    }
-
-    /// Build a request for a protocol endpoint that is normatively public.
-    ///
-    /// Public metadata must not inherit the client's bearer, DPoP, device, or
-    /// service authentication. Besides avoiding credential disclosure, this
-    /// keeps browser GETs CORS-simple instead of introducing a DPoP-triggered
-    /// preflight for an endpoint that requires no proof.
-    pub(crate) fn public_request(&self, method: Method, path: &str) -> Result<RequestBuilder> {
-        self.request_without_configured_auth(method, path)
-    }
-
-    /// Build a service-authenticated request without forwarding the client's
-    /// account/device authorization. The endpoint supplies its independent
-    /// service signature at execution time.
-    pub(crate) fn service_request(&self, method: Method, path: &str) -> Result<RequestBuilder> {
-        self.request_without_configured_auth(method, path)
-    }
-
-    fn request_without_configured_auth(
-        &self,
-        method: Method,
-        path: &str,
-    ) -> Result<RequestBuilder> {
-        let builder = self.request_unbounded_inner(method, path, false)?;
-        #[cfg(not(target_arch = "wasm32"))]
-        let builder = match self.default_timeout {
-            Some(timeout) => builder.timeout(timeout),
-            None => builder,
-        };
-        Ok(builder)
-    }
-
-    /// Build a request without the per-request default total timeout —
-    /// for long-lived NDJSON subscribe streams that stay open by design.
-    /// The connect-phase timeout still applies at the transport level.
-    pub(crate) fn request_unbounded(&self, method: Method, path: &str) -> Result<RequestBuilder> {
-        self.request_unbounded_inner(method, path, true)
-    }
-
-    fn request_unbounded_inner(
-        &self,
-        method: Method,
-        path: &str,
-        include_auth: bool,
-    ) -> Result<RequestBuilder> {
+    /// Dynamic paths enter the generated reverse selector exactly once.
+    pub(crate) fn request(&self, method: Method, path: &str) -> Result<PlannedRequest> {
         reject_absolute_path(path)?;
-        let url = self.base_url.join(path.trim_start_matches('/'))?;
-        reject_query_auth_in_url(&url)?;
         // Resolve against the protocol path supplied by the endpoint method,
         // not `url.path()`: deployments may mount Arkret below a base-path
         // prefix which is not part of the operation registry template.
@@ -162,6 +101,8 @@ impl Client {
             canonical_selector_path = format!("/{selector_path}");
             canonical_selector_path.as_str()
         };
+        #[cfg(test)]
+        REVERSE_LOOKUPS.with(|count| count.set(count.get() + 1));
         let operation = ServiceOperationId::from_http_request(method.as_str(), selector_path)
             .ok_or_else(|| {
                 Error::Protocol(format!(
@@ -169,6 +110,74 @@ impl Client {
                     method, selector_path
                 ))
             })?;
+        self.plan(operation, path, true, true)
+    }
+
+    pub(crate) fn operation_request(&self, target: impl Into<Target>) -> Result<PlannedRequest> {
+        let target = target.into();
+        self.plan(target.operation, &target.path, true, true)
+    }
+
+    pub(crate) fn canonical_json_body<T: Serialize + ?Sized>(
+        &self,
+        builder: PlannedRequest,
+        body: &T,
+    ) -> Result<PlannedRequest> {
+        let bytes = arkret_canonical::canonical::canonical_json_bytes(body)?;
+        Ok(builder.header(CONTENT_TYPE, "application/json").body(bytes))
+    }
+
+    /// Public endpoints never inherit account or device credentials.
+    pub(crate) fn public_request(&self, target: impl Into<Target>) -> Result<PlannedRequest> {
+        let target = target.into();
+        self.plan(target.operation, &target.path, false, true)
+    }
+
+    /// Service endpoints use an independent signature at execution time.
+    pub(crate) fn service_request(&self, target: impl Into<Target>) -> Result<PlannedRequest> {
+        self.public_request(target)
+    }
+
+    /// Streaming endpoints retain the connect timeout but no total timeout.
+    pub(crate) fn request_unbounded(&self, target: impl Into<Target>) -> Result<PlannedRequest> {
+        let target = target.into();
+        self.plan(target.operation, &target.path, true, false)
+    }
+
+    fn plan(
+        &self,
+        operation: ServiceOperationId,
+        path: &str,
+        include_auth: bool,
+        bounded: bool,
+    ) -> Result<PlannedRequest> {
+        if path == operation.descriptor().http_path && path.contains('{') {
+            return Err(Error::Protocol("unbound operation parameter".into()));
+        }
+        let method = crate::request::http_method(operation);
+        let url = self.base_url.join(path.trim_start_matches('/'))?;
+        reject_query_auth_in_url(&url)?;
+        let builder = self.authenticated_builder(operation, method, url, include_auth)?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let builder = match self.default_timeout.filter(|_| bounded) {
+            Some(timeout) => builder.timeout(timeout),
+            None => builder,
+        };
+        #[cfg(target_arch = "wasm32")]
+        let _ = bounded;
+        Ok(PlannedRequest {
+            operation: Some(operation),
+            builder,
+        })
+    }
+
+    fn authenticated_builder(
+        &self,
+        operation: ServiceOperationId,
+        method: Method,
+        url: Url,
+        include_auth: bool,
+    ) -> Result<RequestBuilder> {
         let method_for_auth = method.clone();
         let url_for_auth = url.clone();
         let mut builder = self
@@ -263,19 +272,11 @@ impl Client {
         Ok(builder)
     }
 
-    fn operation_for_request(&self, request: &reqwest::Request) -> Option<ServiceOperationId> {
-        let path = request
-            .url()
-            .path()
-            .strip_prefix(self.base_url.path().trim_end_matches('/'))?;
-        ServiceOperationId::from_http_request(request.method().as_str(), path)
-    }
-
     pub(crate) fn apply_request_options(
         &self,
-        mut builder: RequestBuilder,
+        mut builder: PlannedRequest,
         options: &ClientRequestOptions,
-    ) -> Result<RequestBuilder> {
+    ) -> Result<PlannedRequest> {
         if let Some(request_id) = &options.request_id {
             validate_header_value(HEADER_REQUEST_ID, request_id)?;
             builder = builder.header(HEADER_REQUEST_ID, request_id);
@@ -289,11 +290,12 @@ impl Client {
             arkret_wire::Cursor::new(wait_for.clone())
                 .map_err(|error| Error::Protocol(error.to_string()))?;
             let request = builder
+                .builder
                 .try_clone()
                 .ok_or_else(|| Error::Protocol("wait-for requires a replayable request".into()))?
                 .build()
                 .map_err(transport_error)?;
-            let operation = self.operation_for_request(&request);
+            let operation = builder.operation;
             if operation.and_then(|operation| operation.wait_for_carrier("http_json"))
                 != Some(("header", "X-Arkret-Wait-For"))
             {
@@ -311,7 +313,7 @@ impl Client {
 
     pub(crate) async fn send_json<T: DeserializeOwned>(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
     ) -> Result<T> {
         self.send_json_with_headers_and_replay_policy(builder, false)
             .await
@@ -320,7 +322,7 @@ impl Client {
 
     pub(crate) async fn send_json_limited<T: DeserializeOwned>(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         limit: usize,
     ) -> Result<T> {
         let response = self
@@ -344,7 +346,7 @@ impl Client {
     /// retry merely because their body happens to be cloneable.
     pub(crate) async fn send_json_protocol_replay_safe<T: DeserializeOwned>(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
     ) -> Result<T> {
         self.send_json_with_headers_and_replay_policy(builder, true)
             .await
@@ -356,7 +358,7 @@ impl Client {
     /// callers, select which protocol operations qualify.
     pub(crate) async fn send_json_protocol_replay_safe_for_scenario<T: DeserializeOwned>(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         scenario: HttpSignatureScenario,
     ) -> Result<T> {
         self.send_json_with_headers_replay_policy_and_scenario(builder, true, Some(scenario))
@@ -367,7 +369,7 @@ impl Client {
     /// A signed operation whose uncertain outcome must not be automatically replayed.
     pub(crate) async fn send_json_for_scenario<T: DeserializeOwned>(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         scenario: HttpSignatureScenario,
     ) -> Result<T> {
         self.send_json_with_headers_replay_policy_and_scenario(builder, false, Some(scenario))
@@ -377,7 +379,7 @@ impl Client {
 
     async fn send_json_with_headers_and_replay_policy<T: DeserializeOwned>(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         protocol_replay_safe: bool,
     ) -> Result<(T, HeaderMap)> {
         self.send_json_with_headers_replay_policy_and_scenario(builder, protocol_replay_safe, None)
@@ -386,7 +388,7 @@ impl Client {
 
     async fn send_json_with_headers_replay_policy_and_scenario<T: DeserializeOwned>(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         protocol_replay_safe: bool,
         signature_scenario: Option<HttpSignatureScenario>,
     ) -> Result<(T, HeaderMap)> {
@@ -409,7 +411,7 @@ impl Client {
             .map_err(Error::from)
     }
 
-    pub(crate) async fn send_response(&self, builder: RequestBuilder) -> Result<Response> {
+    pub(crate) async fn send_response(&self, builder: PlannedRequest) -> Result<Response> {
         let response = self.execute(builder).await?;
         Self::require_success(response).await
     }
@@ -720,35 +722,38 @@ impl Client {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) async fn execute(&self, builder: RequestBuilder) -> Result<Response> {
+    pub(crate) async fn execute(&self, builder: PlannedRequest) -> Result<Response> {
         self.execute_with_replay_policy(builder, false, None).await
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     async fn execute_with_replay_policy(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         protocol_replay_safe: bool,
         signature_scenario: Option<HttpSignatureScenario>,
     ) -> Result<Response> {
         let key = if self.retry.max_retries > 0
-            && let Some(probe) = builder.try_clone()
+            && let Some(probe) = builder.builder.try_clone()
         {
             let request = probe.build().map_err(transport_error)?;
             reject_query_auth_in_url(request.url())?;
-            self.operation_for_request(&request)
+            builder
+                .operation
                 .and_then(|operation| self.retry_key(operation, &request, protocol_replay_safe))
         } else {
             validate_request_builder(&builder)?;
             None
         };
         let Some(key) = key else {
-            return self.send_request_builder(builder, signature_scenario).await;
+            return self
+                .send_request_builder(builder.builder, signature_scenario)
+                .await;
         };
 
         let mut attempts = 0usize;
         loop {
-            let attempt = builder.try_clone().ok_or_else(|| {
+            let attempt = builder.builder.try_clone().ok_or_else(|| {
                 Error::Protocol("retryable request could not be cloned".to_owned())
             })?;
             let request = self.build_signed_request(attempt, signature_scenario)?;
@@ -784,14 +789,14 @@ impl Client {
     /// to a single send on wasm32 and let the caller layer their own
     /// retry on top via `wasm-bindgen-futures` if they need it.
     #[cfg(target_arch = "wasm32")]
-    pub(crate) async fn execute(&self, builder: RequestBuilder) -> Result<Response> {
+    pub(crate) async fn execute(&self, builder: PlannedRequest) -> Result<Response> {
         self.execute_with_replay_policy(builder, false, None).await
     }
 
     #[cfg(target_arch = "wasm32")]
     async fn execute_with_replay_policy(
         &self,
-        builder: RequestBuilder,
+        builder: PlannedRequest,
         _protocol_replay_safe: bool,
         signature_scenario: Option<HttpSignatureScenario>,
     ) -> Result<Response> {
@@ -800,7 +805,7 @@ impl Client {
         // the caller's RetryConfig is ignored (see `ClientBuilder::retry` /
         // `RetryConfig` docs). Callers layer retry above the client if needed.
         let response = self
-            .send_request_builder(builder, signature_scenario)
+            .send_request_builder(builder.builder, signature_scenario)
             .await?;
         Ok(response)
     }
@@ -880,8 +885,8 @@ fn reject_query_auth_in_url(url: &Url) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn validate_request_builder(builder: &RequestBuilder) -> Result<()> {
-    if let Some(clone) = builder.try_clone() {
+pub(crate) fn validate_request_builder(builder: &PlannedRequest) -> Result<()> {
+    if let Some(clone) = builder.builder.try_clone() {
         let request = clone.build().map_err(transport_error)?;
         reject_query_auth_in_url(request.url())?;
     }

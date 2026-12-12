@@ -8,10 +8,11 @@ use arkret_models_collaboration::authority_commit::{
 };
 use arkret_wire::{
     RealmAuthorityBundle, RealmAuthorityBundleRequestBody, RealmAuthorityHandoff, RealmId,
-    RealmStreamPage, StreamScanRequestBody, StreamScanResponseBody,
+    RealmStreamPage, ServiceOperationId as Operation, StreamScanRequestBody,
+    StreamScanResponseBody,
 };
-use reqwest::Method;
 
+use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Error, Result};
 
 impl Client {
@@ -32,10 +33,7 @@ impl Client {
             query.push(("cursor", cursor.to_owned()));
         }
         let request = self
-            .request(
-                Method::GET,
-                &format!("/_arkret/self/realms/{realm_id}/streams"),
-            )?
+            .operation_request(bind(Operation::SelfRealmReadStreamsV1, realm_id)?)?
             .query(&query);
         let page: RealmStreamPage = self.send_json(request).await?;
         page.validate()?;
@@ -56,7 +54,7 @@ impl Client {
     ) -> Result<SelfAuthoritySubmitResponseBody> {
         request.validate()?;
         let outcome: SelfAuthoritySubmitResponseBody = self
-            .post_with_options("/_arkret/self/events", request, options)
+            .send_operation_with_options(Operation::SelfEventsCommandSubmitV1, request, options)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -70,7 +68,7 @@ impl Client {
     ) -> Result<PeerAuthoritySubmitResponseBody> {
         arkret_identity::PublicationRequest::validate_publication_shape(request.wire())?;
         let outcome: PeerAuthoritySubmitResponseBody = self
-            .post_with_options("/_arkret/peer/events", request, options)
+            .send_operation_with_options(Operation::PeerEventsCommandSubmitV1, request, options)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -82,8 +80,9 @@ impl Client {
         request: &StreamScanRequestBody,
     ) -> Result<StreamScanResponseBody> {
         request.validate()?;
-        let outcome: StreamScanResponseBody =
-            self.post("/_arkret/self/streams/scan", request).await?;
+        let outcome: StreamScanResponseBody = self
+            .send_operation(Operation::SelfCommittedEventReadScanV1, request)
+            .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
     }
@@ -97,7 +96,7 @@ impl Client {
     ) -> Result<PeerStreamScanResponseBody> {
         request.validate()?;
         let outcome: PeerStreamScanResponseBody = self
-            .post_with_options("/_arkret/peer/streams/scan", request, options)
+            .send_operation_with_options(Operation::PeerCommittedEventReadScanV1, request, options)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -114,7 +113,7 @@ impl Client {
     ) -> Result<arkret_models_collaboration::authority_commit::ProjectHeadFreshness> {
         request.validate()?;
         let result: arkret_models_collaboration::authority_commit::ProjectHeadFreshness = self
-            .post_with_options("/_arkret/peer/streams/scan", request, options)
+            .send_operation_with_options(Operation::PeerCommittedEventReadScanV1, request, options)
             .await?;
         result.validate_for_request(request, governance, destination, chrono::Utc::now())?;
         Ok(result)
@@ -127,7 +126,7 @@ impl Client {
     ) -> Result<RealmAuthorityBundle> {
         request.validate()?;
         let builder = self.canonical_json_body(
-            self.public_request(Method::POST, "/_arkret/open/realm-authority/bundle")?,
+            self.public_request(Operation::OpenRealmAuthorityReadBundleV1)?,
             request,
         )?;
         let outcome: RealmAuthorityBundle = self.send_json(builder).await?;
@@ -144,7 +143,11 @@ impl Client {
     ) -> Result<RealmAuthorityHandoff> {
         request.validate_new_handoff()?;
         let outcome: RealmAuthorityHandoff = self
-            .post_with_options("/_arkret/peer/realm-authority/handoff", request, options)
+            .send_operation_with_options(
+                Operation::PeerRealmAuthorityCommandHandoffV1,
+                request,
+                options,
+            )
             .await?;
         outcome.validate_shape()?;
         if outcome != request.handoff {

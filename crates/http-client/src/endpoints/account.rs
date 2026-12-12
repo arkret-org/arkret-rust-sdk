@@ -43,12 +43,9 @@ use arkret_models_identity::{
     AccountOnboardingState, IdentityAbandonmentRequestBody, IdentityAbandonmentResponseBody,
     IdentityBindingChallengeRequestBody, IdentityBindingChallengeResponseBody,
 };
-use arkret_wire::{
-    PATH_SELF_CONTACTS, PATH_SELF_CONTACTS_REQUEST, PATH_SELF_CONTACTS_RESPOND,
-    PATH_SELF_CONTACTS_TOMBSTONE, PATH_SELF_DIRECT_CONVERSATIONS_RESOLVE,
-};
+use arkret_wire::ServiceOperationId as Operation;
+use reqwest::Response;
 use reqwest::header::CONTENT_TYPE;
-use reqwest::{Method, RequestBuilder, Response};
 
 use crate::client_internals::trim_ascii;
 use crate::{AccountSubscribeFolder, Client, ClientRequestOptions, Error, Result};
@@ -66,14 +63,15 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactRejectRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.post("/_arkret/self/contacts/reject", request).await
+        self.send_operation(Operation::SelfContactCommandRejectV1, request)
+            .await
     }
 
     pub async fn contacts_scope_update(
         &self,
         request: &VerifiedSubmission<ContactScopeUpdateRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.post("/_arkret/self/contacts/scope-update", request)
+        self.send_operation(Operation::SelfContactCommandScopeUpdateV1, request)
             .await
     }
 
@@ -82,22 +80,24 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactCommitRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let path = match request.signed_event.kind {
-            arkret_wire::EventKind::ContactRequested => "/_arkret/self/contacts/request",
-            arkret_wire::EventKind::ContactAccepted => "/_arkret/self/contacts/respond",
-            arkret_wire::EventKind::ContactRejected => "/_arkret/self/contacts/reject",
-            arkret_wire::EventKind::ContactScopeUpdate => "/_arkret/self/contacts/scope-update",
-            arkret_wire::EventKind::ContactTombstone => "/_arkret/self/contacts/tombstone",
+        let operation = match request.signed_event.kind {
+            arkret_wire::EventKind::ContactRequested => Operation::SelfContactCommandRequestV1,
+            arkret_wire::EventKind::ContactAccepted => Operation::SelfContactCommandRespondV1,
+            arkret_wire::EventKind::ContactRejected => Operation::SelfContactCommandRejectV1,
+            arkret_wire::EventKind::ContactScopeUpdate => {
+                Operation::SelfContactCommandScopeUpdateV1
+            }
+            arkret_wire::EventKind::ContactTombstone => Operation::SelfContactCommandTombstoneV1,
             _ => return Err(Error::Protocol("unregistered Contact commit Event".into())),
         };
-        self.post(path, request).await
+        self.send_operation(operation, request).await
     }
 
     pub async fn replace_invite_receive_policy(
         &self,
         policy: &InviteReceivePolicy,
     ) -> Result<InviteReceivePolicy> {
-        self.put("/_arkret/self/invite-receive-policy", policy)
+        self.send_operation(Operation::SelfInviteReceivePolicyResourceReplaceV1, policy)
             .await
     }
 
@@ -109,7 +109,7 @@ impl Client {
         request.validate()?;
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key.as_str());
         let outcome: ConsentRequestResponseBody = self
-            .post_with_options(arkret_wire::PATH_SELF_CONSENT_REQUEST, request, &options)
+            .send_operation_with_options(Operation::SelfConsentCommandRequestV1, request, &options)
             .await?;
         outcome.validate()?;
         Ok(outcome)
@@ -170,7 +170,7 @@ impl Client {
         req: &AccountHandoffRequestBody,
     ) -> Result<AccountHandoffResponseBody> {
         let outcome: AccountHandoffResponseBody = self
-            .post("/_arkret/gate/account/authentication-handoffs", req)
+            .send_operation(Operation::GateAccountExchangeCreateHandoffV1, req)
             .await?;
         outcome.validate()?;
         Ok(outcome)
@@ -180,7 +180,9 @@ impl Client {
     /// DPoP-bound account handoff. Clients call this before reconciling local
     /// onboarding artifacts after reload, callback, or an uncertain result.
     pub async fn auth_account_onboarding_state(&self) -> Result<AccountOnboardingState> {
-        let snapshot: AccountOnboardingState = self.get("/_arkret/gate/account/onboarding").await?;
+        let snapshot: AccountOnboardingState = self
+            .get_operation(Operation::GateAccountReadOnboardingV1)
+            .await?;
         snapshot.validate()?;
         Ok(snapshot)
     }
@@ -193,8 +195,11 @@ impl Client {
         &self,
         req: &IdentityBindingChallengeRequestBody,
     ) -> Result<IdentityBindingChallengeResponseBody> {
-        self.post("/_arkret/gate/account/identity-binding-challenges", req)
-            .await
+        self.send_operation(
+            Operation::GateAccountCommandIssueIdentityBindingChallengeV1,
+            req,
+        )
+        .await
     }
 
     /// `POST /_arkret/gate/account/session-grants`
@@ -209,7 +214,7 @@ impl Client {
     ) -> Result<SessionGrantResponseBody> {
         req.validate()
             .map_err(|error| Error::Protocol(error.to_string()))?;
-        self.post_protocol_replay_safe("/_arkret/gate/account/session-grants", req)
+        self.post_protocol_replay_safe(Operation::GateAccountCommandIssueSessionGrantV1, req)
             .await
     }
 
@@ -222,7 +227,7 @@ impl Client {
     ) -> Result<SessionGrantResponseBody> {
         req.validate()
             .map_err(|error| Error::Protocol(error.to_string()))?;
-        self.post_protocol_replay_safe("/_arkret/gate/account/session-grants/refresh", req)
+        self.post_protocol_replay_safe(Operation::GateAccountCommandRefreshSessionGrantV1, req)
             .await
     }
 
@@ -230,15 +235,15 @@ impl Client {
     /// (`ak.gate.account.command.logout.v1`): terminate the current
     /// DPoP-bound account session at the Account Authority.
     pub async fn auth_account_logout(&self) -> Result<AccountLogoutResponseBody> {
-        self.post(
-            "/_arkret/gate/account/logout",
+        self.send_operation(
+            Operation::GateAccountCommandLogoutV1,
             &AccountLogoutRequestBody::default(),
         )
         .await
     }
 
     pub async fn account_viewer(&self) -> Result<AccountView> {
-        self.get("/_arkret/self/account/viewer").await
+        self.get_operation(Operation::SelfAccountReadViewerV1).await
     }
 
     pub async fn account_register(
@@ -246,8 +251,9 @@ impl Client {
         request: &VerifiedSubmission<AccountRegisterRequestBody>,
     ) -> Result<AccountRegisterResponseBody> {
         request.validate()?;
-        let outcome: AccountRegisterResponseBody =
-            self.post("/_arkret/gate/account/register", request).await?;
+        let outcome: AccountRegisterResponseBody = self
+            .send_operation(Operation::GateAccountCommandRegisterV1, request)
+            .await?;
         outcome.validate_against_request(request)?;
         Ok(outcome)
     }
@@ -259,15 +265,18 @@ impl Client {
         request: &IdentityAbandonmentRequestBody,
     ) -> Result<IdentityAbandonmentResponseBody> {
         request.validate()?;
-        self.post("/_arkret/gate/account/identity-abandonments", request)
-            .await
+        self.send_operation(
+            Operation::GateAccountCommandAbandonIdentityCreationV1,
+            request,
+        )
+        .await
     }
 
     pub async fn account_device_pair(
         &self,
         request: &VerifiedSubmission<AccountDevicePairRequestBody>,
     ) -> Result<AccountDevicePairResponseBody> {
-        self.post("/_arkret/gate/account/device-pair", request)
+        self.send_operation(Operation::GateAccountCommandPairDeviceV1, request)
             .await
     }
 
@@ -279,7 +288,7 @@ impl Client {
         &self,
         request: &DevicePairingStageRequestBody,
     ) -> Result<DevicePairingStageResponseBody> {
-        self.post("/_arkret/open/device-pairing/requests", request)
+        self.send_operation(Operation::OpenDevicePairingCommandStageV1, request)
             .await
     }
 
@@ -294,8 +303,8 @@ impl Client {
         &self,
         request: &DevicePairingFinalizeRequestBody,
     ) -> Result<DevicePairingFinalizeResponseBody> {
-        self.post(
-            "/_arkret/gate/account/device-pairing/finalizations",
+        self.send_operation(
+            Operation::GateAccountCommandFinalizeDevicePairingV1,
             request,
         )
         .await
@@ -310,7 +319,7 @@ impl Client {
         &self,
         request: &DevicePairingCodeClaimRequestBody,
     ) -> Result<DevicePairingCodeClaimResponseBody> {
-        self.post("/_arkret/gate/account/device-pairing/code-claims", request)
+        self.send_operation(Operation::GateAccountReadClaimDevicePairingCodeV1, request)
             .await
     }
 
@@ -322,7 +331,7 @@ impl Client {
         &self,
         request: &DevicePairingResolveRequestBody,
     ) -> Result<DevicePairingBootstrap> {
-        self.post("/_arkret/open/device-pairing/resolve", request)
+        self.send_operation(Operation::OpenDevicePairingReadResolveV1, request)
             .await
     }
 
@@ -334,7 +343,7 @@ impl Client {
         request: &DevicePairingStatusRequestBody,
     ) -> Result<DevicePairingStatusResponseBody> {
         let outcome: DevicePairingStatusResponseBody = self
-            .post("/_arkret/open/device-pairing/requests/status", request)
+            .send_operation(Operation::OpenDevicePairingReadStatusV1, request)
             .await?;
         // The conditional members are the §5.4.1 pre-assembly entry point, so a
         // shape the schema rejects must not reach the caller as a usable state.
@@ -346,10 +355,10 @@ impl Client {
         &self,
         request: &AccountSubscribeParameters,
         accept: &str,
-    ) -> Result<RequestBuilder> {
+    ) -> Result<crate::request::PlannedRequest> {
         request.validate()?;
         let mut builder = self
-            .request_unbounded(Method::GET, "/_arkret/self/account/subscribe")?
+            .request_unbounded(Operation::SelfAccountStreamSubscribeV1)?
             .header("accept", accept);
         if let Some(after) = request.after.as_deref() {
             builder = builder.query(&[("after", after)]);
@@ -550,7 +559,7 @@ impl Client {
         &self,
         request: &AccountCursorRevokeRequestBody,
     ) -> Result<AccountCursorRevokeResponseBody> {
-        self.post("/_arkret/self/account/cursor/revoke", request)
+        self.send_operation(Operation::SelfAccountCommandRevokeCursorV1, request)
             .await
     }
 
@@ -558,25 +567,28 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactOperationRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.post(PATH_SELF_CONTACTS_REQUEST, request).await
+        self.send_operation(Operation::SelfContactCommandRequestV1, request)
+            .await
     }
 
     pub async fn contacts_respond(
         &self,
         request: &VerifiedSubmission<ContactAcceptRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.post(PATH_SELF_CONTACTS_RESPOND, request).await
+        self.send_operation(Operation::SelfContactCommandRespondV1, request)
+            .await
     }
 
     pub async fn contacts_list(&self) -> Result<ContactPage> {
-        self.get(PATH_SELF_CONTACTS).await
+        self.get_operation(Operation::SelfContactReadListV1).await
     }
 
     pub async fn contacts_tombstone(
         &self,
         request: &VerifiedSubmission<ContactTombstoneRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.post(PATH_SELF_CONTACTS_TOMBSTONE, request).await
+        self.send_operation(Operation::SelfContactCommandTombstoneV1, request)
+            .await
     }
 
     /// Query-only resolver for the pair's single stable Direct Conversation.
@@ -589,7 +601,7 @@ impl Client {
         &self,
         request: &DirectConversationResolveRequestBody,
     ) -> Result<DirectConversationResolveResponseBody> {
-        self.post(PATH_SELF_DIRECT_CONVERSATIONS_RESOLVE, request)
+        self.send_operation(Operation::SelfDirectConversationReadResolveV1, request)
             .await
     }
 }
@@ -1227,6 +1239,8 @@ mod tests {
 
     #[test]
     fn account_subscribe_request_options_attach_wait_for_header() {
+        use crate::client_internals::REVERSE_LOOKUPS;
+        REVERSE_LOOKUPS.with(|count| count.set(0));
         let options = ClientRequestOptions::new().wait_for("ak:cursor:01904100");
         let built = client()
             .account_subscribe_parameters(&empty_request(), "application/x-ndjson")
@@ -1242,6 +1256,9 @@ mod tests {
                 .and_then(|value| value.to_str().ok()),
             Some("ak:cursor:01904100")
         );
+        let count = REVERSE_LOOKUPS.with(|count| count.get());
+        eprintln!("typed account subscribe with wait-for: {count} registry reverse lookups");
+        assert_eq!(count, 0);
     }
 
     #[test]

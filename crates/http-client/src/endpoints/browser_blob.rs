@@ -1,6 +1,7 @@
 //! Browser multipart consumes a Blob without copying its full body into Rust.
 //! Authentication is built by the same Client request path as byte uploads.
 use arkret_models_collaboration::objects::blob::{BlobUploadMetadata, BlobUploadResponseBody};
+use arkret_wire::ServiceOperationId as Operation;
 use futures_util::{Stream, StreamExt as _};
 use reqwest::StatusCode;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
@@ -98,10 +99,10 @@ impl BlobDownloadResponse {
 impl Client {
     pub(super) async fn execute_direct_blob_read(
         &self,
-        builder: reqwest::RequestBuilder,
+        builder: crate::request::PlannedRequest,
     ) -> Result<BlobDownloadResponse> {
         crate::client_internals::validate_request_builder(&builder)?;
-        let prepared = self.build_signed_request(builder, None)?;
+        let prepared = self.build_signed_request(builder.builder, None)?;
         let headers = web_sys::Headers::new().map_err(download_error)?;
         for (name, value) in prepared.headers() {
             headers
@@ -217,7 +218,7 @@ impl Client {
             ));
         }
         let prepared = self
-            .request(reqwest::Method::POST, "/_arkret/self/blob/upload")?
+            .operation_request(Operation::SelfBlobUploadCreateV1)?
             .build()
             .map_err(|e| Error::Http(e.to_string()))?;
         let headers = web_sys::Headers::new().map_err(js)?;

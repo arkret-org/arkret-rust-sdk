@@ -19,6 +19,7 @@ use arkret_models_collaboration::governance::realm_join_intake::{
     SelfRealmJoinPrepareRequestBody, SelfRealmJoinPrepareResponseBody,
     SelfRealmJoinPreviewRequestBody, SelfRealmJoinPreviewResponseBody,
 };
+use arkret_wire::ServiceOperationId as Operation;
 
 use crate::{Client, Result};
 
@@ -35,7 +36,7 @@ impl Client {
     ) -> Result<SelfRealmJoinPreviewResponseBody> {
         request.validate()?;
         let outcome: SelfRealmJoinPreviewResponseBody = self
-            .post("/_arkret/self/realm-joins/preview", request)
+            .send_operation(Operation::SelfRealmJoinReadPreviewV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -50,7 +51,7 @@ impl Client {
     ) -> Result<SelfRealmJoinPrepareResponseBody> {
         request.validate()?;
         let outcome: SelfRealmJoinPrepareResponseBody = self
-            .post_protocol_replay_safe("/_arkret/self/realm-joins/prepare", request)
+            .post_protocol_replay_safe(Operation::SelfRealmJoinCommandPrepareV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -66,7 +67,7 @@ impl Client {
     ) -> Result<PeerRealmJoinPreviewResponseBody> {
         request.validate()?;
         let outcome: PeerRealmJoinPreviewResponseBody = self
-            .post("/_arkret/peer/realm-joins/preview", request)
+            .send_operation(Operation::PeerRealmJoinReadPreviewV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -80,7 +81,7 @@ impl Client {
         request: &PeerRealmJoinBootstrapRequestBody,
     ) -> Result<PeerRealmJoinBootstrapResponseBody> {
         let outcome: PeerRealmJoinBootstrapResponseBody = self
-            .post("/_arkret/peer/realm-joins/bootstrap", request)
+            .send_operation(Operation::PeerRealmJoinReadBootstrapV1, request)
             .await?;
         Ok(outcome)
     }

@@ -1,10 +1,10 @@
 use arkret_models_collaboration::governance::invite_addressing::{
-    INVITE_LOCATOR_ISSUE_PATH, INVITE_LOCATOR_RESOLVE_PATH, INVITE_LOCATOR_REVOKE_PATH,
-    INVITE_LOCATOR_ROTATE_PATH, InviteDeliveryResponseBody, InviteLocatorIssueRequestBody,
-    InviteLocatorIssueResponseBody, InviteLocatorResolveRequestBody,
-    InviteLocatorRevokeRequestBody, InviteLocatorRevokeResponseBody,
-    InviteLocatorRotateRequestBody, PrincipalLocator, SelfInviteDispatchRequestBody,
+    InviteDeliveryResponseBody, InviteLocatorIssueRequestBody, InviteLocatorIssueResponseBody,
+    InviteLocatorResolveRequestBody, InviteLocatorRevokeRequestBody,
+    InviteLocatorRevokeResponseBody, InviteLocatorRotateRequestBody, PrincipalLocator,
+    SelfInviteDispatchRequestBody,
 };
+use arkret_wire::ServiceOperationId as Operation;
 
 use crate::{Client, Result};
 
@@ -16,7 +16,7 @@ impl Client {
     ) -> Result<PrincipalLocator> {
         request.validate_minimal()?;
         let builder = self.canonical_json_body(
-            self.public_request(reqwest::Method::POST, INVITE_LOCATOR_RESOLVE_PATH)?,
+            self.public_request(Operation::OpenInviteLocatorReadResolveV1)?,
             request,
         )?;
         let locator: PrincipalLocator = self.send_json(builder).await?;
@@ -29,7 +29,8 @@ impl Client {
         request: &InviteLocatorIssueRequestBody,
     ) -> Result<InviteLocatorIssueResponseBody> {
         request.validate_minimal()?;
-        self.post(INVITE_LOCATOR_ISSUE_PATH, request).await
+        self.send_operation(Operation::SelfInviteLocatorCommandIssueV1, request)
+            .await
     }
 
     pub async fn rotate_invite_locator(
@@ -37,7 +38,8 @@ impl Client {
         request: &InviteLocatorRotateRequestBody,
     ) -> Result<InviteLocatorIssueResponseBody> {
         request.validate_minimal()?;
-        self.post(INVITE_LOCATOR_ROTATE_PATH, request).await
+        self.send_operation(Operation::SelfInviteLocatorCommandRotateV1, request)
+            .await
     }
 
     /// Revoke one owned locator; retries retain the first revocation timestamp.
@@ -46,8 +48,9 @@ impl Client {
         request: &InviteLocatorRevokeRequestBody,
     ) -> Result<InviteLocatorRevokeResponseBody> {
         request.validate_minimal()?;
-        let outcome: InviteLocatorRevokeResponseBody =
-            self.post(INVITE_LOCATOR_REVOKE_PATH, request).await?;
+        let outcome: InviteLocatorRevokeResponseBody = self
+            .send_operation(Operation::SelfInviteLocatorCommandRevokeV1, request)
+            .await?;
         if outcome.locator_id != request.locator_id {
             return Err(crate::Error::Protocol(
                 "revocation answers another invite locator".to_owned(),
@@ -62,6 +65,7 @@ impl Client {
         request: &SelfInviteDispatchRequestBody,
     ) -> Result<InviteDeliveryResponseBody> {
         request.validate_minimal()?;
-        self.post("/_arkret/self/invites/dispatch", request).await
+        self.send_operation(Operation::SelfInvitesCommandDispatchV1, request)
+            .await
     }
 }

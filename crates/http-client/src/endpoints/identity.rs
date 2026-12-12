@@ -9,7 +9,6 @@ use arkret_models_identity::actor_profile_operations::{
     ActorProfileResolveRequestBody, ActorProfileResolveResponseBody,
 };
 use arkret_models_identity::service_identity::{
-    SERVICE_REGISTRATION_ENSURE_PATH, SERVICE_REGISTRATION_GET_PATH,
     ServiceRegistrationEnsureRequestBody, ServiceRegistrationKey, ServiceRegistrationResponseBody,
 };
 use arkret_models_identity::{
@@ -18,9 +17,9 @@ use arkret_models_identity::{
     IdentityResolveRequestBody, IdentityResolveResponseBody, PrincipalResolutionAuditEvidence,
     PrincipalResolutionAuditRequestBody, PublicPrincipalResolution,
 };
-use arkret_wire::{DidCoreId, ServiceKind};
-use reqwest::Method;
+use arkret_wire::{DidCoreId, ServiceKind, ServiceOperationId as Operation};
 
+use crate::request::bind;
 use crate::{Client, Error, Result};
 
 impl Client {
@@ -31,7 +30,7 @@ impl Client {
     ) -> Result<arkret_models_identity::CurrentPrincipalResponseBody> {
         request.validate()?;
         let outcome: arkret_models_identity::CurrentPrincipalResponseBody = self
-            .post("/_arkret/self/account/current-principal", request)
+            .send_operation(Operation::SelfCurrentPrincipalReadResolveV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -51,7 +50,7 @@ impl Client {
     ) -> Result<arkret_models_identity::MediaServiceBindingResponseBody> {
         request.validate()?;
         let outcome: arkret_models_identity::MediaServiceBindingResponseBody = self
-            .post("/_arkret/self/media-service-bindings/query", request)
+            .send_operation(Operation::SelfMediaServiceBindingReadResolveV1, request)
             .await?;
         outcome.validate_for_request(request, accepted_service_id)?;
         Ok(outcome)
@@ -67,7 +66,7 @@ impl Client {
     ) -> Result<PrincipalResolutionAuditEvidence> {
         request.validate()?;
         let evidence: PrincipalResolutionAuditEvidence = self
-            .post("/_arkret/self/identity/resolution-audit/query", request)
+            .send_operation(Operation::SelfIdentityReadResolutionAuditV1, request)
             .await?;
         evidence.validate_history_continuation()?;
         Ok(evidence)
@@ -97,7 +96,7 @@ impl Client {
     ) -> Result<ActorProfileResolveResponseBody> {
         request.validate()?;
         let outcome: ActorProfileResolveResponseBody = self
-            .post("/_arkret/self/actor-profiles/query", request)
+            .send_operation(Operation::SelfActorProfileReadResolveV1, request)
             .await?;
         outcome.validate_covers(&request.actor_ids)?;
         Ok(outcome)
@@ -116,9 +115,9 @@ impl Client {
     ) -> Result<PublicPrincipalResolution> {
         let encoded = url::form_urlencoded::byte_serialize(principal_id.as_str().as_bytes())
             .collect::<String>();
-        let path = format!("/_arkret/open/principals/{encoded}/resolution");
+        let path = bind(Operation::OpenIdentityReadResolutionV1, encoded)?;
         let builder = self
-            .public_request(Method::GET, &path)?
+            .public_request(path)?
             .query(&[("station_id", station_id.as_str())]);
         let resolution: PublicPrincipalResolution = self.send_json(builder).await?;
         resolution
@@ -139,13 +138,13 @@ impl Client {
     ) -> Result<AuthenticatedServiceResolution> {
         let encoded = url::form_urlencoded::byte_serialize(service_id.as_str().as_bytes())
             .collect::<String>();
-        let path = format!("/_arkret/open/services/{encoded}/resolution");
-        let builder = self.public_request(Method::GET, &path)?;
+        let path = bind(Operation::OpenServiceReadResolutionV1, encoded)?;
+        let builder = self.public_request(path)?;
         self.send_json_limited(builder, 1024 * 1024).await
     }
 
     pub async fn describe(&self) -> Result<ServiceDescribe> {
-        let builder = self.public_request(Method::GET, "/_arkret/describe")?;
+        let builder = self.public_request(Operation::ServerReadDescribeV1)?;
         let description: ServiceDescribe = self.send_json(builder).await?;
         description.validate()?;
         Ok(description)
@@ -163,7 +162,7 @@ impl Client {
             return self.directory_describe().await;
         }
         let builder = self
-            .public_request(Method::GET, "/_arkret/describe")?
+            .public_request(Operation::ServerReadDescribeV1)?
             .query(&[("service_kind", service_kind.as_str())]);
         let description: ServiceDescribe = self.send_json(builder).await?;
         description.validate()?;
@@ -174,7 +173,9 @@ impl Client {
     }
 
     pub async fn identity_describe(&self) -> Result<ServiceDescribe> {
-        let description: ServiceDescribe = self.get("/_arkret/root/identity/describe").await?;
+        let description: ServiceDescribe = self
+            .get_operation(Operation::RootIdentityRegistryReadDescribeV1)
+            .await?;
         description.validate()?;
         ServiceRequirements::new()
             .service_kind(ServiceKind::IdentityRegistry)
@@ -186,7 +187,8 @@ impl Client {
         &self,
         request: &IdentityResolveRequestBody,
     ) -> Result<IdentityResolveResponseBody> {
-        self.post("/_arkret/root/identity/resolve", request).await
+        self.send_operation(Operation::RootIdentityReadResolveV1, request)
+            .await
     }
 
     pub async fn identity_document(
@@ -195,7 +197,7 @@ impl Client {
         version: Option<&str>,
     ) -> Result<IdentityDocumentView> {
         let mut builder = self
-            .request(Method::GET, "/_arkret/root/identity/document")?
+            .operation_request(Operation::RootIdentityDocumentResourceGetV1)?
             .query(&[("did", did)]);
         if let Some(version) = version {
             builder = builder.query(&[("version", version)]);
@@ -210,7 +212,7 @@ impl Client {
         limit: Option<u32>,
     ) -> Result<IdentityLogListResponseBody> {
         let mut builder = self
-            .request(Method::GET, "/_arkret/root/identity/log")?
+            .operation_request(Operation::RootIdentityLogReadListV1)?
             .query(&[("did", did)]);
         if let Some(cursor) = cursor {
             builder = builder.query(&[("cursor", cursor)]);
@@ -227,7 +229,7 @@ impl Client {
     ) -> Result<DidOperationSubmitResponseBody> {
         request.validate()?;
         let outcome: DidOperationSubmitResponseBody = self
-            .post("/_arkret/root/identity/submit-did-operation", request)
+            .send_operation(Operation::RootIdentityCommandSubmitDidOperationV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -241,8 +243,12 @@ impl Client {
         request: &ServiceRegistrationEnsureRequestBody,
     ) -> Result<ServiceRegistrationResponseBody> {
         request.validate()?;
-        let outcome: ServiceRegistrationResponseBody =
-            self.post(SERVICE_REGISTRATION_ENSURE_PATH, request).await?;
+        let outcome: ServiceRegistrationResponseBody = self
+            .send_operation(
+                Operation::RootIdentityServiceRegistrationCommandEnsureV1,
+                request,
+            )
+            .await?;
         outcome.validate_ensure_response(request)?;
         Ok(outcome)
     }
@@ -254,7 +260,7 @@ impl Client {
         key: &ServiceRegistrationKey,
     ) -> Result<ServiceRegistrationResponseBody> {
         let builder = self
-            .request(Method::GET, SERVICE_REGISTRATION_GET_PATH)?
+            .operation_request(Operation::RootIdentityServiceRegistrationResourceGetV1)?
             .query(&[
                 ("service_kind", key.service_kind().as_str()),
                 ("public_base_url", key.public_base_url().as_str()),
@@ -287,7 +293,7 @@ impl Client {
         limit: Option<u32>,
     ) -> Result<IdentityReceiptListResponseBody> {
         let builder = self
-            .public_request(Method::GET, "/_arkret/root/identity/receipts")?
+            .public_request(Operation::RootIdentityReceiptsReadListV1)?
             .query(&[("did", Some(did)), ("version_id", version_id)])
             .query(&[("cursor", cursor)])
             .query(&[("limit", limit)]);
@@ -299,7 +305,7 @@ impl Client {
     }
 
     pub async fn directory_describe(&self) -> Result<ServiceDescribe> {
-        let builder = self.public_request(Method::GET, "/_arkret/find/directory/describe")?;
+        let builder = self.public_request(Operation::FindDirectoryReadDescribeV1)?;
         let description: ServiceDescribe = self.send_json(builder).await?;
         description.validate()?;
         ServiceRequirements::new()
@@ -312,7 +318,7 @@ impl Client {
         &self,
         request: &DirectorySearchRealmsRequestBody,
     ) -> Result<DirectoryRealmSearchResponseBody> {
-        let builder = self.public_request(Method::POST, "/_arkret/find/directory/search-realms")?;
+        let builder = self.public_request(Operation::FindDirectoryReadSearchRealmsV1)?;
         self.send_json(self.canonical_json_body(builder, request)?)
             .await
     }
@@ -321,7 +327,7 @@ impl Client {
         &self,
         request: &DirectoryResolveRealmRequestBody,
     ) -> Result<PublicRealmDirectoryEntry> {
-        let builder = self.public_request(Method::POST, "/_arkret/find/directory/resolve-realm")?;
+        let builder = self.public_request(Operation::FindDirectoryReadResolveRealmV1)?;
         self.send_json(self.canonical_json_body(builder, request)?)
             .await
     }

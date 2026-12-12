@@ -5,11 +5,11 @@ use arkret_models_identity::{
     OrganizationRegistrationResponseBody, OrganizationRegistrationRevokeRequestBody,
     OrganizationRegistrationStatus,
 };
-use arkret_wire::DidCoreId;
-use reqwest::Method;
+use arkret_wire::{DidCoreId, ServiceOperationId as Operation};
 
 use crate::{Client, Error, Result};
 
+#[cfg(test)]
 const BASE: &str = "/_arkret/root/identity/organization-registrations";
 
 impl Client {
@@ -18,8 +18,12 @@ impl Client {
         request: &OrganizationRegistrationChallengeRequestBody,
     ) -> Result<OrganizationRegistrationChallenge> {
         request.validate()?;
-        let challenge: OrganizationRegistrationChallenge =
-            self.post(&format!("{BASE}/prepare"), request).await?;
+        let challenge: OrganizationRegistrationChallenge = self
+            .send_operation(
+                Operation::RootIdentityOrganizationRegistrationCommandPrepareV1,
+                request,
+            )
+            .await?;
         challenge.validate_for(request)?;
         if url::Url::parse(challenge.origin.as_str())?.origin() != self.base_url().origin() {
             return Err(Error::Protocol(
@@ -34,8 +38,12 @@ impl Client {
         request: &OrganizationRegistrationEnsureRequestBody,
     ) -> Result<OrganizationRegistrationResponseBody> {
         request.validate()?;
-        let outcome: OrganizationRegistrationResponseBody =
-            self.post(&format!("{BASE}/ensure"), request).await?;
+        let outcome: OrganizationRegistrationResponseBody = self
+            .send_operation(
+                Operation::RootIdentityOrganizationRegistrationCommandEnsureV1,
+                request,
+            )
+            .await?;
         validate_organization(&outcome, &request.organization_id)?;
         let receipt = &outcome.registration_receipt;
         if receipt.organization_did != request.organization_did
@@ -57,7 +65,7 @@ impl Client {
         organization: &DidCoreId,
     ) -> Result<OrganizationRegistrationResponseBody> {
         let builder = self
-            .request(Method::GET, BASE)?
+            .operation_request(Operation::RootIdentityOrganizationRegistrationResourceGetV1)?
             .query(&[("organization_id", organization.as_str())]);
         let outcome: OrganizationRegistrationResponseBody = self.send_json(builder).await?;
         validate_organization(&outcome, organization)?;
@@ -70,8 +78,12 @@ impl Client {
         request: &OrganizationRegistrationRefreshRequestBody,
     ) -> Result<OrganizationRegistrationResponseBody> {
         request.validate()?;
-        let outcome: OrganizationRegistrationResponseBody =
-            self.post(&format!("{BASE}/refresh"), request).await?;
+        let outcome: OrganizationRegistrationResponseBody = self
+            .send_operation(
+                Operation::RootIdentityOrganizationRegistrationCommandRefreshV1,
+                request,
+            )
+            .await?;
         validate_organization(&outcome, &request.organization_id)?;
         require_existing(&outcome)?;
         let receipt = &outcome.registration_receipt;
@@ -101,8 +113,12 @@ impl Client {
         &self,
         request: &OrganizationRegistrationRevokeRequestBody,
     ) -> Result<OrganizationRegistrationResponseBody> {
-        let outcome: OrganizationRegistrationResponseBody =
-            self.post(&format!("{BASE}/revoke"), request).await?;
+        let outcome: OrganizationRegistrationResponseBody = self
+            .send_operation(
+                Operation::RootIdentityOrganizationRegistrationCommandRevokeV1,
+                request,
+            )
+            .await?;
         validate_organization(&outcome, &request.organization_id)?;
         require_existing(&outcome)?;
         if outcome.registration_receipt.status != OrganizationRegistrationStatus::Revoked {

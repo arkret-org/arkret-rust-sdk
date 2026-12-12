@@ -6,8 +6,7 @@ use arkret_models_integration::{
     PushRegistrationHandoffResponseBody, validate_push_notify_contract_shape,
 };
 use arkret_signatures::http_signature::HttpSignatureScenario;
-use arkret_wire::DidCoreId;
-use reqwest::Method;
+use arkret_wire::{DidCoreId, ServiceOperationId as Operation};
 use reqwest::header::CONTENT_TYPE;
 
 use crate::{
@@ -20,7 +19,7 @@ impl Client {
         &self,
         request: &PushRegisterDeviceRequestBody,
     ) -> Result<PushRegisterDeviceResponseBody> {
-        self.post("/_arkret/edge/push/register-device", request)
+        self.send_operation(Operation::EdgePushCommandRegisterDeviceV1, request)
             .await
     }
 
@@ -40,7 +39,7 @@ impl Client {
         crate::client_internals::validate_header_value(HEADER_IDEMPOTENCY_KEY, idempotency_key)?;
         let body = arkret_canonical::canonical::canonical_json_bytes(request)?;
         let builder = self
-            .service_request(Method::POST, "/_arkret/edge/push/notify")?
+            .service_request(Operation::EdgePushCommandNotifyV1)?
             .header(HEADER_IDEMPOTENCY_KEY, idempotency_key)
             .header(HEADER_SOURCE_SERVICE_ID, source_station_id.as_str())
             .header(
@@ -73,7 +72,7 @@ impl Client {
         request.validate()?;
         let body = arkret_canonical::canonical::canonical_json_bytes(request)?;
         let builder = self
-            .service_request(Method::POST, "/_arkret/edge/push/registrations/apply")?
+            .service_request(Operation::EdgePushCommandApplyRegistrationV1)?
             .header(HEADER_SOURCE_SERVICE_ID, source_station_id.as_str())
             .header(
                 HEADER_DESTINATION_SERVICE_ID,

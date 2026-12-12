@@ -8,8 +8,9 @@ use arkret_models_crypto::{
 use arkret_models_identity::{
     IssueRecoveryCompletionGrantResponseBody, RecoveryCompletionGrantRequestBody,
 };
-use arkret_wire::TransactionId;
+use arkret_wire::{ServiceOperationId as Operation, TransactionId};
 
+use crate::request::bind;
 use crate::{Client, Error, Result, reject_path_segment};
 
 impl Client {
@@ -18,7 +19,7 @@ impl Client {
         request: &VerifiedSubmission<SecurityTransactionCreateRequestBody>,
     ) -> Result<SecurityTransaction> {
         let outcome: SecurityTransaction = self
-            .post("/_arkret/self/security-transactions", request)
+            .send_operation(Operation::SelfSecurityTransactionCommandCreateV1, request)
             .await?;
         outcome.validate_structural()?;
         let request_bytes = arkret_canonical::canonical::canonical_json_bytes(request)?;
@@ -56,11 +57,11 @@ impl Client {
         transaction_id: &TransactionId,
     ) -> Result<SecurityTransaction> {
         reject_path_segment(transaction_id.as_str())?;
-        let path = format!(
-            "/_arkret/self/security-transactions/{}",
-            transaction_id.as_str()
-        );
-        let outcome: SecurityTransaction = self.get(&path).await?;
+        let path = bind(
+            Operation::SelfSecurityTransactionResourceGetV1,
+            transaction_id.as_str(),
+        )?;
+        let outcome: SecurityTransaction = self.get_operation(path).await?;
         outcome.validate_structural()?;
         if outcome.transaction_id() != transaction_id {
             return Err(Error::Protocol(
@@ -76,11 +77,11 @@ impl Client {
         request: &SecurityTransactionContinueRequestBody,
     ) -> Result<SecurityTransaction> {
         reject_path_segment(transaction_id.as_str())?;
-        let path = format!(
-            "/_arkret/self/security-transactions/{}/continue",
-            transaction_id.as_str()
-        );
-        let outcome: SecurityTransaction = self.post(&path, request).await?;
+        let path = bind(
+            Operation::SelfSecurityTransactionCommandContinueV1,
+            transaction_id.as_str(),
+        )?;
+        let outcome: SecurityTransaction = self.send_operation(path, request).await?;
         outcome.validate_structural()?;
         if !matches!(&outcome, SecurityTransaction::SecurityRotation(_))
             || outcome.transaction_id() != transaction_id
@@ -98,8 +99,8 @@ impl Client {
     ) -> Result<IssueRecoveryCompletionGrantResponseBody> {
         request.validate_structural()?;
         let outcome: IssueRecoveryCompletionGrantResponseBody = self
-            .post(
-                "/_arkret/gate/account/recovery-session-grants/issue",
+            .send_operation(
+                Operation::GateAccountCommandIssueRecoveryCompletionGrantV1,
                 request,
             )
             .await?;

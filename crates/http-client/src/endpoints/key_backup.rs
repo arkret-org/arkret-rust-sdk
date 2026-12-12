@@ -7,8 +7,9 @@ use arkret_models_crypto::{
     KeysBackupsUnlockRequestBody,
 };
 use arkret_models_integration::KeysBackupsUnlockResponseBody;
-use arkret_wire::BackupId;
+use arkret_wire::{BackupId, ServiceOperationId as Operation};
 
+use crate::request::bind;
 use crate::{Client, Result, reject_path_segment};
 
 impl Client {
@@ -36,7 +37,7 @@ impl Client {
             .to_query_pairs()?;
         let value: arkret_models_integration::RealmActorArchiveInventoryPage = self
             .send_json(
-                self.request(reqwest::Method::GET, "/_arkret/self/keys/backups")?
+                self.operation_request(Operation::SelfKeysBackupsReadListV1)?
                     .query(&pairs),
             )
             .await?;
@@ -67,8 +68,11 @@ impl Client {
             ));
         }
         let value: arkret_models_crypto::RealmActorBackupUnlockChallenge = self
-            .post(
-                &format!("/_arkret/self/keys/backups/{backup_id}/unlock-challenge"),
+            .send_operation(
+                bind(
+                    Operation::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                    backup_id,
+                )?,
                 request,
             )
             .await?;
@@ -91,8 +95,8 @@ impl Client {
             proof: arkret_models_crypto::KeyBackupUnlockProofBody::Manager(proof.clone()),
         };
         let value: arkret_models_integration::RealmActorArchiveUnlockResponseBody = self
-            .post(
-                &format!("/_arkret/self/keys/backups/{}/unlock", proof.backup_id),
+            .send_operation(
+                bind(Operation::SelfKeysBackupsCommandUnlockV1, &proof.backup_id)?,
                 &request,
             )
             .await?;
@@ -120,7 +124,10 @@ impl Client {
     ) -> Result<arkret_wire::recovery_policy_approval::RecoveryPolicyApproval> {
         request.validate()?;
         let approval: arkret_wire::recovery_policy_approval::RecoveryPolicyApproval = self
-            .post("/_arkret/gate/account/recovery-policy-approvals", request)
+            .send_operation(
+                Operation::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+                request,
+            )
             .await?;
         if approval.core.target != *request {
             return Err(crate::Error::Protocol(
@@ -160,7 +167,8 @@ impl Client {
         &self,
         request: &arkret_models_crypto::RecoverySessionCreateRequestBody,
     ) -> Result<arkret_models_crypto::RecoverySession> {
-        self.post("/_arkret/self/recovery-sessions", request).await
+        self.send_operation(Operation::SelfRecoverySessionCommandCreateV1, request)
+            .await
     }
 
     pub async fn submit_recovery_proof(
@@ -170,8 +178,11 @@ impl Client {
     ) -> Result<arkret_models_crypto::RecoverySessionProofSubmitResponseBody> {
         reject_path_segment(session_id)?;
         request.proof.validate_shape()?;
-        self.post(
-            &format!("/_arkret/self/recovery-sessions/{session_id}/proofs"),
+        self.send_operation(
+            bind(
+                Operation::SelfRecoverySessionCommandSubmitProofV1,
+                session_id,
+            )?,
             request,
         )
         .await
@@ -190,8 +201,11 @@ impl Client {
                 "key backup path/body backup_id mismatch".to_owned(),
             ));
         }
-        self.put_with_options(
-            &format!("/_arkret/self/keys/backups/{}", backup_id.as_str()),
+        self.send_operation_with_options(
+            bind(
+                Operation::SelfKeysBackupsResourceReplaceV1,
+                backup_id.as_str(),
+            )?,
             record,
             &crate::ClientRequestOptions::new().idempotency_key(idempotency_key),
         )
@@ -206,11 +220,11 @@ impl Client {
         reject_path_segment(backup_id.as_str())?;
         request.validate()?;
         let challenge: KeysBackupsUnlockChallenge = self
-            .post(
-                &format!(
-                    "/_arkret/self/keys/backups/{}/unlock-challenge",
-                    backup_id.as_str()
-                ),
+            .send_operation(
+                bind(
+                    Operation::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                    backup_id.as_str(),
+                )?,
                 request,
             )
             .await?;
@@ -250,8 +264,11 @@ impl Client {
             ));
         }
         let response: KeysBackupsUnlockResponseBody = self
-            .post(
-                &format!("/_arkret/self/keys/backups/{}/unlock", backup_id.as_str()),
+            .send_operation(
+                bind(
+                    Operation::SelfKeysBackupsCommandUnlockV1,
+                    backup_id.as_str(),
+                )?,
                 request,
             )
             .await?;
@@ -294,7 +311,7 @@ impl Client {
 
     pub async fn list_key_backups(&self, query: &KeyBackupsListQuery) -> Result<KeysBackupsPage> {
         let builder = self
-            .request(reqwest::Method::GET, "/_arkret/self/keys/backups")?
+            .operation_request(Operation::SelfKeysBackupsReadListV1)?
             .query(query);
         self.send_json(builder).await
     }
@@ -307,11 +324,11 @@ impl Client {
         reject_path_segment(backup_id.as_str())?;
         request.validate()?;
         let challenge: KeysBackupsDeleteChallenge = self
-            .post(
-                &format!(
-                    "/_arkret/self/keys/backups/{}/delete-challenge",
-                    backup_id.as_str()
-                ),
+            .send_operation(
+                bind(
+                    Operation::SelfKeysBackupsCommandIssueDeleteChallengeV1,
+                    backup_id.as_str(),
+                )?,
                 request,
             )
             .await?;
@@ -333,10 +350,10 @@ impl Client {
         reject_path_segment(backup_id.as_str())?;
         request.validate()?;
         let builder = self.canonical_json_body(
-            self.request(
-                reqwest::Method::POST,
-                &format!("/_arkret/self/keys/backups/{}/delete", backup_id.as_str()),
-            )?,
+            self.operation_request(bind(
+                Operation::SelfKeysBackupsCommandDeleteV1,
+                backup_id.as_str(),
+            )?)?,
             request,
         )?;
         let response = self.send_response(builder).await?;

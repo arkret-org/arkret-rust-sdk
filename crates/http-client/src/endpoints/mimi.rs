@@ -9,11 +9,11 @@ use arkret_models_collaboration::mimi_operations::{
 use arkret_models_collaboration::objects::interop::ProviderDirectory;
 use arkret_models_crypto::{KeyPackagesClaimRequestBody, PeerKeyPackagesClaimQueryResponseBody};
 use arkret_signatures::http_signature::HttpSignatureScenario;
-use arkret_wire::{DidCoreId, MimiRoomUri, MimiUri};
-use reqwest::Method;
+use arkret_wire::{DidCoreId, MimiRoomUri, MimiUri, ServiceOperationId as Operation};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::request::bind;
 use crate::{
     Client, Error, HEADER_DESTINATION_SERVICE_ID, HEADER_SOURCE_SERVICE_ID, HttpMessageSigner,
     Result,
@@ -50,7 +50,7 @@ impl Client {
 
     async fn mimi_post<T: Serialize, R: DeserializeOwned>(
         &self,
-        path: &str,
+        target: impl Into<crate::request::Target>,
         request: &T,
         room_scoped: bool,
         replay_safe: bool,
@@ -64,7 +64,7 @@ impl Client {
             )
         })?;
         let mut builder = self
-            .canonical_json_body(self.service_request(Method::POST, path)?, request)?
+            .canonical_json_body(self.service_request(target)?, request)?
             .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(HEADER_DESTINATION_SERVICE_ID, destination.as_str())
             .header("Provider-ID", provider.as_str());
@@ -96,8 +96,13 @@ impl Client {
         for proof in &request.proofs {
             request.proof_binding_bytes(proof)?;
         }
-        self.mimi_post("/_arkret/open/mimi/consent/request", request, false, false)
-            .await
+        self.mimi_post(
+            Operation::OpenMimiCommandRequestConsentV1,
+            request,
+            false,
+            false,
+        )
+        .await
     }
 
     /// Retry only the same caller-authored consent Event and its frozen proof.
@@ -108,7 +113,12 @@ impl Client {
         request.validate_consent_event()?;
         request.signature_binding_bytes()?;
         let outcome: MimiUpdateConsentResponseBody = self
-            .mimi_post("/_arkret/open/mimi/consent/update", request, false, true)
+            .mimi_post(
+                Operation::OpenMimiCommandUpdateConsentV1,
+                request,
+                false,
+                true,
+            )
             .await?;
         if outcome.consent_id != request.consent_id
             || outcome.decision != request.decision
@@ -160,7 +170,7 @@ impl Client {
         }
         let builder = self
             .canonical_json_body(
-                self.service_request(Method::POST, "/_arkret/open/mimi/key-material")?,
+                self.service_request(Operation::OpenMimiExchangeRequestKeyMaterialV1)?,
                 request,
             )?
             .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
@@ -213,7 +223,7 @@ impl Client {
         request.validate()?;
         let outcome: MimiRoomUpdateResponseBody = self
             .mimi_post(
-                &format!("/_arkret/open/mimi/strands/{room_id}/update"),
+                bind(Operation::OpenMimiCommandUpdateRoomV1, room_id)?,
                 request,
                 true,
                 false,
@@ -240,7 +250,7 @@ impl Client {
     ) -> Result<MimiNotifyResponseBody> {
         crate::reject_path_segment(room_id)?;
         self.mimi_post(
-            &format!("/_arkret/open/mimi/strands/{room_id}/notify"),
+            bind(Operation::OpenMimiCommandNotifyV1, room_id)?,
             request,
             true,
             false,
@@ -254,12 +264,7 @@ impl Client {
     ) -> Result<MimiIdentifierQueryResponseBody> {
         request.validate()?;
         let outcome: MimiIdentifierQueryResponseBody = self
-            .mimi_post(
-                "/_arkret/open/mimi/identifiers/query",
-                request,
-                false,
-                false,
-            )
+            .mimi_post(Operation::OpenMimiReadIdentifiersV1, request, false, false)
             .await?;
         // The contract binds every commitment, without imposing response order.
         let mut expected: Vec<_> = request
@@ -304,10 +309,7 @@ impl Client {
             .ok_or_else(|| Error::Protocol("MIMI room required".into()))?;
         let builder = self
             .canonical_json_body(
-                self.service_request(
-                    Method::POST,
-                    &format!("/_arkret/open/mimi/strands/{strand_id}/messages"),
-                )?,
+                self.service_request(bind(Operation::OpenMimiCommandSubmitMessageV1, strand_id)?)?,
                 request,
             )?
             .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
@@ -377,8 +379,13 @@ impl Client {
         &self,
         request: &MimiProxyDownloadRequestBody,
     ) -> Result<MimiProxyDownloadResponseBody> {
-        self.mimi_post("/_arkret/open/mimi/proxy-download", request, false, false)
-            .await
+        self.mimi_post(
+            Operation::OpenMimiCommandProxyDownloadV1,
+            request,
+            false,
+            false,
+        )
+        .await
     }
 
     /// Public discovery must not forward account, Device or provider credentials.
@@ -419,8 +426,7 @@ impl Client {
         provider_id: Option<&MimiUri>,
         features: &[String],
     ) -> Result<ProviderDirectory> {
-        let mut builder =
-            self.public_request(Method::GET, "/_arkret/open/mimi/provider-directory")?;
+        let mut builder = self.public_request(Operation::OpenMimiReadProviderDirectoryV1)?;
         if let Some(provider_id) = provider_id {
             builder = builder.query(&[("provider_id", provider_id.as_str())]);
         }

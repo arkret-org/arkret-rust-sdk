@@ -29,11 +29,13 @@ use arkret_models_collaboration::sync_frames::committed_event_subscribe::{
 use arkret_wire::{
     ActorId, ActorPrivateEventSubmitRequestBody, ActorPrivateEventSubmitResponseBody,
     AuthoritySubmitResponseBody, EventAdmissionSubmission, EventId, MlsCommitSubmission,
-    RealmSnapshotId, RealmStateSnapshot, StreamRef, StreamScanRequestBody, StreamScanResponseBody,
+    RealmSnapshotId, RealmStateSnapshot, ServiceOperationId as Operation, StreamRef,
+    StreamScanRequestBody, StreamScanResponseBody,
 };
+use reqwest::Response;
 use reqwest::header::CONTENT_TYPE;
-use reqwest::{Method, RequestBuilder, Response};
 
+use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Error, Result, reject_path_segment};
 
 /// Largest page one stream tail read may request (`stream_scan_request_body.limit`).
@@ -243,7 +245,7 @@ impl Client {
     ) -> Result<ActorPrivateEventSubmitResponseBody> {
         request.validate()?;
         let outcome: ActorPrivateEventSubmitResponseBody = self
-            .post_protocol_replay_safe("/_arkret/self/actor-private-events", request)
+            .post_protocol_replay_safe(Operation::SelfActorPrivateEventsCommandSubmitV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -385,8 +387,11 @@ impl Client {
     /// `ak.self.committed_event.resource.get.v1`.
     pub async fn committed_event_get(&self, event_id: &EventId) -> Result<CommittedEventView> {
         reject_path_segment(event_id.as_str())?;
-        let path = format!("/_arkret/self/committed-events/{}", event_id.as_str());
-        self.send_json(self.request(Method::GET, &path)?).await
+        let path = bind(
+            Operation::SelfCommittedEventResourceGetV1,
+            event_id.as_str(),
+        )?;
+        self.send_json(self.operation_request(path)?).await
     }
 
     /// Read the durable fanout target set for a caller-visible committed Event.
@@ -395,8 +400,8 @@ impl Client {
         event_id: &EventId,
     ) -> Result<EventDeliveryStatusResponseBody> {
         reject_path_segment(event_id.as_str())?;
-        let path = format!("/_arkret/self/committed-events/{event_id}/delivery-status");
-        self.send_json(self.request(Method::GET, &path)?).await
+        let path = bind(Operation::SelfEventsReadDeliveryStatusV1, event_id)?;
+        self.send_json(self.operation_request(path)?).await
     }
 
     /// Fetch the authority-signed typed snapshot manifest for one Realm
@@ -412,7 +417,7 @@ impl Client {
         stream_ref: &StreamRef,
     ) -> Result<RealmStateSnapshot> {
         let builder = self
-            .request(Method::GET, "/_arkret/self/realm-state-snapshot/head")?
+            .operation_request(Operation::SelfRealmStateSnapshotReadManifestHeadV1)?
             .query(&[(
                 "stream_ref",
                 arkret_canonical::canonical::canonical_json_string(stream_ref)?,
@@ -497,13 +502,13 @@ impl Client {
         &self,
         stream_ref: &StreamRef,
         snapshot_id: &RealmSnapshotId,
-    ) -> Result<RequestBuilder> {
+    ) -> Result<crate::request::PlannedRequest> {
         reject_path_segment(snapshot_id.as_str())?;
-        let path = format!(
-            "/_arkret/self/realm-state-snapshot/{}",
-            snapshot_id.as_str()
-        );
-        Ok(self.request(Method::GET, &path)?.query(&[(
+        let path = bind(
+            Operation::SelfRealmStateSnapshotReadByRefV1,
+            snapshot_id.as_str(),
+        )?;
+        Ok(self.operation_request(path)?.query(&[(
             "stream_ref",
             arkret_canonical::canonical::canonical_json_string(stream_ref)?,
         )]))
@@ -518,7 +523,7 @@ impl Client {
     ) -> Result<StrandWatchCurrentResponseBody> {
         request.validate()?;
         let outcome: StrandWatchCurrentResponseBody = self
-            .post("/_arkret/self/strands/watch/current", request)
+            .send_operation(Operation::SelfStrandWatchReadCurrentV1, request)
             .await?;
         outcome
             .validate_for_request(request)
@@ -537,7 +542,7 @@ impl Client {
             .validate()
             .map_err(|error| Error::Protocol(error.to_string()))?;
         let outcome: ExactCurrentStateReadResponseBody = self
-            .post("/_arkret/self/current-state/exact", request)
+            .send_operation(Operation::SelfCurrentStateReadExactV1, request)
             .await?;
         outcome
             .validate_for_request(request, expected_governance_generation)
@@ -548,7 +553,7 @@ impl Client {
     fn committed_event_subscribe_request(
         &self,
         options: &CommittedEventSubscribeOptions,
-    ) -> Result<RequestBuilder> {
+    ) -> Result<crate::request::PlannedRequest> {
         options.validate()?;
         // `headers` replaces rather than appends, so the client-wide
         // `Accept: application/json` default does not survive alongside it.
@@ -560,7 +565,7 @@ impl Client {
             reqwest::header::HeaderValue::from_static("application/x-ndjson"),
         );
         let mut builder = self
-            .request_unbounded(Method::GET, "/_arkret/self/committed-events/subscribe")?
+            .request_unbounded(Operation::SelfCommittedEventStreamSubscribeV1)?
             .headers(accept);
         for stream_ref in &options.stream_refs {
             builder = builder.query(&[(

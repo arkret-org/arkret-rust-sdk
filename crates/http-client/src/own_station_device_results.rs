@@ -23,10 +23,12 @@ use arkret_models_identity::signer_key_operations::{
 use arkret_models_integration::AppletManagedDeviceMetadata;
 use arkret_wire::{
     ActorId, AppletId, CommittedEventView, CurrentState, DeviceId, EventId, RealmSnapshotId,
-    RealmStateSnapshot, ScopeRef, StreamRef, StreamScanRequestBody, StreamScanResponseBody,
+    RealmStateSnapshot, ScopeRef, ServiceOperationId as Operation, StreamRef,
+    StreamScanRequestBody, StreamScanResponseBody,
 };
 use chrono::{DateTime, Utc};
 
+use crate::request::bind;
 use crate::{Client, Error, Result};
 
 /// Shape/data-scope check only. Authorization still comes from the bound
@@ -584,8 +586,11 @@ impl OwnStationDeviceClient {
         }
         let value: arkret_models_crypto::RealmActorBackupPutResponseBody = self
             .client
-            .put_with_options(
-                &format!("/_arkret/self/keys/backups/{}", packet.backup_id),
+            .send_operation_with_options(
+                bind(
+                    Operation::SelfKeysBackupsResourceReplaceV1,
+                    &packet.backup_id,
+                )?,
                 packet,
                 &crate::ClientRequestOptions::new().idempotency_key(idempotency_key),
             )
@@ -675,7 +680,7 @@ impl OwnStationDeviceClient {
             .client
             .send_json(
                 self.client
-                    .request(reqwest::Method::GET, "/_arkret/self/keys/backups")?
+                    .operation_request(Operation::SelfKeysBackupsReadListV1)?
                     .query(&pairs),
             )
             .await?;
@@ -743,8 +748,11 @@ impl OwnStationDeviceClient {
         }
         let value: arkret_models_crypto::RealmActorBackupUnlockChallenge = self
             .client
-            .post(
-                &format!("/_arkret/self/keys/backups/{backup_id}/unlock-challenge"),
+            .send_operation(
+                bind(
+                    Operation::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                    backup_id,
+                )?,
                 request,
             )
             .await?;
@@ -809,8 +817,8 @@ impl OwnStationDeviceClient {
         };
         let value: arkret_models_crypto::RealmActorBackupUnlockResponseBody = self
             .client
-            .post(
-                &format!("/_arkret/self/keys/backups/{}/unlock", proof.backup_id),
+            .send_operation(
+                bind(Operation::SelfKeysBackupsCommandUnlockV1, &proof.backup_id)?,
                 &request,
             )
             .await?;

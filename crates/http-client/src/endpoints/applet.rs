@@ -11,12 +11,12 @@ use arkret_models_integration::{
     AppletTransactionRequestBody, AppletTransactionResponseBody, ThirdPartyUserQuery,
 };
 use arkret_signatures::http_signature::HttpSignatureScenario;
-use arkret_wire::DidCoreId;
-use reqwest::Method;
+use arkret_wire::{DidCoreId, ServiceOperationId as Operation};
 use reqwest::header::CONTENT_TYPE;
 use url::Url;
 
 use crate::client_internals::validate_base_url;
+use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Result, reject_path_segment};
 
 struct MaterialCommitKeys<'a> {
@@ -58,9 +58,9 @@ impl Client {
     ) -> Result<arkret_models_integration::AppletConfigurationResponseBody> {
         request.validate()?;
         reject_path_segment(applet_id.as_str())?;
-        let path = format!("/_arkret/peer/applets/{applet_id}/configuration");
+        let path = bind(Operation::PeerAppletConfigurationCommandSubmitV1, applet_id)?;
         let builder = self
-            .service_request(Method::POST, &path)?
+            .service_request(path)?
             .header(
                 crate::HEADER_SOURCE_SERVICE_ID,
                 request.requester_account_id.station_id.as_str(),
@@ -93,9 +93,9 @@ impl Client {
     ) -> Result<arkret_models_integration::AppletConfigurationResponseBody> {
         request.validate()?;
         reject_path_segment(applet_id.as_str())?;
-        let path = format!("/_arkret/self/applets/{applet_id}/configuration");
+        let path = bind(Operation::SelfAppletConfigurationCommandSubmitV1, applet_id)?;
         let outcome: arkret_models_integration::AppletConfigurationResponseBody =
-            self.post(&path, request).await?;
+            self.send_operation(path, request).await?;
         if outcome.request_id != request.intent.request_id
             || outcome.source_response_body.as_ref().is_some_and(|source| {
                 source.request_id != outcome.request_id
@@ -120,7 +120,7 @@ impl Client {
         request.validate_at(chrono::Utc::now())?;
         let body = arkret_canonical::canonical_json_bytes(request)?;
         let builder = self
-            .service_request(Method::POST, "/_arkret/edge/applet/configuration")?
+            .service_request(Operation::EdgeAppletConfigurationCommandExecuteV1)?
             .header(
                 crate::HEADER_SOURCE_SERVICE_ID,
                 request.governance_station_id.as_str(),
@@ -153,7 +153,7 @@ impl Client {
         let actor = String::from_utf8(arkret_canonical::canonical_json_bytes(subject)?)
             .map_err(|error| crate::Error::Protocol(error.to_string()))?;
         let request = self
-            .request(Method::GET, "/_arkret/self/authz/effective-grants")?
+            .operation_request(Operation::SelfAuthzGrantsReadEffectiveV1)?
             .query(&[
                 ("realm_id", realm.as_str()),
                 ("subject_actor_id", actor.as_str()),
@@ -171,7 +171,7 @@ impl Client {
     ) -> Result<arkret_identity::VerifiedRealmActorMaterial> {
         request.validate()?;
         let outcome: arkret_models_integration::RealmActorMaterialResponseBody = self
-            .post("/_arkret/self/realm-actors/material", request)
+            .send_operation(Operation::SelfRealmActorReadMaterialV1, request)
             .await?;
         outcome.validate_for_request(request, requester, chrono::Utc::now())?;
         let mut material_keys = MaterialCommitKeys {
@@ -240,8 +240,7 @@ impl Client {
         let (source, _) = self.service_signature_identity.as_ref().ok_or_else(|| {
             crate::Error::Protocol("Applet authority material requires a Service signer".into())
         })?;
-        let material: arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialResponseBody = self.post(
-            &format!("/_arkret/self/applets/{applet_id}/authority/material"),
+        let material: arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialResponseBody = self.send_operation(bind(Operation::SelfAppletAuthorityReadMaterialV1, applet_id)?,
             request,
         ).await?;
         material.validate_for_request(applet_id, request)?;
@@ -330,8 +329,8 @@ impl Client {
         applet_id: &arkret_wire::AppletId,
         request: &arkret_models_integration::AppletBotPreviewRequestBody,
     ) -> Result<arkret_models_integration::AppletBotPreviewResponseBody> {
-        self.post(
-            &format!("/_arkret/self/applets/{applet_id}/bots/provision/prepare"),
+        self.send_operation(
+            bind(Operation::SelfAppletBotCommandPrepareV1, applet_id)?,
             request,
         )
         .await
@@ -341,7 +340,7 @@ impl Client {
         request: &arkret_models_integration::ManagementReviewRequestBody,
     ) -> Result<arkret_models_integration::ManagementReviewResponseBody> {
         request.validate()?;
-        self.post("/_arkret/self/management-reviews/requests", request)
+        self.send_operation(Operation::SelfManagementReviewCommandRequestV1, request)
             .await
     }
     pub async fn management_review_decide(
@@ -349,22 +348,23 @@ impl Client {
         request: &arkret_models_integration::ManagementReviewDecisionRequestBody,
     ) -> Result<arkret_models_integration::ManagementReviewResponseBody> {
         request.validate()?;
-        self.post("/_arkret/self/management-reviews/decisions", request)
+        self.send_operation(Operation::SelfManagementReviewCommandDecideV1, request)
             .await
     }
     pub async fn management_review_status(
         &self,
         request: &arkret_models_integration::ManagementReviewLookupRequestBody,
     ) -> Result<arkret_models_integration::ManagementReviewResponseBody> {
-        self.post("/_arkret/self/management-reviews/status", request)
+        self.send_operation(Operation::SelfManagementReviewReadStatusV1, request)
             .await
     }
     pub async fn applet_ping(&self) -> Result<AppletPingResponseBody> {
-        self.get("/_arkret/edge/applet/ping").await
+        self.get_operation(Operation::EdgeAppletReadPingV1).await
     }
 
     pub async fn applet_describe(&self) -> Result<ServiceDescribe> {
-        self.get("/_arkret/edge/applet/describe").await
+        self.get_operation(Operation::EdgeAppletReadDescribeV1)
+            .await
     }
 
     pub async fn applet_install_preview(
@@ -372,7 +372,7 @@ impl Client {
         request: &AppletInstallPreviewRequestBody,
     ) -> Result<AppletInstallPreviewResponseBody> {
         request.authoring_request_basis.validate()?;
-        self.post("/_arkret/self/applets/install/prepare", request)
+        self.send_operation(Operation::SelfAppletInstallCommandPrepareV1, request)
             .await
     }
 
@@ -385,20 +385,11 @@ impl Client {
     ) -> Result<AppletManagedActorAuthorResponseBody> {
         validate_base_url(applet_service_base_url, self.allow_insecure_localhost)?;
         let url = applet_managed_actor_author_url(applet_service_base_url)?;
-        let mut builder = self
-            .http
-            .request(Method::POST, url)
-            .header("Accept", "application/json")
-            .header(CONTENT_TYPE, "application/json")
-            .json(request);
-        if let Some(user_agent) = &self.user_agent {
-            builder = builder.header(reqwest::header::USER_AGENT, user_agent);
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(timeout) = self.default_timeout {
-            builder = builder.timeout(timeout);
-        }
-        self.send_json(builder).await
+        let origin = self.with_base_url(url.join("/")?)?;
+        let builder = origin.public_request(Operation::EdgeAppletManagedActorCommandAuthorV1)?;
+        origin
+            .send_json(origin.canonical_json_body(builder, request)?)
+            .await
     }
 
     pub async fn applet_install(
@@ -408,7 +399,7 @@ impl Client {
     ) -> Result<AppletInstallResponseBody> {
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
         let outcome: AppletInstallResponseBody = self
-            .post_with_options("/_arkret/self/applets/install", request, &options)
+            .send_operation_with_options(Operation::SelfAppletCommandInstallV1, request, &options)
             .await?;
         outcome
             .validate_for_request(request)
@@ -421,8 +412,8 @@ impl Client {
         applet_id: &arkret_wire::AppletId,
         request: &AppletRevokePreviewRequestBody,
     ) -> Result<AppletRevokePreviewResponseBody> {
-        let path = format!("/_arkret/self/applets/{applet_id}/revoke/preview");
-        self.post(&path, request).await
+        let path = bind(Operation::SelfAppletRevokeCommandPreviewV1, applet_id)?;
+        self.send_operation(path, request).await
     }
 
     pub async fn applet_revoke(
@@ -431,10 +422,11 @@ impl Client {
         idempotency_key: &str,
         request: &VerifiedSubmission<AppletRevokeRequestBody>,
     ) -> Result<AppletRevokeResponseBody> {
-        let path = format!("/_arkret/self/applets/{applet_id}/revoke");
+        let path = bind(Operation::SelfAppletCommandRevokeV1, applet_id)?;
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
-        let outcome: AppletRevokeResponseBody =
-            self.post_with_options(&path, request, &options).await?;
+        let outcome: AppletRevokeResponseBody = self
+            .send_operation_with_options(path, request, &options)
+            .await?;
         outcome
             .validate_for_applet(applet_id, request)
             .map_err(|error| crate::Error::Protocol(error.to_string()))?;
@@ -447,8 +439,12 @@ impl Client {
         request: &VerifiedSubmission<AppletTransactionRequestBody>,
     ) -> Result<AppletTransactionResponseBody> {
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
-        self.post_with_options("/_arkret/edge/applet/transactions", request, &options)
-            .await
+        self.send_operation_with_options(
+            Operation::EdgeAppletCommandTransactionV1,
+            request,
+            &options,
+        )
+        .await
     }
 
     /// Send the registered transaction with the exact two service identities
@@ -468,7 +464,7 @@ impl Client {
         }
         let body = arkret_canonical::canonical::canonical_json_bytes(request)?;
         let builder = self
-            .service_request(Method::POST, "/_arkret/edge/applet/transactions")?
+            .service_request(Operation::EdgeAppletCommandTransactionV1)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source_id.as_str())
             .header(
                 crate::HEADER_DESTINATION_SERVICE_ID,
@@ -507,9 +503,9 @@ impl Client {
                 let _ = write!(&mut encoded, "%{byte:02X}");
             }
         }
-        let path = format!("/_arkret/edge/applet/actors/{encoded}");
+        let path = bind(Operation::EdgeAppletActorReadResolveV1, encoded)?;
         let request = self
-            .service_request(Method::GET, &path)?
+            .service_request(path)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
         let outcome: AppletActorView = self
@@ -534,18 +530,15 @@ impl Client {
         query: &ThirdPartyUserQuery,
     ) -> Result<AppletThirdPartyUserLookupResponseBody> {
         query.validate()?;
-        let encoded = url::form_urlencoded::Serializer::new(String::new())
-            .extend_pairs([
+        let request = self
+            .service_request(Operation::EdgeAppletThirdPartyUsersReadListV1)?
+            .query(&[
                 ("applet_id", query.applet_id.as_str()),
                 ("realm_id", query.realm_id.as_str()),
                 ("protocol", query.protocol.as_str()),
                 ("instance_id", query.instance_id.as_str()),
                 ("external_id", query.external_id.as_str()),
             ])
-            .finish();
-        let path = format!("/_arkret/edge/applet/third-party/users?{encoded}");
-        let request = self
-            .service_request(Method::GET, &path)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
         let response: AppletThirdPartyUserLookupResponseBody = self
@@ -565,9 +558,9 @@ impl Client {
         realm_id_or_alias: &str,
     ) -> Result<AppletRealmView> {
         reject_path_segment(realm_id_or_alias)?;
-        let path = format!("/_arkret/edge/applet/realms/{realm_id_or_alias}");
+        let path = bind(Operation::EdgeAppletRealmReadResolveV1, realm_id_or_alias)?;
         let request = self
-            .service_request(Method::GET, &path)?
+            .service_request(path)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
         self.send_json_protocol_replay_safe_for_scenario(
@@ -584,9 +577,9 @@ impl Client {
         protocol: &str,
     ) -> Result<AppletProtocolMetadata> {
         reject_path_segment(protocol)?;
-        let path = format!("/_arkret/edge/applet/protocols/{protocol}");
+        let path = bind(Operation::EdgeAppletReadProtocolMetadataV1, protocol)?;
         let request = self
-            .service_request(Method::GET, &path)?
+            .service_request(path)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
         self.send_json_protocol_replay_safe_for_scenario(
@@ -599,7 +592,11 @@ impl Client {
 
 fn applet_managed_actor_author_url(base_url: &Url) -> Result<Url> {
     base_url
-        .join("/_arkret/edge/applet/managed-actors/author")
+        .join(
+            Operation::EdgeAppletManagedActorCommandAuthorV1
+                .descriptor()
+                .http_path,
+        )
         .map_err(Into::into)
 }
 
@@ -641,6 +638,7 @@ mod native_retry_tests {
     use serde_json::{Value, json};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+    use super::Operation;
     use crate::{Client, ClientRequestOptions, HttpMessageSigner, RetryConfig};
 
     async fn read_request(
@@ -832,8 +830,8 @@ mod native_retry_tests {
             );
         }
         let result: Value = client
-            .post_with_options(
-                "/_arkret/self/realm-actors/material",
+            .send_operation_with_options(
+                Operation::SelfRealmActorReadMaterialV1,
                 &body,
                 &ClientRequestOptions::new().idempotency_key("exact-control-query"),
             )
@@ -1063,8 +1061,8 @@ mod native_retry_tests {
                 )
                 .unwrap();
             let answer: Value = client
-                .post_with_options(
-                    "/_arkret/self/events",
+                .send_operation_with_options(
+                    Operation::SelfEventsCommandSubmitV1,
                     &submission,
                     &ClientRequestOptions::new().idempotency_key("same-original-device-event"),
                 )
