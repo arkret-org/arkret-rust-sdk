@@ -169,7 +169,22 @@ pub fn validate_cross_station_content_backup_sources(
     }
     let mut required = Vec::new();
     for (event, producer) in events.iter().zip(actual_producers) {
-        if !event.event_content_envelopes()?.is_empty() {
+        let slots = event.event_content_envelopes()?;
+        if !slots.is_empty() {
+            producer.validate()?;
+            if &producer.actor_id != event.executed_by.as_ref().unwrap_or(&event.actor_id) {
+                return Err(invalid(
+                    "cross-Station content producer differs from the original signer",
+                ));
+            }
+            event.scope_ref.require_realm_id()?;
+            for slot in &slots {
+                let arkret_models_crypto::EncryptedEnvelopeEncryptionContext::EpochContent {
+                    protection,
+                    ..
+                } = &slot.envelope.encryption_context;
+                protection.validate_for_producer(producer, &event.scope_ref)?;
+            }
             let account = producer.actor_id.as_account_id().ok_or_else(|| {
                 invalid("cross-Station backup source requires an Account producer")
             })?;
@@ -178,11 +193,13 @@ pub fn validate_cross_station_content_backup_sources(
                     "same-Station content requires native local root dependency checks",
                 ));
             }
-            required.push((*event, producer));
+            if matches!(producer.endpoint, arkret_wire::EndpointId::Device { .. }) {
+                required.push((*event, producer));
+            }
         }
     }
     match (required.is_empty(), sources) {
-        (true, None) => return Ok(()),
+        (true, None | Some([])) => return Ok(()),
         (false, Some(sources)) if sources.len() == required.len() => {
             for (source, (event, producer)) in sources.iter().zip(required) {
                 source.attestation.validate_at(now)?;

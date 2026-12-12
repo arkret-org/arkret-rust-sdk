@@ -569,8 +569,29 @@ pub fn key_backup_aead_aad(envelope: &KeyBackup) -> Result<Vec<u8>> {
     let binding = vault_binding_from_envelope(envelope)?;
     match &envelope.authorization_binding {
         Some(auth) => native_key_backup_aead_aad(&binding, auth),
-        None => binding.aad(),
+        None => recovery_key_backup_aad(&binding, &envelope.contents),
     }
+}
+
+pub(crate) fn recovery_key_backup_aad(
+    binding: &VaultBinding,
+    contents: &[SecretStorageContentIndex],
+) -> Result<Vec<u8>> {
+    let [item] = contents else {
+        return binding.aad();
+    };
+    if item.item_kind != SecretStorageItemKind::CallCaptureSegmentKey {
+        return binding.aad();
+    }
+    let mut aad: Value = serde_json::from_slice(&binding.aad()?)
+        .map_err(|e| KeyBackupError::Canonical(e.to_string()))?;
+    aad.as_object_mut()
+        .ok_or_else(|| KeyBackupError::Canonical("invalid capture AAD".into()))?
+        .insert(
+            "capture_segment".into(),
+            serde_json::to_value(item).map_err(|e| KeyBackupError::Canonical(e.to_string()))?,
+        );
+    canonical_json_bytes(&aad).map_err(|e| KeyBackupError::Canonical(e.to_string()))
 }
 
 /// Native AAD adds the exact public accepted binding to the unchanged v1 base.
@@ -880,7 +901,8 @@ fn build_key_backup_envelope_in_series(
                 .map_err(|error| KeyBackupError::InvalidInput(error.to_string()))?;
             Ok(SecretStorageContentIndex {
                 item_kind: item.item_kind,
-                secret_id: item.secret_id.clone(),
+                secret_id: Some(item.secret_id.clone()),
+                capture_segment: None,
                 root_context: None,
                 root_ref: None,
             })
@@ -1171,8 +1193,8 @@ mod tests {
         let opened = decrypt_key_backup_envelope(PASSPHRASE, &envelope).unwrap();
         assert_eq!(opened.backup_kind, BackupKind::SecretStorage);
         assert_eq!(opened.items.len(), 2);
-        assert_eq!(opened.items[0].secret_id(), "account.state");
-        assert_eq!(opened.items[1].secret_id(), "mls.account");
+        assert_eq!(opened.items[0].secret_id(), Some("account.state"));
+        assert_eq!(opened.items[1].secret_id(), Some("mls.account"));
 
         // A different passphrase must fail before the AEAD, on the commitment.
         assert!(decrypt_key_backup_envelope(b"wrong passphrase", &envelope).is_err());

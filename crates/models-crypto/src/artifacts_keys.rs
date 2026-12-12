@@ -31,6 +31,11 @@ impl KeyBackupPlaintext {
         if self.schema != arkret_wire::SchemaId::KeyBackupPlaintextV1
             || self.items.is_empty()
             || self.items.len() != contents.len()
+            || (self.items.len() != 1
+                && self
+                    .items
+                    .iter()
+                    .any(|item| matches!(item, SecretStorageEntry::CallCaptureSegmentKey(_))))
         {
             return protocol("secret_storage keybag does not match its public content index");
         }
@@ -44,13 +49,14 @@ impl KeyBackupPlaintext {
     }
 }
 
-/// The existing keybag has two disjoint closed item forms; roots cannot be daily secrets.
+/// The keybag holds ordinary secrets, chat roots, or an isolated capture key.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SecretStorageEntry {
     Secret(SecretStorageSecret),
     ContentRoot(crate::ContentRootBackupEntry),
+    CallCaptureSegmentKey(crate::CallCaptureSegmentKey),
 }
 
 impl From<SecretStorageSecret> for SecretStorageEntry {
@@ -66,10 +72,11 @@ impl From<crate::ContentRootBackupEntry> for SecretStorageEntry {
 }
 
 impl SecretStorageEntry {
-    pub fn secret_id(&self) -> &str {
+    pub fn secret_id(&self) -> Option<&str> {
         match self {
-            Self::Secret(value) => &value.secret_id,
-            Self::ContentRoot(value) => &value.secret_id,
+            Self::Secret(value) => Some(&value.secret_id),
+            Self::ContentRoot(value) => Some(&value.secret_id),
+            Self::CallCaptureSegmentKey(_) => None,
         }
     }
 
@@ -77,19 +84,25 @@ impl SecretStorageEntry {
         match self {
             Self::Secret(value) => value.item_kind,
             Self::ContentRoot(_) => SecretStorageItemKind::ContentEpochRoot,
+            Self::CallCaptureSegmentKey(_) => SecretStorageItemKind::CallCaptureSegmentKey,
         }
     }
     pub fn content_index(&self) -> SecretStorageContentIndex {
         match self {
+            Self::CallCaptureSegmentKey(segment) => {
+                SecretStorageContentIndex::capture(segment.coordinates())
+            }
             Self::Secret(value) => SecretStorageContentIndex {
                 item_kind: value.item_kind,
-                secret_id: value.secret_id.clone(),
+                secret_id: Some(value.secret_id.clone()),
+                capture_segment: None,
                 root_context: None,
                 root_ref: None,
             },
             Self::ContentRoot(value) => SecretStorageContentIndex {
                 item_kind: SecretStorageItemKind::ContentEpochRoot,
-                secret_id: value.secret_id.clone(),
+                secret_id: Some(value.secret_id.clone()),
+                capture_segment: None,
                 root_context: Some(value.root_context.clone()),
                 root_ref: Some(value.root_ref.clone()),
             },
@@ -99,7 +112,9 @@ impl SecretStorageEntry {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Secret(value) => value.validate(),
-            Self::ContentRoot(_) => self.content_index().validate(),
+            Self::ContentRoot(_) | Self::CallCaptureSegmentKey(_) => {
+                self.content_index().validate()
+            }
         }
     }
 }
@@ -108,7 +123,10 @@ fn ordinary_secret_kind<'de, D: serde::Deserializer<'de>>(
     d: D,
 ) -> std::result::Result<SecretStorageItemKind, D::Error> {
     let kind = SecretStorageItemKind::deserialize(d)?;
-    if kind == SecretStorageItemKind::ContentEpochRoot {
+    if matches!(
+        kind,
+        SecretStorageItemKind::ContentEpochRoot | SecretStorageItemKind::CallCaptureSegmentKey
+    ) {
         return Err(serde::de::Error::custom(
             "content roots require their closed root item",
         ));
@@ -132,7 +150,10 @@ pub struct SecretStorageSecret {
 
 impl SecretStorageSecret {
     pub fn validate(&self) -> Result<()> {
-        if self.item_kind == SecretStorageItemKind::ContentEpochRoot {
+        if matches!(
+            self.item_kind,
+            SecretStorageItemKind::ContentEpochRoot | SecretStorageItemKind::CallCaptureSegmentKey
+        ) {
             return protocol("content root cannot use ordinary secret fields");
         }
         if arkret_wire::validate_secret_storage_identifier(&self.secret_id).is_err()

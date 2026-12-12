@@ -3704,6 +3704,14 @@
       "schema": "content-encryption.schema.json#/$defs/content_context"
     },
     {
+      "rust_type": "crates/models-crypto/src/content_history.rs::CallCaptureSegmentKey",
+      "schema": "content-encryption.schema.json#/$defs/call_capture_segment_key"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/realm_actor_content_backup.rs::SidecarCurrentEpochCoveredBackup",
+      "schema": "keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body/properties/current_epoch_covered_backup"
+    },
+    {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRootBackupEntry",
       "schema": "content-encryption.schema.json#/$defs/content_epoch_root"
     },

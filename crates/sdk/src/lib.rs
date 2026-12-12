@@ -253,7 +253,6 @@ pub use arkret_models_collaboration::sync_frames::websocket::*;
 pub use arkret_models_collaboration::{
     contact_operations, direct_conversation, exact_current_state,
 };
-pub use arkret_models_crypto::KeyPackageClaimAttestation;
 pub use arkret_models_crypto::artifacts_keys::*;
 pub use arkret_models_crypto::authority_set_policy::*;
 pub use arkret_models_crypto::encrypted_attachment::*;
@@ -287,6 +286,11 @@ pub use arkret_models_crypto::recovery_policy::*;
 pub use arkret_models_crypto::recovery_session::*;
 pub use arkret_models_crypto::secret_share::*;
 pub use arkret_models_crypto::security_transaction::*;
+pub use arkret_models_crypto::{
+    CallCaptureSegmentCoordinates, CallCaptureSegmentDek, CallCaptureSegmentKey,
+    CallCaptureSegmentKeyKind, KeyPackageClaimAttestation, SidecarCapturePrepareQuery,
+    SidecarCaptureSeriesContextResponseBody,
+};
 pub use arkret_models_discovery::directory::*;
 pub use arkret_models_discovery::ops;
 pub use arkret_models_discovery::presence::{

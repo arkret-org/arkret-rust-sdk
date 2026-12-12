@@ -510,7 +510,7 @@ pub struct SidecarBackupSeriesContextResponseBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub current_epoch_covered_backup: Option<crate::KeyBackupSummary>,
+    pub current_epoch_covered_backup: Option<SidecarCurrentEpochCoveredBackup>,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/3`.

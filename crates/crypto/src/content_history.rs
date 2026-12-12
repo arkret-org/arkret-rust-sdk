@@ -473,11 +473,10 @@ pub fn content_root_backup_info(envelope: &arkret_models_crypto::KeyBackup) -> R
 }
 
 #[cfg(feature = "backup")]
-fn validate_root_bag(
+fn validate_content_bag(
     envelope: &arkret_models_crypto::KeyBackup,
     bag: &arkret_models_crypto::KeyBackupPlaintext,
 ) -> Result<()> {
-    use arkret_models_crypto::SecretStorageEntry;
     bag.validate_against(&envelope.contents)?;
     if bag.backup_id != envelope.backup_id
         || bag.backup_kind != envelope.backup_kind
@@ -488,6 +487,16 @@ fn validate_root_bag(
             "root keybag identity or series mismatch".to_owned(),
         ));
     }
+    Ok(())
+}
+
+#[cfg(feature = "backup")]
+fn validate_root_bag(
+    envelope: &arkret_models_crypto::KeyBackup,
+    bag: &arkret_models_crypto::KeyBackupPlaintext,
+) -> Result<()> {
+    use arkret_models_crypto::SecretStorageEntry;
+    validate_content_bag(envelope, bag)?;
     for item in &bag.items {
         let SecretStorageEntry::ContentRoot(root) = item else {
             return Err(Error::Protocol(
@@ -543,6 +552,34 @@ pub fn open_content_root_backup(
     recipient_private: &[u8],
     verify_original: impl FnOnce(&[u8], &arkret_models_crypto::KeyBackupSignatureProof) -> Result<()>,
 ) -> Result<arkret_models_crypto::KeyBackupPlaintext> {
+    let bag = open_verified_backup(envelope, recipient_private, verify_original)?;
+    validate_root_bag(envelope, &bag)?;
+    Ok(bag)
+}
+
+/// Verify the original envelope, decrypt, and bind the single private segment
+/// to every signed public coordinate before returning its DEK to the caller.
+#[cfg(feature = "backup")]
+pub fn open_call_capture_segment_backup(
+    envelope: &arkret_models_crypto::KeyBackup,
+    recipient_private: &[u8],
+    verify_original: impl FnOnce(&[u8], &arkret_models_crypto::KeyBackupSignatureProof) -> Result<()>,
+) -> Result<arkret_models_crypto::CallCaptureSegmentKey> {
+    let bag = open_verified_backup(envelope, recipient_private, verify_original)?;
+    match bag.items.into_iter().next() {
+        Some(arkret_models_crypto::SecretStorageEntry::CallCaptureSegmentKey(key)) => Ok(key),
+        _ => Err(Error::Protocol(
+            "capture packet does not carry a segment key".into(),
+        )),
+    }
+}
+
+#[cfg(feature = "backup")]
+fn open_verified_backup(
+    envelope: &arkret_models_crypto::KeyBackup,
+    recipient_private: &[u8],
+    verify_original: impl FnOnce(&[u8], &arkret_models_crypto::KeyBackupSignatureProof) -> Result<()>,
+) -> Result<arkret_models_crypto::KeyBackupPlaintext> {
     envelope.validate()?;
     verify_original(
         &envelope.signing_payload_bytes()?,
@@ -579,6 +616,6 @@ pub fn open_content_root_backup(
         &aad,
     )?);
     let bag: arkret_models_crypto::KeyBackupPlaintext = serde_json::from_slice(&plaintext)?;
-    validate_root_bag(envelope, &bag)?;
+    validate_content_bag(envelope, &bag)?;
     Ok(bag)
 }

@@ -87,10 +87,13 @@ impl From<&ContentBackupSourceAttestation> for ContentBackupSourceDraft {
 impl ContentBackupSourceDraft {
     pub fn validate(&self) -> Result<()> {
         self.producer.validate()?;
-        self.effective_scope.validate_chat()?;
+        self.effective_scope.require_realm_id()?;
         sha256_ref(&self.event_original_digest)?;
         sha256_ref(&self.protections_digest)?;
-        if self.producer.actor_id.as_account_id().is_none()
+        if !matches!(
+            &self.producer.endpoint,
+            arkret_wire::EndpointId::Device { .. }
+        ) || self.producer.actor_id.as_account_id().is_none()
             || self.expires_at <= self.attested_at
             || self.expires_at - self.attested_at > chrono::Duration::seconds(300)
         {
@@ -191,6 +194,75 @@ impl ContentBackupSourceAttestation {
             );
         }
         Ok(())
+    }
+}
+
+/// Public coordinates of one owner-deposited recording or transcript key.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CallCaptureSegmentCoordinates {
+    pub sidecar_id: arkret_wire::SidecarId,
+    pub call_id: arkret_wire::CallId,
+    pub recording_id: arkret_wire::CallRecordingId,
+    pub capture_kind: RecordingCaptureKind,
+    pub start_event_ref: arkret_wire::EventId,
+    pub call_group_state_ref: crate::EncryptedAttachmentGroupStateRef,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum RecordingCaptureKind {
+    Recording,
+    Transcript,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum CallCaptureSegmentKeyKind {
+    CallCaptureSegmentKey,
+}
+
+/// The 32-byte DEK is secret even after decrypting a backup.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct CallCaptureSegmentDek(ContentRootSecret);
+impl CallCaptureSegmentDek {
+    pub fn new(bytes: [u8; 32]) -> Self {
+        Self(ContentRootSecret::new(bytes))
+    }
+    pub fn expose(&self) -> &[u8; 32] {
+        self.0.expose()
+    }
+}
+
+/// HPKE plaintext of one authorized capture. Never use the DEK as a chat root.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CallCaptureSegmentKey {
+    pub item_kind: CallCaptureSegmentKeyKind,
+    pub sidecar_id: arkret_wire::SidecarId,
+    pub call_id: arkret_wire::CallId,
+    pub recording_id: arkret_wire::CallRecordingId,
+    pub capture_kind: RecordingCaptureKind,
+    pub start_event_ref: arkret_wire::EventId,
+    pub call_group_state_ref: crate::EncryptedAttachmentGroupStateRef,
+    #[cfg_attr(feature="openapi",salvo(schema(value_type=String)))]
+    pub sealed_dek_base64url: CallCaptureSegmentDek,
+}
+impl CallCaptureSegmentKey {
+    pub fn coordinates(&self) -> CallCaptureSegmentCoordinates {
+        CallCaptureSegmentCoordinates {
+            sidecar_id: self.sidecar_id.clone(),
+            call_id: self.call_id.clone(),
+            recording_id: self.recording_id.clone(),
+            capture_kind: self.capture_kind,
+            start_event_ref: self.start_event_ref.clone(),
+            call_group_state_ref: self.call_group_state_ref.clone(),
+        }
     }
 }
 
@@ -458,19 +530,22 @@ impl ContentProtection {
     /// Verify the producer's backup obligation after authenticating the Event and its effective
     /// scope. A Sidecar agent's deposits additionally depend on the owner's recovery policy.
     pub fn validate_for_content(&self, content: &ContentContext) -> Result<()> {
+        self.validate_for_producer(&content.producer, &content.root_context.effective_scope)
+    }
+
+    pub fn validate_for_producer(
+        &self,
+        producer: &ContentEndpoint,
+        scope: &arkret_wire::ScopeRef,
+    ) -> Result<()> {
         self.validate()?;
+        scope.validate_chat()?;
         let agent = matches!(
-            content.producer.endpoint,
+            producer.endpoint,
             arkret_wire::EndpointId::AgentRuntime { .. }
         );
         if (!agent && self.backup_refs.is_empty())
-            || (agent
-                && content
-                    .root_context
-                    .effective_scope
-                    .as_realm_scope()
-                    .is_some()
-                && !self.backup_refs.is_empty())
+            || (agent && scope.as_realm_scope().is_some() && !self.backup_refs.is_empty())
         {
             return protocol(
                 "backup dependencies disagree with the verified content producer and scope",

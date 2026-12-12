@@ -7,7 +7,69 @@ use zeroize::Zeroizing;
 
 include!("generated/realm_actor_content_backup_contracts.rs");
 
+/// Exact authority supplied for the current recipient and root context.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarCurrentEpochCoveredBackup {
+    pub backup_id: arkret_wire::BackupId,
+    pub root_ref: arkret_wire::Hash,
+}
+
+fn validate_prepared_recipient(
+    recipient: &crate::RecoveryKeyAgreementEntry,
+    policy: &crate::RecoveryPolicyRef,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<()> {
+    if policy.policy_revision == 0
+        || recipient.not_before > now
+        || recipient.expires_at <= now
+        || recipient.revoked_at.is_some_and(|at| at <= now)
+        || !recipient
+            .hpke_suites
+            .contains(&crate::RecoveryBackupHpkeSuite::X25519AeadChacha20Poly1305V1)
+    {
+        return Err(WireError::Protocol(
+            "Sidecar recovery recipient is unavailable".into(),
+        ));
+    }
+    Ok(())
+}
+
+impl SidecarCaptureSeriesContextResponseBody {
+    pub fn validate_for_request(
+        &self,
+        query: &SidecarCapturePrepareQuery,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> Result<()> {
+        if self.sidecar_id != query.sidecar_id
+            || self.start_event_ref != query.start_event_ref
+            || self.supersedes_id.is_some() != (self.series_sequence > 0)
+            || self.supersedes_digest.is_some() != (self.series_sequence > 0)
+        {
+            return Err(WireError::Protocol(
+                "Sidecar capture preparation context mismatch".into(),
+            ));
+        }
+        validate_prepared_recipient(&self.backup_hpke, &self.recovery_policy_ref, now)
+    }
+}
+
 impl SidecarBackupSeriesContextResponseBody {
+    pub fn validate_for_request(
+        &self,
+        query: &SidecarBackupPrepareQuery,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> Result<()> {
+        self.validate()?;
+        if self.sidecar_id != query.sidecar_id {
+            return Err(WireError::Protocol(
+                "Sidecar backup preparation target mismatch".into(),
+            ));
+        }
+        validate_prepared_recipient(&self.backup_hpke, &self.recovery_policy_ref, now)
+    }
+
     pub fn validate(&self) -> Result<()> {
         self.root_context.validate()?;
         if !matches!(&self.root_context.effective_scope, arkret_wire::ScopeRef::Sidecar { sidecar_id, .. } if sidecar_id == &self.sidecar_id)

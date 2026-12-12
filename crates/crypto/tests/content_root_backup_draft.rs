@@ -354,3 +354,61 @@ fn native_packet_authorization_binding_rejects_the_old_wire_and_aad_member() {
         "renaming only the fixed AAD member cannot authenticate the same ciphertext"
     );
 }
+
+#[test]
+fn owner_opens_signed_sidecar_segments_and_the_author_can_reseal_exact_coordinates() {
+    use arkret_crypto::content_history::open_call_capture_segment_backup;
+    let f = fixture();
+    let data = spec_json_artifact("fixtures/content-history-fixture.json").unwrap();
+    for entry in data["sidecar_capture_deposits"].as_array().unwrap() {
+        let envelope: KeyBackup =
+            serde_json::from_value(entry["response"]["backup"].clone()).unwrap();
+        let signer = &entry["response"]["deposit_signer_key"];
+        let public = base64url_decode(signer["public_key_base64url"].as_str().unwrap()).unwrap();
+        let author =
+            ed25519_dalek::VerifyingKey::from_bytes(public.as_slice().try_into().unwrap()).unwrap();
+        let segment = open_call_capture_segment_backup(&envelope, &f.private, |bytes, proof| {
+            let sig =
+                ed25519_dalek::Signature::from_slice(&base64url_decode(proof.signature.as_str())?)
+                    .unwrap();
+            author
+                .verify(bytes, &sig)
+                .map_err(|e| arkret_crypto::Error::Crypto(e.to_string()))
+        })
+        .unwrap();
+        assert_eq!(
+            envelope.contents[0].capture_segment.as_ref(),
+            Some(&segment.coordinates())
+        );
+        let draft = ContentRootBackupDraft {
+            actor_id: envelope.actor_id,
+            author: ContentRootBackupAuthor::Agent {
+                verification_method: envelope.signature_proof.verification_method,
+                authorization_event_ref: envelope
+                    .signature_proof
+                    .agent_authorization_event_ref
+                    .unwrap(),
+            },
+            custody: None,
+            ..f.draft.clone()
+        };
+        let expected = serde_json::to_value(&segment).unwrap();
+        let packet = draft
+            .seal_capture_segment(segment, &f.public, |bytes| {
+                Ok(f.signing.sign(bytes).to_bytes().to_vec())
+            })
+            .unwrap();
+        assert!(packet.is_sidecar_deposit());
+        let recovered = open_call_capture_segment_backup(&packet, &f.private, |bytes, proof| {
+            let sig =
+                ed25519_dalek::Signature::from_slice(&base64url_decode(proof.signature.as_str())?)
+                    .unwrap();
+            f.signing
+                .verifying_key()
+                .verify(bytes, &sig)
+                .map_err(|e| arkret_crypto::Error::Crypto(e.to_string()))
+        })
+        .unwrap();
+        assert_eq!(serde_json::to_value(recovered).unwrap(), expected);
+    }
+}

@@ -11,8 +11,11 @@ fn cases() -> Vec<serde_json::Value> {
 }
 
 #[test]
-fn unsigned_source_draft_matches_independent_human_agent_known_answers() {
-    for case in cases() {
+fn unsigned_source_draft_matches_independent_human_known_answers() {
+    for case in cases()
+        .into_iter()
+        .filter(|item| item["producer"]["endpoint"]["kind"] == "device")
+    {
         let expected: ContentBackupSourceAttestation =
             serde_json::from_value(case["attestation"].clone()).unwrap();
         let draft = ContentBackupSourceDraft::from(&expected);
@@ -36,7 +39,10 @@ fn unsigned_source_draft_matches_independent_human_agent_known_answers() {
 
 #[test]
 fn unsigned_source_refuses_invalid_window_before_any_signature_exists() {
-    for case in cases() {
+    for case in cases()
+        .into_iter()
+        .filter(|item| item["producer"]["endpoint"]["kind"] == "device")
+    {
         let expected: ContentBackupSourceAttestation =
             serde_json::from_value(case["attestation"].clone()).unwrap();
         let mut draft = ContentBackupSourceDraft::from(&expected);
@@ -49,7 +55,10 @@ fn unsigned_source_refuses_invalid_window_before_any_signature_exists() {
 
 #[test]
 fn actual_signature_must_use_the_drafts_service_method() {
-    for case in cases() {
+    for case in cases()
+        .into_iter()
+        .filter(|item| item["producer"]["endpoint"]["kind"] == "device")
+    {
         let expected: ContentBackupSourceAttestation =
             serde_json::from_value(case["attestation"].clone()).unwrap();
         let draft = ContentBackupSourceDraft::from(&expected);

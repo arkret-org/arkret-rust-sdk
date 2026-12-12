@@ -286,12 +286,7 @@ pub enum RecordingMode {
     AudioVideo,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RecordingCaptureKind {
-    Recording,
-    Transcript,
-}
+pub use arkret_models_crypto::RecordingCaptureKind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VisibleCaptureNotice;

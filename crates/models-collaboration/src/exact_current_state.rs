@@ -15,7 +15,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::agent_interaction::{AgentInteractionExactCurrentSelector, CurrentAgentInteraction};
 use crate::events_payloads::moderation::{
-    ModerationDecisionLiftPayload, ModerationDecisionPayload,
+    ModerationDecisionLiftPayload, ModerationDecisionPayload, ModerationReviewResolution,
+    ModerationReviewResolvePayload,
 };
 use crate::objects::relation::{
     Relation, RelationPrimaryConflictDomain, RelationPrimaryConflictDomainKind,
@@ -573,12 +574,14 @@ pub struct CurrentRelation {
 pub enum ModerationAssertionValue {
     Decision(ModerationDecisionPayload),
     Lift(ModerationDecisionLiftPayload),
+    Resolve(ModerationReviewResolvePayload),
 }
 
 impl ModerationAssertionValue {
-    fn target_ref(&self) -> &str {
+    pub fn target_ref(&self) -> &str {
         match self {
             Self::Decision(value) => &value.target_ref,
+            Self::Resolve(value) => &value.target_ref,
             Self::Lift(value) => &value.target_ref,
         }
     }
@@ -595,6 +598,44 @@ pub struct ModerationDecisionEntry {
 #[serde(deny_unknown_fields)]
 pub struct ModerationStateValue {
     pub assertions: Vec<ModerationDecisionEntry>,
+}
+
+impl ModerationStateValue {
+    /// Fold a complete accepted assertion set. Resolution references suppress
+    /// review entries permanently, even when the replacement itself expires.
+    pub fn active_decision_at(
+        &self,
+        id: &EventId,
+        at: chrono::DateTime<chrono::Utc>,
+    ) -> Option<&str> {
+        let entry = self
+            .assertions
+            .iter()
+            .find(|row| row.tag_id.event_id() == id)?;
+        let (decision, target) = match &entry.value {
+            ModerationAssertionValue::Decision(d)
+                if d.effective_at.is_none_or(|t| t <= at)
+                    && d.expires_at.is_none_or(|t| t > at) =>
+            {
+                if d.decision == "require_review" {
+                    let resolved=self.assertions.iter().any(|row|matches!(&row.value,ModerationAssertionValue::Resolve(r) if r.target_ref==d.target_ref && r.request_canonical_digest==d.request_canonical_digest && r.decision_refs.contains(id)));
+                    return (!resolved).then_some("require_review");
+                }
+                (d.decision.as_str(), &d.target_ref)
+            }
+            ModerationAssertionValue::Resolve(r) if r.expires_at.is_none_or(|t| t > at) => (
+                match r.resolution {
+                    ModerationReviewResolution::Allow => return None,
+                    ModerationReviewResolution::Quarantine => "quarantine",
+                    ModerationReviewResolution::HardDeny => "hard_deny",
+                },
+                &r.target_ref,
+            ),
+            _ => return None,
+        };
+        let lifted=self.assertions.iter().any(|row|matches!(&row.value,ModerationAssertionValue::Lift(l) if &l.decision_ref==id && &l.target_ref==target && l.effective_at.is_none_or(|t|t<=at)));
+        (!lifted).then_some(decision)
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -849,6 +890,11 @@ impl ExactCurrentState {
                         "moderation assertions must be strictly sorted and unique by tag_id"
                             .to_owned(),
                     ));
+                }
+                for assertion in &entry.value.assertions {
+                    if let ModerationAssertionValue::Resolve(value) = &assertion.value {
+                        value.validate()?;
+                    }
                 }
                 if entry.value.assertions.iter().any(|assertion| {
                     assertion.value.target_ref() != entry.selector.target_ref.as_str()

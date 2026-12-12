@@ -222,6 +222,34 @@ impl<'de> Deserialize<'de> for KeyBackup {
 }
 
 impl KeyBackup {
+    /// Owner-addressed, original Agent deposit. Replacement packets signed by a
+    /// Human Device do not reuse the Agent authorization or its frozen key.
+    pub fn is_sidecar_deposit(&self) -> bool {
+        self.signature_proof.agent_authorization_event_ref.is_some()
+            && matches!(self.contents.as_slice(), [item] if item.is_sidecar_item())
+    }
+    pub fn validate_deposit_author(&self, agent: &arkret_wire::AccountId) -> Result<()> {
+        self.validate()?;
+        let method = &self.signature_proof.verification_method;
+        if !self.is_sidecar_deposit()
+            || !self
+                .actor_id
+                .as_account_id()
+                .is_some_and(|owner| owner != agent && owner.station_id == agent.station_id)
+            || !method
+                .as_str()
+                .split_once('#')
+                .is_some_and(|(controller, _)| {
+                    arkret_wire::Did::new(controller.to_owned())
+                        .and_then(|did| arkret_wire::project_did_to_core_id(&did))
+                        .is_ok_and(|core| core == agent.principal_id)
+                })
+        {
+            return protocol("Sidecar deposit signer is not bound to this owner and Agent");
+        }
+        Ok(())
+    }
+
     pub const SCHEMA: &'static str = SchemaId::KEY_BACKUP_V1;
 
     pub fn validate(&self) -> Result<()> {
@@ -271,8 +299,27 @@ impl KeyBackup {
         if self.custodian_actor_id.is_some() != self.custody_authorization_ref.is_some() {
             return protocol("Agent backup custody subject and authorization must appear together");
         }
+        if self
+            .contents
+            .iter()
+            .any(SecretStorageContentIndex::is_sidecar_item)
+            && (self.contents.len() != 1
+                || self.actor_id.as_account_id().is_none()
+                || self.mixed_secret_storage.unwrap_or(false)
+                || self.custodian_actor_id.is_some()
+                || native
+                || self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey
+                || self.encryption.hpke_suite.as_deref()
+                    != Some(HPKE_SUITE_X25519_CHACHA20POLY1305_V1)
+                || self.encryption.aead.name != KeyBackupAeadName::Chacha20Poly1305)
+        {
+            return protocol("Sidecar backup requires a single recovery HPKE item for its owner");
+        }
         if self.signature_proof.agent_authorization_event_ref.is_some()
-            && (self.custodian_actor_id.is_none()
+            && (self.is_sidecar_deposit() != self.custodian_actor_id.is_none()
+                || self.is_sidecar_deposit()
+                    && self.signature_proof.signature_algorithm
+                        != KeyBackupSignatureAlgorithm::Ed25519
                 || self.source_commit_ref.is_some()
                 || self.device_id.is_some())
         {
@@ -898,15 +945,18 @@ pub enum SecretStorageItemKind {
     MlsGroupSecretsBackupKey,
     PrivateAccountState,
     ContentEpochRoot,
+    CallCaptureSegmentKey,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "StorageIndexWire")]
 pub struct SecretStorageContentIndex {
     pub item_kind: SecretStorageItemKind,
-    #[serde(deserialize_with = "arkret_wire::deserialize_secret_storage_identifier")]
-    pub secret_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub secret_id: Option<String>,
+    #[serde(flatten)]
+    pub capture_segment: Option<crate::CallCaptureSegmentCoordinates>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -921,8 +971,112 @@ pub struct SecretStorageContentIndex {
     pub root_ref: Option<Hash>,
 }
 
+// Decode the two closed public wire forms independently. The flattened
+// serializer above never needs to infer which input member was absent.
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum StorageIndexWire {
+    Secret {
+        item_kind: SecretStorageItemKind,
+        #[serde(deserialize_with = "arkret_wire::deserialize_secret_storage_identifier")]
+        secret_id: String,
+        #[serde(
+            default,
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
+        root_context: Option<crate::ContentRootContext>,
+        #[serde(
+            default,
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
+        root_ref: Option<Hash>,
+    },
+    Capture {
+        item_kind: crate::CallCaptureSegmentKeyKind,
+        sidecar_id: arkret_wire::SidecarId,
+        call_id: arkret_wire::CallId,
+        recording_id: arkret_wire::CallRecordingId,
+        capture_kind: crate::RecordingCaptureKind,
+        start_event_ref: EventId,
+        call_group_state_ref: crate::EncryptedAttachmentGroupStateRef,
+    },
+}
+impl TryFrom<StorageIndexWire> for SecretStorageContentIndex {
+    type Error = WireError;
+    fn try_from(value: StorageIndexWire) -> Result<Self> {
+        let index = match value {
+            StorageIndexWire::Secret {
+                item_kind,
+                secret_id,
+                root_context,
+                root_ref,
+            } => Self {
+                item_kind,
+                secret_id: Some(secret_id),
+                root_context,
+                root_ref,
+                capture_segment: None,
+            },
+            StorageIndexWire::Capture {
+                item_kind: crate::CallCaptureSegmentKeyKind::CallCaptureSegmentKey,
+                sidecar_id,
+                call_id,
+                recording_id,
+                capture_kind,
+                start_event_ref,
+                call_group_state_ref,
+            } => Self::capture(crate::CallCaptureSegmentCoordinates {
+                sidecar_id,
+                call_id,
+                recording_id,
+                capture_kind,
+                start_event_ref,
+                call_group_state_ref,
+            }),
+        };
+        index.validate()?;
+        Ok(index)
+    }
+}
+
 impl SecretStorageContentIndex {
+    pub fn is_sidecar_item(&self) -> bool {
+        self.item_kind == SecretStorageItemKind::CallCaptureSegmentKey
+            || self.root_context.as_ref().is_some_and(|context| {
+                matches!(
+                    &context.effective_scope,
+                    arkret_wire::ScopeRef::Sidecar { .. }
+                )
+            })
+    }
+
+    pub fn capture(coords: crate::CallCaptureSegmentCoordinates) -> Self {
+        Self {
+            item_kind: SecretStorageItemKind::CallCaptureSegmentKey,
+            secret_id: None,
+            capture_segment: Some(coords),
+            root_context: None,
+            root_ref: None,
+        }
+    }
     pub fn validate(&self) -> Result<()> {
+        if self.item_kind == SecretStorageItemKind::CallCaptureSegmentKey {
+            if self.capture_segment.is_some()
+                && self.secret_id.is_none()
+                && self.root_context.is_none()
+                && self.root_ref.is_none()
+            {
+                return Ok(());
+            }
+            return protocol("an indexed capture must contain only its original coordinates");
+        }
+        let Some(secret_id) = self
+            .secret_id
+            .as_ref()
+            .filter(|_| self.capture_segment.is_none())
+        else {
+            return protocol("a secret index requires its own identifier");
+        };
         match (&self.item_kind, &self.root_context, &self.root_ref) {
             (SecretStorageItemKind::ContentEpochRoot, Some(context), Some(root)) => {
                 context.validate()?;
@@ -934,9 +1088,8 @@ impl SecretStorageContentIndex {
             (_, None, None) => {}
             _ => return protocol("non-root index cannot carry root metadata"),
         }
-        if arkret_wire::validate_secret_storage_identifier(&self.secret_id).is_err()
-            || !self
-                .secret_id
+        if arkret_wire::validate_secret_storage_identifier(secret_id).is_err()
+            || !secret_id
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
         {

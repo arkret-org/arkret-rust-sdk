@@ -173,7 +173,49 @@ impl ContentRootBackupDraft {
         recipient_public: &[u8],
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<KeyBackup> {
-        if roots.is_empty()
+        let mut secret_ids = std::collections::BTreeSet::new();
+        for root in &roots {
+            if !secret_ids.insert(&root.secret_id)
+                || super::content_root_ref(&root.root_base64url, &root.root_context)?
+                    != root.root_ref
+            {
+                return Err(Error::Protocol(
+                    "invalid root backup entry or commitment".into(),
+                ));
+            }
+        }
+        self.seal_items(
+            roots
+                .into_iter()
+                .map(SecretStorageEntry::ContentRoot)
+                .collect(),
+            recipient_public,
+            sign,
+        )
+    }
+
+    /// Seal the single DEK under the owner's selected recovery key. The exact
+    /// signed Start coordinates are authenticated in both the AAD and index.
+    pub fn seal_capture_segment(
+        self,
+        segment: arkret_models_crypto::CallCaptureSegmentKey,
+        recipient_public: &[u8],
+        sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
+    ) -> Result<KeyBackup> {
+        self.seal_items(
+            vec![SecretStorageEntry::CallCaptureSegmentKey(segment)],
+            recipient_public,
+            sign,
+        )
+    }
+
+    fn seal_items(
+        self,
+        items: Vec<SecretStorageEntry>,
+        recipient_public: &[u8],
+        sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
+    ) -> Result<KeyBackup> {
+        if items.is_empty()
             || (self.series_sequence == 0) != self.supersedes.is_none()
             || self.recipient_key_ref.is_empty()
             || self.recovery_policy_ref.policy_revision == 0
@@ -186,27 +228,13 @@ impl ContentRootBackupDraft {
             ));
         }
         self.domain_separation.validate()?;
-        let mut secret_ids = std::collections::BTreeSet::new();
-        for root in &roots {
-            if !secret_ids.insert(&root.secret_id)
-                || super::content_root_ref(&root.root_base64url, &root.root_context)?
-                    != root.root_ref
-            {
-                return Err(Error::Protocol(
-                    "invalid root backup entry or commitment".into(),
-                ));
-            }
-        }
         let bag = KeyBackupPlaintext {
             schema: SchemaId::KeyBackupPlaintextV1,
             backup_id: self.backup_id.clone(),
             backup_kind: BackupKind::SecretStorage,
             series_id: self.series_id.clone(),
             series_sequence: self.series_sequence,
-            items: roots
-                .into_iter()
-                .map(SecretStorageEntry::ContentRoot)
-                .collect(),
+            items,
             extra: Default::default(),
         };
         let contents = bag
@@ -228,9 +256,11 @@ impl ContentRootBackupDraft {
                 verification_method,
                 authorization_event_ref,
             } => {
-                if self.custody.is_none() {
+                if self.custody.is_none()
+                    != matches!(contents.as_slice(),[entry] if entry.is_sidecar_item())
+                {
                     return Err(Error::Protocol(
-                        "Agent root backup requires explicit custody".into(),
+                        "Agent backup custody does not match its target".into(),
                     ));
                 }
                 (
@@ -249,12 +279,20 @@ impl ContentRootBackupDraft {
             backup_kind: BackupKind::SecretStorage,
             backup_version: "kb_content_roots".into(),
             created_at: self.created_at,
-            item_kinds: vec!["content_epoch_root".into()],
+            item_kinds: vec![
+                if contents[0].capture_segment.is_some() {
+                    "call_capture_segment_key"
+                } else {
+                    "content_epoch_root"
+                }
+                .into(),
+            ],
             recipient_method: KeyBackupRecipientMethod::RecoveryPublicKey,
             recipient_key_ref: Some(self.recipient_key_ref.clone()),
             aead_aad_extensions: self.domain_separation.aead_aad_extensions.clone(),
         };
-        let aad = binding.aad().map_err(|e| Error::Protocol(e.to_string()))?;
+        let aad = crate::backup::recovery_key_backup_aad(&binding, &contents)
+            .map_err(|e| Error::Protocol(e.to_string()))?;
         let info = canonical_json_bytes(&json!({
             "backup_id":self.backup_id,"series_id":self.series_id,
             "series_sequence":self.series_sequence,"actor_id":self.actor_id,

@@ -6,7 +6,26 @@ use arkret_models_crypto::{
     KeysBackupsPage, KeysBackupsReplaceResponseBody, KeysBackupsUnlockChallenge,
     KeysBackupsUnlockRequestBody,
 };
+use arkret_models_integration::{
+    KeysBackupsUnlockResponseBody, SidecarDepositBackupUnlockResponseBody,
+};
 use arkret_wire::BackupId;
+
+/// Verify the original Agent packet with the immutable signer record supplied
+/// by the owner's authenticated Station. The caller matches the unlock request
+/// and the intended content or capture coordinates before use.
+pub fn verify_sidecar_deposit(response: &SidecarDepositBackupUnlockResponseBody) -> Result<()> {
+    response.validate()?;
+    let backup = &response.backup;
+    let signer = &response.deposit_signer_key;
+    let bytes = arkret_canonical::base64url_decode(signer.public_key_base64url.as_str())?;
+    arkret_signatures::proof::verify_ed25519_raw_transcript_signature(
+        &backup.signing_payload_bytes()?,
+        backup.signature_proof.signature.as_str(),
+        &arkret_signatures::PublicKeyMaterial::Ed25519Raw { bytes },
+    )
+    .map_err(|err| crate::Error::Protocol(err.to_string()))
+}
 
 use crate::{Client, Result};
 
@@ -43,6 +62,16 @@ impl KeyBackupClient {
         let record = self.client.unlock_key_backup(backup_id, request).await?;
         record.validate()?;
         Ok(record)
+    }
+
+    pub async fn unlock_key_backup_response(
+        &self,
+        backup_id: &BackupId,
+        request: &KeysBackupsUnlockRequestBody,
+    ) -> Result<KeysBackupsUnlockResponseBody> {
+        self.client
+            .unlock_key_backup_response(backup_id, request)
+            .await
     }
 
     pub async fn issue_unlock_challenge(

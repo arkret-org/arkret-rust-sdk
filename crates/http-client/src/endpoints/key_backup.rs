@@ -6,6 +6,7 @@ use arkret_models_crypto::{
     KeysBackupsPage, KeysBackupsReplaceResponseBody, KeysBackupsUnlockChallenge,
     KeysBackupsUnlockRequestBody,
 };
+use arkret_models_integration::KeysBackupsUnlockResponseBody;
 use arkret_wire::BackupId;
 
 use crate::{Client, Result, reject_path_segment};
@@ -228,6 +229,19 @@ impl Client {
         backup_id: &BackupId,
         request: &KeysBackupsUnlockRequestBody,
     ) -> Result<KeyBackup> {
+        match self.unlock_key_backup_response(backup_id, request).await? {
+            KeysBackupsUnlockResponseBody::Account(packet) => Ok(packet),
+            KeysBackupsUnlockResponseBody::Sidecar(response) => Ok(response.backup),
+            _ => Err(crate::Error::Protocol(
+                "Account unlock returned a native packet".into(),
+            )),
+        }
+    }
+    pub async fn unlock_key_backup_response(
+        &self,
+        backup_id: &BackupId,
+        request: &KeysBackupsUnlockRequestBody,
+    ) -> Result<KeysBackupsUnlockResponseBody> {
         reject_path_segment(backup_id.as_str())?;
         request.proof.validate()?;
         if request.proof.backup_id != *backup_id {
@@ -235,12 +249,21 @@ impl Client {
                 "backup unlock path/proof identity differs".into(),
             ));
         }
-        let record: KeyBackup = self
+        let response: KeysBackupsUnlockResponseBody = self
             .post(
                 &format!("/_arkret/self/keys/backups/{}/unlock", backup_id.as_str()),
                 request,
             )
             .await?;
+        let record = match &response {
+            KeysBackupsUnlockResponseBody::Account(packet) => packet,
+            KeysBackupsUnlockResponseBody::Sidecar(deposit) => &deposit.backup,
+            _ => {
+                return Err(crate::Error::Protocol(
+                    "Account unlock returned a native packet".into(),
+                ));
+            }
+        };
         record.validate()?;
         record.validate_ciphertext_digest()?;
         let expected_actor = request
@@ -258,7 +281,15 @@ impl Client {
                 "backup unlock returned another immutable object/context".into(),
             ));
         }
-        Ok(record)
+        if let KeysBackupsUnlockResponseBody::Sidecar(deposit) = &response {
+            if deposit.backup.actor_id.as_account_id() != Some(&request.proof.account_id) {
+                return Err(crate::Error::Protocol(
+                    "Sidecar unlock requires the owner".into(),
+                ));
+            }
+            crate::verify_sidecar_deposit(deposit)?;
+        }
+        Ok(response)
     }
 
     pub async fn list_key_backups(&self, query: &KeyBackupsListQuery) -> Result<KeysBackupsPage> {

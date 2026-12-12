@@ -326,9 +326,33 @@ impl OwnStationStateClient {
                     .query(&pairs),
             )
             .await?;
-        if query.sidecar_id != result.sidecar_id {
-            return Err(protocol("backup preparation returned another Sidecar"));
-        }
+        result.validate_for_request(query, chrono::Utc::now())?;
+        self.bind(query.clone(), result)
+    }
+
+    /// Fetch the recipient and predecessor for a single capture segment, bound to
+    /// this exact host session across the network call.
+    pub async fn sidecar_capture_series_context(
+        &self,
+        query: &arkret_models_crypto::SidecarCapturePrepareQuery,
+    ) -> Result<
+        BoundOwnStationResponse<
+            arkret_models_crypto::SidecarCapturePrepareQuery,
+            arkret_models_crypto::SidecarCaptureSeriesContextResponseBody,
+        >,
+    > {
+        self.check_session()?;
+        let pairs = arkret_models_crypto::KeysBackupsListParameters::SidecarCapture(query.clone())
+            .to_query_pairs()?;
+        let result: arkret_models_crypto::SidecarCaptureSeriesContextResponseBody = self
+            .client
+            .send_json(
+                self.client
+                    .request(reqwest::Method::GET, "/_arkret/self/keys/backups")?
+                    .query(&pairs),
+            )
+            .await?;
+        result.validate_for_request(query, chrono::Utc::now())?;
         self.bind(query.clone(), result)
     }
 
@@ -343,7 +367,10 @@ impl OwnStationStateClient {
             arkret_models_crypto::KeysBackupsReplaceResponseBody,
         >,
     > {
-        if backup.actor_id.as_account_id() != Some(self.session()?.account_id()) {
+        let current = self.session()?.account_id();
+        if backup.is_sidecar_deposit() {
+            backup.validate_deposit_author(current)?;
+        } else if backup.actor_id.as_account_id() != Some(current) {
             return Err(protocol(
                 "key backup subject differs from the active Account",
             ));

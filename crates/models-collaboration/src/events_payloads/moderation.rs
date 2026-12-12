@@ -72,12 +72,11 @@ pub enum ModerationReviewResolution {
 
 impl ModerationReviewResolvePayload {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        let distinct = self
-            .decision_refs
-            .iter()
-            .collect::<std::collections::HashSet<_>>();
-        if distinct.is_empty()
-            || distinct.len() != self.decision_refs.len()
+        if self.decision_refs.is_empty()
+            || self
+                .decision_refs
+                .windows(2)
+                .any(|pair| pair[0].as_str() >= pair[1].as_str())
             || (self.resolution == ModerationReviewResolution::Allow
                 && (self.action.is_some()
                     || self.reason.is_some()
