@@ -645,7 +645,9 @@ fn grant_allows(
     grant: &CapabilityGrant,
     approvals: &[VerifiedGrantApproval],
 ) -> Option<Vec<QuotaReservation>> {
-    if !required_constraints_declared(operation, action, grant) {
+    if grant.validate_ghost_lookup_authority().is_err()
+        || !required_constraints_declared(operation, action, grant)
+    {
         return None;
     }
     let mut reservations = Vec::new();
@@ -811,6 +813,16 @@ fn admits(
                             (Some(_), None) => action == CapabilityActionId::REALM_GHOST_CREATE,
                             (None, None) => true,
                         }
+                        && (action != CapabilityActionId::REALM_GHOST_RESOLVE
+                            || constraint.ghost_lookup_namespaces.as_ref().is_some_and(
+                                |namespaces| {
+                                    operation
+                                        .facts
+                                        .ghost_external_namespace
+                                        .as_ref()
+                                        .is_some_and(|pair| namespaces.contains(pair))
+                                },
+                            ))
                         && (action != CapabilityActionId::REALM_GHOST_CREATE
                             || constraint.ghost_external_namespace.as_ref().is_some_and(
                                 |required| {

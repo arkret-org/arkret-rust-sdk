@@ -2552,3 +2552,55 @@ fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
         );
     }
 }
+
+#[test]
+fn ghost_lookup_requires_one_whole_pair_in_one_live_service_grant() {
+    use arkret_models_collaboration::events_payloads::GhostExternalNamespace;
+    use arkret_models_collaboration::governance::grant_constraint::CapabilitySubject;
+    let actor =
+        ActorId::service(arkret_wire::DidCoreId::new("ak:did_core:web:bridge.example").unwrap());
+    let applet =
+        arkret_wire::AppletId::new("ak:applet:01904100-0000-7000-8000-000000000001").unwrap();
+    let epoch = arkret_wire::Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
+    let action = CapabilityActionId::REALM_GHOST_RESOLVE;
+    let pair = |protocol: &str, instance: &str| GhostExternalNamespace {
+        protocol: protocol.to_owned(),
+        instance_id: instance.to_owned(),
+    };
+    let make = |id, namespace| {
+        let mut constraint =
+            GrantConstraint::applet_authority(applet.clone(), actor.clone(), epoch.clone());
+        constraint.ghost_lookup_namespaces = Some(vec![namespace]);
+        let mut row = grant(id, &[action], realm_wide(), vec![constraint]);
+        row.subject = CapabilitySubject::Actor(actor.clone());
+        row
+    };
+    let grants = [make(1, pair("slack", "A")), make(2, pair("matrix", "B"))];
+    let target = realm();
+    for (requested, expected) in [
+        (Some(pair("slack", "A")), true),
+        (Some(pair("slack", "B")), false),
+        (None, false),
+    ] {
+        let facts = OperationFacts {
+            applet_id: Some(applet.to_string()),
+            executed_by: Some(actor.clone()),
+            registration_epoch: Some(epoch.to_string()),
+            ghost_external_namespace: requested,
+            ..Default::default()
+        };
+        assert_eq!(
+            allowed(&evaluate_grants(
+                &AuthorizationOperation {
+                    actor: &actor,
+                    actions: &[action],
+                    target: &target,
+                    facts: &facts,
+                    at: at("2026-10-01T18:41:32.000Z")
+                },
+                grants.iter()
+            )),
+            expected
+        );
+    }
+}

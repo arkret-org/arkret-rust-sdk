@@ -801,6 +801,43 @@ impl GrantConstraint {
     }
 }
 
+#[cfg(test)]
+mod lookup_tests {
+    use super::*;
+
+    #[test]
+    fn ghost_lookup_is_independent_and_non_delegable() {
+        let service = ActorId::service(DidCoreId::new("ak:did_core:web:bridge.example").unwrap());
+        let mut binding = GrantConstraint::applet_authority(
+            AppletId::new("ak:applet:01904100-0000-7000-8000-000000000001").unwrap(),
+            service.clone(),
+            Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
+        );
+        binding.ghost_lookup_namespaces = Some(vec![GhostExternalNamespace {
+            protocol: "slack".into(),
+            instance_id: "T123".into(),
+        }]);
+        let subject = CapabilitySubject::Actor(service);
+        let resolve = arkret_wire::CapabilityActionId::REALM_GHOST_RESOLVE.to_owned();
+        let create = arkret_wire::CapabilityActionId::REALM_GHOST_CREATE.to_owned();
+        let check = |actions: &[String], constraints: &[GrantConstraint]| {
+            validate_ghost_lookup(actions, &subject, constraints)
+        };
+        let direct = std::slice::from_ref(&binding);
+        assert!(check(std::slice::from_ref(&resolve), direct).is_ok());
+        assert!(check(std::slice::from_ref(&create), direct).is_err());
+        assert!(check(&[create, resolve.clone()], direct).is_err());
+        assert!(check(std::slice::from_ref(&resolve), &[]).is_err());
+        assert!(
+            check(
+                &[resolve],
+                &[binding, GrantConstraint::authority_control(0, false)]
+            )
+            .is_err()
+        );
+    }
+}
+
 /// One entry of a grant's `issuer_authority_refs[]`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -932,10 +969,45 @@ pub struct CapabilityGrant {
     pub revoked_at: Option<DateTime<Utc>>,
 }
 
+pub(crate) fn validate_ghost_lookup(
+    actions: &[String],
+    subject: &CapabilitySubject,
+    constraints: &[GrantConstraint],
+) -> Result<()> {
+    let resolve = arkret_wire::CapabilityActionId::REALM_GHOST_RESOLVE;
+    let mut lookup = constraints
+        .iter()
+        .filter(|c| c.ghost_lookup_namespaces.is_some());
+    let binding = lookup.next();
+    if !actions.iter().any(|action| action == resolve) && binding.is_none() {
+        return Ok(());
+    }
+    let invalid = || WireError::Protocol("invalid direct Ghost lookup authority".into());
+    let binding = binding.ok_or_else(invalid)?;
+    if actions.len() != 1
+        || actions[0] != resolve
+        || lookup.next().is_some()
+        || binding.effect != GrantConstraintEffect::Allow
+        || !matches!(subject, CapabilitySubject::Actor(actor @ ActorId::Service { .. }) if Some(actor) == binding.executed_by.as_ref())
+        || constraints.iter().any(|c| {
+            c.constraint_kind == GrantConstraintKind::AuthorityControl
+                && c.constraint_subkind.is_none()
+        })
+    {
+        return Err(invalid());
+    }
+    binding.validate_identifiers()
+}
+
 impl CapabilityGrant {
+    pub fn validate_ghost_lookup_authority(&self) -> Result<()> {
+        validate_ghost_lookup(&self.actions, &self.subject, &self.constraints)
+    }
+
     /// Validate reducer-owned authority metadata without reconstructing old
     /// Events or treating the original accepted source as current permission.
     pub fn validate_authority_shape(&self) -> Result<()> {
+        self.validate_ghost_lookup_authority()?;
         if !(1..=4).contains(&self.authority_depth) || self.issuer_authority_refs.is_empty() {
             return Err(WireError::Protocol(
                 "invalid capability authority depth or empty source".into(),

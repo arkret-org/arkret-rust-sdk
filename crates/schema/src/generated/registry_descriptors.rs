@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=36, special_forms=15, actions=144, approval_carriers=4, schemas=239,
+// Entries: id_kinds=35, special_forms=15, actions=145, approval_carriers=4, schemas=239,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -323,13 +323,6 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         identity_authority: "issuer_record",
         category: "authz",
         wire_form: "ak:session_grant:<uuidv7>",
-    },
-    IdKindDescriptor {
-        kind: "sidecar",
-        id_form: "event_derived",
-        identity_authority: "event",
-        category: "core_object",
-        wire_form: "ak:sidecar:<44-char-event-token>",
     },
     IdKindDescriptor {
         kind: "space",
@@ -1916,6 +1909,33 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
+        action: CapabilityActionId::RealmGhostResolve,
+        category: "management",
+        risk_tier: CapabilityRiskTier::High,
+        required_constraints: &[
+            "applet_id",
+            "executed_by",
+            "registration_epoch",
+            "ghost_lookup_namespaces",
+        ],
+        required_evaluator_checks: &[
+            "active_applet_registration_exact",
+            "ghost_lookup_direct_service_grant",
+            "ghost_lookup_exact_namespace_and_scope",
+            "ghost_lookup_current_disclosure_and_quota",
+        ],
+        target_event_kinds: &[],
+        grant_authority_actions: &[],
+        profile: Some("ak.profile.applet_bridge.v1"),
+        root_control_only: false,
+        subject_only: false,
+        event_mapping_kind: "non_event_surface",
+        approval_requirement_eligibility:
+            ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
+        approval_evidence_carrier_id: None,
+        approver_capability_action: None,
+    },
+    CapabilityActionDescriptor {
         action: CapabilityActionId::RealmGhostStatusSet,
         category: "management",
         risk_tier: CapabilityRiskTier::High,
@@ -2773,10 +2793,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         risk_tier: CapabilityRiskTier::Medium,
         required_constraints: &[],
         required_evaluator_checks: &[],
-        target_event_kinds: &[
-            event_kind_str::SIDECAR_CREATE,
-            event_kind_str::SIDECAR_CONTEXT_ATTACH,
-        ],
+        target_event_kinds: &[event_kind_str::REALM_CREATE, event_kind_str::STRAND_CREATE],
         grant_authority_actions: &[],
         profile: Some("ak.profile.sidecar.v1"),
         root_control_only: false,

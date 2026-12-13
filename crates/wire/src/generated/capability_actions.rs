@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=144
+// Entries: registered=145
 
 use serde::{Deserialize, Serialize};
 
@@ -90,6 +90,7 @@ pub enum CapabilityActionId {
     RealmGhostAudit,
     RealmGhostCreate,
     RealmGhostProfileUpdate,
+    RealmGhostResolve,
     RealmGhostStatusSet,
     RealmGovernanceStationChange,
     RealmLink,
@@ -238,6 +239,7 @@ impl CapabilityActionId {
         Self::RealmGhostAudit,
         Self::RealmGhostCreate,
         Self::RealmGhostProfileUpdate,
+        Self::RealmGhostResolve,
         Self::RealmGhostStatusSet,
         Self::RealmGovernanceStationChange,
         Self::RealmLink,
@@ -384,6 +386,7 @@ impl CapabilityActionId {
     pub const REALM_GHOST_AUDIT: &'static str = "ak.realm.ghost.audit";
     pub const REALM_GHOST_CREATE: &'static str = "ak.realm.ghost.create";
     pub const REALM_GHOST_PROFILE_UPDATE: &'static str = "ak.realm.ghost.profile.update";
+    pub const REALM_GHOST_RESOLVE: &'static str = "ak.realm.ghost.resolve";
     pub const REALM_GHOST_STATUS_SET: &'static str = "ak.realm.ghost.status.set";
     pub const REALM_GOVERNANCE_STATION_CHANGE: &'static str = "ak.realm.governance_station.change";
     pub const REALM_LINK: &'static str = "ak.realm.link";
@@ -540,6 +543,7 @@ impl CapabilityActionId {
             Self::RealmGhostAudit => Self::REALM_GHOST_AUDIT,
             Self::RealmGhostCreate => Self::REALM_GHOST_CREATE,
             Self::RealmGhostProfileUpdate => Self::REALM_GHOST_PROFILE_UPDATE,
+            Self::RealmGhostResolve => Self::REALM_GHOST_RESOLVE,
             Self::RealmGhostStatusSet => Self::REALM_GHOST_STATUS_SET,
             Self::RealmGovernanceStationChange => Self::REALM_GOVERNANCE_STATION_CHANGE,
             Self::RealmLink => Self::REALM_LINK,
@@ -697,6 +701,7 @@ impl CapabilityActionId {
             Self::REALM_GHOST_AUDIT => Some(Self::RealmGhostAudit),
             Self::REALM_GHOST_CREATE => Some(Self::RealmGhostCreate),
             Self::REALM_GHOST_PROFILE_UPDATE => Some(Self::RealmGhostProfileUpdate),
+            Self::REALM_GHOST_RESOLVE => Some(Self::RealmGhostResolve),
             Self::REALM_GHOST_STATUS_SET => Some(Self::RealmGhostStatusSet),
             Self::REALM_GOVERNANCE_STATION_CHANGE => Some(Self::RealmGovernanceStationChange),
             Self::REALM_LINK => Some(Self::RealmLink),

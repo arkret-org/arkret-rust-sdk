@@ -586,6 +586,94 @@ pub enum SidecarAudienceMode {
     Solo,
 }
 
+/// The home Station signs the current audience, never the optional project candidate.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarAudienceState {
+    pub realm_id: RealmId,
+    pub participant_authority_digest: Hash,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub audience_revision: u64,
+    pub encryption_mode: SidecarEncryptionMode,
+    pub confirmation_pending: bool,
+    pub governance_station_id: DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: DateTime<Utc>,
+    pub signature: arkret_wire::KeyOperationSignature,
+}
+
+impl SidecarAudienceState {
+    /// The caller verifies this transcript with the home assertion key at issued_at.
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        let mut value =
+            serde_json::to_value(self).map_err(|e| WireError::Protocol(e.to_string()))?;
+        value
+            .as_object_mut()
+            .ok_or_else(|| WireError::Protocol("invalid audience state".into()))?
+            .remove("signature");
+        let mut bytes = b"ak.sidecar.audience_state.v1\n".to_vec();
+        bytes.extend(arkret_canonical::canonical_json_bytes(&value)?);
+        Ok(bytes)
+    }
+}
+
+/// Read-only projection of the project roster while solo mode is effective.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarProjectResumeView {
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub expected_audience_revision: u64,
+    pub solo_intent_event_ref: EventId,
+    pub participant_authority: SidecarParticipantAuthorityPreimage,
+    pub participant_authority_digest: Hash,
+    pub encryption_mode: SidecarEncryptionMode,
+    pub genesis_event_ref: EventId,
+}
+
+impl SidecarProjectResumeView {
+    /// Check the displayed roster against an already authenticated current cut.
+    /// This neither reserves a generation nor replaces the Station's admission CAS.
+    pub fn validate_against(
+        &self,
+        current: &SidecarAudienceState,
+        solo: &SidecarParticipantAuthorityPreimage,
+        mls: &SidecarMlsContext,
+    ) -> Result<()> {
+        let target = &self.participant_authority;
+        if current.confirmation_pending
+            || current.audience_revision != self.expected_audience_revision
+            || current.governance_station_id != solo.controller_account_id.station_id
+            || current.realm_id != solo.realm_id
+            || current.participant_authority_digest != solo.digest()?
+            || current.encryption_mode != SidecarEncryptionMode::MlsRequired
+            || self.encryption_mode != current.encryption_mode
+            || solo.mode != SidecarAudienceMode::Solo
+            || solo.solo_intent_event_ref.as_ref() != Some(&self.solo_intent_event_ref)
+            || mls.genesis_event_ref != self.genesis_event_ref
+            || mls.participant_authority_digest != current.participant_authority_digest
+            || mls.mls_group_id
+                != (arkret_wire::ScopeRef::Realm {
+                    realm_id: current.realm_id.clone(),
+                })
+                .canonical_mls_group_id()?
+            || target.mode != SidecarAudienceMode::Project
+            || target.realm_id != current.realm_id
+            || target.source_realm_id != solo.source_realm_id
+            || target.controller_account_id != solo.controller_account_id
+            || self.participant_authority_digest != target.digest()?
+        {
+            return Err(WireError::Protocol(
+                "project resume differs from the active solo cut".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Canonicalize complete accounts before committing the current admissions.
 pub fn sidecar_participant_authority_digest(
     realm_id: &RealmId,

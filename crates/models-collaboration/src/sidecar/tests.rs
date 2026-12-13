@@ -602,3 +602,72 @@ mod history {
         assert!(snapshot.validate_sidecar_history_create(&wrong).is_err());
     }
 }
+
+#[test]
+fn project_resume_binds_current_solo_revision_and_genesis() {
+    let owner: AccountId = serde_json::from_value(account_id()).unwrap();
+    let solo = SidecarParticipantAuthorityPreimage {
+        domain: SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN.into(),
+        realm_id: realm_id(),
+        source_realm_id: RealmId::from_event_id(&event_id(2)),
+        controller_account_id: owner.clone(),
+        controller_join_event_ref: None,
+        desired_agents: None,
+        mode: SidecarAudienceMode::Solo,
+        solo_intent_event_ref: Some(event_id(3)),
+    };
+    let project = SidecarParticipantAuthorityPreimage {
+        mode: SidecarAudienceMode::Project,
+        solo_intent_event_ref: None,
+        controller_join_event_ref: Some(event_id(4)),
+        desired_agents: Some(vec![]),
+        ..solo.clone()
+    };
+    let state = SidecarAudienceState {
+        realm_id: realm_id(),
+        participant_authority_digest: solo.digest().unwrap(),
+        audience_revision: 7,
+        encryption_mode: SidecarEncryptionMode::MlsRequired,
+        confirmation_pending: false,
+        governance_station_id: owner.station_id,
+        issued_at: DateTime::parse_from_rfc3339("2026-12-13T00:00:00.000Z")
+            .unwrap()
+            .to_utc(),
+        signature: serde_json::from_value(
+            json!({"kid":"did:web:station.example#key","signature":"AQID"}),
+        )
+        .unwrap(),
+    };
+    let mls = SidecarMlsContext {
+        participant_authority_digest: state.participant_authority_digest.clone(),
+        mls_group_id: arkret_wire::ScopeRef::Realm {
+            realm_id: realm_id(),
+        }
+        .canonical_mls_group_id()
+        .unwrap(),
+        epoch: 4,
+        genesis_event_ref: event_id(5),
+        current_controller_device_ready: false,
+    };
+    let mut candidate = SidecarProjectResumeView {
+        expected_audience_revision: 7,
+        solo_intent_event_ref: event_id(3),
+        participant_authority_digest: project.digest().unwrap(),
+        participant_authority: project,
+        encryption_mode: SidecarEncryptionMode::MlsRequired,
+        genesis_event_ref: event_id(5),
+    };
+    candidate.validate_against(&state, &solo, &mls).unwrap();
+    let transcript = String::from_utf8(state.signing_bytes().unwrap()).unwrap();
+    assert!(transcript.starts_with("ak.sidecar.audience_state.v1\n"));
+    assert!(!transcript.contains("signature"));
+    let mut raw = serde_json::to_value(&candidate).unwrap();
+    assert_eq!(raw["expected_audience_revision"], "7");
+    raw["expected_audience_revision"] = json!(7);
+    assert!(serde_json::from_value::<SidecarProjectResumeView>(raw).is_err());
+    candidate.expected_audience_revision = 6;
+    assert!(candidate.validate_against(&state, &solo, &mls).is_err());
+    candidate.expected_audience_revision = 7;
+    candidate.genesis_event_ref = event_id(6);
+    assert!(candidate.validate_against(&state, &solo, &mls).is_err());
+}
