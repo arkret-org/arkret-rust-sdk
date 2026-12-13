@@ -249,7 +249,16 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "Provider-ID",
         ],
         freshness_profile_id: "ak.http_signature.freshness.v1",
-        operations: &[],
+        operations: &[
+            "ak.open.mimi.command.notify.v1",
+            "ak.open.mimi.command.proxy_download.v1",
+            "ak.open.mimi.command.request_consent.v1",
+            "ak.open.mimi.command.submit_message.v1",
+            "ak.open.mimi.command.update_consent.v1",
+            "ak.open.mimi.command.update_room.v1",
+            "ak.open.mimi.exchange.request_key_material.v1",
+            "ak.open.mimi.read.identifiers.v1",
+        ],
     },
     HttpSignatureScenarioDescriptor {
         scenario: HttpSignatureScenario::AppletManagedDeviceV1,

@@ -934,6 +934,34 @@ where
         .header("signature")
         .ok_or(HttpMessageVerificationError::MissingHeader("Signature"))?;
 
+    if request
+        .headers
+        .iter()
+        .filter(|(name, _)| name == "signature-input")
+        .count()
+        != 1
+    {
+        return Err(SignatureError::MalformedSignatureInput.into());
+    }
+    if request
+        .headers
+        .iter()
+        .filter(|(name, _)| name == "signature")
+        .count()
+        != 1
+    {
+        return Err(SignatureError::MalformedSignatureHeader("duplicate".into()).into());
+    }
+    let signature_input = parse_signature_input(&signature_input_header)?;
+    if signature_input.algorithm != "ed25519" {
+        return Err(SignatureError::UnsupportedAlgorithm(signature_input.algorithm).into());
+    }
+
+    policy.validate(
+        &signature_input,
+        request.header("content-digest").as_deref(),
+        now_unix_seconds,
+    )?;
     let content_digest = verified_content_digest(
         &request.headers,
         body,
@@ -945,19 +973,6 @@ where
     if canonical_json {
         validate_signed_canonical_json_body(false, body)?;
     }
-
-    let signature_input = parse_signature_input(&signature_input_header)?;
-    if signature_input.algorithm != "ed25519" {
-        return Err(SignatureError::UnsupportedAlgorithm(signature_input.algorithm).into());
-    }
-
-    policy.validate(
-        &signature_input,
-        content_digest
-            .as_ref()
-            .map(|digest| digest.wire_value.as_str()),
-        now_unix_seconds,
-    )?;
 
     let canonical_message = canonical_message(&request, &signature_input)?;
     let signature_bytes = parse_signature_header(&signature_header, &signature_input.label)?;
@@ -1896,26 +1911,7 @@ mod canonical_ingress_order_tests {
         )
     }
     #[test]
-    fn digest_then_canonical_then_signature_input_are_distinct_boundaries() {
-        let noncanonical = b"{ \"ok\": true }";
-        let mut headers = vec![
-            ("signature-input", "invalid".to_owned()),
-            ("signature", "invalid".to_owned()),
-            (
-                "content-digest",
-                ContentDigest::compute(b"{}", ContentDigestAlgorithm::Sha256).wire_value,
-            ),
-        ];
-        assert_eq!(
-            verify(headers.clone(), noncanonical, false).unwrap_err(),
-            HttpMessageVerificationError::Signature(SignatureError::ContentDigestMismatch)
-        );
-        headers[2].1 =
-            ContentDigest::compute(noncanonical, ContentDigestAlgorithm::Sha256).wire_value;
-        assert!(matches!(
-            verify(headers, noncanonical, false),
-            Err(HttpMessageVerificationError::NonCanonicalJson(_))
-        ));
+    fn malformed_input_precedes_digest_and_json() {
         let headers = vec![
             ("signature-input", "invalid".to_owned()),
             ("signature", "invalid".to_owned()),
@@ -1925,7 +1921,7 @@ mod canonical_ingress_order_tests {
             ),
         ];
         assert_eq!(
-            verify(headers, b"{}", false).unwrap_err(),
+            verify(headers, b"{ }", false).unwrap_err(),
             HttpMessageVerificationError::Signature(SignatureError::MalformedSignatureInput)
         );
     }
@@ -1992,6 +1988,13 @@ mod canonical_ingress_order_tests {
         .unwrap();
         headers.push(("signature-input", signed.signature_input_header));
         headers.push(("signature", signed.signature_header));
+        let mut noncanonical = headers.clone();
+        noncanonical[0].1 =
+            ContentDigest::compute(b"{ }", ContentDigestAlgorithm::Sha256).wire_value;
+        assert!(matches!(
+            verify(noncanonical, b"{ }", false),
+            Err(HttpMessageVerificationError::NonCanonicalJson(_))
+        ));
         verify(headers.clone(), body, false).unwrap();
         assert_eq!(
             verify(headers.clone(), b" {\"ok\":true}", false).unwrap_err(),

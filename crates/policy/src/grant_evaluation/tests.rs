@@ -1592,7 +1592,7 @@ fn managed_control(regrant: bool, depth: u64) -> GrantConstraint {
     c
 }
 fn typed_managed_parent(seed: u8, actions: &[&str]) -> CapabilityGrant {
-    let mut p = grant(seed, actions, realm_wide(), vec![managed_control(false, 0)]);
+    let mut p = grant(seed, actions, realm_wide(), vec![managed_control(false, 1)]);
     let service = ActorId::service("ak:did_core:web:bridge.example".parse().unwrap());
     p.subject = arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(
         service.clone(),
@@ -1660,6 +1660,21 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
     let b = typed_managed_parent(202, &["ak.event.read"]);
     let mut c = typed_managed_child(&[&a, &b]);
     assert!(validate(&c, &[&a, &b], ManagedActorRole::Ghost).is_ok());
+    for flag in [None, Some(false), Some(true)] {
+        let mut exhausted = a.clone();
+        exhausted.constraints[0].max_authority_depth = Some(0);
+        exhausted.constraints[0].authority_regrant_allowed = flag;
+        assert_eq!(
+            validate(&c, &[&exhausted, &b], ManagedActorRole::Ghost),
+            Err(AuthorityError::Regrant)
+        );
+    }
+    let mut lookup = a.clone();
+    lookup.actions = vec!["ak.realm.ghost.resolve".into()];
+    assert_eq!(
+        validate(&c, &[&lookup, &b], ManagedActorRole::Ghost),
+        Err(AuthorityError::Regrant)
+    );
     let original_subject = c.subject.clone();
     c.subject = CapabilitySubject::Actor(actor());
     assert_eq!(

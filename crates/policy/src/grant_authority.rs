@@ -23,6 +23,22 @@ pub use admission::{
     GrantWindow, validate_grant_admission, window_union_covers,
 };
 
+fn reject_terminal_source(parent: &CapabilityGrant) -> Result<(), AuthorityError> {
+    if parent
+        .actions
+        .iter()
+        .any(|action| action == CapabilityActionId::REALM_GHOST_RESOLVE)
+        || parent.constraints.iter().any(|c| {
+            c.constraint_kind == GrantConstraintKind::AuthorityControl
+                && c.constraint_subkind.is_none()
+                && c.max_authority_depth == Some(0)
+        })
+    {
+        return Err(AuthorityError::Regrant);
+    }
+    Ok(())
+}
+
 /// Whether this source contributes authority to an actual action and selector.
 pub fn contributes(
     parent: &CapabilityGrant,
@@ -192,6 +208,7 @@ pub fn validate_managed_service_sources(
     let mut ids = BTreeSet::new();
     let child_binding = binding(&child.constraints).ok_or(AuthorityError::Constraints)?;
     for parent in parents {
+        reject_terminal_source(parent)?;
         if !ids.insert(&parent.id)
             || !child.issuer_authority_refs.iter().any(
                 |r| matches!(r, IssuerAuthorityRef::Grant { grant_id } if grant_id == &parent.id),
@@ -223,8 +240,7 @@ pub fn validate_managed_service_sources(
         if controls.is_empty()
             || controls.iter().any(|c| {
                 !c.allowed_managed_actor_roles.contains(&role)
-                    || (c.authority_regrant_allowed == Some(true)
-                        && c.max_authority_depth == Some(0))
+                    || c.effect != GrantConstraintEffect::Allow
             })
         {
             return Err(AuthorityError::Regrant);
@@ -493,6 +509,7 @@ fn walk<'g, 'a>(
     for source in &grant.issuer_authority_refs {
         if let IssuerAuthorityRef::Grant { grant_id } = source {
             let parent = grants.get(grant_id).ok_or(AuthorityError::UnprovedPath)?;
+            reject_terminal_source(parent)?;
             deepest = deepest.max(parent.authority_depth);
         }
     }

@@ -828,13 +828,18 @@ mod lookup_tests {
         assert!(check(std::slice::from_ref(&create), direct).is_err());
         assert!(check(&[create, resolve.clone()], direct).is_err());
         assert!(check(std::slice::from_ref(&resolve), &[]).is_err());
-        assert!(
-            check(
-                &[resolve],
-                &[binding, GrantConstraint::authority_control(0, false)]
-            )
-            .is_err()
-        );
+        let actions = [resolve];
+        let mut terminal = GrantConstraint::authority_control(0, false);
+        assert!(check(&actions, &[binding.clone(), terminal.clone()]).is_ok());
+        terminal.authority_regrant_allowed = None;
+        assert!(check(&actions, &[binding.clone(), terminal.clone()]).is_ok());
+        assert!(check(&actions, &[binding.clone(), terminal.clone(), terminal]).is_err());
+        for bad in [
+            GrantConstraint::authority_control(1, false),
+            GrantConstraint::authority_control(0, true),
+        ] {
+            assert!(check(&actions, &[binding.clone(), bad]).is_err());
+        }
     }
 }
 
@@ -989,10 +994,23 @@ pub(crate) fn validate_ghost_lookup(
         || lookup.next().is_some()
         || binding.effect != GrantConstraintEffect::Allow
         || !matches!(subject, CapabilitySubject::Actor(actor @ ActorId::Service { .. }) if Some(actor) == binding.executed_by.as_ref())
-        || constraints.iter().any(|c| {
-            c.constraint_kind == GrantConstraintKind::AuthorityControl
-                && c.constraint_subkind.is_none()
-        })
+        || constraints
+            .iter()
+            .filter(|c| c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority))
+            .count()
+            != 1
+        || {
+            let mut controls = constraints.iter().filter(|c| {
+                c.constraint_kind == GrantConstraintKind::AuthorityControl
+                    && c.constraint_subkind.is_none()
+            });
+            controls.next().is_some_and(|c| {
+                c.effect != GrantConstraintEffect::Allow
+                    || c.max_authority_depth != Some(0)
+                    || c.authority_regrant_allowed.unwrap_or(false)
+                    || !c.allowed_managed_actor_roles.is_empty()
+            }) || controls.next().is_some()
+        }
     {
         return Err(invalid());
     }

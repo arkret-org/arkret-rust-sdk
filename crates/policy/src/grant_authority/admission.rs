@@ -394,6 +394,7 @@ pub fn validate_grant_admission(
                 {
                     return Err(AuthorityError::Depth);
                 }
+                super::reject_terminal_source(parent)?;
                 deepest = deepest.max(parent.authority_depth);
                 if context.managed_role.is_none() {
                     ordinary_parent_controls(parent, child)?;
