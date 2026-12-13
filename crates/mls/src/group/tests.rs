@@ -1677,6 +1677,115 @@ fn add_proposal_parser_does_not_bind_reused_leaf_index_to_old_device() {
 }
 
 #[test]
+fn two_leaf_cleanup_replays_the_signed_member_path_and_governance_refresh() {
+    let scope = realm_scope();
+    let mut group = identity()
+        .create_group_with_governance_binding(&scope, &genesis_binding(&scope))
+        .unwrap();
+    let (info, tree) = group.public_group_state_bytes().unwrap();
+    let gid = group.group_id();
+    let mut tracker =
+        crate::MlsPublicGroupTracker::from_external(&info, &tree, gid.as_str(), 0).unwrap();
+    let first = second_identity();
+    let second = ArkretMlsIdentity::new_test_human_device(
+        first.actor_id.clone(),
+        DeviceId::new("ak:device:01904100-0000-7000-8000-000000000076").unwrap(),
+    )
+    .unwrap();
+    let initial = transition_binding(&scope, event(9), 1);
+    let add = group
+        .add_members_with_governance_binding(
+            &[claimed_keypackage(&first), claimed_keypackage(&second)],
+            &initial,
+        )
+        .unwrap();
+    tracker
+        .process_public_handshake(&decode(&add.commit.commit).unwrap())
+        .unwrap();
+    group
+        .merge_accepted_commit_envelope(
+            &add.commit,
+            &MlsGovernanceBindingPublicState::new(scope.clone(), Some(event(9)), 0, 1),
+            &initial,
+        )
+        .unwrap();
+    group
+        .install_test_leaf_bindings(vec![
+            group.identity.endpoint.clone(),
+            first.endpoint.clone(),
+            second.endpoint.clone(),
+        ])
+        .unwrap();
+    let base = tracker.export_state().unwrap();
+    let mut replay = crate::MlsPublicGroupTracker::restore(&base, gid.as_str(), 1).unwrap();
+    let leaves = tracker.leaves().unwrap();
+    let signer = leaves
+        .iter()
+        .find(|leaf| &leaf.actor_id == group.local_actor_id())
+        .unwrap();
+    let mut targets = leaves
+        .iter()
+        .filter(|leaf| leaf.actor_id == first.actor_id)
+        .map(|leaf| leaf.leaf_index)
+        .collect::<Vec<_>>();
+    targets.sort_unstable();
+    assert_eq!(targets.len(), 2);
+    let refresh = binding_for_epochs(&scope, event(10), 1, 2, 7);
+    let cleanup = group
+        .remove_members_by_leaf_indices_with_governance_binding(&targets, &refresh)
+        .unwrap();
+    let original = decode(&cleanup.commit.commit).unwrap();
+    for reader in [&mut tracker, &mut replay] {
+        assert_eq!(reader.governance_binding().unwrap(), initial);
+        let crate::MlsPublicHandshakeTransition::Commit {
+            sender_leaf: Some(sender),
+            pure_removals: Some(removed),
+            updated_leaf_indices,
+            consumed_proposals,
+            referenced_proposal_refs,
+            ..
+        } = reader.process_public_handshake(&original).unwrap()
+        else {
+            panic!("expected verified member cleanup")
+        };
+        assert_eq!(&sender, signer);
+        assert_eq!(removed, targets);
+        assert_eq!(updated_leaf_indices, [signer.leaf_index]);
+        assert!(referenced_proposal_refs.is_empty());
+        assert_eq!(consumed_proposals.len(), targets.len() + 1);
+        assert!(
+            consumed_proposals
+                .iter()
+                .all(|proposal| &proposal.sender_leaf == signer)
+        );
+        let mut proposal_types = consumed_proposals
+            .iter()
+            .map(|proposal| proposal.proposal_type)
+            .collect::<Vec<_>>();
+        proposal_types.sort_unstable();
+        use openmls::prelude::ProposalType;
+        assert_eq!(
+            proposal_types,
+            [
+                u16::from(ProposalType::Remove),
+                u16::from(ProposalType::Remove),
+                u16::from(ProposalType::GroupContextExtensions)
+            ]
+        );
+        assert_eq!(reader.governance_binding().unwrap(), refresh);
+        assert_eq!(reader.leaves().unwrap().len(), 1);
+    }
+    assert_eq!(tracker.leaves().unwrap(), replay.leaves().unwrap());
+    group
+        .merge_accepted_commit_envelope(
+            &cleanup.commit,
+            &MlsGovernanceBindingPublicState::new(scope.clone(), Some(event(10)), 1, 7),
+            &refresh,
+        )
+        .unwrap();
+}
+
+#[test]
 fn add_proposal_parser_distinguishes_simultaneous_devices_of_one_actor() {
     let scope = realm_scope();
     let mut group = identity()
