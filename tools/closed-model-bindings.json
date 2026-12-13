@@ -8526,56 +8526,6 @@
           }
         },
         {
-          "name": "SidecarParticipantAuthorityPreimage",
-          "schema": "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage",
-          "rust": {
-            "signature": "pub struct SidecarParticipantAuthorityPreimage",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "domain": {
-                "name": "domain",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "sidecar_id": {
-                "name": "sidecar_id",
-                "visibility": "pub",
-                "type": "SidecarId",
-                "attributes": []
-              },
-              "source_realm_id": {
-                "name": "source_realm_id",
-                "visibility": "pub",
-                "type": "RealmId",
-                "attributes": []
-              },
-              "controller_account_id": {
-                "name": "controller_account_id",
-                "visibility": "pub",
-                "type": "AccountId",
-                "attributes": []
-              },
-              "controller_join_event_ref": {
-                "name": "controller_join_event_ref",
-                "visibility": "pub",
-                "type": "EventId",
-                "attributes": []
-              },
-              "desired_agents": {
-                "name": "desired_agents",
-                "visibility": "pub",
-                "type": "Vec<SidecarParticipantAuthorityAgent>",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
           "name": "SidecarParticipantAuthorityAgent",
           "schema": "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items",
           "rust": {
@@ -21114,6 +21064,80 @@
           }
         }
       ]
+    },
+    {
+      "output": "crates/models-collaboration/src/generated/sidecar_participant_authority.rs",
+      "inline": true,
+      "types": [
+        {
+          "name": "SidecarParticipantAuthorityPreimage",
+          "schema": "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage",
+          "rust": {
+            "signature": "pub struct SidecarParticipantAuthorityPreimage",
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "domain": {
+                "name": "domain",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              },
+              "source_realm_id": {
+                "name": "source_realm_id",
+                "visibility": "pub",
+                "type": "RealmId",
+                "attributes": []
+              },
+              "controller_account_id": {
+                "name": "controller_account_id",
+                "visibility": "pub",
+                "type": "AccountId",
+                "attributes": []
+              },
+              "controller_join_event_ref": {
+                "name": "controller_join_event_ref",
+                "visibility": "pub",
+                "type": "Option<EventId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "desired_agents": {
+                "name": "desired_agents",
+                "visibility": "pub",
+                "type": "Option<Vec<SidecarParticipantAuthorityAgent>>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "realm_id": {
+                "name": "realm_id",
+                "visibility": "pub",
+                "type": "RealmId",
+                "attributes": []
+              },
+              "mode": {
+                "name": "mode",
+                "visibility": "pub",
+                "type": "SidecarAudienceMode",
+                "attributes": []
+              },
+              "solo_intent_event_ref": {
+                "name": "solo_intent_event_ref",
+                "visibility": "pub",
+                "type": "Option<EventId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              }
+            }
+          }
+        }
+      ]
     }
   ],
   "retained_binding_reasons": {
@@ -24454,14 +24478,14 @@
       "reason": "The occupying Event determines the Invite retype and the closed reason code. Retain the validating constructor and decoder while checking their exact canonical Problem extension members."
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::ThirdPartyUserQuery",
-      "schema": "applet-edge-operations.schema.json#/$defs/third_party_user_query",
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletGhostLookupQuery",
+      "schema": "applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_query",
       "category": "domain_semantics",
       "reason": "The exact external tuple and conditional presence are validated against an accepted Realm actor and the current manager; preserve the owning handwritten validation methods."
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletThirdPartyUserLookupResponseBody",
-      "schema": "applet-edge-operations.schema.json#/$defs/applet_third_party_user_lookup_response_body",
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletGhostLookupResponseBody",
+      "schema": "applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_response_body",
       "category": "domain_semantics",
       "reason": "The exact external tuple and conditional presence are validated against an accepted Realm actor and the current manager; preserve the owning handwritten validation methods."
     },

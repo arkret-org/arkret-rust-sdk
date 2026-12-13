@@ -361,6 +361,46 @@ pub fn has_retired_session_constraint(value: &Value) -> bool {
     })
 }
 
+/// A channel binding is indivisible; independent membership tests would widen a grant.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GhostChannelBinding {
+    pub protocol: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
+    pub instance_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
+    pub location_id: String,
+    pub strand_id: arkret_wire::StrandId,
+}
+
+impl GhostChannelBinding {
+    pub fn validate(&self) -> Result<()> {
+        GhostExternalNamespace {
+            protocol: self.protocol.clone(),
+            instance_id: self.instance_id.clone(),
+        }
+        .validate()?;
+        arkret_wire::validate_bounded_non_typed_identifier(&self.location_id, 256)
+            .map_err(|reason| WireError::Protocol(reason.into()))
+    }
+}
+
+fn validate_binding_set<T: PartialEq>(
+    bindings: &[T],
+    validate: fn(&T) -> Result<()>,
+) -> Result<()> {
+    if !(1..=256).contains(&bindings.len()) {
+        return Err(WireError::Protocol("invalid Ghost binding count".into()));
+    }
+    for (index, binding) in bindings.iter().enumerate() {
+        validate(binding)?;
+        if bindings[..index].contains(binding) {
+            return Err(WireError::Protocol("duplicate Ghost binding".into()));
+        }
+    }
+    Ok(())
+}
+
 /// Strong wire DTO for `grant-constraint.schema.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GrantConstraint {
@@ -552,6 +592,18 @@ pub struct GrantConstraint {
     pub key_backup_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub approved_key_issuer_ids: Vec<DidCoreId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub allowed_channel_bindings: Option<Vec<GhostChannelBinding>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub ghost_lookup_namespaces: Option<Vec<GhostExternalNamespace>>,
     #[serde(default, flatten, skip_serializing_if = "XExtensionMap::is_empty")]
     pub extensions: XExtensionMap,
 }
@@ -579,6 +631,24 @@ impl GrantConstraint {
             arkret_wire::validate_bounded_non_typed_identifier(identifier, 256)
                 .map_err(|reason| WireError::Protocol(reason.into()))?;
         }
+        if self.allowed_channel_bindings.is_some() || self.ghost_lookup_namespaces.is_some() {
+            if self.constraint_kind != GrantConstraintKind::AuthorityControl
+                || self.constraint_subkind != Some(GrantConstraintSubkind::AppletAuthority)
+                || self.applet_id.is_none()
+                || self.executed_by.is_none()
+                || self.registration_epoch.is_none()
+            {
+                return Err(WireError::Protocol(
+                    "Ghost bindings require exact Applet authority".into(),
+                ));
+            }
+            if let Some(channels) = &self.allowed_channel_bindings {
+                validate_binding_set(channels, GhostChannelBinding::validate)?;
+            }
+            if let Some(namespaces) = &self.ghost_lookup_namespaces {
+                validate_binding_set(namespaces, GhostExternalNamespace::validate)?;
+            }
+        }
         if let Some(namespace) = &self.ghost_external_namespace {
             if self.constraint_subkind != Some(GrantConstraintSubkind::AppletAuthority) {
                 return Err(WireError::Protocol(
@@ -588,6 +658,22 @@ impl GrantConstraint {
             namespace.validate()?;
         }
         Ok(())
+    }
+
+    /// Check the channel ceiling in addition to native parent/child authority checks.
+    pub fn permits_gateway_child(&self, child: &Self) -> bool {
+        let (Some(parent), Some(requested)) = (
+            &self.allowed_channel_bindings,
+            &child.allowed_channel_bindings,
+        ) else {
+            return false;
+        };
+        self.validate_identifiers().is_ok()
+            && child.validate_identifiers().is_ok()
+            && self.applet_id == child.applet_id
+            && self.registration_epoch == child.registration_epoch
+            && child.ghost_lookup_namespaces.is_none()
+            && requested.iter().all(|binding| parent.contains(binding))
     }
 
     pub const SCHEMA: &'static str = SchemaId::GRANT_CONSTRAINT_V1;
@@ -646,6 +732,8 @@ impl GrantConstraint {
             executed_by: None,
             registration_epoch: None,
             ghost_external_namespace: None,
+            allowed_channel_bindings: None,
+            ghost_lookup_namespaces: None,
             blob_max_bytes: None,
             blob_presign_max_ttl_ms: None,
             max_total_blob_bytes: None,

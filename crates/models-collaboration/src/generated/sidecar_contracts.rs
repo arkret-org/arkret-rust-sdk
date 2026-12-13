@@ -69,19 +69,6 @@ pub struct SidecarSourceTrackRef {
     pub track_name: String,
 }
 
-/// Counterpart: `agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SidecarParticipantAuthorityPreimage {
-    pub domain: String,
-    pub sidecar_id: SidecarId,
-    pub source_realm_id: RealmId,
-    pub controller_account_id: AccountId,
-    pub controller_join_event_ref: EventId,
-    pub desired_agents: Vec<SidecarParticipantAuthorityAgent>,
-}
-
 /// Counterpart:
 /// `agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/
 /// desired_agents/items`.

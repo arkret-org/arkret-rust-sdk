@@ -248,9 +248,15 @@ pub enum RealmPurpose {
     DirectConversation,
     PrincipalControl,
     AgentControl,
+    Sidecar,
 }
 
 impl RealmPurpose {
+    /// Only these purposes use the ordinary member bootstrap and history path.
+    pub fn is_member_realm(self) -> bool {
+        matches!(self, Self::Collaboration | Self::DirectConversation)
+    }
+
     /// The v1 Call purpose allowlist. Supply the accepted Realm purpose;
     /// this predicate does not confer membership, device or media authority.
     pub fn allows_call(self) -> bool {
@@ -365,9 +371,51 @@ pub struct RealmGenesis {
     pub initial_history_access: HistoryAccess,
     pub initial_encryption_backup_strategy: EncryptionBackupStrategy,
     pub initial_discoverability: Discoverability,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_non_null_optional"
+    )]
+    pub source_realm_id: Option<RealmId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_non_null_optional"
+    )]
+    pub encryption_mode: Option<crate::sidecar::SidecarEncryptionMode>,
 }
 
 impl RealmGenesis {
+    /// Build the immutable object. Source qualification, protection floor and owner
+    /// authentication are checked by the home Station in the ensure transaction.
+    pub fn sidecar(
+        genesis_salt: GenesisSalt,
+        trust_domain: TrustDomainId,
+        security_class: SecurityClass,
+        owner: &AccountId,
+        source_realm_id: RealmId,
+        mode: crate::sidecar::SidecarEncryptionMode,
+    ) -> Result<Self> {
+        let value = Self {
+            schema: SchemaId::REALM_GENESIS_V1.to_owned(),
+            purpose: RealmPurpose::Sidecar,
+            genesis_salt,
+            founding_device_descriptor: None,
+            initial_resolution: None,
+            trust_domain,
+            security_class,
+            governance_station_id: owner.station_id.clone(),
+            initial_join_rule: JoinRule::Closed,
+            initial_history_access: HistoryAccess::SinceJoin,
+            initial_encryption_backup_strategy: EncryptionBackupStrategy::EpochContentRoots,
+            initial_discoverability: Discoverability::InviteOnly,
+            source_realm_id: Some(source_realm_id),
+            encryption_mode: Some(mode),
+        };
+        value.validate()?;
+        Ok(value)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         purpose: RealmPurpose,
@@ -394,12 +442,26 @@ impl RealmGenesis {
             initial_history_access,
             initial_encryption_backup_strategy: EncryptionBackupStrategy::EpochContentRoots,
             initial_discoverability,
+            source_realm_id: None,
+            encryption_mode: None,
         };
         value.validate()?;
         Ok(value)
     }
 
     pub fn validate(&self) -> Result<()> {
+        let private = self.purpose == RealmPurpose::Sidecar;
+        if private != self.source_realm_id.is_some()
+            || private != self.encryption_mode.is_some()
+            || (private
+                && (self.initial_join_rule != JoinRule::Closed
+                    || self.initial_history_access != HistoryAccess::SinceJoin
+                    || self.initial_discoverability != Discoverability::InviteOnly))
+        {
+            return Err(WireError::Protocol(
+                "schema_violation: invalid Sidecar genesis policy".into(),
+            ));
+        }
         let identity_control = matches!(
             self.purpose,
             RealmPurpose::PrincipalControl | RealmPurpose::AgentControl
@@ -1093,6 +1155,7 @@ pub struct RealmGhostCreatePayload {
     pub applet_id: AppletId,
     pub authorization_ref: GrantId,
     pub external_ref: GhostExternalRef,
+    #[serde(deserialize_with = "deserialize_ghost_display_name")]
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar_blob_ref: Option<BlobRef>,
@@ -1107,13 +1170,16 @@ impl RealmGhostCreatePayload {
         .validate()?;
         validate_bounded_non_typed_identifier(&self.external_ref.external_user_id, 256)
             .map_err(|reason| WireError::Protocol(reason.into()))?;
-        if !(1..=256).contains(&self.display_name.chars().count()) {
-            return Err(WireError::Protocol(
-                "invalid Ghost display_name length".into(),
-            ));
-        }
-        Ok(())
+        validate_single_line_display_text(&self.display_name, 256)
     }
+}
+
+fn deserialize_ghost_display_name<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<String, D::Error> {
+    let name = String::deserialize(d)?;
+    validate_single_line_display_text(&name, 256).map_err(serde::de::Error::custom)?;
+    Ok(name)
 }
 
 /// Authoritative current state initialized by a Ghost creation.
@@ -1123,6 +1189,7 @@ pub struct RealmGhostStatusValue {
     pub realm_ghost_id: RealmGhostId,
     pub status: RealmGhostStatus,
     pub external_ref: GhostExternalRef,
+    #[serde(deserialize_with = "deserialize_ghost_display_name")]
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar_blob_ref: Option<BlobRef>,
@@ -1135,6 +1202,7 @@ pub struct RealmGhostStatusValue {
 #[serde(deny_unknown_fields)]
 pub struct RealmGhostProfileUpdatePayload {
     pub realm_ghost_id: RealmGhostId,
+    #[serde(deserialize_with = "deserialize_ghost_display_name")]
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar_blob_ref: Option<Option<BlobRef>>,

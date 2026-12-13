@@ -910,7 +910,7 @@ pub struct AppletActorView {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ThirdPartyUserQuery {
+pub struct AppletGhostLookupQuery {
     pub applet_id: AppletId,
     pub realm_id: RealmId,
     pub protocol: String,
@@ -920,7 +920,7 @@ pub struct ThirdPartyUserQuery {
     pub external_id: String,
 }
 
-impl ThirdPartyUserQuery {
+impl AppletGhostLookupQuery {
     pub fn external_ref(&self) -> GhostExternalTuple {
         GhostExternalTuple {
             protocol: self.protocol.clone(),
@@ -943,7 +943,7 @@ impl ThirdPartyUserQuery {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AppletThirdPartyUserLookupResponseBody {
+pub struct AppletGhostLookupResponseBody {
     pub exists: bool,
     #[serde(
         default,
@@ -957,11 +957,22 @@ pub struct AppletThirdPartyUserLookupResponseBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub external_ref: Option<GhostExternalTuple>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub status: Option<arkret_models_collaboration::events_payloads::realm::RealmGhostStatus>,
 }
 
-impl AppletThirdPartyUserLookupResponseBody {
-    pub fn validate_for_query(&self, query: &ThirdPartyUserQuery) -> Result<()> {
+impl AppletGhostLookupResponseBody {
+    pub fn validate_for_query(&self, query: &AppletGhostLookupQuery) -> Result<()> {
         query.validate()?;
+        if self.exists != self.status.is_some() {
+            return Err(WireError::Protocol(
+                "Ghost lookup hit requires status and absence forbids it".into(),
+            ));
+        }
         let valid = match (&self.actor_id, &self.external_ref) {
             (Some(actor), Some(external)) => {
                 self.exists
@@ -1000,8 +1011,8 @@ mod actor_view_tests {
     use super::*;
 
     #[test]
-    fn third_party_user_lookup_preserves_exact_tuple_and_closed_presence() {
-        let query = ThirdPartyUserQuery {
+    fn ghost_lookup_preserves_exact_tuple_and_closed_presence() {
+        let query = AppletGhostLookupQuery {
             applet_id: "ak:applet:01904100-0000-7000-8000-000000000001"
                 .parse()
                 .unwrap(),
@@ -1017,7 +1028,10 @@ mod actor_view_tests {
             query.realm_id.clone(),
             &EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [8; 32]),
         ));
-        let response = AppletThirdPartyUserLookupResponseBody {
+        let response = AppletGhostLookupResponseBody {
+            status: Some(
+                arkret_models_collaboration::events_payloads::realm::RealmGhostStatus::Paused,
+            ),
             exists: true,
             actor_id: Some(actor),
             external_ref: Some(query.external_ref()),
@@ -1029,7 +1043,7 @@ mod actor_view_tests {
             external_user_id: query.external_id.clone(),
         };
         assert_eq!(query.external_ref(), GhostExternalTuple::from(&source));
-        let decoded: AppletThirdPartyUserLookupResponseBody =
+        let decoded: AppletGhostLookupResponseBody =
             serde_json::from_value(serde_json::to_value(&response).unwrap()).unwrap();
         assert_eq!(decoded, response);
         let registry = arkret_schema_conformance::schema_registry_from_default_spec_artifacts()
@@ -1038,7 +1052,7 @@ mod actor_view_tests {
         registry
             .validate_value(
                 &format!(
-                    "{}#/$defs/third_party_user_query",
+                    "{}#/$defs/applet_ghost_lookup_query",
                     SchemaId::APPLET_EDGE_OPERATIONS_V1
                 ),
                 &serde_json::to_value(&query).unwrap(),
@@ -1047,7 +1061,7 @@ mod actor_view_tests {
         registry
             .validate_value(
                 &format!(
-                    "{}#/$defs/applet_third_party_user_lookup_response_body",
+                    "{}#/$defs/applet_ghost_lookup_response_body",
                     SchemaId::APPLET_EDGE_OPERATIONS_V1
                 ),
                 &serde_json::to_value(&response).unwrap(),
@@ -1062,7 +1076,7 @@ mod actor_view_tests {
         for field in ["actor_id", "external_ref"] {
             let mut raw = serde_json::to_value(&response).unwrap();
             raw[field] = serde_json::Value::Null;
-            assert!(serde_json::from_value::<AppletThirdPartyUserLookupResponseBody>(raw).is_err());
+            assert!(serde_json::from_value::<AppletGhostLookupResponseBody>(raw).is_err());
         }
         for field in [
             "applet_id",
@@ -1073,12 +1087,16 @@ mod actor_view_tests {
         ] {
             let mut raw = serde_json::to_value(&query).unwrap();
             raw.as_object_mut().unwrap().remove(field);
-            assert!(serde_json::from_value::<ThirdPartyUserQuery>(raw).is_err());
+            assert!(serde_json::from_value::<AppletGhostLookupQuery>(raw).is_err());
         }
         let mut bad = query.clone();
         bad.instance_id = "ak:realm:external".into();
         assert!(bad.validate().is_err());
-        let absent = AppletThirdPartyUserLookupResponseBody {
+        let mut no_status = response.clone();
+        no_status.status = None;
+        assert!(no_status.validate_for_query(&query).is_err());
+        let absent = AppletGhostLookupResponseBody {
+            status: None,
             exists: false,
             actor_id: None,
             external_ref: None,
@@ -1662,7 +1680,11 @@ pub struct AppletBotAuthoringRequestBasis {
     pub target_station_id: DidCoreId,
     pub applet_id: AppletId,
     pub service_id: DidCoreId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_preview_name"
+    )]
     pub display_name: Option<String>,
     pub registration_event_ref: EventId,
     pub authorization_ref: GrantId,
@@ -1706,17 +1728,16 @@ fn deserialize_preview_name<'de, D: serde::Deserializer<'de>>(
     d: D,
 ) -> std::result::Result<Option<String>, D::Error> {
     let name = String::deserialize(d)?;
-    if name.is_empty() {
-        return Err(serde::de::Error::custom("empty Bot preview display name"));
-    }
+    arkret_wire::validate_single_line_display_text(&name, 256).map_err(serde::de::Error::custom)?;
     Ok(Some(name))
 }
 
 impl AppletBotPreviewRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if self.effective_scope.as_realm_scope().is_none()
-            || self.display_name.as_ref().is_some_and(String::is_empty)
-        {
+        if let Some(name) = &self.display_name {
+            arkret_wire::validate_single_line_display_text(name, 256)?;
+        }
+        if self.effective_scope.as_realm_scope().is_none() {
             return Err(WireError::Protocol(
                 "invalid Bot preview scope or display name".into(),
             ));

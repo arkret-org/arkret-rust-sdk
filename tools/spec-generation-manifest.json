@@ -1261,7 +1261,6 @@
         "SidecarStrandContextRef",
         "SidecarFoldedCheckpoint",
         "SidecarSourceTrackRef",
-        "SidecarParticipantAuthorityPreimage",
         "SidecarParticipantAuthorityAgent",
         "SidecarMlsContext",
         "SidecarExchangeControlAssertion",
@@ -2396,6 +2395,21 @@
         "RealmOwnerTransferUnsignedPayload",
         "RealmOwnerTransferAcceptanceIntent",
         "RealmOwnerTransferAcceptance"
+      ]
+    },
+    {
+      "generator": "closed-models",
+      "outputs": [
+        "crates/models-collaboration/src/generated/sidecar_participant_authority.rs"
+      ],
+      "owner": "arkret-models-collaboration",
+      "mode": "closed-schema-model",
+      "artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/common-ids.schema.json"
+      ],
+      "provides": [
+        "SidecarParticipantAuthorityPreimage"
       ]
     }
   ]

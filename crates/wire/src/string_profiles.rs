@@ -146,7 +146,9 @@ pub fn validate_single_line_display_text(value: &str, max_code_points: usize) ->
     validate_nfc_and_code_points(value, max_code_points)?;
     if value.chars().all(char::is_whitespace)
         || value.chars().any(|character| {
-            character.is_control() || is_bidi_format_control(character) || character == '\u{FEFF}'
+            character.is_control()
+                || is_bidi_format_control(character)
+                || matches!(character, '\u{FEFF}' | '\u{2028}' | '\u{2029}')
         })
     {
         return Err(WireError::Protocol(

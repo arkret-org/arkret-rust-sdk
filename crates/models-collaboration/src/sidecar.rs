@@ -578,9 +578,17 @@ pub enum SidecarAccessReadiness {
 /// Domain member for the signed Sidecar participant-authority transcript.
 pub const SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN: &str = "ak.sidecar.participant_authority.v1";
 
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SidecarAudienceMode {
+    Project,
+    Solo,
+}
+
 /// Canonicalize complete accounts before committing the current admissions.
 pub fn sidecar_participant_authority_digest(
-    sidecar_id: &SidecarId,
+    realm_id: &RealmId,
     source_realm_id: &RealmId,
     controller_account_id: &AccountId,
     controller_join_event_ref: &EventId,
@@ -598,16 +606,21 @@ pub fn sidecar_participant_authority_digest(
     keyed.sort_by(|a, b| a.0.cmp(&b.0));
     SidecarParticipantAuthorityPreimage {
         domain: SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN.to_owned(),
-        sidecar_id: sidecar_id.clone(),
+        realm_id: realm_id.clone(),
+        mode: SidecarAudienceMode::Project,
+        solo_intent_event_ref: None,
         source_realm_id: source_realm_id.clone(),
         controller_account_id: controller_account_id.clone(),
-        controller_join_event_ref: controller_join_event_ref.clone(),
-        desired_agents: keyed.into_iter().map(|(_, a)| a).collect(),
+        controller_join_event_ref: Some(controller_join_event_ref.clone()),
+        desired_agents: Some(keyed.into_iter().map(|(_, a)| a).collect()),
     }
     .digest()
 }
 
 impl SidecarParticipantAuthorityPreimage {
+    pub fn agents(&self) -> &[SidecarParticipantAuthorityAgent] {
+        self.desired_agents.as_deref().unwrap_or_default()
+    }
     pub fn digest(&self) -> Result<Hash> {
         self.controller_account_id.validate()?;
         if self.domain != SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN {
@@ -615,8 +628,25 @@ impl SidecarParticipantAuthorityPreimage {
                 "wrong Sidecar participant authority domain".into(),
             ));
         }
+        let valid = match self.mode {
+            SidecarAudienceMode::Project => {
+                self.controller_join_event_ref.is_some()
+                    && self.desired_agents.is_some()
+                    && self.solo_intent_event_ref.is_none()
+            }
+            SidecarAudienceMode::Solo => {
+                self.controller_join_event_ref.is_none()
+                    && self.desired_agents.is_none()
+                    && self.solo_intent_event_ref.is_some()
+            }
+        };
+        if !valid || self.realm_id == self.source_realm_id {
+            return Err(WireError::Protocol(
+                "invalid private Realm participant authority".into(),
+            ));
+        }
         let mut previous = None;
-        for agent in &self.desired_agents {
+        for agent in self.agents() {
             agent.agent_account_id.validate()?;
             let bytes = arkret_canonical::canonical_json_bytes(&agent.agent_account_id)?;
             if previous.as_ref().is_some_and(|p| p >= &bytes) {
@@ -634,3 +664,5 @@ impl SidecarParticipantAuthorityPreimage {
 mod tests;
 
 include!("generated/sidecar_contracts.rs");
+
+include!("generated/sidecar_participant_authority.rs");

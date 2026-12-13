@@ -75,6 +75,9 @@ pub struct OperationFacts {
     pub applet_id: Option<String>,
     pub executed_by: Option<ActorId>,
     pub registration_epoch: Option<String>,
+    /// Complete signed channel resolved against the original target, not a portal.
+    pub ghost_channel:
+        Option<arkret_models_collaboration::governance::grant_constraint::GhostChannelBinding>,
     pub ghost_external_namespace:
         Option<arkret_models_collaboration::events_payloads::realm::GhostExternalNamespace>,
     pub strand_id: Option<String>,
@@ -789,6 +792,25 @@ fn admits(
                             .registration_epoch
                             .as_ref()
                             .is_some_and(|id| id.as_str() == epoch)
+                        && constraint.validate_identifiers().is_ok()
+                        && match (
+                            &constraint.allowed_channel_bindings,
+                            &operation.facts.ghost_channel,
+                        ) {
+                            (Some(allowed), Some(channel)) => {
+                                allowed.contains(channel)
+                                    && strand_id(operation).as_deref()
+                                        == Some(channel.strand_id.as_str())
+                                    && operation
+                                        .target
+                                        .strand_id
+                                        .as_ref()
+                                        .is_none_or(|id| id == &channel.strand_id)
+                            }
+                            (None, Some(_)) => false,
+                            (Some(_), None) => action == CapabilityActionId::REALM_GHOST_CREATE,
+                            (None, None) => true,
+                        }
                         && (action != CapabilityActionId::REALM_GHOST_CREATE
                             || constraint.ghost_external_namespace.as_ref().is_some_and(
                                 |required| {
@@ -1851,13 +1873,24 @@ fn constraint_declares_for_action(
                             _ => constraint.constraint_scope.is_some(),
                         }
                 }
-                "applet_id" | "executed_by" | "registration_epoch" | "ghost_external_namespace" => {
+                "applet_id"
+                | "executed_by"
+                | "registration_epoch"
+                | "ghost_external_namespace"
+                | "allowed_channel_bindings"
+                | "ghost_lookup_namespaces" => {
                     constraint.constraint_kind == Kind::AuthorityControl
                         && constraint.constraint_subkind == Some(Subkind::AppletAuthority)
                         && match shorthand {
                             "applet_id" => constraint.applet_id.is_some(),
                             "executed_by" => constraint.executed_by.is_some(),
                             "registration_epoch" => constraint.registration_epoch.is_some(),
+                            "allowed_channel_bindings" => {
+                                constraint.allowed_channel_bindings.is_some()
+                            }
+                            "ghost_lookup_namespaces" => {
+                                constraint.ghost_lookup_namespaces.is_some()
+                            }
                             _ => constraint.ghost_external_namespace.is_some(),
                         }
                 }

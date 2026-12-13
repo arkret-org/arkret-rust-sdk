@@ -38,6 +38,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::AppletRevoked),
         OperationSpecificError::Code(ErrorCode::AppletRegistrationUnauthorized),
     ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
         OperationSpecificError::Code(ErrorCode::AppletRegistrationEpochEvidenceDeactivated),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
@@ -49,7 +50,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[],
     &[],
     &[],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::PushTokenInvalid),

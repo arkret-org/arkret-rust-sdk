@@ -385,16 +385,34 @@ fn participant_authority_digest_sorts_pairs_and_matches_kats() {
     for sample in samples {
         let mut input: SidecarParticipantAuthorityPreimage =
             serde_json::from_str(sample["preimage_utf8"].as_str().unwrap()).unwrap();
-        input.desired_agents.reverse();
+        assert_eq!(
+            input.digest().unwrap().as_str(),
+            sample["expected"].as_str().unwrap()
+        );
+        input.desired_agents.as_mut().unwrap().reverse();
         let actual = sidecar_participant_authority_digest(
-            &input.sidecar_id,
+            &input.realm_id,
             &input.source_realm_id,
             &input.controller_account_id,
-            &input.controller_join_event_ref,
-            &input.desired_agents,
+            input.controller_join_event_ref.as_ref().unwrap(),
+            input.agents(),
         )
         .unwrap();
         assert_eq!(actual.as_str(), sample["expected"].as_str().unwrap());
+        input.mode = SidecarAudienceMode::Solo;
+        input.solo_intent_event_ref = Some(event_id(31));
+        assert!(input.digest().is_err());
+        input.controller_join_event_ref = None;
+        assert!(input.digest().is_err());
+        input.desired_agents = None;
+        let solo = input.digest().unwrap();
+        let value = serde_json::to_value(&input).unwrap();
+        assert!(value.get("desired_agents").is_none());
+        assert!(value.get("controller_join_event_ref").is_none());
+        input.solo_intent_event_ref = Some(event_id(32));
+        assert_ne!(solo, input.digest().unwrap());
+        input.solo_intent_event_ref = None;
+        assert!(input.digest().is_err());
     }
 }
 

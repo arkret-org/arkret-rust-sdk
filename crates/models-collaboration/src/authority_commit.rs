@@ -2294,6 +2294,11 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
         let genesis: crate::events_payloads::realm::RealmCreatePayload = serde_json::from_value(
             serde_json::to_value(&self.authority_bundle.genesis_event.payload)?,
         )?;
+        if genesis.object.purpose == crate::events_payloads::RealmPurpose::Sidecar {
+            return Err(WireError::Protocol(
+                "a private Sidecar cannot enter a handoff".into(),
+            ));
+        }
         let private_control = matches!(
             genesis.object.purpose,
             crate::events_payloads::RealmPurpose::PrincipalControl
@@ -2712,7 +2717,8 @@ pub fn validate_new_account_device_admission_fact_for_purpose(
     suite: arkret_canonical::DigestSuite,
 ) -> Result<()> {
     match purpose {
-        crate::events_payloads::RealmPurpose::Collaboration
+        crate::events_payloads::RealmPurpose::Sidecar
+        | crate::events_payloads::RealmPurpose::Collaboration
         | crate::events_payloads::RealmPurpose::DirectConversation => {
             validate_new_producer_admission_fact(event, fact, suite)
         }

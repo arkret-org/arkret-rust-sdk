@@ -206,14 +206,10 @@ pub fn validate_managed_service_sources(
             return Err(AuthorityError::Coverage);
         }
         admission::check_delegation_scope(parent, child, Some(subject))?;
-        let mut expected = binding(&parent.constraints)
-            .ok_or(AuthorityError::Constraints)?
-            .clone();
-        if expected.executed_by.as_ref() != Some(&child.issuer_id) {
-            return Err(AuthorityError::Constraints);
-        }
-        expected.executed_by = Some(subject.clone());
-        if &expected != child_binding {
+        let source = binding(&parent.constraints).ok_or(AuthorityError::Constraints)?;
+        if source.executed_by.as_ref() != Some(&child.issuer_id)
+            || !retained(source, child_binding, subject)
+        {
             return Err(AuthorityError::Constraints);
         }
         let controls: Vec<_> = parent
@@ -293,6 +289,20 @@ fn retained(parent: &GrantConstraint, child: &GrantConstraint, subject: &ActorId
     let mut expected = parent.clone();
     match (parent.constraint_kind, parent.constraint_subkind) {
         (GrantConstraintKind::AuthorityControl, Some(GrantConstraintSubkind::AppletAuthority)) => {
+            if child.ghost_lookup_namespaces.is_some() {
+                return false;
+            }
+            // The Service's disclosure permission is never delegated.
+            expected.ghost_lookup_namespaces = None;
+            if parent.allowed_channel_bindings.is_some() || child.allowed_channel_bindings.is_some()
+            {
+                if !parent.permits_gateway_child(child) {
+                    return false;
+                }
+                expected
+                    .allowed_channel_bindings
+                    .clone_from(&child.allowed_channel_bindings);
+            }
             expected.executed_by = Some(subject.clone())
         }
         (GrantConstraintKind::AuthorityControl, None) => {

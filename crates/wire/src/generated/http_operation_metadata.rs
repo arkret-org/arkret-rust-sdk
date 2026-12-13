@@ -2269,7 +2269,7 @@ impl ServiceOperationId {
             "ak.edge.applet.read.protocol_metadata.v1" => RESPONSES_4,
             "ak.edge.applet.realm.read.resolve.v1" => RESPONSES_5,
             "ak.edge.applet.third_party_locations.read.list.v1" => RESPONSES_6,
-            "ak.edge.applet.third_party_users.read.list.v1" => RESPONSES_7,
+            "ak.edge.applet.ghost.read.resolve.v1" => RESPONSES_7,
             "ak.edge.push.command.apply_registration.v1" => RESPONSES_1,
             "ak.edge.push.command.notify.v1" => RESPONSES_2,
             "ak.edge.push.command.register_device.v1" => RESPONSES_8,

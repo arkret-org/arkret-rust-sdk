@@ -3668,12 +3668,12 @@
       "schema": "invite.schema.json#/$defs/invite_live_target_occupied_problem_extensions"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::ThirdPartyUserQuery",
-      "schema": "applet-edge-operations.schema.json#/$defs/third_party_user_query"
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletGhostLookupQuery",
+      "schema": "applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_query"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletThirdPartyUserLookupResponseBody",
-      "schema": "applet-edge-operations.schema.json#/$defs/applet_third_party_user_lookup_response_body"
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletGhostLookupResponseBody",
+      "schema": "applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_response_body"
     },
     {
       "rust_type": "crates/models-identity/src/http_bodies.rs::AccountLogoutRequestBody",
@@ -4120,7 +4120,7 @@
       "schema": "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarParticipantAuthorityPreimage",
+      "rust_type": "crates/models-collaboration/src/generated/sidecar_participant_authority.rs::SidecarParticipantAuthorityPreimage",
       "schema": "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage"
     },
     {

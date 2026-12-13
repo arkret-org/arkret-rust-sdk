@@ -36,7 +36,7 @@ fn non_enumerating_not_found_is_bound_to_its_registered_operations() {
     use crate::{OperationSpecificError, ServiceOperationId};
     for operation in [
         ServiceOperationId::PeerStrandWatchReadCurrentV1,
-        ServiceOperationId::EdgeAppletThirdPartyUsersReadListV1,
+        ServiceOperationId::EdgeAppletGhostReadResolveV1,
         ServiceOperationId::SelfRealmActorReadMaterialV1,
     ] {
         assert!(

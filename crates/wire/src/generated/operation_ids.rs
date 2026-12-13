@@ -11,13 +11,13 @@ pub enum ServiceOperationId {
     EdgeAppletActorReadResolveV1,
     EdgeAppletCommandTransactionV1,
     EdgeAppletConfigurationCommandExecuteV1,
+    EdgeAppletGhostReadResolveV1,
     EdgeAppletManagedActorCommandAuthorV1,
     EdgeAppletReadDescribeV1,
     EdgeAppletReadPingV1,
     EdgeAppletReadProtocolMetadataV1,
     EdgeAppletRealmReadResolveV1,
     EdgeAppletThirdPartyLocationsReadListV1,
-    EdgeAppletThirdPartyUsersReadListV1,
     EdgePushCommandApplyRegistrationV1,
     EdgePushCommandNotifyV1,
     EdgePushCommandRegisterDeviceV1,
@@ -209,13 +209,13 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::EDGE_APPLET_ACTOR_READ_RESOLVE_V1,
     ServiceOperationId::EDGE_APPLET_COMMAND_TRANSACTION_V1,
     ServiceOperationId::EDGE_APPLET_CONFIGURATION_COMMAND_EXECUTE_V1,
+    ServiceOperationId::EDGE_APPLET_GHOST_READ_RESOLVE_V1,
     ServiceOperationId::EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1,
     ServiceOperationId::EDGE_APPLET_READ_DESCRIBE_V1,
     ServiceOperationId::EDGE_APPLET_READ_PING_V1,
     ServiceOperationId::EDGE_APPLET_READ_PROTOCOL_METADATA_V1,
     ServiceOperationId::EDGE_APPLET_REALM_READ_RESOLVE_V1,
     ServiceOperationId::EDGE_APPLET_THIRD_PARTY_LOCATIONS_READ_LIST_V1,
-    ServiceOperationId::EDGE_APPLET_THIRD_PARTY_USERS_READ_LIST_V1,
     ServiceOperationId::EDGE_PUSH_COMMAND_APPLY_REGISTRATION_V1,
     ServiceOperationId::EDGE_PUSH_COMMAND_NOTIFY_V1,
     ServiceOperationId::EDGE_PUSH_COMMAND_REGISTER_DEVICE_V1,
@@ -447,13 +447,13 @@ impl ServiceOperationId {
         Self::EdgeAppletActorReadResolveV1,
         Self::EdgeAppletCommandTransactionV1,
         Self::EdgeAppletConfigurationCommandExecuteV1,
+        Self::EdgeAppletGhostReadResolveV1,
         Self::EdgeAppletManagedActorCommandAuthorV1,
         Self::EdgeAppletReadDescribeV1,
         Self::EdgeAppletReadPingV1,
         Self::EdgeAppletReadProtocolMetadataV1,
         Self::EdgeAppletRealmReadResolveV1,
         Self::EdgeAppletThirdPartyLocationsReadListV1,
-        Self::EdgeAppletThirdPartyUsersReadListV1,
         Self::EdgePushCommandApplyRegistrationV1,
         Self::EdgePushCommandNotifyV1,
         Self::EdgePushCommandRegisterDeviceV1,
@@ -647,6 +647,8 @@ impl ServiceOperationId {
         "ak.edge.applet.command.transaction.v1";
     pub const EDGE_APPLET_CONFIGURATION_COMMAND_EXECUTE_V1: &'static str =
         "ak.edge.applet.configuration.command.execute.v1";
+    pub const EDGE_APPLET_GHOST_READ_RESOLVE_V1: &'static str =
+        "ak.edge.applet.ghost.read.resolve.v1";
     pub const EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1: &'static str =
         "ak.edge.applet.managed_actor.command.author.v1";
     pub const EDGE_APPLET_READ_DESCRIBE_V1: &'static str = "ak.edge.applet.read.describe.v1";
@@ -657,8 +659,6 @@ impl ServiceOperationId {
         "ak.edge.applet.realm.read.resolve.v1";
     pub const EDGE_APPLET_THIRD_PARTY_LOCATIONS_READ_LIST_V1: &'static str =
         "ak.edge.applet.third_party_locations.read.list.v1";
-    pub const EDGE_APPLET_THIRD_PARTY_USERS_READ_LIST_V1: &'static str =
-        "ak.edge.applet.third_party_users.read.list.v1";
     pub const EDGE_PUSH_COMMAND_APPLY_REGISTRATION_V1: &'static str =
         "ak.edge.push.command.apply_registration.v1";
     pub const EDGE_PUSH_COMMAND_NOTIFY_V1: &'static str = "ak.edge.push.command.notify.v1";
@@ -984,6 +984,7 @@ impl ServiceOperationId {
             Self::EdgeAppletConfigurationCommandExecuteV1 => {
                 Self::EDGE_APPLET_CONFIGURATION_COMMAND_EXECUTE_V1
             }
+            Self::EdgeAppletGhostReadResolveV1 => Self::EDGE_APPLET_GHOST_READ_RESOLVE_V1,
             Self::EdgeAppletManagedActorCommandAuthorV1 => {
                 Self::EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1
             }
@@ -993,9 +994,6 @@ impl ServiceOperationId {
             Self::EdgeAppletRealmReadResolveV1 => Self::EDGE_APPLET_REALM_READ_RESOLVE_V1,
             Self::EdgeAppletThirdPartyLocationsReadListV1 => {
                 Self::EDGE_APPLET_THIRD_PARTY_LOCATIONS_READ_LIST_V1
-            }
-            Self::EdgeAppletThirdPartyUsersReadListV1 => {
-                Self::EDGE_APPLET_THIRD_PARTY_USERS_READ_LIST_V1
             }
             Self::EdgePushCommandApplyRegistrationV1 => {
                 Self::EDGE_PUSH_COMMAND_APPLY_REGISTRATION_V1
@@ -1294,6 +1292,7 @@ impl ServiceOperationId {
             Self::EDGE_APPLET_CONFIGURATION_COMMAND_EXECUTE_V1 => {
                 Some(Self::EdgeAppletConfigurationCommandExecuteV1)
             }
+            Self::EDGE_APPLET_GHOST_READ_RESOLVE_V1 => Some(Self::EdgeAppletGhostReadResolveV1),
             Self::EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1 => {
                 Some(Self::EdgeAppletManagedActorCommandAuthorV1)
             }
@@ -1305,9 +1304,6 @@ impl ServiceOperationId {
             Self::EDGE_APPLET_REALM_READ_RESOLVE_V1 => Some(Self::EdgeAppletRealmReadResolveV1),
             Self::EDGE_APPLET_THIRD_PARTY_LOCATIONS_READ_LIST_V1 => {
                 Some(Self::EdgeAppletThirdPartyLocationsReadListV1)
-            }
-            Self::EDGE_APPLET_THIRD_PARTY_USERS_READ_LIST_V1 => {
-                Some(Self::EdgeAppletThirdPartyUsersReadListV1)
             }
             Self::EDGE_PUSH_COMMAND_APPLY_REGISTRATION_V1 => {
                 Some(Self::EdgePushCommandApplyRegistrationV1)
@@ -1823,6 +1819,22 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::EdgeAppletGhostReadResolveV1,
+        http_method: "GET",
+        http_path: "/_arkret/edge/applet/ghosts/resolve",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some(
+            "schemas/applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::EdgeAppletManagedActorCommandAuthorV1,
         http_method: "POST",
         http_path: "/_arkret/edge/applet/managed-actors/author",
@@ -1921,22 +1933,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         request_schema_ref: None,
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_realm_view",
-        ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::EdgeAppletThirdPartyUsersReadListV1,
-        http_method: "GET",
-        http_path: "/_arkret/edge/applet/third-party/users",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/applet-edge-operations.schema.json#/$defs/applet_third_party_user_lookup_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -5611,8 +5607,8 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&[
-                "ak.sidecar.create",
-                "ak.sidecar.context.attach",
+                "ak.realm.create",
+                "ak.strand.create",
             ])),
             rationale: None,
             branch_contract_json: None,
@@ -5635,7 +5631,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfSidecarResourceGetV1,
         http_method: "GET",
-        http_path: "/_arkret/self/sidecars/{sidecar_id}",
+        http_path: "/_arkret/self/sidecars/{realm_id}",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",

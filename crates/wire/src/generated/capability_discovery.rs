@@ -91,10 +91,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 operation_id: ServiceOperationId::EdgeAppletThirdPartyLocationsReadListV1,
                 binding_kind: BindingKind::HttpJson,
             },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::EdgeAppletThirdPartyUsersReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
         ],
     },
     OperationBundleDescriptor {
@@ -329,6 +325,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         members: &[
             OperationBindingPair {
                 operation_id: ServiceOperationId::EdgeAppletCommandTransactionV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::EdgeAppletGhostReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

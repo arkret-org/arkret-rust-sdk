@@ -575,7 +575,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::EdgeAppletRealmReadResolveV1,
             ServiceOperationId::EdgeAppletReadProtocolMetadataV1,
             ServiceOperationId::EdgeAppletManagedActorCommandAuthorV1,
-            ServiceOperationId::EdgeAppletThirdPartyUsersReadListV1,
+            ServiceOperationId::EdgeAppletGhostReadResolveV1,
             ServiceOperationId::EdgeAppletThirdPartyLocationsReadListV1,
             ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1,
         ],

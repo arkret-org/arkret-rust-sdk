@@ -37,11 +37,94 @@ pub fn validate_realm_genesis_event(
 
     let payload: RealmCreatePayload = event.typed_payload::<event_spec::RealmCreate>()?;
     payload.object.validate()?;
+    if payload.object.purpose == arkret_models_collaboration::events_payloads::RealmPurpose::Sidecar
+    {
+        arkret_wire::GenesisGovernance::from_genesis(event)?;
+        if payload.object.source_realm_id.as_ref() == Some(&RealmId::from_event_id(&event.event_id))
+        {
+            return Err(WireError::Protocol(
+                "a Sidecar cannot be its own source".into(),
+            ));
+        }
+    }
     Ok(ValidatedRealmGenesis {
         realm_id: RealmId::from_event_id(&event.event_id),
         creator_actor_id: event.actor_id.clone(),
         governance_station_id: payload.object.governance_station_id,
     })
+}
+
+/// Construct the second member of the private bootstrap transaction. Only the
+/// signed first Event supplies the RealmId, owner and governing Station.
+pub fn sidecar_main_strand_payload(
+    create: &Event,
+    created_at: DateTime<Utc>,
+) -> Result<arkret_models_collaboration::events_payloads::StrandCreatePayload> {
+    use arkret_models_collaboration::objects::profiles::StrandTrack;
+    use arkret_models_collaboration::objects::strand::Strand;
+    let validated = validate_realm_genesis_event(create)?;
+    if !matches!(
+        arkret_wire::GenesisGovernance::from_genesis(create)?,
+        arkret_wire::GenesisGovernance::Sidecar(_)
+    ) {
+        return Err(WireError::Protocol(
+            "main private discussion requires Sidecar genesis".into(),
+        ));
+    }
+    let mut object = Strand::new_create(validated.realm_id, "", validated.creator_actor_id);
+    object.metadata = None;
+    object.state = None;
+    object.created_at = created_at;
+    object.tracks.clear();
+    object
+        .tracks
+        .insert("discussion".into(), StrandTrack::default().primary());
+    Ok(arkret_models_collaboration::events_payloads::StrandCreatePayload { object })
+}
+
+/// Verify the pair after native signature and EventId verification. The caller
+/// must still check source eligibility, protection floor and uniqueness under lock.
+pub fn validate_sidecar_creation_pair(
+    create: &Event,
+    main: &Event,
+) -> Result<(RealmId, arkret_wire::StrandId)> {
+    let expected = sidecar_main_strand_payload(create, main.created_at)?;
+    let realm = expected.object.realm_id.clone();
+    let device = create
+        .account_device_producer()?
+        .ok_or_else(|| WireError::Protocol("missing owner device".into()))?;
+    if main.kind != EventKind::StrandCreate
+        || main.event_id == create.event_id
+        || main.scope_ref
+            != (ScopeRef::Realm {
+                realm_id: realm.clone(),
+            })
+        || main.actor_id != create.actor_id
+        || main.executed_by.is_some()
+        || main.authorization_ref.is_some()
+        || main
+            .account_device_producer()?
+            .as_ref()
+            .is_none_or(|other| other.device_id != device.device_id)
+    {
+        return Err(WireError::Protocol(
+            "Sidecar founding pair differs in scope, author or device".into(),
+        ));
+    }
+    let mut actual = serde_json::to_value(&main.payload)?;
+    if let Some(track) = actual
+        .pointer_mut("/object/tracks/discussion")
+        .and_then(serde_json::Value::as_object_mut)
+        && track.get("enabled") == Some(&serde_json::Value::Bool(true))
+    {
+        track.remove("enabled");
+    }
+    if actual != serde_json::to_value(expected)? {
+        return Err(WireError::Protocol(
+            "invalid main private discussion".into(),
+        ));
+    }
+    Ok((realm, arkret_wire::StrandId::from_event_id(&main.event_id)))
 }
 
 /// Draft a Realm owner transfer Event.
@@ -105,6 +188,66 @@ mod tests {
     };
 
     use super::*;
+
+    #[test]
+    fn private_genesis_fixes_home_and_derives_the_main_discussion() {
+        use arkret_models_collaboration::sidecar::SidecarEncryptionMode;
+        let home = DidCoreId::new("ak:did_core:web:station.example").unwrap();
+        let owner = AccountId::new(
+            DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+            home.clone(),
+        );
+        let source = RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [7; 32],
+        ));
+        let at = "2026-09-27T00:00:00.000Z".parse().unwrap();
+        for mode in [
+            SidecarEncryptionMode::MlsRequired,
+            SidecarEncryptionMode::PlaintextAllowed,
+        ] {
+            let genesis = RealmGenesis::sidecar(
+                GenesisSalt::new("A".repeat(43)).unwrap(),
+                TrustDomainId::new("ak:trust_domain:example").unwrap(),
+                SecurityClass::Standard,
+                &owner,
+                source.clone(),
+                mode,
+            )
+            .unwrap();
+            let mut invalid = genesis.clone();
+            invalid.initial_join_rule = JoinRule::Invite;
+            assert!(invalid.validate().is_err());
+            invalid = genesis.clone();
+            invalid.purpose = RealmPurpose::Collaboration;
+            assert!(invalid.validate().is_err());
+            let draft = TypedEventDraft::<event_spec::RealmCreate>::new(
+                ScopeRef::RealmGenesis,
+                ActorId::account(owner.clone()),
+                RealmCreatePayload::new(genesis),
+            )
+            .unwrap()
+            .author_with_digest_suite(at, arkret_canonical::DigestSuite::Sha256)
+            .unwrap();
+            let event = draft.event();
+            let governor = arkret_wire::GenesisGovernance::from_genesis(event).unwrap();
+            governor.validate_current(&home, 0).unwrap();
+            assert!(governor.validate_current(&home, 1).is_err());
+            assert!(governor.require_transferable().is_err());
+            let main = sidecar_main_strand_payload(event, at).unwrap();
+            assert_ne!(main.object.realm_id, source);
+            assert_eq!(
+                main.object.realm_id,
+                RealmId::from_event_id(&event.event_id)
+            );
+            let object = serde_json::to_value(main.object).unwrap();
+            assert_eq!(object.as_object().unwrap().len(), 5);
+            assert_eq!(
+                object["tracks"],
+                serde_json::json!({"discussion":{"is_primary":true}})
+            );
+        }
+    }
 
     #[test]
     fn authored_genesis_accepts_only_the_create_scope_and_derived_identity() {

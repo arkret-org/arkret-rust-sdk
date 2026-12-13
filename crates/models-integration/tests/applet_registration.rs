@@ -885,6 +885,44 @@ fn bot_preview_binds_the_signed_authoring_basis() {
 }
 
 #[test]
+fn bot_preview_and_signed_basis_share_prepared_display_names() {
+    use arkret_models_integration::{AppletBotAuthoringRequestBasis, AppletBotPreviewRequestBody};
+    let sample = sample_authoring_request();
+    let mut basis = sample.basis.bot().unwrap().clone();
+    let mut request = AppletBotPreviewRequestBody {
+        effective_scope: basis.effective_scope.clone(),
+        service_id: basis.service_id.clone(),
+        request_id: basis.request_id.clone(),
+        display_name: None,
+    };
+    request.validate().unwrap();
+    for (name, valid) in [
+        ("é🚀".repeat(128), true),
+        ("a".repeat(257), false),
+        (" ".into(), false),
+        ("a\n".into(), false),
+        ("e\u{301}".into(), false),
+        ("a\u{2028}b".into(), false),
+        ("a\u{2029}b".into(), false),
+        ("\u{feff}x".into(), false),
+        ("x\u{2068}".into(), false),
+    ] {
+        request.display_name = Some(name.clone());
+        basis.display_name = Some(name);
+        assert_eq!(request.validate().is_ok(), valid);
+        assert_eq!(basis.validate().is_ok(), valid);
+        assert_eq!(
+            serde_json::from_value::<AppletBotPreviewRequestBody>(json!(request)).is_ok(),
+            valid
+        );
+        assert_eq!(
+            serde_json::from_value::<AppletBotAuthoringRequestBasis>(json!(basis)).is_ok(),
+            valid
+        );
+    }
+}
+
+#[test]
 fn install_preview_has_only_package_and_authoring_basis() {
     let package = finalized_package_with_required_fields();
     let evidence = sample_epoch_evidence(&package.service_id);

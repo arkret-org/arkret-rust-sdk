@@ -623,7 +623,7 @@ impl SidecarView {
         let scope = arkret_wire::ScopeRef::Sidecar {
             sidecar_id: self.sidecar.id.clone(),
         };
-        if authority.sidecar_id != self.sidecar.id
+        if authority.realm_id != RealmId::from_event_id(&self.sidecar.id.event_id())
             || authority.source_realm_id != self.sidecar.source_realm_id
             || authority.controller_account_id != self.sidecar.controller_account_id
         {
@@ -642,7 +642,7 @@ impl SidecarView {
         }
         let mut seen = std::collections::BTreeSet::new();
         for active in &self.effective_endpoints {
-            if !authority.desired_agents.iter().any(|agent| {
+            if !authority.agents().iter().any(|agent| {
                 agent.agent_account_id == active.agent_account_id
                     && agent.admission_generation == active.admission_generation
             }) || !seen.insert(arkret_canonical::canonical_json_bytes(&(

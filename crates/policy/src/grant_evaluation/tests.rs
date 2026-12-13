@@ -2478,3 +2478,77 @@ fn registered_sessionless_branch_skips_only_its_own_session_budget() {
         Tri::Unknown
     );
 }
+
+#[test]
+fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
+    use arkret_models_collaboration::governance::grant_constraint::{
+        GhostChannelBinding, ManagedActorRole,
+    };
+
+    use crate::grant_authority::validate_managed_service_sources;
+    let channel = |location: &str, id: &str| GhostChannelBinding {
+        protocol: "chat".into(),
+        instance_id: "west".into(),
+        location_id: location.into(),
+        strand_id: id.parse().unwrap(),
+    };
+    let a = channel("news", STRAND_A);
+    let b = channel("ops", STRAND_B);
+    let crossed = channel("ops", STRAND_A);
+    let mut parent = typed_managed_parent(201, &["ak.message.create"]);
+    let binding = parent
+        .constraints
+        .iter_mut()
+        .find(|c| c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority))
+        .unwrap();
+    binding.allowed_channel_bindings = Some(vec![a.clone(), b.clone()]);
+    let authority = binding.clone();
+    let mut child = typed_managed_child(&[&parent]);
+    for (requested, valid) in [
+        (vec![a.clone()], true),
+        (vec![b], true),
+        (vec![crossed.clone()], false),
+        (vec![a.clone(), a.clone()], false),
+        (vec![], false),
+    ] {
+        child
+            .constraints
+            .iter_mut()
+            .find(|c| c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority))
+            .unwrap()
+            .allowed_channel_bindings = Some(requested);
+        assert_eq!(
+            validate_managed_service_sources(&child, &[&parent], ManagedActorRole::Ghost).is_ok(),
+            valid
+        );
+    }
+    let mut facts = OperationFacts {
+        applet_id: authority.applet_id.as_ref().map(ToString::to_string),
+        executed_by: authority.executed_by.clone(),
+        registration_epoch: authority
+            .registration_epoch
+            .as_ref()
+            .map(ToString::to_string),
+        ..Default::default()
+    };
+    let grants = [grant(
+        1,
+        &["ak.message.create"],
+        realm_wide(),
+        vec![authority],
+    )];
+    let now = at("2026-10-01T18:41:32.000Z");
+    for (binding, valid) in [(Some(a), true), (Some(crossed), false), (None, false)] {
+        facts.ghost_channel = binding;
+        assert_eq!(
+            allowed(&evaluate(
+                &grants,
+                "ak.message.create",
+                &strand(STRAND_A),
+                &facts,
+                now
+            )),
+            valid
+        );
+    }
+}

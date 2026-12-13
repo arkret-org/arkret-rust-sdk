@@ -3,12 +3,13 @@
 use arkret_identity::VerifiedSubmission;
 use arkret_models_discovery::ServiceDescribe;
 use arkret_models_integration::{
-    AppletActorView, AppletInstallPreviewRequestBody, AppletInstallPreviewResponseBody,
-    AppletInstallRequestBody, AppletInstallResponseBody, AppletManagedActorAuthorRequestBody,
+    AppletActorView, AppletGhostLookupQuery, AppletGhostLookupResponseBody,
+    AppletInstallPreviewRequestBody, AppletInstallPreviewResponseBody, AppletInstallRequestBody,
+    AppletInstallResponseBody, AppletManagedActorAuthorRequestBody,
     AppletManagedActorAuthorResponseBody, AppletPingResponseBody, AppletProtocolMetadata,
     AppletRealmView, AppletRevokePreviewRequestBody, AppletRevokePreviewResponseBody,
-    AppletRevokeRequestBody, AppletRevokeResponseBody, AppletThirdPartyUserLookupResponseBody,
-    AppletTransactionRequestBody, AppletTransactionResponseBody, ThirdPartyUserQuery,
+    AppletRevokeRequestBody, AppletRevokeResponseBody, AppletTransactionRequestBody,
+    AppletTransactionResponseBody,
 };
 use arkret_signatures::http_signature::HttpSignatureScenario;
 use arkret_wire::{DidCoreId, ServiceOperationId as Operation};
@@ -537,16 +538,16 @@ impl Client {
         Ok(outcome)
     }
 
-    /// Resolve an exact external tuple as the current governing Station.
-    pub async fn applet_third_party_user(
+    /// Resolve an exact external tuple at the governing Station as an authorized Bridge Service.
+    pub async fn applet_resolve_ghost(
         &self,
         source: &DidCoreId,
         destination: &DidCoreId,
-        query: &ThirdPartyUserQuery,
-    ) -> Result<AppletThirdPartyUserLookupResponseBody> {
+        query: &AppletGhostLookupQuery,
+    ) -> Result<AppletGhostLookupResponseBody> {
         query.validate()?;
         let request = self
-            .service_request(Operation::EdgeAppletThirdPartyUsersReadListV1)?
+            .service_request(Operation::EdgeAppletGhostReadResolveV1)?
             .query(&[
                 ("applet_id", query.applet_id.as_str()),
                 ("realm_id", query.realm_id.as_str()),
@@ -556,7 +557,7 @@ impl Client {
             ])
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
-        let response: AppletThirdPartyUserLookupResponseBody = self
+        let response: AppletGhostLookupResponseBody = self
             .send_json_protocol_replay_safe_for_scenario(
                 request,
                 HttpSignatureScenario::ServiceToServiceV1,

@@ -610,6 +610,7 @@ pub enum GenesisGovernance {
     Agent(AccountId),
     Collaboration,
     DirectConversation(DidCoreId),
+    Sidecar(AccountId),
 }
 
 impl GenesisGovernance {
@@ -669,6 +670,24 @@ impl GenesisGovernance {
                 }
                 Ok(Self::Agent(account.clone()))
             }
+            (Some("sidecar"), (false, false)) => {
+                let account = event.actor_id.as_account_id().ok_or_else(|| {
+                    WireError::Protocol("Sidecar genesis requires the owner Account".into())
+                })?;
+                if event.scope_ref != ScopeRef::RealmGenesis
+                    || payload
+                        .pointer("/object/governance_station_id")
+                        .and_then(Value::as_str)
+                        != Some(account.station_id.as_str())
+                    || payload.get("birth_anchor_assertion").is_some()
+                {
+                    return Err(WireError::Protocol(
+                        "Sidecar genesis requires its owner's home Station and no birth anchor"
+                            .into(),
+                    ));
+                }
+                Ok(Self::Sidecar(account.clone()))
+            }
             (Some("collaboration"), _) => Ok(Self::Collaboration),
             (Some("direct_conversation"), _) => {
                 let station = payload
@@ -696,6 +715,13 @@ impl GenesisGovernance {
     }
 
     pub fn validate_current(&self, service: &DidCoreId, generation: u64) -> Result<()> {
+        if let Self::Sidecar(owner) = self
+            && (service != &owner.station_id || generation != 0)
+        {
+            return Err(WireError::Protocol(
+                "Sidecar governance is fixed to the owner's home Station at tenure zero".into(),
+            ));
+        }
         if let Self::Human(account) = self
             && (service != &account.station_id || generation != 0)
         {
@@ -723,6 +749,11 @@ impl GenesisGovernance {
     }
 
     pub fn require_transferable(&self) -> Result<()> {
+        if matches!(self, Self::Sidecar(_)) {
+            return Err(WireError::Protocol(
+                "Sidecar governance cannot transfer".into(),
+            ));
+        }
         if self.is_human() {
             return Err(WireError::Protocol(
                 "failed_precondition: Human PCR cannot independently transfer governance".into(),
