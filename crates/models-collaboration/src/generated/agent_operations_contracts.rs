@@ -133,6 +133,11 @@ pub struct SidecarView {
     pub access_readiness: SidecarAccessReadiness,
     pub participant_authority: crate::sidecar::SidecarParticipantAuthorityPreimage,
     pub effective_endpoints: Vec<crate::sidecar::SidecarEffectiveEndpoint>,
+    pub audience_state: crate::sidecar::SidecarAudienceState,
+    pub main_strand_id: arkret_wire::StrandId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub project_resume_candidate: Option<crate::sidecar::SidecarProjectResumeView>,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/sidecar_page`.

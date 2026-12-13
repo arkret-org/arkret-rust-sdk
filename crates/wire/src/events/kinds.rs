@@ -91,7 +91,7 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::SelfAgentPause
         | EventKind::SelfAgentResume => EventProductClass::Agent,
 
-        EventKind::SidecarCreate
+        EventKind::SidecarSoloBegin
         | EventKind::SidecarAudienceConfirm
         | EventKind::SidecarPermissionSet
         | EventKind::SidecarEndpointConfirm

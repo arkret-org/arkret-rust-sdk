@@ -45,6 +45,8 @@ pub enum SidecarState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sidecar {
+    #[serde(with = "private_realm_id")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = RealmId)))]
     pub id: SidecarId,
     pub schema: String,
     pub source_realm_id: RealmId,
@@ -73,6 +75,25 @@ pub struct Sidecar {
 pub enum SidecarEncryptionMode {
     MlsRequired,
     PlaintextAllowed,
+}
+
+// Storage keys remain strongly typed. The public identity is the Realm
+// derived from the same accepted genesis Event.
+mod private_realm_id {
+    use super::*;
+    pub fn serialize<S: serde::Serializer>(
+        id: &SidecarId,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        RealmId::from_event_id(&id.event_id()).serialize(serializer)
+    }
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+        decoder: D,
+    ) -> std::result::Result<SidecarId, D::Error> {
+        Ok(SidecarId::from_event_id(
+            &RealmId::deserialize(decoder)?.event_id(),
+        ))
+    }
 }
 
 impl Sidecar {
@@ -121,21 +142,22 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
         let event = &original.event;
         event.validate_for_accepted_structural()?;
         let suite = reference.event_id.digest_suite_code().digest_suite();
-        let payload = crate::events_payloads::SidecarCreatePayload::deserialize(
+        let payload = crate::events_payloads::RealmCreatePayload::deserialize(
             serde_json::to_value(&event.payload)?,
         )?;
         event.verify_event_id_matches_content_with_digest_suite(suite)?;
-        if event.kind != arkret_wire::EventKind::SidecarCreate
+        payload.object.validate()?;
+        if !event.is_sidecar_genesis()
             || event.executed_by.is_some()
             || event.applet_id.is_some()
             || event.actor_id.as_account_id() != Some(&definition.controller_account_id)
             || event
                 .verify_producer_proof_self_consistency(suite)?
                 .is_none()
-            || event.scope_ref != arkret_wire::ScopeRef::SidecarGenesis
-            || payload.encryption_mode != definition.encryption_mode
+            || event.scope_ref != arkret_wire::ScopeRef::RealmGenesis
+            || payload.object.encryption_mode != Some(definition.encryption_mode)
             || event.created_at != definition.created_at
-            || payload.source_realm_id != definition.source_realm_id
+            || payload.object.source_realm_id.as_ref() != Some(&definition.source_realm_id)
             || event.event_id != reference.event_id
             || original.commit.stream_ref != reference.stream_ref
             || original.commit.commit_id != reference.commit_id
@@ -297,7 +319,7 @@ impl SidecarExchangeControlsValue {
         }
         if assertions
             .windows(2)
-            .any(|pair| pair[0].value.source_context_ref != pair[1].value.source_context_ref)
+            .any(|pair| pair[0].value.strand_id != pair[1].value.strand_id)
         {
             return Err(WireError::Protocol(
                 "Sidecar control assertions cross their native source context".to_owned(),
@@ -332,7 +354,7 @@ impl SidecarExchangeControlsValue {
         if self
             .assertions
             .iter()
-            .any(|entry| &entry.value.source_context_ref != source_context_ref)
+            .any(|entry| &entry.value.strand_context() != source_context_ref)
         {
             return Err(WireError::Protocol(
                 "Sidecar control value differs from its exact selector".to_owned(),
@@ -602,6 +624,41 @@ pub struct SidecarAudienceState {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     pub signature: arkret_wire::KeyOperationSignature,
+}
+
+/// Exact private projection signed by the governance Station.
+#[derive(Serialize)]
+pub struct SidecarAudienceUnsigned {
+    pub realm_id: RealmId,
+    pub participant_authority_digest: Hash,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub audience_revision: u64,
+    pub encryption_mode: SidecarEncryptionMode,
+    pub confirmation_pending: bool,
+    pub governance_station_id: DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: DateTime<Utc>,
+}
+
+impl SidecarAudienceUnsigned {
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        let mut bytes = b"ak.sidecar.audience_state.v1\n".to_vec();
+        bytes.extend(arkret_canonical::canonical_json_bytes(self)?);
+        Ok(bytes)
+    }
+
+    pub fn signed(self, signature: arkret_wire::KeyOperationSignature) -> SidecarAudienceState {
+        SidecarAudienceState {
+            realm_id: self.realm_id,
+            participant_authority_digest: self.participant_authority_digest,
+            audience_revision: self.audience_revision,
+            encryption_mode: self.encryption_mode,
+            confirmation_pending: self.confirmation_pending,
+            governance_station_id: self.governance_station_id,
+            issued_at: self.issued_at,
+            signature,
+        }
+    }
 }
 
 impl SidecarAudienceState {

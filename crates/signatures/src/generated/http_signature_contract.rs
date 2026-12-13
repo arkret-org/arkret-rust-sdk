@@ -60,8 +60,7 @@ const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
         condition: "the request participates in idempotency or replay keying",
     },
 ];
-const SIGNAL_RELAY_V1_CONDITIONAL_COMPONENTS: &[HttpSignatureConditionalComponentDescriptor] =
-    &[];
+const SIGNAL_RELAY_V1_CONDITIONAL_COMPONENTS: &[HttpSignatureConditionalComponentDescriptor] = &[];
 const APPLET_TRANSACTION_V1_CONDITIONAL_COMPONENTS:
     &[HttpSignatureConditionalComponentDescriptor] = &[];
 const CLIENT_SESSION_POP_V1_CONDITIONAL_COMPONENTS:

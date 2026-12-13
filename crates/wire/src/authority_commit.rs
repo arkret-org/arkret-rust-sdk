@@ -1005,9 +1005,12 @@ impl RealmStateSnapshot {
             return Err(reject());
         }
         let streams = std::collections::BTreeSet::from([basis.stream_ref.clone()]);
+        let private = self.current_state_entries.iter().any(|entry| matches!(entry,
+            CurrentState::Value { selector: CurrentSelector::Sidecar { .. }, .. })
+            || matches!(entry, CurrentState::Value {value,..} if value["schema"] == crate::SchemaId::SIDECAR_V1));
         match &basis.stream_ref {
-            StreamRef::Realm { .. } if basis.accepted_dependency_refs.is_empty() => {}
-            StreamRef::Sidecar { .. } => {
+            StreamRef::Realm { .. } if !private && basis.accepted_dependency_refs.is_empty() => {}
+            StreamRef::Realm { .. } if private => {
                 let (create_ref, value) = self.sidecar_history_definition()?;
                 let controller: AccountId =
                     serde_json::from_value(value["controller_account_id"].clone())?;
@@ -1035,14 +1038,10 @@ impl RealmStateSnapshot {
                 return Err(reject());
             }
             match (&basis.stream_ref, selector) {
-                (
-                    StreamRef::Sidecar {
-                        sidecar_id: target, ..
-                    },
-                    CurrentSelector::Sidecar { sidecar_id },
-                ) if target == sidecar_id => {}
-                (_, CurrentSelector::Sidecar { .. })
-                | (StreamRef::Sidecar { .. }, CurrentSelector::MemberState { .. }) => {
+                (StreamRef::Realm { realm_id }, CurrentSelector::Sidecar { sidecar_id })
+                    if realm_id.event_id() == sidecar_id.event_id() => {}
+                (_, CurrentSelector::Sidecar { .. }) => return Err(reject()),
+                (_, CurrentSelector::MemberState { .. }) if private => {
                     return Err(reject());
                 }
                 _ if *source_stream_ref == basis.stream_ref
@@ -1086,19 +1085,19 @@ impl RealmStateSnapshot {
     pub fn sidecar_history_definition(&self) -> Result<(CommittedEventRef, &Value)> {
         let reject = || WireError::Protocol("invalid personal Sidecar creation dependency".into());
         let basis = self.history_basis.as_ref().ok_or_else(reject)?;
-        let StreamRef::Sidecar { sidecar_id, .. } = &basis.stream_ref else {
+        let StreamRef::Realm { realm_id } = &basis.stream_ref else {
             return Err(reject());
         };
         if !basis.accepted_dependency_refs.is_empty() {
             return Err(reject());
         };
         let CurrentState::Value { source_stream_ref, revision, value, .. } = self.current_state_entries.iter()
-            .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { sidecar_id: found }, .. } if found == sidecar_id))
+            .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { sidecar_id: found }, .. } if found.event_id() == realm_id.event_id()))
             .ok_or_else(reject)?;
         if value["state"].as_str() != Some("active")
             || value["schema"].as_str() != Some(crate::SchemaId::SIDECAR_V1)
-            || value["id"].as_str() != Some(sidecar_id.as_str())
-            || self.realm_id.is_some()
+            || value["id"].as_str() != Some(realm_id.as_str())
+            || self.realm_id.as_ref() != Some(realm_id)
             || value["source_realm_id"]
                 .as_str()
                 .and_then(|id| RealmId::new(id.to_owned()).ok())
@@ -1112,7 +1111,7 @@ impl RealmStateSnapshot {
             return Err(reject());
         }
         let reference = CommittedEventRef {
-            event_id: sidecar_id.event_id(),
+            event_id: realm_id.event_id(),
             stream_ref: source_stream_ref.clone(),
             commit_id: revision.commit_id.clone(),
             stream_position: revision.stream_position,

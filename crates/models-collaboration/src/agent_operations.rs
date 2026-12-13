@@ -620,9 +620,28 @@ impl SidecarView {
         self.sidecar.validate_shape()?;
         let authority = &self.participant_authority;
         let digest = authority.digest()?;
-        let scope = arkret_wire::ScopeRef::Sidecar {
-            sidecar_id: self.sidecar.id.clone(),
+        let scope = arkret_wire::ScopeRef::Realm {
+            realm_id: authority.realm_id.clone(),
         };
+        if self.audience_state.realm_id != authority.realm_id
+            || self.audience_state.participant_authority_digest != digest
+            || self.audience_state.governance_station_id
+                != authority.controller_account_id.station_id
+            || self.audience_state.encryption_mode != self.sidecar.encryption_mode
+        {
+            return Err(WireError::Protocol(
+                "Sidecar audience does not match its authority".into(),
+            ));
+        }
+        if let Some(candidate) = &self.project_resume_candidate {
+            candidate.validate_against(
+                &self.audience_state,
+                authority,
+                self.mls_context
+                    .as_ref()
+                    .ok_or_else(|| WireError::Protocol("resume candidate requires MLS".into()))?,
+            )?;
+        }
         if authority.realm_id != RealmId::from_event_id(&self.sidecar.id.event_id())
             || authority.source_realm_id != self.sidecar.source_realm_id
             || authority.controller_account_id != self.sidecar.controller_account_id
@@ -718,17 +737,30 @@ mod tests {
         }
     }
 
+    // Legacy digest KAT from arkret 3a74a6570^, agent-vectors-fixture.json.
+    // Direct authorization retired pairing from the live protocol fixtures.
     fn runtime_key_binding_vector() -> Value {
-        let fixture =
-            arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
-                .unwrap();
-        fixture["cases"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|case| case["vector_id"] == "ak.vector.agent.runtime_key_binding.v1")
-            .cloned()
-            .unwrap()
+        serde_json::json!({
+            "pairing_request_binding_input": {
+                "controller_principal_id": "ak:did_core:webvh:z6mkcontroller",
+                "agent_id": "ak:did_core:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey",
+                "verification_method": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example#runtime-1",
+                "pairing_request_id": "pairing_request:01964137-0000-7000-8000-000000000000",
+                "pairing_code": "01234567",
+                "pairing_expires_at_inputs": [
+                    "2026-07-17T13:50:07.734Z"
+                ],
+                "rejected_noncanonical_pairing_expires_at_inputs": [
+                    "2026-07-17T13:50:07.734997Z",
+                    "2026-07-17T21:50:07.734+08:00"
+                ],
+                "audience_id": "ak:did_core:webvh:z6mkfixturepairexample",
+                "approval_request_id": "approval_request:01964137-0000-7000-8000-000000000000"
+            },
+            "expected_binding_digest": "sha256:decd9c3f255fc94de28715c7c3b1bbc1f3dc5b3be5ffaa8ef1f5d362222b45f3",
+            "expected_pairing_request_binding_digest": "sha256:3431d2babe511100e320582fff9b4b01b2eeb23fda4c6bc36c4e02242c086ea5",
+            "canonical_pairing_expires_at": "2026-07-17T13:50:07.734Z"
+        })
     }
 
     fn vector_pairing_request_binding_digest(vector: &Value, expires_at: &str) -> Result<Hash> {
@@ -749,7 +781,7 @@ mod tests {
     /// `spec/v1/artifacts/fixtures/agent-vectors-fixture.json`, vector
     /// `ak.vector.agent.runtime_key_binding.v1`.
     #[test]
-    fn pairing_request_binding_digest_matches_the_spec_vector() {
+    fn pairing_request_binding_digest_matches_the_historical_spec_vector() {
         let vector = runtime_key_binding_vector();
         for expires_at in vector["pairing_request_binding_input"]["pairing_expires_at_inputs"]
             .as_array()

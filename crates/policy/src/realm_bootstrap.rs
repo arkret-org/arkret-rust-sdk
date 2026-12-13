@@ -79,7 +79,13 @@ pub fn sidecar_main_strand_payload(
     object
         .tracks
         .insert("discussion".into(), StrandTrack::default().primary());
-    Ok(arkret_models_collaboration::events_payloads::StrandCreatePayload { object })
+    Ok(
+        arkret_models_collaboration::events_payloads::StrandCreatePayload {
+            object,
+            participant_authority_digest: None,
+            audience_revision: None,
+        },
+    )
 }
 
 /// Verify the pair after native signature and EventId verification. The caller

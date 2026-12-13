@@ -2,7 +2,7 @@
 
 pub use arkret_wire::SidecarContextRef;
 use arkret_wire::{
-    CommittedEventRef, Event, EventId, EventKind, IdempotencyKey, Result, ScopeRef, SidecarId,
+    CommittedEventRef, Event, EventId, EventKind, IdempotencyKey, RealmId, Result, ScopeRef,
     WireError,
 };
 use serde::{Deserialize, Serialize};
@@ -17,7 +17,7 @@ pub struct SidecarEnsureRequestBody {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
     pub create_event: Event,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
-    pub context_attach_event: Event,
+    pub main_strand_event: Event,
 }
 
 impl SidecarEnsureRequestBody {
@@ -28,29 +28,36 @@ impl SidecarEnsureRequestBody {
     /// Both signed originals must address a single new stream with one owner.
     pub fn validate_shape(&self) -> Result<()> {
         let create = &self.create_event;
-        let attach = &self.context_attach_event;
-        if create.kind != EventKind::SidecarCreate
-            || attach.kind != EventKind::SidecarContextAttach
-            || create.actor_id.as_account_id().is_none()
-            || create.actor_id != attach.actor_id
+        let main = &self.main_strand_event;
+        let realm_id = RealmId::from_event_id(&create.event_id);
+        let genesis: crate::events_payloads::RealmCreatePayload =
+            serde_json::from_value(serde_json::to_value(&create.payload)?)?;
+        genesis.object.validate()?;
+        let strand: crate::events_payloads::StrandCreatePayload =
+            serde_json::from_value(serde_json::to_value(&main.payload)?)?;
+        if !create.is_sidecar_genesis()
+            || main.kind != EventKind::StrandCreate
+            || create
+                .actor_id
+                .as_account_id()
+                .is_none_or(|a| a.station_id != genesis.object.governance_station_id)
+            || create.actor_id != main.actor_id
             || create.executed_by.is_some()
-            || attach.executed_by.is_some()
-            || create.scope_ref != ScopeRef::SidecarGenesis
-            || attach.scope_ref.sidecar_id() != Some(&SidecarId::from_event_id(&create.event_id))
+            || main.executed_by.is_some()
+            || create.applet_id.is_some()
+            || main.applet_id.is_some()
+            || create.scope_ref != ScopeRef::RealmGenesis
+            || main.scope_ref
+                != (ScopeRef::Realm {
+                    realm_id: realm_id.clone(),
+                })
+            || strand.object.realm_id != realm_id
+            || strand.object.id.is_some()
+            || strand.participant_authority_digest.is_some()
+            || strand.audience_revision.is_some()
         {
             return Err(WireError::Protocol(
-                "Sidecar ensure needs one owner's genesis and attachment".into(),
-            ));
-        }
-        let payload: crate::events_payloads::SidecarCreatePayload =
-            serde_json::from_value(serde_json::to_value(&create.payload)?)?;
-        payload.validate()?;
-        let context: crate::events_payloads::SidecarContextAttachPayload =
-            serde_json::from_value(serde_json::to_value(&attach.payload)?)?;
-        context.validate()?;
-        if context.version != 1 {
-            return Err(WireError::Protocol(
-                "initial context must begin at version one".into(),
+                "invalid private Realm and main Strand founding unit".into(),
             ));
         }
         Ok(())
@@ -84,7 +91,7 @@ impl SidecarEnsureResponseBody {
             } => {
                 for (position, (reference, event)) in committed_event_refs
                     .iter()
-                    .zip([&request.create_event, &request.context_attach_event])
+                    .zip([&request.create_event, &request.main_strand_event])
                     .enumerate()
                 {
                     if reference.stream_ref != event.stream_ref()?
@@ -99,11 +106,12 @@ impl SidecarEnsureResponseBody {
             }
             Self::Existing { existing } => {
                 existing.validate()?;
-                let payload: crate::events_payloads::SidecarCreatePayload =
+                let payload: crate::events_payloads::RealmCreatePayload =
                     serde_json::from_value(serde_json::to_value(&request.create_event.payload)?)?;
                 if request.create_event.actor_id.as_account_id()
                     != Some(&existing.sidecar.controller_account_id)
-                    || payload.source_realm_id != existing.sidecar.source_realm_id
+                    || payload.object.source_realm_id.as_ref()
+                        != Some(&existing.sidecar.source_realm_id)
                 {
                     return Err(WireError::Protocol(
                         "Sidecar result does not match owner and project".into(),

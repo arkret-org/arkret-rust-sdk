@@ -722,17 +722,36 @@ mod tests {
     }
 
     #[test]
-    fn http_burst_request_count_rejects_null_without_closing_custom_extensions() {
-        let empty: RateLimitEntry = serde_json::from_value(json!({})).unwrap();
-        assert_eq!(empty.burst_request_count, None);
-        let value = json!({"burst_request_count":0,"custom_hint":true});
+    fn http_rate_limits_require_scope_and_reject_null_or_unknown_extensions() {
+        let mut value = json!({"endpoint":"/","rate_limit_scope":"service","window_ms":60000,"max_request_count":1});
+        let entry: RateLimitEntry = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(entry.burst_request_count, None);
+        value["burst_request_count"] = json!(0);
         let entry: RateLimitEntry = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(entry).unwrap(), value);
+        for name in ["custom_hint", "burst"] {
+            let mut extra = value.clone();
+            extra[name] = json!(7);
+            assert!(serde_json::from_value::<RateLimitEntry>(extra).is_err());
+        }
+        value["burst_request_count"] = json!(null);
+        assert!(serde_json::from_value::<RateLimitEntry>(value).is_err());
         assert!(
-            serde_json::from_value::<RateLimitEntry>(json!({"burst_request_count":null})).is_err()
+            serde_json::from_value::<RateLimitEntry>(json!({"endpoint":"/","retry_after_ms":1}))
+                .is_err()
         );
-        let unrelated: RateLimitEntry = serde_json::from_value(json!({"burst":7})).unwrap();
-        assert_eq!(unrelated.burst_request_count, None);
+        assert!(serde_json::from_value::<RateLimitPolicy>(json!({"entries":[]})).is_err());
+        assert!(serde_json::from_value::<RateLimitPolicy>(json!({"policy_tag":"1"})).is_err());
+        assert!(
+            serde_json::from_value::<RateLimitPolicy>(
+                json!({"policy_tag":"1","entries":[],"extra":true})
+            )
+            .is_err()
+        );
+        assert_eq!(
+            serde_json::to_value(RateLimitPolicy::unspecified()).unwrap(),
+            json!({"policy_tag":"1","entries":[]})
+        );
     }
 
     #[test]
@@ -1397,13 +1416,12 @@ pub enum PlaintextMaxVisibility {
 
 /// Strongly-typed [`ServiceDescribe::rate_limit_policy`]. Mirrors
 /// `service-describe.schema.json#/properties/rate_limit_policy`
-/// (`additionalProperties: true`).
+/// (closed object).
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RateLimitPolicy {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub policy_tag: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub policy_tag: String,
     pub entries: Vec<RateLimitEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
@@ -1413,9 +1431,6 @@ pub struct RateLimitPolicy {
     pub expires_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache_ttl_ms: Option<u64>,
-    #[serde(default, flatten)]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub extra: BTreeMap<String, Value>,
 }
 
 impl RateLimitPolicy {
@@ -1423,7 +1438,7 @@ impl RateLimitPolicy {
     /// generic abuse protection (schema: empty `entries[]`).
     pub fn unspecified() -> Self {
         Self {
-            policy_tag: Some("1".to_owned()),
+            policy_tag: "1".to_owned(),
             ..Self::default()
         }
     }
@@ -1432,12 +1447,12 @@ impl RateLimitPolicy {
     /// `max_request_count` per 60s.
     pub fn windowed_per_minute(max_request_count: u32) -> Self {
         Self {
-            policy_tag: Some("1".to_owned()),
+            policy_tag: "1".to_owned(),
             entries: vec![RateLimitEntry {
-                endpoint: Some("*".to_owned()),
-                rate_limit_scope: Some(RateLimitScope::Single("service".to_owned())),
+                endpoint: Some("/".to_owned()),
+                rate_limit_scope: RateLimitScope::Single("service".to_owned()),
                 window_ms: Some(60_000),
-                max_request_count: Some(max_request_count),
+                max_request_count: Some(max_request_count.max(1)),
                 ..RateLimitEntry::default()
             }],
             ..Self::default()
@@ -1445,18 +1460,16 @@ impl RateLimitPolicy {
     }
 }
 
-/// One entry of [`RateLimitPolicy::entries`]. Mirrors the
-/// `additionalProperties: true` entry object; every documented field is
-/// optional and the `extra` flatten preserves the rest.
+/// One entry of [`RateLimitPolicy::entries`]. The scope is required.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RateLimitEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endpoint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rate_limit_scope: Option<RateLimitScope>,
+    pub rate_limit_scope: RateLimitScope,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1480,9 +1493,12 @@ pub struct RateLimitEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub next_retry_at: Option<DateTime<Utc>>,
-    #[serde(default, flatten)]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub extra: BTreeMap<String, Value>,
+}
+
+impl Default for RateLimitScope {
+    fn default() -> Self {
+        Self::Single("service".to_owned())
+    }
 }
 
 /// `rate_limit_scope` is `string | string[]` in the schema.

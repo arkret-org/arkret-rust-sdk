@@ -403,7 +403,9 @@ pub struct ContentRecoveryScopeCleanupRequestBody {
     pub delivery_challenge_base64url: String,
 }
 
-/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization`.
+/// Counterpart:
+/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/
+/// superseded_endpoints/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -412,6 +414,7 @@ pub struct ContentSupersededEndpoint {
     pub authorization_event_ref: arkret_wire::EventId,
 }
 
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]

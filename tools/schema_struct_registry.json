@@ -241,10 +241,6 @@
       "schema": "event-payload.schema.json#/$defs/relation_tombstone_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/sidecar_contracts.rs::SidecarCreatePayload",
-      "schema": "event-payload.schema.json#/$defs/sidecar_create_payload"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/space_contracts.rs::SpaceCreatePayload",
       "schema": "event-payload.schema.json#/$defs/space_create_payload"
     },

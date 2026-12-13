@@ -910,6 +910,26 @@
                 "visibility": "pub",
                 "type": "Vec<crate::sidecar::SidecarEffectiveEndpoint>",
                 "attributes": []
+              },
+              "audience_state": {
+                "name": "audience_state",
+                "visibility": "pub",
+                "type": "crate::sidecar::SidecarAudienceState",
+                "attributes": []
+              },
+              "main_strand_id": {
+                "name": "main_strand_id",
+                "visibility": "pub",
+                "type": "arkret_wire::StrandId",
+                "attributes": []
+              },
+              "project_resume_candidate": {
+                "name": "project_resume_candidate",
+                "visibility": "pub",
+                "type": "Option<crate::sidecar::SidecarProjectResumeView>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -2550,6 +2570,22 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "participant_authority_digest": {
+                "name": "participant_authority_digest",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::Hash>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "audience_revision": {
+                "name": "audience_revision",
+                "visibility": "pub",
+                "type": "Option<u64>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -3527,62 +3563,20 @@
       "inline": true,
       "types": [
         {
-          "name": "SidecarCreatePayload",
-          "schema": "event-payload.schema.json#/$defs/sidecar_create_payload",
-          "rust": {
-            "signature": "pub struct SidecarCreatePayload",
-            "attributes": [
-              "/// Controller-signed association with the source project.",
-              "#[derive(Clone, Debug, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "source_realm_id": {
-                "name": "source_realm_id",
-                "visibility": "pub",
-                "type": "RealmId",
-                "attributes": []
-              },
-              "encryption_mode": {
-                "name": "encryption_mode",
-                "visibility": "pub",
-                "type": "crate::sidecar::SidecarEncryptionMode",
-                "attributes": []
-              },
-              "encryption_backup_strategy": {
-                "name": "encryption_backup_strategy",
-                "visibility": "pub",
-                "type": "Option<arkret_wire::EncryptionBackupStrategy>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
           "name": "SidecarExchangeControlPayload",
           "schema": "event-payload.schema.json#/$defs/sidecar_exchange_control_payload",
           "rust": {
             "signature": "pub struct SidecarExchangeControlPayload",
             "attributes": [
-              "/// Counterpart for",
-              "/// `event-payload.schema.json#/$defs/sidecar_exchange_control_payload`.",
-              "///",
-              "/// Outer payload of `ak.sidecar.exchange.control`. `sidecar_id` and",
-              "/// `source_context_ref` route the Event inside a native Sidecar scope; the",
-              "/// plaintext inside `encrypted_payload` is",
-              "/// [`crate::sidecar::SidecarExchangeControl`], which only the",
-              "/// Sidecar controller can open.",
               "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
-              "source_context_ref": {
-                "name": "source_context_ref",
+              "strand_id": {
+                "name": "strand_id",
                 "visibility": "pub",
-                "type": "SidecarContextRef",
+                "type": "arkret_wire::StrandId",
                 "attributes": []
               },
               "encrypted_payload": {
@@ -3597,6 +3591,22 @@
                 "name": "plaintext_control",
                 "visibility": "pub",
                 "type": "Option<crate::sidecar::SidecarExchangeControl>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "participant_authority_digest": {
+                "name": "participant_authority_digest",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::Hash>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "audience_revision": {
+                "name": "audience_revision",
+                "visibility": "pub",
+                "type": "Option<u64>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -3728,6 +3738,22 @@
                 "visibility": "pub",
                 "type": "Strand",
                 "attributes": []
+              },
+              "participant_authority_digest": {
+                "name": "participant_authority_digest",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::Hash>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "audience_revision": {
+                "name": "audience_revision",
+                "visibility": "pub",
+                "type": "Option<u64>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -8384,12 +8410,6 @@
                 "type": "AccountId",
                 "attributes": []
               },
-              "sidecar_id": {
-                "name": "sidecar_id",
-                "visibility": "pub",
-                "type": "SidecarId",
-                "attributes": []
-              },
               "context_ref": {
                 "name": "context_ref",
                 "visibility": "pub",
@@ -8422,6 +8442,12 @@
                 "name": "origin_device_id",
                 "visibility": "pub",
                 "type": "DeviceId",
+                "attributes": []
+              },
+              "realm_id": {
+                "name": "realm_id",
+                "visibility": "pub",
+                "type": "arkret_wire::RealmId",
                 "attributes": []
               }
             }
@@ -8738,12 +8764,6 @@
                 "type": "AccountId",
                 "attributes": []
               },
-              "sidecar_id": {
-                "name": "sidecar_id",
-                "visibility": "pub",
-                "type": "SidecarId",
-                "attributes": []
-              },
               "exchange_id": {
                 "name": "exchange_id",
                 "visibility": "pub",
@@ -8838,6 +8858,18 @@
                 "name": "folded_checkpoint",
                 "visibility": "pub",
                 "type": "SidecarFoldedCheckpoint",
+                "attributes": []
+              },
+              "realm_id": {
+                "name": "realm_id",
+                "visibility": "pub",
+                "type": "arkret_wire::RealmId",
+                "attributes": []
+              },
+              "strand_id": {
+                "name": "strand_id",
+                "visibility": "pub",
+                "type": "arkret_wire::StrandId",
                 "attributes": []
               }
             }
@@ -17884,6 +17916,10 @@
           "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_request_body"
         },
         {
+          "name": "ContentSupersededEndpoint",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/superseded_endpoints/items"
+        },
+        {
           "name": "ContentRecoveryScopeCleanupAuthorization",
           "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization"
         },
@@ -19466,10 +19502,10 @@
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
-              "sidecar_id": {
-                "name": "sidecar_id",
+              "realm_id": {
+                "name": "realm_id",
                 "visibility": "pub",
-                "type": "arkret_wire::SidecarId",
+                "type": "arkret_wire::RealmId",
                 "attributes": []
               },
               "root_context": {
@@ -19540,10 +19576,10 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "sidecar_id": {
-                "name": "sidecar_id",
+              "realm_id": {
+                "name": "realm_id",
                 "visibility": "pub",
-                "type": "arkret_wire::SidecarId",
+                "type": "arkret_wire::RealmId",
                 "attributes": []
               }
             }
@@ -19560,16 +19596,16 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "sidecar_id": {
-                "name": "sidecar_id",
-                "visibility": "pub",
-                "type": "arkret_wire::SidecarId",
-                "attributes": []
-              },
               "start_event_ref": {
                 "name": "start_event_ref",
                 "visibility": "pub",
                 "type": "arkret_wire::EventId",
+                "attributes": []
+              },
+              "realm_id": {
+                "name": "realm_id",
+                "visibility": "pub",
+                "type": "arkret_wire::RealmId",
                 "attributes": []
               }
             }
@@ -19586,10 +19622,10 @@
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
-              "sidecar_id": {
-                "name": "sidecar_id",
+              "realm_id": {
+                "name": "realm_id",
                 "visibility": "pub",
-                "type": "arkret_wire::SidecarId",
+                "type": "arkret_wire::RealmId",
                 "attributes": []
               },
               "start_event_ref": {

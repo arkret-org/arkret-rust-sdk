@@ -209,7 +209,11 @@ pub fn direct_conversation_main_strand_create_payload(
     );
     strand.state = Some(ObjectState::Active);
     strand.created_at = created_at;
-    StrandCreatePayload { object: strand }
+    StrandCreatePayload {
+        object: strand,
+        participant_authority_digest: None,
+        audience_revision: None,
+    }
 }
 
 /// Which participant of a pair is allowed to author the Direct Conversation founding unit.

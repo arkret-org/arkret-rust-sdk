@@ -197,10 +197,10 @@ pub mod event_kind_str {
     pub const SELF_AGENT_RESUME: &'static str = "ak.self.agent.resume";
     pub const SIDECAR_AUDIENCE_CONFIRM: &'static str = "ak.sidecar.audience.confirm";
     pub const SIDECAR_CONTEXT_ATTACH: &'static str = "ak.sidecar.context.attach";
-    pub const SIDECAR_CREATE: &'static str = "ak.sidecar.create";
     pub const SIDECAR_ENDPOINT_CONFIRM: &'static str = "ak.sidecar.endpoint.confirm";
     pub const SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.sidecar.exchange.control";
     pub const SIDECAR_PERMISSION_SET: &'static str = "ak.sidecar.permission.set";
+    pub const SIDECAR_SOLO_BEGIN: &'static str = "ak.sidecar.solo.begin";
     pub const SPACE_ARCHIVE: &'static str = "ak.space.archive";
     pub const SPACE_CREATE: &'static str = "ak.space.create";
     pub const SPACE_PARENT: &'static str = "ak.space.parent";
@@ -451,14 +451,14 @@ pub enum EventKind {
     SidecarAudienceConfirm,
     /// `ak.sidecar.context.attach`
     SidecarContextAttach,
-    /// `ak.sidecar.create`
-    SidecarCreate,
     /// `ak.sidecar.endpoint.confirm`
     SidecarEndpointConfirm,
     /// `ak.sidecar.exchange.control`
     SidecarExchangeControl,
     /// `ak.sidecar.permission.set`
     SidecarPermissionSet,
+    /// `ak.sidecar.solo.begin`
+    SidecarSoloBegin,
     /// `ak.space.archive`
     SpaceArchive,
     /// `ak.space.create`
@@ -610,10 +610,10 @@ impl EventKind {
         Self::SelfAgentResume,
         Self::SidecarAudienceConfirm,
         Self::SidecarContextAttach,
-        Self::SidecarCreate,
         Self::SidecarEndpointConfirm,
         Self::SidecarExchangeControl,
         Self::SidecarPermissionSet,
+        Self::SidecarSoloBegin,
         Self::SpaceArchive,
         Self::SpaceCreate,
         Self::SpaceParent,
@@ -748,10 +748,10 @@ impl EventKind {
             Self::SelfAgentResume => event_kind_str::SELF_AGENT_RESUME,
             Self::SidecarAudienceConfirm => event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
             Self::SidecarContextAttach => event_kind_str::SIDECAR_CONTEXT_ATTACH,
-            Self::SidecarCreate => event_kind_str::SIDECAR_CREATE,
             Self::SidecarEndpointConfirm => event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
             Self::SidecarExchangeControl => event_kind_str::SIDECAR_EXCHANGE_CONTROL,
             Self::SidecarPermissionSet => event_kind_str::SIDECAR_PERMISSION_SET,
+            Self::SidecarSoloBegin => event_kind_str::SIDECAR_SOLO_BEGIN,
             Self::SpaceArchive => event_kind_str::SPACE_ARCHIVE,
             Self::SpaceCreate => event_kind_str::SPACE_CREATE,
             Self::SpaceParent => event_kind_str::SPACE_PARENT,
@@ -888,10 +888,10 @@ impl EventKind {
             event_kind_str::SELF_AGENT_RESUME => Self::SelfAgentResume,
             event_kind_str::SIDECAR_AUDIENCE_CONFIRM => Self::SidecarAudienceConfirm,
             event_kind_str::SIDECAR_CONTEXT_ATTACH => Self::SidecarContextAttach,
-            event_kind_str::SIDECAR_CREATE => Self::SidecarCreate,
             event_kind_str::SIDECAR_ENDPOINT_CONFIRM => Self::SidecarEndpointConfirm,
             event_kind_str::SIDECAR_EXCHANGE_CONTROL => Self::SidecarExchangeControl,
             event_kind_str::SIDECAR_PERMISSION_SET => Self::SidecarPermissionSet,
+            event_kind_str::SIDECAR_SOLO_BEGIN => Self::SidecarSoloBegin,
             event_kind_str::SPACE_ARCHIVE => Self::SpaceArchive,
             event_kind_str::SPACE_CREATE => Self::SpaceCreate,
             event_kind_str::SPACE_PARENT => Self::SpaceParent,
@@ -1714,12 +1714,6 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::SIDECAR_CONTEXT_ATTACH;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SidecarCreate;
-    impl SidecarCreate {
-        pub const KIND: EventKind = EventKind::SidecarCreate;
-        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_CREATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SidecarEndpointConfirm;
     impl SidecarEndpointConfirm {
         pub const KIND: EventKind = EventKind::SidecarEndpointConfirm;
@@ -1736,6 +1730,12 @@ pub mod event_spec {
     impl SidecarPermissionSet {
         pub const KIND: EventKind = EventKind::SidecarPermissionSet;
         pub const KIND_STR: &'static str = event_kind_str::SIDECAR_PERMISSION_SET;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct SidecarSoloBegin;
+    impl SidecarSoloBegin {
+        pub const KIND: EventKind = EventKind::SidecarSoloBegin;
+        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_SOLO_BEGIN;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SpaceArchive;
@@ -1950,10 +1950,10 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::SelfAgentResume,
     EventKind::SidecarAudienceConfirm,
     EventKind::SidecarContextAttach,
-    EventKind::SidecarCreate,
     EventKind::SidecarEndpointConfirm,
     EventKind::SidecarExchangeControl,
     EventKind::SidecarPermissionSet,
+    EventKind::SidecarSoloBegin,
     EventKind::SpaceArchive,
     EventKind::SpaceCreate,
     EventKind::SpaceParent,
@@ -2087,10 +2087,10 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::SELF_AGENT_RESUME,
     event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
     event_kind_str::SIDECAR_CONTEXT_ATTACH,
-    event_kind_str::SIDECAR_CREATE,
     event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
     event_kind_str::SIDECAR_EXCHANGE_CONTROL,
     event_kind_str::SIDECAR_PERMISSION_SET,
+    event_kind_str::SIDECAR_SOLO_BEGIN,
     event_kind_str::SPACE_ARCHIVE,
     event_kind_str::SPACE_CREATE,
     event_kind_str::SPACE_PARENT,
@@ -3479,6 +3479,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
                 "realm_history_access",
                 "realm_history_access",
                 "realm_history_access",
+                "sidecar",
             ],
             service_contract_id: None,
             defined_in: None,
@@ -4144,22 +4145,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::SIDECAR_CREATE,
-        category: EventRegistryCategory::Sidecar,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("sidecar_account_self_authored_proof"),
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/sidecar_create_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["sidecar"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
         kind: event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
         category: EventRegistryCategory::Sidecar,
         wire_scope: EventWireScope::DurableEvent,
@@ -4202,6 +4187,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         admission: Some("sidecar_account_self_authored_proof"),
         payload_schema_ref: Some(
             "schemas/event-payload.schema.json#/$defs/sidecar_permission_set_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
+            state_families: &[],
+            service_contract_id: None,
+            defined_in: Some("zh/models/sidecar.md"),
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::SIDECAR_SOLO_BEGIN,
+        category: EventRegistryCategory::Sidecar,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("sidecar_account_self_authored_proof"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/sidecar_solo_begin_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {

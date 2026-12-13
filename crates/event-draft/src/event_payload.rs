@@ -235,7 +235,7 @@ event_payload_accessors! {
     event_spec::SidecarAudienceConfirm => (as_sidecar_audience_confirm, SidecarAudienceConfirmPayload, SidecarAudienceConfirmPayload::validate),
     event_spec::SidecarPermissionSet => (as_sidecar_permission_set, SidecarPermissionSetPayload, SidecarPermissionSetPayload::validate),
     event_spec::SidecarEndpointConfirm => (as_sidecar_endpoint_confirm, SidecarEndpointConfirmPayload, SidecarEndpointConfirmPayload::validate),
-    event_spec::SidecarCreate => (as_sidecar_create, SidecarCreatePayload, SidecarCreatePayload::validate),
+    event_spec::SidecarSoloBegin => (as_sidecar_solo_begin, SidecarSoloBeginPayload),
     event_spec::SidecarContextAttach => (as_sidecar_context_attach, SidecarContextAttachPayload, SidecarContextAttachPayload::validate),
     event_spec::SidecarExchangeControl => (as_sidecar_exchange_control, SidecarExchangeControlPayload, SidecarExchangeControlPayload::validate),
     event_spec::IdentityAccountabilityGrant => (as_identity_accountability_grant, AccountabilityGrantPayload),

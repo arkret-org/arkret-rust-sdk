@@ -695,7 +695,7 @@ impl CommittedEventSubmission {
             });
         }
         let event = &self.event_submission.event;
-        if event.kind == EventKind::SidecarCreate
+        if event.is_sidecar_genesis()
             || matches!(event.scope_ref, arkret_wire::ScopeRef::Sidecar { .. })
             || matches!(self.source_commit.stream_ref, StreamRef::Sidecar { .. })
         {
@@ -1409,7 +1409,7 @@ impl PeerAuthorityForwardEventRequestBody {
         if matches!(
             self.event_submission.event.scope_ref,
             arkret_wire::ScopeRef::Sidecar { .. }
-        ) || self.event_submission.event.kind == EventKind::SidecarCreate
+        ) || self.event_submission.event.is_sidecar_genesis()
         {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
@@ -1589,7 +1589,7 @@ impl PeerAuthorityForwardMlsRequestBody {
         if matches!(
             self.mls_submission.commit_event.scope_ref,
             arkret_wire::ScopeRef::Sidecar { .. }
-        ) || self.mls_submission.commit_event.kind == EventKind::SidecarCreate
+        ) || self.mls_submission.commit_event.is_sidecar_genesis()
         {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,

@@ -37,22 +37,27 @@ impl SidecarContextAttachPayload {
 
 include!("generated/sidecar_contracts.rs");
 
-impl SidecarCreatePayload {
-    pub fn validate(&self) -> Result<()> {
-        if self.encryption_backup_strategy.is_some()
-            != (self.encryption_mode == crate::sidecar::SidecarEncryptionMode::MlsRequired)
-        {
-            return Err(WireError::Protocol(
-                "only an MLS-required creation carries a backup strategy".into(),
-            ));
-        }
-        Ok(())
-    }
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SidecarSoloBeginPayload {
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub expected_audience_revision: u64,
 }
 
 impl SidecarExchangeControlPayload {
+    pub fn strand_context(&self) -> SidecarContextRef {
+        SidecarContextRef::Strand {
+            strand_id: self.strand_id.clone(),
+        }
+    }
+
     pub fn validate(&self) -> Result<()> {
-        if self.plaintext_control.is_some() == self.encrypted_payload.is_some() {
+        if self.plaintext_control.is_some() == self.encrypted_payload.is_some()
+            || self.plaintext_control.is_some() != self.audience_revision.is_some()
+            || self.plaintext_control.is_some() != self.participant_authority_digest.is_some()
+        {
             return Err(WireError::Protocol(
                 "a Sidecar exchange carries exactly one control representation".into(),
             ));
@@ -68,6 +73,9 @@ impl SidecarExchangeControlPayload {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SidecarAudienceConfirmPayload {
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub expected_audience_revision: u64,
     pub participant_authority: crate::sidecar::SidecarParticipantAuthorityPreimage,
     pub participant_authority_digest: arkret_wire::Hash,
     pub encryption_mode: crate::sidecar::SidecarEncryptionMode,

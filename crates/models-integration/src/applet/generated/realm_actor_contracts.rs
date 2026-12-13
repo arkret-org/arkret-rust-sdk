@@ -4,6 +4,7 @@
 // Input: schemas/current-state.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/realm-actor.schema.json
+// Input: schemas/stream-commit.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `realm-actor.schema.json#/$defs/control_scope/properties/kind`.

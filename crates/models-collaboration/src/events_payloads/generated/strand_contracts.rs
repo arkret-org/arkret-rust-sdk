@@ -1,7 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/decimal-integers.schema.json
 // Input: schemas/event-envelope.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `event-payload.schema.json#/$defs/strand_create_payload`.
@@ -11,6 +13,12 @@
 #[serde(deny_unknown_fields)]
 pub struct StrandCreatePayload {
     pub object: Strand,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub participant_authority_digest: Option<arkret_wire::Hash>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
+    pub audience_revision: Option<u64>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/strand_stage_set_payload`.

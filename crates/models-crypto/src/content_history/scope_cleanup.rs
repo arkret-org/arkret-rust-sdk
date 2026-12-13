@@ -79,6 +79,16 @@ impl ContentRecoveryScopeCleanupAuthorization {
         {
             return protocol("cleanup predecessor authorizations must be unique and UTF-8 sorted");
         }
+        let mut previous = None;
+        for item in &self.superseded_endpoints {
+            let bytes = arkret_canonical::canonical_json_bytes(item)?;
+            if item.authorization_event_ref == self.replacement.authorization_event_ref
+                || previous.as_ref().is_some_and(|prior| prior >= &bytes)
+            {
+                return protocol("invalid or non-canonical superseded endpoint set");
+            }
+            previous = Some(bytes);
+        }
         validate_signature_shape(&self.signature, &self.verification_method)
     }
 

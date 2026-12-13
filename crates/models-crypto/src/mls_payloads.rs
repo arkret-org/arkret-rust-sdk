@@ -87,7 +87,9 @@ impl MlsGovernanceBindingPayload {
         participant_authority_digest: Hash,
     ) -> Result<Self> {
         let value = Self {
-            effective_scope: ScopeRef::Sidecar { sidecar_id },
+            effective_scope: ScopeRef::Realm {
+                realm_id: RealmId::from_event_id(&sidecar_id.event_id()),
+            },
             base_group_state_ref,
             previous_epoch,
             next_epoch,
@@ -119,20 +121,11 @@ impl MlsGovernanceBindingPayload {
 
     pub fn validate(&self) -> Result<()> {
         self.effective_scope.effective_scope_key()?;
-        match &self.effective_scope {
-            ScopeRef::Sidecar { .. } => {
-                if self.participant_authority_digest.is_none() {
-                    return schema_violation(
-                        "Sidecar MLS binding requires participant authority digest",
-                    );
-                }
-            }
-            _ if self.participant_authority_digest.is_some() => {
-                return schema_violation(
-                    "Realm MLS bindings forbid the Sidecar participant authority digest",
-                );
-            }
-            _ => {}
+        if matches!(self.effective_scope, ScopeRef::Sidecar { .. })
+            || (self.participant_authority_digest.is_some()
+                && !matches!(self.effective_scope, ScopeRef::Realm { .. }))
+        {
+            return schema_violation("Sidecar MLS requires the private Realm scope");
         }
         if self.next_epoch == 0 {
             if self.previous_epoch != 0 || self.base_group_state_ref.is_some() {
@@ -146,14 +139,24 @@ impl MlsGovernanceBindingPayload {
         Ok(())
     }
 
-    /// Validation for consumers whose MLS history surface is intentionally
-    /// restricted to Realm groups.
-    pub fn validate_realm_scope(&self) -> Result<()> {
+    /// The purpose is established by accepted genesis, never inferred from
+    /// the presence of a digest in the untrusted binding itself.
+    pub fn validate_for_scope(&self, scope: &ScopeRef, private: bool) -> Result<()> {
         self.validate()?;
+        if self.effective_scope != *scope || self.participant_authority_digest.is_some() != private
+        {
+            return schema_violation(
+                "MLS binding disagrees with its accepted scope or Realm purpose",
+            );
+        }
+        Ok(())
+    }
+
+    pub fn validate_realm_scope(&self) -> Result<()> {
         if !matches!(self.effective_scope, ScopeRef::Realm { .. }) {
             return protocol("MLS history scope must be Realm");
         }
-        Ok(())
+        self.validate_for_scope(&self.effective_scope, false)
     }
 
     pub fn effective_scope(&self) -> &ScopeRef {
@@ -174,15 +177,16 @@ impl MlsGovernanceBindingPayload {
     pub fn participant_authority_digest(&self) -> Option<&Hash> {
         self.participant_authority_digest.as_ref()
     }
-    pub fn sidecar_id(&self) -> Option<&SidecarId> {
+    pub fn sidecar_id(&self) -> Option<SidecarId> {
+        self.participant_authority_digest.as_ref()?;
         match &self.effective_scope {
-            ScopeRef::Sidecar { sidecar_id, .. } => Some(sidecar_id),
+            ScopeRef::Realm { realm_id } => Some(SidecarId::from_event_id(&realm_id.event_id())),
             _ => None,
         }
     }
     pub fn sidecar_binding(&self) -> Option<SidecarMlsBinding> {
         Some(SidecarMlsBinding {
-            sidecar_id: self.sidecar_id()?.clone(),
+            sidecar_id: self.sidecar_id()?,
             participant_authority_digest: self.participant_authority_digest.clone()?,
         })
     }

@@ -221,8 +221,7 @@ impl ProjectedEventInput {
             }
         }
         if (self.kind == EventKind::RealmCreate) != (self.scope_ref == ScopeRef::RealmGenesis)
-            || (self.kind == EventKind::SidecarCreate)
-                != (self.scope_ref == ScopeRef::SidecarGenesis)
+            || self.scope_ref == ScopeRef::SidecarGenesis
         {
             return Err(WireError::Protocol(
                 "creation kind and genesis scope must agree".into(),
@@ -974,6 +973,17 @@ pub struct AccountDeviceProducer {
 }
 
 impl Event {
+    /// Private Realm genesis is excluded from ordinary replication.
+    pub fn is_sidecar_genesis(&self) -> bool {
+        self.kind == EventKind::RealmCreate
+            && self
+                .payload
+                .get("object")
+                .and_then(|v| v.get("purpose"))
+                .and_then(Value::as_str)
+                == Some("sidecar")
+    }
+
     /// Actor whose key signed the producer proof.
     #[must_use]
     pub fn actual_signer(&self) -> &ActorId {
@@ -1341,8 +1351,7 @@ impl Event {
             }
         }
         if (self.kind == EventKind::RealmCreate) != (self.scope_ref == ScopeRef::RealmGenesis)
-            || (self.kind == EventKind::SidecarCreate)
-                != (self.scope_ref == ScopeRef::SidecarGenesis)
+            || self.scope_ref == ScopeRef::SidecarGenesis
         {
             return Err(WireError::Protocol(
                 "creation kind and genesis scope must agree".into(),

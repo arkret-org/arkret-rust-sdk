@@ -1317,7 +1317,7 @@ impl SchemaId {
     /// Canonical DTO bundle for service operation request/response shapes migrated out of OpenAPI
     /// inline components.
     pub const SERVICE_OPERATION_DTOS_V1: &'static str = "ak.schema.service_operation_dtos.v1";
-    /// Controller-owned private AI workspace with native Sidecar scope and ownership-derived Agent
+    /// Controller-owned private AI workspace with private Realm scope and ownership-derived Agent
     /// access. Its participant set is fixed by its controller binding. See zh/models/sidecar.md.
     pub const SIDECAR_V1: &'static str = "ak.schema.sidecar.v1";
     /// Closed exchange binding inside the permitted plaintext metadata or authenticated encrypted

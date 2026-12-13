@@ -42,7 +42,7 @@ impl SidecarCaptureSeriesContextResponseBody {
         query: &SidecarCapturePrepareQuery,
         now: chrono::DateTime<chrono::Utc>,
     ) -> Result<()> {
-        if self.sidecar_id != query.sidecar_id
+        if self.realm_id != query.realm_id
             || self.start_event_ref != query.start_event_ref
             || self.supersedes_id.is_some() != (self.series_sequence > 0)
             || self.supersedes_digest.is_some() != (self.series_sequence > 0)
@@ -62,7 +62,7 @@ impl SidecarBackupSeriesContextResponseBody {
         now: chrono::DateTime<chrono::Utc>,
     ) -> Result<()> {
         self.validate()?;
-        if self.sidecar_id != query.sidecar_id {
+        if self.realm_id != query.realm_id {
             return Err(WireError::Protocol(
                 "Sidecar backup preparation target mismatch".into(),
             ));
@@ -72,7 +72,7 @@ impl SidecarBackupSeriesContextResponseBody {
 
     pub fn validate(&self) -> Result<()> {
         self.root_context.validate()?;
-        if !matches!(&self.root_context.effective_scope, arkret_wire::ScopeRef::Sidecar { sidecar_id, .. } if sidecar_id == &self.sidecar_id)
+        if !matches!(&self.root_context.effective_scope, arkret_wire::ScopeRef::Realm { realm_id, .. } if realm_id == &self.realm_id)
         {
             return Err(WireError::Protocol(
                 "Sidecar backup preparation scope mismatch".into(),
@@ -322,18 +322,16 @@ impl KeysBackupsListParameters {
                     Self::Manager(query)
                 }
             }
-            None if values.contains_key("sidecar_id") => {
-                let id = values
-                    .remove("sidecar_id")
-                    .expect("present Sidecar selector");
-                let sidecar_id = arkret_wire::SidecarId::new(id)?;
+            None if values.contains_key("realm_id") => {
+                let id = values.remove("realm_id").expect("present Sidecar selector");
+                let realm_id = arkret_wire::RealmId::new(id)?;
                 if let Some(start) = values.remove("start_event_ref") {
                     Self::SidecarCapture(SidecarCapturePrepareQuery {
-                        sidecar_id,
+                        realm_id,
                         start_event_ref: arkret_wire::EventId::new(start)?,
                     })
                 } else {
-                    Self::Sidecar(SidecarBackupPrepareQuery { sidecar_id })
+                    Self::Sidecar(SidecarBackupPrepareQuery { realm_id })
                 }
             }
             None => {
@@ -382,10 +380,10 @@ impl KeysBackupsListParameters {
         let mut push = |key: &str, value: String| pairs.push((key.to_owned(), value));
         match self {
             Self::SidecarCapture(q) => {
-                push("sidecar_id", q.sidecar_id.to_string());
+                push("realm_id", q.realm_id.to_string());
                 push("start_event_ref", q.start_event_ref.to_string());
             }
-            Self::Sidecar(q) => push("sidecar_id", q.sidecar_id.to_string()),
+            Self::Sidecar(q) => push("realm_id", q.realm_id.to_string()),
             Self::Account(q) => {
                 if let Some(id) = &q.agent_id {
                     push("agent_id", id.to_string());
@@ -783,23 +781,21 @@ mod tests {
 
     #[test]
     fn sidecar_prepare_query_accepts_only_the_single_target() {
-        let id = "ak:sidecar:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI";
-        let query = KeysBackupsListParameters::from_query_pairs([("sidecar_id", id)]).unwrap();
-        assert!(
-            matches!(&query,KeysBackupsListParameters::Sidecar(q) if q.sidecar_id.as_str()==id)
-        );
+        let id = "ak:realm:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI";
+        let query = KeysBackupsListParameters::from_query_pairs([("realm_id", id)]).unwrap();
+        assert!(matches!(&query,KeysBackupsListParameters::Sidecar(q) if q.realm_id.as_str()==id));
         assert_eq!(
             query.to_query_pairs().unwrap(),
-            vec![("sidecar_id".to_owned(), id.to_owned())]
+            vec![("realm_id".to_owned(), id.to_owned())]
         );
         for extra in [
-            ("sidecar_id", id),
+            ("realm_id", id),
             ("limit", "1"),
             ("purpose", "series_predecessor"),
             ("agent_id", "another"),
         ] {
             assert!(
-                KeysBackupsListParameters::from_query_pairs([("sidecar_id", id), extra]).is_err()
+                KeysBackupsListParameters::from_query_pairs([("realm_id", id), extra]).is_err()
             );
         }
     }

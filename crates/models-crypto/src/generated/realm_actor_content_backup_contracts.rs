@@ -493,7 +493,7 @@ pub enum KeysBackupsIssueUnlockChallengeBody {
 #[serde(remote = "Self", deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarBackupSeriesContextResponseBody {
-    pub sidecar_id: arkret_wire::SidecarId,
+    pub realm_id: arkret_wire::RealmId,
     pub root_context: crate::content_history::ContentRootContext,
     pub series_id: arkret_wire::BackupSeriesId,
     pub series_sequence: u64,
@@ -518,7 +518,7 @@ pub struct SidecarBackupSeriesContextResponseBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarBackupPrepareQuery {
-    pub sidecar_id: arkret_wire::SidecarId,
+    pub realm_id: arkret_wire::RealmId,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/4`.
@@ -526,7 +526,7 @@ pub struct SidecarBackupPrepareQuery {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarCapturePrepareQuery {
-    pub sidecar_id: arkret_wire::SidecarId,
+    pub realm_id: arkret_wire::RealmId,
     pub start_event_ref: arkret_wire::EventId,
 }
 
@@ -535,7 +535,7 @@ pub struct SidecarCapturePrepareQuery {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarCaptureSeriesContextResponseBody {
-    pub sidecar_id: arkret_wire::SidecarId,
+    pub realm_id: arkret_wire::RealmId,
     pub start_event_ref: arkret_wire::EventId,
     pub series_id: arkret_wire::BackupSeriesId,
     pub series_sequence: u64,

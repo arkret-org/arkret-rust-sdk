@@ -20,7 +20,7 @@
 pub struct SidecarViewState {
     pub schema: String,
     pub controller_account_id: AccountId,
-    pub sidecar_id: SidecarId,
+    pub realm_id: arkret_wire::RealmId,
     pub context_ref: SidecarStrandContextRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -150,7 +150,7 @@ pub struct SidecarExchangeControl {
 pub struct SidecarExchangeProjection {
     pub schema: String,
     pub controller_account_id: AccountId,
-    pub sidecar_id: SidecarId,
+    pub realm_id: arkret_wire::RealmId,
     pub exchange_id: String,
     pub source_track_ref: SidecarSourceTrackRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -172,6 +172,7 @@ pub struct SidecarExchangeProjection {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub terminal_event_id: Option<EventId>,
     pub folded_checkpoint: SidecarFoldedCheckpoint,
+    pub strand_id: arkret_wire::StrandId,
 }
 
 /// Counterpart: `sidecar-event-exchange-binding.schema.json`.

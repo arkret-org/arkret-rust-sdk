@@ -135,7 +135,7 @@ request!(
 request!(
     SidecarEnsureRequestBody,
     self,
-    vec![&self.create_event, &self.context_attach_event],
+    vec![&self.create_event, &self.main_strand_event],
     self.validate_shape()
 );
 request!(

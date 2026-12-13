@@ -2873,12 +2873,17 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 required_event_kinds: &[
                     event_kind_str::MESSAGE_CREATE,
+                    event_kind_str::REALM_CREATE,
                     event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
                     event_kind_str::SIDECAR_CONTEXT_ATTACH,
-                    event_kind_str::SIDECAR_CREATE,
                     event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
                     event_kind_str::SIDECAR_EXCHANGE_CONTROL,
                     event_kind_str::SIDECAR_PERMISSION_SET,
+                    event_kind_str::SIDECAR_SOLO_BEGIN,
+                    event_kind_str::STRAND_ARCHIVE,
+                    event_kind_str::STRAND_CREATE,
+                    event_kind_str::STRAND_RESTORE,
+                    event_kind_str::STRAND_UPDATE,
                 ],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[

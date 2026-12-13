@@ -56,7 +56,7 @@ fn sidecar_participant_digest_is_closed_and_bound_by_cbor() {
     assert!(
         serde_json::from_value::<MlsGovernanceBindingPayload>(missing_digest)
             .unwrap()
-            .validate()
+            .validate_for_scope(binding.effective_scope(), true)
             .is_err()
     );
 
@@ -69,7 +69,7 @@ fn sidecar_participant_digest_is_closed_and_bound_by_cbor() {
     )
     .unwrap();
     realm.participant_authority_digest = binding.participant_authority_digest.clone();
-    assert!(realm.validate().is_err());
+    assert!(realm.validate_realm_scope().is_err());
     realm.participant_authority_digest = None;
 
     for scope_binding in [binding, realm] {
@@ -130,15 +130,32 @@ fn sidecar_binding_encodes_members_in_schema_map_key_order() {
 #[test]
 fn deterministic_cbor_matches_formal_acceptance_and_rejection_kats() {
     let case = cbor_fixture();
-    for sample in case["accepted"].as_array().unwrap() {
+    let accepted = case["accepted"].as_array().unwrap();
+    let private_scope: ScopeRef = serde_json::from_value(
+        accepted
+            .iter()
+            .find(|v| v["name"] == "sidecar_scope_commit")
+            .unwrap()["binding"]["effective_scope"]
+            .clone(),
+    )
+    .unwrap();
+    let decode = |bytes: &[u8]| -> Result<MlsGovernanceBindingPayload> {
+        let binding = MlsGovernanceBindingPayload::from_deterministic_cbor(bytes)?;
+        binding.validate_for_scope(
+            binding.effective_scope(),
+            binding.effective_scope() == &private_scope,
+        )?;
+        Ok(binding)
+    };
+    for sample in accepted {
         let encoded = hex::decode(sample["encoded_map_hex"].as_str().unwrap()).unwrap();
-        let binding = MlsGovernanceBindingPayload::from_deterministic_cbor(&encoded).unwrap();
+        let binding = decode(&encoded).unwrap();
         assert_eq!(serde_json::to_value(&binding).unwrap(), sample["binding"]);
         assert_eq!(binding.to_deterministic_cbor().unwrap(), encoded);
     }
     for sample in case["rejection_samples"].as_array().unwrap() {
         let encoded = hex::decode(sample["encoded_map_hex"].as_str().unwrap()).unwrap();
-        let error = MlsGovernanceBindingPayload::from_deterministic_cbor(&encoded).unwrap_err();
+        let error = decode(&encoded).unwrap_err();
         assert_eq!(
             error.error_code(),
             Some(ErrorCode::SchemaViolation),

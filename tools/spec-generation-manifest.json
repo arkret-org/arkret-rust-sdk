@@ -799,7 +799,6 @@
         "schemas/event-payload.schema.json"
       ],
       "provides": [
-        "SidecarCreatePayload",
         "SidecarExchangeControlPayload",
         "SidecarContextAttachPayload"
       ]
@@ -2167,6 +2166,7 @@
         "ContentRecoverySourceAttestation",
         "ContentBackupSourceAttestation",
         "ContentRecoveryScopeCleanupRequestBody",
+        "ContentSupersededEndpoint",
         "ContentRecoveryScopeCleanupAuthorization",
         "ContentRetiredScopeCleanup",
         "ContentScopeCleanupPendingState",

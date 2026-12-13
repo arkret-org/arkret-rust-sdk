@@ -581,7 +581,7 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
         id_source: None,
-        derived_id_kinds: &["sidecar"],
+        derived_id_kinds: &["realm"],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_CONTEXT_ATTACH,
@@ -589,14 +589,9 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SIDECAR_CREATE,
-        id_source: Some(EventIdSource::EventDerived),
-        derived_id_kinds: &["sidecar"],
-    },
-    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
         id_source: None,
-        derived_id_kinds: &["sidecar"],
+        derived_id_kinds: &["realm"],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_EXCHANGE_CONTROL,
@@ -606,7 +601,12 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_PERMISSION_SET,
         id_source: None,
-        derived_id_kinds: &["sidecar"],
+        derived_id_kinds: &["realm"],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::SIDECAR_SOLO_BEGIN,
+        id_source: None,
+        derived_id_kinds: &["realm"],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SPACE_ARCHIVE,

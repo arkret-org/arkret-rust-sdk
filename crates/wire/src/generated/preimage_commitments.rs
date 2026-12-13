@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=67
+// Entries: preimage_commitments=70
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -35,6 +35,11 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/agent-operations.schema.json",
         json_pointer: "/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items/properties/agent_join_event_ref",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/agent-operations.schema.json",
+        json_pointer: "/$defs/sidecar_participant_authority_preimage/properties/solo_intent_event_ref",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -159,6 +164,11 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/event-envelope.schema.json",
+        json_pointer: "/allOf/153/then/properties/external_ref/properties/event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-envelope.schema.json",
         json_pointer: "/properties/event_id",
         commitment: PreimageCommitment::EnvelopeOmission,
     },
@@ -240,6 +250,11 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
         json_pointer: "/$defs/member_identity_update_payload/properties/replaces/items/properties/event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/event-payload.schema.json",
+        json_pointer: "/$defs/message_metadata/properties/sidecar_exchange_ref/properties/request_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

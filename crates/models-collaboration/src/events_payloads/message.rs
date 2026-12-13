@@ -30,6 +30,16 @@ pub enum MessageTrackName {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MessageRevisePayloadWire {
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    participant_authority_digest: Option<arkret_wire::Hash>,
+    #[serde(
+        default,
+        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
+    )]
+    audience_revision: Option<u64>,
     message_id: MessageId,
     #[serde(default)]
     track_name: Option<MessageTrackName>,
@@ -71,6 +81,8 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
             ));
         }
         Ok(Self {
+            participant_authority_digest: wire.participant_authority_digest,
+            audience_revision: wire.audience_revision,
             message_id: wire.message_id,
             track_name: wire.track_name,
             content: wire.content,

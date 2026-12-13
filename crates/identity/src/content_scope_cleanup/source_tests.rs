@@ -189,7 +189,31 @@ fn stable_intent_projection_before_signing_is_the_original_instance_formula() {
 }
 
 #[test]
-fn unsigned_source_projection_is_the_original_ten_field_signing_preimage() {
+fn replacement_manifest_is_signed_but_not_part_of_the_stable_intent() {
+    use arkret_models_crypto::ContentSupersededEndpoint;
+    let mut source = original_source();
+    let before = source.attestation.intent_digest().unwrap();
+    let item = ContentSupersededEndpoint {
+        endpoint: source.attestation.replacement.endpoint.clone(),
+        authorization_event_ref: source.attestation.inventory_entry.genesis_event_ref.clone(),
+    };
+    source.attestation.superseded_endpoints.push(item.clone());
+    source.attestation.validate().unwrap();
+    assert_eq!(before, source.attestation.intent_digest().unwrap());
+    assert!(verify(&source).is_err());
+    source.attestation.superseded_endpoints.push(item);
+    assert!(source.attestation.validate().is_err());
+    source.attestation.superseded_endpoints.truncate(1);
+    source.attestation.superseded_endpoints[0].authorization_event_ref = source
+        .attestation
+        .replacement
+        .authorization_event_ref
+        .clone();
+    assert!(source.attestation.validate().is_err());
+}
+
+#[test]
+fn unsigned_source_projection_matches_the_complete_signing_preimage() {
     let original = original_source();
     let source = &original.attestation;
     // This independent expression is the original owner before extraction.
