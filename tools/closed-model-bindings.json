@@ -24724,6 +24724,18 @@
       "reason": "Ordered responses must correlate with the submitted signal identities."
     },
     {
+      "rust_type": "crates/models-collaboration/src/sidecar.rs::SidecarProjectResumeView",
+      "schema": "agent-operations.schema.json#/$defs/sidecar_project_resume_view",
+      "category": "domain_semantics",
+      "reason": "Read-only project candidate must match the authenticated solo revision and MLS genesis."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sidecar.rs::SidecarAudienceState",
+      "schema": "agent-operations.schema.json#/$defs/sidecar_audience_state",
+      "category": "domain_semantics",
+      "reason": "Station signature covers the canonical current audience transcript."
+    },
+    {
       "rust_type": "crates/models-collaboration/src/events_payloads/sidecar.rs::SidecarAudienceConfirmPayload",
       "schema": "event-payload.schema.json#/$defs/sidecar_audience_confirm_payload",
       "category": "domain_semantics",
