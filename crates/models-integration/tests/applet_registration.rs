@@ -867,6 +867,24 @@ fn sample_authoring_request() -> AppletManagedActorAuthoringRequest {
 }
 
 #[test]
+fn bot_preview_binds_the_signed_authoring_basis() {
+    use arkret_models_integration::{AppletBotPreviewRequestBody, AppletBotPreviewResponseBody};
+    let response = AppletBotPreviewResponseBody {
+        authoring_request: sample_authoring_request(),
+    };
+    let basis = response.authoring_request.basis.bot().unwrap();
+    let request = AppletBotPreviewRequestBody {
+        effective_scope: basis.effective_scope.clone(),
+        service_id: basis.service_id.clone(),
+        request_id: basis.request_id.clone(),
+        display_name: basis.display_name.clone(),
+    };
+    response
+        .validate_for_request(&basis.applet_id, &request)
+        .unwrap();
+}
+
+#[test]
 fn install_preview_has_only_package_and_authoring_basis() {
     let package = finalized_package_with_required_fields();
     let evidence = sample_epoch_evidence(&package.service_id);

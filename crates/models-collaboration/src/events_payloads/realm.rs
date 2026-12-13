@@ -1038,6 +1038,7 @@ pub use crate::objects::productivity::SearchPolicy;
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct GhostExternalNamespace {
     pub protocol: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
 }
 
@@ -1070,7 +1071,9 @@ impl GhostExternalNamespace {
 #[serde(deny_unknown_fields)]
 pub struct GhostExternalRef {
     pub protocol: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub external_user_id: String,
 }
 

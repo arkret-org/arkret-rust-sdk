@@ -329,11 +329,26 @@ impl Client {
         applet_id: &arkret_wire::AppletId,
         request: &arkret_models_integration::AppletBotPreviewRequestBody,
     ) -> Result<arkret_models_integration::AppletBotPreviewResponseBody> {
-        self.send_operation(
-            bind(Operation::SelfAppletBotCommandPrepareV1, applet_id)?,
-            request,
-        )
-        .await
+        request.validate()?;
+        let (source, destination) = self.service_signature_identity.as_ref().ok_or_else(|| {
+            crate::Error::Protocol("Bot preview requires a Service signer".into())
+        })?;
+        if source != &request.service_id {
+            return Err(crate::Error::Protocol("Bot preview source mismatch".into()));
+        }
+        let response: arkret_models_integration::AppletBotPreviewResponseBody = self
+            .send_operation(
+                bind(Operation::SelfAppletBotCommandPrepareV1, applet_id)?,
+                request,
+            )
+            .await?;
+        response.validate_for_request(applet_id, request)?;
+        if destination != &response.authoring_request.governance_station_id {
+            return Err(crate::Error::Protocol(
+                "Bot preview Station mismatch".into(),
+            ));
+        }
+        Ok(response)
     }
     pub async fn management_review_request(
         &self,

@@ -12,8 +12,20 @@ use crate::AppletManagedActorAuthoringRequest;
 #[serde(deny_unknown_fields)]
 pub struct GhostExternalTuple {
     pub protocol: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub external_id: String,
+}
+
+impl From<&arkret_models_collaboration::events_payloads::GhostExternalRef> for GhostExternalTuple {
+    fn from(value: &arkret_models_collaboration::events_payloads::GhostExternalRef) -> Self {
+        Self {
+            protocol: value.protocol.clone(),
+            instance_id: value.instance_id.clone(),
+            external_id: value.external_user_id.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

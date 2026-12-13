@@ -914,7 +914,9 @@ pub struct ThirdPartyUserQuery {
     pub applet_id: AppletId,
     pub realm_id: RealmId,
     pub protocol: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub external_id: String,
 }
 
@@ -928,22 +930,13 @@ impl ThirdPartyUserQuery {
     }
 
     pub fn validate(&self) -> Result<()> {
-        if self.protocol.is_empty()
-            || self.protocol.len() > 64
-            || !self.protocol.as_bytes()[0].is_ascii_lowercase()
-            || !self.protocol.bytes().all(|byte| {
-                byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"_.-".contains(&byte)
-            })
-            || self.instance_id.is_empty()
-            || self.external_id.is_empty()
-            || self.instance_id.starts_with("ak:")
-            || self.external_id.starts_with("ak:")
-        {
-            return Err(WireError::Protocol(
-                "third-party user lookup requires an exact external tuple".into(),
-            ));
+        arkret_models_collaboration::events_payloads::GhostExternalNamespace {
+            protocol: self.protocol.clone(),
+            instance_id: self.instance_id.clone(),
         }
-        Ok(())
+        .validate()?;
+        arkret_wire::validate_bounded_non_typed_identifier(&self.external_id, 256)
+            .map_err(|reason| WireError::Protocol(reason.into()))
     }
 }
 
@@ -955,9 +948,9 @@ pub struct AppletThirdPartyUserLookupResponseBody {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_optional_realm_actor"
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub actor_id: Option<ActorId>,
+    pub actor_id: Option<arkret_wire::GhostActorId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -972,9 +965,7 @@ impl AppletThirdPartyUserLookupResponseBody {
         let valid = match (&self.actor_id, &self.external_ref) {
             (Some(actor), Some(external)) => {
                 self.exists
-                    && actor
-                        .as_realm_actor_id()
-                        .is_some_and(|id| id.realm_id == query.realm_id)
+                    && actor.realm_ghost_id().realm_id == query.realm_id
                     && external == &query.external_ref()
             }
             (None, None) => !self.exists,
@@ -1019,12 +1010,12 @@ mod actor_view_tests {
                 [7; 32],
             )),
             protocol: "slack".into(),
-            instance_id: "T123".into(),
-            external_id: "U123".into(),
+            instance_id: "T".into(),
+            external_id: "用".repeat(256),
         };
-        let actor = ActorId::realm(arkret_wire::RealmActorId::new(
+        let actor = arkret_wire::GhostActorId::new(arkret_wire::RealmGhostId::from_creation(
             query.realm_id.clone(),
-            "ak:did_core:webvh:zlookup".parse().unwrap(),
+            &EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [8; 32]),
         ));
         let response = AppletThirdPartyUserLookupResponseBody {
             exists: true,
@@ -1032,6 +1023,15 @@ mod actor_view_tests {
             external_ref: Some(query.external_ref()),
         };
         response.validate_for_query(&query).unwrap();
+        let source = arkret_models_collaboration::events_payloads::GhostExternalRef {
+            protocol: query.protocol.clone(),
+            instance_id: query.instance_id.clone(),
+            external_user_id: query.external_id.clone(),
+        };
+        assert_eq!(query.external_ref(), GhostExternalTuple::from(&source));
+        let decoded: AppletThirdPartyUserLookupResponseBody =
+            serde_json::from_value(serde_json::to_value(&response).unwrap()).unwrap();
+        assert_eq!(decoded, response);
         let registry = arkret_schema_conformance::schema_registry_from_default_spec_artifacts()
             .unwrap()
             .unwrap();
@@ -1674,7 +1674,13 @@ pub struct AppletBotAuthoringRequestBasis {
 impl AppletBotAuthoringRequestBasis {
     pub const SCHEMA: &'static str = arkret_wire::SchemaId::APPLET_BOT_AUTHORING_REQUEST_BASIS_V1;
     pub fn validate(&self) -> Result<()> {
-        if self.schema != Self::SCHEMA || self.purpose != AppletManagedActorPurpose::ProvisionBot {
+        if let Some(name) = &self.display_name {
+            arkret_wire::validate_single_line_display_text(name, 256)?;
+        }
+        if self.schema != Self::SCHEMA
+            || self.purpose != AppletManagedActorPurpose::ProvisionBot
+            || self.effective_scope.as_realm_scope().is_none()
+        {
             return Err(WireError::Protocol("invalid Bot authoring basis".into()));
         }
         Ok(())
@@ -1685,18 +1691,73 @@ impl AppletBotAuthoringRequestBasis {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppletBotPreviewRequestBody {
-    pub service_id: DidCoreId,
     pub effective_scope: ScopeRef,
+    pub service_id: DidCoreId,
     pub request_id: arkret_wire::RequestId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_preview_name"
+    )]
     pub display_name: Option<String>,
 }
+
+fn deserialize_preview_name<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<String>, D::Error> {
+    let name = String::deserialize(d)?;
+    if name.is_empty() {
+        return Err(serde::de::Error::custom("empty Bot preview display name"));
+    }
+    Ok(Some(name))
+}
+
+impl AppletBotPreviewRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        if self.effective_scope.as_realm_scope().is_none()
+            || self.display_name.as_ref().is_some_and(String::is_empty)
+        {
+            return Err(WireError::Protocol(
+                "invalid Bot preview scope or display name".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppletBotPreviewResponseBody {
     pub authoring_request: AppletManagedActorAuthoringRequest,
 }
+impl AppletBotPreviewResponseBody {
+    pub fn validate_for_request(
+        &self,
+        applet_id: &AppletId,
+        request: &AppletBotPreviewRequestBody,
+    ) -> Result<()> {
+        request.validate()?;
+        self.authoring_request.validate_bindings()?;
+        let basis = self
+            .authoring_request
+            .basis
+            .bot()
+            .ok_or_else(|| WireError::Protocol("expected Bot provisioning basis".into()))?;
+        if &basis.applet_id != applet_id
+            || basis.effective_scope != request.effective_scope
+            || basis.service_id != request.service_id
+            || basis.request_id != request.request_id
+            || basis.display_name != request.display_name
+        {
+            return Err(WireError::Protocol(
+                "Bot preview basis differs from request".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Covered RFC9421 metadata for one accepted Realm actor Device.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

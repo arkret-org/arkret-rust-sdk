@@ -82,14 +82,34 @@ pub struct Mention {
     pub resolved_at: Option<DateTime<Utc>>,
 }
 
+/// Closed set of Realm-local direct mention targets.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum RealmMentionSubject {
+    Realm {
+        realm_actor_id: arkret_wire::RealmActorId,
+    },
+    Ghost {
+        realm_ghost_id: arkret_wire::RealmGhostId,
+    },
+}
+
+impl RealmMentionSubject {
+    pub fn realm_id(&self) -> &RealmId {
+        match self {
+            Self::Realm { realm_actor_id } => &realm_actor_id.realm_id,
+            Self::Ghost { realm_ghost_id } => &realm_ghost_id.realm_id,
+        }
+    }
+}
+
 /// A Realm-local Bot/Ghost mention. Global handles and Agent selector
 /// metadata have no meaning for this identity branch.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmMention {
     pub kind: MentionKind,
-    #[serde(deserialize_with = "deserialize_realm_subject")]
-    pub subject_actor_id: ActorId,
+    pub subject_actor_id: RealmMentionSubject,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -111,18 +131,6 @@ pub struct RealmMention {
     pub resolved_at: Option<DateTime<Utc>>,
 }
 
-fn deserialize_realm_subject<'de, D>(deserializer: D) -> Result<ActorId, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let actor = ActorId::deserialize(deserializer)?;
-    let subject = actor
-        .as_realm_actor_id()
-        .ok_or_else(|| serde::de::Error::custom("mention subject must be a Realm actor"))?;
-    subject.validate().map_err(serde::de::Error::custom)?;
-    Ok(actor)
-}
-
 fn deserialize_mention_timestamp<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -138,13 +146,23 @@ impl RealmMention {
         subject.validate().map_err(|_| {
             ContentBlockValidationError::new("mention subject must be a valid Realm actor")
         })?;
-        Ok(Self {
+        Ok(Self::from_subject(RealmMentionSubject::Realm {
+            realm_actor_id: subject.clone(),
+        }))
+    }
+
+    pub fn ghost(realm_ghost_id: arkret_wire::RealmGhostId) -> Self {
+        Self::from_subject(RealmMentionSubject::Ghost { realm_ghost_id })
+    }
+
+    fn from_subject(subject_actor_id: RealmMentionSubject) -> Self {
+        Self {
             kind: MentionKind::Mention,
             subject_actor_id,
             display_name_at_time: None,
             mention_text_original: None,
             resolved_at: None,
-        })
+        }
     }
 }
 
@@ -238,7 +256,7 @@ pub enum MentionNode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MentionTarget<'a> {
     Subject(&'a AccountId),
-    RealmSubject(&'a ActorId),
+    RealmSubject(&'a RealmMentionSubject),
     Audience(AudienceMentionAudience),
 }
 
@@ -356,19 +374,24 @@ pub fn collect_mention_subject_account_ids(
         .collect())
 }
 
-/// Collect complete direct identities without converting a Realm subject into
-/// an Account or comparing only its principal component.
+/// Collect principal-bearing mentions in contexts that cannot address Ghosts.
+/// Use collect_mention_nodes for complete targets, including keyless identities.
 pub fn collect_mention_subject_actor_ids(
     content: &Value,
 ) -> ContentBlockValidationResult<Vec<ActorId>> {
-    Ok(collect_mention_nodes(content)?
+    collect_mention_nodes(content)?
         .into_iter()
         .filter_map(|node| match node {
-            MentionNode::Mention(mention) => Some(ActorId::account(mention.subject_account_id)),
-            MentionNode::RealmMention(mention) => Some(mention.subject_actor_id),
+            MentionNode::Mention(mention) => Some(Ok(ActorId::account(mention.subject_account_id))),
+            MentionNode::RealmMention(mention) => Some(match mention.subject_actor_id {
+                RealmMentionSubject::Realm { realm_actor_id } => Ok(ActorId::realm(realm_actor_id)),
+                RealmMentionSubject::Ghost { .. } => Err(ContentBlockValidationError::new(
+                    "Ghost has no signing principal",
+                )),
+            }),
             MentionNode::AudienceMention(_) => None,
         })
-        .collect())
+        .collect()
 }
 
 /// Apply the message context after decryption or before plaintext admission.
@@ -379,11 +402,7 @@ pub fn validate_mentions_in_realm(
 ) -> ContentBlockValidationResult<()> {
     for node in collect_mention_nodes(content)? {
         if let MentionNode::RealmMention(mention) = node
-            && mention
-                .subject_actor_id
-                .as_realm_actor_id()
-                .map(|id| &id.realm_id)
-                != Some(realm_id)
+            && mention.subject_actor_id.realm_id() != realm_id
         {
             return Err(ContentBlockValidationError::new(
                 "mention subject belongs to another Realm",

@@ -43,6 +43,23 @@ fn realm_mentions_match_the_formal_closed_branch() {
     registry
         .register_fragment("test:mention", schema, "#/$defs/mention_node")
         .unwrap();
+    let realm = RealmId::new(REALM).unwrap();
+    let ghost = arkret_wire::RealmGhostId::from_creation(
+        realm.clone(),
+        &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [8; 32]),
+    );
+    let node = MentionNode::RealmMention(RealmMention::ghost(ghost));
+    let encoded = serde_json::to_value(&node).unwrap();
+    registry.validate_value("test:mention", &encoded).unwrap();
+    assert_eq!(
+        serde_json::from_value::<MentionNode>(encoded.clone()).unwrap(),
+        node
+    );
+    validate_mentions_in_realm(
+        &json!({"kind":"ak.content.text","body":"Hello","mentions":[encoded]}),
+        &realm,
+    )
+    .unwrap();
     let valid = mention();
     registry.validate_value("test:mention", &valid).unwrap();
     let node: MentionNode = serde_json::from_value(valid.clone()).unwrap();

@@ -67,6 +67,25 @@ impl RealmGhostId {
     }
 }
 
+/// A keyless represented actor. This identity never supplies a signing principal.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum GhostActorId {
+    Ghost { realm_ghost_id: RealmGhostId },
+}
+
+impl GhostActorId {
+    pub fn new(realm_ghost_id: RealmGhostId) -> Self {
+        Self::Ghost { realm_ghost_id }
+    }
+
+    pub fn realm_ghost_id(&self) -> &RealmGhostId {
+        let Self::Ghost { realm_ghost_id } = self;
+        realm_ghost_id
+    }
+}
+
 /// Permanent identity of a managed Realm Actor inside one Realm.
 /// Governance changes never change either component of this identity.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
