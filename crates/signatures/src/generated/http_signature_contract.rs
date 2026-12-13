@@ -276,6 +276,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.self.keys.keypackages.read.claim.v1",
             "ak.self.keys.keypackages.upload.create.v1",
             "ak.self.mls.read.group_state_material.v1",
+            "ak.self.mls.read.removal_targets.v1",
             "ak.self.mls.read.roster_authority.v1",
             "ak.self.signer_keys.read.resolve.v1",
             "ak.self.current_state.read.exact.v1",

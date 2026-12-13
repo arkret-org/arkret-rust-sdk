@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=36, special_forms=15, actions=143, approval_carriers=4, schemas=239,
+// Entries: id_kinds=36, special_forms=15, actions=144, approval_carriers=4, schemas=239,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -2749,6 +2749,22 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approval_requirement_eligibility:
             ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
         approval_evidence_carrier_id: None,
+        approver_capability_action: None,
+    },
+    CapabilityActionDescriptor {
+        action: CapabilityActionId::SidecarEndpointConfirm,
+        category: "general",
+        risk_tier: CapabilityRiskTier::Low,
+        required_constraints: &[],
+        required_evaluator_checks: &[],
+        target_event_kinds: &[event_kind_str::SIDECAR_ENDPOINT_CONFIRM],
+        grant_authority_actions: &[],
+        profile: Some("ak.profile.sidecar.v1"),
+        root_control_only: false,
+        subject_only: false,
+        event_mapping_kind: "same_name",
+        approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
+        approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {

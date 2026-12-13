@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/applet-managed-authority-registry.json
 // Input: registry/contract-registry.json
-// Entries: managed_device_operations=26
+// Entries: managed_device_operations=27
 
 use super::{CapabilityActionId, ServiceOperationId};
 
@@ -75,6 +75,9 @@ pub const fn applet_managed_device_scope_rule(
             )
         }
         ServiceOperationId::SelfMlsReadGroupStateMaterialV1 => {
+            ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
+        }
+        ServiceOperationId::SelfMlsReadRemovalTargetsV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
         ServiceOperationId::SelfMlsReadRosterAuthorityV1 => {

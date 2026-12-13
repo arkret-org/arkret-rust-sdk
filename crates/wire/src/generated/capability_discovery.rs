@@ -530,6 +530,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::PeerMlsReadRemovalTargetsV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::PeerMlsReadRosterAuthorityV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -771,6 +775,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfMlsReadGroupStateMaterialV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfMlsReadRemovalTargetsV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

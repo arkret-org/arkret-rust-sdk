@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=193
+// Entries: registered=195
 
 use serde::{Deserialize, Serialize};
 
@@ -80,6 +80,7 @@ pub enum ServiceOperationId {
     PeerMlsCommandReconcileRecoveryScopeV1,
     PeerMlsReadClaimFinalityV1,
     PeerMlsReadGroupStateMaterialV1,
+    PeerMlsReadRemovalTargetsV1,
     PeerMlsReadRosterAuthorityV1,
     PeerRealmActorReadMaterialV1,
     PeerRealmAuthorityCommandHandoffV1,
@@ -174,6 +175,7 @@ pub enum ServiceOperationId {
     SelfMlsCommandReconcileRecoveryScopeV1,
     SelfMlsContentRecoveryResourceGetV1,
     SelfMlsReadGroupStateMaterialV1,
+    SelfMlsReadRemovalTargetsV1,
     SelfMlsReadRosterAuthorityV1,
     SelfReadCursorReadListV1,
     SelfRealmReadStreamsV1,
@@ -276,6 +278,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
     ServiceOperationId::PEER_MLS_READ_CLAIM_FINALITY_V1,
     ServiceOperationId::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1,
+    ServiceOperationId::PEER_MLS_READ_REMOVAL_TARGETS_V1,
     ServiceOperationId::PEER_MLS_READ_ROSTER_AUTHORITY_V1,
     ServiceOperationId::PEER_REALM_ACTOR_READ_MATERIAL_V1,
     ServiceOperationId::PEER_REALM_AUTHORITY_COMMAND_HANDOFF_V1,
@@ -370,6 +373,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1,
     ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
+    ServiceOperationId::SELF_MLS_READ_REMOVAL_TARGETS_V1,
     ServiceOperationId::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
     ServiceOperationId::SELF_READ_CURSOR_READ_LIST_V1,
     ServiceOperationId::SELF_REALM_READ_STREAMS_V1,
@@ -512,6 +516,7 @@ impl ServiceOperationId {
         Self::PeerMlsCommandReconcileRecoveryScopeV1,
         Self::PeerMlsReadClaimFinalityV1,
         Self::PeerMlsReadGroupStateMaterialV1,
+        Self::PeerMlsReadRemovalTargetsV1,
         Self::PeerMlsReadRosterAuthorityV1,
         Self::PeerRealmActorReadMaterialV1,
         Self::PeerRealmAuthorityCommandHandoffV1,
@@ -606,6 +611,7 @@ impl ServiceOperationId {
         Self::SelfMlsCommandReconcileRecoveryScopeV1,
         Self::SelfMlsContentRecoveryResourceGetV1,
         Self::SelfMlsReadGroupStateMaterialV1,
+        Self::SelfMlsReadRemovalTargetsV1,
         Self::SelfMlsReadRosterAuthorityV1,
         Self::SelfReadCursorReadListV1,
         Self::SelfRealmReadStreamsV1,
@@ -762,6 +768,8 @@ impl ServiceOperationId {
     pub const PEER_MLS_READ_CLAIM_FINALITY_V1: &'static str = "ak.peer.mls.read.claim_finality.v1";
     pub const PEER_MLS_READ_GROUP_STATE_MATERIAL_V1: &'static str =
         "ak.peer.mls.read.group_state_material.v1";
+    pub const PEER_MLS_READ_REMOVAL_TARGETS_V1: &'static str =
+        "ak.peer.mls.read.removal_targets.v1";
     pub const PEER_MLS_READ_ROSTER_AUTHORITY_V1: &'static str =
         "ak.peer.mls.read.roster_authority.v1";
     pub const PEER_REALM_ACTOR_READ_MATERIAL_V1: &'static str =
@@ -924,6 +932,8 @@ impl ServiceOperationId {
         "ak.self.mls.content_recovery.resource.get.v1";
     pub const SELF_MLS_READ_GROUP_STATE_MATERIAL_V1: &'static str =
         "ak.self.mls.read.group_state_material.v1";
+    pub const SELF_MLS_READ_REMOVAL_TARGETS_V1: &'static str =
+        "ak.self.mls.read.removal_targets.v1";
     pub const SELF_MLS_READ_ROSTER_AUTHORITY_V1: &'static str =
         "ak.self.mls.read.roster_authority.v1";
     pub const SELF_READ_CURSOR_READ_LIST_V1: &'static str = "ak.self.read_cursor.read.list.v1";
@@ -1083,6 +1093,7 @@ impl ServiceOperationId {
             }
             Self::PeerMlsReadClaimFinalityV1 => Self::PEER_MLS_READ_CLAIM_FINALITY_V1,
             Self::PeerMlsReadGroupStateMaterialV1 => Self::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1,
+            Self::PeerMlsReadRemovalTargetsV1 => Self::PEER_MLS_READ_REMOVAL_TARGETS_V1,
             Self::PeerMlsReadRosterAuthorityV1 => Self::PEER_MLS_READ_ROSTER_AUTHORITY_V1,
             Self::PeerRealmActorReadMaterialV1 => Self::PEER_REALM_ACTOR_READ_MATERIAL_V1,
             Self::PeerRealmAuthorityCommandHandoffV1 => {
@@ -1231,6 +1242,7 @@ impl ServiceOperationId {
                 Self::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1
             }
             Self::SelfMlsReadGroupStateMaterialV1 => Self::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1,
+            Self::SelfMlsReadRemovalTargetsV1 => Self::SELF_MLS_READ_REMOVAL_TARGETS_V1,
             Self::SelfMlsReadRosterAuthorityV1 => Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1,
             Self::SelfReadCursorReadListV1 => Self::SELF_READ_CURSOR_READ_LIST_V1,
             Self::SelfRealmReadStreamsV1 => Self::SELF_REALM_READ_STREAMS_V1,
@@ -1423,6 +1435,7 @@ impl ServiceOperationId {
             Self::PEER_MLS_READ_GROUP_STATE_MATERIAL_V1 => {
                 Some(Self::PeerMlsReadGroupStateMaterialV1)
             }
+            Self::PEER_MLS_READ_REMOVAL_TARGETS_V1 => Some(Self::PeerMlsReadRemovalTargetsV1),
             Self::PEER_MLS_READ_ROSTER_AUTHORITY_V1 => Some(Self::PeerMlsReadRosterAuthorityV1),
             Self::PEER_REALM_ACTOR_READ_MATERIAL_V1 => Some(Self::PeerRealmActorReadMaterialV1),
             Self::PEER_REALM_AUTHORITY_COMMAND_HANDOFF_V1 => {
@@ -1613,6 +1626,7 @@ impl ServiceOperationId {
             Self::SELF_MLS_READ_GROUP_STATE_MATERIAL_V1 => {
                 Some(Self::SelfMlsReadGroupStateMaterialV1)
             }
+            Self::SELF_MLS_READ_REMOVAL_TARGETS_V1 => Some(Self::SelfMlsReadRemovalTargetsV1),
             Self::SELF_MLS_READ_ROSTER_AUTHORITY_V1 => Some(Self::SelfMlsReadRosterAuthorityV1),
             Self::SELF_READ_CURSOR_READ_LIST_V1 => Some(Self::SelfReadCursorReadListV1),
             Self::SELF_REALM_READ_STREAMS_V1 => Some(Self::SelfRealmReadStreamsV1),
@@ -3287,6 +3301,24 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerMlsReadRemovalTargetsV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/mls/removal-targets",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -5224,6 +5256,24 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfMlsReadRemovalTargetsV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/mls/removal-targets/query",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,

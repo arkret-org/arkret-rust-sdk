@@ -1171,9 +1171,9 @@ impl SchemaId {
     /// Holder-side encrypted Account Data plaintext for ak.read_receipt.preferences.
     pub const READ_RECEIPT_PREFERENCES_V1: &'static str = "ak.schema.read_receipt_preferences.v1";
     pub const REALM_V1: &'static str = "ak.schema.realm.v1";
-    /// Realm-owned Applet Bot/Ghost private identity/control contract.
+    /// Realm-owned Applet Bot or managed bridge gateway private identity/control contract.
     pub const REALM_ACTOR_CREATE_V1: &'static str = "ak.schema.realm_actor_create.v1";
-    /// Realm-owned Applet Bot/Ghost private identity/control contract.
+    /// Realm-owned Applet Bot or managed bridge gateway private identity/control contract.
     pub const REALM_ACTOR_MATERIAL_V1: &'static str = "ak.schema.realm_actor_material.v1";
     /// Genesis-to-current authority discovery proof bundle.
     pub const REALM_AUTHORITY_BUNDLE_V1: &'static str = "ak.schema.realm_authority_bundle.v1";

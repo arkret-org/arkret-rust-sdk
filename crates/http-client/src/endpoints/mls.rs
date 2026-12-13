@@ -5,7 +5,8 @@ use arkret_models_collaboration::mls_group_state_material::{
     MlsMemberGroupStateMaterialReadRequestBody,
 };
 use arkret_models_collaboration::mls_roster_authority::{
-    MlsMemberRosterAuthorityReadRequestBody, MlsRosterAuthorityReadRequestBody,
+    MlsMemberRosterAuthorityReadRequestBody, MlsRemovalTargetsReadRequestBody,
+    MlsRemovalTargetsReadResponseBody, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
@@ -168,5 +169,33 @@ impl Client {
             self.send_operation(Operation::SelfMlsReadRosterAuthorityV1, request).await?;
         page.roster.validate_continuation()?;
         Ok(page)
+    }
+
+    /// Obtain a restricted projection. Verify the governor signature and the
+    /// local winning tree before deriving any Remove.
+    pub async fn self_mls_removal_targets(
+        &self,
+        request: &MlsRemovalTargetsReadRequestBody,
+    ) -> Result<MlsRemovalTargetsReadResponseBody> {
+        request.validate()?;
+        let response: MlsRemovalTargetsReadResponseBody = self
+            .send_operation(Operation::SelfMlsReadRemovalTargetsV1, request)
+            .await?;
+        response.validate_for_request(request, chrono::Utc::now())?;
+        Ok(response)
+    }
+
+    /// Obtain a restricted projection. Verify the governor signature and the
+    /// local winning tree before deriving any Remove.
+    pub async fn peer_mls_removal_targets(
+        &self,
+        request: &MlsRemovalTargetsReadRequestBody,
+    ) -> Result<MlsRemovalTargetsReadResponseBody> {
+        request.validate()?;
+        let response: MlsRemovalTargetsReadResponseBody = self
+            .send_operation(Operation::PeerMlsReadRemovalTargetsV1, request)
+            .await?;
+        response.validate_for_request(request, chrono::Utc::now())?;
+        Ok(response)
     }
 }

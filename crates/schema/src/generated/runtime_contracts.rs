@@ -376,6 +376,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::PeerErasureReceiptCommandSubmitV1,
             ServiceOperationId::PeerErasureReceiptResourceGetV1,
             ServiceOperationId::PeerMlsReadGroupStateMaterialV1,
+            ServiceOperationId::PeerMlsReadRemovalTargetsV1,
             ServiceOperationId::PeerMlsReadRosterAuthorityV1,
             ServiceOperationId::PeerCommittedEventReadScanV1,
             ServiceOperationId::PeerInvitesCommandSubmitV1,
@@ -446,6 +447,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         profile: None,
         operations: &[
             ServiceOperationId::SelfMlsReadGroupStateMaterialV1,
+            ServiceOperationId::SelfMlsReadRemovalTargetsV1,
             ServiceOperationId::SelfMlsReadRosterAuthorityV1,
             ServiceOperationId::SelfMlsCommandReconcileRecoveryScopeV1,
         ],

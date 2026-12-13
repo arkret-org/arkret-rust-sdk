@@ -229,6 +229,46 @@ fn verify_station_signature_in_document(
     .map_err(|error| WireError::Protocol(error.to_string()))
 }
 
+/// Winning local tree and authority coordinates for one restricted read.
+pub struct MlsRemovalTargetsContext<'a> {
+    pub station_id: &'a DidCoreId,
+    pub governance_generation: u64,
+    pub public_tree_ref: &'a arkret_wire::BlobRef,
+    pub epoch: u64,
+    pub current_key_access_revision: u64,
+    pub covered_key_access_revision: u64,
+}
+
+/// Verify the signed projection against independently obtained current state.
+/// The caller still checks that every returned leaf is occupied in this tree.
+pub fn verify_mls_removal_targets(
+    response: &crate::MlsRemovalTargetsReadResponseBody,
+    request: &crate::MlsRemovalTargetsReadRequestBody,
+    expected: &MlsRemovalTargetsContext<'_>,
+    resolution: &AuthenticatedServiceResolution,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<(), WireError> {
+    response.validate_for_request(request, now)?;
+    if &response.governance_station_id != expected.station_id
+        || response.governance_generation != expected.governance_generation
+        || &response.public_tree_ref != expected.public_tree_ref
+        || response.epoch != expected.epoch
+        || response.current_key_access_revision != expected.current_key_access_revision
+        || response.covered_key_access_revision != expected.covered_key_access_revision
+    {
+        return Err(WireError::Protocol(
+            "stale MLS removal target projection".into(),
+        ));
+    }
+    verify_station_signature(
+        expected.station_id,
+        response.issued_at,
+        &response.signature,
+        &response.signing_bytes()?,
+        resolution,
+    )
+}
+
 /// Verify the governance Station's signature and exact selector binding for
 /// one roster manifest. Page completeness and RFC public-tree matching remain
 /// mandatory after all pages are fetched.

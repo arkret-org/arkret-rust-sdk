@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=193
+// Entries: operations=195
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -387,6 +387,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DigestMismatch),
         OperationSpecificError::Code(ErrorCode::StateMismatch),
         OperationSpecificError::Code(ErrorCode::LimitExceeded),
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+    ],
+    &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
@@ -857,6 +861,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+        OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),

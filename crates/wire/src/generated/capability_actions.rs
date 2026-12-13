@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=143
+// Entries: registered=144
 
 use serde::{Deserialize, Serialize};
 
@@ -130,6 +130,7 @@ pub enum CapabilityActionId {
     SelfKeysBackupsResourceReplaceV1,
     SelfRealmStateSnapshotReadByRefV1,
     SelfRealmStateSnapshotReadManifestHeadV1,
+    SidecarEndpointConfirm,
     SidecarEnsure,
     SidecarExchangeControl,
     SidecarWrite,
@@ -277,6 +278,7 @@ impl CapabilityActionId {
         Self::SelfKeysBackupsResourceReplaceV1,
         Self::SelfRealmStateSnapshotReadByRefV1,
         Self::SelfRealmStateSnapshotReadManifestHeadV1,
+        Self::SidecarEndpointConfirm,
         Self::SidecarEnsure,
         Self::SidecarExchangeControl,
         Self::SidecarWrite,
@@ -431,6 +433,7 @@ impl CapabilityActionId {
         "ak.self.realm_state_snapshot.read.by_ref.v1";
     pub const SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1: &'static str =
         "ak.self.realm_state_snapshot.read.manifest_head.v1";
+    pub const SIDECAR_ENDPOINT_CONFIRM: &'static str = "ak.sidecar.endpoint.confirm";
     pub const SIDECAR_ENSURE: &'static str = "ak.sidecar.ensure";
     pub const SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.sidecar.exchange.control";
     pub const SIDECAR_WRITE: &'static str = "ak.sidecar.write";
@@ -585,6 +588,7 @@ impl CapabilityActionId {
             Self::SelfRealmStateSnapshotReadManifestHeadV1 => {
                 Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1
             }
+            Self::SidecarEndpointConfirm => Self::SIDECAR_ENDPOINT_CONFIRM,
             Self::SidecarEnsure => Self::SIDECAR_ENSURE,
             Self::SidecarExchangeControl => Self::SIDECAR_EXCHANGE_CONTROL,
             Self::SidecarWrite => Self::SIDECAR_WRITE,
@@ -743,6 +747,7 @@ impl CapabilityActionId {
             Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1 => {
                 Some(Self::SelfRealmStateSnapshotReadManifestHeadV1)
             }
+            Self::SIDECAR_ENDPOINT_CONFIRM => Some(Self::SidecarEndpointConfirm),
             Self::SIDECAR_ENSURE => Some(Self::SidecarEnsure),
             Self::SIDECAR_EXCHANGE_CONTROL => Some(Self::SidecarExchangeControl),
             Self::SIDECAR_WRITE => Some(Self::SidecarWrite),
