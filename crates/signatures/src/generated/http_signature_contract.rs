@@ -61,10 +61,7 @@ const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
     },
 ];
 const SIGNAL_RELAY_V1_CONDITIONAL_COMPONENTS: &[HttpSignatureConditionalComponentDescriptor] =
-    &[HttpSignatureConditionalComponentDescriptor {
-        component: "destination-service-endpoint-digest",
-        condition: "the destination is reached through a shared ingress",
-    }];
+    &[];
 const APPLET_TRANSACTION_V1_CONDITIONAL_COMPONENTS:
     &[HttpSignatureConditionalComponentDescriptor] = &[];
 const CLIENT_SESSION_POP_V1_CONDITIONAL_COMPONENTS:
@@ -112,16 +109,9 @@ const APPLET_MANAGED_DEVICE_V1_CONDITIONAL_COMPONENTS:
     },
 ];
 const CALL_INVITATION_V1_CONDITIONAL_COMPONENTS: &[HttpSignatureConditionalComponentDescriptor] =
-    &[HttpSignatureConditionalComponentDescriptor {
-        component: "destination-service-endpoint-digest",
-        condition: "the destination is reached through a shared ingress",
-    }];
+    &[];
 const CONSENT_CURRENT_READ_V1_CONDITIONAL_COMPONENTS:
-    &[HttpSignatureConditionalComponentDescriptor] =
-    &[HttpSignatureConditionalComponentDescriptor {
-        component: "destination-service-endpoint-digest",
-        condition: "the destination is reached through a shared ingress",
-    }];
+    &[HttpSignatureConditionalComponentDescriptor] = &[];
 const REALM_ACTOR_CONTROL_V1_CONDITIONAL_COMPONENTS:
     &[HttpSignatureConditionalComponentDescriptor] = &[
     HttpSignatureConditionalComponentDescriptor {

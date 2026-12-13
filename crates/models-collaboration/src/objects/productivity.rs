@@ -1675,13 +1675,13 @@ impl FileTransferKeyDelivery {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct FileTransferKeyMessage {
+pub struct FileTransferKeyContent {
     pub transfer_id: String,
     pub key_envelope: FileTransferKeyEnvelope,
     pub expires_at: String,
 }
 
-impl FileTransferKeyMessage {
+impl FileTransferKeyContent {
     pub fn validate(&self) -> Result<()> {
         validate_file_transfer_id(&self.transfer_id)?;
         self.key_envelope.validate()?;

@@ -10,13 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::authority_commit::EventAdmissionSubmission;
-use crate::error::{Result, WireError};
 use crate::event_envelope::Event;
-
-/// Largest batch one `ak.self.events.command.submit.v1` request may carry
-/// (`service-operation-dtos.schema.json#/$defs/EventsSubmitBatchRequestBody`
-/// `events.maxItems`).
-pub const EVENTS_SUBMIT_BATCH_MAX_EVENTS: usize = 500;
 
 /// Actor-supplied `ak.self.events.command.submit.v1` input envelope.
 ///
@@ -64,37 +58,6 @@ impl From<EventSubmitEnvelope> for EventAdmissionSubmission {
 impl From<EventAdmissionSubmission> for EventSubmitEnvelope {
     fn from(submission: EventAdmissionSubmission) -> Self {
         Self(submission.event)
-    }
-}
-
-/// Batch `ak.self.events.command.submit.v1` request used by account clients.
-// Field declaration order is byte-for-byte the properties order of
-// service-operation-dtos.schema.json#/$defs/EventsSubmitBatchRequestBody.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EventsSubmitBatchRequestBody {
-    pub events: Vec<EventAdmissionSubmission>,
-}
-
-impl EventsSubmitBatchRequestBody {
-    pub fn new(events: Vec<EventAdmissionSubmission>) -> Result<Self> {
-        let body = Self { events };
-        body.validate()?;
-        Ok(body)
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        if self.events.is_empty() {
-            return Err(WireError::Protocol(
-                "events submit batch must carry at least one Event".to_owned(),
-            ));
-        }
-        if self.events.len() > EVENTS_SUBMIT_BATCH_MAX_EVENTS {
-            return Err(WireError::Protocol(format!(
-                "events submit batch must carry at most {EVENTS_SUBMIT_BATCH_MAX_EVENTS} Events"
-            )));
-        }
-        Ok(())
     }
 }
 
@@ -163,47 +126,5 @@ mod tests {
         let submission = EventAdmissionSubmission::from(envelope.clone());
         assert_eq!(submission.event, *envelope.event());
         assert_eq!(EventSubmitEnvelope::from(submission), envelope);
-    }
-
-    #[test]
-    fn batch_body_round_trips_over_commit_submissions() {
-        let body =
-            EventsSubmitBatchRequestBody::new(vec![EventAdmissionSubmission::new(fixture_event())])
-                .unwrap();
-        let encoded = serde_json::to_value(&body).unwrap();
-        assert!(encoded["events"][0].get("event").is_some());
-
-        let decoded: EventsSubmitBatchRequestBody = serde_json::from_value(encoded).unwrap();
-        assert_eq!(decoded, body);
-        decoded.validate().unwrap();
-    }
-
-    #[test]
-    fn batch_body_rejects_unknown_members() {
-        let encoded = json!({
-            "events": [{"event": serde_json::to_value(fixture_event()).unwrap()}],
-            "lane": "standard"
-        });
-        assert!(serde_json::from_value::<EventsSubmitBatchRequestBody>(encoded).is_err());
-    }
-
-    #[test]
-    fn batch_body_rejects_a_missing_required_member() {
-        assert!(serde_json::from_value::<EventsSubmitBatchRequestBody>(json!({})).is_err());
-    }
-
-    #[test]
-    fn batch_body_rejects_a_bare_event_instead_of_a_commit_submission() {
-        let encoded = json!({"events": [serde_json::to_value(fixture_event()).unwrap()]});
-        assert!(serde_json::from_value::<EventsSubmitBatchRequestBody>(encoded).is_err());
-    }
-
-    #[test]
-    fn batch_body_bounds_the_event_count() {
-        assert!(EventsSubmitBatchRequestBody::new(Vec::new()).is_err());
-        let oversized = (0..=EVENTS_SUBMIT_BATCH_MAX_EVENTS)
-            .map(|_| EventAdmissionSubmission::new(fixture_event()))
-            .collect::<Vec<_>>();
-        assert!(EventsSubmitBatchRequestBody::new(oversized).is_err());
     }
 }

@@ -8,7 +8,7 @@ use arkret_wire::{
     NotificationPriority, NotificationProjectionId, NotificationState, OrdinaryNotificationKind,
     ReadCursorScope, RealmId, RelationId, Result, SchemaId, StrandId, WireError, canonical,
 };
-pub use arkret_wire::{ReadCursorPosition, ReadMarkerResponseBody};
+pub use arkret_wire::{ReadCursorMarker, ReadCursorPosition};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -118,7 +118,7 @@ fn validate_notification_track_name(track_name: &str) -> Result<()> {
 /// authored advance Event, and the time of that update is that Event envelope
 /// `created_at`. There is no `read_cursor` typed id kind in the id-kind
 /// registry and no id-addressed read surface. Derived views that need a time —
-/// `ReadMarkerResponseBody` and account-subscribe private projections take
+/// `ReadCursorMarker` and account-subscribe private projections take
 /// `updated_at` from the accepted advance envelope, never from this payload.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -218,7 +218,7 @@ pub fn merge_read_cursors<'a>(
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ReadCursorPage {
-    pub markers: Vec<ReadMarkerResponseBody>,
+    pub markers: Vec<ReadCursorMarker>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -402,17 +402,17 @@ mod read_cursor_tests {
             "position": position_value(EVENT_A, "01970e589d21-0001-a13f9c2e"),
             "updated_at": "2026-08-15T00:00:00.000Z"
         });
-        let decoded: ReadMarkerResponseBody = serde_json::from_value(value.clone()).unwrap();
+        let decoded: ReadCursorMarker = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(decoded.position.event_id.as_str(), EVENT_A);
         assert_eq!(serde_json::to_value(&decoded).unwrap(), value);
 
         let mut unknown = value.clone();
         unknown["stream_position"] = json!(3);
-        assert!(serde_json::from_value::<ReadMarkerResponseBody>(unknown).is_err());
+        assert!(serde_json::from_value::<ReadCursorMarker>(unknown).is_err());
 
         let mut missing = value;
         missing.as_object_mut().unwrap().remove("position");
-        assert!(serde_json::from_value::<ReadMarkerResponseBody>(missing).is_err());
+        assert!(serde_json::from_value::<ReadCursorMarker>(missing).is_err());
     }
 }
 

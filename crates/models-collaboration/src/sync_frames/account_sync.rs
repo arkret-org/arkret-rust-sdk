@@ -58,18 +58,19 @@ impl WindowStartActorProfile {
     }
 }
 
-/// Projection-only strong Realm role, emitted only after the server validated
-/// the registered Realm profile and its discriminator.
+/// Projection-only Realm purpose narrowed to collaboration or direct_conversation
+/// for ordinary subscribe windows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum WindowStartCollaborationRole {
+pub enum WindowStartRealmPurpose {
+    Collaboration,
     DirectConversation,
 }
 
 /// Realm metadata as it stood at the window start.
 // Field declaration order is byte-for-byte the `properties` order of
 // `account-subscribe-frame.schema.json#/$defs/state_at_window_start/properties/realm_metadata`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WindowStartRealmMetadata {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -78,8 +79,7 @@ pub struct WindowStartRealmMetadata {
     pub summary: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub join_rule: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub collaboration_role: Option<WindowStartCollaborationRole>,
+    pub purpose: WindowStartRealmPurpose,
 }
 
 impl WindowStartRealmMetadata {
@@ -318,7 +318,7 @@ mod tests {
     fn window_start(profiles: serde_json::Value) -> serde_json::Value {
         json!({
             "actor_profiles": profiles,
-            "realm_metadata": {},
+            "realm_metadata": {"purpose": "collaboration"},
         })
     }
 
@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn realm_metadata_accepts_the_direct_conversation_role() {
         let metadata: WindowStartRealmMetadata =
-            serde_json::from_value(json!({"collaboration_role": "direct_conversation"})).unwrap();
+            serde_json::from_value(json!({"purpose": "direct_conversation"})).unwrap();
         metadata.validate().unwrap();
     }
 

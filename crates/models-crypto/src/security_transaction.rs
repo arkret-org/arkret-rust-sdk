@@ -87,14 +87,14 @@ pub struct AcceptedSecurityTransactionStep {
 #[serde(deny_unknown_fields)]
 pub struct PreparedEventUnit {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub request: arkret_wire::EventsSubmitBatchRequestBody,
+    pub request: arkret_wire::EventAdmissionSubmission,
     pub request_digest: Hash,
 }
 
 impl PreparedEventUnit {
     pub fn new(
         digest_suite: arkret_canonical::DigestSuite,
-        request: arkret_wire::EventsSubmitBatchRequestBody,
+        request: arkret_wire::EventAdmissionSubmission,
     ) -> Result<Self> {
         let request_digest = digest_value(digest_suite, &request)?;
         Ok(Self {
@@ -104,7 +104,6 @@ impl PreparedEventUnit {
     }
 
     pub fn validate(&self) -> Result<()> {
-        self.request.validate()?;
         validate_digest_of(
             "prepared Event request",
             &self.request,
@@ -341,25 +340,14 @@ impl SecurityRotationTransaction {
             (Some(proposal), None)
                 if self.accepted_steps.is_empty() && self.terminal_outcome.is_none() =>
             {
-                if plan
-                    .revoke_unit
-                    .request
-                    .events
-                    .first()
-                    .is_none_or(|slot| proposal.proposal_event_id != slot.event.event_id)
-                {
+                if proposal.proposal_event_id != plan.revoke_unit.request.event.event_id {
                     return protocol("revoke proposal changed the prepared Event");
                 }
             }
             (Some(proposal), Some(outcome)) => {
                 if proposal.proposal_event_id != outcome.proposal_event_id
                     || proposal.covering_commit_id != outcome.covering_commit_id
-                    || plan
-                        .revoke_unit
-                        .request
-                        .events
-                        .first()
-                        .is_none_or(|slot| proposal.proposal_event_id != slot.event.event_id)
+                    || proposal.proposal_event_id != plan.revoke_unit.request.event.event_id
                 {
                     return protocol("revoke command outcome changed its covering proposal");
                 }
@@ -1075,15 +1063,15 @@ pub fn security_rotation_local_commit_digest(
 
 fn validate_native_control_unit(unit: &PreparedEventUnit) -> Result<()> {
     unit.validate()?;
-    // Native PCR control has no registered capability-action approval carrier.
-    // Preserve the shared admission DTO, but never silently discard its evidence.
-    if unit
-        .request
-        .events
-        .iter()
-        .any(|slot| slot.approval_signatures.is_some())
+    let req = &unit.request;
+    if req.approval_signatures.is_some()
+        || req.mls_join_admission_receipt.is_some()
+        || req.membership_compensation_delegation.is_some()
+        || req.mls_group_state_material.is_some()
+        || req.recovery_policy_approval.is_some()
+        || req.agent_runtime_key_claim.is_some()
     {
-        return protocol("native PCR control unit does not accept approval_signatures");
+        return protocol("native PCR control unit allows only the event field");
     }
     Ok(())
 }
@@ -1094,16 +1082,7 @@ fn validate_security_rotation_plan(
     plan: &SecurityRotationPlan,
 ) -> Result<()> {
     validate_native_control_unit(&plan.revoke_unit)?;
-    let [revoke]: &[_; 1] = plan
-        .revoke_unit
-        .request
-        .events
-        .as_slice()
-        .try_into()
-        .map_err(|_| {
-            WireError::Protocol("security rotation revoke unit requires one Event".to_owned())
-        })?;
-    let revoke = &revoke.event;
+    let revoke = &plan.revoke_unit.request.event;
     if revoke.kind != EventKind::DeviceRevoke
         || revoke.actor_id != ActorId::account(account_id.clone())
     {
@@ -1148,18 +1127,7 @@ fn validate_security_rotation_plan(
             }
         }
         validate_native_control_unit(&rotation.active_series_unit)?;
-        let [active_series]: &[_; 1] = rotation
-            .active_series_unit
-            .request
-            .events
-            .as_slice()
-            .try_into()
-            .map_err(|_| {
-                WireError::Protocol(
-                    "backup active-series unit requires exactly one Event".to_owned(),
-                )
-            })?;
-        let active_series = &active_series.event;
+        let active_series = &rotation.active_series_unit.request.event;
         if active_series.kind != EventKind::KeyBackupActiveSeries
             || active_series.event_id != binding.active_series_event_id
             || active_series.actor_id != ActorId::account(account_id.clone())

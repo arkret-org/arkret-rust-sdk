@@ -322,17 +322,9 @@ pub struct ServiceDescribe {
     /// mode; receivers MUST refuse to advertise `verified_profiles`
     /// and SHOULD warn on connection.
     pub development_mode: bool,
-    /// Inline rate-limit policy. The describe schema requires either
-    /// `rate_limit_policy` or `rate_limit_policy_id`; producers MUST set
-    /// one of the two. Wire shape per
+    /// Required closed inline rate-limit policy. Wire shape per
     /// `service-describe.schema.json#/properties/rate_limit_policy`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rate_limit_policy: Option<RateLimitPolicy>,
-    /// Identifier for a cacheable, verifiable rate-limit policy object
-    /// (alternative to inlining [`Self::rate_limit_policy`]). Wire shape
-    /// per `service-describe.schema.json#/properties/rate_limit_policy_id`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rate_limit_policy_id: Option<PolicyId>,
+    pub rate_limit_policy: RateLimitPolicy,
     /// R3.4 — coarse outbound network policy for SSRF-sensitive service
     /// calls such as DID resolution, federation, media fetch, snapshots,
     /// webhooks, applets, agents, directory and push.
@@ -421,8 +413,7 @@ impl ServiceDescribe {
             interop_surfaces: Vec::new(),
             invite_addressing: None,
             development_mode: true,
-            rate_limit_policy: Some(RateLimitPolicy::unspecified()),
-            rate_limit_policy_id: None,
+            rate_limit_policy: RateLimitPolicy::unspecified(),
             egress_network_policy: None,
             resource_kinds: Vec::new(),
             extensions: XExtensionMap::default(),
@@ -431,7 +422,6 @@ impl ServiceDescribe {
 
     /// Validate the cross-field invariants:
     /// - `verified_profiles` MUST be empty when `development_mode = true`.
-    /// - the describe `anyOf` requires `rate_limit_policy` or `rate_limit_policy_id`.
     pub fn validate(&self) -> Result<()> {
         debug_assert_eq!(self.protocol_version, ServiceProtocolVersion::V1);
         if project_did_to_core_id(&self.service_resolution.did)? != self.service_id
@@ -618,13 +608,6 @@ impl ServiceDescribe {
             return Err(WireError::Protocol(format!(
                 "ServiceDescribe: profile_bindings must reference supported_profiles and \
                  carry a non-empty carrier ({})",
-                ErrorCode::SCHEMA_VIOLATION
-            )));
-        }
-        if self.rate_limit_policy.is_none() && self.rate_limit_policy_id.is_none() {
-            return Err(WireError::Protocol(format!(
-                "ServiceDescribe: one of rate_limit_policy or rate_limit_policy_id is required \
-                 ({})",
                 ErrorCode::SCHEMA_VIOLATION
             )));
         }
@@ -985,8 +968,7 @@ mod tests {
             interop_surfaces: vec![],
             invite_addressing: None,
             development_mode: false,
-            rate_limit_policy: Some(RateLimitPolicy::unspecified()),
-            rate_limit_policy_id: None,
+            rate_limit_policy: RateLimitPolicy::unspecified(),
             egress_network_policy: None,
             resource_kinds: vec![DirectoryResourceKind::Realm],
             extensions: XExtensionMap::default(),

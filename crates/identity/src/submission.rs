@@ -565,27 +565,16 @@ mod tests {
 
     #[test]
     fn aggregate_requires_every_original_and_never_restores_verification_from_wire() {
-        use arkret_wire::{EventAdmissionSubmission, EventsSubmitBatchRequestBody};
+        use arkret_wire::EventAdmissionSubmission;
         let (wire, context) = signed();
         let token = VerifiedProducerEvent::verify(wire.clone(), &context).unwrap();
-        let request = EventsSubmitBatchRequestBody::new(vec![
-            EventAdmissionSubmission::new(wire.clone()),
-            EventAdmissionSubmission::new(wire),
-        ])
-        .unwrap();
+        let request = EventAdmissionSubmission::new(wire);
         assert!(VerifiedSubmission::from_verified_events(request.clone(), &[]).is_err());
-        assert!(
-            VerifiedSubmission::from_verified_events(request.clone(), std::slice::from_ref(&token))
-                .is_err()
-        );
         let verified =
-            VerifiedSubmission::from_verified_events(request, &[token.clone(), token.clone()])
+            VerifiedSubmission::from_verified_events(request, std::slice::from_ref(&token))
                 .unwrap();
-        let mut omitted = verified.wire().clone();
-        omitted.events.pop();
-        assert!(verified.rebind(omitted).is_err());
         let mut changed = verified.wire().clone();
-        changed.events[1]
+        changed
             .event
             .producer_proof
             .as_mut()
@@ -593,10 +582,11 @@ mod tests {
             .jws
             .push('A');
         assert!(
-            VerifiedSubmission::from_verified_events(changed, &[token.clone(), token]).is_err()
+            VerifiedSubmission::from_verified_events(changed, std::slice::from_ref(&token))
+                .is_err()
         );
         let bytes = arkret_canonical::canonical_json_bytes(&verified).unwrap();
-        let restored: EventsSubmitBatchRequestBody = serde_json::from_slice(&bytes).unwrap();
+        let restored: EventAdmissionSubmission = serde_json::from_slice(&bytes).unwrap();
         let independently_verified =
             VerifiedSubmission::verify(restored, |_| Ok(context.clone())).unwrap();
         assert_eq!(

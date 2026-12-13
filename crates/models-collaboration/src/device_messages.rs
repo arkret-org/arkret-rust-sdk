@@ -27,7 +27,7 @@ pub enum DeviceMessageSender {
         sender_agent_key_authorize_event_id: EventId,
     },
     Station {
-        sender_id: DidCoreId,
+        sender_station_id: DidCoreId,
     },
 }
 
@@ -62,7 +62,7 @@ struct DeviceMessageEnvelopeFields {
     sender_agent_id: Option<DidCoreId>,
     sender_agent_verification_method: Option<DidUrl>,
     sender_agent_key_authorize_event_id: Option<EventId>,
-    sender_id: Option<DidCoreId>,
+    sender_station_id: Option<DidCoreId>,
     recipient_account_id: AccountId,
     recipient_device_id: DeviceId,
     #[serde(with = "canonical_timestamp")]
@@ -89,7 +89,7 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
             "sender_agent_id",
             "sender_agent_verification_method",
             "sender_agent_key_authorize_event_id",
-            "sender_id",
+            "sender_station_id",
             "recipient_account_id",
             "recipient_device_id",
             "sent_at",
@@ -111,14 +111,14 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
             && !has("sender_agent_id")
             && !has("sender_agent_verification_method")
             && !has("sender_agent_key_authorize_event_id")
-            && !has("sender_id");
+            && !has("sender_station_id");
         let agent = has("sender_agent_id")
             && has("sender_agent_verification_method")
             && has("sender_agent_key_authorize_event_id")
             && !has("sender_account_id")
             && !has("sender_device_id")
-            && !has("sender_id");
-        let station = has("sender_id")
+            && !has("sender_station_id");
+        let station = has("sender_station_id")
             && !has("sender_account_id")
             && !has("sender_device_id")
             && !has("sender_agent_id")
@@ -166,15 +166,15 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
                     "Station sender requires an actor-private update kind",
                 ));
             }
-            if fields.sender_id.as_ref() != Some(&fields.recipient_account_id.station_id) {
+            if fields.sender_station_id.as_ref() != Some(&fields.recipient_account_id.station_id) {
                 return Err(D::Error::custom(
                     "Station sender must equal the recipient Account station_id",
                 ));
             }
             DeviceMessageSender::Station {
-                sender_id: fields
-                    .sender_id
-                    .ok_or_else(|| D::Error::custom("sender_id must be a DidCoreId"))?,
+                sender_station_id: fields
+                    .sender_station_id
+                    .ok_or_else(|| D::Error::custom("sender_station_id must be a DidCoreId"))?,
             }
         };
         Ok(Self {
@@ -406,7 +406,7 @@ mod tests {
         assert!(serde_json::from_value::<DeviceMessageEnvelope>(half).is_err());
 
         let mut mixed = wire.clone();
-        mixed["sender_id"] = json!("ak:did_core:web:station.example");
+        mixed["sender_station_id"] = json!("ak:did_core:web:station.example");
         assert!(serde_json::from_value::<DeviceMessageEnvelope>(mixed).is_err());
 
         let mut null_sender = wire.clone();
@@ -438,15 +438,15 @@ mod tests {
         let mut station = device_message();
         station.as_object_mut().unwrap().remove("sender_account_id");
         station.as_object_mut().unwrap().remove("sender_device_id");
-        station["sender_id"] = json!("ak:did_core:web:station.example");
+        station["sender_station_id"] = json!("ak:did_core:web:station.example");
         station["kind"] = json!("ak.account_data.update");
         station["content"] = json!({});
         let parsed: DeviceMessageEnvelope = serde_json::from_value(station.clone()).unwrap();
         assert!(matches!(parsed.sender, DeviceMessageSender::Station { .. }));
         assert_eq!(serde_json::to_value(parsed).unwrap(), station);
-        station["sender_id"] = json!("ak:did_core:web:other-station.example");
+        station["sender_station_id"] = json!("ak:did_core:web:other-station.example");
         assert!(serde_json::from_value::<DeviceMessageEnvelope>(station.clone()).is_err());
-        station["sender_id"] = json!("ak:did_core:web:station.example");
+        station["sender_station_id"] = json!("ak:did_core:web:station.example");
         station["kind"] = json!("ak.secret.request");
         assert!(serde_json::from_value::<DeviceMessageEnvelope>(station).is_err());
     }

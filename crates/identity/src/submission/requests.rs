@@ -18,7 +18,7 @@ use arkret_models_integration::{
 };
 use arkret_wire::{
     ActorPrivateEventSubmitRequestBody, AuthoritySubmitRequestBody, Event,
-    EventAdmissionSubmission, EventsSubmitBatchRequestBody, MlsCommitSubmission, StreamCommit,
+    EventAdmissionSubmission, MlsCommitSubmission, StreamCommit,
 };
 
 mod sealed {
@@ -98,12 +98,6 @@ request!(
     MessageSubmitRequestBody,
     self,
     vec![&self.submission.event],
-    self.validate()
-);
-request!(
-    EventsSubmitBatchRequestBody,
-    self,
-    self.events.iter().map(|slot| &slot.event).collect(),
     self.validate()
 );
 request!(
@@ -320,18 +314,13 @@ request!(
             .iter()
             .map(|slot| &slot.event)
             .collect(),
-        Self::SecurityRotation(value) => value
-            .prepared_plan
-            .revoke_unit
-            .request
-            .events
-            .iter()
+        Self::SecurityRotation(value) => std::iter::once(&value.prepared_plan.revoke_unit.request)
             .chain(
                 value
                     .prepared_plan
                     .backup_rotations
                     .iter()
-                    .flat_map(|rotation| rotation.active_series_unit.request.events.iter())
+                    .map(|rotation| &rotation.active_series_unit.request),
             )
             .map(|slot| &slot.event)
             .collect(),

@@ -2109,12 +2109,6 @@ pub struct ContactView {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
-    pub effective_scopes: Option<Vec<ContactScope>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
-    )]
     pub direct_conversation: Option<DirectConversationSummary>,
     /// Active agents controlled by this contact that currently accept direct
     /// messages from the authenticated actor. Viewer-specific and fail-closed;
@@ -2152,8 +2146,6 @@ struct ContactViewWire {
     granted_by_peer_scopes: Vec<ContactScope>,
     bidirectional_scopes: Vec<ContactScope>,
     #[serde(default)]
-    effective_scopes: Option<Vec<ContactScope>>,
-    #[serde(default)]
     direct_conversation: Option<DirectConversationSummary>,
     #[serde(default)]
     contact_agents: Vec<ContactAgentProjection>,
@@ -2179,7 +2171,6 @@ impl TryFrom<ContactViewWire> for ContactView {
             granted_to_peer_scopes: wire.granted_to_peer_scopes,
             granted_by_peer_scopes: wire.granted_by_peer_scopes,
             bidirectional_scopes: wire.bidirectional_scopes,
-            effective_scopes: wire.effective_scopes,
             direct_conversation: wire.direct_conversation,
             contact_agent_projections: wire.contact_agents,
             peer_endpoint: wire.peer_endpoint,
@@ -2219,15 +2210,6 @@ impl ContactView {
         }
         if let Some(input) = &self.next_prepare_input {
             input.validate_shape()?;
-        }
-        if self
-            .effective_scopes
-            .as_ref()
-            .is_some_and(|scopes| scopes != &self.bidirectional_scopes)
-        {
-            return Err(arkret_wire::WireError::Protocol(
-                "effective_scopes must equal bidirectional_scopes when present".to_owned(),
-            ));
         }
         Ok(())
     }
@@ -2284,7 +2266,6 @@ mod contact_list_projection_tests {
             "granted_to_peer_scopes": ["invite", "direct_message"],
             "granted_by_peer_scopes": ["direct_message"],
             "bidirectional_scopes": ["direct_message"],
-            "effective_scopes": ["direct_message"],
             "direct_conversation": direct_conversation(),
             "contact_agents": [{
                 "actor_id": {
@@ -2484,11 +2465,11 @@ mod contact_list_projection_tests {
     }
 
     #[test]
-    fn effective_scopes_must_equal_bidirectional_scopes() {
+    fn effective_scopes_is_rejected_even_when_equal() {
         let mut row = accepted_row();
         row.as_object_mut()
             .unwrap()
-            .insert("effective_scopes".to_owned(), json!(["invite"]));
+            .insert("effective_scopes".to_owned(), json!(["direct_message"]));
         assert!(serde_json::from_value::<ContactView>(row).is_err());
     }
 

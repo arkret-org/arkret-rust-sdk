@@ -1490,8 +1490,8 @@ pub struct ReadCursorPosition {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 // Field declaration order is byte-for-byte the `properties` order of
-// `read-cursor-operations.schema.json#/$defs/read_marker_response_body`.
-pub struct ReadMarkerResponseBody {
+// `read-cursor-operations.schema.json#/$defs/read_cursor_marker`.
+pub struct ReadCursorMarker {
     pub realm_id: RealmId,
     pub actor_id: ActorId,
     pub device_id: DeviceId,
@@ -1536,7 +1536,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
     #[serde(rename = "ak.read_cursor.advance")]
     ReadCursorAdvance {
         accepted_event_id: EventId,
-        marker: ReadMarkerResponseBody,
+        marker: ReadCursorMarker,
     },
 }
 

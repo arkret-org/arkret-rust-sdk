@@ -530,7 +530,7 @@ fn state_at_window_start_matches_its_schema_shape_and_order() {
                 "title": "Design",
                 "summary": "Design realm",
                 "join_rule": "invite",
-                "collaboration_role": "direct_conversation",
+                "purpose": "direct_conversation",
             },
         }),
     );
