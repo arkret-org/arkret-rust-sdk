@@ -407,12 +407,21 @@ pub struct ContentRecoveryScopeCleanupRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ContentSupersededEndpoint {
+    pub endpoint: arkret_wire::EndpointId,
+    pub authorization_event_ref: arkret_wire::EventId,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ContentRecoveryScopeCleanupAuthorization {
     pub replacement: ContentEndpoint,
     pub inventory_digest: arkret_wire::Hash,
     pub inventory_entry: ContentRecoveryInventoryEntry,
     pub destination_service_id: arkret_wire::DidCoreId,
     pub predecessor_authorization_event_refs: Vec<arkret_wire::EventId>,
+    pub superseded_endpoints: Vec<ContentSupersededEndpoint>,
     pub nonce_base64url: String,
     pub delivery_challenge_base64url: String,
     pub verification_method: arkret_wire::DidUrl,

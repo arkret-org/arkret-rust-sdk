@@ -203,6 +203,7 @@ fn unsigned_source_projection_is_the_original_ten_field_signing_preimage() {
             inventory_entry: &source.inventory_entry,
             destination_service_id: &source.destination_service_id,
             predecessor_authorization_event_refs: &source.predecessor_authorization_event_refs,
+            superseded_endpoints: &source.superseded_endpoints,
             nonce_base64url: &source.nonce_base64url,
             delivery_challenge_base64url: &source.delivery_challenge_base64url,
             verification_method: &source.verification_method,
