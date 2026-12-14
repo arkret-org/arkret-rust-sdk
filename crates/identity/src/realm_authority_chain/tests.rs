@@ -1147,7 +1147,7 @@ fn same_method_rotation_current_key_cannot_replace_historical_key() {
 
 #[test]
 fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         AccountDeviceHistoricalSignerFact, HistoricalProducerSignerFactEntry,
         historical_signer_facts_digest, validate_new_account_device_admission_fact,
     };
@@ -1242,8 +1242,8 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         )
         .is_err()
     );
-    use arkret_models_collaboration::authority_commit::validate_new_account_device_admission_fact_for_purpose;
-    use arkret_models_collaboration::events_payloads::RealmPurpose;
+    use arkret_models_kernel::authority_commit::validate_new_account_device_admission_fact_for_purpose;
+    use arkret_models_kernel::events_payloads::RealmPurpose;
     for purpose in [RealmPurpose::PrincipalControl, RealmPurpose::AgentControl] {
         validate_new_account_device_admission_fact_for_purpose(
             &event,
@@ -1364,7 +1364,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         },
         producer_signer_fact: fact.clone().into(),
     };
-    use arkret_models_collaboration::authority_commit::validate_historical_signer_fact_inventory;
+    use arkret_models_kernel::authority_commit::validate_historical_signer_fact_inventory;
     validate_historical_signer_fact_inventory(
         std::slice::from_ref(&inventory_entry),
         &[accepted.clone()],
@@ -1393,7 +1393,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         )),
         limit: 1,
     };
-    let page = arkret_models_collaboration::authority_commit::PeerStreamScanResponseBody {
+    let page = arkret_models_kernel::authority_commit::PeerStreamScanResponseBody {
         committed_events: vec![CommittedEventView::Full(accepted.clone())],
         readable_floor: Some(arkret_wire::ReadableFloor {
             oldest_position: accepted.commit.stream_position,
@@ -1435,7 +1435,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     let mut wrong_source = page;
     wrong_source.producer_signer_facts[0].producer_signer_fact = alternate.into();
     assert!(wrong_source.validate_for_request(&scan_request).is_err());
-    use arkret_models_collaboration::governance::invite_addressing::InviteDeliveryRequestBody;
+    use arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody;
     let delivery = InviteDeliveryRequestBody::new(
         accepted.event.clone(), accepted.commit.clone(), Some(fact.clone()),
         vec![serde_json::from_value(json!({"service_kind":"station", "service_id":core_id(STATION_B), "source":"invite"})).unwrap()],
@@ -1540,7 +1540,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
 
 #[test]
 fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
-    use arkret_models_collaboration::authority_commit::historical_signer_facts_digest;
+    use arkret_models_kernel::authority_commit::historical_signer_facts_digest;
     let mut chain = chain();
     let transition = &mut chain.bundle.authority_transitions[0];
     transition.handoff.historical_signer_facts_digest =
@@ -1610,7 +1610,7 @@ fn signed_handoff_preserves_the_mls_admission_floor() {
 
 #[test]
 fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         AuthorityRealmAuthorityHandoffRequestBody, historical_signer_facts_digest,
     };
     use arkret_wire::{HistoryAccess, RealmStateSnapshot, RetentionAndHistoryFloor};
@@ -1634,8 +1634,8 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     };
     // Build a canonical Genesis first: its content address is the Realm identity on every reopen.
     let mut genesis = chain.bundle.genesis_event.clone();
-    let object = arkret_models_collaboration::events_payloads::realm::RealmGenesis::new(
-        arkret_models_collaboration::events_payloads::realm::RealmPurpose::Collaboration,
+    let object = arkret_models_kernel::events_payloads::realm::RealmGenesis::new(
+        arkret_models_kernel::events_payloads::realm::RealmPurpose::Collaboration,
         arkret_wire::GenesisSalt::new(arkret_canonical::base64url_encode([31; 32])).unwrap(),
         arkret_wire::TrustDomainId::new("ak:trust_domain:founder.example").unwrap(),
         arkret_wire::SecurityClass::Standard,
@@ -1648,7 +1648,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     )
     .unwrap();
     genesis.payload = serde_json::from_value(
-        arkret_models_collaboration::events_payloads::realm::RealmCreatePayload::new(object)
+        arkret_models_kernel::events_payloads::realm::RealmCreatePayload::new(object)
             .to_value()
             .unwrap(),
     )
@@ -1752,7 +1752,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
         Hash::new(arkret_canonical::canonical_sha256(&heads).unwrap()).unwrap();
     handoff.historical_signer_facts_digest = Some(historical_signer_facts_digest(&[]).unwrap());
     let management_private_state =
-        arkret_models_collaboration::authority_commit::ManagementPrivateHandoffManifest {
+        arkret_models_kernel::authority_commit::ManagementPrivateHandoffManifest {
             realm_id: handoff.realm_id.clone(),
             governance_generation: handoff.from_generation,
             final_stream_heads_digest: handoff.final_stream_heads_digest.clone(),
@@ -1824,7 +1824,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
 
 #[test]
 fn service_original_fact_verifies_real_proof_and_rejects_replacement_installation() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         HistoricalProducerSignerFact, ServiceHistoricalSignerFact,
     };
     use arkret_models_identity::ServiceHistoricalSigningKey;
@@ -1895,7 +1895,7 @@ fn service_original_fact_verifies_real_proof_and_rejects_replacement_installatio
     full.commit = seal_commit(full.commit, STATION_B, &signing_key(0xB2));
     let source: HistoricalProducerSignerFact = fact.clone().into();
     assert!(
-        arkret_models_collaboration::authority_commit::validate_new_producer_admission_fact(
+        arkret_models_kernel::authority_commit::validate_new_producer_admission_fact(
             &full.event,
             None,
             suite
@@ -2227,7 +2227,7 @@ fn artifact_generation_lookup_cannot_borrow_a_returned_stations_later_window() {
 // Genuine Service histories and a genuinely verified authority chain qualify
 // the pure delivery verifier. No native retirement/import fact is asserted.
 mod cleanup_delivery {
-    use arkret_models_collaboration::content_history::ContentRecoveryScopeCleanupSource;
+    use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
     use arkret_models_crypto::{
         ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupRetired,
         ContentRetiredScopeCleanup, ContentScopeRetirementDeliveryAttestation,

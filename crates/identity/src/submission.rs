@@ -141,7 +141,7 @@ pub fn verify_pcr_genesis_events(
     anchor: &arkret_models_identity::PrincipalRegistrationAnchor,
     expected_actor: &ActorId,
 ) -> Result<[VerifiedProducerEvent; 2]> {
-    use arkret_models_collaboration::events_payloads::{
+    use arkret_models_kernel::events_payloads::{
         DeviceAuthorizationBindingKind, DeviceAuthorizePayload, DeviceOrPrincipalRef,
         RealmCreatePayload, RealmPurpose, validate_root_anchored_authorize_payload_digest,
     };
@@ -538,7 +538,7 @@ mod tests {
 
     #[test]
     fn endpoint_rebinding_preserves_exact_verified_bytes_and_rejects_mutated_draft() {
-        use arkret_models_collaboration::authority_commit::SelfAuthoritySubmitRequestBody;
+        use arkret_models_kernel::authority_commit::SelfAuthoritySubmitRequestBody;
         use arkret_wire::EventAdmissionSubmission;
         let (wire, context) = signed();
         let original = EventAdmissionSubmission::new(wire.clone());

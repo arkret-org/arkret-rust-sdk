@@ -4,8 +4,9 @@
 //! account-data ciphertext for envelope-shaped objects. The Event is typed and
 //! validated first; only the registered carrier slots are then inspected.
 
-pub use arkret_models_collaboration::content_slots::EventContentEnvelope;
-use arkret_models_collaboration::content_slots::registered_content_slots as project;
+pub use arkret_models_kernel::content_slots::EventContentEnvelope;
+use arkret_models_kernel::content_slots::registered_content_slots as project;
+#[cfg(feature = "extension")]
 use arkret_wire::patch::parse_object_path;
 use arkret_wire::{Event, EventKind, Result, WireError};
 
@@ -84,6 +85,7 @@ fn invalid(detail: impl Into<String>) -> WireError {
 
 /// Decode only a registered ContentBlock plaintext slot before encryption.
 /// Metadata and arbitrary extension-shaped objects are not dependency sources.
+#[cfg(feature = "extension")]
 pub fn content_block_plaintext(
     kind: &EventKind,
     content_path: &str,
@@ -147,7 +149,7 @@ pub fn content_block_plaintext(
 /// replaced by this cross-Station operation.
 pub fn validate_cross_station_content_backup_sources(
     events: &[&Event],
-    sources: Option<&[arkret_models_collaboration::content_history::ContentBackupSource]>,
+    sources: Option<&[arkret_models_kernel::content_history::ContentBackupSource]>,
     actual_producers: &[arkret_models_crypto::ContentEndpoint],
     destination: &arkret_wire::DidCoreId,
     now: chrono::DateTime<chrono::Utc>,
@@ -209,6 +211,7 @@ pub fn validate_cross_station_content_backup_sources(
     ))
 }
 
+#[cfg(feature = "extension")]
 fn unescape_segment(raw: &str) -> Option<String> {
     let mut decoded = String::with_capacity(raw.len());
     let mut chars = raw.chars();
@@ -226,7 +229,7 @@ fn unescape_segment(raw: &str) -> Option<String> {
     Some(decoded)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "extension"))]
 mod tests {
     use serde_json::{Value, json};
 

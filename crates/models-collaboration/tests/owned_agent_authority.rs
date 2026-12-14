@@ -182,7 +182,8 @@ fn project_bootstrap_rejects_private_sidecar_selectors_and_roots() {
     .unwrap();
     let context = &fixture["root_backup"]["envelope"]["contents"][0]["root_context"];
     let realm = &context["effective_scope"];
-    let sidecar = json!({"kind":"sidecar","sidecar_id":"ak:sidecar:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB"});
+    let realm_control = json!({"kind":"realm_control","realm_id":realm["realm_id"]});
+    let removed_sidecar = json!({"kind":"sidecar","sidecar_id":"ak:sidecar:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB"});
     let mut body = json!({
         "request_id":"ak:request:01964137-0000-7000-8000-000000000001",
         "realm_id":realm["realm_id"],"membership_commit_id":"ak:stream_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB",
@@ -202,10 +203,14 @@ fn project_bootstrap_rejects_private_sidecar_selectors_and_roots() {
         .as_object_mut()
         .unwrap()
         .remove("backup_root_context");
-    body["content_intent"]["effective_scope"] = sidecar.clone();
+    body["content_intent"]["effective_scope"] = realm_control.clone();
+    assert!(!accepted(&body));
+    body["content_intent"]["effective_scope"] = removed_sidecar.clone();
     assert!(!accepted(&body));
     body.as_object_mut().unwrap().remove("content_intent");
-    body["history_stream_ref"] = sidecar;
+    body["history_stream_ref"] = realm_control;
+    assert!(!accepted(&body));
+    body["history_stream_ref"] = removed_sidecar;
     assert!(!accepted(&body));
     body["history_stream_ref"] = realm.clone();
     assert!(accepted(&body));

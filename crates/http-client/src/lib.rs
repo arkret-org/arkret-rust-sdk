@@ -76,6 +76,11 @@ pub use error::{Error, Result};
 pub use key_backup_client::{KeyBackupClient, verify_sidecar_deposit};
 #[cfg(not(target_arch = "wasm32"))]
 pub use service_resolution_fetcher::{MaterializedServiceResolution, ServiceResolutionFetcher};
+#[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+pub use tls_roots::{
+    pq_hybrid_crypto_provider, pq_hybrid_rustls_client_config,
+    pq_hybrid_rustls_client_config_with_roots,
+};
 
 pub const SERVICE_RESOLUTION_FETCH_MAX_BYTES: usize = 1024 * 1024;
 pub const SERVICE_DESCRIBE_FETCH_MAX_BYTES: usize = 1024 * 1024;

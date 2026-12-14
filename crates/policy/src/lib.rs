@@ -2,10 +2,15 @@
 
 use arkret_wire::*;
 
+#[cfg(feature = "extension-agent")]
 pub mod agent_content_ceiling;
+#[cfg(feature = "extension-agent")]
 pub mod agent_management;
+#[cfg(feature = "extension-agent")]
 pub mod agent_policy_support;
+#[cfg(feature = "extension-applet")]
 pub mod applet_admission;
+#[cfg(feature = "extension-applet")]
 pub mod applet_management;
 pub mod authz;
 pub mod grant_authority;
@@ -18,6 +23,7 @@ pub mod profile_feature_guard;
 pub mod profile_semantics;
 pub mod realm_bootstrap;
 pub mod realm_organization;
+#[cfg(feature = "extension-signal")]
 pub mod signal_authorization;
 
 pub mod models {

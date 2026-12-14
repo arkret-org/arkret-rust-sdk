@@ -29,7 +29,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use arkret_identifiers::{
-    AppletId, Did, DidCoreId, EventId, GrantId, Hash, RealmId, SidecarId, project_did_to_core_id,
+    AppletId, Did, DidCoreId, EventId, GrantId, Hash, RealmId, project_did_to_core_id,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -203,12 +203,7 @@ impl ProjectedEventInput {
 
     pub fn stream_ref(&self) -> Result<crate::StreamRef> {
         self.validate_genesis_scope()?;
-        match self.scope_ref {
-            ScopeRef::SidecarGenesis => Ok(crate::StreamRef::Sidecar {
-                sidecar_id: SidecarId::from_event_id(&self.event_id),
-            }),
-            _ => crate::StreamRef::from_scope(&self.scope_ref, self.realm_id()),
-        }
+        crate::StreamRef::from_scope(&self.scope_ref, self.realm_id())
     }
 
     fn validate_genesis_scope(&self) -> Result<()> {
@@ -220,9 +215,7 @@ impl ProjectedEventInput {
                 ));
             }
         }
-        if (self.kind == EventKind::RealmCreate) != (self.scope_ref == ScopeRef::RealmGenesis)
-            || self.scope_ref == ScopeRef::SidecarGenesis
-        {
+        if (self.kind == EventKind::RealmCreate) != (self.scope_ref == ScopeRef::RealmGenesis) {
             return Err(WireError::Protocol(
                 "creation kind and genesis scope must agree".into(),
             ));
@@ -586,7 +579,9 @@ impl TryFrom<EventWire> for Event {
 ///
 /// The wire form is an internally-tagged JSON object on `kind`:
 /// - `{ "kind": "realm", "realm_id": "ak:realm:..." }`
-/// - `{ "kind": "sidecar", "sidecar_id": "ak:sidecar:..." }`
+/// - `{ "kind": "realm_genesis" }`
+/// - `{ "kind": "realm_control", "realm_id": "ak:realm:..." }`
+/// - `{ "kind": "call", "parent_scope": ..., "call_id": "ak:call:..." }`
 ///
 /// `#[non_exhaustive]`: a future spec revision may register additional scope
 /// kinds. Downstream `match` expressions MUST carry a `_` arm with
@@ -618,8 +613,6 @@ pub enum ScopeRef {
     RealmControl {
         realm_id: RealmId,
     },
-    /// Scope for the first Event on a new private stream.
-    SidecarGenesis,
     /// An ephemeral MLS group governed by the parent stream. Never a stream itself.
     Call {
         #[serde(
@@ -628,9 +621,6 @@ pub enum ScopeRef {
         )]
         parent_scope: Box<ScopeRef>,
         call_id: crate::CallId,
-    },
-    Sidecar {
-        sidecar_id: SidecarId,
     },
 }
 
@@ -653,9 +643,9 @@ impl ScopeRef {
 
     pub fn validate_chat(&self) -> Result<()> {
         match self {
-            Self::Realm { .. } | Self::Sidecar { .. } => Ok(()),
+            Self::Realm { .. } => Ok(()),
             _ => Err(WireError::Protocol(
-                "expected an established Realm or Sidecar".into(),
+                "expected an established Realm".into(),
             )),
         }
     }
@@ -675,11 +665,9 @@ impl ScopeRef {
         #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
         enum ChatScope {
             Realm { realm_id: RealmId },
-            Sidecar { sidecar_id: SidecarId },
         }
         Ok(match ChatScope::deserialize(deserializer)? {
             ChatScope::Realm { realm_id } => Self::Realm { realm_id },
-            ChatScope::Sidecar { sidecar_id } => Self::Sidecar { sidecar_id },
         })
     }
 
@@ -706,10 +694,10 @@ impl ScopeRef {
         Ok(self.effective_scope_key()?.as_bytes().to_vec())
     }
 
-    /// Native Realm, Sidecar or Call identifier for effective MLS scope storage.
+    /// Native Realm or Call identifier for effective MLS scope storage.
     pub fn effective_scope_key(&self) -> Result<&str> {
         match self {
-            Self::RealmGenesis | Self::SidecarGenesis | Self::RealmControl { .. } => {
+            Self::RealmGenesis | Self::RealmControl { .. } => {
                 Err(WireError::Protocol(
                     "genesis and Realm control streams have no executable MLS security scope"
                         .to_owned(),
@@ -723,7 +711,6 @@ impl ScopeRef {
                 Ok(call_id.as_str())
             }
             Self::Realm { realm_id } => Ok(realm_id.as_str()),
-            Self::Sidecar { sidecar_id } => Ok(sidecar_id.as_str()),
         }
     }
 
@@ -773,20 +760,20 @@ impl ScopeRef {
     /// The hashed group id carries no scope or policy information.
     pub fn requires_public_mls_handshake(&self) -> Result<bool> {
         match self {
-            Self::RealmGenesis | Self::SidecarGenesis | Self::RealmControl { .. } => {
+            Self::RealmGenesis | Self::RealmControl { .. } => {
                 Err(WireError::Protocol(
                     "genesis and Realm control streams have no executable MLS security scope"
                         .to_owned(),
                 ))
             }
             Self::Call { parent_scope, .. } => parent_scope.validate_chat().map(|()| true),
-            Self::Realm { .. } | Self::Sidecar { .. } => Ok(true),
+            Self::Realm { .. } => Ok(true),
         }
     }
 
     /// Return the id only for the ordinary Realm scope variant, never a
-    /// Sidecar's parent or a private control scope. This is a wire shape
-    /// predicate, not a Realm-purpose, membership or authority check.
+    /// private control scope. This is a wire shape predicate, not a
+    /// Realm-purpose, membership or authority check.
     pub fn as_realm_scope(&self) -> Option<&RealmId> {
         match self {
             Self::Realm { realm_id } => Some(realm_id),
@@ -799,25 +786,13 @@ impl ScopeRef {
         match self {
             Self::Realm { realm_id } | Self::RealmControl { realm_id } => Some(realm_id),
             Self::Call { parent_scope, .. } => parent_scope.as_realm_scope(),
-            Self::Sidecar { .. } | Self::SidecarGenesis | Self::RealmGenesis => None,
+            Self::RealmGenesis => None,
         }
     }
 
     pub fn require_realm_id(&self) -> Result<&RealmId> {
         self.realm_id()
             .ok_or_else(|| WireError::Protocol("expected a Realm stream".into()))
-    }
-
-    /// The Sidecar id when this scope is a native Sidecar, otherwise `None`.
-    pub fn sidecar_id(&self) -> Option<&SidecarId> {
-        match self {
-            Self::Call { parent_scope, .. } => parent_scope.sidecar_id(),
-            Self::Sidecar { sidecar_id, .. } => Some(sidecar_id),
-            Self::SidecarGenesis
-            | Self::RealmGenesis
-            | Self::Realm { .. }
-            | Self::RealmControl { .. } => None,
-        }
     }
 }
 
@@ -853,13 +828,13 @@ mod scope_mls_group_id_tests {
     fn kat_scopes() -> (ScopeRef, ScopeRef) {
         let realm_id =
             RealmId::new("ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5").unwrap();
-        let sidecar_id =
-            SidecarId::new("ak:sidecar:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI").unwrap();
+        let sidecar_realm_id =
+            RealmId::new("ak:realm:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI").unwrap();
         (
+            ScopeRef::Realm { realm_id },
             ScopeRef::Realm {
-                realm_id: realm_id.clone(),
+                realm_id: sidecar_realm_id,
             },
-            ScopeRef::Sidecar { sidecar_id },
         )
     }
 
@@ -879,8 +854,8 @@ mod scope_mls_group_id_tests {
             ),
             (
                 &sidecar,
-                "616b3a736964656361723a41554432574f68582d5868343776424874524a504d52665852515847694f5751714f724a474a6e4538436149",
-                "mMjeHuSTKQU3p6BlMd_k-SZ-A6orQTi1RaxI2gdu-Q0",
+                "616b3a7265616c6d3a41554432574f68582d5868343776424874524a504d52665852515847694f5751714f724a474a6e4538436149",
+                "iN0BJELqzCjD51Dxheawjcre9zmSdvU9dHOZO9vstI8",
             ),
         ] {
             assert_eq!(
@@ -1333,12 +1308,7 @@ impl Event {
 
     pub fn stream_ref(&self) -> Result<crate::StreamRef> {
         self.validate_genesis_scope()?;
-        match self.scope_ref {
-            ScopeRef::SidecarGenesis => Ok(crate::StreamRef::Sidecar {
-                sidecar_id: SidecarId::from_event_id(&self.event_id),
-            }),
-            _ => crate::StreamRef::from_scope(&self.scope_ref, self.realm_id()),
-        }
+        crate::StreamRef::from_scope(&self.scope_ref, self.realm_id())
     }
 
     fn validate_genesis_scope(&self) -> Result<()> {
@@ -1350,9 +1320,7 @@ impl Event {
                 ));
             }
         }
-        if (self.kind == EventKind::RealmCreate) != (self.scope_ref == ScopeRef::RealmGenesis)
-            || self.scope_ref == ScopeRef::SidecarGenesis
-        {
+        if (self.kind == EventKind::RealmCreate) != (self.scope_ref == ScopeRef::RealmGenesis) {
             return Err(WireError::Protocol(
                 "creation kind and genesis scope must agree".into(),
             ));
@@ -1368,7 +1336,7 @@ impl Event {
             .payload
             .get("metadata")
             .is_some_and(|metadata| metadata.get("sidecar_exchange_binding").is_some())
-            && (!matches!(self.scope_ref, ScopeRef::Sidecar { .. })
+            && (!matches!(self.scope_ref, ScopeRef::Realm { .. })
                 || !self.payload.contains_key("content")
                 || self.payload.contains_key("encrypted_content")
                 || self.payload.contains_key("encrypted_metadata"))
@@ -1383,13 +1351,10 @@ impl Event {
         if matches!(
             self.kind,
             EventKind::CallCreate | EventKind::CallState | EventKind::CallRecordingStart
-        ) && !matches!(
-            self.scope_ref,
-            ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. }
-        ) {
+        ) && !matches!(self.scope_ref, ScopeRef::Realm { .. }) {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::SchemaViolation,
-                message: "Call requires an ordinary Realm or private Sidecar scope".into(),
+                message: "Call requires an ordinary Realm scope".into(),
             });
         }
         Ok(())
@@ -1679,8 +1644,8 @@ mod event_wire_surface_tests {
     #[test]
     fn call_event_scope_is_closed_in_wire_and_authoring() {
         let mut base = base_event();
-        let sidecar = ScopeRef::Sidecar {
-            sidecar_id: SidecarId::from_event_id(&EventId::from_digest(SHA256, [0x31; 32])),
+        let sidecar_realm = ScopeRef::Realm {
+            realm_id: RealmId::from_event_id(&EventId::from_digest(SHA256, [0x31; 32])),
         };
         for kind in [
             EventKind::CallCreate,
@@ -1692,7 +1657,7 @@ mod event_wire_surface_tests {
             let value = serde_json::to_value(&base).unwrap();
             let _: Event = serde_json::from_value(value).unwrap();
             let mut private = base.clone();
-            private.scope_ref = sidecar.clone();
+            private.scope_ref = sidecar_realm.clone();
             serde_json::from_value::<Event>(serde_json::to_value(&private).unwrap()).unwrap();
             for rejected in [
                 ScopeRef::RealmGenesis,
@@ -1713,7 +1678,7 @@ mod event_wire_surface_tests {
             }
         }
         base.kind = EventKind::MessageCreate;
-        base.scope_ref = sidecar;
+        base.scope_ref = sidecar_realm;
         let _: Event = serde_json::from_value(serde_json::to_value(&base).unwrap()).unwrap();
     }
 
@@ -1963,8 +1928,8 @@ mod event_wire_surface_tests {
             .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
             .unwrap();
         let mut rescoped = event;
-        rescoped.scope_ref = ScopeRef::Sidecar {
-            sidecar_id: SidecarId::from_event_id(&EventId::from_digest(
+        rescoped.scope_ref = ScopeRef::Realm {
+            realm_id: RealmId::from_event_id(&EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [0x1c; 32],
             )),

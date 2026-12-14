@@ -367,7 +367,7 @@ pub fn verify_organization_pcr_service_producer(
 /// Every input is frozen at the original acceptance cut; no resolver or clock is used.
 pub fn verify_organization_genesis_signer_fact(
     full: &arkret_wire::CommittedEventFullView,
-    fact: &arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact,
+    fact: &arkret_models_kernel::authority_commit::OrganizationGenesisSignerFact,
 ) -> Result<VerifiedOrganizationPcrGenesis> {
     use arkret_models_identity::ResolutionMethodHistoryEvidence;
     let suite = full.event.event_id.digest_suite_code().digest_suite();
@@ -437,7 +437,7 @@ pub fn verify_organization_genesis_signer_fact(
 /// The complete accepted-cut check requires the covering original Commit above.
 pub fn verify_organization_genesis_event_signature(
     event: &arkret_wire::Event,
-    fact: &arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact,
+    fact: &arkret_models_kernel::authority_commit::OrganizationGenesisSignerFact,
     suite: arkret_canonical::DigestSuite,
 ) -> Result<()> {
     fact.validate_event_binding(event, suite)
@@ -488,7 +488,7 @@ pub fn verify_organization_genesis_event_signature(
 /// HTTP calls this only after all real history I/O; PG reuses the exact inputs
 /// at the proposed committed_at under its native/current/Account cut.
 pub fn verify_organization_pcr_genesis_source(
-    request: &arkret_models_collaboration::authority_commit::PeerAuthorityForwardEventRequestBody,
+    request: &arkret_models_kernel::authority_commit::PeerAuthorityForwardEventRequestBody,
     source: &arkret_wire::DidCoreId,
     entries: &[Value],
     witnesses: &[Value],
@@ -496,7 +496,7 @@ pub fn verify_organization_pcr_genesis_source(
     accepted_at: DateTime<Utc>,
 ) -> Result<(
     VerifiedOrganizationPcrGenesis,
-    arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact,
+    arkret_models_kernel::authority_commit::OrganizationGenesisSignerFact,
 )> {
     request.validate()?;
     if !request.is_organization_pcr_genesis_candidate() {
@@ -512,7 +512,7 @@ pub fn verify_organization_pcr_genesis_source(
             "authenticated hosting Source differs from the Org Account",
         ));
     }
-    let genesis: arkret_models_collaboration::events_payloads::realm::RealmCreatePayload =
+    let genesis: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
         serde_json::from_value(serde_json::to_value(&event.payload)?)?;
     let governor = &genesis.object.governance_station_id;
     let authority = verify_organization_pcr_genesis_authority(
@@ -534,7 +534,7 @@ pub fn verify_organization_pcr_genesis_source(
                     event,
                     source,
                     governor,
-                    &arkret_models_collaboration::authority_commit::authority_forward_body_digest(
+                    &arkret_models_kernel::authority_commit::authority_forward_body_digest(
                         request,
                     )?,
                     event.event_id.digest_suite_code().digest_suite(),
@@ -559,7 +559,7 @@ pub fn verify_organization_pcr_genesis_source(
             .cloned()
             .ok_or_else(|| signature("original Org method head is absent"))?,
     )?;
-    let fact = arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact {
+    let fact = arkret_models_kernel::authority_commit::OrganizationGenesisSignerFact {
         event_id: event.event_id.clone(),
         method_history_evidence: crate::build_webvh_method_history_evidence(
             &terminal,

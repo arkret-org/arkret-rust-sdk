@@ -829,7 +829,7 @@ pub fn verified_sidecar_root_context(
         .ok_or_else(|| roster_error("missing home Sidecar strategy"))?;
     if !matches!(
         request.effective_scope,
-        arkret_wire::ScopeRef::Sidecar { .. }
+        arkret_wire::ScopeRef::Realm { .. }
     ) || !request
         .caller_actor_id
         .as_account_id()
@@ -849,8 +849,8 @@ pub fn verified_sidecar_root_context(
         backup_strategy_ref: match initial_encryption_mode {
             arkret_models_collaboration::sidecar::SidecarEncryptionMode::MlsRequired => request
                 .effective_scope
-                .sidecar_id()
-                .ok_or_else(|| roster_error("missing Sidecar"))?
+                .as_realm_scope()
+                .ok_or_else(|| roster_error("missing Sidecar Realm"))?
                 .event_id(),
             arkret_models_collaboration::sidecar::SidecarEncryptionMode::PlaintextAllowed => {
                 manifest.genesis_event_ref.clone()

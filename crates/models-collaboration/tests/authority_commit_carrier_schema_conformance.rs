@@ -299,7 +299,15 @@ fn replicated_mls_commit_requires_only_its_immutable_genesis_ref() {
 fn replication_request(count: usize) -> Value {
     json!({
         "branch": "committed_replication",
-        "replications": (0..count).map(|_| replication_item()).collect::<Vec<_>>()
+        "replications": (0..count).map(|index| {
+            let mut item = replication_item();
+            item["source_commit"]["stream_position"] = json!(index);
+            if index > 0 {
+                item["source_commit"]["previous_commit_ref"] =
+                    json!("ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4");
+            }
+            item
+        }).collect::<Vec<_>>()
     })
 }
 
@@ -359,6 +367,43 @@ fn committed_replication_carries_only_source_submission_and_commit() {
             .validate()
             .unwrap_err();
     }
+}
+
+#[test]
+fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates() {
+    let base = replication_request(2);
+    let item0 = base["replications"][0].clone();
+    let item1 = base["replications"][1].clone();
+
+    // Duplicate (stream_ref, stream_position)
+    let dup = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
+        "branch": "committed_replication",
+        "replications": [item0.clone(), item0.clone()]
+    }))
+    .unwrap();
+    assert!(dup.validate().is_err());
+
+    // Non-increasing (decreasing) stream_position within the same stream_ref
+    let regressed = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
+        "branch": "committed_replication",
+        "replications": [item1.clone(), item0.clone()]
+    }))
+    .unwrap();
+    assert!(regressed.validate().is_err());
+
+    // Interleaved strictly-increasing positions across distinct streams are accepted
+    let mut other_stream0 = item0.clone();
+    let other_realm = "ak:realm:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9";
+    other_stream0["event_submission"]["event"]["scope_ref"] =
+        json!({"kind": "realm", "realm_id": other_realm});
+    other_stream0["source_commit"]["stream_ref"] =
+        json!({"kind": "realm", "realm_id": other_realm});
+    let interleaved = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
+        "branch": "committed_replication",
+        "replications": [item0, other_stream0, item1]
+    }))
+    .unwrap();
+    interleaved.validate().unwrap();
 }
 
 #[test]

@@ -1,3 +1,5 @@
+#![cfg(feature = "extension")]
+
 use arkret_canonical::canonical;
 use arkret_event_draft::StrandCreateObject;
 use arkret_models_collaboration::events_payloads::{ObjectCreatePayload, StrandPatchPayload};

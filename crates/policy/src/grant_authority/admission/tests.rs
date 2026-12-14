@@ -1,5 +1,5 @@
 use arkret_canonical::{DigestSuite, canonical_json_bytes, sha256_bytes};
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_kernel::governance::grant_constraint::{
     CapabilityGrantStatus, CapabilitySubject,
 };
 use arkret_wire::{ActorId, EventId, RealmId, StreamCommitId, WireResourceSelector};

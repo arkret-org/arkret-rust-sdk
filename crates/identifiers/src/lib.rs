@@ -631,7 +631,6 @@ pub const EVENT_DERIVED_ID_KIND_PREFIXES: &[&str] = &[
     "ak:realm:",
     "ak:realm_invite_link:",
     "ak:relation:",
-    "ak:sidecar:",
     "ak:space:",
     "ak:strand:",
 ];
@@ -893,7 +892,6 @@ declare_event_token_id_kinds! {
     RealmInviteLinkId, "ak:realm_invite_link:";
     MessageId, "ak:message:";
     RelationId, "ak:relation:";
-    SidecarId, "ak:sidecar:";
     SpaceId, "ak:space:";
     StrandId, "ak:strand:";
 }
@@ -1220,13 +1218,6 @@ declare_producer_allocated_ids! {
 }
 
 id_type!(DeviceMessageTransactionId, is_device_message_transaction_id);
-
-impl SidecarId {
-    /// The original position-zero creation Event that named this stream.
-    pub fn event_id(&self) -> EventId {
-        EventId(encode_event_token(EventId::KIND_PREFIX, self.token_bytes()))
-    }
-}
 
 impl MessageId {
     /// Retype this Message token as its durable create Event identity.
@@ -1792,7 +1783,6 @@ mod tests {
         assert_id!(PolicyId, "ak:policy:");
         assert_id!(ReceiptId, "ak:receipt:");
         assert_id!(RelationId, "ak:relation:");
-        assert_id!(SidecarId, "ak:sidecar:");
         assert_id!(RequestId, "ak:request:");
         assert_id!(ScheduledSendId, "ak:scheduled_send:");
         assert_id!(TransactionId, "ak:transaction:");

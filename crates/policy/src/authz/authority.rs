@@ -19,11 +19,11 @@
 //! coland's in-memory runtime form (stringly-typed `resource`, single
 //! [`GrantConstraint`] list plus `issuer_authority_refs`). The
 //! wire-spec shape is the core authority
-//! [`arkret_models_collaboration::governance::grant_constraint::CapabilityGrant`]
+//! [`arkret_models_kernel::governance::grant_constraint::CapabilityGrant`]
 //! (`capability-grant.schema.json`) used at the canonical event boundary.
 //! The two shapes are siblings, not alternatives: typically a capability
 //! event resolves into a
-//! `arkret_models_collaboration::governance::grant_constraint::CapabilityGrant`, then projects down
+//! `arkret_models_kernel::governance::grant_constraint::CapabilityGrant`, then projects down
 //! to a `Grant` for fast in-memory authority enforcement. The
 //! fields critical to re-granting live in `issuer_authority_refs` and temporal constraints per
 //! `arkret/spec/v1/zh/authz/capabilities.md` §3 + §10.
@@ -35,8 +35,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use arkret_models_collaboration::governance::grant_constraint::GrantConstraintSubkind;
-pub use arkret_models_collaboration::governance::grant_constraint::IssuerAuthorityRef;
+use arkret_models_kernel::governance::grant_constraint::GrantConstraintSubkind;
+pub use arkret_models_kernel::governance::grant_constraint::IssuerAuthorityRef;
 #[cfg(test)]
 use arkret_wire::AccountId;
 use arkret_wire::{ActorId, AppletId, GrantId, Hash, RealmId};
@@ -86,13 +86,13 @@ pub struct Grant {
     pub authority_depth: u64,
     /// Committed authority decisions reached by this grant.
     pub authority_root_ref:
-        arkret_models_collaboration::governance::grant_constraint::AuthorityRootRef,
+        arkret_models_kernel::governance::grant_constraint::AuthorityRootRef,
 }
 
 /// A constraint entry attached to a [`Grant`].
 ///
 /// In-memory runtime projection of the canonical v1
-/// `arkret_models_collaboration::governance::grant_constraint::GrantConstraint`
+/// `arkret_models_kernel::governance::grant_constraint::GrantConstraint`
 /// shape, plus service-only evaluation families such as `Decision` and
 /// `AllowedObjectFacets`. Coland threads this compact projection through its
 /// authorization checks after validating the canonical event-boundary model.
@@ -202,7 +202,7 @@ pub enum GrantConstraint {
         authority_regrant_allowed: bool,
         #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
         allowed_managed_actor_roles:
-            BTreeSet<arkret_models_collaboration::governance::grant_constraint::ManagedActorRole>,
+            BTreeSet<arkret_models_kernel::governance::grant_constraint::ManagedActorRole>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         constraint_subkind: Option<GrantConstraintSubkind>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -434,7 +434,7 @@ where
             let IssuerAuthorityRef::Grant { grant_id: parent } = reference else {
                 if !matches!((reference, &grant.authority_root_ref),
                     (IssuerAuthorityRef::RealmRoot { realm_id, authority_event_ref, authority_generation },
-                     arkret_models_collaboration::governance::grant_constraint::AuthorityRootRef::RealmRoot {
+                     arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
                         realm_id: root_realm, authority_event_ref: root_event, authority_generation: root_generation })
                      if realm_id == root_realm && authority_event_ref == root_event && authority_generation == root_generation)
                 {
@@ -535,7 +535,7 @@ mod tests {
                 authority_generation: 0,
             }],
             authority_depth: 1,
-            authority_root_ref: arkret_models_collaboration::governance::grant_constraint::AuthorityRootRef::RealmRoot {
+            authority_root_ref: arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
                     realm_id,
                     authority_event_ref: EventId::from_digest(
                         arkret_canonical::DigestSuite::Sha256,
@@ -582,7 +582,7 @@ mod tests {
                 grant_id: test_grant_id(parent),
             }],
             authority_depth: 2,
-            authority_root_ref: arkret_models_collaboration::governance::grant_constraint::AuthorityRootRef::RealmRoot {
+            authority_root_ref: arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
                     realm_id: RealmId::from_event_id(&EventId::from_digest(
                         arkret_canonical::DigestSuite::Sha256,
                         [1; 32],
@@ -881,7 +881,7 @@ mod tests {
 pub fn validate_managed_service_child(
     parent: &Grant,
     child: &Grant,
-    role: arkret_models_collaboration::governance::grant_constraint::ManagedActorRole,
+    role: arkret_models_kernel::governance::grant_constraint::ManagedActorRole,
     resource_is_narrower: impl FnOnce(&str, &str) -> bool,
 ) -> bool {
     let binding = |grant: &Grant| {
@@ -1028,7 +1028,7 @@ pub fn validate_managed_service_child(
 
 #[cfg(test)]
 mod managed_service_child_tests {
-    use arkret_models_collaboration::governance::grant_constraint::ManagedActorRole;
+    use arkret_models_kernel::governance::grant_constraint::ManagedActorRole;
     use arkret_wire::DidCoreId;
 
     use super::*;
@@ -1076,7 +1076,7 @@ mod managed_service_child_tests {
             created_at: Utc::now(),
             issuer_authority_refs: vec![],
             authority_depth: 1,
-            authority_root_ref: arkret_models_collaboration::governance::grant_constraint::AuthorityRootRef::RealmRoot {
+            authority_root_ref: arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
                 realm_id: "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru".parse().unwrap(),
                 authority_event_ref: arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[2;32]),
                 authority_generation: 0,

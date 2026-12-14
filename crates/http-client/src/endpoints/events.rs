@@ -423,7 +423,15 @@ impl Client {
                 arkret_canonical::canonical::canonical_json_string(stream_ref)?,
             )]);
         let snapshot: RealmStateSnapshot = self.send_json(builder).await?;
-        if matches!(stream_ref, StreamRef::Sidecar { .. }) {
+        if snapshot.current_state_entries.iter().any(|entry| {
+            matches!(
+                entry,
+                arkret_wire::CurrentState::Value {
+                    selector: arkret_wire::CurrentSelector::Sidecar { .. },
+                    ..
+                }
+            )
+        }) {
             snapshot.validate_purpose()?;
         } else {
             snapshot.require_full_recovery()?;

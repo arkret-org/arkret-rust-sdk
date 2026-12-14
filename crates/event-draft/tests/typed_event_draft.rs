@@ -1,3 +1,5 @@
+#![cfg(feature = "extension")]
+
 use arkret_canonical::canonical_json_bytes;
 use arkret_event_draft::TypedEventDraft;
 use arkret_models_collaboration::events_payloads::{ContentBlock, MessageCreatePayload};

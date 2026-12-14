@@ -13,7 +13,24 @@ version.workspace = true
 
 [features]
 default = []
-native-backup = ["dep:arkret-crypto", "dep:getrandom", "dep:hmac", "dep:sha2", "dep:zeroize"]
+extension-agent = ["dep:arkret-models-collaboration", "arkret-event-draft/extension"]
+extension-applet = ["dep:arkret-models-integration", "arkret-event-draft/extension"]
+extension-contact = ["dep:arkret-models-collaboration", "arkret-event-draft/extension"]
+extension-realm-actor = ["dep:arkret-models-integration", "arkret-event-draft/extension"]
+extension-submission = [
+    "dep:arkret-models-collaboration",
+    "dep:arkret-models-integration",
+    "arkret-event-draft/extension",
+]
+native-backup = [
+    "extension-realm-actor",
+    "dep:arkret-crypto",
+    "dep:arkret-models-integration",
+    "dep:getrandom",
+    "dep:hmac",
+    "dep:sha2",
+    "dep:zeroize",
+]
 
 [dependencies]
 arkret-canonical = { workspace = true }
@@ -26,8 +43,9 @@ arkret-event-draft = { workspace = true }
 # cycle-free.
 arkret-keystore = { workspace = true }
 arkret-models-identity = { workspace = true }
-arkret-models-collaboration = { workspace = true }
-arkret-models-integration = { workspace = true }
+arkret-models-kernel = { workspace = true }
+arkret-models-collaboration = { workspace = true, optional = true }
+arkret-models-integration = { workspace = true, optional = true }
 arkret-models-crypto = { workspace = true }
 arkret-signatures = { workspace = true, features = ["service-identity", "webvh", "keypackages"] }
 arkret-wire = { workspace = true }
@@ -43,6 +61,8 @@ thiserror = { workspace = true }
 zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
+arkret-event-draft = { workspace = true, features = ["extension"] }
+arkret-models-collaboration = { workspace = true }
 getrandom = { workspace = true }
 arkret-signatures = { workspace = true, features = ["signer"] }
 arkret-schema-conformance = { workspace = true }

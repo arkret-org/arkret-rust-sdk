@@ -514,9 +514,9 @@ fn keypackage_ciphersuite_maps_only_the_active_registry_row() {
 fn all_effective_scopes_use_station_verifiable_handshakes() {
     for scope in [
         realm_scope(),
-        ScopeRef::Sidecar {
-            sidecar_id: arkret_wire::SidecarId::new(
-                "ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
+        ScopeRef::Realm {
+            realm_id: RealmId::new(
+                "ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
             )
             .unwrap(),
         },
@@ -527,9 +527,9 @@ fn all_effective_scopes_use_station_verifiable_handshakes() {
         );
     }
 
-    let sidecar = ScopeRef::Sidecar {
-        sidecar_id: arkret_wire::SidecarId::new(
-            "ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
+    let sidecar = ScopeRef::Realm {
+        realm_id: RealmId::new(
+            "ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
         )
         .unwrap(),
     };
@@ -870,15 +870,14 @@ fn frozen_commit_recovery_preserves_live_ratchets_and_rejects_another_private_ba
 
 #[test]
 fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets() {
-    let sidecar_id =
-        arkret_wire::SidecarId::new("ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV")
-            .unwrap();
-    let scope = ScopeRef::Sidecar {
-        sidecar_id: sidecar_id.clone(),
+    let sidecar_realm_id =
+        RealmId::new("ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV").unwrap();
+    let scope = ScopeRef::Realm {
+        realm_id: sidecar_realm_id.clone(),
     };
     let binding_for = |base, previous, next, revision| {
         MlsGovernanceBindingPayload::sidecar(
-            sidecar_id.clone(),
+            sidecar_realm_id.clone(),
             base,
             previous,
             next,

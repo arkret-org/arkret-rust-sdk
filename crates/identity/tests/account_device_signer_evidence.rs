@@ -127,7 +127,7 @@ fn destination() -> DidCoreId {
     DidCoreId::new("ak:did_core:web:governor.example").unwrap()
 }
 fn body_digest_for_event(event: &Event) -> arkret_wire::Hash {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody, authority_forward_body_digest,
     };
     // Evidence is inserted after signing; the sole body preimage excludes exactly that field.
@@ -246,7 +246,7 @@ fn device_event_with_method(
         },
         actor,
         serde_json::to_value(
-            arkret_models_collaboration::events_payloads::realm::RealmPolicyBundlePayload::new(1),
+            arkret_models_kernel::events_payloads::realm::RealmPolicyBundlePayload::new(1),
         )
         .unwrap(),
         created_at,
@@ -806,7 +806,7 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
     assert!(serde_json::from_value::<DeviceProjectionAttestationCore>(directory).is_err());
 
     // The signed body digest covers the actual typed peer wrapper, excluding only its evidence.
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody, authority_forward_body_digest,
     };
     let mut body = PeerAuthorityForwardEventRequestBody {
@@ -846,7 +846,7 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
 #[test]
 fn compensated_membership_uses_the_executor_key_frozen_by_governance() {
     use arkret_identity::account_device_signer_evidence::verify_historical_producer_event_signature;
-    use arkret_models_collaboration::authority_commit::MembershipCompensationFederationSubmission;
+    use arkret_models_kernel::authority_commit::MembershipCompensationFederationSubmission;
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
             .unwrap();

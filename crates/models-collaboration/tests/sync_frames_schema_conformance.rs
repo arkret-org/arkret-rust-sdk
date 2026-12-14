@@ -680,8 +680,8 @@ fn current_coverage_is_per_stream_and_never_a_single_position() {
                 realm_stream_head(REALM_A),
                 {
                     "stream_ref": {
-                        "kind": "sidecar",
-                        "sidecar_id": REALM_B.replace("ak:realm:", "ak:sidecar:"),
+                        "kind": "realm_control",
+                        "realm_id": REALM_A,
                     },
                     "stream_position": 3,
                     "commit_id": COMMIT_A,
@@ -1097,10 +1097,8 @@ fn websocket_account_open_parameters_keep_the_wait_for_branch_order() {
     assert_eq!(declaration_order(&parameters), branch_properties);
 }
 
-const SIDECAR_B: &str = "ak:sidecar:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0";
-
-fn sidecar_id(seed: u8) -> String {
-    arkret_wire::SidecarId::from_event_id(&arkret_wire::EventId::from_digest(
+fn indexed_realm_id(seed: u8) -> String {
+    arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [seed; 32],
     ))
@@ -1112,7 +1110,7 @@ fn full_account_filter() -> Value {
         "realm_ids": [REALM_A, REALM_B],
         "stream_refs": [
             {"kind": "realm", "realm_id": REALM_A},
-            {"kind": "sidecar", "sidecar_id": SIDECAR_B},
+            {"kind": "realm", "realm_id": REALM_B},
         ],
         "max_window_event_count": 100,
         "lazy_load_members": false,
@@ -1187,8 +1185,8 @@ fn account_filter_rejects_retired_and_out_of_bound_members_on_both_sides() {
                     (0..65u8)
                         .map(|index| {
                             json!({
-                                "kind": "sidecar",
-                                "sidecar_id": sidecar_id(index),
+                                "kind": "realm",
+                                "realm_id": indexed_realm_id(index),
                             })
                         })
                         .collect(),

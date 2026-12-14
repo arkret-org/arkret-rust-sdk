@@ -24,6 +24,8 @@ fn clamp_reconnect_after_ms(raw: Option<u64>) -> u64 {
 
 pub struct AccountSubscribeFolder {
     frames: Vec<AccountSubscribeFrame>,
+    last_batch_cursor: Option<String>,
+    dropped_reconnect_after_ms: Option<u64>,
     done: Option<AccountSubscribeReadAction>,
     failed: bool,
     trace: StreamTraceValidator,
@@ -35,6 +37,8 @@ impl AccountSubscribeFolder {
     pub fn for_request(request: &AccountSubscribeParameters) -> Self {
         Self {
             frames: Vec::new(),
+            last_batch_cursor: None,
+            dropped_reconnect_after_ms: None,
             done: None,
             failed: false,
             round_budget: Default::default(),
@@ -43,6 +47,11 @@ impl AccountSubscribeFolder {
                 request.after.clone(),
             ),
         }
+    }
+
+    /// True when validated delta frames have been buffered and not yet returned.
+    pub fn has_pending_frames(&self) -> bool {
+        !self.frames.is_empty()
     }
 
     pub fn push(&mut self, frame: AccountSubscribeFrame) -> Result<bool> {
@@ -67,6 +76,13 @@ impl AccountSubscribeFolder {
                 return Ok(true);
             }
             AccountSubscribeFrameKind::Dropped => {
+                if !self.frames.is_empty() {
+                    // Preserve both buffered delta frames and the server's
+                    // reconnect backoff hint on the returned batch.
+                    self.dropped_reconnect_after_ms =
+                        Some(clamp_reconnect_after_ms(frame.reconnect_after_ms()));
+                    return Ok(true);
+                }
                 self.done = Some(AccountSubscribeReadAction::ReconnectAfter {
                     reconnect_after_ms: clamp_reconnect_after_ms(frame.reconnect_after_ms()),
                     reconnect_cursor: self.trace.reconnect_cursor().map(ToOwned::to_owned),
@@ -75,7 +91,17 @@ impl AccountSubscribeFolder {
                 });
                 return Ok(true);
             }
-            AccountSubscribeFrameKind::CatchupComplete => return Ok(true),
+            AccountSubscribeFrameKind::CatchupComplete => {
+                if let Some(cursor) = &frame.cursor {
+                    self.last_batch_cursor = Some(cursor.clone());
+                }
+                return Ok(true);
+            }
+            AccountSubscribeFrameKind::Delta | AccountSubscribeFrameKind::Checkpoint => {
+                if let Some(cursor) = &frame.cursor {
+                    self.last_batch_cursor = Some(cursor.clone());
+                }
+            }
             _ => {}
         }
         if frame.kind == AccountSubscribeFrameKind::Delta {
@@ -95,13 +121,13 @@ impl AccountSubscribeFolder {
             return Ok(done);
         }
         let cursor = self
-            .trace
-            .reconnect_cursor()
-            .ok_or_else(|| Error::Protocol("account subscribe batch has no cursor".to_owned()))?
-            .to_owned();
+            .last_batch_cursor
+            .or_else(|| self.trace.reconnect_cursor().map(ToOwned::to_owned))
+            .ok_or_else(|| Error::Protocol("account subscribe batch has no cursor".to_owned()))?;
         Ok(AccountSubscribeReadAction::Batch(AccountSubscribeBatch {
             frames: self.frames,
             cursor,
+            reconnect_after_ms: self.dropped_reconnect_after_ms,
         }))
     }
 
@@ -310,5 +336,44 @@ mod tests {
         };
         assert_eq!(reconnect_cursor.as_deref(), Some("ak:cursor:drop"));
         assert!(!reset_cursor);
+    }
+
+    #[test]
+    fn folder_flushes_buffered_deltas_before_dropped_without_advancing_cursor_to_drop() {
+        let mut folder = AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:start")));
+        assert!(
+            !folder
+                .push(frame(serde_json::json!({
+                    "kind": "delta",
+                    "cursor": "ak:cursor:delta-1",
+                    "partial": false,
+                })))
+                .unwrap()
+        );
+        assert!(
+            !folder
+                .push(frame(serde_json::json!({
+                    "kind": "delta",
+                    "cursor": "ak:cursor:delta-2",
+                    "partial": false,
+                })))
+                .unwrap()
+        );
+        assert!(folder.has_pending_frames());
+        assert!(
+            folder
+                .push(frame(serde_json::json!({
+                    "kind": "dropped",
+                    "cursor": "ak:cursor:drop-ahead",
+                    "reconnect_after_ms": 1000,
+                })))
+                .unwrap()
+        );
+        let AccountSubscribeReadAction::Batch(batch) = folder.finish().unwrap() else {
+            panic!("expected buffered delta batch instead of dropping frames");
+        };
+        assert_eq!(batch.frames.len(), 2);
+        assert_eq!(batch.cursor, "ak:cursor:delta-2");
+        assert_eq!(batch.reconnect_after_ms, Some(1000));
     }
 }

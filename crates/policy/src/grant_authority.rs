@@ -6,8 +6,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use arkret_models_collaboration::events_payloads::CapabilityGrantCreateBody;
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_kernel::events_payloads::CapabilityGrantCreateBody;
+use arkret_models_kernel::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, CapabilityGrantStatus, CapabilitySubject, GrantConstraint,
     GrantConstraintEffect, GrantConstraintKind, GrantConstraintSubkind, IssuerAuthorityRef,
     ManagedActorRole,

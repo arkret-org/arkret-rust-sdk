@@ -202,7 +202,7 @@ name = "arkret-auth"
 version = "0.3.0"
 dependencies = [
  "arkret-canonical",
- "arkret-models-collaboration",
+ "arkret-models-kernel",
  "arkret-wire",
  "chrono",
  "serde",
@@ -315,6 +315,7 @@ dependencies = [
  "arkret-models-crypto",
  "arkret-models-identity",
  "arkret-models-integration",
+ "arkret-models-kernel",
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-wire",
@@ -364,6 +365,9 @@ dependencies = [
  "rand_chacha 0.10.0",
  "rand_core 0.10.1",
  "reqwest",
+ "rustls",
+ "rustls-pki-types",
+ "rustls-platform-verifier",
  "serde",
  "serde_json",
  "thiserror",
@@ -407,6 +411,7 @@ dependencies = [
  "arkret-models-crypto",
  "arkret-models-identity",
  "arkret-models-integration",
+ "arkret-models-kernel",
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-signatures",
@@ -464,6 +469,7 @@ dependencies = [
  "arkret-identifiers",
  "arkret-models-collaboration",
  "arkret-models-crypto",
+ "arkret-models-kernel",
  "arkret-policy",
  "arkret-schema",
  "arkret-schema-conformance",
@@ -496,6 +502,7 @@ dependencies = [
  "arkret-identifiers",
  "arkret-models-crypto",
  "arkret-models-identity",
+ "arkret-models-kernel",
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-signatures",
@@ -595,6 +602,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "arkret-models-kernel"
+version = "0.3.0"
+dependencies = [
+ "arkret-canonical",
+ "arkret-identifiers",
+ "arkret-models-crypto",
+ "arkret-models-identity",
+ "arkret-schema",
+ "arkret-schema-conformance",
+ "arkret-wire",
+ "chrono",
+ "regex",
+ "salvo-oapi",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2 0.11.1",
+ "thiserror",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "arkret-policy"
 version = "0.3.0"
 dependencies = [
@@ -603,6 +633,7 @@ dependencies = [
  "arkret-identifiers",
  "arkret-models-collaboration",
  "arkret-models-integration",
+ "arkret-models-kernel",
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-wire",

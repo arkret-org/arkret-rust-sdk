@@ -2131,7 +2131,7 @@ impl ArkretMlsGroup {
             serde_json::Value::Object(predecessor.event.payload.clone().into_iter().collect());
         let binding = match predecessor.event.kind {
             EventKind::MlsGenesis => {
-                let payload: arkret_models_collaboration::events_payloads::MlsGenesisPayload =
+                let payload: arkret_models_kernel::events_payloads::MlsGenesisPayload =
                     serde_json::from_value(value)?;
                 payload.validate()?;
                 payload.governance_binding

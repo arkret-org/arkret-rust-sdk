@@ -331,10 +331,14 @@ validated_wire_string!(
     "feature reference does not match the Event Envelope feature_ref grammar"
 );
 
+pub const OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF: &str =
+    "ak.authority.owned_agent_birth_anchor.v1";
+
 fn is_authorization_ref(value: &str) -> bool {
     value == crate::AuthoritySourceId::DIRECT_CONVERSATION_BOOTSTRAP_PARTICIPANT_V1
         || value == crate::AuthoritySourceId::DIRECT_CONVERSATION_PARTICIPANT_V1
         || value == crate::AuthoritySourceId::DIRECT_CONVERSATION_REPAIR_V1
+        || value == OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF
         || crate::MembershipCompensationDelegationRef::new(value).is_ok()
         || GrantId::new(value).is_ok()
         || EventId::new(value).is_ok()

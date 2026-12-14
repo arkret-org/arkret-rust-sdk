@@ -10,14 +10,14 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-OWNERS = ("wire", "models-identity", "models-crypto", "models-collaboration",
-          "models-discovery", "models-integration")
+OWNERS = ("wire", "models-identity", "models-crypto", "models-kernel",
+          "models-collaboration", "models-discovery", "models-integration")
 DECLARATION = re.compile(r"\bpub\s+(?:struct|enum)\s+(\w+)")
 REJECTED = ("Result", "Candidate", "Item", "Response",
             "Row", "Rows", "Results", "Wrapper", "Info", "Details", "ResBody", "ReqBody")
 CANONICAL_TYPE_OWNERS = {
     "AgentLifecycleState": "models-identity/src/agent_signer_state.rs",
-    "IssuerAuthorityRef": "models-collaboration/src/governance/grant_constraint.rs",
+    "IssuerAuthorityRef": "models-kernel/src/governance/grant_constraint.rs",
     "DidBindingPurpose": "identity/src/binding.rs",
     "AccountDidBindingPurpose": "models-identity/src/account.rs",
 }
@@ -30,7 +30,7 @@ EXCEPTIONS = {
         "Domain subject: a candidate service for joining a Realm.",
     ("models-collaboration/src/call_signal.rs", "IceCandidate"):
         "External ICE candidate term.",
-    ("models-collaboration/src/governance/realm_governance.rs", "RealmLinkTransitionCandidate"):
+    ("models-kernel/src/governance/realm_governance.rs", "RealmLinkTransitionCandidate"):
         "Non-wire borrowed input to the local transition evaluator.",
     ("models-collaboration/src/objects/productivity.rs", "RsvpResponse"):
         "Domain RSVP answer, not an endpoint response wrapper.",

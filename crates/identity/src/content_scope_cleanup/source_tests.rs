@@ -266,12 +266,12 @@ fn unsigned_source_projection_matches_the_complete_signing_preimage() {
 // These are pure source/producer-byte and real-signature tests. The formal RFC
 // byte fixture is not reclassified as native MLS admission or a Prepared H unit.
 fn independently_signed_recovery_source() -> (
-    arkret_models_collaboration::content_history::ContentRecoverySource,
+    arkret_models_kernel::content_history::ContentRecoverySource,
     arkret_wire::Event,
-    arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
+    arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
     DateTime<Utc>,
 ) {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         AccountDeviceHistoricalSignerFact, HistoricalProducerSignerFact,
     };
     use arkret_models_crypto::{
@@ -368,7 +368,7 @@ fn independently_signed_recovery_source() -> (
     .unwrap();
     let event = authored.into_event();
     let committed_at = a.attested_at + chrono::Duration::seconds(1);
-    let mut source = arkret_models_collaboration::content_history::ContentRecoverySource {
+    let mut source = arkret_models_kernel::content_history::ContentRecoverySource {
         attestation: ContentRecoverySourceAttestation {
             event_ref: event.event_id.clone(),
             replacement: replacement.clone(),
@@ -436,7 +436,7 @@ fn origin_station_source_and_original_device_use_independent_methods_and_keys() 
         source.attestation.verification_method,
         event.producer_proof.as_ref().unwrap().verification_method
     );
-    let arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact::AccountDevice(
+    let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(
         device,
     ) = &fact
     else {
@@ -479,7 +479,7 @@ fn neither_native_producer_nor_origin_service_can_substitute_its_key_for_the_oth
     assert!(verify_mls_recovery_source(&source).is_err());
     let (source, ..) = independently_signed_recovery_source();
     verify_mls_recovery_source(&source).unwrap();
-    let arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact::AccountDevice(
+    let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(
         device,
     ) = &mut fact
     else {
@@ -507,7 +507,7 @@ fn independent_methods_preserve_original_fact_endpoint_authorization_time_and_pr
     let (source, event, fact, committed_at) = independently_signed_recovery_source();
     for mode in 0..5 {
         let mut changed = fact.clone();
-        let arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact::AccountDevice(device)=&mut changed else{unreachable!()};
+        let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(device)=&mut changed else{unreachable!()};
         match mode {
             0 => device.verification_method = source.attestation.verification_method.clone(),
             1 => {
@@ -548,7 +548,7 @@ fn independent_methods_preserve_original_fact_endpoint_authorization_time_and_pr
 
 #[test]
 fn origin_station_source_and_original_agent_runtime_also_keep_independent_methods() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         AgentRuntimeHistoricalSignerFact, AgentRuntimeHistoricalSignerFactKind,
         HistoricalProducerSignerFact,
     };

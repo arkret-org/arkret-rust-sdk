@@ -13,13 +13,17 @@ version.workspace = true
 
 [features]
 default = []
+extension-agent = ["dep:arkret-models-collaboration"]
+extension-applet = ["dep:arkret-models-collaboration", "dep:arkret-models-integration"]
+extension-signal = ["extension-agent", "dep:arkret-models-collaboration"]
 
 [dependencies]
 arkret-canonical = { workspace = true }
 arkret-event-draft = { workspace = true }
 arkret-identifiers = { workspace = true }
-arkret-models-collaboration = { workspace = true }
-arkret-models-integration = { workspace = true }
+arkret-models-kernel = { workspace = true }
+arkret-models-collaboration = { workspace = true, optional = true }
+arkret-models-integration = { workspace = true, optional = true }
 arkret-schema = { workspace = true }
 arkret-wire = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
@@ -29,6 +33,7 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+arkret-models-collaboration = { workspace = true }
 arkret-schema-conformance = { workspace = true }
 arkret-schema = { workspace = true }
 arkret-wire = { workspace = true, features = ["test-support"] }

@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use arkret_models_collaboration::events_payloads::CapabilityGrantCreateBody;
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_kernel::events_payloads::CapabilityGrantCreateBody;
+use arkret_models_kernel::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     IssuerAuthorityRef, ManagedActorRole,
 };
@@ -34,7 +34,7 @@ pub struct GrantAdmissionContext<'a> {
     pub current_root: &'a AuthorityRootRef,
     pub max_lifetime_ms: u64,
     pub shorter_lifetime: Option<GrantPairLifetimeLimit<'a>>,
-    pub session_budget: Option<&'a arkret_models_collaboration::session_grants::SessionBudgetCheck>,
+    pub session_budget: Option<&'a arkret_models_kernel::session_grants::SessionBudgetCheck>,
     pub managed_role: Option<ManagedActorRole>,
 }
 
@@ -422,7 +422,7 @@ pub fn validate_grant_admission(
         .map(|(id, source)| (id.clone(), (*source.current).clone()))
         .collect::<BTreeMap<_, _>>();
     let issuer_session_start = match context.session_budget {
-        Some(arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
+        Some(arkret_models_kernel::session_grants::SessionBudgetCheck::Current {
             operation,
             started_at,
             checked_at,

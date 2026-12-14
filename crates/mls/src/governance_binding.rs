@@ -1,6 +1,6 @@
 //! Production verification of the Arkret MLS governance binding.
 
-pub use arkret_models_collaboration::events_payloads::MlsGenesisBindingProposalCarrier;
+pub use arkret_models_kernel::events_payloads::MlsGenesisBindingProposalCarrier;
 use arkret_models_crypto::MlsGovernanceBindingPayload;
 use arkret_wire::{EventId, EventKind, MlsGroupId, ReasonCode, ScopeRef};
 

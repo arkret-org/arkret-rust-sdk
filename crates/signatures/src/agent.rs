@@ -303,7 +303,7 @@ fn validate_pairing_authorize_event(
         ));
     }
     if authorize_event.actor_id
-        != ActorId::account(arkret_wire::AccountId::new(
+        != ActorId::account(AccountId::new(
             agent_id.clone(),
             station_id.clone(),
         ))
@@ -398,7 +398,7 @@ fn parse_agent_runtime_public_key(
             "agent runtime public_key.key must use canonical unpadded base64url".to_owned(),
         ));
     }
-    ed25519_dalek::VerifyingKey::from_bytes(&raw_public_key).map_err(|_| {
+    VerifyingKey::from_bytes(&raw_public_key).map_err(|_| {
         Error::Protocol("agent runtime public_key.key must be an Ed25519 curve point".to_owned())
     })?;
     let public_key_digest =
@@ -764,7 +764,7 @@ mod tests {
         // The transcript binds the pairing code, so it has to be the one the builder used.
         let transcript = proof.canonical_transcript_bytes("01234567").unwrap();
         let signature = base64url_decode(proof.signature.as_str()).unwrap();
-        let signature = ed25519_dalek::Signature::from_slice(&signature).unwrap();
+        let signature = Signature::from_slice(&signature).unwrap();
 
         assert_eq!(
             arkret_canonical::format_timestamp_canonical(proof.expires_at),
@@ -967,7 +967,7 @@ mod tests {
                     [0x41; 32],
                 )),
             },
-            ActorId::account(arkret_wire::AccountId::new(
+            ActorId::account(AccountId::new(
                 agent_actor_id.clone(),
                 service_id,
             )),

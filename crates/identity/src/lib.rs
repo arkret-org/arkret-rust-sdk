@@ -7,12 +7,18 @@
 //! umbrella `arkret` crate re-exports this surface under `arkret::identity::*`.
 
 pub mod account_device_signer_evidence;
+#[cfg(feature = "extension-realm-actor")]
 pub mod realm_actor_control;
+#[cfg(feature = "extension-realm-actor")]
 pub mod realm_actor_material;
+#[cfg(feature = "extension-realm-actor")]
 pub use realm_actor_control::*;
+#[cfg(feature = "extension-realm-actor")]
 pub use realm_actor_material::*;
+#[cfg(feature = "extension-agent")]
 pub mod agent_authority_evidence;
 pub mod authority_history;
+#[cfg(feature = "extension-contact")]
 pub mod contact_producer_identity;
 pub mod content_scope_cleanup;
 mod error;
@@ -113,9 +119,13 @@ pub use verifier::{
     verify_jws_with_document_relationship,
 };
 
+#[cfg(feature = "extension-realm-actor")]
 pub mod realm_actor_recovery;
+#[cfg(feature = "extension-realm-actor")]
 pub use realm_actor_recovery::*;
+#[cfg(feature = "extension-realm-actor")]
 pub mod realm_actor_content_backup;
+#[cfg(feature = "extension-realm-actor")]
 pub use realm_actor_content_backup::*;
 #[cfg(feature = "native-backup")]
 pub mod realm_actor_backup_handover;

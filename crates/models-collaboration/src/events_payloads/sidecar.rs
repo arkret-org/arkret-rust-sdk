@@ -1,7 +1,7 @@
 //! Sidecar Event payloads.
 
 use arkret_models_crypto::EncryptedEnvelope;
-use arkret_wire::{EventId, RealmId, Result, WireError};
+use arkret_wire::{EventId, Result, WireError};
 use serde::{Deserialize, Serialize};
 
 use crate::sidecar_operations::SidecarContextRef;

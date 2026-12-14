@@ -6,7 +6,7 @@
 //! only by the governance Station's [`arkret_wire::StreamCommit`].
 
 use arkret_event_draft::{EventIntent, EventPayloadExt, TypedEventDraft};
-use arkret_models_collaboration::events_payloads::{
+use arkret_models_kernel::events_payloads::{
     RealmCreatePayload, RealmGovernanceStationChangePayload, RealmOwnerTransferPayload,
 };
 use arkret_wire::{ActorId, Event, EventKind, RealmId, Result, ScopeRef, WireError, event_spec};
@@ -37,7 +37,7 @@ pub fn validate_realm_genesis_event(
 
     let payload: RealmCreatePayload = event.typed_payload::<event_spec::RealmCreate>()?;
     payload.object.validate()?;
-    if payload.object.purpose == arkret_models_collaboration::events_payloads::RealmPurpose::Sidecar
+    if payload.object.purpose == arkret_models_kernel::events_payloads::RealmPurpose::Sidecar
     {
         arkret_wire::GenesisGovernance::from_genesis(event)?;
         if payload.object.source_realm_id.as_ref() == Some(&RealmId::from_event_id(&event.event_id))
@@ -56,6 +56,7 @@ pub fn validate_realm_genesis_event(
 
 /// Construct the second member of the private bootstrap transaction. Only the
 /// signed first Event supplies the RealmId, owner and governing Station.
+#[cfg(feature = "extension-agent")]
 pub fn sidecar_main_strand_payload(
     create: &Event,
     created_at: DateTime<Utc>,
@@ -90,6 +91,7 @@ pub fn sidecar_main_strand_payload(
 
 /// Verify the pair after native signature and EventId verification. The caller
 /// must still check source eligibility, protection floor and uniqueness under lock.
+#[cfg(feature = "extension-agent")]
 pub fn validate_sidecar_creation_pair(
     create: &Event,
     main: &Event,
@@ -187,7 +189,7 @@ pub fn build_governance_station_change_intent(
 
 #[cfg(test)]
 mod tests {
-    use arkret_models_collaboration::events_payloads::{RealmGenesis, RealmPurpose};
+    use arkret_models_kernel::events_payloads::{RealmGenesis, RealmPurpose};
     use arkret_wire::{
         AccountId, DidCoreId, Discoverability, GenesisSalt, HistoryAccess, JoinRule, SecurityClass,
         TrustDomainId,
@@ -195,9 +197,10 @@ mod tests {
 
     use super::*;
 
+    #[cfg(feature = "extension-agent")]
     #[test]
     fn private_genesis_fixes_home_and_derives_the_main_discussion() {
-        use arkret_models_collaboration::sidecar::SidecarEncryptionMode;
+        use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
         let home = DidCoreId::new("ak:did_core:web:station.example").unwrap();
         let owner = AccountId::new(
             DidCoreId::new("ak:did_core:web:alice.example").unwrap(),

@@ -661,7 +661,7 @@ pub fn verify_realm_authority_bundle(
     // Org intent and the real Service producer must establish G independently.
     // The certificate is an original accepted-cut source, not today's permission.
     if let Some(fact) =
-        arkret_models_collaboration::authority_commit::organization_genesis_signer_fact(bundle)
+        arkret_models_kernel::authority_commit::organization_genesis_signer_fact(bundle)
             .map_err(|error| E::ChainBroken(error.to_string()))?
     {
         crate::organization_pcr_genesis::verify_organization_genesis_signer_fact(
@@ -841,7 +841,7 @@ fn walk_history_parts(
 
     for transition in transitions {
         let handoff = &transition.handoff;
-        let payload: arkret_models_collaboration::events_payloads::RealmGovernanceStationChangePayload =
+        let payload: arkret_models_kernel::events_payloads::RealmGovernanceStationChangePayload =
             serde_json::from_value(serde_json::to_value(&transition.change_event.payload)
                 .map_err(|error| E::ChainBroken(error.to_string()))?)
                 .map_err(|error| E::ChainBroken(error.to_string()))?;

@@ -1,7 +1,7 @@
 //! MLS governance and Commit Event payloads for the authority-commit protocol.
 
 use arkret_wire::{
-    BlobRef, ErrorCode, EventId, Hash, MlsGroupId, RealmId, Result, ScopeRef, SidecarId, WireError,
+    BlobRef, ErrorCode, EventId, Hash, MlsGroupId, RealmId, Result, ScopeRef, WireError,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
@@ -57,7 +57,7 @@ where
 /// The Sidecar-only authority coordinates inside a signed MLS binding.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SidecarMlsBinding {
-    pub sidecar_id: SidecarId,
+    pub realm_id: RealmId,
     pub participant_authority_digest: Hash,
 }
 
@@ -79,7 +79,7 @@ impl MlsGovernanceBindingPayload {
     }
 
     pub fn sidecar(
-        sidecar_id: SidecarId,
+        realm_id: RealmId,
         base_group_state_ref: Option<EventId>,
         previous_epoch: u64,
         next_epoch: u64,
@@ -87,9 +87,7 @@ impl MlsGovernanceBindingPayload {
         participant_authority_digest: Hash,
     ) -> Result<Self> {
         let value = Self {
-            effective_scope: ScopeRef::Realm {
-                realm_id: RealmId::from_event_id(&sidecar_id.event_id()),
-            },
+            effective_scope: ScopeRef::Realm { realm_id },
             base_group_state_ref,
             previous_epoch,
             next_epoch,
@@ -121,9 +119,8 @@ impl MlsGovernanceBindingPayload {
 
     pub fn validate(&self) -> Result<()> {
         self.effective_scope.effective_scope_key()?;
-        if matches!(self.effective_scope, ScopeRef::Sidecar { .. })
-            || (self.participant_authority_digest.is_some()
-                && !matches!(self.effective_scope, ScopeRef::Realm { .. }))
+        if self.participant_authority_digest.is_some()
+            && !matches!(self.effective_scope, ScopeRef::Realm { .. })
         {
             return schema_violation("Sidecar MLS requires the private Realm scope");
         }
@@ -177,16 +174,16 @@ impl MlsGovernanceBindingPayload {
     pub fn participant_authority_digest(&self) -> Option<&Hash> {
         self.participant_authority_digest.as_ref()
     }
-    pub fn sidecar_id(&self) -> Option<SidecarId> {
+    pub fn sidecar_realm_id(&self) -> Option<&RealmId> {
         self.participant_authority_digest.as_ref()?;
         match &self.effective_scope {
-            ScopeRef::Realm { realm_id } => Some(SidecarId::from_event_id(&realm_id.event_id())),
+            ScopeRef::Realm { realm_id } => Some(realm_id),
             _ => None,
         }
     }
     pub fn sidecar_binding(&self) -> Option<SidecarMlsBinding> {
         Some(SidecarMlsBinding {
-            sidecar_id: self.sidecar_id()?,
+            realm_id: self.sidecar_realm_id()?.clone(),
             participant_authority_digest: self.participant_authority_digest.clone()?,
         })
     }

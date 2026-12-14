@@ -8,13 +8,13 @@ use arkret_canonical::canonical::DigestSuite;
 use arkret_crypto::call_recording::{
     CaptureStreamEncoder, CaptureStreamOutput, RecordingStreamEncoder, TranscriptStreamEncoder,
 };
-use arkret_models_collaboration::events_payloads::MlsGenesisPayload;
+use arkret_models_kernel::events_payloads::MlsGenesisPayload;
 use arkret_models_collaboration::events_payloads::call::{
     CallRecordingArtifact, CallRecordingEncryption, CallRecordingEncryptionContext,
     CallRecordingStartPayload, CallTranscriptArtifact, CallTranscriptEncryption,
     CallTranscriptEncryptionContext, CaptureOrigin, CaptureProducer, RecordingCaptureKind,
 };
-use arkret_models_collaboration::mls_group_state_material::{
+use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialRequestBody, MlsGroupStateMaterialResponseBody,
 };
 use arkret_models_crypto::{EncryptedAttachmentKeyRef, MlsCommitPayload};

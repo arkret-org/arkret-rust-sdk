@@ -1,21 +1,29 @@
 //! Typed traversal of SDK-owned publication requests, never a JSON classifier.
 
-use arkret_models_collaboration::account_operations::AccountRegisterRequestBody;
+#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 use arkret_models_collaboration::agent_operations::AgentProvisionRequestBody;
+#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 use arkret_models_collaboration::agent_scope::AgentKeyPairRequestBody;
+#[cfg(feature = "extension-submission")]
 use arkret_models_collaboration::authority_commit::{
-    PeerAuthoritySubmitRequestBody, PeerRegisteredAtomicUnit, SelfAuthoritySubmitRequestBody,
+    PeerAuthoritySubmitRequestBody, PeerRegisteredAtomicUnit,
 };
+#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 use arkret_models_collaboration::contact_operations::{
     ContactAcceptRequestBody, ContactCommitRequestBody, ContactOperationRequestBody,
     ContactRejectRequestBody, ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
 };
-use arkret_models_collaboration::device_pairing::AccountDevicePairRequestBody;
+#[cfg(feature = "extension-submission")]
 use arkret_models_collaboration::message_authoring::MessageSubmitRequestBody;
+#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 use arkret_models_collaboration::sidecar_operations::SidecarEnsureRequestBody;
+#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 use arkret_models_integration::{
     AppletInstallRequestBody, AppletRevokeRequestBody, AppletTransactionRequestBody,
 };
+use arkret_models_kernel::account_operations::AccountRegisterRequestBody;
+use arkret_models_kernel::authority_commit::SelfAuthoritySubmitRequestBody;
+use arkret_models_kernel::device_pairing::AccountDevicePairRequestBody;
 use arkret_wire::{
     ActorPrivateEventSubmitRequestBody, AuthoritySubmitRequestBody, Event,
     EventAdmissionSubmission, MlsCommitSubmission, StreamCommit,
@@ -45,17 +53,25 @@ macro_rules! request {
     };
 }
 
+#[cfg(any(
+    feature = "extension-agent",
+    feature = "extension-contact",
+    feature = "extension-applet",
+    feature = "extension-submission"
+))]
 fn canonical_shape<T: serde::Serialize>(request: &T) -> arkret_wire::Result<()> {
     arkret_canonical::canonical_json_bytes(request)?;
     Ok(())
 }
 
+#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactCommitRequestBody,
     self,
     vec![&self.signed_event],
     canonical_shape(self)
 );
+#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactRejectRequestBody,
     self,
@@ -65,6 +81,7 @@ request!(
     },
     canonical_shape(self)
 );
+#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactScopeUpdateRequestBody,
     self,
@@ -94,6 +111,7 @@ request!(
     vec![&self.event],
     self.validate()
 );
+#[cfg(feature = "extension-submission")]
 request!(
     MessageSubmitRequestBody,
     self,
@@ -114,8 +132,12 @@ request!(
     AccountDevicePairRequestBody,
     self,
     vec![&self.authorize_event.event],
-    canonical_shape(self)
+    {
+        arkret_canonical::canonical_json_bytes(self)?;
+        Ok(())
+    }
 );
+#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 request!(
     AgentKeyPairRequestBody,
     self,
@@ -123,6 +145,7 @@ request!(
     canonical_shape(self)
 );
 
+#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 request!(
     AgentProvisionRequestBody,
     self,
@@ -132,12 +155,14 @@ request!(
     },
     canonical_shape(self)
 );
+#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 request!(
     SidecarEnsureRequestBody,
     self,
     vec![&self.create_event, &self.main_strand_event],
     self.validate_shape()
 );
+#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactOperationRequestBody,
     self,
@@ -147,6 +172,7 @@ request!(
     },
     canonical_shape(self)
 );
+#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactAcceptRequestBody,
     self,
@@ -156,6 +182,7 @@ request!(
     },
     canonical_shape(self)
 );
+#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactTombstoneRequestBody,
     self,
@@ -180,12 +207,14 @@ request!(
     self.validate()
 );
 
+#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 request!(
     arkret_models_integration::AppletManagedActorAuthorResponseBody,
     self,
     vec![&self.create_event],
     canonical_shape(self)
 );
+#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 request!(
     AppletInstallRequestBody,
     self,
@@ -197,6 +226,7 @@ request!(
         canonical_shape(self)
     }
 );
+#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 request!(
     AppletRevokeRequestBody,
     self,
@@ -208,7 +238,9 @@ request!(
     canonical_shape(self)
 );
 
+#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 impl sealed::Sealed for AppletTransactionRequestBody {}
+#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 impl PublicationRequest for AppletTransactionRequestBody {
     fn producer_events(&self) -> Vec<&Event> {
         match self {
@@ -239,8 +271,10 @@ request!(
     self.validate()
 );
 
+#[cfg(feature = "extension-submission")]
 impl sealed::Sealed for PeerAuthoritySubmitRequestBody {}
 
+#[cfg(feature = "extension-submission")]
 impl PublicationRequest for PeerAuthoritySubmitRequestBody {
     fn producer_events(&self) -> Vec<&Event> {
         match self {

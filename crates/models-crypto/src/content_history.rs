@@ -528,15 +528,31 @@ fn unique<T: Ord>(values: &[T]) -> bool {
 
 impl ContentProtection {
     /// Verify the producer's backup obligation after authenticating the Event and its effective
-    /// scope. A Sidecar agent's deposits additionally depend on the owner's recovery policy.
+    /// scope. When `is_sidecar` is `None` (no accepted Realm genesis purpose is bound in this
+    /// context), non-agent producers must still carry `backup_refs`, while `AgentRuntime`
+    /// producers in a `Realm` scope defer the Sidecar vs ordinary/Direct distinction to the
+    /// verified admission caller.
     pub fn validate_for_content(&self, content: &ContentContext) -> Result<()> {
-        self.validate_for_producer(&content.producer, &content.root_context.effective_scope)
+        self.validate_for_producer_with_scope_kind(
+            &content.producer,
+            &content.root_context.effective_scope,
+            None,
+        )
     }
 
     pub fn validate_for_producer(
         &self,
         producer: &ContentEndpoint,
         scope: &arkret_wire::ScopeRef,
+    ) -> Result<()> {
+        self.validate_for_producer_with_scope_kind(producer, scope, Some(false))
+    }
+
+    pub fn validate_for_producer_with_scope_kind(
+        &self,
+        producer: &ContentEndpoint,
+        scope: &arkret_wire::ScopeRef,
+        is_sidecar: Option<bool>,
     ) -> Result<()> {
         self.validate()?;
         scope.validate_chat()?;
@@ -545,7 +561,10 @@ impl ContentProtection {
             arkret_wire::EndpointId::AgentRuntime { .. }
         );
         if (!agent && self.backup_refs.is_empty())
-            || (agent && scope.as_realm_scope().is_some() && !self.backup_refs.is_empty())
+            || (agent
+                && is_sidecar == Some(false)
+                && scope.as_realm_scope().is_some()
+                && !self.backup_refs.is_empty())
         {
             return protocol(
                 "backup dependencies disagree with the verified content producer and scope",

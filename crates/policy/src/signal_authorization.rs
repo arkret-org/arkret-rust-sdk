@@ -55,7 +55,7 @@ fn sidecar_actions_allowed(
     now: DateTime<Utc>,
     actions: &[SidecarSignalAction],
 ) -> bool {
-    if !matches!(scope, ScopeRef::Sidecar { .. })
+    if !matches!(scope, ScopeRef::Realm { .. })
         || authority.current_scope_head.stream_ref.scope_ref() != *scope
         || !authority.attached_context_refs.contains(context)
     {

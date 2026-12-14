@@ -2,7 +2,7 @@
 //! Native episode, scope, inventory and monotonic-fence admission remain with
 //! the owning Stations; successful cryptography never substitutes those facts.
 
-use arkret_models_collaboration::content_history::ContentRecoveryScopeCleanupSource;
+use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
 use arkret_models_crypto::{
     ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupSelfResponseBody,
     ContentScopeRetirementDeliverySigningKey, ContentScopeRetirementProof,
@@ -24,7 +24,7 @@ fn invalid(detail: impl std::fmt::Display) -> IdentityError {
 
 /// Verify the original owning Station signature independently of the Event producer.
 pub fn verify_mls_recovery_source(
-    source: &arkret_models_collaboration::content_history::ContentRecoverySource,
+    source: &arkret_models_kernel::content_history::ContentRecoverySource,
 ) -> Result<()> {
     let attestation = &source.attestation;
     let account = attestation
@@ -173,7 +173,7 @@ pub fn verify_private_content_scope_cleanup_delivery(
 ) -> Result<ContentRecoveryScopeCleanupSelfResponseBody> {
     if !matches!(
         source.attestation.inventory_entry.effective_scope,
-        arkret_wire::ScopeRef::Sidecar { .. }
+        arkret_wire::ScopeRef::Realm { .. }
     ) || source
         .attestation
         .replacement

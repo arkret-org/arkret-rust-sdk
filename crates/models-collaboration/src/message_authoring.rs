@@ -150,13 +150,8 @@ impl MessageAuthoringIntent {
     }
 
     /// Project the signed destination before computing the Event or encrypting it.
-    pub fn payload_for_scope(&self, scope: &ScopeRef) -> MessageCreatePayload {
-        let mut payload = self.payload();
-        if matches!(scope, ScopeRef::Sidecar { .. }) {
-            payload.strand_id = None;
-            payload.track_name = None;
-        }
-        payload
+    pub fn payload_for_scope(&self, _scope: &ScopeRef) -> MessageCreatePayload {
+        self.payload()
     }
 
     pub fn payload(&self) -> MessageCreatePayload {

@@ -1,4 +1,5 @@
 //! Frozen source bytes and slot binding, not native issuer or storage qualification.
+#![cfg(feature = "extension")]
 
 use arkret_event_draft::EventContentEnvelopesExt as _;
 use arkret_models_crypto::{ContentBackupSourceAttestation, ContentEndpoint};

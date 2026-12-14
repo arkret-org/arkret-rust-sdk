@@ -174,7 +174,7 @@ pub fn verify_realm_actor_content_backup_source(
     let verify_original = |event: &arkret_wire::Event,
                            commit: &arkret_wire::StreamCommit,
                            fact: Option<
-        &arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
+        &arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
     >|
      -> Result<()> {
         let fact = fact.ok_or_else(|| {
@@ -414,13 +414,13 @@ pub fn verify_realm_actor_archive_inventory(
                         "archive series differs from its complete accepted original",
                     ));
                 }
-                arkret_models_collaboration::events_payloads::validate_key_backup_active_series_record(record)
+                arkret_models_kernel::events_payloads::validate_key_backup_active_series_record(record)
                     .map_err(|error| invalid(&error.to_string()))?;
                 // The accepted Fact has already passed the original governance
                 // Commit digest and producer JWS checks above. Reuse its exact
                 // same-method Service key without contaminating governor keys.
                 let fact_key = match &entry.source.producer_signer_fact {
-                    arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact::RealmRecoveryService(fact)
+                    arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::RealmRecoveryService(fact)
                         if fact.verification_method == record.signature_proof.verification_method
                             && fact.actor_id == entry.source.event.actor_id
                             && fact.target_actor_id == actor => Some(arkret_signatures::PublicKeyMaterial::Ed25519Raw {

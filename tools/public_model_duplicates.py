@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 OWNERS = tuple('crates/' + name + '/' for name in (
-    'wire', 'models-identity', 'models-crypto', 'models-collaboration',
-    'models-discovery', 'models-integration'))
+    'wire', 'models-identity', 'models-crypto', 'models-kernel',
+    'models-collaboration', 'models-discovery', 'models-integration'))
 
 
 def duplicate_groups(structs):

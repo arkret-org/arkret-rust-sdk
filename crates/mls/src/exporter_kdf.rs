@@ -21,6 +21,7 @@
 //! Restored roots grant history decryption without restoring MLS membership.
 
 use arkret_canonical::canonical::canonical_json_bytes;
+#[cfg(feature = "extension-call")]
 use arkret_models_collaboration::events_payloads::call::CallRecordingEncryptionContext;
 use arkret_models_crypto::{AttachmentContentKeyContext, ContentRootContext};
 use arkret_wire::{
@@ -184,9 +185,11 @@ pub fn export_registered_secret(
 /// event coordinate. They are separate types on purpose: the registry forbids
 /// reuse between the two labels, and a shared context type would let a caller
 /// derive both keys from one value and lose that separation by accident.
+#[cfg(feature = "extension-call")]
 pub use arkret_models_collaboration::events_payloads::call::CallTranscriptEncryptionContext as RtcTranscriptKeyContext;
 
 /// Derive the 32-byte encryption key for one call recording artifact.
+#[cfg(feature = "extension-call")]
 pub fn derive_rtc_recording_key(
     group: &ArkretMlsGroup,
     context: &CallRecordingEncryptionContext,
@@ -209,6 +212,7 @@ pub fn derive_rtc_recording_key(
 }
 
 /// Derive the 32-byte encryption key for one call transcription artifact.
+#[cfg(feature = "extension-call")]
 pub fn derive_rtc_transcript_key(
     group: &ArkretMlsGroup,
     context: &RtcTranscriptKeyContext,
@@ -278,6 +282,7 @@ pub fn derive_reaction_routing_key(
 #[cfg(test)]
 mod tests {
     use arkret_canonical::DigestSuite;
+    #[cfg(feature = "extension-call")]
     use arkret_models_collaboration::events_payloads::call::CallRecordingId;
     use arkret_wire::{CallId, DidCoreId, RealmId};
 
@@ -373,14 +378,17 @@ mod tests {
         RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [3; 32]))
     }
 
+    #[allow(dead_code)]
     fn call() -> CallId {
         CallId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [5; 32]))
     }
 
+    #[cfg(feature = "extension-call")]
     fn recording() -> CallRecordingId {
         CallRecordingId::new("rec-01").unwrap()
     }
 
+    #[allow(dead_code)]
     fn media_service() -> DidCoreId {
         DidCoreId::new("ak:did_core:web:media.example").unwrap()
     }
@@ -531,6 +539,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "extension-call")]
     #[test]
     fn recording_context_serializes_exactly_the_registered_fields() {
         let context = CallRecordingEncryptionContext {
@@ -561,6 +570,7 @@ mod tests {
         assert_eq!(keys, registered);
     }
 
+    #[cfg(feature = "extension-call")]
     #[test]
     fn empty_focus_id_is_refused_before_any_derivation() {
         let context = RtcTranscriptKeyContext {
@@ -581,6 +591,7 @@ mod tests {
                 .is_err()
         );
     }
+    #[cfg(feature = "extension-call")]
     #[test]
     fn rtc_public_derivations_apply_the_focus_profile_to_real_mls_contexts() {
         let identity = crate::ArkretMlsIdentity::new_test_human_device(

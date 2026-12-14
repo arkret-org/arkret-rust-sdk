@@ -227,7 +227,7 @@ impl ValidatedExtensionPayload {
 
 #[cfg(test)]
 mod tests {
-    use arkret_models_collaboration::events_payloads::DeviceReanchorPayload;
+    use arkret_models_kernel::events_payloads::DeviceReanchorPayload;
     use arkret_wire::{
         AccountId, ConfidentialityClass, DidCoreId, ExtensionManifest, Hash,
         ManifestResourceLimits, ProtocolLayerKind, RealmId, RegistryContentRef, event_spec,

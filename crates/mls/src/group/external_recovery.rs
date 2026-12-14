@@ -1,6 +1,6 @@
 //! A fresh endpoint's durable candidate, isolated from installed member state.
 
-use arkret_models_collaboration::mls_group_state_material::{
+use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialRequestBody, MlsGroupStateMaterialResponseBody,
 };
 use arkret_models_crypto::ContentRecoveryBinding;
@@ -51,7 +51,7 @@ impl PreparedMlsRecoveryExternalCommit {
             serde_json::Value::Object(accepted_base.event.payload.clone().into_iter().collect());
         let (info_ref, tree_ref, base_binding) = match accepted_base.event.kind {
             EventKind::MlsGenesis => {
-                let payload: arkret_models_collaboration::events_payloads::MlsGenesisPayload =
+                let payload: arkret_models_kernel::events_payloads::MlsGenesisPayload =
                     serde_json::from_value(value)?;
                 payload.validate()?;
                 (
@@ -301,7 +301,7 @@ impl PreparedMlsRecoveryExternalCommit {
             (payload.ratchet_tree_ref(), tree),
         ] {
             let digest =
-                arkret_models_collaboration::mls_group_state_material::material_digest_from_ref(
+                arkret_models_kernel::mls_group_state_material::material_digest_from_ref(
                     reference,
                 )?;
             canonical::verify_digest(&bytes, digest.as_str())?;

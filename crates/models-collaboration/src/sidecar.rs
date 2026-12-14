@@ -6,7 +6,7 @@
 
 use arkret_wire::{
     AccountId, CommitStreamHead, DeviceId, DidCoreId, EventId, Hash, Hlc, RealmId, Result,
-    SidecarId, StrandId, WireError,
+    StrandId, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -22,7 +22,7 @@ pub const SIDECAR_EXCHANGE_CANCELLED_REASON: &str = "controller_cancelled";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SidecarParticipantAuthorityCut {
     pub source_realm_id: RealmId,
-    pub sidecar_id: SidecarId,
+    pub realm_id: RealmId,
     pub controller_account_id: AccountId,
     pub controller_join_event_ref: EventId,
     pub desired_agents: Vec<SidecarParticipantAuthorityAgent>,
@@ -45,9 +45,7 @@ pub enum SidecarState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sidecar {
-    #[serde(with = "private_realm_id")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = RealmId)))]
-    pub id: SidecarId,
+    pub id: RealmId,
     pub schema: String,
     pub source_realm_id: RealmId,
     pub controller_account_id: AccountId,
@@ -69,32 +67,7 @@ pub struct Sidecar {
     pub encryption_mode: SidecarEncryptionMode,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SidecarEncryptionMode {
-    MlsRequired,
-    PlaintextAllowed,
-}
-
-// Storage keys remain strongly typed. The public identity is the Realm
-// derived from the same accepted genesis Event.
-mod private_realm_id {
-    use super::*;
-    pub fn serialize<S: serde::Serializer>(
-        id: &SidecarId,
-        serializer: S,
-    ) -> std::result::Result<S::Ok, S::Error> {
-        RealmId::from_event_id(&id.event_id()).serialize(serializer)
-    }
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
-        decoder: D,
-    ) -> std::result::Result<SidecarId, D::Error> {
-        Ok(SidecarId::from_event_id(
-            &RealmId::deserialize(decoder)?.event_id(),
-        ))
-    }
-}
+pub use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
 
 impl Sidecar {
     pub fn validate_shape(&self) -> Result<()> {
@@ -362,6 +335,19 @@ impl SidecarExchangeControlsValue {
         }
         Ok(())
     }
+
+    pub fn validate_for_strand(&self, strand_id: &StrandId) -> Result<()> {
+        if self
+            .assertions
+            .iter()
+            .any(|entry| &entry.value.strand_id != strand_id)
+        {
+            return Err(WireError::Protocol(
+                "Sidecar control value differs from its exact selector".to_owned(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 impl<'de> Deserialize<'de> for SidecarExchangeControlsValue {
@@ -486,7 +472,7 @@ pub enum SidecarExchangeRole {
 
 // Closed typed binding tying one native-Sidecar-scoped Message event to one
 // source-routed exchange. It is legal only inside encrypted metadata plaintext
-// of an event whose `scope_ref.kind` is `sidecar`, and it is the only
+// of an event targeting a private Sidecar Realm scope, and it is the only
 // normative way to declare an explicit user-facing response; invalid or absent
 // bindings are non-echo.
 // Field declaration order is byte-for-byte the properties order of

@@ -1,0 +1,48 @@
+[package]
+authors.workspace = true
+categories = ["api-bindings", "data-structures"]
+description = "Arkret v1 protocol kernel domain models: authority commits, session grants, account lifecycle, governance, MLS state material, and kernel event payloads."
+edition.workspace = true
+homepage.workspace = true
+keywords = ["arkret", "kernel", "governance", "wire"]
+license.workspace = true
+name = "arkret-models-kernel"
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[features]
+default = []
+openapi = [
+    "dep:salvo-oapi",
+    "arkret-models-crypto/openapi",
+    "arkret-models-identity/openapi",
+    "arkret-wire/openapi",
+    "arkret-identifiers/openapi",
+    "salvo-oapi/chrono",
+]
+
+[dependencies]
+arkret-canonical = { workspace = true }
+arkret-identifiers = { workspace = true }
+arkret-models-crypto = { workspace = true }
+arkret-models-identity = { workspace = true }
+arkret-schema = { workspace = true }
+arkret-wire = { workspace = true }
+chrono = { workspace = true, features = ["serde"] }
+regex = { workspace = true }
+salvo-oapi = { workspace = true, optional = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_path_to_error = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+zeroize = { workspace = true, features = ["alloc"] }
+
+[dev-dependencies]
+arkret-schema-conformance = { workspace = true }
+arkret-wire = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

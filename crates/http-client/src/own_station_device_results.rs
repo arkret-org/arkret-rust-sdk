@@ -37,8 +37,8 @@ pub fn validate_device_snapshot_scope(
     snapshot: &RealmStateSnapshot,
     scope: &ScopeRef,
 ) -> Result<()> {
-    if !matches!(scope, ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. }) {
-        return Err(protocol("native snapshot requires an effective scope"));
+    if !matches!(scope, ScopeRef::Realm { .. }) {
+        return Err(protocol("native snapshot requires a Realm scope"));
     }
     let expected = StreamRef::from_scope(scope, None)?;
     if snapshot.realm_id.as_ref() != expected.realm_id()

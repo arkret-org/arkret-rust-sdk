@@ -31,6 +31,7 @@ DATA_CRATES = (
     "arkret-wire",
     "arkret-models-identity",
     "arkret-models-crypto",
+    "arkret-models-kernel",
     "arkret-models-collaboration",
     "arkret-models-integration",
     "arkret-models-discovery",
@@ -40,6 +41,29 @@ DATA_CRATES = (
     "arkret-policy",
     "arkret-state",
 )
+
+# Protocol Kernel crates whose `--no-default-features` normal dependency tree
+# must never pull Extension domain model crates.
+KERNEL_CRATES = (
+    "arkret-canonical",
+    "arkret-identifiers",
+    "arkret-wire",
+    "arkret-models-identity",
+    "arkret-models-crypto",
+    "arkret-models-kernel",
+    "arkret-auth",
+    "arkret-crypto",
+    "arkret-event-draft",
+    "arkret-mls",
+    "arkret-identity",
+    "arkret-policy",
+)
+
+FORBIDDEN_KERNEL_EXTENSION_CRATES = {
+    "arkret-models-collaboration",
+    "arkret-models-integration",
+    "arkret-models-discovery",
+}
 
 FORBIDDEN_THIRD_PARTY = {
     "aws-lc-sys",
@@ -71,11 +95,18 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # identity edge is removed, so the declared graph stays acyclic.
     "arkret-models-identity": _WIRE | {"arkret-locale", "arkret-models-crypto"},
     "arkret-models-crypto": _WIRE,
+    "arkret-models-kernel": _WIRE
+    | {"arkret-models-identity", "arkret-models-crypto", "arkret-schema"},
     # Current-result DTOs validate the generated family schemas with the pure
     # schema registry. That registry depends only on the wire layer, so this
     # edge introduces neither a cycle nor transport/runtime machinery.
     "arkret-models-collaboration": _WIRE
-    | {"arkret-models-identity", "arkret-models-crypto", "arkret-schema"},
+    | {
+        "arkret-models-identity",
+        "arkret-models-crypto",
+        "arkret-models-kernel",
+        "arkret-schema",
+    },
     # ae2bd748f5973b57df8c09d888651080b716be4e removed the duplicate
     # AppletCommittedEvent DTO: integration reexports its sole collaboration
     # owner, including retained device evidence and exact authority cuts.
@@ -105,6 +136,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-schema",
         "arkret-models-identity",
         "arkret-models-crypto",
+        "arkret-models-kernel",
         "arkret-models-collaboration",
         "arkret-models-integration",
     },
@@ -181,6 +213,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     | {
         "arkret-models-identity",
         "arkret-models-crypto",
+        "arkret-models-kernel",
         "arkret-models-collaboration",
         "arkret-models-integration",
     },
@@ -204,6 +237,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-event-draft",
         "arkret-models-integration",
         "arkret-models-identity",
+        "arkret-models-kernel",
         # a9bb7df46fefb7f0103faca311ca23e8b17c24b7 introduced portable
         # authority verification. This behavior layer consumes the canonical
         # historical signer, handoff and invite-delivery data carriers.
@@ -215,6 +249,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     "arkret-auth": _WIRE
     | {
         "arkret-models-identity",
+        "arkret-models-kernel",
         "arkret-models-collaboration",
         "arkret-identity",
         "arkret-policy",
@@ -229,6 +264,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     | {
         "arkret-models-identity",
         "arkret-models-crypto",
+        "arkret-models-kernel",
         "arkret-models-collaboration",
         "arkret-signatures",
     },
@@ -236,6 +272,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     | {
         "arkret-models-identity",
         "arkret-models-crypto",
+        "arkret-models-kernel",
         # MLS verifies the typed Welcome trust-binding carrier owned alongside
         # the collaboration event payload. This is a cycle-free behavior ->
         # data edge; the model crate has no dependency on the MLS machine.
@@ -275,6 +312,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-egress-policy",
         "arkret-egress-reqwest",
         "arkret-identity",
+        "arkret-retry",
         "arkret-schema",
         "arkret-signatures",
         "arkret-state",
@@ -380,16 +418,36 @@ def main() -> int:
                 continue
             failures.append(f"{name}: forbidden edge -> {dep}")
 
+    tree_cache: dict[str, set[str]] = {}
+
+    def cached_tree(pkg_name: str) -> set[str]:
+        if pkg_name not in tree_cache:
+            tree = set(no_default_normal_tree(root, pkg_name))
+            tree.discard(pkg_name)
+            tree_cache[pkg_name] = tree
+        return tree_cache[pkg_name]
+
     checked = 0
     for leaf in DATA_CRATES:
         if leaf not in workspace:
             continue
         checked += 1
-        tree = no_default_normal_tree(root, leaf)
-        tree.discard(leaf)
+        tree = cached_tree(leaf)
         forbidden = sorted(tree & FORBIDDEN_THIRD_PARTY)
         if forbidden:
             failures.append(f"{leaf}: forbidden third-party {', '.join(forbidden)}")
+
+    kernel_checked = 0
+    for kernel_crate in KERNEL_CRATES:
+        if kernel_crate not in workspace:
+            continue
+        kernel_checked += 1
+        tree = cached_tree(kernel_crate)
+        forbidden_ext = sorted(tree & FORBIDDEN_KERNEL_EXTENSION_CRATES)
+        if forbidden_ext:
+            failures.append(
+                f"{kernel_crate}: kernel default normal tree must not depend on extension model crates: {', '.join(forbidden_ext)}"
+            )
 
     if failures:
         print("layering violations:", file=sys.stderr)
@@ -399,7 +457,8 @@ def main() -> int:
 
     print(
         f"layering OK: {len(workspace) - 1} crates checked, "
-        f"{checked} data crates scanned for forbidden third-party deps"
+        f"{checked} data crates scanned for forbidden third-party deps, "
+        f"{kernel_checked} kernel crates verified free of extension model deps"
     )
     return 0
 

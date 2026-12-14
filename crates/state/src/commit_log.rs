@@ -230,7 +230,7 @@ impl AuthorityCommitStore for MemoryAuthorityCommitStore {
 #[cfg(test)]
 mod tests {
     use arkret_canonical::DigestSuite;
-    use arkret_identifiers::{DidCoreId, EventId, RealmId, SidecarId, StreamCommitId};
+    use arkret_identifiers::{DidCoreId, EventId, RealmId, StreamCommitId};
     use arkret_wire::{
         ActorId, Base64UrlString, DetachedObjectSignature, DetachedSignatureAlgorithm,
         DetachedSignatureContext, DidUrl, EventKind, Hash, ScopeRef, StreamCommitAuthorityRef,
@@ -297,8 +297,8 @@ mod tests {
     fn realm_and_sidecar_advance_independently() {
         let store = MemoryAuthorityCommitStore::default();
         let realm_stream = StreamRef::Realm { realm_id: realm() };
-        let sidecar_stream = StreamRef::Sidecar {
-            sidecar_id: SidecarId::from_event_id(&EventId::from_digest(
+        let sidecar_stream = StreamRef::Realm {
+            realm_id: RealmId::from_event_id(&EventId::from_digest(
                 DigestSuite::Sha256,
                 [2; 32],
             )),
@@ -390,12 +390,17 @@ mod tests {
         let first = commit(11, &first_event, realm_stream, 0, None);
         store.append(&first_event, first.clone()).unwrap();
 
-        let sidecar_id =
-            SidecarId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [12; 32]));
-        let sidecar_stream = StreamRef::Sidecar {
-            sidecar_id: sidecar_id.clone(),
+        let other_realm =
+            RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [12; 32]));
+        let sidecar_stream = StreamRef::Realm {
+            realm_id: other_realm.clone(),
         };
-        let second_event = event(13, ScopeRef::Sidecar { sidecar_id });
+        let second_event = event(
+            13,
+            ScopeRef::Realm {
+                realm_id: other_realm,
+            },
+        );
         let invalid = commit(14, &second_event, sidecar_stream, 1, Some(first.commit_id));
         assert_eq!(
             store.append(&second_event, invalid),

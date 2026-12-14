@@ -23,12 +23,13 @@ fn scopes(realm: &RealmId) -> Vec<ScopeRef> {
         ScopeRef::Realm {
             realm_id: realm.clone(),
         },
-        ScopeRef::Sidecar {
-            sidecar_id: arkret_wire::SidecarId::new(realm.as_str().replacen(
-                "ak:realm:",
-                "ak:sidecar:",
-                1,
-            ))
+        ScopeRef::Call {
+            parent_scope: Box::new(ScopeRef::Realm {
+                realm_id: realm.clone(),
+            }),
+            call_id: arkret_wire::CallId::new(
+                realm.as_str().replacen("ak:realm:", "ak:call:", 1),
+            )
             .unwrap(),
         },
     ]
@@ -225,7 +226,7 @@ fn realm_actor_target_and_requester_keep_their_realm_scope_ceiling() {
         for scope in scopes(fields.intended_scope.require_realm_id().unwrap()) {
             fields.mls_group_id = scope.canonical_mls_group_id().unwrap();
             fields.intended_scope = scope.clone();
-            if matches!(scope, ScopeRef::Sidecar { .. }) {
+            if matches!(scope, ScopeRef::Call { .. }) {
                 assert_eq!(
                     fields.validate_shape(),
                     Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel)

@@ -2880,7 +2880,7 @@ mod search_manifest_tests {
         let namespace = [71u8; 32];
         for scope in [
             json!({"kind":"realm","realm_id":"ak:realm:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7"}),
-            json!({"kind":"sidecar","sidecar_id":"ak:sidecar:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7"}),
+            json!({"kind":"realm","realm_id":"ak:realm:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI"}),
         ] {
             let wire = json!({
                 "scope_ref":scope,"index_generation":3,"updated_hlc":"1770000000000:1:test",

@@ -46,7 +46,7 @@
 //! let did: arkret::Did = "did:webvh:z6mkfixture:alice.example";
 //! ```
 
-#[cfg(all(feature = "mls", feature = "client", feature = "blob-aead"))]
+#[cfg(all(feature = "extension-call", feature = "client"))]
 pub mod call_recording;
 pub mod contact_authorization;
 mod content_backup_source;
@@ -109,7 +109,7 @@ pub use arkret_identifiers::{
     DidCoreId, EventId, GrantId, Hash, Hlc, InviteId, InviteLocatorId, MessageId, MessageStreamId,
     NotificationProjectionId, OperationId, PolicyId, RealmAuthorityHandoffId, RealmId,
     RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId, RelationId, RequestId,
-    RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret, SidecarId, SpaceId,
+    RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret, SpaceId,
     StrandId, StreamCommitId, TransactionId, TrustDomainId, WebOrigin, new_prefixed_uuid7,
     project_did_to_core_id,
 };

@@ -207,7 +207,7 @@ async fn directory_queries_use_public_operations_without_changing_typed_bodies()
     entry.validate().unwrap();
     for search in [false, true] {
         for credential in ["bearer", "dpop", "service"] {
-            let (path, operation, expected_body, expected_response, actual_response, captured) =
+            let (path, _operation, expected_body, expected_response, actual_response, captured) =
                 if search {
                     let selector = DirectorySearchRealmsRequestBody {
                         query: Some("Mixed Case & Room".to_owned()),

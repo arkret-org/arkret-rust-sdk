@@ -4,12 +4,12 @@
 //! identity, remain field-for-field equivalent to the closed selectors, and
 //! never fall back to `serde_json::Value`.
 
-use std::fmt;
 use std::sync::OnceLock;
 
 use arkret_wire::{
     CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, Result, StreamRef, WireError,
 };
+pub use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -67,98 +67,6 @@ impl<'de> Deserialize<'de> for ExactModerationTargetRef {
         D: Deserializer<'de>,
     {
         Self::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
-/// Canonical `<event_id>:<write_index>` reducer dot.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct CanonicalEventDot {
-    event_id: EventId,
-    write_index: u16,
-}
-
-impl CanonicalEventDot {
-    pub fn new(event_id: EventId, write_index: u16) -> Result<Self> {
-        if write_index > 999 {
-            return Err(WireError::Protocol(
-                "canonical Event dot write_index must be 0..=999".to_owned(),
-            ));
-        }
-        Ok(Self {
-            event_id,
-            write_index,
-        })
-    }
-
-    pub fn event_id(&self) -> &EventId {
-        &self.event_id
-    }
-
-    pub const fn write_index(&self) -> u16 {
-        self.write_index
-    }
-}
-
-#[cfg(test)]
-mod canonical_dot_order_tests {
-    use super::*;
-
-    #[test]
-    fn dots_compare_numeric_write_indices_after_event_id_bytes() {
-        let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0x11; 32]);
-        let two = CanonicalEventDot::new(event.clone(), 2).unwrap();
-        let ten = CanonicalEventDot::new(event, 10).unwrap();
-        assert!(two < ten);
-        assert!(two.to_string() > ten.to_string());
-        let other = CanonicalEventDot::new(
-            EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0x22; 32]),
-            0,
-        )
-        .unwrap();
-        assert_eq!(
-            two.cmp(&other),
-            two.event_id()
-                .as_str()
-                .as_bytes()
-                .cmp(other.event_id().as_str().as_bytes())
-        );
-    }
-}
-
-impl fmt::Display for CanonicalEventDot {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{}:{}", self.event_id.as_str(), self.write_index)
-    }
-}
-
-impl Serialize for CanonicalEventDot {
-    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(&self.to_string())
-    }
-}
-
-impl<'de> Deserialize<'de> for CanonicalEventDot {
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        let (event_id, write_index) = value
-            .rsplit_once(':')
-            .ok_or_else(|| serde::de::Error::custom("canonical Event dot lacks write_index"))?;
-        if write_index.len() > 1 && write_index.starts_with('0') {
-            return Err(serde::de::Error::custom(
-                "canonical Event dot write_index has a leading zero",
-            ));
-        }
-        let write_index = write_index
-            .parse::<u16>()
-            .map_err(serde::de::Error::custom)?;
-        let event_id = EventId::new(event_id).map_err(serde::de::Error::custom)?;
-        Self::new(event_id, write_index).map_err(serde::de::Error::custom)
     }
 }
 
@@ -337,7 +245,7 @@ pub enum SidecarExactSelector {
         source_context_ref: arkret_wire::SidecarContextRef,
     },
     SidecarExchangeControls {
-        source_context_ref: arkret_wire::SidecarContextRef,
+        strand_id: arkret_wire::StrandId,
     },
 }
 
@@ -345,15 +253,15 @@ pub enum SidecarExactSelector {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SidecarRowSelector {
     Sidecar {
-        sidecar_id: arkret_wire::SidecarId,
+        realm_id: RealmId,
     },
     SidecarContext {
-        sidecar_id: arkret_wire::SidecarId,
+        realm_id: RealmId,
         source_context_ref: arkret_wire::SidecarContextRef,
     },
     SidecarExchangeControls {
-        sidecar_id: arkret_wire::SidecarId,
-        source_context_ref: arkret_wire::SidecarContextRef,
+        realm_id: RealmId,
+        strand_id: arkret_wire::StrandId,
     },
 }
 
@@ -375,18 +283,18 @@ pub struct SidecarExactCurrentState {
 }
 impl SidecarExactCurrentState {
     fn matches(&self, requested: &SidecarExactSelector) -> bool {
-        let StreamRef::Sidecar { sidecar_id: id } = &self.source_stream_ref else {
+        let StreamRef::Realm { realm_id: id } = &self.source_stream_ref else {
             return false;
         };
         match (&self.selector, &self.value, requested) {
             (
-                SidecarRowSelector::Sidecar { sidecar_id },
+                SidecarRowSelector::Sidecar { realm_id },
                 SidecarExactValue::Sidecar(value),
                 SidecarExactSelector::Sidecar {},
-            ) => sidecar_id == id && &value.id == id && value.validate_shape().is_ok(),
+            ) => realm_id == id && &value.id == id && value.validate_shape().is_ok(),
             (
                 SidecarRowSelector::SidecarContext {
-                    sidecar_id,
+                    realm_id,
                     source_context_ref,
                 },
                 SidecarExactValue::Context(value),
@@ -394,23 +302,23 @@ impl SidecarExactCurrentState {
                     source_context_ref: expected,
                 },
             ) => {
-                sidecar_id == id
+                realm_id == id
                     && source_context_ref == expected
                     && &value.source_context_ref == expected
             }
             (
                 SidecarRowSelector::SidecarExchangeControls {
-                    sidecar_id,
-                    source_context_ref,
+                    realm_id,
+                    strand_id,
                 },
                 SidecarExactValue::ExchangeControls(value),
                 SidecarExactSelector::SidecarExchangeControls {
-                    source_context_ref: expected,
+                    strand_id: expected,
                 },
             ) => {
-                sidecar_id == id
-                    && source_context_ref == expected
-                    && value.validate_for_context(expected).is_ok()
+                realm_id == id
+                    && strand_id == expected
+                    && value.validate_for_strand(expected).is_ok()
             }
             _ => false,
         }
@@ -523,11 +431,11 @@ pub struct ExactCurrentStateReadRequestBody {
 
 impl ExactCurrentStateReadRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if matches!(self.stream_ref, StreamRef::Sidecar { .. })
-            != matches!(self.selector, ExactCurrentStateSelector::Sidecar(_))
+        if matches!(self.selector, ExactCurrentStateSelector::Sidecar(_))
+            && !matches!(self.stream_ref, StreamRef::Realm { .. })
         {
             return Err(WireError::Protocol(
-                "exact-current selector differs from requested stream".into(),
+                "exact-current Sidecar selector requires a Realm stream".into(),
             ));
         }
         self.selector.validate()
@@ -545,6 +453,11 @@ pub struct PeerExactCurrentStateReadRequestBody {
 
 impl PeerExactCurrentStateReadRequestBody {
     pub fn validate(&self) -> Result<()> {
+        if matches!(self.selector, ExactCurrentStateSelector::Sidecar(_)) {
+            return Err(WireError::Protocol(
+                "peer exact-current read forbids Sidecar selectors".into(),
+            ));
+        }
         self.requester_account_id.validate()?;
         self.self_request().validate()
     }
@@ -783,7 +696,24 @@ impl ExactCurrentState {
                     ))
                 }
             }
-            Self::Sidecar(_) => Err(WireError::Protocol("Sidecar entry on Realm stream".into())),
+            Self::Sidecar(entry) => {
+                let row_realm_id = match &entry.selector {
+                    SidecarRowSelector::Sidecar { realm_id }
+                    | SidecarRowSelector::SidecarContext { realm_id, .. }
+                    | SidecarRowSelector::SidecarExchangeControls { realm_id, .. } => realm_id,
+                };
+                if row_realm_id != realm_id
+                    || !matches!(
+                        &entry.source_stream_ref,
+                        StreamRef::Realm { realm_id: source } if source == realm_id
+                    )
+                {
+                    return Err(WireError::Protocol(
+                        "Sidecar exact-current entry differs from requested Realm".into(),
+                    ));
+                }
+                Ok(())
+            }
             Self::AppletRegistration(entry) => {
                 if entry.value.applet_id != entry.selector.applet_id
                     || entry.value.service_id != entry.selector.service_id

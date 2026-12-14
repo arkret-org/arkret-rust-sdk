@@ -440,8 +440,13 @@ impl Client {
             catchup: bool,
         ) -> Result<bool> {
             let is_delta = frame.kind == AccountSubscribeFrameKind::Delta;
+            let is_dropped = frame.kind == AccountSubscribeFrameKind::Dropped;
+            let had_pending_frames = folder.has_pending_frames();
             let interrupt = frame.interrupt()?;
             let stopped = folder.push(frame)?;
+            if is_dropped && had_pending_frames {
+                return Ok(true);
+            }
             if let Some(interrupt) = interrupt {
                 return Err(Error::AccountStreamInterrupt(interrupt));
             }
@@ -1268,5 +1273,74 @@ mod tests {
                 .is_err()
         );
         assert!(serde_json::from_value::<AccountFilter>(serde_json::json!({"realms":[]})).is_err());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[tokio::test]
+    async fn account_subscribe_batch_returns_buffered_deltas_when_dropped_follows() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let mut request_count = 0usize;
+            for body in [
+                concat!(
+                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d1\",\"partial\":false}\n",
+                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d2\",\"partial\":false}\n",
+                    "{\"kind\":\"dropped\",\"cursor\":\"ak:cursor:drop\",\"reconnect_after_ms\":500}\n"
+                ),
+                "{\"kind\":\"dropped\",\"cursor\":\"ak:cursor:drop\",\"reconnect_after_ms\":500}\n",
+            ] {
+                request_count += 1;
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0u8; 4096];
+                let _ = socket.read(&mut buf).await.unwrap();
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                socket.write_all(response.as_bytes()).await.unwrap();
+                socket.shutdown().await.ok();
+            }
+            request_count
+        });
+
+        let client = Client::builder(Url::parse(&format!("http://{addr}/")).unwrap())
+            .allow_insecure_localhost()
+            .build()
+            .unwrap();
+        let first = client
+            .account_subscribe_batch(&AccountSubscribeParameters {
+                after: Some("ak:cursor:init".to_owned()),
+                catchup: Some(true),
+                filter: None,
+                realm_list_parameters: None,
+                replace_filter: None,
+            })
+            .await
+            .unwrap();
+        assert_eq!(first.frames.len(), 2);
+        assert_eq!(first.cursor, "ak:cursor:d2");
+        assert_eq!(first.reconnect_after_ms, Some(500));
+
+        let second = client
+            .account_subscribe_batch(&AccountSubscribeParameters {
+                after: Some(first.cursor),
+                catchup: Some(true),
+                filter: None,
+                realm_list_parameters: None,
+                replace_filter: None,
+            })
+            .await;
+        assert!(matches!(
+            second,
+            Err(Error::AccountStreamInterrupt(
+                arkret_models_collaboration::sync_frames::account_subscribe::AccountStreamInterrupt::Dropped { .. }
+            ))
+        ));
+        assert_eq!(server.await.unwrap(), 2);
     }
 }

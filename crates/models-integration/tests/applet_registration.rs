@@ -16,7 +16,7 @@ use arkret_schema::ProtocolSchemaRegistry;
 use arkret_wire::{
     ActorId, AppletId, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId, Hash,
     PayloadSignature, PayloadSigner, PlanId, ProducerEventProof, RealmId, Result as WireResult,
-    ScopeRef, SidecarId, StreamCommitId, StreamRef,
+    ScopeRef, StreamCommitId, StreamRef,
 };
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
@@ -700,8 +700,8 @@ fn committed_applet_refs_preserve_independent_realm_and_sidecar_streams() {
         4,
     );
     let sidecar_ref = committed_ref(
-        StreamRef::Sidecar {
-            sidecar_id: SidecarId::new("ak:sidecar:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml")
+        StreamRef::Realm {
+            realm_id: RealmId::new("ak:realm:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml")
                 .unwrap(),
         },
         9,

@@ -26,6 +26,15 @@ mls = ["dep:arkret-mls", "content-history"]
 content-history = ["arkret-crypto/content-history", "arkret-crypto/backup"]
 native-backup = ["content-history", "arkret-identity/native-backup"]
 blob-aead = ["arkret-crypto/blob-aead"]
+call-recording = ["blob-aead", "arkret-crypto/call-recording"]
+file-transfer = ["blob-aead", "arkret-crypto/file-transfer"]
+extension-call = ["mls", "call-recording", "arkret-mls/extension-call"]
+extension-agent = ["arkret-identity/extension-agent", "arkret-policy/extension-agent"]
+extension-applet = ["arkret-identity/extension-applet", "arkret-policy/extension-applet"]
+extension-contact = ["arkret-identity/extension-contact"]
+extension-realm-actor = ["arkret-identity/extension-realm-actor"]
+extension-signal = ["extension-agent", "arkret-policy/extension-signal"]
+extension-submission = ["arkret-identity/extension-submission"]
 mls-test-utils = ["mls", "arkret-mls/test-utils"]
 # Expose the platform KeyStore feature gates so apps embedding the umbrella
 # `arkret` crate can opt into OS-native key storage without a direct
@@ -44,11 +53,15 @@ arkret-bootstrap = { workspace = true }
 arkret-canonical = { workspace = true }
 arkret-crypto = { workspace = true, features = ["account-data", "aead", "hpke", "identity-root"] }
 arkret-egress-policy = { workspace = true }
-arkret-event-draft = { workspace = true }
+arkret-event-draft = { workspace = true, features = ["extension"] }
 arkret-hlc = { workspace = true }
 arkret-http-client = { workspace = true, optional = true }
 arkret-identifiers = { workspace = true }
-arkret-identity = { workspace = true }
+arkret-identity = { workspace = true, features = [
+    "extension-contact",
+    "extension-realm-actor",
+    "extension-submission",
+] }
 arkret-keystore = { workspace = true }
 arkret-mls = { workspace = true, optional = true }
 arkret-models-collaboration = { workspace = true }

@@ -561,11 +561,6 @@ pub struct CallServiceHistoricalSigningKey {
 impl CallServiceHistoricalSigningKey {
     pub fn validate_for_stream(&self, stream: &StreamRef) -> Result<()> {
         match stream {
-            StreamRef::Sidecar { .. }
-                if self.media_assignment_ref.is_none() && self.governance_generation == 0 =>
-            {
-                validate_ed25519_public_key(self.public_key_base64url.as_str())
-            }
             StreamRef::Realm { realm_id } => self.validate_for_realm(realm_id),
             _ => Err(self_signer_error(
                 ErrorCode::StateMismatch,

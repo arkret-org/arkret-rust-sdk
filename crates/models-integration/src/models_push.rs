@@ -1015,6 +1015,10 @@ pub fn validate_push_notify_contract_shape(request: &PushNotifyRequestBody) -> R
         return Err("notification.push_target_id is required".to_owned());
     }
     validate_wakeup_kind(notification.wakeup_kind.as_deref())?;
+    validate_push_hint_and_l10n_key(
+        notification.push_hint.as_deref(),
+        notification.push_hint_l10n_key.as_deref(),
+    )?;
 
     if notification.devices.is_empty() {
         return Err("notification.devices must contain at least one device".to_owned());
@@ -1083,6 +1087,44 @@ fn validate_wakeup_kind(value: Option<&str>) -> Result<(), String> {
             "notification.wakeup_kind must be one of {}",
             crate::push_vocab::ALLOWED_WAKEUP_KINDS.join(", ")
         ));
+    }
+    Ok(())
+}
+
+fn validate_push_hint_and_l10n_key(
+    push_hint: Option<&str>,
+    push_hint_l10n_key: Option<&str>,
+) -> Result<(), String> {
+    if let Some(hint) = push_hint
+        && !crate::push_vocab::is_valid_push_hint(hint)
+    {
+        return Err(format!(
+            "notification.push_hint must be one of {}",
+            crate::push_vocab::ALLOWED_PUSH_HINTS.join(", ")
+        ));
+    }
+    match (push_hint, push_hint_l10n_key) {
+        (Some("l10n_key"), Some(key)) => {
+            if !crate::push_vocab::is_valid_push_hint_l10n_key(key) {
+                return Err(
+                    "notification.push_hint_l10n_key must be a safe non-empty ASCII token (<= 64 chars)"
+                        .to_owned(),
+                );
+            }
+        }
+        (Some("l10n_key"), None) => {
+            return Err(
+                "notification.push_hint_l10n_key is required when push_hint is `l10n_key`"
+                    .to_owned(),
+            );
+        }
+        (_, Some(_)) => {
+            return Err(
+                "notification.push_hint_l10n_key is forbidden unless push_hint is `l10n_key`"
+                    .to_owned(),
+            );
+        }
+        (_, None) => {}
     }
     Ok(())
 }
@@ -1457,6 +1499,33 @@ mod tests {
 
         receipt.proof.audience = Some(Audience::Single("did:web:other.example".to_owned()));
         assert!(receipt.validate_proof_binding().is_err());
+    }
+
+    #[test]
+    fn push_hint_and_l10n_key_enforce_spec_closed_pair() {
+        let mut req = valid_request();
+        req.notification.push_hint = Some("new_message".to_owned());
+        validate_push_notify_contract_shape(&req).unwrap();
+
+        req.notification.push_hint = Some("l10n_key".to_owned());
+        assert!(validate_push_notify_contract_shape(&req).is_err());
+
+        req.notification.push_hint_l10n_key = Some("message.new".to_owned());
+        validate_push_notify_contract_shape(&req).unwrap();
+
+        req.notification.push_hint_l10n_key = Some("did:webvh:alice".to_owned());
+        assert!(validate_push_notify_contract_shape(&req).is_err());
+
+        req.notification.push_hint = Some("new_message".to_owned());
+        req.notification.push_hint_l10n_key = Some("message.new".to_owned());
+        assert!(validate_push_notify_contract_shape(&req).is_err());
+
+        req.notification.push_hint = None;
+        assert!(validate_push_notify_contract_shape(&req).is_err());
+
+        req.notification.push_hint = Some("l10n_key:message.new".to_owned());
+        req.notification.push_hint_l10n_key = None;
+        assert!(validate_push_notify_contract_shape(&req).is_err());
     }
 }
 

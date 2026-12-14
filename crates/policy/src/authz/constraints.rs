@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 /// Duration used by the runtime grant projection for message edit and redact windows.
 ///
 /// Canonical grant constraints are represented by
-/// `arkret_models_collaboration::governance::grant_constraint::GrantConstraint`;
+/// `arkret_models_kernel::governance::grant_constraint::GrantConstraint`;
 /// this compact value remains only because the service-side projection evaluates
 /// those two windows without retaining the full wire constraint.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]

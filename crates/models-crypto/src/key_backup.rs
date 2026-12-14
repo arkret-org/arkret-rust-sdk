@@ -1042,12 +1042,6 @@ impl TryFrom<StorageIndexWire> for SecretStorageContentIndex {
 impl SecretStorageContentIndex {
     pub fn is_sidecar_item(&self) -> bool {
         self.item_kind == SecretStorageItemKind::CallCaptureSegmentKey
-            || self.root_context.as_ref().is_some_and(|context| {
-                matches!(
-                    &context.effective_scope,
-                    arkret_wire::ScopeRef::Sidecar { .. }
-                )
-            })
     }
 
     pub fn capture(coords: crate::CallCaptureSegmentCoordinates) -> Self {

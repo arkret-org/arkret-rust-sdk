@@ -786,24 +786,125 @@ fn agent_current_selectors_round_trip_closed_shapes() {
 #[test]
 fn sidecar_current_selectors_preserve_exact_native_context_and_reject_extra_fields() {
     let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [46; 32]);
-    let sidecar = SidecarId::from_event_id(&event);
+    let realm = RealmId::from_event_id(&event);
     let strand = StrandId::from_event_id(&event);
     let relation = RelationId::from_event_id(&event);
     for value in [
-        json!({"kind":"sidecar","sidecar_id":sidecar}),
-        json!({"kind":"sidecar_context","sidecar_id":sidecar,"source_context_ref":{"kind":"strand","strand_id":strand}}),
-        json!({"kind":"sidecar_context","sidecar_id":sidecar,"source_context_ref":{"kind":"relation","relation_id":relation}}),
+        json!({"kind":"sidecar","realm_id":realm}),
+        json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":strand}}),
+        json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"relation","relation_id":relation}}),
+        json!({"kind":"sidecar_exchange_controls","realm_id":realm,"strand_id":strand}),
     ] {
         let selector: CurrentSelector = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(selector).unwrap(), value);
     }
     for value in [
-        json!({"kind":"sidecar","sidecar_id":sidecar,"controller_account_id":"extra"}),
-        json!({"kind":"sidecar_context","sidecar_id":sidecar}),
-        json!({"kind":"sidecar_context","sidecar_id":sidecar,"source_context_ref":{"kind":"strand","strand_id":relation}}),
-        json!({"kind":"sidecar_context","sidecar_id":sidecar,"source_context_ref":{"kind":"strand","strand_id":strand,"relation_id":relation}}),
+        json!({"kind":"sidecar","realm_id":realm,"controller_account_id":"extra"}),
+        json!({"kind":"sidecar","sidecar_id":format!("ak:sidecar:{}", "A".repeat(44))}),
+        json!({"kind":"sidecar_context","realm_id":realm}),
+        json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":relation}}),
+        json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":strand,"relation_id":relation}}),
+        json!({"kind":"sidecar_exchange_controls","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":strand}}),
     ] {
         assert!(serde_json::from_value::<CurrentSelector>(value).is_err());
+    }
+}
+
+#[test]
+fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
+    let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [47; 32]);
+    let realm = RealmId::from_event_id(&event);
+    let target_realm = RealmId::from_event_id(&EventId::from_digest(
+        arkret_canonical::DigestSuite::Sha256,
+        [48; 32],
+    ));
+    let agent_id = DidCoreId::new("ak:did_core:web:agent.example").unwrap();
+    let controller_id = DidCoreId::new("ak:did_core:web:controller.example").unwrap();
+    let agent_slug = AgentSlug::new("helper-bot").unwrap();
+    let actor_profile_id = ActorProfileId::from_event_id(&event);
+    let account_actor = ActorId::Account {
+        account_id: AccountId {
+            principal_id: controller_id.clone(),
+            station_id: DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+        },
+    };
+    let realm_actor = ActorId::Realm {
+        realm_actor_id: crate::RealmActorId {
+            realm_id: realm.clone(),
+            principal_id: controller_id.clone(),
+        },
+    };
+
+    for (selector, wire) in [
+        (
+            CurrentSelector::IdentityResolution,
+            json!({"kind":"identity_resolution"}),
+        ),
+        (CurrentSelector::RealmSchema, json!({"kind":"realm_schema"})),
+        (
+            CurrentSelector::RealmLink {
+                target_realm_id: target_realm.clone(),
+                link_kind: RealmLinkKind::GovernedBy,
+            },
+            json!({"kind":"realm_link","target_realm_id":target_realm,"link_kind":"governed_by"}),
+        ),
+        (
+            CurrentSelector::AgentProvisioning {
+                agent_id: agent_id.clone(),
+            },
+            json!({"kind":"agent_provisioning","agent_id":agent_id}),
+        ),
+        (
+            CurrentSelector::AgentPcrGenesisDeclaration {
+                principal_control_realm_id: realm.clone(),
+            },
+            json!({"kind":"agent_pcr_genesis_declaration","principal_control_realm_id":realm}),
+        ),
+        (
+            CurrentSelector::AgentSelectorClaim {
+                controller_principal_id: controller_id.clone(),
+                agent_slug: agent_slug.clone(),
+            },
+            json!({"kind":"agent_selector_claim","controller_principal_id":controller_id,"agent_slug":"helper-bot"}),
+        ),
+        (
+            CurrentSelector::KeyBackupActiveSeries {
+                actor_id: account_actor.clone(),
+                backup_kind: RealmActorBackupKind::SecretStorage,
+            },
+            json!({"kind":"key_backup_active_series","actor_id":account_actor,"backup_kind":"secret_storage"}),
+        ),
+        (
+            CurrentSelector::ActorProfileRealmOverride {
+                actor_profile_id: actor_profile_id.clone(),
+            },
+            json!({"kind":"actor_profile_realm_override","actor_profile_id":actor_profile_id}),
+        ),
+        (
+            CurrentSelector::RealmSearchPolicy,
+            json!({"kind":"realm_search_policy"}),
+        ),
+    ] {
+        assert_eq!(serde_json::to_value(&selector).unwrap(), wire);
+        assert_eq!(
+            serde_json::from_value::<CurrentSelector>(wire).unwrap(),
+            selector
+        );
+    }
+
+    for invalid in [
+        json!({"kind":"identity_resolution","extra":true}),
+        json!({"kind":"realm_schema","extra":true}),
+        json!({"kind":"realm_search_policy","extra":true}),
+        json!({"kind":"realm_link","target_realm_id":target_realm}),
+        json!({"kind":"realm_link","target_realm_id":target_realm,"link_kind":"unknown"}),
+        json!({"kind":"agent_selector_claim","controller_principal_id":controller_id,"agent_slug":"bad:slug"}),
+        json!({"kind":"key_backup_active_series","actor_id":realm_actor,"backup_kind":"secret_storage"}),
+    ] {
+        assert!(
+            serde_json::from_value::<CurrentSelector>(invalid.clone()).is_err(),
+            "{invalid}"
+        );
     }
 }
 
@@ -1014,11 +1115,11 @@ fn signature(context: DetachedSignatureContext) -> DetachedObjectSignature {
 }
 
 fn sidecar_item(stream_position: u64) -> CommittedEventFullView {
-    let sidecar_id = SidecarId::from_event_id(&EventId::from_digest(
+    let realm_id = RealmId::from_event_id(&EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [0x22; 32],
     ));
-    let stream_ref = StreamRef::Sidecar { sidecar_id };
+    let stream_ref = StreamRef::Realm { realm_id };
     let event = test_support::raw_event_at(
         EventKind::MessageCreate.as_str(),
         stream_ref.scope_ref(),
@@ -1096,6 +1197,15 @@ fn independent_stream_gap_is_distinct_from_a_fork_or_rollback() {
         first.validate_successor_of(&next),
         Err(WireError::Protocol(_))
     ));
+    let mut regressed_time = first.clone();
+    regressed_time.stream_position = 1;
+    regressed_time.commit_id = StreamCommitId::from_digest([98; 32]);
+    regressed_time.previous_commit_ref = Some(first.commit_id.clone());
+    regressed_time.committed_at = first.committed_at - TimeDelta::seconds(1);
+    assert!(matches!(
+        regressed_time.validate_successor_of(&first),
+        Err(WireError::Protocol(_))
+    ));
 }
 
 #[test]
@@ -1106,11 +1216,8 @@ fn every_stream_rejects_gaps_duplicate_positions_and_foreign_predecessors() {
         StreamRef::Realm {
             realm_id: collaboration.clone(),
         },
-        StreamRef::Sidecar {
-            sidecar_id: SidecarId::from_event_id(&EventId::from_digest(
-                arkret_canonical::DigestSuite::Sha256,
-                [0x12; 32],
-            )),
+        StreamRef::RealmControl {
+            realm_id: collaboration,
         },
         StreamRef::Realm { realm_id: pcr },
     ];
@@ -1512,8 +1619,8 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     assert!(serde_json::from_value::<RealmStateSnapshot>(null_basis).is_err());
     snapshot = original;
     snapshot.visible_stream_heads.push(CommitStreamHead {
-        stream_ref: StreamRef::Sidecar {
-            sidecar_id: SidecarId::from_event_id(&event),
+        stream_ref: StreamRef::Realm {
+            realm_id: RealmId::from_event_id(&event),
         },
         stream_position: 0,
         commit_id: StreamCommitId::from_digest([94; 32]),

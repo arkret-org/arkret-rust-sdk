@@ -10,8 +10,8 @@ fn event_id(byte: u8) -> EventId {
     EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [byte; 32])
 }
 
-fn sidecar_id() -> SidecarId {
-    SidecarId::from_event_id(&event_id(2))
+fn sidecar_realm_id() -> RealmId {
+    RealmId::from_event_id(&event_id(2))
 }
 
 fn strand_id() -> StrandId {
@@ -71,10 +71,8 @@ fn encrypted_control_current_is_closed_sorted_and_context_bound() {
             .is_err()
     );
     let selector = arkret_wire::CurrentSelector::SidecarExchangeControls {
-        sidecar_id: sidecar_id(),
-        source_context_ref: arkret_wire::SidecarContextRef::Strand {
-            strand_id: strand_id(),
-        },
+        realm_id: sidecar_realm_id(),
+        strand_id: strand_id(),
     };
     assert_eq!(
         serde_json::from_value::<arkret_wire::CurrentSelector>(
@@ -102,7 +100,7 @@ fn exchange_control_rejects_noncanonical_sets_and_invalid_tokens() {
 
 fn sidecar_value() -> serde_json::Value {
     json!({
-        "id": RealmId::from_event_id(&sidecar_id().event_id()),
+        "id": sidecar_realm_id(),
         "schema": "ak.schema.sidecar.v1",
         "encryption_mode":"plaintext_allowed",
         "source_realm_id": RealmId::from_event_id(&event_id(44)),
@@ -148,7 +146,7 @@ fn view_state_round_trips_and_is_closed() {
     let value = json!({
         "schema": "ak.schema.sidecar_view_state.v1",
         "controller_account_id": account_id(),
-        "realm_id": RealmId::from_event_id(&sidecar_id().event_id()),
+        "realm_id": sidecar_realm_id(),
         "context_ref": {"realm_id": realm_id(), "strand_id": strand_id()},
         "updated_hlc": HLC,
         "origin_device_id": "ak:device:0198ff00-0000-7000-8000-00000000000a"
@@ -238,7 +236,7 @@ fn projection_value() -> serde_json::Value {
     json!({
         "schema": "ak.schema.sidecar_exchange_projection.v1",
         "controller_account_id": account_id(),
-        "realm_id": RealmId::from_event_id(&sidecar_id().event_id()),
+        "realm_id": sidecar_realm_id(),
         "strand_id": strand_id(),
         "exchange_id": EXCHANGE_ID,
         "source_track_ref": {
@@ -361,8 +359,8 @@ fn completion_request_needs_its_coordinator_assignment() {
 
 #[test]
 fn mls_context_round_trips_the_activated_group() {
-    let scope = arkret_wire::ScopeRef::Sidecar {
-        sidecar_id: sidecar_id(),
+    let scope = arkret_wire::ScopeRef::Realm {
+        realm_id: sidecar_realm_id(),
     };
     let context = SidecarMlsContext {
         participant_authority_digest: Hash::new(format!("sha256:{}", "cd".repeat(32))).unwrap(),
@@ -491,14 +489,14 @@ mod history {
         commit.commit_id = StreamCommitId::from_digest(arkret_canonical::canonical::sha256_bytes(
             &commit.canonical_id_bytes().unwrap(),
         ));
-        let sidecar_id = SidecarId::from_event_id(&event.event_id);
+        let sidecar_realm_id = RealmId::from_event_id(&event.event_id);
         let target = StreamRef::Realm {
-            realm_id: RealmId::from_event_id(&event.event_id),
+            realm_id: sidecar_realm_id.clone(),
         };
         let anchor = StreamCommitId::from_digest([65; 32]);
         let snapshot = RealmStateSnapshot {
             snapshot_id: RealmSnapshotId::from_digest([66; 32]),
-            realm_id: Some(RealmId::from_event_id(&event.event_id)),
+            realm_id: Some(sidecar_realm_id.clone()),
             governance_generation: 0,
             purpose: RealmSnapshotPurpose::StreamHistory,
             history_basis: Some(RealmSnapshotHistoryBasis {
@@ -515,14 +513,14 @@ mod history {
             }],
             current_state_entries: vec![CurrentState::Value {
                 selector: CurrentSelector::Sidecar {
-                    sidecar_id: sidecar_id.clone(),
+                    realm_id: sidecar_realm_id.clone(),
                 },
                 source_stream_ref: target.clone(),
                 revision: CurrentRevision {
                     commit_id: commit.commit_id.clone(),
                     stream_position: 0,
                 },
-                value: json!({"id":RealmId::from_event_id(&event.event_id),"schema":"ak.schema.sidecar.v1","state":"active","encryption_mode":"plaintext_allowed",
+                value: json!({"id":sidecar_realm_id,"schema":"ak.schema.sidecar.v1","state":"active","encryption_mode":"plaintext_allowed",
                 "source_realm_id":project,"controller_account_id":owner,"created_at":arkret_canonical::canonical::format_timestamp_canonical(created_at)}),
             }],
             retention_and_history_floor: RetentionAndHistoryFloor {

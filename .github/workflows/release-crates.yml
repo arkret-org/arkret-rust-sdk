@@ -32,6 +32,7 @@ jobs:
         arkret-models-crypto
         arkret-models-identity
         arkret-schema
+        arkret-models-kernel
         arkret-models-collaboration
         arkret-models-discovery
         arkret-deployment-contracts

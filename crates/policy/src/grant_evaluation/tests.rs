@@ -1,4 +1,4 @@
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_kernel::governance::grant_constraint::{
     CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     GrantConstraintRecurrence, GrantConstraintRecurrenceDay, GrantConstraintRecurrenceFrequency,
     GrantConstraintScope, GrantConstraintSubkind,
@@ -983,7 +983,7 @@ fn controller_bound_execution_loses_authority_without_revoking_agent_grant() {
 
 #[test]
 fn controller_own_mapping_keeps_actual_author_and_global_refusals() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         GrantConstraintCondition, GrantConstraintConditionKind,
     };
     let mut own = constraint(
@@ -1588,13 +1588,13 @@ fn managed_control(regrant: bool, depth: u64) -> GrantConstraint {
     c.authority_regrant_allowed = Some(regrant);
     c.max_authority_depth = Some(depth);
     c.allowed_managed_actor_roles =
-        vec![arkret_models_collaboration::governance::grant_constraint::ManagedActorRole::Ghost];
+        vec![arkret_models_kernel::governance::grant_constraint::ManagedActorRole::Ghost];
     c
 }
 fn typed_managed_parent(seed: u8, actions: &[&str]) -> CapabilityGrant {
     let mut p = grant(seed, actions, realm_wide(), vec![managed_control(false, 1)]);
     let service = ActorId::service("ak:did_core:web:bridge.example".parse().unwrap());
-    p.subject = arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(
+    p.subject = arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(
         service.clone(),
     );
     p.constraints.push(GrantConstraint::applet_authority(
@@ -1608,8 +1608,8 @@ fn typed_managed_parent(seed: u8, actions: &[&str]) -> CapabilityGrant {
 }
 fn typed_managed_child(
     parents: &[&CapabilityGrant],
-) -> arkret_models_collaboration::events_payloads::CapabilityGrantCreateBody {
-    use arkret_models_collaboration::governance::grant_constraint::{
+) -> arkret_models_kernel::events_payloads::CapabilityGrantCreateBody {
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilitySubject, IssuerAuthorityRef,
     };
     let CapabilitySubject::Actor(service) = &parents[0].subject else {
@@ -1629,7 +1629,7 @@ fn typed_managed_child(
             c.max_authority_depth = Some(0);
         }
     }
-    arkret_models_collaboration::events_payloads::CapabilityGrantCreateBody {
+    arkret_models_kernel::events_payloads::CapabilityGrantCreateBody {
         schema: parents[0].schema.clone(),
         realm_id: parents[0].realm_id.clone(),
         issuer_id: service.clone(),
@@ -1651,7 +1651,7 @@ fn typed_managed_child(
 }
 #[test]
 fn managed_source_contributions_cover_actions_resources_and_full_identity() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilitySubject, ManagedActorRole,
     };
 
@@ -1726,7 +1726,7 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
 }
 #[test]
 fn managed_window_hygiene_uses_each_actions_contributors() {
-    use arkret_models_collaboration::governance::grant_constraint::ManagedActorRole;
+    use arkret_models_kernel::governance::grant_constraint::ManagedActorRole;
 
     use crate::grant_authority::{AuthorityError, validate_managed_service_sources as validate};
     let mut a = typed_managed_parent(203, &["ak.message.create"]);
@@ -1769,7 +1769,7 @@ fn managed_window_hygiene_uses_each_actions_contributors() {
 }
 #[test]
 fn current_authority_is_action_local_and_deduplicates_shared_ancestors() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilityGrantStatus, CapabilitySubject, IssuerAuthorityRef,
     };
 
@@ -1849,7 +1849,7 @@ fn current_authority_is_action_local_and_deduplicates_shared_ancestors() {
 fn authority_source_evaluation_keeps_the_original_service_quota_key() {
     let mut parent = typed_managed_parent(209, &["ak.realm.owner"]);
     parent.constraints = vec![rate(GrantConstraintScope::PerRealm)];
-    let arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(
+    let arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(
         service,
     ) = &parent.subject
     else {
@@ -1885,7 +1885,7 @@ fn authority_source_evaluation_keeps_the_original_service_quota_key() {
 
 #[test]
 fn managed_sources_split_resources_without_joining_unrelated_current_fences() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilityGrantStatus, CapabilitySubject, IssuerAuthorityRef, ManagedActorRole,
     };
 
@@ -1967,7 +1967,7 @@ fn managed_sources_split_resources_without_joining_unrelated_current_fences() {
 }
 #[test]
 fn current_source_graph_accepts_four_levels_and_rejects_a_fifth() {
-    use arkret_models_collaboration::governance::grant_constraint::IssuerAuthorityRef;
+    use arkret_models_kernel::governance::grant_constraint::IssuerAuthorityRef;
 
     use crate::grant_authority::{AuthorityError, current_sources};
     let mut rows = std::collections::BTreeMap::new();
@@ -1996,7 +1996,7 @@ fn current_source_graph_accepts_four_levels_and_rejects_a_fifth() {
 
 #[test]
 fn a_missing_global_refusal_source_is_not_a_known_revocation() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilityGrantStatus, CapabilitySubject, IssuerAuthorityRef,
     };
 
@@ -2081,7 +2081,7 @@ fn a_missing_global_refusal_source_is_not_a_known_revocation() {
 
 #[test]
 fn member_read_source_requires_explicit_managed_role_and_exact_applet_binding() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilitySubject, ManagedActorRole,
     };
 
@@ -2282,7 +2282,7 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
 
 #[test]
 fn issuer_session_limit_expires_at_original_deadline() {
-    use arkret_models_collaboration::session_grants::{SessionBudgetCheck, SessionBudgetOperation};
+    use arkret_models_kernel::session_grants::{SessionBudgetCheck, SessionBudgetOperation};
     let owner = actor();
     let account = owner.as_account_id().unwrap().clone();
     let binding = SessionBudgetOperation {
@@ -2496,7 +2496,7 @@ fn registered_sessionless_branch_skips_only_its_own_session_budget() {
 
 #[test]
 fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         GhostChannelBinding, ManagedActorRole,
     };
 
@@ -2570,8 +2570,8 @@ fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
 
 #[test]
 fn ghost_lookup_requires_one_whole_pair_in_one_live_service_grant() {
-    use arkret_models_collaboration::events_payloads::GhostExternalNamespace;
-    use arkret_models_collaboration::governance::grant_constraint::CapabilitySubject;
+    use arkret_models_kernel::events_payloads::GhostExternalNamespace;
+    use arkret_models_kernel::governance::grant_constraint::CapabilitySubject;
     let actor =
         ActorId::service(arkret_wire::DidCoreId::new("ak:did_core:web:bridge.example").unwrap());
     let applet =

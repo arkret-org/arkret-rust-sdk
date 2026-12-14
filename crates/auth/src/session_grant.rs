@@ -3,7 +3,7 @@
 //! Human issuance is account-handoff + accepted-device proof only. Agent
 //! issuance remains an explicitly scoped runtime-key-signed branch.
 
-use arkret_models_collaboration::session_grants::{
+use arkret_models_kernel::session_grants::{
     AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof,
     AgentSessionGrantProofInput, AgentSessionGrantSigningInput,
     HumanSessionGrantRefreshRequestBody, HumanSessionGrantRequestBody,

@@ -1,3 +1,5 @@
+#![cfg(feature = "extension")]
+
 use arkret_event_draft::{
     EVENT_PAYLOAD_BINDINGS, EventDraftKindRegistry, event_draft_kind_conformance_vectors,
 };

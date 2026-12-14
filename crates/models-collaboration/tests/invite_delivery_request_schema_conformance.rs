@@ -213,13 +213,13 @@ fn invite_commit_must_address_the_invite_event_on_its_realm_stream() {
 
     let mut private_stream = delivery_body();
     private_stream["invite_commit"]["stream_ref"] = json!({
-        "kind": "sidecar",
-        "sidecar_id": "ak:sidecar:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB"
+        "kind": "realm_control",
+        "realm_id": private_stream["invite_commit"]["stream_ref"]["realm_id"].clone()
     });
     assert!(sdk_parse(&private_stream).is_ok());
     assert!(
         !sdk_accepts(&private_stream),
-        "commit on a private Sidecar stream"
+        "commit on a private control stream"
     );
 }
 

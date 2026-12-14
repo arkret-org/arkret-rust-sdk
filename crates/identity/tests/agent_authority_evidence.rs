@@ -1,3 +1,5 @@
+#![cfg(feature = "extension-agent")]
+
 use arkret_canonical::DigestSuite;
 use arkret_identity::build_authenticated_webvh_service_resolution;
 use arkret_models_crypto::{

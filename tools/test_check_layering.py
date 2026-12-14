@@ -94,6 +94,23 @@ class LayeringTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertIn("crate is not registered", output)
 
+    def test_kernel_crates_reject_extension_models_under_no_default_features(self) -> None:
+        for kernel in ["arkret-auth", "arkret-crypto", "arkret-mls", "arkret-identity", "arkret-policy"]:
+            for ext in ["arkret-models-collaboration", "arkret-models-integration", "arkret-models-discovery"]:
+                with self.subTest(kernel=kernel, ext=ext):
+                    result, output = self.run_gate({kernel: []}, ext)
+                    self.assertEqual(result, 1, output)
+                    self.assertIn(f"{kernel}: kernel default normal tree must not depend on extension model crates: {ext}", output)
+
+    def test_http_client_retry_and_models_kernel_edges_are_allowed(self) -> None:
+        result, output = self.run_gate({
+            "arkret-http-client": ["arkret-retry"],
+            "arkret-models-kernel": ["arkret-models-identity", "arkret-models-crypto", "arkret-schema"],
+            "arkret-models-collaboration": ["arkret-models-kernel"],
+        })
+        self.assertEqual(result, 0, output)
+        self.assertIn("layering OK", output)
+
 
 if __name__ == "__main__":
     unittest.main()

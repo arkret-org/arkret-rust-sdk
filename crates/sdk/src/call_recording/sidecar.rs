@@ -103,7 +103,7 @@ impl BoundRecordingSource {
     ) -> Result<Self, WireError> {
         let snapshot = current.value().map_err(protocol)?;
         snapshot.validate_purpose()?;
-        if !matches!(current.request(), StreamRef::Sidecar { .. })
+        if !matches!(current.request(), StreamRef::Realm { .. })
             || snapshot.governance_generation != 0
             || snapshot.history_basis.as_ref().is_none_or(|basis| {
                 &basis.account_id != current.session().account_id()
@@ -142,7 +142,7 @@ impl BoundRecordingSource {
         else {
             return Err(protocol("capture requires a Call group"));
         };
-        if !matches!(parent_scope.as_ref(), ScopeRef::Sidecar { .. })
+        if !matches!(parent_scope.as_ref(), ScopeRef::Realm { .. })
             || row.event.scope_ref != **parent_scope
         {
             return Err(protocol("private Start differs from the Call parent"));
@@ -358,13 +358,13 @@ fn private_start_commit_uses_the_home_key_at_its_signature_time() {
             bytes: signing.verifying_key().to_bytes().to_vec(),
         },
     );
-    let ScopeRef::Sidecar { sidecar_id } = &start.scope_ref else {
+    let ScopeRef::Realm { realm_id } = &start.scope_ref else {
         panic!("private example")
     };
-    let create = EventId::from_token_bytes(sidecar_id.token_bytes()).unwrap();
+    let create = realm_id.event_id();
     let mut receipt = arkret_wire::test_support::structural_stream_commit_at(
         &start,
-        arkret_wire::RealmId::from_event_id(&create),
+        realm_id.clone(),
         7,
         method.clone(),
         start.created_at,

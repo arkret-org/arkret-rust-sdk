@@ -10,7 +10,7 @@ pub fn build_capability_relinquish_intent(
     scope_ref: arkret_wire::ScopeRef,
     subject: ActorId,
     created_at: DateTime<Utc>,
-    payload: arkret_models_collaboration::events_payloads::CapabilityRelinquishPayload,
+    payload: arkret_models_kernel::events_payloads::CapabilityRelinquishPayload,
 ) -> Result<arkret_event_draft::EventIntent> {
     arkret_event_draft::TypedEventDraft::<arkret_wire::event_spec::CapabilityRelinquish>::new(
         scope_ref, subject, payload,

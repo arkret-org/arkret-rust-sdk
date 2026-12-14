@@ -34,7 +34,7 @@ struct MessageRevisePayloadWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    participant_authority_digest: Option<arkret_wire::Hash>,
+    participant_authority_digest: Option<Hash>,
     #[serde(
         default,
         with = "arkret_canonical::serde_helpers::optional_uint64_decimal"

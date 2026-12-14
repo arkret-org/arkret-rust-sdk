@@ -268,8 +268,8 @@ fn malformed_or_mismatched_outcome_fails_closed() {
 
     let mut other_stream = current(Value::Null);
     other_stream["current_state"]["source_stream_ref"] = json!({
-        "kind": "sidecar",
-        "sidecar_id": "ak:sidecar:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
+        "kind": "realm",
+        "realm_id": "ak:realm:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
     });
     assert!(schema_accepts(
         "#/$defs/StrandWatchCurrentResponseBody",
@@ -324,8 +324,10 @@ fn peer_watch_answer_binds_the_nonce_verified_generation_and_rejects_sidecar_hea
         assert!(outcome.validate_for_generation(&wrong, 2).is_err());
     }
     let mut invalid = never_written();
-    invalid["stream_head"]["stream_ref"] = json!({"kind":"sidecar",
-        "sidecar_id":arkret_wire::SidecarId::from_event_id(&arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[19;32]))});
+    invalid["stream_head"]["stream_ref"] = json!({
+        "kind": "realm_control",
+        "realm_id": "ak:realm:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
+    });
     let outcome: StrandWatchCurrentResponseBody = serde_json::from_value(invalid).unwrap();
     assert!(outcome.validate_for_generation(&request, 2).is_err());
 }

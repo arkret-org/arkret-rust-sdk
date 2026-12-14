@@ -1,4 +1,5 @@
 //! Frozen outer bytes, not native source or content-backup durability proofs.
+#![cfg(feature = "extension")]
 
 use arkret_event_draft::TypedEventDraft;
 use arkret_models_collaboration::events_payloads::{ContentBlock, MessageCreatePayload};

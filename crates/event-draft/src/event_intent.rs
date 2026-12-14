@@ -150,6 +150,7 @@ impl EventIntent {
 
     /// Recheck a sealed local message against this complete frozen intent.
     /// The producer must independently revalidate current native qualification.
+    #[cfg(feature = "extension")]
     pub fn validate_message_encryption_binding(
         &self,
         message: &arkret_models_collaboration::message_authoring::MessageAuthoringIntent,

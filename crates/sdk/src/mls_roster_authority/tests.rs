@@ -909,11 +909,8 @@ fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks
         panic!("the second record is an Add");
     };
     let mut attestation = attestation.clone();
-    attestation.intended_scope = ScopeRef::Sidecar {
-        sidecar_id: arkret_wire::SidecarId::new(
-            "ak:sidecar:ASZ1iAvlGxgLC_-P6WHoR9vfijpaxbI5hoSwBx8zWTcT",
-        )
-        .unwrap(),
+    attestation.intended_scope = ScopeRef::Realm {
+        realm_id: RealmId::new("ak:realm:ASZ1iAvlGxgLC_-P6WHoR9vfijpaxbI5hoSwBx8zWTcT").unwrap(),
     };
     attestation.mls_group_id = attestation.intended_scope.canonical_mls_group_id().unwrap();
     let kid = attestation.signature.kid.to_string();
@@ -928,11 +925,8 @@ fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks
     };
     check(&attestation).unwrap();
     let mut another_sidecar = attestation.clone();
-    another_sidecar.intended_scope = ScopeRef::Sidecar {
-        sidecar_id: arkret_wire::SidecarId::new(
-            "ak:sidecar:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
-        )
-        .unwrap(),
+    another_sidecar.intended_scope = ScopeRef::Realm {
+        realm_id: RealmId::new("ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV").unwrap(),
     };
     assert!(check(&another_sidecar).is_err());
     let mut wrong = attestation.clone();

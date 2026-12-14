@@ -2,7 +2,7 @@ use arkret_models_collaboration::governance::realm_join_intake::{
     AuthorityLocatorSource, RealmJoinCandidate, RealmJoinCandidateServiceKind, RealmJoinTarget,
 };
 use arkret_models_collaboration::objects::realm::Realm;
-use arkret_wire::{ActorId, DidCoreId, RealmId, SidecarId, StreamRef, TrustDomainId};
+use arkret_wire::{ActorId, DidCoreId, RealmId, StreamRef, TrustDomainId};
 
 fn realm_id() -> RealmId {
     RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap()
@@ -13,18 +13,17 @@ fn station_id() -> DidCoreId {
 }
 
 #[test]
-fn realm_and_sidecar_are_independent_commit_streams() {
+fn realm_and_control_are_independent_commit_streams() {
     let realm = realm_id();
     let realm_stream = StreamRef::Realm {
         realm_id: realm.clone(),
     };
-    let sidecar_stream = StreamRef::Sidecar {
-        sidecar_id: SidecarId::new("ak:sidecar:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0")
-            .unwrap(),
+    let control_stream = StreamRef::RealmControl {
+        realm_id: realm.clone(),
     };
-    assert_ne!(realm_stream, sidecar_stream);
+    assert_ne!(realm_stream, control_stream);
     assert_eq!(realm_stream.realm_id(), Some(&realm));
-    assert!(sidecar_stream.realm_id().is_none());
+    assert_eq!(control_stream.realm_id(), Some(&realm));
 }
 
 #[test]

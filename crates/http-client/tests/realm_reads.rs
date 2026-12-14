@@ -12,7 +12,7 @@ const REALM: &str = "ak:realm:ATYL-87CDhaLQem29G2JQCXbZ_8zuu7khej2MbrsGLK6";
 const OTHER: &str = "ak:realm:AS1N4QnbZ6JgVObAF-yTx1GWoK2XnO_vUaZ2qe0WCyQV";
 fn server(
     path: String,
-    operation: &'static str,
+    _operation: &'static str,
     body: Value,
 ) -> (Client, std::thread::JoinHandle<()>) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

@@ -83,7 +83,7 @@ impl VerifiedPollVote {
         declared_heads: Vec<PollResponseHead>,
         mut resolve_response: impl FnMut(&EventId) -> Option<(PollPartition, CommittedEventRef)>,
     ) -> Result<Self, PollError> {
-        if matches!(partition.stream_ref, StreamRef::Sidecar { .. })
+        if !matches!(partition.stream_ref, StreamRef::Realm { .. })
             || Some(&partition.realm_id) != partition.stream_ref.realm_id()
             || partition.poll_ref != MessageId::from_event_id(&partition.poll_event_ref)
             || accepted_ref.stream_ref != partition.stream_ref

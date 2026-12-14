@@ -185,7 +185,7 @@ impl SignalAeadBinding<'_> {
         self.sender_actor_id.validate()?;
         if !matches!(
             self.scope_ref,
-            ScopeRef::Realm { .. } | ScopeRef::Sidecar { .. } | ScopeRef::Call { .. }
+            ScopeRef::Realm { .. } | ScopeRef::Call { .. }
         ) {
             return Err(WireError::Protocol(
                 "Signal requires a content scope".to_owned(),

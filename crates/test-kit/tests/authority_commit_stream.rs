@@ -30,8 +30,8 @@ fn signed_authority_material_preserves_independent_streams_and_refuses_bad_succe
     let realm = ScopeRef::Realm {
         realm_id: subjects::realm_id(),
     };
-    let sidecar = ScopeRef::Sidecar {
-        sidecar_id: "ak:sidecar:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA"
+    let sidecar = ScopeRef::Realm {
+        realm_id: "ak:realm:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA"
             .parse()
             .unwrap(),
     };

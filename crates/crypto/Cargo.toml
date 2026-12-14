@@ -23,7 +23,9 @@ aead = ["dep:hkdf", "dep:subtle"]
 account-data = ["dep:chacha20poly1305", "dep:getrandom", "dep:hkdf"]
 # Encrypted attachment codecs for whole-file and streaming envelopes.
 # Pulls in the AEAD stack only when enabled.
-blob-aead = ["aead", "dep:aes-gcm", "dep:chacha20poly1305", "dep:getrandom", "dep:arkret-models-collaboration", "dep:subtle", "dep:zeroize"]
+blob-aead = ["aead", "dep:aes-gcm", "dep:chacha20poly1305", "dep:getrandom", "dep:subtle", "dep:zeroize"]
+call-recording = ["blob-aead", "dep:arkret-models-collaboration"]
+file-transfer = ["blob-aead", "dep:arkret-models-collaboration"]
 # SFrame media frame-key / recording-key derivation (`sframe` module): the
 # `MlsExporterSource` trait + fixed-label context builders over canonical JSON.
 # Only needs zeroize for the returned key material; the MLS exporter impl lives

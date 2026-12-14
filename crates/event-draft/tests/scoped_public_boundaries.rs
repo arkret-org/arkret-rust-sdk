@@ -1,3 +1,5 @@
+#![cfg(feature = "extension")]
+
 use arkret_event_draft::{EventContentDraft, EventSpec, TypedEventDraft};
 use arkret_models_collaboration::events_payloads::RealmOrganizationPayload;
 use arkret_models_collaboration::events_payloads::agent::{

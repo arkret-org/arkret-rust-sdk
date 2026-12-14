@@ -257,21 +257,7 @@ pub use crate::events_payloads::call::ParticipantBinding as CallMediaParticipant
 
 /// Closed media backend registry used by both focus selection and token exchange.
 ///
-/// Mirrors the wire enum `ak.realm.media_service.foci[].focus_kind`. The registry is
-/// closed, so successful deserialization *is* the known-backend check: an
-/// unrecognized label fails to deserialize rather than surviving as a
-/// catch-all variant, and receivers MUST fail closed with
-/// [`ReasonCode::UNKNOWN_FOCUS_TYPE`](arkret_wire::ReasonCode::UNKNOWN_FOCUS_TYPE).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum MediaBackendKind {
-    Livekit,
-    Mediasoup,
-    Janus,
-    ArkretNative,
-    MoqRelay,
-}
+pub use arkret_models_kernel::objects::media_types::MediaBackendKind;
 
 /// Media permissions carried by an Arkret-native backend token.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

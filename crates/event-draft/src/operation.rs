@@ -336,7 +336,7 @@ impl MlsEnvelopeOperationExt for MlsWelcomeEnvelope {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "extension"))]
 mod committed_projection_tests {
     use arkret_models_collaboration::events_payloads::{ContentBlock, MessageCreatePayload};
     use arkret_wire::{

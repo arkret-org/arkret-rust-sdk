@@ -174,9 +174,11 @@ pub struct AccountSubscribeFrame {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarAdmission {
-    pub sidecar_id: arkret_wire::SidecarId,
+    pub realm_id: RealmId,
+    pub source_realm_id: RealmId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub admission_generation: u64,
+    pub audience_event_ref: EventId,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -194,7 +196,7 @@ pub struct SidecarSyncEntry {
 impl SidecarSyncEntry {
     pub fn validate(&self) -> Result<()> {
         self.window.validate()?;
-        if !matches!(self.window.stream_ref, StreamRef::Sidecar { .. })
+        if !matches!(self.window.stream_ref, StreamRef::Realm { .. })
             || self.committed_events.len() > 100
         {
             return Err(protocol_error("invalid Sidecar window"));
@@ -1020,6 +1022,7 @@ pub enum AccountSubscribeReadAction {
 pub struct AccountSubscribeBatch {
     pub frames: Vec<AccountSubscribeFrame>,
     pub cursor: String,
+    pub reconnect_after_ms: Option<u64>,
 }
 
 #[derive(Clone, Debug)]

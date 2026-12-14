@@ -1,3 +1,5 @@
+#![cfg(feature = "extension-contact")]
+
 use arkret_identity::contact_producer_identity::{
     agent_contact_identity_did, validate_agent_contact_native_history,
 };

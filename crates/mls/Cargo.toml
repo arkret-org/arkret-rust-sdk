@@ -12,15 +12,18 @@ rust-version.workspace = true
 version.workspace = true
 
 [features]
+default = []
 test-utils = []
+extension-call = ["dep:arkret-models-collaboration", "arkret-crypto/call-recording"]
 
 [dependencies]
 aes-gcm = { workspace = true }
 arkret-canonical = { workspace = true }
 arkret-crypto = { workspace = true, features = ["aead", "sframe", "content-history", "blob-aead"] }
 arkret-identifiers = { workspace = true }
-arkret-models-collaboration = { workspace = true }
+arkret-models-collaboration = { workspace = true, optional = true }
 arkret-models-crypto = { workspace = true }
+arkret-models-kernel = { workspace = true }
 arkret-policy = { workspace = true }
 arkret-signatures = { workspace = true, features = ["keypackages"] }
 arkret-wire = { workspace = true }
@@ -51,6 +54,7 @@ openmls = { workspace = true }
 openmls = { workspace = true, features = ["js"] }
 
 [dev-dependencies]
+arkret-models-collaboration = { workspace = true }
 arkret-signatures = { workspace = true, features = ["signer"] }
 arkret-wire = { workspace = true, features = ["test-support"] }
 arkret-crypto = { workspace = true, features = ["hpke", "identity-root"] }

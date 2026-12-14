@@ -74,7 +74,7 @@ pub struct SidecarSignalProductAuthority {
 }
 impl SidecarSignalProductAuthority {
     pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
-        if !matches!(envelope.scope_ref, ScopeRef::Sidecar { .. })
+        if !matches!(envelope.scope_ref, ScopeRef::Realm { .. })
             || self.sent_at != envelope.sent_at
             || self.authority_commit_id != envelope.authority_commit_id
             || self.current_scope_head.stream_ref

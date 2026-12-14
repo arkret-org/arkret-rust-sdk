@@ -218,6 +218,7 @@ fn external_quota_never_gets_a_synthetic_grant_reservation() {
     ));
 }
 
+#[cfg(feature = "extension-agent")]
 #[test]
 fn agent_event_projection_ceiling_uses_exact_accepted_collection_facts() {
     use crate::agent_content_ceiling::require_key_scope_content_ceiling;
@@ -300,29 +301,33 @@ fn actor_resource_matches_the_complete_identity() {
     let bare = serde_json::json!({"kind":"actor", "actor_id": account.principal_id});
     assert!(serde_json::from_value::<WireResourceSelector>(bare).is_err());
 
-    let kind_only = serde_json::json!({"kind": "actor"});
-    assert!(serde_json::from_value::<WireResourceSelector>(kind_only.clone()).is_err());
-    let ceiling = serde_json::from_value(serde_json::json!({
-        "actions": ["ak.message.create"], "resources": [kind_only]
-    }))
-    .unwrap();
-    let facts = OperationFacts::default();
-    assert!(
-        crate::agent_content_ceiling::require_key_scope_content_ceiling(
-            &ceiling,
-            &operation(&identity, &exact, &facts),
-        )
-        .is_ok()
-    );
-    assert!(
-        crate::agent_content_ceiling::require_key_scope_content_ceiling(
-            &ceiling,
-            &operation(&identity, &target(REALM), &facts),
-        )
-        .is_err()
-    );
+    #[cfg(feature = "extension-agent")]
+    {
+        let kind_only = serde_json::json!({"kind": "actor"});
+        assert!(serde_json::from_value::<WireResourceSelector>(kind_only.clone()).is_err());
+        let ceiling = serde_json::from_value(serde_json::json!({
+            "actions": ["ak.message.create"], "resources": [kind_only]
+        }))
+        .unwrap();
+        let facts = OperationFacts::default();
+        assert!(
+            crate::agent_content_ceiling::require_key_scope_content_ceiling(
+                &ceiling,
+                &operation(&identity, &exact, &facts),
+            )
+            .is_ok()
+        );
+        assert!(
+            crate::agent_content_ceiling::require_key_scope_content_ceiling(
+                &ceiling,
+                &operation(&identity, &target(REALM), &facts),
+            )
+            .is_err()
+        );
+    }
 }
 
+#[cfg(feature = "extension-agent")]
 #[test]
 fn exact_actor_resource_ceiling_narrows_grants_keys_and_content() {
     use arkret_models_collaboration::agent_scope::{

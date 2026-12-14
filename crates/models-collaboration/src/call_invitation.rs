@@ -70,13 +70,9 @@ impl CallInvitationEnvelope {
     ) -> arkret_wire::Result<()> {
         if self.inviter_actor_id != envelope.sender_actor_id
             || self.scope_ref != envelope.scope_ref
-            || !matches!(
-                self.scope_ref,
-                arkret_wire::ScopeRef::Realm { .. } | arkret_wire::ScopeRef::Sidecar { .. }
-            )
-            || self.inviter_admission_generation.is_some()
-                != (self.scope_ref.sidecar_id().is_some() && envelope.sender_device_id.is_none())
-            || (self.scope_ref.sidecar_id().is_none() && self.holder_admission_generation.is_some())
+            || !matches!(self.scope_ref, arkret_wire::ScopeRef::Realm { .. })
+            || (self.inviter_admission_generation.is_some()
+                && envelope.sender_device_id.is_some())
             || self.envelope_digest != canonical_request_digest(envelope)?
             || self.proof.verification_method != envelope.proof.verification_method.as_str()
             || self.expires_at > envelope.expires_at
@@ -101,12 +97,11 @@ impl CallInvitationAdmissionRequestBody {
             arkret_wire::validate_bounded_non_typed_identifier(focus_id, 64).map_err(invalid)?;
         }
         if self.subject_actor_id.as_account_id() != Some(&self.invitation.holder_account_id)
-            || self.invitation.holder_admission_generation.is_some()
-                != (self.invitation.scope_ref.sidecar_id().is_some()
-                    && matches!(
-                        self.subject_endpoint,
-                        arkret_wire::EndpointId::AgentRuntime { .. }
-                    ))
+            || (self.invitation.holder_admission_generation.is_some()
+                && !matches!(
+                    self.subject_endpoint,
+                    arkret_wire::EndpointId::AgentRuntime { .. }
+                ))
             || !valid_nonce(&self.nonce)
         {
             return Err(invalid("call admission subject or nonce is invalid"));

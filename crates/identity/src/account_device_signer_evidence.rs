@@ -345,17 +345,17 @@ pub fn verify_forwarded_account_device_producer(
 /// Source fact obtained only after the original Station proof and actual Event Ed verify.
 #[derive(Clone, Debug)]
 pub struct VerifiedAccountDeviceHistoricalSignerFact {
-    fact: arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact,
+    fact: arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact,
 }
 impl VerifiedAccountDeviceHistoricalSignerFact {
     pub fn fact(
         &self,
-    ) -> &arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact {
+    ) -> &arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact {
         &self.fact
     }
     pub fn into_fact(
         self,
-    ) -> arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact {
+    ) -> arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact {
         self.fact
     }
 }
@@ -391,7 +391,7 @@ pub fn verify_forwarded_account_device_signer_fact(
     let raw = key
         .ed25519_bytes()
         .map_err(|error| signature_invalid(error.to_string()))?;
-    let fact = arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact {
+    let fact = arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact {
         event_id: event.event_id.clone(),
         actor: event.actual_signer().clone(),
         device_id: core.device_id.clone(),
@@ -415,7 +415,7 @@ pub fn verify_forwarded_account_device_signer_fact(
 /// signature.
 pub fn verify_historical_account_device_committed_event(
     full: &arkret_wire::CommittedEventFullView,
-    fact: &arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact,
+    fact: &arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact,
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
     keys: &dyn crate::realm_authority_chain::RealmAuthorityKeyDirectory,
     digest_suite: DigestSuite,
@@ -431,7 +431,7 @@ pub fn verify_historical_account_device_committed_event(
 /// Requires a caller-authenticated original Commit before establishing its authority.
 pub fn verify_historical_account_device_event_signature(
     event: &Event,
-    fact: &arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact,
+    fact: &arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact,
     digest_suite: DigestSuite,
 ) -> Result<()> {
     fact.validate_event_binding(event, digest_suite)?;
@@ -458,7 +458,7 @@ pub fn verify_historical_account_device_event_signature(
 /// chain. The caller separately authenticates the new handoff's two signatures and frozen import
 /// cut.
 pub fn verify_handoff_account_device_signer_inventory(
-    request: &arkret_models_collaboration::authority_commit::AuthorityRealmAuthorityHandoffRequestBody,
+    request: &arkret_models_kernel::authority_commit::AuthorityRealmAuthorityHandoffRequestBody,
     imported: &[arkret_wire::CommittedEventFullView],
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
     keys: &dyn crate::realm_authority_chain::RealmAuthorityKeyDirectory,
@@ -501,7 +501,7 @@ pub fn verify_handoff_account_device_signer_inventory(
 
 /// Verify the exact privately delivered Invite original; current receiver policy remains separate.
 pub fn verify_invite_delivery_account_device_signer(
-    request: &arkret_models_collaboration::governance::invite_addressing::InviteDeliveryRequestBody,
+    request: &arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody,
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
     keys: &dyn crate::realm_authority_chain::RealmAuthorityKeyDirectory,
 ) -> Result<VerifiedAccountDeviceHistoricalSignerFact> {
@@ -534,16 +534,16 @@ pub fn verify_invite_delivery_account_device_signer(
 /// keys.
 pub fn verify_historical_producer_event_signature(
     event: &Event,
-    fact: &arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
+    fact: &arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
     suite: DigestSuite,
 ) -> Result<()> {
-    use arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact as F;
+    use arkret_models_kernel::authority_commit::HistoricalProducerSignerFact as F;
     match fact {
         F::AccountDevice(fact) => {
             verify_historical_account_device_event_signature(event, fact, suite)
         }
         F::MembershipCompensation(f) => {
-            use arkret_models_collaboration::authority_commit::CompensationExecutorSignerFact;
+            use arkret_models_kernel::authority_commit::CompensationExecutorSignerFact;
             f.validate_event_binding(event, suite)?;
             match &f.executor_signer_fact {
                 CompensationExecutorSignerFact::AccountDevice(device) => {
@@ -645,7 +645,7 @@ pub fn verify_historical_producer_event_signature(
 }
 pub fn verify_historical_producer_committed_event(
     full: &arkret_wire::CommittedEventFullView,
-    fact: &arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
+    fact: &arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
     keys: &dyn crate::realm_authority_chain::RealmAuthorityKeyDirectory,
     suite: DigestSuite,
@@ -654,7 +654,7 @@ pub fn verify_historical_producer_committed_event(
     authority
         .verify_committed_item(full, keys)
         .map_err(|e| signature_invalid(e.to_string()))?;
-    if let arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact::OrganizationGenesis(fact) = fact {
+    if let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::OrganizationGenesis(fact) = fact {
         return crate::organization_pcr_genesis::verify_organization_genesis_signer_fact(full, fact).map(|_| ());
     }
     verify_historical_producer_event_signature(&full.event, fact, suite)

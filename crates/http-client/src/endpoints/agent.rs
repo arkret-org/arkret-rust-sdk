@@ -12,7 +12,7 @@ use arkret_models_collaboration::sidecar_operations::{
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
 };
-use arkret_wire::{RealmId, ServiceOperationId as Operation, SidecarId};
+use arkret_wire::{RealmId, ServiceOperationId as Operation};
 
 use crate::request::bind;
 use crate::{Client, Error, Result};
@@ -130,10 +130,10 @@ impl Client {
             .await
     }
 
-    /// `GET /_arkret/self/sidecars/{sidecar_id}`
+    /// `GET /_arkret/self/sidecars/{realm_id}`
     /// (`ak.self.sidecar.resource.get.v1`).
-    pub async fn sidecar_get(&self, sidecar_id: &SidecarId) -> Result<SidecarView> {
-        self.get_operation(bind(Operation::SelfSidecarResourceGetV1, sidecar_id)?)
+    pub async fn sidecar_get(&self, realm_id: &RealmId) -> Result<SidecarView> {
+        self.get_operation(bind(Operation::SelfSidecarResourceGetV1, realm_id)?)
             .await
     }
 

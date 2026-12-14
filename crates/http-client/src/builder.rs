@@ -72,11 +72,17 @@ struct TransportConfig {
     no_proxy: bool,
     redirect: Option<RedirectPolicy>,
     gzip: Option<bool>,
+    #[cfg(feature = "tls-rustls")]
+    pq_hybrid_tls: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl TransportConfig {
     fn is_default(&self) -> bool {
+        #[cfg(feature = "tls-rustls")]
+        if self.pq_hybrid_tls {
+            return false;
+        }
         self.timeout.is_none()
             && self.connect_timeout.is_none()
             && self.pool_idle_timeout.is_none()
@@ -420,6 +426,14 @@ impl ClientBuilder {
         self
     }
 
+    /// Require fail-closed PQ-hybrid TLS (`X25519MLKEM768`, TLS 1.3, no
+    /// classical-only fallback) when building the underlying `reqwest::Client`.
+    #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+    pub fn require_pq_hybrid_tls(mut self) -> Self {
+        self.transport.pq_hybrid_tls = true;
+        self
+    }
+
     // `mut self` is only used by the native redirect-hardening block below;
     // on wasm32 the browser owns redirect/header-stripping so the binding is
     // intentionally unused there.
@@ -465,11 +479,21 @@ impl ClientBuilder {
             self.http.is_none() && matches!(self.transport.redirect, Some(RedirectPolicy::None));
         #[cfg(not(target_arch = "wasm32"))]
         let mut direct_blob_http = self.direct_blob_http;
+        #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+        let use_pq_hybrid_tls = self.transport.pq_hybrid_tls;
         #[cfg(not(target_arch = "wasm32"))]
         if self.http.is_none() && !native_blob_transport_is_primary {
             let builder = self.transport.clone().apply(reqwest::Client::builder());
-            direct_blob_http = Some(
+            #[cfg(feature = "tls-rustls")]
+            let builder = if use_pq_hybrid_tls {
+                builder.use_preconfigured_tls(crate::tls_roots::pq_hybrid_rustls_client_config()?)
+            } else {
                 crate::tls_roots::apply_explicit_tls_roots(builder)?
+            };
+            #[cfg(not(feature = "tls-rustls"))]
+            let builder = crate::tls_roots::apply_explicit_tls_roots(builder)?;
+            direct_blob_http = Some(
+                builder
                     .redirect(reqwest::redirect::Policy::none())
                     .build()
                     .map_err(transport_error)?,
@@ -487,7 +511,14 @@ impl ClientBuilder {
             }
             None => {
                 let builder = self.transport.apply(reqwest::Client::builder());
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+                let builder = if use_pq_hybrid_tls {
+                    builder
+                        .use_preconfigured_tls(crate::tls_roots::pq_hybrid_rustls_client_config()?)
+                } else {
+                    crate::tls_roots::apply_explicit_tls_roots(builder)?
+                };
+                #[cfg(all(not(target_arch = "wasm32"), not(feature = "tls-rustls")))]
                 let builder = crate::tls_roots::apply_explicit_tls_roots(builder)?;
                 builder.build().map_err(transport_error)?
             }

@@ -330,9 +330,7 @@ impl CaptureProducer {
     /// Station distinguishes them against the authorized founding original.
     fn validate_initiator(&self, scope: &ScopeRef, grant: Option<&GrantId>) -> Result<()> {
         scope.validate_chat()?;
-        if matches!(self, Self::MediaService { .. }) && grant.is_none()
-            || matches!(scope, ScopeRef::Sidecar { .. }) && grant.is_some()
-        {
+        if matches!(self, Self::MediaService { .. }) && grant.is_none() {
             return schema_violation("capture grant does not match its producer and parent scope");
         }
         Ok(())
@@ -1394,7 +1392,7 @@ pub struct CallTranscriptTransition {
 
 impl CallStatePayload {
     /// Used after payload validation to bind every transition in a signed service event.
-    pub(crate) fn matches_service_role(&self, assigned_media: bool, generation: u64) -> bool {
+    pub fn matches_service_role(&self, assigned_media: bool, generation: u64) -> bool {
         if self.focus.is_some() || self.roster_delta.is_some() || self.moderation_delta.is_some() {
             return false;
         }

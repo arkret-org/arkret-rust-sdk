@@ -18,11 +18,11 @@ pub mod aead_nonce;
 pub mod backup;
 #[cfg(feature = "blob-aead")]
 pub mod blob_aead;
-#[cfg(feature = "blob-aead")]
+#[cfg(feature = "call-recording")]
 pub mod call_recording;
 #[cfg(feature = "content-history")]
 pub mod content_history;
-#[cfg(feature = "blob-aead")]
+#[cfg(feature = "file-transfer")]
 pub mod file_transfer_aead;
 #[cfg(feature = "hpke")]
 pub mod hpke;

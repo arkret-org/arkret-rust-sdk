@@ -26,7 +26,7 @@
 //! Strand scope shorthand whose narrowing the covering resource selector
 //! already expresses (`authz/resource-selector-grammar.md` §2.2).
 
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_kernel::governance::grant_constraint::{
     CapabilityGrant, GrantConstraint, GrantConstraintConditionKind, GrantConstraintEffect,
     GrantConstraintKind, GrantConstraintRecurrence, GrantConstraintRecurrenceDay,
     GrantConstraintRecurrenceFrequency, GrantConstraintScope, GrantConstraintSubkind,
@@ -64,7 +64,7 @@ pub struct OperationFacts {
     pub blob_upload: Option<(arkret_wire::RealmId, u64)>,
     /// Issuer observation bound by the consumer to this single operation.
     pub session_budget:
-        Option<std::sync::Arc<arkret_models_collaboration::session_grants::SessionBudgetCheck>>,
+        Option<std::sync::Arc<arkret_models_kernel::session_grants::SessionBudgetCheck>>,
     pub issuance_budget: Option<IssuanceBudgetFacts>,
     /// The verified registered non-session authentication branch of this
     /// actor's exact operation. Missing issuer observations never populate it.
@@ -77,9 +77,9 @@ pub struct OperationFacts {
     pub registration_epoch: Option<String>,
     /// Complete signed channel resolved against the original target, not a portal.
     pub ghost_channel:
-        Option<arkret_models_collaboration::governance::grant_constraint::GhostChannelBinding>,
+        Option<arkret_models_kernel::governance::grant_constraint::GhostChannelBinding>,
     pub ghost_external_namespace:
-        Option<arkret_models_collaboration::events_payloads::realm::GhostExternalNamespace>,
+        Option<arkret_models_kernel::events_payloads::realm::GhostExternalNamespace>,
     pub strand_id: Option<String>,
     pub space_id: Option<String>,
     /// Frozen source and destination List Spaces for a placement operation.
@@ -1022,7 +1022,7 @@ fn temporal_matches(
         && !sessionless
     {
         let anchors = match operation.facts.session_budget.as_deref() {
-            Some(arkret_models_collaboration::session_grants::SessionBudgetCheck::Current {
+            Some(arkret_models_kernel::session_grants::SessionBudgetCheck::Current {
                 operation: binding,
                 started_at,
                 checked_at,
@@ -1330,7 +1330,7 @@ impl SensitiveReadFields {
         op: &AuthorizationOperation<'_>,
         action: &str,
     ) {
-        use arkret_models_collaboration::governance::grant_constraint::GrantConstraintSensitiveHandling;
+        use arkret_models_kernel::governance::grant_constraint::GrantConstraintSensitiveHandling;
         for rule in &grant.constraints {
             if rule.constraint_kind != GrantConstraintKind::FieldAccess
                 || rule.effect != GrantConstraintEffect::Allow

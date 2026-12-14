@@ -324,7 +324,7 @@ impl KeysBackupsListParameters {
             }
             None if values.contains_key("realm_id") => {
                 let id = values.remove("realm_id").expect("present Sidecar selector");
-                let realm_id = arkret_wire::RealmId::new(id)?;
+                let realm_id = RealmId::new(id)?;
                 if let Some(start) = values.remove("start_event_ref") {
                     Self::SidecarCapture(SidecarCapturePrepareQuery {
                         realm_id,

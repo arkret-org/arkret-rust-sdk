@@ -953,7 +953,7 @@ mod tests {
             "verified_profiles": [],
             "interop_surfaces": [],
             "development_mode": false,
-            "rate_limit_policy": {}
+            "rate_limit_policy": {"policy_tag": "1", "entries": []}
         }))
         .unwrap();
 

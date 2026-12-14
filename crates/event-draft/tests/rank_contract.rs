@@ -1,3 +1,5 @@
+#![cfg(feature = "extension")]
+
 use arkret_event_draft::{rank_between, rank_exhausted};
 
 #[test]

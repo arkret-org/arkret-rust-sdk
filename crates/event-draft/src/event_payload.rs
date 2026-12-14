@@ -1,42 +1,30 @@
 //! Typed read-only projections over the payload-agnostic wire [`Event`].
 
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::agent_interaction::AgentInteractionSetPayload;
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::contact_operations::ContactScopeUpdatePayload;
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::events_payloads::agent::{
     AgentActionApprovePayload, AgentActionRejectPayload, AgentActionRequestPayload,
     AgentDeactivatePayload, AgentKeyAuthorizePayload, AgentKeyRevokePayload,
     AgentParticipationSetPayload, AgentPausePayload, AgentProvisionPayload, AgentResumePayload,
 };
-use arkret_models_collaboration::events_payloads::audit::AuditAccessedPayload;
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::events_payloads::call::{
     CallCreatePayload, CallRecordingStartPayload, CallStatePayload,
 };
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::events_payloads::*;
-use arkret_models_collaboration::governance::accountability::AccountabilityGrantPayload;
-use arkret_models_collaboration::governance::erasure::ErasureReceipt;
-use arkret_models_collaboration::governance::membership_invite::{
-    InviteAcceptPayload, InviteCancelPayload, InviteCreatePayload, InviteRevokePayload,
-    MembershipPayload,
-};
-use arkret_models_collaboration::governance::operation_wire::PolicySetStatePayload;
-use arkret_models_collaboration::governance::plaintext_visibility::PlaintextVisibleServicesPayload;
-use arkret_models_collaboration::governance::realm_governance::{
-    RealmAliasPayload, RealmLinkPayload,
-};
-use arkret_models_collaboration::governance::realm_invite_link::{
-    RealmInviteLinkAcceptPayload, RealmInviteLinkCreatePayload, RealmInviteLinkRevokePayload,
-};
-use arkret_models_collaboration::governance::realm_lifecycle::{
-    HistoryAccessPayload, ObjectLifecyclePayload, RealmArchivePayload,
-    RealmAssetPrivacyPolicyPayload, RealmDiscoveryPayload, RealmJoinRulePayload,
-    RealmSchemaPayload, RealmTombstonePayload,
-};
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::object_lifecycle::{
     SpaceObjectTombstonePayload, SpaceStateTransitionPayload,
 };
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::objects::productivity::{
     PinAddPayload, PinRemovePayload, PinReorderPayload, RsvpSetPayload,
 };
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::objects::read_receipts::ReadCursor;
 use arkret_models_crypto::{
     ContentRecoveryCheckpoint, HistoryGrant, HistoryRecoveryProgress, HistoryRequest,
@@ -45,17 +33,42 @@ use arkret_models_crypto::{
 use arkret_models_identity::device_push_route::DevicePushRoutePayload;
 use arkret_models_identity::identity_resolution::PrincipalResolutionUpdatePayload;
 use arkret_models_identity::member_identity::MemberIdentityUpdatePayload;
+#[cfg(feature = "extension")]
 use arkret_models_integration::applet::{
     AppletRegistrationPayload, RealmActorControlResetPayload, RealmActorControlUpdatePayload,
     RealmActorCreatePayload, RealmActorDevicesResetPayload, RealmActorManagerChangePayload,
     RealmActorRecoveryBeginPayload, RealmActorRecoverySetPayload, RealmActorStatusSetPayload,
 };
+#[cfg(feature = "extension")]
 use arkret_models_integration::applet_audit_payload::AppletBridgeErrorPayload;
+use arkret_models_kernel::events_payloads::audit::AuditAccessedPayload;
+#[cfg(not(feature = "extension"))]
+use arkret_models_kernel::events_payloads::*;
+use arkret_models_kernel::governance::accountability::AccountabilityGrantPayload;
+use arkret_models_kernel::governance::erasure::ErasureReceipt;
+use arkret_models_kernel::governance::membership_invite::{
+    InviteAcceptPayload, InviteCancelPayload, InviteCreatePayload, InviteRevokePayload,
+    MembershipPayload,
+};
+use arkret_models_kernel::governance::operation_wire::PolicySetStatePayload;
+use arkret_models_kernel::governance::plaintext_visibility::PlaintextVisibleServicesPayload;
+use arkret_models_kernel::governance::realm_governance::{
+    RealmAliasPayload, RealmLinkPayload,
+};
+use arkret_models_kernel::governance::realm_invite_link::{
+    RealmInviteLinkAcceptPayload, RealmInviteLinkCreatePayload, RealmInviteLinkRevokePayload,
+};
+use arkret_models_kernel::governance::realm_lifecycle::{
+    HistoryAccessPayload, ObjectLifecyclePayload, RealmArchivePayload,
+    RealmAssetPrivacyPolicyPayload, RealmDiscoveryPayload, RealmJoinRulePayload,
+    RealmSchemaPayload, RealmTombstonePayload,
+};
 use arkret_wire::{Event, Result, WireError, event_spec};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+#[cfg(feature = "extension")]
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum MessageEventPayload {
     Create(MessageCreatePayload),
@@ -104,25 +117,53 @@ fn validate_typed_payload<K: EventSpec>(payload: &Value) -> Result<()> {
 }
 
 macro_rules! event_payload_accessors {
-    ($($marker:ty => ($name:ident, $ty:ty $(, $validate:expr)?)),+ $(,)?) => {
+    (
+        kernel { $($k_marker:ty => ($k_name:ident, $k_ty:ty $(, $k_validate:expr)?)),+ $(,)? }
+        extension { $($e_marker:ty => ($e_name:ident, $e_ty:ty $(, $e_validate:expr)?)),+ $(,)? }
+    ) => {
         pub const EVENT_PAYLOAD_BINDINGS: &[EventPayloadBinding] = &[
             $(EventPayloadBinding {
-                kind: <$marker>::KIND,
-                payload_type: stringify!($ty),
+                kind: <$k_marker>::KIND,
+                payload_type: stringify!($k_ty),
             },)+
+            $(
+                #[cfg(feature = "extension")]
+                EventPayloadBinding {
+                    kind: <$e_marker>::KIND,
+                    payload_type: stringify!($e_ty),
+                },
+            )+
         ];
 
         $(
-            impl sealed::Sealed for $marker {}
+            impl sealed::Sealed for $k_marker {}
 
-            impl EventSpec for $marker {
-                const KIND: arkret_wire::EventKind = <$marker>::KIND;
-                const KIND_STR: &'static str = <$marker>::KIND_STR;
-                type Payload = $ty;
+            impl EventSpec for $k_marker {
+                const KIND: arkret_wire::EventKind = <$k_marker>::KIND;
+                const KIND_STR: &'static str = <$k_marker>::KIND_STR;
+                type Payload = $k_ty;
 
                 fn validate_payload(payload: &Self::Payload) -> Result<()> {
                     let _ = payload;
-                    $(($validate)(payload)?;)?
+                    $(($k_validate)(payload)?;)?
+                    Ok(())
+                }
+            }
+        )+
+
+        $(
+            #[cfg(feature = "extension")]
+            impl sealed::Sealed for $e_marker {}
+
+            #[cfg(feature = "extension")]
+            impl EventSpec for $e_marker {
+                const KIND: arkret_wire::EventKind = <$e_marker>::KIND;
+                const KIND_STR: &'static str = <$e_marker>::KIND_STR;
+                type Payload = $e_ty;
+
+                fn validate_payload(payload: &Self::Payload) -> Result<()> {
+                    let _ = payload;
+                    $(($e_validate)(payload)?;)?
                     Ok(())
                 }
             }
@@ -137,8 +178,14 @@ macro_rules! event_payload_accessors {
         ) -> Result<()> {
             arkret_wire::forbidden_wire::validate_event_payload_forbidden_fields(kind, payload)?;
             $(
-                if *kind == <$marker>::KIND {
-                    return validate_typed_payload::<$marker>(payload);
+                if *kind == <$k_marker>::KIND {
+                    return validate_typed_payload::<$k_marker>(payload);
+                }
+            )+
+            $(
+                #[cfg(feature = "extension")]
+                if *kind == <$e_marker>::KIND {
+                    return validate_typed_payload::<$e_marker>(payload);
                 }
             )+
             Err(WireError::Protocol(format!(
@@ -150,8 +197,13 @@ macro_rules! event_payload_accessors {
         /// Strongly typed, read-only payload projections for a wire [`Event`].
         pub trait EventPayloadExt {
             fn typed_payload<K: EventSpec>(&self) -> Result<K::Payload>;
-            $(fn $name(&self) -> Result<$ty>;)+
+            $(fn $k_name(&self) -> Result<$k_ty>;)+
+            $(
+                #[cfg(feature = "extension")]
+                fn $e_name(&self) -> Result<$e_ty>;
+            )+
             fn as_mls_history_recovery(&self) -> Result<ContentRecoveryCheckpoint>;
+            #[cfg(feature = "extension")]
             fn as_message_event_payload(&self) -> Result<MessageEventPayload>;
         }
 
@@ -178,8 +230,15 @@ macro_rules! event_payload_accessors {
             }
 
             $(
-                fn $name(&self) -> Result<$ty> {
-                    self.typed_payload::<$marker>()
+                fn $k_name(&self) -> Result<$k_ty> {
+                    self.typed_payload::<$k_marker>()
+                }
+            )+
+
+            $(
+                #[cfg(feature = "extension")]
+                fn $e_name(&self) -> Result<$e_ty> {
+                    self.typed_payload::<$e_marker>()
                 }
             )+
 
@@ -188,6 +247,7 @@ macro_rules! event_payload_accessors {
                 Ok(record)
             }
 
+            #[cfg(feature = "extension")]
             fn as_message_event_payload(&self) -> Result<MessageEventPayload> {
                 match &self.kind {
                     arkret_wire::EventKind::MessageCreate => Ok(MessageEventPayload::Create(self.as_message_create()?)),
@@ -206,141 +266,144 @@ macro_rules! event_payload_accessors {
 }
 
 event_payload_accessors! {
-    event_spec::IdentityResolutionUpdate => (as_identity_resolution_update, PrincipalResolutionUpdatePayload),
-    event_spec::RealmCreate => (as_realm_create, RealmCreatePayload, |payload: &RealmCreatePayload| payload.object.validate()),
-    event_spec::RealmGovernanceStationChange => (as_realm_governance_station_change, RealmGovernanceStationChangePayload),
-    event_spec::RealmAuthorityReset => (as_realm_authority_reset, RealmAuthorityResetPayload),
-    event_spec::DirectConversationBound => (as_direct_conversation_bound, DirectConversationBoundPayload, DirectConversationBoundPayload::validate_shape),
-    event_spec::RealmProfile => (as_realm_profile, RealmProfile),
-    event_spec::RealmAlias => (as_realm_alias, RealmAliasPayload),
-    event_spec::RealmOrganization => (as_realm_organization, RealmOrganizationPayload, RealmOrganizationPayload::validate),
-    event_spec::RealmLink => (as_realm_link, RealmLinkPayload),
-    event_spec::RealmJoinRule => (as_realm_join_rule, RealmJoinRulePayload),
-    event_spec::RealmHistoryAccess => (as_realm_history_access, HistoryAccessPayload, HistoryAccessPayload::validate),
-    event_spec::RealmDiscovery => (as_realm_discovery, RealmDiscoveryPayload),
-    event_spec::RealmPreviewPolicy => (as_realm_preview_policy, PreviewPolicyPayload),
-    event_spec::RealmSearchPolicy => (as_realm_search_policy, SearchPolicy),
-    event_spec::RealmSetDefaultStrand => (as_realm_set_default_strand, RealmSetDefaultStrandPayload),
-    event_spec::RealmPolicyBundle => (as_realm_policy_bundle, RealmPolicyBundlePayload),
-    event_spec::RealmAssetPrivacyPolicy => (as_realm_asset_privacy_policy, RealmAssetPrivacyPolicyPayload),
-    event_spec::ScopeReadReceiptPolicy => (as_scope_read_receipt_policy, ReadReceiptPolicyPayload, ReadReceiptPolicyPayload::validate),
-    event_spec::RealmPlaintextVisibleServices => (as_realm_plaintext_visible_services, PlaintextVisibleServicesPayload),
-    event_spec::RealmMediaService => (as_realm_media_service, RealmMediaServicePayload, RealmMediaServicePayload::validate),
-    event_spec::RealmSchema => (as_realm_schema, RealmSchemaPayload),
-    event_spec::RealmArchive => (as_realm_archive, RealmArchivePayload),
-    event_spec::RealmRestore => (as_realm_restore, RealmArchivePayload),
-    event_spec::RealmFreeze => (as_realm_freeze, RealmFreezePayload),
-    event_spec::RealmUnfreeze => (as_realm_unfreeze, RealmFreezePayload),
-    event_spec::RealmTombstone => (as_realm_tombstone, RealmTombstonePayload),
-    event_spec::SidecarAudienceConfirm => (as_sidecar_audience_confirm, SidecarAudienceConfirmPayload, SidecarAudienceConfirmPayload::validate),
-    event_spec::SidecarPermissionSet => (as_sidecar_permission_set, SidecarPermissionSetPayload, SidecarPermissionSetPayload::validate),
-    event_spec::SidecarEndpointConfirm => (as_sidecar_endpoint_confirm, SidecarEndpointConfirmPayload, SidecarEndpointConfirmPayload::validate),
-    event_spec::SidecarSoloBegin => (as_sidecar_solo_begin, SidecarSoloBeginPayload),
-    event_spec::SidecarContextAttach => (as_sidecar_context_attach, SidecarContextAttachPayload, SidecarContextAttachPayload::validate),
-    event_spec::SidecarExchangeControl => (as_sidecar_exchange_control, SidecarExchangeControlPayload, SidecarExchangeControlPayload::validate),
-    event_spec::IdentityAccountabilityGrant => (as_identity_accountability_grant, AccountabilityGrantPayload),
-    event_spec::MemberState => (as_member_state, MembershipPayload),
-    event_spec::MemberIdentityUpdate => (as_member_identity_update, MemberIdentityUpdatePayload),
-    event_spec::MessageCreate => (as_message_create, MessageCreatePayload, |payload: &MessageCreatePayload| payload.to_value().map(|_| ())),
-    event_spec::MessageRevise => (as_message_revise, MessageRevisePayload),
-    event_spec::MessageRedact => (as_message_redact, MessageRedactPayload),
-    event_spec::ReactionAdd => (as_reaction_add, ReactionPayload),
-    event_spec::ReactionRemove => (as_reaction_remove, ReactionRemovePayload, ReactionRemovePayload::validate),
-    event_spec::StrandCreate => (as_strand_create, StrandCreatePayload),
-    event_spec::StrandUpdate => (as_strand_update, StrandPatchPayload),
-    event_spec::StrandArchive => (as_strand_archive, ObjectLifecyclePayload),
-    event_spec::StrandRestore => (as_strand_restore, ObjectLifecyclePayload),
-    event_spec::StrandStageSet => (as_strand_stage_set, StrandStageSetPayload),
-    event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandPatchPayload),
-    event_spec::StrandMove => (as_strand_move, StrandMovePayload, StrandMovePayload::validate),
-    event_spec::StrandReorder => (as_strand_reorder, StrandReorderPayload),
-    event_spec::AgentInteractionSet => (as_agent_interaction_set, AgentInteractionSetPayload),
-    event_spec::StrandWatchSet => (as_strand_watch_set, StrandWatchSetPayload),
-    event_spec::SpaceCreate => (as_space_create, SpaceCreatePayload),
-    event_spec::SpaceUpdate => (as_space_update, SpacePatchPayload, SpacePatchPayload::validate),
-    event_spec::SpaceParent => (as_space_parent, SpaceParentPayload),
-    event_spec::SpaceArchive => (as_space_archive, SpaceStateTransitionPayload),
-    event_spec::SpaceRestore => (as_space_restore, SpaceStateTransitionPayload),
-    event_spec::SpaceTombstone => (as_space_tombstone, SpaceObjectTombstonePayload),
-    event_spec::RsvpSet => (as_rsvp_set, RsvpSetPayload),
-    event_spec::PinAdd => (as_pin_add, PinAddPayload),
-    event_spec::PinRemove => (as_pin_remove, PinRemovePayload),
-    event_spec::PinReorder => (as_pin_reorder, PinReorderPayload),
-    event_spec::Redaction => (as_redaction, CrossObjectRedactionPayload),
-    event_spec::RelationCreate => (as_relation_create, RelationCreatePayload),
-    event_spec::RelationReplace => (as_relation_replace, RelationReplacePayload, RelationReplacePayload::validate),
-    event_spec::RelationUpdate => (as_relation_update, RelationUpdatePayload),
-    event_spec::RelationTombstone => (as_relation_tombstone, RelationTombstonePayload),
-    event_spec::SpaceRebalanceRanks => (as_space_rebalance_ranks, SpaceRebalanceRanksPayload, SpaceRebalanceRanksPayload::validate),
-    event_spec::PollClose => (as_poll_close, PollClosePayload, PollClosePayload::validate),
-    event_spec::AgentParticipationSet => (as_agent_participation_set, AgentParticipationSetPayload, AgentParticipationSetPayload::validate),
-    event_spec::RealmGhostCreate => (as_realm_ghost_create, RealmGhostCreatePayload, RealmGhostCreatePayload::validate),
-    event_spec::RealmGhostProfileUpdate => (as_realm_ghost_profile_update, RealmGhostProfileUpdatePayload),
-    event_spec::RealmGhostStatusSet => (as_realm_ghost_status_set, RealmGhostStatusSetPayload),
-    event_spec::AgentKeyAuthorize => (as_agent_key_authorize, AgentKeyAuthorizePayload, AgentKeyAuthorizePayload::validate),
-    event_spec::AgentKeyRevoke => (as_agent_key_revoke, AgentKeyRevokePayload, AgentKeyRevokePayload::validate),
-    event_spec::AgentProvision => (as_agent_provision, AgentProvisionPayload, AgentProvisionPayload::validate),
-    event_spec::SelfAgentPause => (as_self_agent_pause, AgentPausePayload),
-    event_spec::SelfAgentResume => (as_self_agent_resume, AgentResumePayload),
-    event_spec::SelfAgentDeactivate => (as_self_agent_deactivate, AgentDeactivatePayload),
-
-    event_spec::AgentActionRequest => (as_agent_action_request, AgentActionRequestPayload, AgentActionRequestPayload::validate),
-    event_spec::AgentActionApprove => (as_agent_action_approve, AgentActionApprovePayload, AgentActionApprovePayload::validate),
-    event_spec::AgentActionReject => (as_agent_action_reject, AgentActionRejectPayload, AgentActionRejectPayload::validate),
-    event_spec::CapabilityGrant => (as_capability_grant, CapabilityGrantPayload, CapabilityGrantPayload::validate_identifiers),
-    event_spec::CapabilityRevoke => (as_capability_revoke, CapabilityRevokePayload),
-    event_spec::ConsentReplace => (as_consent_replace, ConsentReplacePayload, ConsentReplacePayload::validate),
-    event_spec::ContactRequested => (as_contact_requested, ContactRequestedPayload),
-    event_spec::ContactAccepted => (as_contact_accepted, ContactAcceptedPayload),
-    event_spec::ContactRejected => (as_contact_rejected, ContactRejectedPayload),
-    event_spec::ContactTombstone => (as_contact_tombstoned, ContactTombstonedPayload),
-    event_spec::ContactScopeUpdate => (as_contact_scope_update, ContactScopeUpdatePayload),
-    event_spec::AccountDataSet => (as_account_data_set, AccountDataSetPayload),
-    event_spec::ProfileCreate => (as_profile_create, ActorProfileCreatePayload),
-    event_spec::ProfileUpdate => (as_profile_update, ActorProfileUpdatePayload, ActorProfileUpdatePayload::validate_paths),
-    event_spec::ProfileRealmOverride => (as_profile_realm_override, ProfileRealmOverridePayload),
-    event_spec::KeyBackupActiveSeries => (as_key_backup_active_series, KeyBackupActiveSeries, |payload: &KeyBackupActiveSeries| validate_key_backup_active_series_record(payload).map_err(|error| WireError::Protocol(error.to_string()))),
-    event_spec::DeviceAuthorize => (as_device_authorize, DeviceAuthorizePayload, |payload: &DeviceAuthorizePayload| payload.validate_wire_constraints().map_err(|reason| WireError::Protocol(reason.to_owned()))),
-    event_spec::DeviceReanchor => (as_device_reanchor, DeviceReanchorPayload, DeviceReanchorPayload::validate),
-    event_spec::DeviceRevoke => (as_device_revoke, DeviceRevokePayload, DeviceRevokePayload::validate),
-    event_spec::DevicePushRoute => (as_device_push_route, DevicePushRoutePayload),
-    event_spec::MlsGenesis => (as_mls_genesis, MlsGenesisPayload, MlsGenesisPayload::validate),
-    event_spec::MlsCommit => (as_mls_commit, MlsCommitPayload, MlsCommitPayload::validate),
-    event_spec::MlsHistoryGrant => (as_mls_history_grant, HistoryGrant, HistoryGrant::validate),
-    event_spec::MlsHistoryRequest => (as_mls_history_request, HistoryRequest, HistoryRequest::validate),
-    event_spec::MlsHistoryRecovery => (as_mls_history_progress, HistoryRecoveryProgress, HistoryRecoveryProgress::validate),
-    event_spec::AuditAccessed => (as_audit_accessed, AuditAccessedPayload),
-    event_spec::AuditErasureReceipt => (as_audit_erasure_receipt, ErasureReceipt),
-    event_spec::ModerationDecision => (as_moderation_decision, ModerationDecisionPayload),
-    event_spec::ModerationReviewResolve => (as_moderation_review_resolve, ModerationReviewResolvePayload, ModerationReviewResolvePayload::validate),
-    event_spec::ModerationDecisionLift => (as_moderation_decision_lift, ModerationDecisionLiftPayload),
-    event_spec::ReadCursorAdvance => (as_read_cursor_advance, ReadCursor),
-    event_spec::RealmInviteLinkCreate => (as_realm_invite_link_create, RealmInviteLinkCreatePayload, RealmInviteLinkCreatePayload::validate),
-    event_spec::RealmInviteLinkRevoke => (as_realm_invite_link_revoke, RealmInviteLinkRevokePayload),
-    event_spec::RealmInviteLinkAccept => (as_realm_invite_link_accept, RealmInviteLinkAcceptPayload),
-    event_spec::InviteCreate => (as_invite_create, InviteCreatePayload),
-    event_spec::InviteCancel => (as_invite_cancel, InviteCancelPayload),
-    event_spec::InviteAccept => (as_invite_accept, InviteAcceptPayload, InviteAcceptPayload::validate),
-    event_spec::InviteRevoke => (as_invite_revoke, InviteRevokePayload, InviteRevokePayload::validate),
-    event_spec::AppletBridgeError => (as_applet_bridge_error, AppletBridgeErrorPayload),
-    event_spec::AppletRegistration => (as_applet_registration, AppletRegistrationPayload),
-    event_spec::RealmActorCreate => (as_realm_actor_create, RealmActorCreatePayload, RealmActorCreatePayload::validate),
-    event_spec::RealmActorControlUpdate => (as_realm_actor_control_update, RealmActorControlUpdatePayload),
-    event_spec::RealmActorStatusSet => (as_realm_actor_status_set, RealmActorStatusSetPayload),
-    event_spec::RealmActorDevicesReset => (as_realm_actor_devices_reset, RealmActorDevicesResetPayload),
-    event_spec::RealmActorManagerChange => (as_realm_actor_manager_change, RealmActorManagerChangePayload),
-    event_spec::RealmActorRecoveryBegin => (as_realm_actor_recovery_begin, RealmActorRecoveryBeginPayload),
-    event_spec::RealmActorControlReset => (as_realm_actor_control_reset, RealmActorControlResetPayload),
-    event_spec::RealmActorRecoverySet => (as_realm_actor_recovery_set, RealmActorRecoverySetPayload),
-    event_spec::MimiRoomBinding => (as_mimi_room_binding, MimiRoomBindingPayload),
-    event_spec::CallCreate => (as_call_create, CallCreatePayload),
-    event_spec::CallState => (as_call_state, CallStatePayload, |payload: &CallStatePayload| payload.validate().map_err(|reason| WireError::Protocol(reason.into()))),
-    event_spec::CallRecordingStart => (as_call_recording_start, CallRecordingStartPayload),
-    event_spec::RealmOwnerTransfer => (as_realm_owner_transfer, RealmOwnerTransferPayload),
-    event_spec::CapabilityRelinquish => (as_capability_relinquish, CapabilityRelinquishPayload),
-    event_spec::PolicySet => (as_policy_set, PolicySetStatePayload, PolicySetStatePayload::validate),
-    event_spec::PolicyAction => (as_policy_action, PolicyActionStatePayload, PolicyActionStatePayload::validate),
-    event_spec::SchemaDefine => (as_schema_define, SchemaDefineStatePayload, SchemaDefineStatePayload::validate),
+    kernel {
+        event_spec::IdentityResolutionUpdate => (as_identity_resolution_update, PrincipalResolutionUpdatePayload),
+        event_spec::RealmCreate => (as_realm_create, RealmCreatePayload, |payload: &RealmCreatePayload| payload.object.validate()),
+        event_spec::RealmGovernanceStationChange => (as_realm_governance_station_change, RealmGovernanceStationChangePayload),
+        event_spec::RealmAuthorityReset => (as_realm_authority_reset, RealmAuthorityResetPayload),
+        event_spec::RealmProfile => (as_realm_profile, RealmProfile),
+        event_spec::RealmAlias => (as_realm_alias, RealmAliasPayload),
+        event_spec::RealmOrganization => (as_realm_organization, RealmOrganizationPayload, RealmOrganizationPayload::validate),
+        event_spec::RealmLink => (as_realm_link, RealmLinkPayload),
+        event_spec::RealmJoinRule => (as_realm_join_rule, RealmJoinRulePayload),
+        event_spec::RealmHistoryAccess => (as_realm_history_access, HistoryAccessPayload, HistoryAccessPayload::validate),
+        event_spec::RealmDiscovery => (as_realm_discovery, RealmDiscoveryPayload),
+        event_spec::RealmPolicyBundle => (as_realm_policy_bundle, RealmPolicyBundlePayload),
+        event_spec::RealmAssetPrivacyPolicy => (as_realm_asset_privacy_policy, RealmAssetPrivacyPolicyPayload),
+        event_spec::RealmPlaintextVisibleServices => (as_realm_plaintext_visible_services, PlaintextVisibleServicesPayload),
+        event_spec::RealmMediaService => (as_realm_media_service, RealmMediaServicePayload, RealmMediaServicePayload::validate),
+        event_spec::RealmSchema => (as_realm_schema, RealmSchemaPayload),
+        event_spec::RealmArchive => (as_realm_archive, RealmArchivePayload),
+        event_spec::RealmRestore => (as_realm_restore, RealmArchivePayload),
+        event_spec::RealmFreeze => (as_realm_freeze, RealmFreezePayload),
+        event_spec::RealmUnfreeze => (as_realm_unfreeze, RealmFreezePayload),
+        event_spec::RealmTombstone => (as_realm_tombstone, RealmTombstonePayload),
+        event_spec::IdentityAccountabilityGrant => (as_identity_accountability_grant, AccountabilityGrantPayload),
+        event_spec::MemberState => (as_member_state, MembershipPayload),
+        event_spec::MemberIdentityUpdate => (as_member_identity_update, MemberIdentityUpdatePayload),
+        event_spec::StrandArchive => (as_strand_archive, ObjectLifecyclePayload),
+        event_spec::StrandRestore => (as_strand_restore, ObjectLifecyclePayload),
+        event_spec::RealmGhostCreate => (as_realm_ghost_create, RealmGhostCreatePayload, RealmGhostCreatePayload::validate),
+        event_spec::RealmGhostProfileUpdate => (as_realm_ghost_profile_update, RealmGhostProfileUpdatePayload),
+        event_spec::RealmGhostStatusSet => (as_realm_ghost_status_set, RealmGhostStatusSetPayload),
+        event_spec::CapabilityGrant => (as_capability_grant, CapabilityGrantPayload, CapabilityGrantPayload::validate_identifiers),
+        event_spec::CapabilityRevoke => (as_capability_revoke, CapabilityRevokePayload),
+        event_spec::ConsentReplace => (as_consent_replace, ConsentReplacePayload, ConsentReplacePayload::validate),
+        event_spec::ProfileCreate => (as_profile_create, ActorProfileCreatePayload),
+        event_spec::ProfileUpdate => (as_profile_update, ActorProfileUpdatePayload, ActorProfileUpdatePayload::validate_paths),
+        event_spec::KeyBackupActiveSeries => (as_key_backup_active_series, KeyBackupActiveSeries, |payload: &KeyBackupActiveSeries| validate_key_backup_active_series_record(payload).map_err(|error| WireError::Protocol(error.to_string()))),
+        event_spec::DeviceAuthorize => (as_device_authorize, DeviceAuthorizePayload, |payload: &DeviceAuthorizePayload| payload.validate_wire_constraints().map_err(|reason| WireError::Protocol(reason.to_owned()))),
+        event_spec::DeviceReanchor => (as_device_reanchor, DeviceReanchorPayload, DeviceReanchorPayload::validate),
+        event_spec::DeviceRevoke => (as_device_revoke, DeviceRevokePayload, DeviceRevokePayload::validate),
+        event_spec::DevicePushRoute => (as_device_push_route, DevicePushRoutePayload),
+        event_spec::MlsGenesis => (as_mls_genesis, MlsGenesisPayload, MlsGenesisPayload::validate),
+        event_spec::MlsCommit => (as_mls_commit, MlsCommitPayload, MlsCommitPayload::validate),
+        event_spec::MlsHistoryGrant => (as_mls_history_grant, HistoryGrant, HistoryGrant::validate),
+        event_spec::MlsHistoryRequest => (as_mls_history_request, HistoryRequest, HistoryRequest::validate),
+        event_spec::MlsHistoryRecovery => (as_mls_history_progress, HistoryRecoveryProgress, HistoryRecoveryProgress::validate),
+        event_spec::AuditAccessed => (as_audit_accessed, AuditAccessedPayload),
+        event_spec::AuditErasureReceipt => (as_audit_erasure_receipt, ErasureReceipt),
+        event_spec::ModerationDecision => (as_moderation_decision, ModerationDecisionPayload),
+        event_spec::ModerationReviewResolve => (as_moderation_review_resolve, ModerationReviewResolvePayload, ModerationReviewResolvePayload::validate),
+        event_spec::ModerationDecisionLift => (as_moderation_decision_lift, ModerationDecisionLiftPayload),
+        event_spec::RealmInviteLinkCreate => (as_realm_invite_link_create, RealmInviteLinkCreatePayload, RealmInviteLinkCreatePayload::validate),
+        event_spec::RealmInviteLinkRevoke => (as_realm_invite_link_revoke, RealmInviteLinkRevokePayload),
+        event_spec::RealmInviteLinkAccept => (as_realm_invite_link_accept, RealmInviteLinkAcceptPayload),
+        event_spec::InviteCreate => (as_invite_create, InviteCreatePayload),
+        event_spec::InviteCancel => (as_invite_cancel, InviteCancelPayload),
+        event_spec::InviteAccept => (as_invite_accept, InviteAcceptPayload, InviteAcceptPayload::validate),
+        event_spec::InviteRevoke => (as_invite_revoke, InviteRevokePayload, InviteRevokePayload::validate),
+        event_spec::RealmOwnerTransfer => (as_realm_owner_transfer, RealmOwnerTransferPayload),
+        event_spec::CapabilityRelinquish => (as_capability_relinquish, CapabilityRelinquishPayload),
+        event_spec::PolicySet => (as_policy_set, PolicySetStatePayload, PolicySetStatePayload::validate),
+        event_spec::PolicyAction => (as_policy_action, PolicyActionStatePayload, PolicyActionStatePayload::validate),
+        event_spec::SchemaDefine => (as_schema_define, SchemaDefineStatePayload, SchemaDefineStatePayload::validate),
+    }
+    extension {
+        event_spec::DirectConversationBound => (as_direct_conversation_bound, DirectConversationBoundPayload, DirectConversationBoundPayload::validate_shape),
+        event_spec::RealmPreviewPolicy => (as_realm_preview_policy, PreviewPolicyPayload),
+        event_spec::RealmSearchPolicy => (as_realm_search_policy, SearchPolicy),
+        event_spec::RealmSetDefaultStrand => (as_realm_set_default_strand, RealmSetDefaultStrandPayload),
+        event_spec::ScopeReadReceiptPolicy => (as_scope_read_receipt_policy, ReadReceiptPolicyPayload, ReadReceiptPolicyPayload::validate),
+        event_spec::SidecarAudienceConfirm => (as_sidecar_audience_confirm, SidecarAudienceConfirmPayload, SidecarAudienceConfirmPayload::validate),
+        event_spec::SidecarPermissionSet => (as_sidecar_permission_set, SidecarPermissionSetPayload, SidecarPermissionSetPayload::validate),
+        event_spec::SidecarEndpointConfirm => (as_sidecar_endpoint_confirm, SidecarEndpointConfirmPayload, SidecarEndpointConfirmPayload::validate),
+        event_spec::SidecarSoloBegin => (as_sidecar_solo_begin, SidecarSoloBeginPayload),
+        event_spec::SidecarContextAttach => (as_sidecar_context_attach, SidecarContextAttachPayload, SidecarContextAttachPayload::validate),
+        event_spec::SidecarExchangeControl => (as_sidecar_exchange_control, SidecarExchangeControlPayload, SidecarExchangeControlPayload::validate),
+        event_spec::MessageCreate => (as_message_create, MessageCreatePayload, |payload: &MessageCreatePayload| payload.to_value().map(|_| ())),
+        event_spec::MessageRevise => (as_message_revise, MessageRevisePayload),
+        event_spec::MessageRedact => (as_message_redact, MessageRedactPayload),
+        event_spec::ReactionAdd => (as_reaction_add, ReactionPayload),
+        event_spec::ReactionRemove => (as_reaction_remove, ReactionRemovePayload, ReactionRemovePayload::validate),
+        event_spec::StrandCreate => (as_strand_create, StrandCreatePayload),
+        event_spec::StrandUpdate => (as_strand_update, StrandPatchPayload),
+        event_spec::StrandStageSet => (as_strand_stage_set, StrandStageSetPayload),
+        event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandPatchPayload),
+        event_spec::StrandMove => (as_strand_move, StrandMovePayload, StrandMovePayload::validate),
+        event_spec::StrandReorder => (as_strand_reorder, StrandReorderPayload),
+        event_spec::AgentInteractionSet => (as_agent_interaction_set, AgentInteractionSetPayload),
+        event_spec::StrandWatchSet => (as_strand_watch_set, StrandWatchSetPayload),
+        event_spec::SpaceCreate => (as_space_create, SpaceCreatePayload),
+        event_spec::SpaceUpdate => (as_space_update, SpacePatchPayload, SpacePatchPayload::validate),
+        event_spec::SpaceParent => (as_space_parent, SpaceParentPayload),
+        event_spec::SpaceArchive => (as_space_archive, SpaceStateTransitionPayload),
+        event_spec::SpaceRestore => (as_space_restore, SpaceStateTransitionPayload),
+        event_spec::SpaceTombstone => (as_space_tombstone, SpaceObjectTombstonePayload),
+        event_spec::RsvpSet => (as_rsvp_set, RsvpSetPayload),
+        event_spec::PinAdd => (as_pin_add, PinAddPayload),
+        event_spec::PinRemove => (as_pin_remove, PinRemovePayload),
+        event_spec::PinReorder => (as_pin_reorder, PinReorderPayload),
+        event_spec::Redaction => (as_redaction, CrossObjectRedactionPayload),
+        event_spec::RelationCreate => (as_relation_create, RelationCreatePayload),
+        event_spec::RelationReplace => (as_relation_replace, RelationReplacePayload, RelationReplacePayload::validate),
+        event_spec::RelationUpdate => (as_relation_update, RelationUpdatePayload),
+        event_spec::RelationTombstone => (as_relation_tombstone, RelationTombstonePayload),
+        event_spec::SpaceRebalanceRanks => (as_space_rebalance_ranks, SpaceRebalanceRanksPayload, SpaceRebalanceRanksPayload::validate),
+        event_spec::PollClose => (as_poll_close, PollClosePayload, PollClosePayload::validate),
+        event_spec::AgentParticipationSet => (as_agent_participation_set, AgentParticipationSetPayload, AgentParticipationSetPayload::validate),
+        event_spec::AgentKeyAuthorize => (as_agent_key_authorize, AgentKeyAuthorizePayload, AgentKeyAuthorizePayload::validate),
+        event_spec::AgentKeyRevoke => (as_agent_key_revoke, AgentKeyRevokePayload, AgentKeyRevokePayload::validate),
+        event_spec::AgentProvision => (as_agent_provision, AgentProvisionPayload, AgentProvisionPayload::validate),
+        event_spec::SelfAgentPause => (as_self_agent_pause, AgentPausePayload),
+        event_spec::SelfAgentResume => (as_self_agent_resume, AgentResumePayload),
+        event_spec::SelfAgentDeactivate => (as_self_agent_deactivate, AgentDeactivatePayload),
+        event_spec::AgentActionRequest => (as_agent_action_request, AgentActionRequestPayload, AgentActionRequestPayload::validate),
+        event_spec::AgentActionApprove => (as_agent_action_approve, AgentActionApprovePayload, AgentActionApprovePayload::validate),
+        event_spec::AgentActionReject => (as_agent_action_reject, AgentActionRejectPayload, AgentActionRejectPayload::validate),
+        event_spec::ContactRequested => (as_contact_requested, ContactRequestedPayload),
+        event_spec::ContactAccepted => (as_contact_accepted, ContactAcceptedPayload),
+        event_spec::ContactRejected => (as_contact_rejected, ContactRejectedPayload),
+        event_spec::ContactTombstone => (as_contact_tombstoned, ContactTombstonedPayload),
+        event_spec::ContactScopeUpdate => (as_contact_scope_update, ContactScopeUpdatePayload),
+        event_spec::AccountDataSet => (as_account_data_set, AccountDataSetPayload),
+        event_spec::ProfileRealmOverride => (as_profile_realm_override, ProfileRealmOverridePayload),
+        event_spec::ReadCursorAdvance => (as_read_cursor_advance, ReadCursor),
+        event_spec::AppletBridgeError => (as_applet_bridge_error, AppletBridgeErrorPayload),
+        event_spec::AppletRegistration => (as_applet_registration, AppletRegistrationPayload),
+        event_spec::RealmActorCreate => (as_realm_actor_create, RealmActorCreatePayload, RealmActorCreatePayload::validate),
+        event_spec::RealmActorControlUpdate => (as_realm_actor_control_update, RealmActorControlUpdatePayload),
+        event_spec::RealmActorStatusSet => (as_realm_actor_status_set, RealmActorStatusSetPayload),
+        event_spec::RealmActorDevicesReset => (as_realm_actor_devices_reset, RealmActorDevicesResetPayload),
+        event_spec::RealmActorManagerChange => (as_realm_actor_manager_change, RealmActorManagerChangePayload),
+        event_spec::RealmActorRecoveryBegin => (as_realm_actor_recovery_begin, RealmActorRecoveryBeginPayload),
+        event_spec::RealmActorControlReset => (as_realm_actor_control_reset, RealmActorControlResetPayload),
+        event_spec::RealmActorRecoverySet => (as_realm_actor_recovery_set, RealmActorRecoverySetPayload),
+        event_spec::MimiRoomBinding => (as_mimi_room_binding, MimiRoomBindingPayload),
+        event_spec::CallCreate => (as_call_create, CallCreatePayload),
+        event_spec::CallState => (as_call_state, CallStatePayload, |payload: &CallStatePayload| payload.validate().map_err(|reason| WireError::Protocol(reason.into()))),
+        event_spec::CallRecordingStart => (as_call_recording_start, CallRecordingStartPayload),
+    }
 }
 
 #[cfg(test)]
@@ -389,6 +452,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn payload_accessor_parses_plain_message_payload() {
         let event = base_event();
@@ -409,11 +473,12 @@ mod tests {
         assert!(payload.encrypted_content.is_none());
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn plaintext_sidecar_message_and_revision_preserve_the_exact_response_binding() {
         let mut event = base_event();
-        event.scope_ref = ScopeRef::Sidecar {
-            sidecar_id: arkret_wire::SidecarId::from_event_id(&event_id(88)),
+        event.scope_ref = ScopeRef::Realm {
+            realm_id: RealmId::from_event_id(&event_id(88)),
         };
         let binding = json!({
             "schema": "ak.schema.sidecar_event_exchange_binding.v1",
@@ -440,6 +505,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn message_event_payload_classifies_message_and_reaction_kinds() {
         let mut revise = base_event();
@@ -471,6 +537,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn payload_accessor_parses_encrypted_message_payload() {
         let mut event = base_event();
@@ -503,6 +570,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn typed_payload_rejects_kind_mismatch() {
         let error = base_event()
@@ -518,6 +586,7 @@ mod tests {
         ));
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn payload_accessor_rejects_missing_required_field() {
         let mut event = base_event();
@@ -540,6 +609,7 @@ mod tests {
         ));
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn payload_accessor_does_not_change_digest_input() {
         let event = base_event();
@@ -697,6 +767,7 @@ mod tests {
         ));
     }
 
+    #[cfg(feature = "extension")]
     #[test]
     fn every_active_standard_event_kind_has_a_typed_payload_binding() {
         let bound = EVENT_PAYLOAD_BINDINGS

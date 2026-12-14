@@ -2,7 +2,7 @@
 
 use std::fmt::Display;
 
-use arkret_models_collaboration::{
+use arkret_models_kernel::{
     RealmOrganizationControlScope, RealmOrganizationPayload, RealmOrganizationRelationship,
     RealmOrganizationStatus, SignatureMaterial,
 };
@@ -241,7 +241,7 @@ where
 
 #[cfg(test)]
 mod realm_organization_verifier_tests {
-    use arkret_models_collaboration::{
+    use arkret_models_kernel::{
         RealmOrganizationAuthorization, RealmOrganizationIssuerRole,
     };
     use arkret_wire::{DidUrl, NonEmptyString};

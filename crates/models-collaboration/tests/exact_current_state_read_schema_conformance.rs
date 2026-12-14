@@ -188,8 +188,8 @@ fn stale_or_mismatched_same_cut_response_fails_closed() {
 
     let mut other_stream = value.clone();
     other_stream["current_state"]["source_stream_ref"] = json!({
-        "kind": "sidecar",
-        "sidecar_id": "ak:sidecar:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
+        "kind": "realm",
+        "realm_id": "ak:realm:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
     });
     assert!(schema_accepts(
         "#/$defs/exact_current_state_read_response_body",

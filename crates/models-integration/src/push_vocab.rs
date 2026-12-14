@@ -23,9 +23,7 @@ pub const ALLOWED_WAKEUP_KINDS: &[&str] = &[
 ];
 
 /// Closed enum of `push_hint` values accepted in blind wakeups.
-///
-/// The `l10n_key:<token>` form is accepted in addition to these literals.
-pub const ALLOWED_PUSH_HINTS: &[&str] = &["new_message", "incoming_call", "mention_self"];
+pub const ALLOWED_PUSH_HINTS: &[&str] = &["new_message", "incoming_call", "mention_self", "l10n_key"];
 
 /// Return true if `value` is a valid `wakeup_kind` for blind wakeups.
 pub fn is_valid_wakeup_kind(value: &str) -> bool {
@@ -49,20 +47,19 @@ pub fn is_valid_custom_wakeup_kind(value: &str) -> bool {
 
 /// Return true if `value` is a valid `push_hint` for blind wakeups.
 pub fn is_valid_push_hint(value: &str) -> bool {
-    if ALLOWED_PUSH_HINTS.contains(&value) {
-        return true;
+    ALLOWED_PUSH_HINTS.contains(&value)
+}
+
+/// Return true if `value` is a valid `push_hint_l10n_key` token.
+pub fn is_valid_push_hint_l10n_key(value: &str) -> bool {
+    if value.is_empty() || value.len() > 64 {
+        return false;
     }
-    if let Some(token) = value.strip_prefix("l10n_key:") {
-        if token.is_empty() || token.len() > 64 {
-            return false;
-        }
-        let lower = token.to_ascii_lowercase();
-        if lower.contains("did:") || lower.contains("ak:") {
-            return false;
-        }
-        return token
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-'));
+    let lower = value.to_ascii_lowercase();
+    if lower.contains("did:") || lower.contains("ak:") {
+        return false;
     }
-    false
+    value
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-'))
 }

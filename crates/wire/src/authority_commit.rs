@@ -6,7 +6,7 @@
 use arkret_identifiers::{
     ActorProfileId, AppletId, CallId, CallRecordingId, Did, DidCoreId, EventId, GrantId, Hash,
     InviteId, KeypackageClaimId, MessageId, MlsWelcomeDeliveryId, PolicyId,
-    RealmAuthorityHandoffId, RealmId, RealmSnapshotId, RelationId, SidecarId, SpaceId, StrandId,
+    RealmAuthorityHandoffId, RealmId, RealmSnapshotId, RelationId, SpaceId, StrandId,
     StreamCommitId,
 };
 use chrono::{DateTime, TimeDelta, Utc};
@@ -38,14 +38,12 @@ use crate::{
 pub enum StreamRef {
     Realm { realm_id: RealmId },
     RealmControl { realm_id: RealmId },
-    Sidecar { sidecar_id: SidecarId },
 }
 
 impl StreamRef {
     pub fn realm_id(&self) -> Option<&RealmId> {
         match self {
             Self::Realm { realm_id } | Self::RealmControl { realm_id } => Some(realm_id),
-            Self::Sidecar { .. } => None,
         }
     }
 
@@ -63,9 +61,6 @@ impl StreamRef {
             },
             Self::RealmControl { realm_id } => ScopeRef::RealmControl {
                 realm_id: realm_id.clone(),
-            },
-            Self::Sidecar { sidecar_id } => ScopeRef::Sidecar {
-                sidecar_id: sidecar_id.clone(),
             },
         }
     }
@@ -85,16 +80,10 @@ impl StreamRef {
             ScopeRef::RealmControl { realm_id } => Ok(Self::RealmControl {
                 realm_id: realm_id.clone(),
             }),
-            ScopeRef::Sidecar { sidecar_id } => Ok(Self::Sidecar {
-                sidecar_id: sidecar_id.clone(),
-            }),
             ScopeRef::Call { parent_scope, .. } => {
                 parent_scope.validate_chat()?;
                 Self::from_scope(parent_scope, None)
             }
-            ScopeRef::SidecarGenesis => Err(WireError::Protocol(
-                "Sidecar genesis requires its creating Event".into(),
-            )),
         }
     }
 }
@@ -422,6 +411,12 @@ impl StreamCommit {
         if self.previous_commit_ref.as_ref() != Some(&previous.commit_id) {
             return Err(WireError::Protocol(
                 "StreamCommit previous_commit_ref does not name the previous stream head"
+                    .to_owned(),
+            ));
+        }
+        if self.committed_at < previous.committed_at {
+            return Err(WireError::Protocol(
+                "StreamCommit committed_at must be monotonic non-decreasing within a stream"
                     .to_owned(),
             ));
         }
@@ -1038,8 +1033,8 @@ impl RealmStateSnapshot {
                 return Err(reject());
             }
             match (&basis.stream_ref, selector) {
-                (StreamRef::Realm { realm_id }, CurrentSelector::Sidecar { sidecar_id })
-                    if realm_id.event_id() == sidecar_id.event_id() => {}
+                (StreamRef::Realm { realm_id }, CurrentSelector::Sidecar { realm_id: sidecar_realm_id })
+                    if realm_id == sidecar_realm_id => {}
                 (_, CurrentSelector::Sidecar { .. }) => return Err(reject()),
                 (_, CurrentSelector::MemberState { .. }) if private => {
                     return Err(reject());
@@ -1092,7 +1087,7 @@ impl RealmStateSnapshot {
             return Err(reject());
         };
         let CurrentState::Value { source_stream_ref, revision, value, .. } = self.current_state_entries.iter()
-            .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { sidecar_id: found }, .. } if found.event_id() == realm_id.event_id()))
+            .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { realm_id: found }, .. } if found == realm_id))
             .ok_or_else(reject)?;
         if value["state"].as_str() != Some("active")
             || value["schema"].as_str() != Some(crate::SchemaId::SIDECAR_V1)
@@ -2070,6 +2065,109 @@ fn deserialize_realm_actor_selector<'de, D: Deserializer<'de>>(
     Ok(actor)
 }
 
+fn deserialize_non_realm_actor_selector<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<ActorId, D::Error> {
+    let actor = ActorId::deserialize(deserializer)?;
+    if actor.as_realm_actor_id().is_some() {
+        return Err(serde::de::Error::custom(
+            "key_backup_active_series selector forbids a Realm ActorId",
+        ));
+    }
+    actor.validate().map_err(serde::de::Error::custom)?;
+    Ok(actor)
+}
+
+/// Closed taxonomy of `ak.realm.link` link kinds (`schemas/event-payload.schema.json`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, std::hash::Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum RealmLinkKind {
+    /// Target Realm is the governing authority for source Realm.
+    GovernedBy,
+    /// Source Realm may be discovered by member_ids of target Realm.
+    DiscoverableFrom,
+    /// Source Realm accepts join requests using target Realm membership only
+    /// when both Realms have the same current governing Station.
+    JoinGateFrom,
+    /// Source Realm is a confidential extension of the target Realm.
+    ConfidentialExtensionOf,
+    /// Source Realm mirrors target Realm's content for replication.
+    MirrorOf,
+    /// Source Realm was split off from target Realm (governance fork).
+    SplitFrom,
+    /// Source Realm fully replaces target Realm.
+    Replaces,
+}
+
+impl RealmLinkKind {
+    /// Stable string form used in cell_subject keys and wire payloads.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::GovernedBy => "governed_by",
+            Self::DiscoverableFrom => "discoverable_from",
+            Self::JoinGateFrom => "join_gate_from",
+            Self::ConfidentialExtensionOf => "confidential_extension_of",
+            Self::MirrorOf => "mirror_of",
+            Self::SplitFrom => "split_from",
+            Self::Replaces => "replaces",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "governed_by" => Self::GovernedBy,
+            "discoverable_from" => Self::DiscoverableFrom,
+            "join_gate_from" => Self::JoinGateFrom,
+            "confidential_extension_of" => Self::ConfidentialExtensionOf,
+            "mirror_of" => Self::MirrorOf,
+            "split_from" => Self::SplitFrom,
+            "replaces" => Self::Replaces,
+            _ => return None,
+        })
+    }
+
+    /// Full enumeration of canonical link kinds.
+    pub fn all() -> &'static [RealmLinkKind] {
+        &[
+            Self::GovernedBy,
+            Self::DiscoverableFrom,
+            Self::JoinGateFrom,
+            Self::ConfidentialExtensionOf,
+            Self::MirrorOf,
+            Self::SplitFrom,
+            Self::Replaces,
+        ]
+    }
+}
+
+/// Canonical controller-scoped Agent selector slug (`string-profiles.schema.json#/$defs/agent_slug`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, std::hash::Hash, Serialize)]
+#[serde(transparent)]
+pub struct AgentSlug(String);
+
+impl AgentSlug {
+    pub fn new(value: impl Into<String>) -> std::result::Result<Self, WireError> {
+        let value = value.into();
+        crate::validate_canonical_agent_slug(&value)?;
+        Ok(Self(value))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentSlug {
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Self::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+    }
+}
+
 /// Closed class used by native backup current selectors.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -2134,15 +2232,15 @@ pub enum CurrentSelector {
         backup_kind: RealmActorBackupKind,
     },
     Sidecar {
-        sidecar_id: SidecarId,
+        realm_id: RealmId,
     },
     SidecarContext {
-        sidecar_id: SidecarId,
+        realm_id: RealmId,
         source_context_ref: SidecarContextRef,
     },
     SidecarExchangeControls {
-        sidecar_id: SidecarId,
-        source_context_ref: SidecarContextRef,
+        realm_id: RealmId,
+        strand_id: StrandId,
     },
     RealmGenesis,
     AppletRegistration {
@@ -2349,6 +2447,49 @@ pub enum CurrentSelector {
         subject_id: DidCoreId,
         accountability_scope: AccountabilityScopeSet,
     },
+    /// Singleton Realm identity-resolution projection
+    /// (`current-state.schema.json#/$defs/current_identity_resolution`).
+    IdentityResolution,
+    /// Singleton Realm schema projection
+    /// (`current-state.schema.json#/$defs/current_realm_schema`).
+    RealmSchema,
+    /// Cross-Realm governance or discovery link
+    /// (`current-state.schema.json#/$defs/current_realm_link`).
+    RealmLink {
+        target_realm_id: RealmId,
+        link_kind: RealmLinkKind,
+    },
+    /// Agent provisioning lifecycle projection
+    /// (`current-state.schema.json#/$defs/current_agent_provisioning`).
+    AgentProvisioning {
+        agent_id: DidCoreId,
+    },
+    /// Agent PCR genesis declaration in controller PCR
+    /// (`current-state.schema.json#/$defs/current_agent_pcr_genesis_declaration`).
+    AgentPcrGenesisDeclaration {
+        principal_control_realm_id: RealmId,
+    },
+    /// Unique controller-scoped Agent selector slug claim
+    /// (`current-state.schema.json#/$defs/current_agent_selector_claim`).
+    AgentSelectorClaim {
+        controller_principal_id: DidCoreId,
+        agent_slug: AgentSlug,
+    },
+    /// Active key-backup series pointer for a non-Realm ActorId
+    /// (`current-state.schema.json#/$defs/current_key_backup_active_series`).
+    KeyBackupActiveSeries {
+        #[serde(deserialize_with = "deserialize_non_realm_actor_selector")]
+        actor_id: ActorId,
+        backup_kind: RealmActorBackupKind,
+    },
+    /// Per-Realm ActorProfile override binding
+    /// (`current-state.schema.json#/$defs/current_actor_profile_realm_override`).
+    ActorProfileRealmOverride {
+        actor_profile_id: ActorProfileId,
+    },
+    /// Singleton Realm search policy projection
+    /// (`current-state.schema.json#/$defs/current_realm_search_policy`).
+    RealmSearchPolicy,
 }
 }
 
@@ -2404,15 +2545,15 @@ enum FlatCurrentSelector {
         backup_kind: RealmActorBackupKind,
     },
     Sidecar {
-        sidecar_id: SidecarId,
+        realm_id: RealmId,
     },
     SidecarContext {
-        sidecar_id: SidecarId,
+        realm_id: RealmId,
         source_context_ref: SidecarContextRef,
     },
     SidecarExchangeControls {
-        sidecar_id: SidecarId,
-        source_context_ref: SidecarContextRef,
+        realm_id: RealmId,
+        strand_id: StrandId,
     },
     RealmGenesis,
     AppletRegistration {
@@ -2597,6 +2738,31 @@ enum FlatCurrentSelector {
         subject_id: DidCoreId,
         accountability_scope: AccountabilityScopeSet,
     },
+    IdentityResolution,
+    RealmSchema,
+    RealmLink {
+        target_realm_id: RealmId,
+        link_kind: RealmLinkKind,
+    },
+    AgentProvisioning {
+        agent_id: DidCoreId,
+    },
+    AgentPcrGenesisDeclaration {
+        principal_control_realm_id: RealmId,
+    },
+    AgentSelectorClaim {
+        controller_principal_id: DidCoreId,
+        agent_slug: AgentSlug,
+    },
+    KeyBackupActiveSeries {
+        #[serde(deserialize_with = "deserialize_non_realm_actor_selector")]
+        actor_id: ActorId,
+        backup_kind: RealmActorBackupKind,
+    },
+    ActorProfileRealmOverride {
+        actor_profile_id: ActorProfileId,
+    },
+    RealmSearchPolicy,
 }
 
 impl<'de> Deserialize<'de> for CurrentSelector {
@@ -2699,7 +2865,10 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                 | "realm_discovery"
                 | "realm_alias"
                 | "realm_plaintext_visible_services"
-                | "realm_set_default_strand"),
+                | "realm_set_default_strand"
+                | "identity_resolution"
+                | "realm_schema"
+                | "realm_search_policy"),
             ) => {
                 if wire.len() != 1 {
                     return Err(serde::de::Error::custom(format!(
@@ -2722,6 +2891,9 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     "realm_alias" => Self::RealmAlias,
                     "realm_plaintext_visible_services" => Self::RealmPlaintextVisibleServices,
                     "realm_set_default_strand" => Self::RealmSetDefaultStrand,
+                    "identity_resolution" => Self::IdentityResolution,
+                    "realm_schema" => Self::RealmSchema,
+                    "realm_search_policy" => Self::RealmSearchPolicy,
                     _ => unreachable!(),
                 })
             }
@@ -2789,20 +2961,20 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                             backup_kind,
                         }
                     }
-                    FlatCurrentSelector::Sidecar { sidecar_id } => Self::Sidecar { sidecar_id },
+                    FlatCurrentSelector::Sidecar { realm_id } => Self::Sidecar { realm_id },
                     FlatCurrentSelector::SidecarContext {
-                        sidecar_id,
+                        realm_id,
                         source_context_ref,
                     } => Self::SidecarContext {
-                        sidecar_id,
+                        realm_id,
                         source_context_ref,
                     },
                     FlatCurrentSelector::SidecarExchangeControls {
-                        sidecar_id,
-                        source_context_ref,
+                        realm_id,
+                        strand_id,
                     } => Self::SidecarExchangeControls {
-                        sidecar_id,
-                        source_context_ref,
+                        realm_id,
+                        strand_id,
                     },
                     FlatCurrentSelector::RealmGenesis => Self::RealmGenesis,
                     FlatCurrentSelector::AppletRegistration {
@@ -3001,6 +3173,41 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                         subject_id,
                         accountability_scope,
                     },
+                    FlatCurrentSelector::IdentityResolution => Self::IdentityResolution,
+                    FlatCurrentSelector::RealmSchema => Self::RealmSchema,
+                    FlatCurrentSelector::RealmLink {
+                        target_realm_id,
+                        link_kind,
+                    } => Self::RealmLink {
+                        target_realm_id,
+                        link_kind,
+                    },
+                    FlatCurrentSelector::AgentProvisioning { agent_id } => {
+                        Self::AgentProvisioning { agent_id }
+                    }
+                    FlatCurrentSelector::AgentPcrGenesisDeclaration {
+                        principal_control_realm_id,
+                    } => Self::AgentPcrGenesisDeclaration {
+                        principal_control_realm_id,
+                    },
+                    FlatCurrentSelector::AgentSelectorClaim {
+                        controller_principal_id,
+                        agent_slug,
+                    } => Self::AgentSelectorClaim {
+                        controller_principal_id,
+                        agent_slug,
+                    },
+                    FlatCurrentSelector::KeyBackupActiveSeries {
+                        actor_id,
+                        backup_kind,
+                    } => Self::KeyBackupActiveSeries {
+                        actor_id,
+                        backup_kind,
+                    },
+                    FlatCurrentSelector::ActorProfileRealmOverride { actor_profile_id } => {
+                        Self::ActorProfileRealmOverride { actor_profile_id }
+                    }
+                    FlatCurrentSelector::RealmSearchPolicy => Self::RealmSearchPolicy,
                 })
             }
         }

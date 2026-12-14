@@ -21,9 +21,9 @@
 //!   `call_invite`, `reminder`, `scheduled_send`, `expiry_invalidation`).
 //! - `badge`, `unread_count`, `count` — small non-negative integers (≤ `MAX_COUNT_VALUE`). May be
 //!   carried inside a `counts` object.
-//! - `push_hint` — closed enum (`new_message`, `incoming_call`, `mention_self`) **or** the form
-//!   `l10n_key:<token>` where the token is ASCII alphanumeric/`._-`, ≤ 64 chars, and never contains
-//!   PII.
+//! - `push_hint` — closed enum (`new_message`, `incoming_call`, `mention_self`, `l10n_key`).
+//! - `push_hint_l10n_key` — required iff `push_hint == "l10n_key"`; ASCII alphanumeric/`._-`,
+//!   <= 64 chars, never contains PII (`did:` / `ak:`).
 //!
 //! ## Forbidden fields
 //!
@@ -58,7 +58,7 @@
 use arkret_models_integration::PushTargetId;
 pub use arkret_models_integration::push_vocab::{
     ALLOWED_PUSH_HINTS, ALLOWED_WAKEUP_KINDS, MAX_COUNT_VALUE, is_valid_custom_wakeup_kind,
-    is_valid_push_hint, is_valid_wakeup_kind,
+    is_valid_push_hint, is_valid_push_hint_l10n_key, is_valid_wakeup_kind,
 };
 use serde_json::Value;
 use thiserror::Error;
@@ -71,6 +71,7 @@ pub const ALLOWED_BLIND_FIELDS: &[&str] = &[
     "push_target_id",
     "wakeup_kind",
     "push_hint",
+    "push_hint_l10n_key",
     "badge",
     "unread_count",
     "count",
@@ -260,6 +261,18 @@ pub fn sanitize_blind_payload_with(
         validate_allowed_field(key, value)?;
     }
 
+    let push_hint = notification.get("push_hint").and_then(Value::as_str);
+    let has_l10n_key = notification.contains_key("push_hint_l10n_key");
+    if push_hint == Some("l10n_key") && !has_l10n_key {
+        return Err(BlindPayloadError::missing("push_hint_l10n_key"));
+    }
+    if push_hint != Some("l10n_key") && has_l10n_key {
+        return Err(BlindPayloadError::invalid(
+            "push_hint_l10n_key",
+            "push_hint_l10n_key is forbidden unless push_hint is `l10n_key`",
+        ));
+    }
+
     Ok(())
 }
 
@@ -291,12 +304,22 @@ fn validate_allowed_field(key: &str, value: &Value) -> Result<(), BlindPayloadEr
             Some(raw) if is_valid_push_hint(raw) => Ok(()),
             Some(_) => Err(BlindPayloadError::invalid(
                 key,
-                "push_hint must be one of new_message/incoming_call/mention_self \
-                 or `l10n_key:<token>`",
+                "push_hint must be one of new_message/incoming_call/mention_self/l10n_key",
             )),
             None => Err(BlindPayloadError::invalid(
                 key,
                 "push_hint must be a string",
+            )),
+        },
+        "push_hint_l10n_key" => match value.as_str() {
+            Some(raw) if is_valid_push_hint_l10n_key(raw) => Ok(()),
+            Some(_) => Err(BlindPayloadError::invalid(
+                key,
+                "push_hint_l10n_key must be a safe non-empty ASCII token (<= 64 chars)",
+            )),
+            None => Err(BlindPayloadError::invalid(
+                key,
+                "push_hint_l10n_key must be a string",
             )),
         },
         "badge" | "unread_count" | "count" => validate_count_number(key, value),
@@ -699,9 +722,32 @@ mod tests {
 
     #[test]
     fn rejects_l10n_key_with_pii() {
-        assert!(is_valid_push_hint("l10n_key:message.new"));
-        assert!(!is_valid_push_hint("l10n_key:did:webvh:z6mkfixture:alice"));
+        assert!(is_valid_push_hint("l10n_key"));
+        assert!(!is_valid_push_hint("l10n_key:message.new"));
+        assert!(is_valid_push_hint_l10n_key("message.new"));
+        assert!(!is_valid_push_hint_l10n_key("did:webvh:z6mkfixture:alice"));
+        assert!(!is_valid_push_hint_l10n_key("ak:message:123"));
         assert!(!is_valid_push_hint("title:secret"));
+
+        let mut valid_l10n = ok_notification();
+        valid_l10n["notification"]["push_hint"] = json!("l10n_key");
+        valid_l10n["notification"]["push_hint_l10n_key"] = json!("message.new");
+        sanitize_blind_payload(&valid_l10n).unwrap();
+
+        let mut missing_key = ok_notification();
+        missing_key["notification"]["push_hint"] = json!("l10n_key");
+        assert_eq!(
+            sanitize_blind_payload(&missing_key).unwrap_err().reason_code,
+            BlindPayloadReasonCode::MissingRequiredField
+        );
+
+        let mut extra_key = ok_notification();
+        extra_key["notification"]["push_hint"] = json!("new_message");
+        extra_key["notification"]["push_hint_l10n_key"] = json!("message.new");
+        assert_eq!(
+            sanitize_blind_payload(&extra_key).unwrap_err().reason_code,
+            BlindPayloadReasonCode::InvalidFieldValue
+        );
     }
 
     #[test]
