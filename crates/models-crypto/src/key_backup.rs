@@ -993,7 +993,7 @@ enum StorageIndexWire {
     },
     Capture {
         item_kind: crate::CallCaptureSegmentKeyKind,
-        sidecar_id: arkret_wire::SidecarId,
+        realm_id: arkret_wire::RealmId,
         call_id: arkret_wire::CallId,
         recording_id: arkret_wire::CallRecordingId,
         capture_kind: crate::RecordingCaptureKind,
@@ -1019,14 +1019,14 @@ impl TryFrom<StorageIndexWire> for SecretStorageContentIndex {
             },
             StorageIndexWire::Capture {
                 item_kind: crate::CallCaptureSegmentKeyKind::CallCaptureSegmentKey,
-                sidecar_id,
+                realm_id,
                 call_id,
                 recording_id,
                 capture_kind,
                 start_event_ref,
                 call_group_state_ref,
             } => Self::capture(crate::CallCaptureSegmentCoordinates {
-                sidecar_id,
+                realm_id,
                 call_id,
                 recording_id,
                 capture_kind,

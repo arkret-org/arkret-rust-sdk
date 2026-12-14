@@ -202,7 +202,7 @@ impl ContentBackupSourceAttestation {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct CallCaptureSegmentCoordinates {
-    pub sidecar_id: arkret_wire::SidecarId,
+    pub realm_id: arkret_wire::RealmId,
     pub call_id: arkret_wire::CallId,
     pub recording_id: arkret_wire::CallRecordingId,
     pub capture_kind: RecordingCaptureKind,
@@ -244,7 +244,7 @@ impl CallCaptureSegmentDek {
 #[serde(deny_unknown_fields)]
 pub struct CallCaptureSegmentKey {
     pub item_kind: CallCaptureSegmentKeyKind,
-    pub sidecar_id: arkret_wire::SidecarId,
+    pub realm_id: arkret_wire::RealmId,
     pub call_id: arkret_wire::CallId,
     pub recording_id: arkret_wire::CallRecordingId,
     pub capture_kind: RecordingCaptureKind,
@@ -256,7 +256,7 @@ pub struct CallCaptureSegmentKey {
 impl CallCaptureSegmentKey {
     pub fn coordinates(&self) -> CallCaptureSegmentCoordinates {
         CallCaptureSegmentCoordinates {
-            sidecar_id: self.sidecar_id.clone(),
+            realm_id: self.realm_id.clone(),
             call_id: self.call_id.clone(),
             recording_id: self.recording_id.clone(),
             capture_kind: self.capture_kind,
