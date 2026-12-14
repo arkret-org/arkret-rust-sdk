@@ -3,7 +3,7 @@
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::agent_operations::{
     AgentControllerView, AgentPage, AgentProjection, AgentProvisionRequestBody,
-    AgentProvisionResponseBody, AgentView, SidecarPage, SidecarView,
+    AgentProvisionResponseBody, AgentRuntimeSelfView, AgentView, SidecarPage, SidecarView,
 };
 use arkret_models_collaboration::governance::agent_participation::AgentParticipationResponseBody;
 use arkret_models_collaboration::sidecar_operations::{
@@ -104,7 +104,9 @@ impl Client {
         // The controller GET has a mandatory projection discriminator and
         // key state. Decode that closed branch before projecting for callers.
         let view: AgentControllerView = self.get_operation(path).await?;
-        if view.agent.agent_id.as_str() != agent_id || view.key_state.agent_id != view.agent.agent_id {
+        if view.agent.agent_id.as_str() != agent_id
+            || view.key_state.agent_id != view.agent.agent_id
+        {
             return Err(Error::Protocol(
                 "Agent controller projection differs from requested Agent".to_owned(),
             ));
@@ -114,6 +116,29 @@ impl Client {
             grants: view.grants,
             key_state: Some(view.key_state),
         })
+    }
+
+    /// Read the closed runtime_self projection using the current Agent session.
+    pub async fn agent_runtime_self(&self, agent_id: &str) -> Result<AgentRuntimeSelfView> {
+        let path = bind(
+            Operation::SelfAgentResourceGetV1,
+            agent_path_component(agent_id)?,
+        )?;
+        let view: AgentRuntimeSelfView = self.get_operation(path).await?;
+        let signer = &view.current_signer_evidence.authenticated_signer_evidence;
+        if view.agent_account_id.principal_id.as_str() != agent_id
+            || signer.subject_id.as_str() != agent_id
+            || signer.verification_method != view.verification_method
+            || view
+                .current_signer_evidence
+                .validate_against(&view.signer_resolution_evidence_ref)
+                .is_err()
+        {
+            return Err(Error::Protocol(
+                "Agent runtime projection differs from its signer evidence".to_owned(),
+            ));
+        }
+        Ok(view)
     }
 
     /// `GET /_arkret/self/agents/{agent_id}/participation`
