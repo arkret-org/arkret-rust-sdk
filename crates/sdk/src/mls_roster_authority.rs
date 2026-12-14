@@ -1628,5 +1628,125 @@ mod roster_bindings {
                 readded.device_authorize_event_id
             );
         }
+
+        #[test]
+        fn verify_mls_removal_targets_accepts_call_scope_and_rejects_stale_or_forged() {
+            use arkret_models_collaboration::mls_roster_authority::{
+                MlsRemovalTargetsReadRequestBody, MlsRemovalTargetsReadResponseBody,
+            };
+            use arkret_wire::{
+                AccountId, BlobRef, CallId, Did, DidCoreId, EndpointId, RealmId, ScopeRef,
+            };
+            use chrono::{Duration, Utc};
+            use ed25519_dalek::{Signer, SigningKey};
+
+            let now = Utc::now();
+            let keypair = SigningKey::from_bytes(&[55u8; 32]);
+            let multibase =
+                crate::ed25519_pubkey_to_did_key_multibase(keypair.verifying_key().as_bytes());
+            let did = Did::new(format!("did:key:{multibase}")).unwrap();
+            let station_id = arkret_wire::project_did_to_core_id(&did).unwrap();
+            let method_str = format!("{did}#{multibase}");
+            let resolution = arkret_identity::build_authenticated_did_key_service_resolution(
+                station_id.clone(),
+                "station".to_owned(),
+                did,
+                now,
+            )
+            .unwrap();
+            let realm_id =
+                RealmId::new("ak:realm:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ap0").unwrap();
+            let call_id =
+                CallId::new("ak:call:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ap1").unwrap();
+            let scope = ScopeRef::call(ScopeRef::Realm { realm_id }, call_id).unwrap();
+            let genesis =
+                EventId::new("ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ap2").unwrap();
+            let commit_ref =
+                EventId::new("ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ap3").unwrap();
+            let auth_ref =
+                EventId::new("ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ap4").unwrap();
+            let caller = ActorId::account(AccountId::new(
+                DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+                station_id.clone(),
+            ));
+            let endpoint = EndpointId::Device {
+                device_id: arkret_wire::DeviceId::new(
+                    "ak:device:0196419b-0000-7000-8000-000000000001",
+                )
+                .unwrap(),
+            };
+            let tree_ref = BlobRef::from_bytes(b"call-winning-tree");
+            let request = MlsRemovalTargetsReadRequestBody {
+                effective_scope: scope.clone(),
+                genesis_event_ref: genesis.clone(),
+                current_mls_commit_event_ref: commit_ref.clone(),
+                caller_actor_id: caller.clone(),
+                endpoint: endpoint.clone(),
+                authorization_event_ref: auth_ref.clone(),
+                recovery_authorization_event_ref: None,
+            };
+            let mut response = MlsRemovalTargetsReadResponseBody {
+                effective_scope: scope,
+                genesis_event_ref: genesis,
+                current_mls_commit_event_ref: commit_ref,
+                caller_actor_id: caller,
+                endpoint,
+                authorization_event_ref: auth_ref,
+                recovery_authorization_event_ref: None,
+                public_tree_ref: tree_ref.clone(),
+                epoch: 3,
+                current_key_access_revision: 5,
+                covered_key_access_revision: 4,
+                removal_leaf_indices: vec![2],
+                governance_station_id: station_id.clone(),
+                governance_generation: 0,
+                issued_at: now - Duration::seconds(5),
+                expires_at: now + Duration::seconds(45),
+                signature: arkret_signatures::keypackages::keypackage_signature_from_bytes(
+                    &method_str,
+                    &[0u8; 64],
+                )
+                .unwrap(),
+            };
+            let sig = keypair.sign(&response.signing_bytes().unwrap()).to_bytes();
+            response.signature =
+                arkret_signatures::keypackages::keypackage_signature_from_bytes(&method_str, &sig)
+                    .unwrap();
+            let ctx = MlsRemovalTargetsContext {
+                station_id: &station_id,
+                governance_generation: 0,
+                public_tree_ref: &tree_ref,
+                epoch: 3,
+                current_key_access_revision: 5,
+                covered_key_access_revision: 4,
+            };
+            verify_mls_removal_targets(&response, &request, &ctx, &resolution, now).unwrap();
+
+            let mut stale = ctx;
+            stale.epoch = 4;
+            assert!(
+                verify_mls_removal_targets(&response, &request, &stale, &resolution, now).is_err()
+            );
+
+            let mut forged = response.clone();
+            forged.removal_leaf_indices = vec![2, 3];
+            assert!(
+                verify_mls_removal_targets(
+                    &forged,
+                    &request,
+                    &MlsRemovalTargetsContext {
+                        station_id: &station_id,
+                        governance_generation: 0,
+                        public_tree_ref: &tree_ref,
+                        epoch: 3,
+                        current_key_access_revision: 5,
+                        covered_key_access_revision: 4,
+                    },
+                    &resolution,
+                    now
+                )
+                .is_err()
+            );
+        }
     }
 }

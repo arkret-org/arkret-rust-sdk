@@ -16,7 +16,8 @@ use arkret_models_collaboration::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
 };
 use arkret_models_collaboration::mls_roster_authority::{
-    MlsMemberRosterAuthorityReadRequestBody, MlsSelfRosterAuthorityReadResponseBody,
+    MlsMemberRosterAuthorityReadRequestBody, MlsRemovalTargetsReadRequestBody,
+    MlsRemovalTargetsReadResponseBody, MlsSelfRosterAuthorityReadResponseBody,
 };
 use arkret_models_crypto::{KeyPackagesClaimQueryRequestBody, KeyPackagesClaimResponseBody};
 use arkret_models_discovery::StationConnectionBinding;
@@ -521,6 +522,19 @@ impl OwnStationStateClient {
     > {
         self.check_session()?;
         let value = self.client.self_mls_roster_authority(request).await?;
+        self.bind(request.clone(), value)
+    }
+    pub async fn self_mls_removal_targets(
+        &self,
+        request: &MlsRemovalTargetsReadRequestBody,
+    ) -> Result<
+        BoundOwnStationResponse<
+            MlsRemovalTargetsReadRequestBody,
+            MlsRemovalTargetsReadResponseBody,
+        >,
+    > {
+        self.check_session()?;
+        let value = self.client.self_mls_removal_targets(request).await?;
         self.bind(request.clone(), value)
     }
     pub async fn exact_current_state(
