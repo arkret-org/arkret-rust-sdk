@@ -2,8 +2,8 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::agent_operations::{
-    AgentPage, AgentProjection, AgentProvisionRequestBody, AgentProvisionResponseBody, AgentView,
-    SidecarPage, SidecarView,
+    AgentControllerView, AgentPage, AgentProjection, AgentProvisionRequestBody,
+    AgentProvisionResponseBody, AgentView, SidecarPage, SidecarView,
 };
 use arkret_models_collaboration::governance::agent_participation::AgentParticipationResponseBody;
 use arkret_models_collaboration::sidecar_operations::{
@@ -101,7 +101,19 @@ impl Client {
             Operation::SelfAgentResourceGetV1,
             agent_path_component(agent_id)?,
         )?;
-        self.get_operation(path).await
+        // The controller GET has a mandatory projection discriminator and
+        // key state. Decode that closed branch before projecting for callers.
+        let view: AgentControllerView = self.get_operation(path).await?;
+        if view.agent.agent_id.as_str() != agent_id || view.key_state.agent_id != view.agent.agent_id {
+            return Err(Error::Protocol(
+                "Agent controller projection differs from requested Agent".to_owned(),
+            ));
+        }
+        Ok(AgentView {
+            agent: view.agent,
+            grants: view.grants,
+            key_state: Some(view.key_state),
+        })
     }
 
     /// `GET /_arkret/self/agents/{agent_id}/participation`
