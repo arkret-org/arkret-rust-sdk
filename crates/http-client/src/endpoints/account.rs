@@ -59,11 +59,33 @@ type BoxAccountSubscribeFrameStream =
     std::pin::Pin<Box<dyn futures_util::Stream<Item = Result<AccountSubscribeFrame>>>>;
 
 impl Client {
+    // Contact prepare and commit each carry their own frozen phase key in
+    // both the canonical request and the HTTP header (Contact §2).
+    async fn send_contact_phase<T: serde::Serialize>(
+        &self,
+        operation: Operation,
+        request: &T,
+        key: &arkret_wire::IdempotencyKey,
+    ) -> Result<ContactOperationResponseBody> {
+        let options = ClientRequestOptions::new().idempotency_key(key.as_str());
+        let builder = self.apply_request_options(self.operation_request(operation)?, &options)?;
+        let builder = self.canonical_json_body(builder, request)?;
+        if operation.descriptor().retry_safe == Some(true) {
+            self.send_json_protocol_replay_safe(builder).await
+        } else {
+            self.send_json(builder).await
+        }
+    }
+
     pub async fn contacts_reject(
         &self,
         request: &VerifiedSubmission<ContactRejectRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.send_operation(Operation::SelfContactCommandRejectV1, request)
+        let key = match &**request {
+            ContactRejectRequestBody::Prepare(body) => &body.idempotency_key,
+            ContactRejectRequestBody::Commit(body) => &body.idempotency_key,
+        };
+        self.send_contact_phase(Operation::SelfContactCommandRejectV1, request, key)
             .await
     }
 
@@ -71,7 +93,11 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactScopeUpdateRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.send_operation(Operation::SelfContactCommandScopeUpdateV1, request)
+        let key = match &**request {
+            ContactScopeUpdateRequestBody::Prepare(body) => &body.idempotency_key,
+            ContactScopeUpdateRequestBody::Commit(body) => &body.idempotency_key,
+        };
+        self.send_contact_phase(Operation::SelfContactCommandScopeUpdateV1, request, key)
             .await
     }
 
@@ -90,7 +116,8 @@ impl Client {
             arkret_wire::EventKind::ContactTombstone => Operation::SelfContactCommandTombstoneV1,
             _ => return Err(Error::Protocol("unregistered Contact commit Event".into())),
         };
-        self.send_operation(operation, request).await
+        self.send_contact_phase(operation, request, &request.idempotency_key)
+            .await
     }
 
     pub async fn replace_invite_receive_policy(
@@ -572,7 +599,11 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactOperationRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.send_operation(Operation::SelfContactCommandRequestV1, request)
+        let key = match &**request {
+            ContactOperationRequestBody::Prepare(body) => &body.idempotency_key,
+            ContactOperationRequestBody::Commit(body) => &body.idempotency_key,
+        };
+        self.send_contact_phase(Operation::SelfContactCommandRequestV1, request, key)
             .await
     }
 
@@ -580,7 +611,11 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactAcceptRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.send_operation(Operation::SelfContactCommandRespondV1, request)
+        let key = match &**request {
+            ContactAcceptRequestBody::Prepare(body) => &body.idempotency_key,
+            ContactAcceptRequestBody::Commit(body) => &body.idempotency_key,
+        };
+        self.send_contact_phase(Operation::SelfContactCommandRespondV1, request, key)
             .await
     }
 
@@ -592,7 +627,11 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactTombstoneRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        self.send_operation(Operation::SelfContactCommandTombstoneV1, request)
+        let key = match &**request {
+            ContactTombstoneRequestBody::Prepare(body) => &body.idempotency_key,
+            ContactTombstoneRequestBody::Commit(body) => &body.idempotency_key,
+        };
+        self.send_contact_phase(Operation::SelfContactCommandTombstoneV1, request, key)
             .await
     }
 
