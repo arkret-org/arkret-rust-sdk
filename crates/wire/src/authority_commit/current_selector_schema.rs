@@ -18,7 +18,7 @@ macro_rules! current_selector {
         #[cfg(feature = "openapi")]
         const _: () = {
             use salvo_oapi::{Components, ComposeSchema, Discriminator, Ref, RefOr, Schema, ToSchema};
-            use salvo_oapi::naming::{NameRule, assign_name};
+            use salvo_oapi::naming::NameRule;
             use salvo_oapi::schema::{OneOf, compose_schema, register_schema};
             use std::any::TypeId;
 
@@ -53,7 +53,7 @@ macro_rules! current_selector {
             impl ToSchema for $name {
                 fn to_schema(components: &mut Components) -> RefOr<Schema> {
                     compose_schema::<Self>(components, TypeId::of::<Self>(), &[], |components| {
-                        let name = assign_name::<Self>(NameRule::Auto);
+                        let name = components.assign_name::<Self>(NameRule::Auto);
                         let reference = RefOr::Ref(Ref::new(format!("#/components/schemas/{name}")));
                         if !components.schemas.contains_key(&name) {
                             register_schema(components, name, build_schema);
