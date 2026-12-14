@@ -26,6 +26,7 @@ webvh = ["dep:arkret-models-identity", "content-backup"]
 signer = []
 
 [dependencies]
+getrandom = { workspace = true }
 arkret-canonical = { workspace = true }
 # Optional data crates are enabled only by the behavior that signs their
 # models. The model leaves must not be unified by a composite feature.

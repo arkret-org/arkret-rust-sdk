@@ -65,44 +65,22 @@ fn prepare_request() -> Value {
 }
 
 fn outcome(status: &str) -> Value {
-    let birth = birth_example();
-    let mut value = json!({
-        "status":status,
-        "agent_id":birth["agent_id"],
-        "did":birth["did"],
-        "initial_resolution":birth["initial_resolution"],
-        "controller_authorization_ref":birth["controller_authorization_ref"]
-    });
-    let map = value.as_object_mut().unwrap();
-    match status {
-        "awaiting_controller_event" => {
-            map.insert(
-                "controller_realm_id".into(),
-                json!("ak:realm:ATH75ame6bMfYpXtcoLOVb7FKmgpWVniZZqVBz1dUdQa"),
-            );
-            map.insert("allocation_handle".into(), json!("allocation_handle_01"));
-        }
-        "awaiting_pcr_genesis" | "awaiting_did_binding" => {
-            map.insert(
-                "principal_control_realm_id".into(),
-                json!("ak:realm:AYj1hkGaeWVFOEdto3Hsqc1nmIwSKd3TswkkqrnOkPa-"),
-            );
-            map.insert("allocation_handle".into(), json!("allocation_handle_01"));
-        }
-        "complete" => {
-            map.insert(
-                "principal_control_realm_id".into(),
-                json!("ak:realm:AYj1hkGaeWVFOEdto3Hsqc1nmIwSKd3TswkkqrnOkPa-"),
-            );
-            map.insert(
-                "pairing_request_id".into(),
-                json!("pairing_request:01964137-0000-7000-8000-000000000000"),
-            );
-            map.insert("pairing_code".into(), json!("01234567"));
-            map.insert("expires_at".into(), json!("2026-07-17T13:50:07.734Z"));
-        }
-        _ => unreachable!(),
-    }
+    let suite =
+        arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
+            .unwrap();
+    let value = suite["schema_validation_cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| {
+            case["instance"]["status"] == status
+                && case["name"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("agent_provision_")
+        })
+        .unwrap()["instance"]
+        .clone();
     value
 }
 
@@ -139,12 +117,11 @@ fn prepare_request_round_trips_and_forbids_commit_only_members() {
 }
 
 #[test]
-fn four_outcomes_round_trip_flat_and_reject_cross_stage_members() {
+fn three_outcomes_round_trip_flat_and_reject_cross_stage_members() {
     let registry = registry();
     for status in [
         "awaiting_controller_event",
         "awaiting_pcr_genesis",
-        "awaiting_did_binding",
         "complete",
     ] {
         let value = outcome(status);
@@ -153,21 +130,30 @@ fn four_outcomes_round_trip_flat_and_reject_cross_stage_members() {
             .unwrap();
         let typed: AgentProvisionResponseBody = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(typed).unwrap(), value, "{status}");
-        let mut invalid = value;
-        invalid["provision_ref"] = json!("retired");
-        assert!(
-            registry
-                .validate_value("test:agent-provision-outcome", &invalid)
-                .is_err()
-        );
-        assert!(serde_json::from_value::<AgentProvisionResponseBody>(invalid).is_err());
+        for member in [
+            "provision_ref",
+            "controller_authorization_ref",
+            "pairing_request_id",
+            "pairing_code",
+            "expires_at",
+        ] {
+            let mut invalid = value.clone();
+            invalid[member] = json!("retired");
+            assert!(
+                registry
+                    .validate_value("test:agent-provision-outcome", &invalid)
+                    .is_err()
+            );
+            assert!(serde_json::from_value::<AgentProvisionResponseBody>(invalid).is_err());
+        }
     }
 }
 
 #[test]
 fn awaiting_did_binding_cannot_claim_pairing_and_complete_cannot_keep_allocation() {
     let registry = registry();
-    let mut premature = outcome("awaiting_did_binding");
+    let mut premature = outcome("awaiting_pcr_genesis");
+    premature["status"] = json!("awaiting_did_binding");
     premature["pairing_request_id"] = json!("pairing_request:01964137-0000-7000-8000-000000000000");
     assert!(
         registry

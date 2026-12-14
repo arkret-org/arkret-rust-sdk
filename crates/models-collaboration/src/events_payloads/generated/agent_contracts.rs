@@ -109,8 +109,7 @@ pub struct AgentKeyScope {
     pub constraints: Vec<GrantConstraint>,
 }
 
-/// Counterpart:
-/// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
+/// Counterpart: `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
 /// Closed runtime attestation carried by an Agent key authorize Event.
 ///
 /// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
@@ -222,7 +221,6 @@ pub struct AgentResumePayload {
 pub struct AgentProvisioningValue {
     pub controller_principal_id: DidCoreId,
     pub principal_control_realm_id: RealmId,
-    pub controller_authorization_ref: DidUrl,
     pub requested_scope_digest: Hash,
 }
 
@@ -248,7 +246,6 @@ pub struct AgentProvisionPayload {
     pub agent_id: DidCoreId,
     pub controller_principal_id: DidCoreId,
     pub principal_control_realm_id: RealmId,
-    pub controller_authorization_ref: DidUrl,
     pub agent_slug: String,
     pub accountability_scope: AgentProvisionAccountabilityScope,
     pub requested_scope_digest: Hash,

@@ -727,6 +727,7 @@ dependencies = [
  "chrono",
  "criterion",
  "ed25519-dalek 3.0.0",
+ "getrandom 0.4.3",
  "rand_chacha 0.10.0",
  "rand_core 0.10.1",
  "serde",

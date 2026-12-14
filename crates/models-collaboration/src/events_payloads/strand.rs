@@ -18,8 +18,9 @@ use crate::strand_watch_operations::StrandWatchValue;
 pub struct RealmSetDefaultStrandPayload {
     pub realm_id: RealmId,
     pub strand_id: StrandId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_default_strand_id: Option<StrandId>,
+    #[serde(default, skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null")]
+    pub expected_default_strand_id: Option<Option<StrandId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -35,7 +36,13 @@ impl RealmSetDefaultStrandPayload {
     }
 
     pub fn expecting(mut self, strand_id: StrandId) -> Self {
-        self.expected_default_strand_id = Some(strand_id);
+        self.expected_default_strand_id = Some(Some(strand_id));
+        self
+    }
+
+    /// Match a cleared pointer, including its explicit JSON null.
+    pub fn expecting_no_default(mut self) -> Self {
+        self.expected_default_strand_id = Some(None);
         self
     }
 }
@@ -558,3 +565,17 @@ mod position_preimage_tests {
 }
 
 include!("generated/strand_contracts.rs");
+
+#[test]
+fn default_pointer_preserves_omission_and_explicit_null() {
+    let mut payload = serde_json::json!({
+        "realm_id": "ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P",
+        "strand_id": "ak:strand:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR"
+    });
+    for expected in [None, Some(None)] {
+        let parsed: RealmSetDefaultStrandPayload = serde_json::from_value(payload.clone()).unwrap();
+        assert_eq!(parsed.expected_default_strand_id, expected);
+        assert_eq!(serde_json::to_value(parsed).unwrap(), payload);
+        payload["expected_default_strand_id"] = serde_json::Value::Null;
+    }
+}

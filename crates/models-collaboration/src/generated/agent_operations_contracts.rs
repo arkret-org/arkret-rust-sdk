@@ -90,7 +90,6 @@ pub struct KeyState {
     pub agent_id: DidCoreId,
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
-    pub controller_authorization_ref: DidUrl,
     pub requested_scope: AgentKeyScope,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

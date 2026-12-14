@@ -172,7 +172,7 @@ pub enum HttpMessageVerificationError {
 /// `Content-Digest`, and the configured validity window. It does not prove
 /// request freshness by itself: this layer does not maintain replay state.
 /// Consumers MUST keep a seen-message cache keyed by deployment policy, for
-/// example by `(key_id, created, expires, nonce or canonical_message digest)`,
+/// example by `(authenticated_signer, resolved_key_id, nonce)`,
 /// and reject duplicate verified requests within the accepted window.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VerifiedHttpMessageSignature {
@@ -282,6 +282,8 @@ pub struct SignatureInput {
     /// `keyid` parameter — the key fingerprint or DID fragment the
     /// verifier should look up.
     pub key_id: String,
+    /// Canonical 128-bit per-delivery replay token.
+    pub nonce: String,
     /// `alg` parameter — must be `ed25519` for this v1 profile.
     pub algorithm: String,
     /// The literal string from the `=` after the label through the
@@ -289,6 +291,22 @@ pub struct SignatureInput {
     /// `@signature-params` line byte-for-byte when building the
     /// signing string. (RFC 9421 §2.5 requires bit-exact reuse.)
     pub params_value: String,
+}
+
+/// Generate the signed RFC 9421 nonce independently of business idempotency.
+pub fn fresh_transport_nonce() -> Result<String, SignatureError> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|_| SignatureError::InvalidSignatureInputParameter("nonce"))?;
+    Ok(arkret_canonical::base64url_encode(bytes))
+}
+
+fn validate_transport_nonce(value: &str) -> Result<&str, SignatureError> {
+    if value.len() == 22 && arkret_canonical::base64url_decode(value)
+        .is_ok_and(|bytes| bytes.len() == 16 && arkret_canonical::base64url_encode(bytes) == value) {
+        Ok(value)
+    } else {
+        Err(SignatureError::InvalidSignatureInputParameter("nonce"))
+    }
 }
 
 impl SignatureInput {
@@ -493,6 +511,31 @@ pub fn sign_http_message_for_scenario(
     created: i64,
     signing_key: &SigningKey,
 ) -> Result<SignedHttpMessage, HttpMessageSigningError> {
+    sign_http_message_for_scenario_with_nonce(
+        request,
+        scenario,
+        applicable_conditional_components,
+        label,
+        key_id,
+        created,
+        None,
+        signing_key,
+    )
+}
+
+/// Sign one HTTP request under a generated Arkret HTTP-signature scenario with
+/// a fresh or caller-supplied RFC 9421 `nonce` signature parameter.
+#[allow(clippy::too_many_arguments)]
+pub fn sign_http_message_for_scenario_with_nonce(
+    request: &SignedRequestParts,
+    scenario: HttpSignatureScenario,
+    applicable_conditional_components: &[&str],
+    label: &str,
+    key_id: &str,
+    created: i64,
+    nonce: Option<&str>,
+    signing_key: &SigningKey,
+) -> Result<SignedHttpMessage, HttpMessageSigningError> {
     let covered = http_signature_scenario_components(scenario, applicable_conditional_components)?;
     if !is_valid_signature_label(label) {
         return Err(SignatureError::MalformedSignatureInput.into());
@@ -505,6 +548,10 @@ pub fn sign_http_message_for_scenario(
     {
         return Err(SignatureError::InvalidSignatureInputParameter("keyid").into());
     }
+    let nonce_segment = match nonce {
+        Some(raw) => validate_transport_nonce(raw)?.to_owned(),
+        None => fresh_transport_nonce()?,
+    };
     let expires = created.saturating_add(HTTP_SIGNATURE_MAX_LIFETIME_SECONDS);
     let covered_wire = covered
         .iter()
@@ -512,7 +559,7 @@ pub fn sign_http_message_for_scenario(
         .collect::<Vec<_>>()
         .join(" ");
     let signature_input_header = format!(
-        "{label}=({covered_wire});created={created};expires={expires};keyid=\"{key_id}\";alg=\"ed25519\""
+        "{label}=({covered_wire});created={created};expires={expires};nonce=\"{nonce_segment}\";keyid=\"{key_id}\";alg=\"ed25519\""
     );
     let signature_input = parse_signature_input(&signature_input_header)?;
     SignatureVerificationPolicy::for_scenario(scenario, applicable_conditional_components)?
@@ -531,7 +578,7 @@ pub fn sign_http_message_for_scenario(
 /// by floria, chime, and coland:
 ///
 /// ```text
-/// label=("@method" "@target-uri" ...);created=...;expires=...;keyid="...";alg="ed25519"
+/// label=("@method" "@target-uri" ...);created=...;expires=...;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid="...";alg="ed25519"
 /// ```
 pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureError> {
     let trimmed = header.trim();
@@ -562,6 +609,7 @@ pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureEr
         return Err(SignatureError::EmptyCoveredComponents);
     }
 
+    let mut nonce = None;
     let mut created: Option<i64> = None;
     let mut expires: Option<i64> = None;
     let mut key_id: Option<String> = None;
@@ -576,6 +624,12 @@ pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureEr
             .split_once('=')
             .ok_or(SignatureError::MalformedSignatureInput)?;
         match name.trim() {
+            "nonce" => {
+                let value = raw_value.strip_prefix('"').and_then(|s| s.strip_suffix('"'))
+                    .filter(|_| nonce.is_none())
+                    .ok_or(SignatureError::InvalidSignatureInputParameter("nonce"))?;
+                nonce = Some(validate_transport_nonce(value)?.to_owned());
+            }
             "created" => {
                 created = Some(
                     raw_value
@@ -603,6 +657,7 @@ pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureEr
     }
 
     Ok(SignatureInput {
+        nonce: nonce.ok_or(SignatureError::MissingSignatureInputParameter("nonce"))?,
         label,
         covered_components,
         created: created.ok_or(SignatureError::MissingSignatureInputParameter("created"))?,
@@ -858,9 +913,8 @@ pub fn verify_content_digest(parsed: &ContentDigest, body: &[u8]) -> Result<(), 
 ///
 /// This helper is intentionally stateless and does not perform replay
 /// deduplication. Services that accept signed HTTP messages MUST maintain their
-/// own seen-message cache for the accepted validity window, including any
-/// `nonce` parameter carried in the preserved [`SignatureInput::params_value`]
-/// when their deployment profile requires nonce-based replay protection.
+/// own seen-message cache for the accepted validity window, using the verified
+/// signer, resolved key and [`SignatureInput::nonce`] across all replicas.
 #[allow(clippy::too_many_arguments)]
 pub fn verify_signed_http_message<I, N, V>(
     method: &str,
@@ -1253,7 +1307,7 @@ mod tests {
             "sig1=(\"@method\" \"@target-uri\" \"@authority\" \"content-digest\" \
              \"source-service-id\" \"destination-service-id\");\
              created={created};expires={expires};\
-             keyid=\"did:webvh:z6mkfixture:sync.example.com#push\";alg=\"ed25519\""
+             nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"did:webvh:z6mkfixture:sync.example.com#push\";alg=\"ed25519\""
         )
     }
 
@@ -1307,7 +1361,7 @@ mod tests {
         );
 
         let missing_digest = parse_signature_input(
-            "sig1=(\"@method\" \"@target-uri\" \"@authority\");created=1715990000;expires=1715990030;keyid=\"did:webvh:z6mkfixture:sync.example.com#push\";alg=\"ed25519\"",
+            "sig1=(\"@method\" \"@target-uri\" \"@authority\");created=1715990000;expires=1715990030;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"did:webvh:z6mkfixture:sync.example.com#push\";alg=\"ed25519\"",
         )
         .unwrap();
         assert_eq!(
@@ -1365,7 +1419,7 @@ mod tests {
         .unwrap();
         let now = 1_715_990_010;
         let input = parse_signature_input(
-            "sig1=(\"@method\" \"@target-uri\" \"@authority\" \"source-service-id\" \"destination-service-id\" \"source-trust-domain\" \"destination-trust-domain\" \"content-digest\");created=1715990010;expires=1715990310;keyid=\"did:web:source.example#key\";alg=\"ed25519\"",
+            "sig1=(\"@method\" \"@target-uri\" \"@authority\" \"source-service-id\" \"destination-service-id\" \"source-trust-domain\" \"destination-trust-domain\" \"content-digest\");created=1715990010;expires=1715990310;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"did:web:source.example#key\";alg=\"ed25519\"",
         )
         .unwrap();
         policy
@@ -1456,7 +1510,7 @@ mod tests {
              \"content-digest\": {digest_val}\n\
              \"source-service-id\": did:webvh:z6mkfixture:sync.example.com\n\
              \"destination-service-id\": did:webvh:z6mkfixture:push.example.com\n\
-             \"@signature-params\": ({components});created={created};expires={expires};keyid=\"did:webvh:z6mkfixture:sync.example.com#push\";alg=\"ed25519\"",
+             \"@signature-params\": ({components});created={created};expires={expires};nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"did:webvh:z6mkfixture:sync.example.com#push\";alg=\"ed25519\"",
             digest_val = digest.wire_value,
             components = "\"@method\" \"@target-uri\" \"@authority\" \"content-digest\" \"source-service-id\" \"destination-service-id\"",
         );
@@ -1466,7 +1520,7 @@ mod tests {
     #[test]
     fn method_component_preserves_extension_method_case() {
         let input = parse_signature_input(
-            "sig1=(\"@method\");created=1;expires=2;keyid=\"k\";alg=\"ed25519\"",
+            "sig1=(\"@method\");created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\";alg=\"ed25519\"",
         )
         .unwrap();
         let request = SignedRequestParts {
@@ -1480,7 +1534,7 @@ mod tests {
 
         assert_eq!(
             canonical_message(&request, &input).unwrap(),
-            b"\"@method\": mIxEd\n\"@signature-params\": (\"@method\");created=1;expires=2;keyid=\"k\";alg=\"ed25519\""
+            b"\"@method\": mIxEd\n\"@signature-params\": (\"@method\");created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\";alg=\"ed25519\""
         );
     }
 
@@ -1550,7 +1604,7 @@ mod tests {
             body_digest: Some(digest.wire_value.clone()),
         };
         let created = 1_715_990_000;
-        let signed = sign_http_message_for_scenario(
+        let sign = || sign_http_message_for_scenario(
             &request,
             HttpSignatureScenario::ServiceToServiceV1,
             &[
@@ -1564,6 +1618,16 @@ mod tests {
             &signing_key,
         )
         .unwrap();
+        let signed = sign();
+        assert_ne!(signed.signature_input_header, sign().signature_input_header);
+        let input = &signed.signature_input_header;
+        let parsed = parse_signature_input(input).unwrap();
+        for invalid in ["", "AAECAwQFBgcICQoLDA0ODx", "AAECAwQFBgcICQoLDA0ODw=="] {
+            assert!(parse_signature_input(&input.replace(&parsed.nonce, invalid)).is_err());
+        }
+        let parameter = format!(r#";nonce="{}""#, parsed.nonce);
+        assert!(parse_signature_input(&input.replace(&parameter, "")).is_err());
+        assert!(parse_signature_input(&format!("{input}{parameter}")).is_err());
         let headers = vec![
             ("Signature-Input", signed.signature_input_header.as_str()),
             ("Signature", signed.signature_header.as_str()),
@@ -1814,7 +1878,7 @@ mod tests {
         // it doesn't match any of the known `@*` derived names). When
         // the request has no such header, canonical_message returns
         // MissingCoveredComponent — not a panic.
-        let header = "sig1=(\"@bogus-derived\");created=1;expires=2;keyid=\"k\";alg=\"ed25519\"";
+        let header = "sig1=(\"@bogus-derived\");created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\";alg=\"ed25519\"";
         let parsed = parse_signature_input(header).unwrap();
         let req = SignedRequestParts {
             method: "GET".to_owned(),
@@ -1833,19 +1897,19 @@ mod tests {
     #[test]
     fn parse_signature_input_rejects_missing_required_params() {
         // Missing `created` → MissingSignatureInputParameter("created").
-        let header = "sig1=(\"@method\");expires=2;keyid=\"k\";alg=\"ed25519\"";
+        let header = "sig1=(\"@method\");expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\";alg=\"ed25519\"";
         let err = parse_signature_input(header).unwrap_err();
         assert_eq!(
             err,
             SignatureError::MissingSignatureInputParameter("created")
         );
 
-        let header = "sig1=(\"@method\");created=1;expires=2;keyid=\"k\"";
+        let header = "sig1=(\"@method\");created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\"";
         let err = parse_signature_input(header).unwrap_err();
         assert_eq!(err, SignatureError::MissingSignatureInputParameter("alg"));
 
         // Empty covered components → EmptyCoveredComponents.
-        let header2 = "sig1=();created=1;expires=2;keyid=\"k\";alg=\"ed25519\"";
+        let header2 = "sig1=();created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\";alg=\"ed25519\"";
         let err2 = parse_signature_input(header2).unwrap_err();
         assert_eq!(err2, SignatureError::EmptyCoveredComponents);
 

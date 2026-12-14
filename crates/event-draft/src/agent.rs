@@ -5,7 +5,7 @@ use arkret_models_collaboration::events_payloads::agent::{
     AgentResumePayload,
 };
 pub use arkret_models_identity::AgentLifecycleState;
-use arkret_wire::{ActorId, DidUrl, ScopeRef, event_spec};
+use arkret_wire::{ActorId, EventId, ScopeRef, event_spec};
 use chrono::{DateTime, Utc};
 
 use crate::{EventIntent, EventSpec, Result, TypedEventDraft};
@@ -17,7 +17,7 @@ pub fn build_agent_key_authorize_intent(
     scope_ref: ScopeRef,
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
-    controller_authorization_ref: DidUrl,
+    pcr_genesis_event_id: EventId,
     created_at: DateTime<Utc>,
 ) -> Result<EventIntent> {
     TypedEventDraft::<event_spec::AgentKeyAuthorize>::new(
@@ -26,7 +26,7 @@ pub fn build_agent_key_authorize_intent(
         payload.clone(),
     )?
     .with_executed_by(controller_actor_id)
-    .with_authorization_ref(controller_authorization_ref.into())
+    .with_authorization_ref(pcr_genesis_event_id.into())
     .into_intent(created_at)
 }
 
@@ -35,12 +35,12 @@ pub fn build_agent_key_revoke_intent(
     scope_ref: ScopeRef,
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
-    controller_authorization_ref: DidUrl,
+    pcr_genesis_event_id: EventId,
     created_at: DateTime<Utc>,
 ) -> Result<EventIntent> {
     TypedEventDraft::<event_spec::AgentKeyRevoke>::new(scope_ref, agent_actor_id, payload.clone())?
         .with_executed_by(controller_actor_id)
-        .with_authorization_ref(controller_authorization_ref.into())
+        .with_authorization_ref(pcr_genesis_event_id.into())
         .into_intent(created_at)
 }
 
@@ -49,7 +49,7 @@ struct AgentLifecycleEventInput<P> {
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
-    controller_authorization_ref: DidUrl,
+    pcr_genesis_event_id: EventId,
     status_changed_at: DateTime<Utc>,
 }
 
@@ -67,7 +67,7 @@ fn build_agent_lifecycle_intent<K: EventSpec>(
         input.payload,
     )?
     .with_executed_by(input.controller_actor_id)
-    .with_authorization_ref(input.controller_authorization_ref.into())
+    .with_authorization_ref(input.pcr_genesis_event_id.into())
     .into_intent(input.status_changed_at)
 }
 
@@ -75,7 +75,7 @@ pub fn build_agent_pause_intent(
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
-    controller_authorization_ref: DidUrl,
+    pcr_genesis_event_id: EventId,
     reason: Option<arkret_wire::AuditReasonText>,
     status_changed_at: DateTime<Utc>,
 ) -> Result<EventIntent> {
@@ -90,7 +90,7 @@ pub fn build_agent_pause_intent(
         agent_actor_id,
         controller_actor_id,
         principal_control_scope_ref,
-        controller_authorization_ref,
+        pcr_genesis_event_id,
         status_changed_at,
     })
 }
@@ -99,7 +99,7 @@ pub fn build_agent_resume_intent(
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
-    controller_authorization_ref: DidUrl,
+    pcr_genesis_event_id: EventId,
     status_changed_at: DateTime<Utc>,
 ) -> Result<EventIntent> {
     let payload = AgentResumePayload {
@@ -113,7 +113,7 @@ pub fn build_agent_resume_intent(
         agent_actor_id,
         controller_actor_id,
         principal_control_scope_ref,
-        controller_authorization_ref,
+        pcr_genesis_event_id,
         status_changed_at,
     })
 }
@@ -123,7 +123,7 @@ pub fn build_agent_deactivate_intent(
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
-    controller_authorization_ref: DidUrl,
+    pcr_genesis_event_id: EventId,
     expected_status: AgentLifecycleState,
     reason: Option<arkret_wire::AuditReasonText>,
     status_changed_at: DateTime<Utc>,
@@ -148,7 +148,7 @@ pub fn build_agent_deactivate_intent(
         agent_actor_id,
         controller_actor_id,
         principal_control_scope_ref,
-        controller_authorization_ref,
+        pcr_genesis_event_id,
         status_changed_at,
     })
 }

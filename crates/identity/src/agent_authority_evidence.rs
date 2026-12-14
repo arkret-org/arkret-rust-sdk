@@ -542,7 +542,7 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
                 "Agent PCR control producer is not the exact executing controller",
             ));
         }
-        validate_controller_delegation(original, account)?;
+        validate_controller_authority(original, &state.pcr_genesis_event)?;
     }
     let arkret_wire::CurrentState::Value { value, .. } = &state.key_state_witness.current_state;
     let entries = value
@@ -598,7 +598,7 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
     }
     let status = &state.agent_lifecycle_witness.accepted_status_event;
     if status.kind != arkret_wire::EventKind::RealmCreate {
-        validate_controller_delegation(status, account)?;
+        validate_controller_authority(status, &state.pcr_genesis_event)?;
         let value = serde_json::to_value(&status.payload)?;
         let (transition, previous, changed) = match status.kind {
             arkret_wire::EventKind::SelfAgentPause => {
@@ -648,28 +648,20 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
     Ok(())
 }
 
-fn validate_controller_delegation(event: &Event, agent: &AccountId) -> Result<()> {
-    let delegation = event.authorization_ref.as_deref().ok_or_else(|| {
-        rejected(
-            ErrorCode::SchemaViolation,
-            "Agent PCR control Event omits its controller delegation",
-        )
-    })?;
-    let did = delegation
-        .strip_suffix("#managed-controller")
-        .ok_or_else(|| {
-            rejected(
-                ErrorCode::SchemaViolation,
-                "Agent PCR control Event names another delegation role",
-            )
-        })?;
-    if arkret_wire::project_did_to_core_id(&Did::new(did)?)? != agent.principal_id
+fn validate_controller_authority(event: &Event, genesis: &Event) -> Result<()> {
+    let expected = if event.kind == arkret_wire::EventKind::RealmCreate {
+        arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF
+    } else {
+        genesis.event_id.as_str()
+    };
+    if event.authorization_ref.as_deref() != Some(expected)
         || event.applet_id.is_some()
+        || event.actor_id != genesis.actor_id
+        || event.executed_by != genesis.executed_by
+        || event.require_realm_id()? != arkret_wire::RealmId::from_event_id(&genesis.event_id)
     {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "Agent PCR control delegation belongs to another Agent",
-        ));
+        return Err(rejected(ErrorCode::SignatureInvalid,
+            "Agent control Event differs from accepted PCR genesis"));
     }
     Ok(())
 }

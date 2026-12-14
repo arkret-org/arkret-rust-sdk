@@ -8,7 +8,7 @@
 use arkret_signatures::http_signature::{
     Component, ContentDigest, ContentDigestAlgorithm, HttpSignatureScenario, SignedRequestParts,
     canonical_message, format_signature_header, format_signature_input_component_list,
-    parse_signature_input, sign_http_message_for_scenario, sign_message,
+    parse_signature_input, sign_http_message_for_scenario_with_nonce, sign_message,
 };
 use arkret_wire::{Problem, ServiceOperationId};
 
@@ -485,11 +485,14 @@ impl Client {
             ));
         }
         let expires = created + validity;
+        let mut nonce_bytes = [0u8; 16];
+        getrandom::fill(&mut nonce_bytes).map_err(|error| Error::Protocol(error.to_string()))?;
+        let nonce = arkret_canonical::base64url_encode(nonce_bytes);
         let signature_input_header =
             format_signature_input_component_list("sig1", &covered_components)
                 .map_err(|error| Error::Protocol(format!("signature input: {error}")))?;
         let signature_input_header = format!(
-            "{signature_input_header};created={created};expires={expires};keyid=\"{}\";alg=\"ed25519\"",
+            "{signature_input_header};created={created};expires={expires};nonce=\"{nonce}\";keyid=\"{}\";alg=\"ed25519\"",
             signer.key_id()
         );
         let signature_input = parse_signature_input(&signature_input_header)
@@ -603,13 +606,17 @@ impl Client {
                 .collect::<Result<Vec<_>>>()?,
             body_digest: body_digest.as_ref().map(|digest| digest.wire_value.clone()),
         };
-        let signed = sign_http_message_for_scenario(
+        let mut nonce_bytes = [0u8; 16];
+        getrandom::fill(&mut nonce_bytes).map_err(|error| Error::Protocol(error.to_string()))?;
+        let nonce = arkret_canonical::base64url_encode(nonce_bytes);
+        let signed = sign_http_message_for_scenario_with_nonce(
             &parts,
             scenario,
             &applicable_conditionals,
             "sig1",
             signer.key_id(),
             chrono::Utc::now().timestamp(),
+            Some(&nonce),
             signer.signing_key(),
         )
         .map_err(|error| Error::Protocol(format!("HTTP message signature: {error}")))?;

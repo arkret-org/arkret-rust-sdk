@@ -252,9 +252,8 @@ type locally.
   `requested_scope`, `signer_resolution_evidence_ref` and
   `current_signer_evidence`, and explicitly says the object carries no
   `runtime_state`. `crates/models-collaboration/src/agent_operations.rs`
-  `KeyState` has none of the first three, spells the required
-  `controller_authorization_ref` as an optional `current_authorization_ref`, and
-  does carry `runtime_state`.
+  `KeyState` lacks those three fields and still carries
+  `runtime_state`. Owned Agent control uses the PCR genesis EventId.
 - `agent-operations.schema.json#/$defs/sidecar_view` requires
   `sidecar` / `desired_agent_ids` / `effective_agent_ids` / `mls_context` /
   `access_readiness` / `pending_access_reconciliations`; the `SidecarView`

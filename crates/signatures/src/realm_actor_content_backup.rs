@@ -363,7 +363,7 @@ mod tests {
         );
         object.insert(
             "request_id".into(),
-            serde_json::json!("BBBBBBBBBBBBBBBBBBBBBB"),
+            serde_json::json!("ak:request:01964137-0000-7000-8000-000000000002"),
         );
         object.insert(
             "operation".into(),

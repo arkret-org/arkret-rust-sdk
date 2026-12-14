@@ -4,7 +4,7 @@ use arkret_models_collaboration::events_payloads::agent::{
     AgentProvisionAccountabilityScope, AgentProvisionPayload, AgentProvisionSchema,
 };
 use arkret_models_identity::handle::HandleVisibility;
-use arkret_wire::{AccountId, ActorId, DidCoreId, DidUrl, Hash, RealmId, ScopeRef, WireError};
+use arkret_wire::{AccountId, ActorId, DidCoreId, Hash, RealmId, ScopeRef};
 use chrono::{DateTime, Utc};
 
 #[derive(Clone, Debug)]
@@ -21,7 +21,6 @@ pub fn build_agent_provision_intent(
     controller_realm_id: &RealmId,
     agent_id: &DidCoreId,
     principal_control_realm_id: &RealmId,
-    controller_authorization_ref: &DidUrl,
     agent_slug: &str,
     requested_scope_digest: &Hash,
     selector_visibility: HandleVisibility,
@@ -34,7 +33,6 @@ pub fn build_agent_provision_intent(
         agent_id: agent_id.clone(),
         controller_principal_id: controller_principal_id.clone(),
         principal_control_realm_id: principal_control_realm_id.clone(),
-        controller_authorization_ref: controller_authorization_ref.clone(),
         agent_slug: agent_slug.to_owned(),
         accountability_scope: AgentProvisionAccountabilityScope::AgentOperator,
         requested_scope_digest: requested_scope_digest.clone(),
@@ -52,10 +50,7 @@ pub fn build_agent_provision_intent(
             options.controller_station_id,
         )),
         None,
-        Some(
-            arkret_wire::AuthorizationRef::new(controller_authorization_ref.as_str())
-                .map_err(|error| WireError::Protocol(error.to_owned()))?,
-        ),
+        None,
         created_at,
         Vec::new(),
         payload,

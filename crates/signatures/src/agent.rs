@@ -597,24 +597,31 @@ mod tests {
 
     use super::*;
 
+    // Historical pairing regression only. Arkret 0c83e4fcb was the last
+    // revision with ak.vector.agent.runtime_key_binding.v1. The current
+    // target-bound claim is verified separately against the live fixture.
     fn runtime_key_binding_vector() -> Value {
-        let fixture =
-            arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
-                .unwrap();
-        fixture["cases"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|case| case["vector_id"] == "ak.vector.agent.runtime_key_binding.v1")
-            .cloned()
-            .unwrap()
+        json!({
+            "source_public_key": {
+                "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "kid": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example#runtime-1",
+                "kty": "OKP",
+                "algorithm": "Ed25519"
+            },
+            "source_runtime_attestation": null,
+            "expected_public_key_digest": "sha256:66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+            "expected_attestation_digest": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+            "expected_binding_digest": "sha256:decd9c3f255fc94de28715c7c3b1bbc1f3dc5b3be5ffaa8ef1f5d362222b45f3",
+            "pairing_request_binding_input": {
+                "agent_id": "ak:did_core:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey",
+                "verification_method": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example#runtime-1",
+                "pairing_request_id": "pairing_request:01964137-0000-7000-8000-000000000000"
+            }
+        })
     }
 
-    /// `spec/v1/artifacts/fixtures/agent-vectors-fixture.json`, vector
-    /// `ak.vector.agent.runtime_key_binding.v1`. The fixture is the truth; this
-    /// test reads it so the SDK cannot drift from it silently.
     #[test]
-    fn runtime_key_binding_matches_normative_vector() {
+    fn legacy_runtime_key_binding_matches_historical_vector() {
         let vector = runtime_key_binding_vector();
         let input = &vector["pairing_request_binding_input"];
         let agent_id = DidCoreId::new(input["agent_id"].as_str().unwrap()).unwrap();
@@ -1047,4 +1054,78 @@ mod tests {
                 .unwrap()
         );
     }
+}
+
+/// Bind the owned Agent's Ed25519 birth key to its controller and frozen PCR inputs.
+pub fn sign_agent_birth_anchor(
+    key: &SigningKey,
+    agent_id: &DidCoreId,
+    controller: &AccountId,
+    salt: &arkret_wire::GenesisSalt,
+    scope: &Hash,
+) -> Result<arkret_models_collaboration::events_payloads::BirthAnchorAssertion> {
+    let multibase =
+        arkret_canonical::ed25519_pubkey_to_did_key_multibase(key.verifying_key().as_bytes());
+    if agent_id.as_str() != format!("ak:did_core:key:{multibase}") {
+        return Err(Error::Protocol(
+            "birth signing key differs from Agent id".into(),
+        ));
+    }
+    let transcript = serde_json::json!({
+        "signature_algorithm": "Ed25519",
+        "agent_id": agent_id,
+        "controller_account_id": controller,
+        "station_id": controller.station_id,
+        "genesis_salt": salt,
+        "requested_scope_digest": scope,
+    });
+    let mut message = arkret_wire::DomainSeparationId::AGENT_BIRTH_ANCHOR_BINDING_V1
+        .as_bytes()
+        .to_vec();
+    message.push(b'\n');
+    message.extend(canonical::canonical_json_bytes(&transcript)?);
+    let signature = arkret_canonical::base64url_encode(key.sign(&message).to_bytes());
+    Ok(
+        arkret_models_collaboration::events_payloads::BirthAnchorAssertion {
+            signature_algorithm: "Ed25519".into(),
+            signature: Base64UrlString::new(signature)
+                .map_err(|e| Error::Protocol(e.to_string()))?,
+        },
+    )
+}
+
+#[test]
+fn birth_proof_is_bound_to_key_and_scope() {
+    let key = SigningKey::from_bytes(&[7; 32]);
+    let public =
+        arkret_canonical::ed25519_pubkey_to_did_key_multibase(key.verifying_key().as_bytes());
+    let agent = DidCoreId::new(format!("ak:did_core:key:{public}")).unwrap();
+    let owner = AccountId::new(
+        DidCoreId::new("ak:did_core:web:owner.example").unwrap(),
+        DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+    );
+    let salt =
+        arkret_wire::GenesisSalt::new("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA").unwrap();
+    let scope = Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
+    let proof = sign_agent_birth_anchor(&key, &agent, &owner, &salt, &scope).unwrap();
+    let signature =
+        Signature::from_slice(&base64url_decode(proof.signature.as_str()).unwrap()).unwrap();
+    let transcript = |digest: &Hash| {
+        let mut message = b"ak.agent.birth_anchor_binding.v1\n".to_vec();
+        message.extend(canonical::canonical_json_bytes(&serde_json::json!({
+            "agent_id": agent, "controller_account_id": owner, "station_id": owner.station_id,
+            "genesis_salt": salt, "requested_scope_digest": digest, "signature_algorithm": "Ed25519",
+        })).unwrap());
+        message
+    };
+    key.verifying_key()
+        .verify_strict(&transcript(&scope), &signature)
+        .unwrap();
+    let changed = Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap();
+    assert!(
+        key.verifying_key()
+            .verify_strict(&transcript(&changed), &signature)
+            .is_err()
+    );
+    assert!(sign_agent_birth_anchor(&key, &owner.principal_id, &owner, &salt, &scope).is_err());
 }

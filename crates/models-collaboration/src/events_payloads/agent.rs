@@ -53,8 +53,7 @@ impl AgentProvisionPayload {
 
     /// The registered admission checks of `ak.agent.provision` that bind this
     /// payload to its carrying envelope: the controller authors it as its own
-    /// account (an `authorization_ref`, when present, is exactly the signed
-    /// controller delegation), `controller_principal_id` is that account's
+    /// account, `controller_principal_id` is that account's
     /// principal, and `created_at` equals the envelope time byte for byte.
     pub fn validate_envelope(&self, event: &Event) -> Result<()> {
         let controller = event.actor_id.as_account_id().ok_or_else(|| {
@@ -66,15 +65,9 @@ impl AgentProvisionPayload {
                     .to_owned(),
             ));
         }
-        if event.executed_by.is_some()
-            || event
-                .authorization_ref
-                .as_deref()
-                .is_some_and(|reference| reference != self.controller_authorization_ref.as_str())
-        {
+        if event.executed_by.is_some() || event.authorization_ref.is_some() {
             return Err(WireError::Protocol(
-                "ak.agent.provision is authored by the controller itself, under at most its own \
-                 controller delegation"
+                "ak.agent.provision is authored by the controller itself"
                     .to_owned(),
             ));
         }
@@ -94,7 +87,6 @@ impl AgentProvisionPayload {
         AgentProvisioningValue {
             controller_principal_id: self.controller_principal_id.clone(),
             principal_control_realm_id: self.principal_control_realm_id.clone(),
-            controller_authorization_ref: self.controller_authorization_ref.clone(),
             requested_scope_digest: self.requested_scope_digest.clone(),
         }
     }
@@ -432,7 +424,6 @@ mod tests {
             "agent_id": "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
             "controller_principal_id": controller,
             "principal_control_realm_id": "ak:realm:AfnUfJvZuZpWOPXnnKIwf1dg2Dee77NZ0MxYh1uFxCLF",
-            "controller_authorization_ref": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
             "agent_slug": "summary",
             "accountability_scope": "agent_operator",
             "requested_scope_digest": format!("sha256:{}", "a".repeat(64)),
@@ -471,7 +462,6 @@ mod tests {
             json!({
                 "controller_principal_id": "ak:did_core:web:alice.example",
                 "principal_control_realm_id": "ak:realm:AfnUfJvZuZpWOPXnnKIwf1dg2Dee77NZ0MxYh1uFxCLF",
-                "controller_authorization_ref": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
                 "requested_scope_digest": format!("sha256:{}", "a".repeat(64))
             })
         );
@@ -511,8 +501,7 @@ mod tests {
             "2026-09-26T08:00:00.000Z",
             json!({"selector_visibility": "public"}),
         );
-        event.authorization_ref =
-            Some(AuthorizationRef::new(payload.controller_authorization_ref.as_str()).unwrap());
+
         payload.validate_envelope(&event).unwrap();
         event.authorization_ref = Some(
             AuthorizationRef::new("did:webvh:z6mkfixture:other.example#managed-controller")

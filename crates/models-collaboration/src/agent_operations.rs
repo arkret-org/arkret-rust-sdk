@@ -55,11 +55,6 @@ string_marker!(
     AwaitingPcrGenesis,
     "awaiting_pcr_genesis"
 );
-string_marker!(
-    AgentProvisionAwaitingDidBindingStatus,
-    AwaitingDidBinding,
-    "awaiting_did_binding"
-);
 string_marker!(AgentProvisionCompleteStatus, Complete, "complete");
 
 /// The controller first presents a PCR-independent accepted DID inception.
@@ -114,7 +109,6 @@ pub struct AgentProvisionAwaitingControllerEvent {
     pub initial_resolution: ResolutionCommitment,
     pub controller_realm_id: RealmId,
     pub allocation_handle: ProtocolOpaqueId,
-    pub controller_authorization_ref: DidUrl,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -127,20 +121,6 @@ pub struct AgentProvisionAwaitingPcrGenesis {
     pub initial_resolution: ResolutionCommitment,
     pub principal_control_realm_id: RealmId,
     pub allocation_handle: ProtocolOpaqueId,
-    pub controller_authorization_ref: DidUrl,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentProvisionAwaitingDidBinding {
-    pub status: AgentProvisionAwaitingDidBindingStatus,
-    pub agent_id: DidCoreId,
-    pub did: Did,
-    pub initial_resolution: ResolutionCommitment,
-    pub principal_control_realm_id: RealmId,
-    pub allocation_handle: ProtocolOpaqueId,
-    pub controller_authorization_ref: DidUrl,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -152,22 +132,19 @@ pub struct AgentProvisionComplete {
     pub did: Did,
     pub initial_resolution: ResolutionCommitment,
     pub principal_control_realm_id: RealmId,
-    pub controller_authorization_ref: DidUrl,
-    pub pairing_request_id: OpaqueLocalId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pairing_code: Option<String>,
-    #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub agent_account_id: AccountId,
+    pub controller_account_id: AccountId,
+    pub station_base_url: String,
+    pub auth_base_url: String,
 }
 
-/// Closed four-stage transport result; only `Complete` exposes a pairing handle.
+/// An accepted genesis completes provisioning without a pairing handle.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum AgentProvisionResponseBody {
     AwaitingControllerEvent(AgentProvisionAwaitingControllerEvent),
     AwaitingPcrGenesis(AgentProvisionAwaitingPcrGenesis),
-    AwaitingDidBinding(AgentProvisionAwaitingDidBinding),
     Complete(AgentProvisionComplete),
 }
 
@@ -185,7 +162,6 @@ pub struct AgentRenewPairingRequestBody {
 pub struct AgentRenewPairingResponseBody {
     pub agent_id: DidCoreId,
     pub principal_control_realm_id: RealmId,
-    pub controller_authorization_ref: DidUrl,
     pub requested_scope_digest: Hash,
     pub pairing_request_id: OpaqueLocalId,
     pub pairing_code: String,
@@ -501,7 +477,7 @@ impl KeyState {
                     .and_then(arkret_wire::ActorId::as_account_id)
                     != Some(&self.controller_account_id)
                 || event.authorization_ref.as_deref()
-                    != Some(self.controller_authorization_ref.as_str())
+                    != Some(self.principal_control_realm_id.event_id().as_str())
                 || event.realm_id().as_ref() != Some(&self.principal_control_realm_id)
                 || commit.realm_id() != Some(&self.principal_control_realm_id)
                 || commit.stream_ref
@@ -858,7 +834,6 @@ mod tests {
                 "station_id": "ak:did_core:web:station.example"
             },
             "principal_control_realm_id": "ak:realm:01964137-0000-7000-8000-000000000001",
-            "controller_authorization_ref": "did:webvh:z6mkagent:agent.example#controller-1",
             "requested_scope": { "actions": ["ak.self.committed_event.read.scan.v1"] },
             "runtime_state": "ready"
         });

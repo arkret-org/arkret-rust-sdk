@@ -785,12 +785,6 @@
                 "type": "RealmId",
                 "attributes": []
               },
-              "controller_authorization_ref": {
-                "name": "controller_authorization_ref",
-                "visibility": "pub",
-                "type": "DidUrl",
-                "attributes": []
-              },
               "requested_scope": {
                 "name": "requested_scope",
                 "visibility": "pub",
@@ -1673,12 +1667,6 @@
                 "type": "RealmId",
                 "attributes": []
               },
-              "controller_authorization_ref": {
-                "name": "controller_authorization_ref",
-                "visibility": "pub",
-                "type": "DidUrl",
-                "attributes": []
-              },
               "requested_scope_digest": {
                 "name": "requested_scope_digest",
                 "visibility": "pub",
@@ -1746,12 +1734,6 @@
                 "name": "principal_control_realm_id",
                 "visibility": "pub",
                 "type": "RealmId",
-                "attributes": []
-              },
-              "controller_authorization_ref": {
-                "name": "controller_authorization_ref",
-                "visibility": "pub",
-                "type": "DidUrl",
                 "attributes": []
               },
               "agent_slug": {

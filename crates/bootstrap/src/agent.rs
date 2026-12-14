@@ -52,7 +52,6 @@ pub fn build_agent_pcr_create_payload(
 pub struct AgentPcrCreateEventInput {
     pub payload: AgentPcrCreatePayloadInput,
     pub executed_by: ActorId,
-    pub authorization_ref: AuthorizationRef,
     pub created_at: DateTime<Utc>,
 }
 
@@ -61,7 +60,7 @@ pub struct AgentPcrCreateEventInput {
 ///
 /// `identity/key-management.md` section 4.1: the control facts belong to the
 /// Agent's complete account ActorId, and the controller executes the Event
-/// under the DID delegation. The Agent PCR is carried by its controller's
+/// under the owned Agent birth anchor. The Agent PCR is carried by its controller's
 /// Station, so the Agent account takes the controller account's Station; a
 /// `service` actor or a non-account executor is refused.
 ///
@@ -70,6 +69,21 @@ pub struct AgentPcrCreateEventInput {
 pub fn build_agent_pcr_create(
     input: AgentPcrCreateEventInput,
 ) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
+    author_agent_genesis(input, None)
+}
+
+/// Include the birth proof before computing any content-derived identifiers.
+pub fn build_owned_agent_genesis(
+    input: AgentPcrCreateEventInput,
+    assertion: arkret_models_collaboration::events_payloads::BirthAnchorAssertion,
+) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
+    author_agent_genesis(input, Some(assertion))
+}
+
+fn author_agent_genesis(
+    input: AgentPcrCreateEventInput,
+    assertion: Option<arkret_models_collaboration::events_payloads::BirthAnchorAssertion>,
+) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
     let controller = input.executed_by.as_account_id().ok_or_else(|| {
         WireError::Protocol("Agent PCR create executor must be the controller account".to_owned())
     })?;
@@ -77,12 +91,21 @@ pub fn build_agent_pcr_create(
         input.payload.agent_id.clone(),
         controller.station_id.clone(),
     ));
-    let payload = build_agent_pcr_create_payload(input.payload)?;
+    if controller.station_id != input.payload.governance_station_id {
+        return Err(WireError::Protocol(
+            "Agent and controller Station mismatch".into(),
+        ));
+    }
+    let mut payload = build_agent_pcr_create_payload(input.payload)?;
+    payload.birth_anchor_assertion = assertion;
     crate::author_event::<arkret_wire::event_spec::RealmCreate>(
         ScopeRef::RealmGenesis,
         agent,
         Some(input.executed_by),
-        Some(input.authorization_ref),
+        Some(
+            AuthorizationRef::new(arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF)
+                .map_err(|error| WireError::Protocol(error.to_owned()))?,
+        ),
         input.created_at,
         Vec::new(),
         payload,

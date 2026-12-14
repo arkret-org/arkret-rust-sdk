@@ -39,7 +39,8 @@ pub const HTTP_SIGNATURE_MAX_LIFETIME_SECONDS: i64 = 300;
 pub const HTTP_SIGNATURE_CREATED_SKEW_SECONDS: i64 = 30;
 pub const HTTP_SIGNATURE_COMMON_COVERED_COMPONENTS: &[&str] =
     &["@method", "@target-uri", "@authority"];
-pub const HTTP_SIGNATURE_REQUIRED_PARAMETERS: &[&str] = &["created", "expires", "keyid", "alg"];
+pub const HTTP_SIGNATURE_REQUIRED_PARAMETERS: &[&str] =
+    &["created", "expires", "keyid", "alg", "nonce"];
 
 const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
     &[HttpSignatureConditionalComponentDescriptor] = &[
@@ -57,7 +58,7 @@ const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "idempotency-key",
-        condition: "the request participates in idempotency or replay keying",
+        condition: "the request participates in business idempotency or business replay keying, excluding transport nonce checks",
     },
 ];
 const SIGNAL_RELAY_V1_CONDITIONAL_COMPONENTS: &[HttpSignatureConditionalComponentDescriptor] = &[];
@@ -71,7 +72,7 @@ const CLIENT_SESSION_POP_V1_CONDITIONAL_COMPONENTS:
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "idempotency-key",
-        condition: "the request participates in idempotency or replay keying",
+        condition: "the request participates in business idempotency or business replay keying, excluding transport nonce checks",
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "x-arkret-wait-for",

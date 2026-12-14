@@ -1,6 +1,6 @@
 {
   "generated_by": "tools/regenerate-independent-wire-kats.py",
-  "source_fixture_sha256": "30ed03031531868b871d4b7e9cb41edce334594becd8a618f9d96dd94d9b0327",
+  "source_fixture_sha256": "bfeedff7c5719d908285a6b029a57571c0ef1caf69c60414a525ee530b9fff5c",
   "cases": {
     "device": {
       "challenge": {
@@ -10,7 +10,7 @@
         "backup_id": "ak:backup:019a0000-0000-7000-8000-000000000011",
         "audience": "https://station.example",
         "service_id": "ak:did_core:webvh:Qmeb5RhmwTxUYLrj1N7TPi3b7K3GP2UFJWLQP5iGXGM14d",
-        "request_id": "BBBBBBBBBBBBBBBBBBBBBB",
+        "request_id": "ak:request:01964137-0000-7000-8000-000000000002",
         "issued_at": "2026-11-14T12:00:00.000Z",
         "expires_at": "2026-11-14T12:05:00.000Z",
         "series_id": "ak:backup_series:019a0000-0000-7000-8000-000000000011",
@@ -69,7 +69,7 @@
         "backup_id": "ak:backup:019a0000-0000-7000-8000-000000000011",
         "audience": "https://station.example",
         "service_id": "ak:did_core:webvh:Qmeb5RhmwTxUYLrj1N7TPi3b7K3GP2UFJWLQP5iGXGM14d",
-        "request_id": "BBBBBBBBBBBBBBBBBBBBBB",
+        "request_id": "ak:request:01964137-0000-7000-8000-000000000002",
         "issued_at": "2026-11-14T12:00:00.000Z",
         "expires_at": "2026-11-14T12:05:00.000Z",
         "series_id": "ak:backup_series:019a0000-0000-7000-8000-000000000011",
