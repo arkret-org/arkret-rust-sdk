@@ -3927,7 +3927,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["object_redaction"],
+            state_families: &["object_redaction", "realm_set_default_strand"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,

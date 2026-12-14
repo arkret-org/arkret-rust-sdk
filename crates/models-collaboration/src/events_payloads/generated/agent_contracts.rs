@@ -109,7 +109,8 @@ pub struct AgentKeyScope {
     pub constraints: Vec<GrantConstraint>,
 }
 
-/// Counterpart: `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
+/// Counterpart:
+/// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
 /// Closed runtime attestation carried by an Agent key authorize Event.
 ///
 /// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
