@@ -1,7 +1,7 @@
 //! Cryptographic verification of exact, private Realm actor material.
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_models_integration::{
-    AccountRealmMaterialRequest, AccountRealmMaterialResponse, RealmActorMaterial,
+    AccountRealmMaterialRequest, AccountRealmMaterialResponseBody, RealmActorMaterial,
     RealmActorMaterialRequestBody, RealmActorMaterialResponseBody, RealmGhostMaterial,
 };
 use arkret_wire::{ActorId, DetachedSignatureContext};
@@ -73,28 +73,31 @@ pub fn verify_realm_actor_material(
 
 // Verify the account response before it can enter the local delivery cut.
 pub fn verify_account_realm_material(
-    outcome: AccountRealmMaterialResponse,
+    outcome: AccountRealmMaterialResponseBody,
     request: &AccountRealmMaterialRequest,
     requester: &ActorId,
     authority: &VerifiedRealmAuthority,
     resolution: &AuthenticatedServiceResolution,
     keys: &dyn RealmAuthorityKeyDirectory,
     now: DateTime<Utc>,
-) -> Result<AccountRealmMaterialResponse> {
+) -> Result<AccountRealmMaterialResponseBody> {
     outcome.validate_for_request(request, requester, now)?;
     match (outcome, request) {
         (
-            AccountRealmMaterialResponse::Actor(outcome),
+            AccountRealmMaterialResponseBody::Actor(outcome),
             AccountRealmMaterialRequest::Actor(request),
         ) => {
             let verified = verify_realm_actor_material(
                 outcome, request, requester, authority, resolution, keys, now,
             )?;
-            Ok(AccountRealmMaterialResponse::Actor(
+            Ok(AccountRealmMaterialResponseBody::Actor(
                 verified.into_material(),
             ))
         }
-        (AccountRealmMaterialResponse::Ghost(outcome), AccountRealmMaterialRequest::Ghost(_)) => {
+        (
+            AccountRealmMaterialResponseBody::Ghost(outcome),
+            AccountRealmMaterialRequest::Ghost(_),
+        ) => {
             let input = &outcome.input;
             if &input.realm_id != authority.realm_id()
                 || resolution.service_kind != "station"
@@ -130,7 +133,7 @@ pub fn verify_account_realm_material(
                     event.event_id.digest_suite_code().digest_suite(),
                 )?;
             }
-            Ok(AccountRealmMaterialResponse::Ghost(outcome))
+            Ok(AccountRealmMaterialResponseBody::Ghost(outcome))
         }
         _ => Err(IdentityError::Protocol(
             "Realm material subject kind changed".into(),

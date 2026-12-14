@@ -8899,12 +8899,12 @@
       "flatten_extra": false
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_join_intake.rs::OwnedAgentContentResponse",
+      "rust_type": "crates/models-collaboration/src/governance/realm_join_intake.rs::OwnedAgentContentResponseBody",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/governance/realm_join_intake.rs",
       "line": 459,
       "kind": "struct",
-      "value_kind": "OwnedAgentContentResponse",
+      "value_kind": "OwnedAgentContentResponseBody",
       "spec_pointer": null,
       "schema_openness": "unresolved",
       "classification": "needs_review",

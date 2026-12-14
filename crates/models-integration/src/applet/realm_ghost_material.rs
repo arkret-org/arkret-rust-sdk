@@ -185,12 +185,12 @@ impl<'de> Deserialize<'de> for RealmGhostMaterialResponseBody {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum AccountRealmMaterialResponse {
+pub enum AccountRealmMaterialResponseBody {
     Actor(RealmActorMaterialResponseBody),
     Ghost(RealmGhostMaterialResponseBody),
 }
 
-impl AccountRealmMaterialResponse {
+impl AccountRealmMaterialResponseBody {
     pub fn validate_for_request(
         &self,
         request: &AccountRealmMaterialRequest,

@@ -26,7 +26,7 @@ CANONICAL_TYPE_OWNERS = {
 EXCEPTIONS = {
     ("wire/src/platform.rs", "WasmHttpResponse"):
         "Local browser transport carrier for an HTTP response, not an Arkret operation DTO.",
-    ("models-collaboration/src/governance/realm_join_intake.rs", "RealmJoinCandidate"):
+    ("wire/src/realm_join_locator.rs", "RealmJoinCandidate"):
         "Domain subject: a candidate service for joining a Realm.",
     ("models-collaboration/src/call_signal.rs", "IceCandidate"):
         "External ICE candidate term.",

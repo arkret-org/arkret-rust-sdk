@@ -457,14 +457,14 @@ pub enum OwnedAgentContentAction {
 /// The content branch carries only the live answer to this specific intent.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct OwnedAgentContentResponse {
+pub struct OwnedAgentContentResponseBody {
     pub request_id: RequestId,
     pub content_intent: OwnedAgentContentIntent,
     pub membership_commit_id: StreamCommitId,
     pub scope_details: arkret_models_identity::SessionGrantScope,
 }
 
-impl OwnedAgentContentResponse {
+impl OwnedAgentContentResponseBody {
     pub fn validate_binding(&self, request: &PeerRealmJoinBootstrapRequestBody) -> Result<()> {
         request.validate_selectors()?;
         if self.request_id != request.request_id
@@ -488,7 +488,7 @@ impl OwnedAgentContentResponse {
 #[serde(untagged)]
 pub enum PeerRealmJoinBootstrapOutcome {
     Snapshot(Box<PeerRealmJoinBootstrapResponseBody>),
-    Content(Box<OwnedAgentContentResponse>),
+    Content(Box<OwnedAgentContentResponseBody>),
 }
 
 include!("generated/realm_join_intake_contracts.rs");
