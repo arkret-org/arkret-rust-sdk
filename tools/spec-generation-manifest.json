@@ -550,9 +550,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/actor_profile_contracts.rs"
+        "crates/models-kernel/src/events_payloads/generated/actor_profile_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -600,9 +600,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/capability_contracts.rs"
+        "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/capability-grant.schema.json",
@@ -618,9 +618,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/consent_contracts.rs"
+        "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/event-payload.schema.json",
@@ -718,9 +718,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs"
+        "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -840,9 +840,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs"
+        "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -859,9 +859,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/agent_participation_contracts.rs"
+        "crates/models-kernel/src/governance/generated/agent_participation_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/agent-operations.schema.json"
@@ -873,9 +873,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/invite_addressing_contracts.rs"
+        "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/authority-commit-operations.schema.json",
@@ -891,9 +891,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/operation_wire_contracts.rs"
+        "crates/models-kernel/src/governance/generated/operation_wire_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/common-ids.schema.json",
@@ -911,9 +911,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/plaintext_visibility_contracts.rs"
+        "crates/models-kernel/src/governance/generated/plaintext_visibility_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/event-payload.schema.json"
@@ -925,9 +925,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/realm_governance_contracts.rs"
+        "crates/models-kernel/src/governance/generated/realm_governance_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/event-payload.schema.json",
@@ -944,9 +944,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/realm_lifecycle_contracts.rs"
+        "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -1302,9 +1302,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/realm_join_intake_contracts.rs"
+        "crates/models-kernel/src/governance/generated/realm_join_intake_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/realm-join-intake.schema.json"
@@ -1340,9 +1340,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/session_grant_bodies_contracts.rs"
+        "crates/models-kernel/src/generated/session_grant_bodies_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/common-ids.schema.json",
@@ -1357,9 +1357,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/session_grants_contracts.rs"
+        "crates/models-kernel/src/generated/session_grants_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/agent-requested-scope-disclosure.schema.json",
@@ -1411,9 +1411,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/device_identity_contracts.rs"
+        "crates/models-kernel/src/events_payloads/generated/device_identity_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -1577,9 +1577,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs"
+        "crates/models-kernel/src/events_payloads/generated/registry_state_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -1615,9 +1615,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/membership_invite_contracts.rs"
+        "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -1638,9 +1638,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/accountability_contracts.rs"
+        "crates/models-kernel/src/governance/generated/accountability_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/accountability-grant.schema.json",
@@ -1667,9 +1667,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/authority_commit_contracts.rs"
+        "crates/models-kernel/src/generated/authority_commit_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/authority-commit-operations.schema.json",
@@ -1751,9 +1751,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/events_payloads/generated/audit_contracts.rs"
+        "crates/models-kernel/src/events_payloads/generated/audit_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -1936,9 +1936,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/erasure_contracts.rs"
+        "crates/models-kernel/src/governance/generated/erasure_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/erasure-receipt.schema.json",
@@ -2108,9 +2108,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs"
+        "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "schema-closed-models",
       "artifacts": [
         "schemas/realm-invite-link.schema.json"
@@ -2182,9 +2182,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/content_history_contracts.rs"
+        "crates/models-kernel/src/generated/content_history_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "schema-closed-models",
       "artifacts": [
         "schemas/content-encryption.schema.json"
@@ -2198,9 +2198,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/mls_roster_authority_contracts.rs"
+        "crates/models-kernel/src/generated/mls_roster_authority_contracts.rs"
       ],
-      "owner": "arkret-models-collaboration",
+      "owner": "arkret-models-kernel",
       "mode": "schema-closed-models",
       "artifacts": [
         "schemas/mls-roster-authority.schema.json"

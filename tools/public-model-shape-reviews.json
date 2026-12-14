@@ -17,8 +17,8 @@
     },
     {
       "owners": [
-        "crates/models-collaboration/src/events_payloads/generated/capability_contracts.rs::CapabilityRelinquishPayload",
-        "crates/models-collaboration/src/events_payloads/generated/capability_contracts.rs::CapabilityRevokePayload"
+        "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs::CapabilityRelinquishPayload",
+        "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs::CapabilityRevokePayload"
       ],
       "reason": "Issuer revocation and subject relinquishment use different registered authority and signing purposes."
     },

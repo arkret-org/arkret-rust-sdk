@@ -58,7 +58,7 @@ pub struct MessageRevisePayload {
     pub reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub participant_authority_digest: Option<Hash>,
+    pub participant_authority_digest: Option<arkret_wire::Hash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
     pub audience_revision: Option<u64>,

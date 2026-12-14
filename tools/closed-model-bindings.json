@@ -1002,7 +1002,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/events_payloads/generated/actor_profile_contracts.rs",
+      "output": "crates/models-kernel/src/events_payloads/generated/actor_profile_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -1915,7 +1915,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/events_payloads/generated/capability_contracts.rs",
+      "output": "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -2066,7 +2066,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/events_payloads/generated/consent_contracts.rs",
+      "output": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -2935,7 +2935,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs",
+      "output": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -4002,7 +4002,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -4142,7 +4142,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/agent_participation_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/agent_participation_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -4177,7 +4177,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/invite_addressing_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -4357,7 +4357,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/operation_wire_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/operation_wire_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -4629,7 +4629,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/plaintext_visibility_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/plaintext_visibility_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -4662,7 +4662,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/realm_governance_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/realm_governance_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -4821,7 +4821,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/realm_lifecycle_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -9177,7 +9177,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/realm_join_intake_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/realm_join_intake_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -9559,7 +9559,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/generated/session_grant_bodies_contracts.rs",
+      "output": "crates/models-kernel/src/generated/session_grant_bodies_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -9725,7 +9725,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/generated/session_grants_contracts.rs",
+      "output": "crates/models-kernel/src/generated/session_grants_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -10206,7 +10206,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/events_payloads/generated/device_identity_contracts.rs",
+      "output": "crates/models-kernel/src/events_payloads/generated/device_identity_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -11647,7 +11647,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs",
+      "output": "crates/models-kernel/src/events_payloads/generated/registry_state_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -11950,7 +11950,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/membership_invite_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -12225,7 +12225,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/accountability_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/accountability_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -12340,7 +12340,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/generated/authority_commit_contracts.rs",
+      "output": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -13336,7 +13336,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/events_payloads/generated/audit_contracts.rs",
+      "output": "crates/models-kernel/src/events_payloads/generated/audit_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -14603,7 +14603,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/erasure_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/erasure_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -17603,7 +17603,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs",
+      "output": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -17995,7 +17995,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/generated/content_history_contracts.rs",
+      "output": "crates/models-kernel/src/generated/content_history_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -18079,7 +18079,7 @@
       ]
     },
     {
-      "output": "crates/models-collaboration/src/generated/mls_roster_authority_contracts.rs",
+      "output": "crates/models-kernel/src/generated/mls_roster_authority_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -21194,14 +21194,14 @@
       "reason": "SpacePatchPayload validates writable metadata paths and patch operations during decoding through its serde try_from adapter."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/grant_constraint.rs::GrantConstraint",
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraint",
       "schema": "grant-constraint.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "GrantConstraint preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/operation_wire.rs::Invite",
+      "rust_type": "crates/models-kernel/src/governance/operation_wire.rs::Invite",
       "schema": "invite.schema.json",
       "category": "domain_semantics",
       "reason": "Invite preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator."
@@ -21359,21 +21359,21 @@
       "reason": "ContactView uses its existing serde try_from/into wire adapter to enforce branch presence or transition invariants during decoding; generating that adapter from member sets would erase its domain rejection order."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageEnvelope",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageEnvelope",
       "schema": "device-message.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "DeviceMessageEnvelope flattens the closed sender identity XOR enum. The sender branch owns account+device, Agent triple, or service fields; generating a flat member struct would admit mixed identities.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteCancelPayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteCancelPayload",
       "schema": "event-payload.schema.json#/$defs/invite_cancel_payload",
       "comparison": "rust_fields_subset",
       "reason": "InviteCancelPayload preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteRevokePayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteRevokePayload",
       "schema": "event-payload.schema.json#/$defs/invite_revoke_payload",
       "comparison": "rust_fields_subset",
       "reason": "InviteRevokePayload preserves the schema's x_* extension map through its flattened Rust extension field. The named core plus extension keys is not a closed member-only declaration; conditional gates remain in the existing domain validator.",
@@ -21387,7 +21387,7 @@
       "reason": "KeyPackagesUploadRequestBody flattens its human-device/Agent publisher XOR; schema accepted-field projection excludes intended_realm_id in every legal branch. The handwritten domain decoder enforces that closure and publisher validation."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/grant_constraint.rs::ConditionSubjectSelector",
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::ConditionSubjectSelector",
       "schema": "capability-grant.schema.json#/properties/subject/oneOf/1",
       "category": "artifact_expression",
       "reason": "ConditionSubjectSelector is an open schema object (additionalProperties is allowed or omitted); the SDK projects documented core fields and retains the existing extension/opaque data semantics. Treating its named properties as a closed object would narrow the protocol."
@@ -21495,61 +21495,61 @@
       "reason": "One immutable external Ghost identity tuple is shared by provisioning authoring and accepted Realm Actor facts; its canonical identity must never fork into another generated public type."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusPublicationRequestBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusPublicationRequestBody",
       "schema": "account-operations.schema.json#/$defs/account_status_publication_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusPublicationResponseBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusPublicationResponseBody",
       "schema": "account-operations.schema.json#/$defs/account_status_publication_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusResolveRequestBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusResolveRequestBody",
       "schema": "account-operations.schema.json#/$defs/account_status_resolve_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusResolveResponseBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusResolveResponseBody",
       "schema": "account-operations.schema.json#/$defs/account_status_resolve_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::SessionRevokeRequestBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::SessionRevokeRequestBody",
       "schema": "account-operations.schema.json#/$defs/session_revoke_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::SessionRevokeResponseBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::SessionRevokeResponseBody",
       "schema": "account-operations.schema.json#/$defs/session_revoke_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountView",
+      "rust_type": "crates/models-kernel/src/account_operations.rs::AccountView",
       "schema": "account-operations.schema.json#/$defs/account_view",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountRegisterResponseBody",
+      "rust_type": "crates/models-kernel/src/account_operations.rs::AccountRegisterResponseBody",
       "schema": "account-operations.schema.json#/$defs/account_register_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_status.rs::AccountStatusRecord",
+      "rust_type": "crates/models-kernel/src/account_status.rs::AccountStatusRecord",
       "schema": "account-operations.schema.json#/$defs/account_status_record",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_status.rs::AccountStatusReceipt",
+      "rust_type": "crates/models-kernel/src/account_status.rs::AccountStatusReceipt",
       "schema": "account-operations.schema.json#/$defs/account_status_receipt",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -21651,19 +21651,19 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::ServiceHistoricalSignerFact",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::ServiceHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/service_historical_signer_fact",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::OrdinaryRealmBootstrapUnitSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::OrdinaryRealmBootstrapUnitSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/ordinary_realm_bootstrap_unit_submission",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingUnitSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingUnitSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_unit_submission",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -21681,67 +21681,67 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationTerminalCertificate",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationTerminalCertificate",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_terminal_certificate",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationSingleUseBinding",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationSingleUseBinding",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_single_use_binding",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationEvidence",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationEvidence",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_evidence",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationUnitSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationUnitSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_unit_submission",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationFederationSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationFederationSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_federation_submission",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::OrdinaryRealmBootstrapAcceptanceOutcome",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::OrdinaryRealmBootstrapAcceptanceOutcome",
       "schema": "authority-commit-operations.schema.json#/$defs/ordinary_realm_bootstrap_acceptance_outcome",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingAcceptanceOutcome",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingAcceptanceOutcome",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_acceptance_outcome",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationAcceptanceOutcome",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationAcceptanceOutcome",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_acceptance_outcome",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerAuthorityForwardResponseBody",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerAuthorityForwardResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/peer_authority_forward_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerCommittedReplicationResponseBody",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerCommittedReplicationResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/peer_committed_replication_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::RegisteredAtomicUnitRejection",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::RegisteredAtomicUnitRejection",
       "schema": "authority-commit-operations.schema.json#/$defs/registered_atomic_unit_rejection",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -21753,13 +21753,13 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingMissingDependencyList",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingMissingDependencyList",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_missing_dependency_list",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingDependencyMissingProblem",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingDependencyMissingProblem",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_dependency_missing_problem",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -21915,127 +21915,127 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageTarget",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageTarget",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessageTarget",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesSendRequestBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesSendRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesSendRequestBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageDeliveredEntry",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageDeliveredEntry",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessageDeliveredEntry",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageUnknownEntry",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageUnknownEntry",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessageUnknownEntry",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesSendResponseBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesSendResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesSendResponseBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesGetResponseBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesGetResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesGetResponseBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesAcknowledgementRequestBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesAcknowledgementRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesAcknowledgementRequestBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesAcknowledgementResponseBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesAcknowledgementResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesAcknowledgementResponseBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingTargetProof",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingTargetProof",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_target_proof",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStageRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStageRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_stage_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStageResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStageResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_stage_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingBootstrap",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingBootstrap",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_bootstrap",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingFinalizeRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingFinalizeRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_finalize_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingFinalizeResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingFinalizeResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_finalize_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingResolveRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingResolveRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_resolve_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingCodeClaimRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingCodeClaimRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_code_claim_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingCodeClaimResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingCodeClaimResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_code_claim_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStatusRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStatusRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_status_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStatusResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStatusResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_status_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::AccountDevicePairRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairRequestBody",
       "schema": "agent-operations.schema.json#/$defs/account_device_pair_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::AccountDevicePairResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairResponseBody",
       "schema": "agent-operations.schema.json#/$defs/account_device_pair_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -22107,25 +22107,25 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/capability.rs::CapabilityGrantPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/capability.rs::CapabilityGrantPayload",
       "schema": "event-payload.schema.json#/$defs/capability_grant_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/device_identity.rs::DeviceReanchorPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/device_identity.rs::DeviceReanchorPayload",
       "schema": "event-payload.schema.json#/$defs/device_reanchor_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/device_identity.rs::DeviceAuthorizePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/device_identity.rs::DeviceAuthorizePayload",
       "schema": "event-payload.schema.json#/$defs/device_authorize_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/key_backup.rs::KeyBackupActiveSeries",
+      "rust_type": "crates/models-kernel/src/events_payloads/key_backup.rs::KeyBackupActiveSeries",
       "schema": "key-backup-active-series.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
@@ -22156,31 +22156,31 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisBindingProposalCarrier",
+      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisBindingProposalCarrier",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_binding_proposal_carrier",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisPayload",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisCreatorLeafAuthority",
+      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisCreatorLeafAuthority",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_creator_leaf_authority",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::ModerationDecisionLiftPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/moderation.rs::ModerationDecisionLiftPayload",
       "schema": "event-payload.schema.json#/$defs/moderation_decision_lift_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::ModerationDecisionPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/moderation.rs::ModerationDecisionPayload",
       "schema": "event-payload.schema.json#/$defs/moderation_decision_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -22192,37 +22192,37 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmGovernanceStationChangePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGovernanceStationChangePayload",
       "schema": "event-payload.schema.json#/$defs/realm_governance_station_change_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::FoundingDeviceDescriptor",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::FoundingDeviceDescriptor",
       "schema": "realm-genesis.schema.json#/$defs/founding_device_descriptor",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmGenesis",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGenesis",
       "schema": "realm-genesis.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmProfile",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmProfile",
       "schema": "realm-profile.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::MediaServiceFocus",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::MediaServiceFocus",
       "schema": "event-payload.schema.json#/$defs/media_service_focus",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmMediaServicePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmMediaServicePayload",
       "schema": "event-payload.schema.json#/$defs/realm_media_service_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -22300,166 +22300,166 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/agent_artifacts.rs::DeviceMetadata",
+      "rust_type": "crates/models-kernel/src/governance/agent_artifacts.rs::DeviceMetadata",
       "schema": "agent-operations.schema.json#/$defs/device_metadata",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/agent_membership_cascade.rs::AgentControllerMembershipBinding",
+      "rust_type": "crates/models-kernel/src/governance/agent_membership_cascade.rs::AgentControllerMembershipBinding",
       "schema": "agent-membership-cascade.schema.json#/$defs/agent_controller_membership_binding",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/agent_membership_cascade.rs::AgentCleanupRecord",
+      "rust_type": "crates/models-kernel/src/governance/agent_membership_cascade.rs::AgentCleanupRecord",
       "schema": "agent-membership-cascade.schema.json#/$defs/agent_cleanup_record",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::EffectiveCapabilityGrantView",
+      "rust_type": "crates/models-kernel/src/governance/authorization.rs::EffectiveCapabilityGrantView",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveCapabilityGrantView",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::EffectiveGrantSnapshot",
+      "rust_type": "crates/models-kernel/src/governance/authorization.rs::EffectiveGrantSnapshot",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveGrantSnapshot",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/erasure.rs::ErasureReceiptPackage",
+      "rust_type": "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptPackage",
       "schema": "erasure-receipt-operations.schema.json#/$defs/erasure_receipt_package",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/erasure.rs::ErasureReceiptAcceptance",
+      "rust_type": "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptAcceptance",
       "schema": "erasure-receipt-operations.schema.json#/$defs/erasure_receipt_acceptance",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/erasure.rs::ErasureReceipt",
+      "rust_type": "crates/models-kernel/src/governance/erasure.rs::ErasureReceipt",
       "schema": "erasure-receipt.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/grant_constraint.rs::CapabilityGrant",
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::CapabilityGrant",
       "schema": "capability-grant.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/holder_quarantine.rs::HolderQuarantine",
+      "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantine",
       "schema": "holder-quarantine.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorIssueRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorIssueRequestBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_issue_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorRotateRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorRotateRequestBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_rotate_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorRevokeRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorRevokeRequestBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_revoke_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorIssueResponseBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorIssueResponseBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_issue_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteAddress",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteAddress",
       "schema": "invite-delivery-request.schema.json#/$defs/invite_address",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::PrincipalLocator",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::PrincipalLocator",
       "schema": "principal-locator.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::PrincipalLocatorProof",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::PrincipalLocatorProof",
       "schema": "principal-locator.schema.json#/$defs/principal_locator_proof",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::SelfInviteDispatchRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::SelfInviteDispatchRequestBody",
       "schema": "invite-delivery-request.schema.json#/$defs/self_invite_dispatch_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteDeliveryResponseBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteDeliveryResponseBody",
       "schema": "invite-delivery-request.schema.json#/$defs/invite_delivery_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteReceivePolicy",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteReceivePolicy",
       "schema": "invite-receive-policy.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::DisclosurePolicy",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::DisclosurePolicy",
       "schema": "invite-receive-policy.schema.json#/$defs/disclosure_policy",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteCreatePayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteCreatePayload",
       "schema": "event-payload.schema.json#/$defs/invite_create_payload",
       "comparison": "rust_fields_subset",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteAcceptPayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteAcceptPayload",
       "schema": "event-payload.schema.json#/$defs/invite_accept_payload",
       "comparison": "rust_fields_subset",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/operation_wire.rs::Policy",
+      "rust_type": "crates/models-kernel/src/governance/operation_wire.rs::Policy",
       "schema": "policy.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/operation_wire.rs::ManagementReviewRequirement",
+      "rust_type": "crates/models-kernel/src/governance/operation_wire.rs::ManagementReviewRequirement",
       "schema": "policy.schema.json#/$defs/management_review_requirement",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmLinkView",
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkView",
       "schema": "realm-link-operations.schema.json#/$defs/realm_link_view",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmOrganizationRelationshipView",
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmOrganizationRelationshipView",
       "schema": "realm-organization-operations.schema.json#/$defs/realm_organization_relationship_view",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -22471,7 +22471,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_lifecycle.rs::HistoryAccessPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::HistoryAccessPayload",
       "schema": "event-payload.schema.json#/$defs/history_access_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -22525,31 +22525,31 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_group_state_material.rs::MlsGroupStateMaterialRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_group_state_material.rs::MlsGroupStateMaterialRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialRequestBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_group_state_material.rs::MlsMemberGroupStateMaterialReadRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_group_state_material.rs::MlsMemberGroupStateMaterialReadRequestBody",
       "schema": "mls-roster-authority.schema.json#/$defs/mls_member_group_state_material_read_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_group_state_material.rs::MlsGroupStateMaterialResponseBody",
+      "rust_type": "crates/models-kernel/src/mls_group_state_material.rs::MlsGroupStateMaterialResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsMemberRosterAuthorityReadRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsMemberRosterAuthorityReadRequestBody",
       "schema": "mls-roster-authority.schema.json#/$defs/mls_member_roster_authority_read_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterAuthorityReadRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadRequestBody",
       "schema": "mls-roster-authority.schema.json#/$defs/mls_roster_authority_read_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -22817,7 +22817,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/session_grants.rs::SessionGrantDpopBindingProof",
+      "rust_type": "crates/models-kernel/src/session_grants.rs::SessionGrantDpopBindingProof",
       "schema": "service-operation-dtos.schema.json#/$defs/SessionGrantDpopBindingProof",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -24126,25 +24126,25 @@
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorRevokeResponseBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorRevokeResponseBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_revoke_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmLinkPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkPayload",
       "schema": "event-payload.schema.json#/$defs/realm_link_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_lifecycle.rs::RealmAssetPrivacyPolicyPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmAssetPrivacyPolicyPayload",
       "schema": "event-payload.schema.json#/$defs/realm_asset_privacy_policy_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_lifecycle.rs::RealmSchemaPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmSchemaPayload",
       "schema": "event-payload.schema.json#/$defs/realm_schema_payload",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
@@ -24252,7 +24252,7 @@
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountRegisterRequestBody",
+      "rust_type": "crates/models-kernel/src/account_operations.rs::AccountRegisterRequestBody",
       "schema": "account-operations.schema.json#/$defs/account_register_request_body",
       "category": "domain_semantics",
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
@@ -24278,7 +24278,7 @@
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmPolicyBundlePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmPolicyBundlePayload",
       "schema": "event-payload.schema.json#/$defs/realm_policy_bundle_payload",
       "category": "domain_semantics",
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
@@ -24400,7 +24400,7 @@
       "reason": "Canonical source checkpoint shared by encrypted key-backup envelopes and active-series selection, with parent-specific signature and chain validation retained."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/holder_quarantine.rs::HolderQuarantineInvalidation",
+      "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantineInvalidation",
       "schema": "holder-quarantine.schema.json#/$defs/consent_revoke_invalidation",
       "category": "domain_semantics",
       "reason": "Retain the owning public DTO and its domain serde validation; the explicit exact schema mapping checks every canonical wire member, including the accepted or removed element count."
@@ -24532,7 +24532,7 @@
       "reason": "The registered empty logout body is an explicit closed object. Preserve its public owner and reject invented authorization or DPoP JSON fields; those credentials remain in their HTTP headers."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_invite_link.rs::RealmInviteLinkToken",
+      "rust_type": "crates/models-kernel/src/governance/realm_invite_link.rs::RealmInviteLinkToken",
       "schema": "realm-invite-link-token.schema.json",
       "category": "domain_semantics",
       "reason": "Private fragment credentials require a zeroizing secret scalar and redacted Debug; canonical fields and encodings remain checked by the shared contract gate."
@@ -24592,7 +24592,7 @@
       "reason": "Retain the unique SDK definition of the existing Organization DID metadata with typed canonical timestamps and whole-value threshold, unique Service and validity invariants; no downstream protocol DTO is permitted."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
+      "rust_type": "crates/models-kernel/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact",
       "category": "domain_semantics",
       "reason": "The native Org source owns role XOR, bounded original evidence, exact Event/Commit binding and the existing fact digest. Retain this SDK owner with the shared exact field-set/scalar-encoding gate; generated models must not duplicate it."
@@ -24622,25 +24622,25 @@
       "reason": "The shared exact selector validates its resource identity while the caller independently authenticates the original complete Account and current governance cut. This retained S2S request supplies no authority by itself."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit/compensation.rs::CompensationStationSigner",
+      "rust_type": "crates/models-kernel/src/authority_commit/compensation.rs::CompensationStationSigner",
       "schema": "authority-commit-operations.schema.json#/$defs/compensation_station_signer",
       "category": "domain_semantics",
       "reason": "Compensation evidence carries the exact executor Event, accepted instant and historical signing key; the compensation module validates the signed executor binding."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit/compensation.rs::MembershipCompensationSignerFact",
+      "rust_type": "crates/models-kernel/src/authority_commit/compensation.rs::MembershipCompensationSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_signer_fact",
       "category": "domain_semantics",
       "reason": "Compensation signer facts select account-device or Station evidence and verify the exact compensated Event and basis digest in the compensation verifier."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::OwnedAgentStreamScanRequestBody",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::OwnedAgentStreamScanRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/owned_agent_stream_scan_request_body",
       "category": "domain_semantics",
       "reason": "The scan carrier validates the owned-Agent content-intent, membership Commit, session Grant and complete inner scan as one domain authorization binding."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MlsAddClaimSource",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MlsAddClaimSource",
       "schema": "authority-commit-operations.schema.json#/$defs/mls_add_claim_source",
       "category": "domain_semantics",
       "reason": "The authority-forward carrier binds captured claim-issuer resolution to the exact MLS claim and optional accepted leaf allocation; its admission verifier owns these checks."
@@ -24814,25 +24814,25 @@
       "reason": "Rule kind selects the permitted condition and pattern fields."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterInstallationManifest",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationManifest",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_manifest",
       "category": "domain_semantics",
       "reason": "A paged manifest requires cross-page roster and installation identity checks."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterInstallationSource",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationSource",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_source",
       "category": "domain_semantics",
       "reason": "Installation evidence identifies the generation and the signed source at the exact installation cut."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_read_response_body",
       "category": "domain_semantics",
       "reason": "Roster proofs bind a single authenticated group state across pages."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::ModerationReviewResolvePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/moderation.rs::ModerationReviewResolvePayload",
       "schema": "event-payload.schema.json#/$defs/moderation_review_resolve_payload",
       "category": "domain_semantics",
       "reason": "Resolution semantics bind the distinct decision references and restrict the allow branch."
@@ -24868,13 +24868,13 @@
       "reason": "Client UI state retains native extension objects and ordered unique recent Realm IDs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::ProjectHeadQuery",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::ProjectHeadQuery",
       "schema": "authority-commit-operations.schema.json#/$defs/project_head_query",
       "category": "domain_semantics",
       "reason": "A single nonce binds a sorted bounded batch of project Realm IDs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::ProjectHeadFreshness",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::ProjectHeadFreshness",
       "schema": "authority-commit-operations.schema.json#/$defs/project_head_freshness",
       "category": "domain_semantics",
       "reason": "The original signed response binds both Stations and the exact ordered results to the active nonce."
@@ -24946,7 +24946,7 @@
       "category": "domain_semantics"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/event_wire.rs::VerificationStubSubject",
+      "rust_type": "crates/models-kernel/src/events_payloads/event_wire.rs::VerificationStubSubject",
       "reason": "VerificationStubSubject shares one kind/subject_ref Rust carrier across six schema union branches. The subject discriminator owns the corresponding typed identifier validation; binding the carrier to only one const-kind schema would incorrectly narrow the union.",
       "category": "domain_semantics"
     }

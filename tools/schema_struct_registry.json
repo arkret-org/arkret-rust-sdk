@@ -69,11 +69,11 @@
       "schema": "event-payload.schema.json#/$defs/account_data_set_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/actor_profile_contracts.rs::ActorProfileCreatePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/actor_profile_contracts.rs::ActorProfileCreatePayload",
       "schema": "event-payload.schema.json#/$defs/actor_profile_create_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/actor_profile_contracts.rs::ActorProfileUpdatePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/actor_profile_contracts.rs::ActorProfileUpdatePayload",
       "schema": "event-payload.schema.json#/$defs/actor_profile_update_payload"
     },
     {
@@ -125,7 +125,7 @@
       "schema": "event-payload.schema.json#/$defs/agent_resume_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/audit_contracts.rs::AuditAccessedPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/audit_contracts.rs::AuditAccessedPayload",
       "schema": "event-payload.schema.json#/$defs/audit_accessed_payload"
     },
     {
@@ -137,11 +137,11 @@
       "schema": "event-payload.schema.json#/$defs/call_state_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/capability_contracts.rs::CapabilityRevokePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs::CapabilityRevokePayload",
       "schema": "event-payload.schema.json#/$defs/capability_revoke_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/capability_contracts.rs::CapabilityRelinquishPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs::CapabilityRelinquishPayload",
       "schema": "event-payload.schema.json#/$defs/capability_relinquish_payload"
     },
     {
@@ -205,19 +205,19 @@
       "schema": "event-payload.schema.json#/$defs/read_receipt_policy_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs::RealmOwnerTransferPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs::RealmOwnerTransferPayload",
       "schema": "event-payload.schema.json#/$defs/realm_owner_transfer_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs::RealmCreatePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs::RealmCreatePayload",
       "schema": "event-payload.schema.json#/$defs/realm_create_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs::RealmFreezePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs::RealmFreezePayload",
       "schema": "event-payload.schema.json#/$defs/realm_freeze_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs::RealmOrganizationPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs::RealmOrganizationPayload",
       "schema": "event-payload.schema.json#/$defs/realm_organization_payload"
     },
     {
@@ -273,97 +273,97 @@
       "schema": "event-payload.schema.json#/$defs/strand_watch_set_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs::AgentGrantView",
+      "rust_type": "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs::AgentGrantView",
       "schema": "agent-operations.schema.json#/$defs/agent_grant_view"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs::AgentKeyAuthorizationState",
+      "rust_type": "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs::AgentKeyAuthorizationState",
       "schema": "agent-operations.schema.json#/$defs/agent_key_authorization_state"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/agent_artifacts_contracts.rs::PublicKey",
+      "rust_type": "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs::PublicKey",
       "schema": "agent-operations.schema.json#/$defs/public_key"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/agent_participation_contracts.rs::AgentParticipationResponseBody",
+      "rust_type": "crates/models-kernel/src/governance/generated/agent_participation_contracts.rs::AgentParticipationResponseBody",
       "schema": "agent-operations.schema.json#/$defs/agent_participation_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/grant_constraint.rs::GrantConstraint",
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraint",
       "schema": "grant-constraint.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/invite_addressing_contracts.rs::InviteDelivery",
+      "rust_type": "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs::InviteDelivery",
       "schema": "invite-delivery.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/invite_addressing_contracts.rs::InviteDeliveryEntry",
+      "rust_type": "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs::InviteDeliveryEntry",
       "schema": "invite-delivery.schema.json#/$defs/delivery_entry"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/invite_addressing_contracts.rs::InviteDeliveryRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs::InviteDeliveryRequestBody",
       "schema": "invite-delivery-request.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/membership_invite_contracts.rs::JoinGateProof",
+      "rust_type": "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs::JoinGateProof",
       "schema": "event-payload.schema.json#/$defs/join_gate_proof"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/operation_wire_contracts.rs::PolicyRule",
+      "rust_type": "crates/models-kernel/src/governance/generated/operation_wire_contracts.rs::PolicyRule",
       "schema": "policy.schema.json#/$defs/policy_rule"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/operation_wire_contracts.rs::PolicyResourceSelector",
+      "rust_type": "crates/models-kernel/src/governance/generated/operation_wire_contracts.rs::PolicyResourceSelector",
       "schema": "policy.schema.json#/$defs/policy_rule/properties/resources/items"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/operation_wire_contracts.rs::PolicyServerSelector",
+      "rust_type": "crates/models-kernel/src/governance/generated/operation_wire_contracts.rs::PolicyServerSelector",
       "schema": "policy.schema.json#/$defs/server_selector"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/operation_wire.rs::Invite",
+      "rust_type": "crates/models-kernel/src/governance/operation_wire.rs::Invite",
       "schema": "invite.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/plaintext_visibility_contracts.rs::PlaintextVisibleServicesPayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/plaintext_visibility_contracts.rs::PlaintextVisibleServicesPayload",
       "schema": "event-payload.schema.json#/$defs/plaintext_visible_services_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_governance_contracts.rs::RealmLinkPage",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_governance_contracts.rs::RealmLinkPage",
       "schema": "realm-link-operations.schema.json#/$defs/realm_link_page"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_governance_contracts.rs::RealmAliasDeclarationPayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_governance_contracts.rs::RealmAliasDeclarationPayload",
       "schema": "event-payload.schema.json#/$defs/realm_alias_declaration"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_governance_contracts.rs::RealmAliasTombstonePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_governance_contracts.rs::RealmAliasTombstonePayload",
       "schema": "event-payload.schema.json#/$defs/realm_alias_tombstone"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_governance_contracts.rs::RealmOrganizationRelationshipPage",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_governance_contracts.rs::RealmOrganizationRelationshipPage",
       "schema": "realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_lifecycle_contracts.rs::RealmJoinRulePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::RealmJoinRulePayload",
       "schema": "event-payload.schema.json#/$defs/realm_join_rule_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_lifecycle_contracts.rs::RealmDiscoveryPayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::RealmDiscoveryPayload",
       "schema": "event-payload.schema.json#/$defs/realm_discovery_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_lifecycle_contracts.rs::RealmArchivePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::RealmArchivePayload",
       "schema": "event-payload.schema.json#/$defs/realm_archive_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_lifecycle_contracts.rs::RealmTombstonePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::RealmTombstonePayload",
       "schema": "event-payload.schema.json#/$defs/realm_tombstone_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_lifecycle_contracts.rs::ObjectLifecyclePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::ObjectLifecyclePayload",
       "schema": "event-payload.schema.json#/$defs/object_lifecycle_payload"
     },
     {
@@ -823,7 +823,7 @@
       "schema": "agent-operations.schema.json#/$defs/sidecar_page"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_join_intake_contracts.rs::PeerRealmJoinBootstrapRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_join_intake_contracts.rs::PeerRealmJoinBootstrapRequestBody",
       "schema": "realm-join-intake.schema.json#/$defs/peer_bootstrap_request_body"
     },
     {
@@ -831,31 +831,31 @@
       "schema": "service-operation-dtos.schema.json#/$defs/SessionGrantDeviceBinding"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/session_grant_bodies_contracts.rs::RecoverySessionGrantRequestBody",
+      "rust_type": "crates/models-kernel/src/generated/session_grant_bodies_contracts.rs::RecoverySessionGrantRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/RecoverySessionGrantRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/session_grant_bodies_contracts.rs::AgentSessionGrantRefreshRequestBody",
+      "rust_type": "crates/models-kernel/src/generated/session_grant_bodies_contracts.rs::AgentSessionGrantRefreshRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/AgentSessionGrantRefreshRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/session_grant_bodies_contracts.rs::AgentSessionRefreshProof",
+      "rust_type": "crates/models-kernel/src/generated/session_grant_bodies_contracts.rs::AgentSessionRefreshProof",
       "schema": "service-operation-dtos.schema.json#/$defs/AgentSessionRefreshProof"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/session_grants_contracts.rs::AgentSessionGrantRequestBody",
+      "rust_type": "crates/models-kernel/src/generated/session_grants_contracts.rs::AgentSessionGrantRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/AgentSessionGrantRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/session_grants_contracts.rs::HumanSessionGrantRequestBody",
+      "rust_type": "crates/models-kernel/src/generated/session_grants_contracts.rs::HumanSessionGrantRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/HumanSessionGrantRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/session_grants_contracts.rs::HumanSessionGrantRefreshRequestBody",
+      "rust_type": "crates/models-kernel/src/generated/session_grants_contracts.rs::HumanSessionGrantRefreshRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/HumanSessionGrantRefreshRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/session_grants_contracts.rs::AgentSessionGrantProof",
+      "rust_type": "crates/models-kernel/src/generated/session_grants_contracts.rs::AgentSessionGrantProof",
       "schema": "service-operation-dtos.schema.json#/$defs/AgentSessionGrantRequestBody/properties/proof"
     },
     {
@@ -891,11 +891,11 @@
       "schema": "account-subscribe-frame.schema.json#/$defs/member_roster_entry"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/device_identity_contracts.rs::DeviceRevokePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/device_identity_contracts.rs::DeviceRevokePayload",
       "schema": "event-payload.schema.json#/$defs/device_revoke_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/operation_wire_contracts.rs::PolicySetStatePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/operation_wire_contracts.rs::PolicySetStatePayload",
       "schema": "event-payload.schema.json#/$defs/policy_set_state_payload"
     },
     {
@@ -943,7 +943,7 @@
       "schema": "current-state.schema.json#/$defs/consent_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageEnvelope",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageEnvelope",
       "schema": "device-message.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) expands the closed DeviceMessageSender branch fields validated by the custom deserializer."
@@ -997,15 +997,15 @@
       "schema": "realm-read-operations.schema.json#/$defs/realm_stream_page"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs::PolicyActionDocument",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/registry_state_contracts.rs::PolicyActionDocument",
       "schema": "event-payload.schema.json#/$defs/policy_action_document"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs::PolicyActionStatePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/registry_state_contracts.rs::PolicyActionStatePayload",
       "schema": "event-payload.schema.json#/$defs/policy_action_state_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/registry_state_contracts.rs::SchemaDefineStatePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/registry_state_contracts.rs::SchemaDefineStatePayload",
       "schema": "event-payload.schema.json#/$defs/schema_define_state_payload"
     },
     {
@@ -1017,23 +1017,23 @@
       "schema": "service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteCancelPayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteCancelPayload",
       "schema": "event-payload.schema.json#/$defs/invite_cancel_payload",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) carries only validated x_* extensions."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteRevokePayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteRevokePayload",
       "schema": "event-payload.schema.json#/$defs/invite_revoke_payload",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) carries only validated x_* extensions."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/membership_invite_contracts.rs::InviteDirectedInviteeValue",
+      "rust_type": "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs::InviteDirectedInviteeValue",
       "schema": "current-state.schema.json#/$defs/invite_directed_invitee_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/membership_invite_contracts.rs::InviteLiveTargetOccupant",
+      "rust_type": "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs::InviteLiveTargetOccupant",
       "schema": "current-state.schema.json#/$defs/invite_live_target_value/oneOf/0"
     },
     {
@@ -1045,7 +1045,7 @@
       "schema": "current-state.schema.json#/$defs/object_redaction_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/accountability_contracts.rs::AccountabilityProjection",
+      "rust_type": "crates/models-kernel/src/governance/generated/accountability_contracts.rs::AccountabilityProjection",
       "schema": "accountability-grant.schema.json#/$defs/accountability_projection"
     },
     {
@@ -1109,23 +1109,23 @@
       "schema": "realm-authority-handoff.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::AuthorityRealmAuthorityHandoffRequestBody",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::AuthorityRealmAuthorityHandoffRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/realm_authority_handoff_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::AccountDeviceHistoricalSignerFact",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::AccountDeviceHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/account_device_historical_signer_fact"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::HistoricalProducerSignerFactEntry",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::HistoricalProducerSignerFactEntry",
       "schema": "authority-commit-operations.schema.json#/$defs/historical_producer_signer_fact_entry"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::PeerStreamScanResponseBody",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::PeerStreamScanResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body/oneOf/0"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::CommittedEventSubmission",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::CommittedEventSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/committed_event_submission"
     },
     {
@@ -1186,7 +1186,7 @@
       "schema": "event-payload.schema.json#/$defs/participant_binding"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/capability_contracts.rs::CapabilityGrantCreateBody",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs::CapabilityGrantCreateBody",
       "schema": "event-payload.schema.json#/$defs/capability_grant_payload/properties/grant"
     },
     {
@@ -1198,11 +1198,11 @@
       "schema": "event-payload.schema.json#/$defs/preview_policy_payload/properties/value/properties/history"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs::RealmAuthorityResetPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs::RealmAuthorityResetPayload",
       "schema": "event-payload.schema.json#/$defs/realm_authority_reset_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/realm_contracts.rs::RealmOrganizationAuthorization",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs::RealmOrganizationAuthorization",
       "schema": "event-payload.schema.json#/$defs/realm_organization_payload/properties/authorization"
     },
     {
@@ -1210,15 +1210,15 @@
       "schema": "event-payload.schema.json#/$defs/strand_watch_set_payload/properties/expected_value/oneOf/1"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/erasure_contracts.rs::ErasurePeerReceipt",
+      "rust_type": "crates/models-kernel/src/governance/generated/erasure_contracts.rs::ErasurePeerReceipt",
       "schema": "erasure-receipt.schema.json#/properties/peer_receipts/items"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/grant_constraint.rs::ConditionSubjectSelector",
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::ConditionSubjectSelector",
       "schema": "capability-grant.schema.json#/properties/subject/oneOf/1"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/membership_invite_contracts.rs::MembershipPayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs::MembershipPayload",
       "schema": "event-payload.schema.json#/$defs/membership_payload"
     },
     {
@@ -1306,7 +1306,7 @@
       "schema": "consent-operations.schema.json#/$defs/consent_current_read_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::PcrPrivateHandoffManifest",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::PcrPrivateHandoffManifest",
       "schema": "authority-commit-operations.schema.json#/$defs/pcr_private_handoff_manifest"
     },
     {
@@ -1422,7 +1422,7 @@
       "schema": "current-state.schema.json#/$defs/call_moderation_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/device_identity_contracts.rs::AppletManagedDeviceScope",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/device_identity_contracts.rs::AppletManagedDeviceScope",
       "schema": "event-payload.schema.json#/$defs/applet_managed_device_scope"
     },
     {
@@ -1450,15 +1450,15 @@
       "schema": "current-state.schema.json#/$defs/current_scope_read_receipt_policy"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::RealmDeviceHistoricalSignerFact",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::RealmDeviceHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/realm_device_historical_signer_fact"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::RealmControlHistoricalSignerFact",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::RealmControlHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::RealmRecoveryServiceHistoricalSignerFact",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::RealmRecoveryServiceHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/realm_recovery_service_historical_signer_fact"
     },
     {
@@ -1478,11 +1478,11 @@
       "schema": "current-state.schema.json#/$defs/realm_actor_device_authorization_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/consent_contracts.rs::ConsentReplacePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs::ConsentReplacePayload",
       "schema": "event-payload.schema.json#/$defs/consent_replace_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/consent_contracts.rs::ConsentPermission",
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs::ConsentPermission",
       "schema": "event-payload.schema.json#/$defs/consent_permission"
     },
     {
@@ -1562,7 +1562,7 @@
       "schema": "realm-actor.schema.json#/$defs/webvh_recovery_plan"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::ManagementPrivateHandoffManifest",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::ManagementPrivateHandoffManifest",
       "schema": "authority-commit-operations.schema.json#/$defs/management_private_handoff_manifest"
     },
     {
@@ -1630,43 +1630,43 @@
       "schema": "realm-actor.schema.json#/$defs/ghost_external_tuple"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusPublicationRequestBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusPublicationRequestBody",
       "schema": "account-operations.schema.json#/$defs/account_status_publication_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusPublicationResponseBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusPublicationResponseBody",
       "schema": "account-operations.schema.json#/$defs/account_status_publication_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusResolveRequestBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusResolveRequestBody",
       "schema": "account-operations.schema.json#/$defs/account_status_resolve_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::AccountStatusResolveResponseBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusResolveResponseBody",
       "schema": "account-operations.schema.json#/$defs/account_status_resolve_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::SessionRevokeRequestBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::SessionRevokeRequestBody",
       "schema": "account-operations.schema.json#/$defs/session_revoke_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_lifecycle.rs::SessionRevokeResponseBody",
+      "rust_type": "crates/models-kernel/src/account_lifecycle.rs::SessionRevokeResponseBody",
       "schema": "account-operations.schema.json#/$defs/session_revoke_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountView",
+      "rust_type": "crates/models-kernel/src/account_operations.rs::AccountView",
       "schema": "account-operations.schema.json#/$defs/account_view"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountRegisterResponseBody",
+      "rust_type": "crates/models-kernel/src/account_operations.rs::AccountRegisterResponseBody",
       "schema": "account-operations.schema.json#/$defs/account_register_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_status.rs::AccountStatusRecord",
+      "rust_type": "crates/models-kernel/src/account_status.rs::AccountStatusRecord",
       "schema": "account-operations.schema.json#/$defs/account_status_record"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_status.rs::AccountStatusReceipt",
+      "rust_type": "crates/models-kernel/src/account_status.rs::AccountStatusReceipt",
       "schema": "account-operations.schema.json#/$defs/account_status_receipt"
     },
     {
@@ -1734,15 +1734,15 @@
       "schema": "current-state.schema.json#/$defs/sidecar_exchange_controls_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::ServiceHistoricalSignerFact",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::ServiceHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/service_historical_signer_fact"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::OrdinaryRealmBootstrapUnitSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::OrdinaryRealmBootstrapUnitSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/ordinary_realm_bootstrap_unit_submission"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingUnitSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingUnitSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_unit_submission"
     },
     {
@@ -1754,47 +1754,47 @@
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_delegation"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationTerminalCertificate",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationTerminalCertificate",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_terminal_certificate"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationSingleUseBinding",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationSingleUseBinding",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_single_use_binding"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationEvidence",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationEvidence",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_evidence"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationUnitSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationUnitSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_unit_submission"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationFederationSubmission",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationFederationSubmission",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_federation_submission"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::OrdinaryRealmBootstrapAcceptanceOutcome",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::OrdinaryRealmBootstrapAcceptanceOutcome",
       "schema": "authority-commit-operations.schema.json#/$defs/ordinary_realm_bootstrap_acceptance_outcome"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingAcceptanceOutcome",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingAcceptanceOutcome",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_acceptance_outcome"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MembershipCompensationAcceptanceOutcome",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MembershipCompensationAcceptanceOutcome",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_acceptance_outcome"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerAuthorityForwardResponseBody",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerAuthorityForwardResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/peer_authority_forward_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerCommittedReplicationResponseBody",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerCommittedReplicationResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/peer_committed_replication_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::RegisteredAtomicUnitRejection",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::RegisteredAtomicUnitRejection",
       "schema": "authority-commit-operations.schema.json#/$defs/registered_atomic_unit_rejection"
     },
     {
@@ -1802,11 +1802,11 @@
       "schema": "authority-commit-operations.schema.json#/$defs/peer_registered_atomic_unit_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingMissingDependencyList",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingMissingDependencyList",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_missing_dependency_list"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingDependencyMissingProblem",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::DirectConversationFoundingDependencyMissingProblem",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_dependency_missing_problem"
     },
     {
@@ -1910,87 +1910,87 @@
       "schema": "contact-operations.schema.json#/$defs/contact_peer_endpoint"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageTarget",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageTarget",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessageTarget"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesSendRequestBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesSendRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesSendRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageDeliveredEntry",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageDeliveredEntry",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessageDeliveredEntry"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessageUnknownEntry",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessageUnknownEntry",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessageUnknownEntry"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesSendResponseBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesSendResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesSendResponseBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesGetResponseBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesGetResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesGetResponseBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesAcknowledgementRequestBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesAcknowledgementRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesAcknowledgementRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_messages.rs::DeviceMessagesAcknowledgementResponseBody",
+      "rust_type": "crates/models-kernel/src/device_messages.rs::DeviceMessagesAcknowledgementResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/DeviceMessagesAcknowledgementResponseBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingTargetProof",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingTargetProof",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_target_proof"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStageRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStageRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_stage_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStageResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStageResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_stage_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingBootstrap",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingBootstrap",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_bootstrap"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingFinalizeRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingFinalizeRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_finalize_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingFinalizeResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingFinalizeResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_finalize_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingResolveRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingResolveRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_resolve_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingCodeClaimRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingCodeClaimRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_code_claim_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingCodeClaimResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingCodeClaimResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_code_claim_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStatusRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStatusRequestBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_status_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::DevicePairingStatusResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingStatusResponseBody",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_status_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::AccountDevicePairRequestBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairRequestBody",
       "schema": "agent-operations.schema.json#/$defs/account_device_pair_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/device_pairing.rs::AccountDevicePairResponseBody",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairResponseBody",
       "schema": "agent-operations.schema.json#/$defs/account_device_pair_response_body"
     },
     {
@@ -2038,19 +2038,19 @@
       "schema": "event-payload.schema.json#/$defs/capture_timeout_basis"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/capability.rs::CapabilityGrantPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/capability.rs::CapabilityGrantPayload",
       "schema": "event-payload.schema.json#/$defs/capability_grant_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/device_identity.rs::DeviceReanchorPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/device_identity.rs::DeviceReanchorPayload",
       "schema": "event-payload.schema.json#/$defs/device_reanchor_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/device_identity.rs::DeviceAuthorizePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/device_identity.rs::DeviceAuthorizePayload",
       "schema": "event-payload.schema.json#/$defs/device_authorize_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/key_backup.rs::KeyBackupActiveSeries",
+      "rust_type": "crates/models-kernel/src/events_payloads/key_backup.rs::KeyBackupActiveSeries",
       "schema": "key-backup-active-series.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
@@ -2072,23 +2072,23 @@
       "schema": "event-payload.schema.json#/$defs/mimi_room_binding_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisBindingProposalCarrier",
+      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisBindingProposalCarrier",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_binding_proposal_carrier"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisPayload",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/mls.rs::MlsGenesisCreatorLeafAuthority",
+      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisCreatorLeafAuthority",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_creator_leaf_authority"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::ModerationDecisionLiftPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/moderation.rs::ModerationDecisionLiftPayload",
       "schema": "event-payload.schema.json#/$defs/moderation_decision_lift_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::ModerationDecisionPayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/moderation.rs::ModerationDecisionPayload",
       "schema": "event-payload.schema.json#/$defs/moderation_decision_payload"
     },
     {
@@ -2096,27 +2096,27 @@
       "schema": "event-payload.schema.json#/$defs/preview_policy_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmGovernanceStationChangePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGovernanceStationChangePayload",
       "schema": "event-payload.schema.json#/$defs/realm_governance_station_change_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::FoundingDeviceDescriptor",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::FoundingDeviceDescriptor",
       "schema": "realm-genesis.schema.json#/$defs/founding_device_descriptor"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmGenesis",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGenesis",
       "schema": "realm-genesis.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmProfile",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmProfile",
       "schema": "realm-profile.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::MediaServiceFocus",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::MediaServiceFocus",
       "schema": "event-payload.schema.json#/$defs/media_service_focus"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmMediaServicePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmMediaServicePayload",
       "schema": "event-payload.schema.json#/$defs/realm_media_service_payload"
     },
     {
@@ -2168,117 +2168,117 @@
       "schema": "current-state.schema.json#/$defs/current_moderation_state"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/agent_artifacts.rs::DeviceMetadata",
+      "rust_type": "crates/models-kernel/src/governance/agent_artifacts.rs::DeviceMetadata",
       "schema": "agent-operations.schema.json#/$defs/device_metadata"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/agent_membership_cascade.rs::AgentControllerMembershipBinding",
+      "rust_type": "crates/models-kernel/src/governance/agent_membership_cascade.rs::AgentControllerMembershipBinding",
       "schema": "agent-membership-cascade.schema.json#/$defs/agent_controller_membership_binding"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/agent_membership_cascade.rs::AgentCleanupRecord",
+      "rust_type": "crates/models-kernel/src/governance/agent_membership_cascade.rs::AgentCleanupRecord",
       "schema": "agent-membership-cascade.schema.json#/$defs/agent_cleanup_record"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::EffectiveCapabilityGrantView",
+      "rust_type": "crates/models-kernel/src/governance/authorization.rs::EffectiveCapabilityGrantView",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveCapabilityGrantView"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/authorization.rs::EffectiveGrantSnapshot",
+      "rust_type": "crates/models-kernel/src/governance/authorization.rs::EffectiveGrantSnapshot",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveGrantSnapshot"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/erasure.rs::ErasureReceiptPackage",
+      "rust_type": "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptPackage",
       "schema": "erasure-receipt-operations.schema.json#/$defs/erasure_receipt_package"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/erasure.rs::ErasureReceiptAcceptance",
+      "rust_type": "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptAcceptance",
       "schema": "erasure-receipt-operations.schema.json#/$defs/erasure_receipt_acceptance"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/erasure.rs::ErasureReceipt",
+      "rust_type": "crates/models-kernel/src/governance/erasure.rs::ErasureReceipt",
       "schema": "erasure-receipt.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/grant_constraint.rs::CapabilityGrant",
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::CapabilityGrant",
       "schema": "capability-grant.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/holder_quarantine.rs::HolderQuarantine",
+      "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantine",
       "schema": "holder-quarantine.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorIssueRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorIssueRequestBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_issue_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorRotateRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorRotateRequestBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_rotate_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorRevokeRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorRevokeRequestBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_revoke_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorIssueResponseBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorIssueResponseBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_issue_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteAddress",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteAddress",
       "schema": "invite-delivery-request.schema.json#/$defs/invite_address"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::PrincipalLocator",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::PrincipalLocator",
       "schema": "principal-locator.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::PrincipalLocatorProof",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::PrincipalLocatorProof",
       "schema": "principal-locator.schema.json#/$defs/principal_locator_proof"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::SelfInviteDispatchRequestBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::SelfInviteDispatchRequestBody",
       "schema": "invite-delivery-request.schema.json#/$defs/self_invite_dispatch_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteDeliveryResponseBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteDeliveryResponseBody",
       "schema": "invite-delivery-request.schema.json#/$defs/invite_delivery_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteReceivePolicy",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteReceivePolicy",
       "schema": "invite-receive-policy.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::DisclosurePolicy",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::DisclosurePolicy",
       "schema": "invite-receive-policy.schema.json#/$defs/disclosure_policy"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteCreatePayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteCreatePayload",
       "schema": "event-payload.schema.json#/$defs/invite_create_payload",
       "comparison": "rust_fields_subset",
       "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/membership_invite.rs::InviteAcceptPayload",
+      "rust_type": "crates/models-kernel/src/governance/membership_invite.rs::InviteAcceptPayload",
       "schema": "event-payload.schema.json#/$defs/invite_accept_payload",
       "comparison": "rust_fields_subset",
       "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/operation_wire.rs::Policy",
+      "rust_type": "crates/models-kernel/src/governance/operation_wire.rs::Policy",
       "schema": "policy.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/operation_wire.rs::ManagementReviewRequirement",
+      "rust_type": "crates/models-kernel/src/governance/operation_wire.rs::ManagementReviewRequirement",
       "schema": "policy.schema.json#/$defs/management_review_requirement"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmLinkView",
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkView",
       "schema": "realm-link-operations.schema.json#/$defs/realm_link_view"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmOrganizationRelationshipView",
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmOrganizationRelationshipView",
       "schema": "realm-organization-operations.schema.json#/$defs/realm_organization_relationship_view"
     },
     {
@@ -2286,7 +2286,7 @@
       "schema": "realm-join-candidate.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_lifecycle.rs::HistoryAccessPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::HistoryAccessPayload",
       "schema": "event-payload.schema.json#/$defs/history_access_payload"
     },
     {
@@ -2322,23 +2322,23 @@
       "schema": "mimi-operations.schema.json#/$defs/mimi_proxy_download_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_group_state_material.rs::MlsGroupStateMaterialRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_group_state_material.rs::MlsGroupStateMaterialRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_group_state_material.rs::MlsMemberGroupStateMaterialReadRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_group_state_material.rs::MlsMemberGroupStateMaterialReadRequestBody",
       "schema": "mls-roster-authority.schema.json#/$defs/mls_member_group_state_material_read_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_group_state_material.rs::MlsGroupStateMaterialResponseBody",
+      "rust_type": "crates/models-kernel/src/mls_group_state_material.rs::MlsGroupStateMaterialResponseBody",
       "schema": "service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsMemberRosterAuthorityReadRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsMemberRosterAuthorityReadRequestBody",
       "schema": "mls-roster-authority.schema.json#/$defs/mls_member_roster_authority_read_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterAuthorityReadRequestBody",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadRequestBody",
       "schema": "mls-roster-authority.schema.json#/$defs/mls_roster_authority_read_request_body"
     },
     {
@@ -2522,7 +2522,7 @@
       "schema": "principal-operations.schema.json#/$defs/prepared_event_draft"
     },
     {
-      "rust_type": "crates/models-collaboration/src/session_grants.rs::SessionGrantDpopBindingProof",
+      "rust_type": "crates/models-kernel/src/session_grants.rs::SessionGrantDpopBindingProof",
       "schema": "service-operation-dtos.schema.json#/$defs/SessionGrantDpopBindingProof"
     },
     {
@@ -3396,19 +3396,19 @@
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_delegation_core"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/invite_addressing.rs::InviteLocatorRevokeResponseBody",
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorRevokeResponseBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_revoke_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_governance.rs::RealmLinkPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkPayload",
       "schema": "event-payload.schema.json#/$defs/realm_link_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_lifecycle.rs::RealmAssetPrivacyPolicyPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmAssetPrivacyPolicyPayload",
       "schema": "event-payload.schema.json#/$defs/realm_asset_privacy_policy_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_lifecycle.rs::RealmSchemaPayload",
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmSchemaPayload",
       "schema": "event-payload.schema.json#/$defs/realm_schema_payload"
     },
     {
@@ -3482,7 +3482,7 @@
       "schema": "did-binding-contracts.schema.json#/$defs/resolver_policy_snapshot"
     },
     {
-      "rust_type": "crates/models-collaboration/src/account_operations.rs::AccountRegisterRequestBody",
+      "rust_type": "crates/models-kernel/src/account_operations.rs::AccountRegisterRequestBody",
       "schema": "account-operations.schema.json#/$defs/account_register_request_body"
     },
     {
@@ -3502,7 +3502,7 @@
       "reason": "Named core members are checked here; the registered flattened variant or open extension map supplies the remaining canonical members."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm.rs::RealmPolicyBundlePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmPolicyBundlePayload",
       "schema": "event-payload.schema.json#/$defs/realm_policy_bundle_payload"
     },
     {
@@ -3587,7 +3587,7 @@
       "schema": "key-backup.schema.json#/properties/source_commit_ref"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/holder_quarantine.rs::HolderQuarantineInvalidation",
+      "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantineInvalidation",
       "schema": "holder-quarantine.schema.json#/$defs/consent_revoke_invalidation"
     },
     {
@@ -3676,47 +3676,47 @@
       "schema": "service-operation-dtos.schema.json#/$defs/AccountLogoutRequestBody"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkProof",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkProof",
       "schema": "realm-invite-link.schema.json#/$defs/proof"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkLimits",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkLimits",
       "schema": "realm-invite-link.schema.json#/$defs/limits"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkCreatePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkCreatePayload",
       "schema": "realm-invite-link.schema.json#/$defs/create_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkRevokePayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkRevokePayload",
       "schema": "realm-invite-link.schema.json#/$defs/revoke_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkAcceptPayload",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkAcceptPayload",
       "schema": "realm-invite-link.schema.json#/$defs/accept_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkDefinitionValue",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkDefinitionValue",
       "schema": "realm-invite-link.schema.json#/$defs/definition_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkUseRecord",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkUseRecord",
       "schema": "realm-invite-link.schema.json#/$defs/use_record"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkView",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_invite_link_contracts.rs::RealmInviteLinkView",
       "schema": "realm-invite-link.schema.json#/$defs/view"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/realm_invite_link.rs::RealmInviteLinkToken",
+      "rust_type": "crates/models-kernel/src/governance/realm_invite_link.rs::RealmInviteLinkToken",
       "schema": "realm-invite-link-token.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/content_history_contracts.rs::ContentRecoverySource",
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoverySource",
       "schema": "content-encryption.schema.json#/$defs/recovery_source"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/authority_commit_contracts.rs::AgentRuntimeHistoricalSignerFact",
+      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::AgentRuntimeHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/agent_runtime_historical_signer_fact"
     },
     {
@@ -3788,7 +3788,7 @@
       "schema": "content-encryption.schema.json#/$defs/recovery_inventory"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupSource",
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupSource",
       "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source"
     },
     {
@@ -3836,7 +3836,7 @@
       "schema": "content-encryption.schema.json#/$defs/recovery_source_attestation"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/mls_roster_authority_contracts.rs::MlsRosterRecoverySigningKey",
+      "rust_type": "crates/models-kernel/src/generated/mls_roster_authority_contracts.rs::MlsRosterRecoverySigningKey",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_recovery_signing_key"
     },
     {
@@ -3848,7 +3848,7 @@
       "schema": "content-encryption.schema.json#/$defs/backup_source_attestation"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/content_history_contracts.rs::ContentBackupSource",
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentBackupSource",
       "schema": "content-encryption.schema.json#/$defs/backup_source"
     },
     {
@@ -4112,7 +4112,7 @@
       "schema": "did-binding-contracts.schema.json#/$defs/organization_governance"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
+      "rust_type": "crates/models-kernel/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact"
     },
     {
@@ -4140,19 +4140,19 @@
       "schema": "event-payload.schema.json#/$defs/reaction_remove_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit/compensation.rs::CompensationStationSigner",
+      "rust_type": "crates/models-kernel/src/authority_commit/compensation.rs::CompensationStationSigner",
       "schema": "authority-commit-operations.schema.json#/$defs/compensation_station_signer"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit/compensation.rs::MembershipCompensationSignerFact",
+      "rust_type": "crates/models-kernel/src/authority_commit/compensation.rs::MembershipCompensationSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_signer_fact"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::OwnedAgentStreamScanRequestBody",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::OwnedAgentStreamScanRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/owned_agent_stream_scan_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::MlsAddClaimSource",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::MlsAddClaimSource",
       "schema": "authority-commit-operations.schema.json#/$defs/mls_add_claim_source"
     },
     {
@@ -4160,7 +4160,7 @@
       "schema": "consent-operations.schema.json#/$defs/peer_consent_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/realm_join_intake_contracts.rs::OwnedAgentContentIntent",
+      "rust_type": "crates/models-kernel/src/governance/generated/realm_join_intake_contracts.rs::OwnedAgentContentIntent",
       "schema": "realm-join-intake.schema.json#/$defs/owned_agent_content_intent"
     },
     {
@@ -4234,7 +4234,7 @@
       "schema": "agent-operations.schema.json#/$defs/sidecar_view/properties/effective_endpoints/items"
     },
     {
-      "rust_type": "crates/models-collaboration/src/governance/generated/membership_invite_contracts.rs::MembershipCleanup",
+      "rust_type": "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs::MembershipCleanup",
       "schema": "event-payload.schema.json#/$defs/membership_payload/properties/cleanup"
     },
     {
@@ -4306,19 +4306,19 @@
       "schema": "push-rules.schema.json#/$defs/push_rule"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterInstallationManifest",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationManifest",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_manifest"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterInstallationSource",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationSource",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_source"
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_read_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/moderation.rs::ModerationReviewResolvePayload",
+      "rust_type": "crates/models-kernel/src/events_payloads/moderation.rs::ModerationReviewResolvePayload",
       "schema": "event-payload.schema.json#/$defs/moderation_review_resolve_payload"
     },
     {
@@ -4348,11 +4348,11 @@
       "reason": "Namespaced extension objects use serde(flatten); the core fields remain bound to the client_ui_state schema."
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::ProjectHeadQuery",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::ProjectHeadQuery",
       "schema": "authority-commit-operations.schema.json#/$defs/project_head_query"
     },
     {
-      "rust_type": "crates/models-collaboration/src/authority_commit.rs::ProjectHeadFreshness",
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::ProjectHeadFreshness",
       "schema": "authority-commit-operations.schema.json#/$defs/project_head_freshness"
     }
   ],
@@ -4366,7 +4366,7 @@
       "reason": "This closed Rust projection admits product Signal delivery authority and rejects call_invitation material. The schema delivery_authority union additionally permits an invitation delivery view, which this product projection does not implement; serde(deny_unknown_fields) prevents silently accepting that unsupported material."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/event_wire.rs::VerificationStubSubject",
+      "rust_type": "crates/models-kernel/src/events_payloads/event_wire.rs::VerificationStubSubject",
       "reason": "Documented counterpart is not field-set exact; Rust-only=['kind', 'subject_ref'], Spec-only=['commit_inclusion', 'completed_at', 'event_digest', 'legal_hold_ref', 'receipt_id', 'redaction_authorization_ref', 'retained_digests', 'scope', 'stub_schema', 'subject', 'trigger']."
     }
   ]
