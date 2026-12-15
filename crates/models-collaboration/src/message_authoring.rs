@@ -75,9 +75,23 @@ pub enum MessageAuthoringContent {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, remote = "Self")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MessageAuthoringIntent {
+    /// Frozen when the user creates the plaintext Sidecar intent, never refreshed at send time.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub participant_authority_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
+    )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
+    pub audience_revision: Option<u64>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -100,7 +114,42 @@ pub struct MessageAuthoringIntent {
     pub reply_to_id: Option<String>,
 }
 
+impl Serialize for MessageAuthoringIntent {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_audience()
+            .map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for MessageAuthoringIntent {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let intent = Self::deserialize(deserializer)?;
+        intent
+            .validate_audience()
+            .map_err(serde::de::Error::custom)?;
+        Ok(intent)
+    }
+}
+
 impl MessageAuthoringIntent {
+    fn validate_audience(&self) -> Result<()> {
+        if self.participant_authority_digest.is_some() != self.audience_revision.is_some()
+            || (self.audience_revision.is_some()
+                && matches!(self.content, MessageAuthoringContent::Mls { .. }))
+        {
+            return Err(WireError::Protocol(
+                "Sidecar audience evidence must be paired and plaintext only".into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Verify the exact local intent before Event ID derivation or signing.
     /// Native qualification and current Direct-reference checks remain external.
     pub fn validate_encryption_binding(
@@ -108,6 +157,7 @@ impl MessageAuthoringIntent {
         event: &Event,
         actual_producer: &ContentEndpoint,
     ) -> Result<()> {
+        self.validate_audience()?;
         if self.sidecar_exchange_ref.is_some()
             && (self.sidecar_exchange_binding.is_some() || self.reply_to_id.is_some())
         {
@@ -199,8 +249,8 @@ impl MessageAuthoringIntent {
 
     pub fn payload(&self) -> MessageCreatePayload {
         let mut payload = MessageCreatePayload {
-            participant_authority_digest: None,
-            audience_revision: None,
+            participant_authority_digest: self.participant_authority_digest.clone(),
+            audience_revision: self.audience_revision,
             strand_id: Some(self.strand_id.clone()),
             track_name: match self.track_name {
                 MessageTrackName::Discussion => Some("discussion".to_owned()),

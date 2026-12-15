@@ -613,7 +613,7 @@ pub struct SidecarAudienceState {
 }
 
 /// Exact private projection signed by the governance Station.
-#[derive(Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SidecarAudienceUnsigned {
     pub realm_id: RealmId,
     pub participant_authority_digest: Hash,
@@ -648,17 +648,74 @@ impl SidecarAudienceUnsigned {
 }
 
 impl SidecarAudienceState {
+    /// Check the signed identity against independently established stream and home.
+    /// This does not authenticate the signature.
+    pub fn validate_binding(
+        &self,
+        stream: &arkret_wire::StreamRef,
+        home: &DidCoreId,
+    ) -> Result<()> {
+        if !matches!(stream, arkret_wire::StreamRef::Realm { realm_id } if realm_id == &self.realm_id)
+            || &self.governance_station_id != home
+            || self
+                .signature
+                .signature_algorithm
+                .as_ref()
+                .is_some_and(|alg| alg.as_str() != "Ed25519")
+        {
+            return Err(WireError::Protocol(
+                "Sidecar audience stream, home or signature algorithm mismatch".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Compare authenticated cuts. A full refresh may bridge a gap only after
+    /// separately re-establishing current access and history for this stream.
+    pub fn validate_refresh_from(&self, previous: &Self) -> Result<()> {
+        if self.realm_id != previous.realm_id
+            || self.governance_station_id != previous.governance_station_id
+            || self.audience_revision < previous.audience_revision
+            || (previous.encryption_mode == SidecarEncryptionMode::MlsRequired
+                && self.encryption_mode != previous.encryption_mode)
+            || (self.audience_revision == previous.audience_revision
+                && (self.participant_authority_digest != previous.participant_authority_digest
+                    || self.encryption_mode != previous.encryption_mode
+                    || (!previous.confirmation_pending && self.confirmation_pending)))
+        {
+            return Err(WireError::Protocol(
+                "Sidecar audience rollback or conflicting cut".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// A sequential window may only repeat, confirm, or advance one revision.
+    pub fn validate_successor_of(&self, previous: &Self) -> Result<()> {
+        self.validate_refresh_from(previous)?;
+        if self.audience_revision - previous.audience_revision > 1 {
+            return Err(WireError::Protocol(
+                "Sidecar audience gap requires fresh verified material".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn unsigned(&self) -> SidecarAudienceUnsigned {
+        SidecarAudienceUnsigned {
+            realm_id: self.realm_id.clone(),
+            participant_authority_digest: self.participant_authority_digest.clone(),
+            audience_revision: self.audience_revision,
+            encryption_mode: self.encryption_mode,
+            confirmation_pending: self.confirmation_pending,
+            governance_station_id: self.governance_station_id.clone(),
+            issued_at: self.issued_at,
+        }
+    }
+
     /// The caller verifies this transcript with the home assertion key at issued_at.
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        let mut value =
-            serde_json::to_value(self).map_err(|e| WireError::Protocol(e.to_string()))?;
-        value
-            .as_object_mut()
-            .ok_or_else(|| WireError::Protocol("invalid audience state".into()))?
-            .remove("signature");
-        let mut bytes = b"ak.sidecar.audience_state.v1\n".to_vec();
-        bytes.extend(arkret_canonical::canonical_json_bytes(&value)?);
-        Ok(bytes)
+        self.unsigned().signing_bytes()
     }
 }
 

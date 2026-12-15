@@ -1,6 +1,6 @@
 {
   "summary": {
-    "total": 462,
+    "total": 461,
     "scope": {
       "repositories": [
         "arkret-rust-sdk",
@@ -75,7 +75,7 @@
     "by_category": {
       "closed_dispatch": 3,
       "json_authoring": 105,
-      "json_path_mutation": 79,
+      "json_path_mutation": 78,
       "paired_api": 12,
       "public_value_field": 263
     },
@@ -83,18 +83,18 @@
       "independent": 11,
       "internal_or_fixture": 21,
       "open_json": 40,
-      "polymorphic_boundary": 390
+      "polymorphic_boundary": 389
     },
     "by_lifecycle": {
-      "retained_boundary": 462
+      "retained_boundary": 461
     },
     "by_decision": {
       "independent": 13,
       "open": 40,
-      "raw": 409
+      "raw": 408
     },
     "by_owner_repository": {
-      "arkret-rust-sdk": 163,
+      "arkret-rust-sdk": 162,
       "bridges": 4,
       "coauth": 37,
       "codmin": 1,
@@ -109,7 +109,7 @@
       "open_json": 3,
       "open_json_container": 4,
       "open_map": 34,
-      "unknown": 415
+      "unknown": 414
     }
   },
   "entries": [
@@ -9139,7 +9139,7 @@
       "evidence": "json!({ \"event_id\": event_id.clone(), \"kind\": event_kind_str::MESSAGE_CREATE, \"actor_id\": actor, \"strand_id\": message.strand_id.clone(), \"message_id\": protocol_message_id.clone(), \"encrypted_content\": true, \"status\": status, })"
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/mod.rs::submit_source_routed_sidecar_message:55bd47a0ed1218e7",
+      "finding": "json_authoring:inkson/src/views/chat/mod.rs::submit_source_routed_sidecar_message:cf3d0bbfe2f0ea84",
       "category": "json_authoring",
       "rust_field": null,
       "crate": null,
@@ -9161,7 +9161,7 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary.",
-      "evidence": "json!({ \"scope_ref\": effective_scope, \"event_id\": event_id.clone(), \"kind\": event_kind_str::MESSAGE_CREATE, \"actor_id\": controller_principal_id, \"strand_id\": attached_source_strand_id, \"message_id\": protocol_message_id, \"encrypted_content\": !plaintext, \"status\": status, })"
+      "evidence": "json!({ \"scope_ref\": effective_scope, \"event_id\": event_id.clone(), \"kind\": event_kind_str::MESSAGE_CREATE, \"actor_id\": controller_principal_id, \"strand_id\": private_strand, \"message_id\": protocol_message_id, \"encrypted_content\": !plaintext, \"status\": status, })"
     },
     {
       "finding": "json_authoring:inkson/src/views/chat/model/events.rs::local_redaction_tombstone_for_message:be34ec6afe5d11b9",
@@ -10262,31 +10262,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated.",
       "evidence": "proof.remove(\"signature\");"
-    },
-    {
-      "finding": "json_path_mutation:crates/models-collaboration/src/sidecar.rs::signing_bytes:addb37bb3db9e798",
-      "category": "json_path_mutation",
-      "rust_field": null,
-      "crate": null,
-      "file": "crates/models-collaboration/src/sidecar.rs",
-      "path": "crates/models-collaboration/src/sidecar.rs",
-      "owner": "signing_bytes",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "signing_bytes",
-      "field": "signature",
-      "discriminator": null,
-      "data_field": "signature",
-      "rust_type": null,
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning signature",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated.",
-      "evidence": ".remove(\"signature\");"
     },
     {
       "finding": "json_path_mutation:crates/models-crypto/src/http_bodies.rs::signed_receipt_canonical_signing_bytes:fa751b582c4c97b1",

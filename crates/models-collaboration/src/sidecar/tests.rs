@@ -681,7 +681,9 @@ fn private_message_intent_projects_exchange_ref_and_pairs_plaintext_evidence() {
     use crate::message_authoring::{MessageAuthoringContent, MessageAuthoringIntent};
     use crate::objects::strand::SidecarExchangeRef;
 
-    let intent = MessageAuthoringIntent {
+    let mut intent = MessageAuthoringIntent {
+        participant_authority_digest: None,
+        audience_revision: None,
         sidecar_exchange_ref: Some(SidecarExchangeRef {
             request_event_id: event_id(4),
         }),
@@ -702,10 +704,18 @@ fn private_message_intent_projects_exchange_ref_and_pairs_plaintext_evidence() {
         wire["metadata"]["sidecar_exchange_ref"],
         json!({"request_event_id":event_id(4)})
     );
-    payload.audience_revision = Some(u64::MAX);
-    assert!(payload.to_value().is_err());
-    payload.participant_authority_digest =
+    intent.audience_revision = Some(u64::MAX);
+    assert!(serde_json::to_value(&intent).is_err());
+    assert!(intent.payload().to_value().is_err());
+    intent.participant_authority_digest =
         Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(b"audience")).unwrap());
+    let mut encoded = serde_json::to_value(&intent).unwrap();
+    assert_eq!(encoded["audience_revision"], u64::MAX.to_string());
+    payload = serde_json::from_value::<MessageAuthoringIntent>(encoded.clone())
+        .unwrap()
+        .payload();
+    encoded["participant_authority_digest"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<MessageAuthoringIntent>(encoded).is_err());
     assert_eq!(
         payload.to_value().unwrap()["audience_revision"],
         u64::MAX.to_string()

@@ -219,6 +219,16 @@ impl SidecarSyncEntry {
         }
         if let Some(states) = &self.event_states {
             validate_event_states(states)?;
+            if states.iter().any(|row| {
+                !self
+                    .committed_events
+                    .iter()
+                    .any(|item| item.commit().event_ref == row.event_id)
+            }) {
+                return Err(protocol_error(
+                    "Sidecar event state belongs to another window",
+                ));
+            }
         }
         Ok(())
     }
