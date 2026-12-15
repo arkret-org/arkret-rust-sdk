@@ -171,18 +171,6 @@ pub struct KeyBackup {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub custodian_actor_id: Option<ActorId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub custody_authorization_ref: Option<EventId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
     #[serde(default, flatten)]
     pub extra: XExtensionMap,
@@ -222,11 +210,11 @@ impl<'de> Deserialize<'de> for KeyBackup {
 }
 
 impl KeyBackup {
-    /// Owner-addressed, original Agent deposit. Replacement packets signed by a
-    /// Human Device do not reuse the Agent authorization or its frozen key.
+    /// Owner-addressed, original Agent deposit (`sidecar_agent_runtime_deposit`):
+    /// a single Sidecar Realm chat root or Agent-produced Call capture segment key.
     pub fn is_sidecar_deposit(&self) -> bool {
         self.signature_proof.agent_authorization_event_ref.is_some()
-            && matches!(self.contents.as_slice(), [item] if item.is_sidecar_item())
+            && matches!(self.contents.as_slice(), [item] if item.is_sidecar_deposit_item())
     }
     pub fn validate_deposit_author(&self, agent: &arkret_wire::AccountId) -> Result<()> {
         self.validate()?;
@@ -266,8 +254,6 @@ impl KeyBackup {
                 if self.expires_at.is_some()
                     || self.source_commit_ref.is_some()
                     || self.recovery_policy_ref.is_some()
-                    || self.custodian_actor_id.is_some()
-                    || self.custody_authorization_ref.is_some()
                     || self.device_id.is_none()
                     || self.signature_proof.device_authorize_event_id.is_none()
                     || self.signature_proof.agent_authorization_event_ref.is_some()
@@ -296,9 +282,6 @@ impl KeyBackup {
                 false
             }
         };
-        if self.custodian_actor_id.is_some() != self.custody_authorization_ref.is_some() {
-            return protocol("Agent backup custody subject and authorization must appear together");
-        }
         if self
             .contents
             .iter()
@@ -306,7 +289,6 @@ impl KeyBackup {
             && (self.contents.len() != 1
                 || self.actor_id.as_account_id().is_none()
                 || self.mixed_secret_storage.unwrap_or(false)
-                || self.custodian_actor_id.is_some()
                 || native
                 || self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey
                 || self.encryption.hpke_suite.as_deref()
@@ -316,14 +298,23 @@ impl KeyBackup {
             return protocol("Sidecar backup requires a single recovery HPKE item for its owner");
         }
         if self.signature_proof.agent_authorization_event_ref.is_some()
-            && (self.is_sidecar_deposit() != self.custodian_actor_id.is_none()
-                || self.is_sidecar_deposit()
-                    && self.signature_proof.signature_algorithm
-                        != KeyBackupSignatureAlgorithm::Ed25519
+            && (!self.is_sidecar_deposit()
+                || self.actor_id.as_account_id().is_none()
+                || self.mixed_secret_storage.unwrap_or(false)
+                || native
+                || (self.contents[0].item_kind == SecretStorageItemKind::ContentEpochRoot
+                    && self.recovery_policy_ref.is_none())
+                || self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey
+                || self.encryption.hpke_suite.as_deref()
+                    != Some(HPKE_SUITE_X25519_CHACHA20POLY1305_V1)
+                || self.encryption.aead.name != KeyBackupAeadName::Chacha20Poly1305
+                || self.signature_proof.signature_algorithm != KeyBackupSignatureAlgorithm::Ed25519
                 || self.source_commit_ref.is_some()
                 || self.device_id.is_some())
         {
-            return protocol("Agent backup cannot borrow Human Device or generation proof");
+            return protocol(
+                "Agent backup is restricted to a single owner-addressed Sidecar deposit",
+            );
         }
         self.encryption.validate()?;
         let root_count = self
@@ -461,7 +452,7 @@ impl KeyBackup {
             return Err(mismatch("backup does not select a recovery public key"));
         }
         BackupRecoveryRecipient {
-            subject: self.custodian_actor_id.as_ref().unwrap_or(&self.actor_id),
+            subject: &self.actor_id,
             policy_ref: self.recovery_policy_ref.as_ref().ok_or_else(|| {
                 mismatch("recovery public key backup has no recovery policy reference")
             })?,
@@ -1042,6 +1033,14 @@ impl TryFrom<StorageIndexWire> for SecretStorageContentIndex {
 impl SecretStorageContentIndex {
     pub fn is_sidecar_item(&self) -> bool {
         self.item_kind == SecretStorageItemKind::CallCaptureSegmentKey
+    }
+
+    pub fn is_sidecar_deposit_item(&self) -> bool {
+        self.item_kind == SecretStorageItemKind::CallCaptureSegmentKey
+            || (self.item_kind == SecretStorageItemKind::ContentEpochRoot
+                && self.root_context.as_ref().is_some_and(|ctx| {
+                    matches!(ctx.effective_scope, arkret_wire::ScopeRef::Realm { .. })
+                }))
     }
 
     pub fn capture(coords: crate::CallCaptureSegmentCoordinates) -> Self {

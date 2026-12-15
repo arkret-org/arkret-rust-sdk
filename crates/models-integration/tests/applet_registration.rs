@@ -6,7 +6,7 @@ use arkret_models_identity::DidDocument;
 use arkret_models_integration::{
     AppletBotAuthoringRequestBasis, AppletDidMethodVersionEvidence, AppletEndpointAuth,
     AppletEndpointEntry, AppletEndpointMethod, AppletInstallAuthoringRequestBasis,
-    AppletInstallPlan, AppletInstallPreviewRequestBody, AppletManagedActorAuthoringRequest,
+    AppletInstallPlan, AppletInstallPrepareRequestBody, AppletManagedActorAuthoringRequest,
     AppletManagedActorPurpose, AppletNamespaceDomain, AppletNamespaceEntry, AppletPackage,
     AppletPingResponseBody, AppletRegistrationEpochEvidence, AppletRegistrationEpochTranscript,
     AppletRegistrationPayload, AppletTransactionResponseBody, AppletWireNamespaces, DetachedProof,
@@ -868,12 +868,12 @@ fn sample_authoring_request() -> AppletManagedActorAuthoringRequest {
 
 #[test]
 fn bot_preview_binds_the_signed_authoring_basis() {
-    use arkret_models_integration::{AppletBotPreviewRequestBody, AppletBotPreviewResponseBody};
-    let response = AppletBotPreviewResponseBody {
+    use arkret_models_integration::{AppletBotPrepareRequestBody, AppletBotPrepareResponseBody};
+    let response = AppletBotPrepareResponseBody {
         authoring_request: sample_authoring_request(),
     };
     let basis = response.authoring_request.basis.bot().unwrap();
-    let request = AppletBotPreviewRequestBody {
+    let request = AppletBotPrepareRequestBody {
         effective_scope: basis.effective_scope.clone(),
         service_id: basis.service_id.clone(),
         request_id: basis.request_id.clone(),
@@ -886,10 +886,10 @@ fn bot_preview_binds_the_signed_authoring_basis() {
 
 #[test]
 fn bot_preview_and_signed_basis_share_prepared_display_names() {
-    use arkret_models_integration::{AppletBotAuthoringRequestBasis, AppletBotPreviewRequestBody};
+    use arkret_models_integration::{AppletBotAuthoringRequestBasis, AppletBotPrepareRequestBody};
     let sample = sample_authoring_request();
     let mut basis = sample.basis.bot().unwrap().clone();
-    let mut request = AppletBotPreviewRequestBody {
+    let mut request = AppletBotPrepareRequestBody {
         effective_scope: basis.effective_scope.clone(),
         service_id: basis.service_id.clone(),
         request_id: basis.request_id.clone(),
@@ -912,7 +912,7 @@ fn bot_preview_and_signed_basis_share_prepared_display_names() {
         assert_eq!(request.validate().is_ok(), valid);
         assert_eq!(basis.validate().is_ok(), valid);
         assert_eq!(
-            serde_json::from_value::<AppletBotPreviewRequestBody>(json!(request)).is_ok(),
+            serde_json::from_value::<AppletBotPrepareRequestBody>(json!(request)).is_ok(),
             valid
         );
         assert_eq!(
@@ -943,7 +943,7 @@ fn install_preview_has_only_package_and_authoring_basis() {
         json!({"grant_id": "ak:grant:AUiSHUfqumU5_UtRrOIga2jjSmucw5MpSQdam3TtzPQu"}),
     )
     .unwrap();
-    let request = AppletInstallPreviewRequestBody {
+    let request = AppletInstallPrepareRequestBody {
         authoring_request_basis: AppletInstallAuthoringRequestBasis {
             schema: "ak.schema.applet_install_authoring_request_basis.v1".to_owned(),
             purpose: AppletManagedActorPurpose::InstallService,
@@ -984,7 +984,7 @@ fn install_preview_has_only_package_and_authoring_basis() {
     let mut historical = value.clone();
     historical["authoring_request_basis"]["purpose"] = json!("install_service");
     let old =
-        serde_json::from_value::<AppletInstallPreviewRequestBody>(historical.clone()).unwrap();
+        serde_json::from_value::<AppletInstallPrepareRequestBody>(historical.clone()).unwrap();
     assert_eq!(
         old.authoring_request_basis.purpose,
         AppletManagedActorPurpose::LegacyInstallService
@@ -995,7 +995,7 @@ fn install_preview_has_only_package_and_authoring_basis() {
         arkret_canonical::canonical_sha256(&historical).unwrap(),
         arkret_canonical::canonical_sha256(&value).unwrap()
     );
-    serde_json::from_value::<AppletInstallPreviewRequestBody>(value.clone())
+    serde_json::from_value::<AppletInstallPrepareRequestBody>(value.clone())
         .unwrap()
         .authoring_request_basis
         .validate()
@@ -1006,7 +1006,7 @@ fn install_preview_has_only_package_and_authoring_basis() {
             ActorId::account(arkret_wire::AccountId::new(actor("admin"), actor(station)));
         let mut scoped = value.clone();
         scoped["authoring_request_basis"]["install_actor_id"] = json!(install_actor);
-        let decoded = serde_json::from_value::<AppletInstallPreviewRequestBody>(scoped).unwrap();
+        let decoded = serde_json::from_value::<AppletInstallPrepareRequestBody>(scoped).unwrap();
         assert_eq!(
             decoded.authoring_request_basis.install_actor_id,
             install_actor
@@ -1014,20 +1014,20 @@ fn install_preview_has_only_package_and_authoring_basis() {
     }
     let mut bare_installer = value.clone();
     bare_installer["authoring_request_basis"]["install_actor_id"] = json!(actor("admin"));
-    assert!(serde_json::from_value::<AppletInstallPreviewRequestBody>(bare_installer).is_err());
+    assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(bare_installer).is_err());
 
     let mut old_sibling = value.clone();
     old_sibling["registration_epoch_evidence"] = json!({});
-    assert!(serde_json::from_value::<AppletInstallPreviewRequestBody>(old_sibling).is_err());
+    assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(old_sibling).is_err());
 
     let mut wrong_basis_schema = value.clone();
     wrong_basis_schema["authoring_request_basis"]["schema"] = json!("ak.schema.other.v1");
-    assert!(serde_json::from_value::<AppletInstallPreviewRequestBody>(wrong_basis_schema).is_err());
+    assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(wrong_basis_schema).is_err());
 
     let mut malformed_applet_id = value;
     malformed_applet_id["authoring_request_basis"]["applet_id"] = json!("applet-local-id");
     assert!(
-        serde_json::from_value::<AppletInstallPreviewRequestBody>(malformed_applet_id).is_err()
+        serde_json::from_value::<AppletInstallPrepareRequestBody>(malformed_applet_id).is_err()
     );
 }
 

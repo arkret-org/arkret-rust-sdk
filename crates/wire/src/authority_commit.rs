@@ -358,6 +358,12 @@ impl StreamCommit {
     }
 
     pub fn validate_shape(&self) -> Result<()> {
+        if self.stream_position > 9_007_199_254_740_991 {
+            return Err(WireError::Protocol(
+                "StreamCommit stream_position exceeds JSON safe integer upper bound 9007199254740991"
+                    .to_owned(),
+            ));
+        }
         if self
             .producer_signer_fact_digest
             .as_ref()
@@ -429,6 +435,7 @@ impl StreamCommit {
 #[serde(deny_unknown_fields)]
 pub struct CommitStreamHead {
     pub stream_ref: StreamRef,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub stream_position: u64,
     pub commit_id: StreamCommitId,
 }
@@ -1033,8 +1040,12 @@ impl RealmStateSnapshot {
                 return Err(reject());
             }
             match (&basis.stream_ref, selector) {
-                (StreamRef::Realm { realm_id }, CurrentSelector::Sidecar { realm_id: sidecar_realm_id })
-                    if realm_id == sidecar_realm_id => {}
+                (
+                    StreamRef::Realm { realm_id },
+                    CurrentSelector::Sidecar {
+                        realm_id: sidecar_realm_id,
+                    },
+                ) if realm_id == sidecar_realm_id => {}
                 (_, CurrentSelector::Sidecar { .. }) => return Err(reject()),
                 (_, CurrentSelector::MemberState { .. }) if private => {
                     return Err(reject());
@@ -1517,6 +1528,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
     #[serde(rename = "ak.agent.participation.set")]
     AgentParticipationSet {
         accepted_event_id: EventId,
+        #[serde(with = "arkret_canonical::serde_helpers::positive_int64_decimal")]
         revision: u64,
     },
 
@@ -1525,6 +1537,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
     #[serde(rename = "ak.device.push_route")]
     DevicePushRoute {
         accepted_event_id: EventId,
+        #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
         revision: u64,
     },
     #[serde(rename = "ak.read_cursor.advance")]
@@ -2002,6 +2015,7 @@ impl<'de> Deserialize<'de> for UuidV7 {
 #[serde(deny_unknown_fields)]
 pub struct CurrentRevision {
     pub commit_id: StreamCommitId,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub stream_position: u64,
 }
 
@@ -2079,7 +2093,9 @@ fn deserialize_non_realm_actor_selector<'de, D: Deserializer<'de>>(
 }
 
 /// Closed taxonomy of `ak.realm.link` link kinds (`schemas/event-payload.schema.json`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, std::hash::Hash, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, std::hash::Hash, Serialize, Deserialize,
+)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum RealmLinkKind {
@@ -2141,7 +2157,8 @@ impl RealmLinkKind {
     }
 }
 
-/// Canonical controller-scoped Agent selector slug (`string-profiles.schema.json#/$defs/agent_slug`).
+/// Canonical controller-scoped Agent selector slug
+/// (`string-profiles.schema.json#/$defs/agent_slug`).
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, std::hash::Hash, Serialize)]
 #[serde(transparent)]
@@ -3671,6 +3688,7 @@ pub struct CommittedEventRef {
     pub event_id: EventId,
     pub commit_id: StreamCommitId,
     pub stream_ref: StreamRef,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub stream_position: u64,
 }
 

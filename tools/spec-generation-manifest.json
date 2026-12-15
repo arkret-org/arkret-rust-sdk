@@ -1217,7 +1217,6 @@
         "schemas/recovery-session.schema.json"
       ],
       "provides": [
-        "FrozenCoreBackupSummary",
         "RecoverySessionProofSummary",
         "PublicationAuthorityContext",
         "RecoverySessionCreateRequestBody",

@@ -253,11 +253,10 @@ pub struct PeerCallMediaTokenRequestBody {
     pub request: CallMediaTokenExchangeRequestBody,
 }
 
-pub use crate::events_payloads::call::ParticipantBinding as CallMediaParticipantBinding;
-
 /// Closed media backend registry used by both focus selection and token exchange.
-///
 pub use arkret_models_kernel::objects::media_types::MediaBackendKind;
+
+pub use crate::events_payloads::call::ParticipantBinding as CallMediaParticipantBinding;
 
 /// Media permissions carried by an Arkret-native backend token.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

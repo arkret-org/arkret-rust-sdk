@@ -25,7 +25,7 @@ use arkret_canonical::canonical::canonical_json_bytes;
 use arkret_models_collaboration::events_payloads::call::CallRecordingEncryptionContext;
 use arkret_models_crypto::{AttachmentContentKeyContext, ContentRootContext};
 use arkret_wire::{
-    EventId, ExporterLabelDescriptor, ExporterLabelId, ReasonCode, ScopeRef,
+    ExporterLabelDescriptor, ExporterLabelId, MessageId, ReasonCode, ScopeRef,
     exporter_label_descriptor,
 };
 use serde::Serialize;
@@ -244,7 +244,8 @@ pub fn derive_rtc_transcript_key(
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ReactionRoutingKeyContext {
     pub effective_scope: ScopeRef,
-    pub target_ref: EventId,
+    pub target_ref: MessageId,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub routing_window: u64,
 }
 
@@ -284,7 +285,7 @@ mod tests {
     use arkret_canonical::DigestSuite;
     #[cfg(feature = "extension-call")]
     use arkret_models_collaboration::events_payloads::call::CallRecordingId;
-    use arkret_wire::{CallId, DidCoreId, RealmId};
+    use arkret_wire::{CallId, DidCoreId, EventId, RealmId};
 
     use super::*;
 
@@ -400,7 +401,10 @@ mod tests {
     fn routing_context() -> ReactionRoutingKeyContext {
         ReactionRoutingKeyContext {
             effective_scope: scope(),
-            target_ref: EventId::from_digest(DigestSuite::Sha256, [9; 32]),
+            target_ref: MessageId::from_event_id(&EventId::from_digest(
+                DigestSuite::Sha256,
+                [9; 32],
+            )),
             routing_window: 484_512,
         }
     }
@@ -475,7 +479,8 @@ mod tests {
         );
 
         let mut other_target = routing_context();
-        other_target.target_ref = EventId::from_digest(DigestSuite::Sha256, [10; 32]);
+        other_target.target_ref =
+            MessageId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [10; 32]));
         assert_ne!(
             base.as_slice(),
             derive_reaction_routing_key(&root, &other_target)

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=239, active=239
+// Entries: schema_ids=240, active=240
 
 use serde::{Deserialize, Serialize};
 
@@ -155,6 +155,7 @@ pub enum SchemaId {
     PushOperationsV1,
     PushRulesV1,
     QueryV1,
+    ReactionEncryptedPayloadPlaintextV1,
     ReadCursorV1,
     ReadCursorOperationsV1,
     ReadCursorUpdateV1,
@@ -398,6 +399,7 @@ impl SchemaId {
         Self::PushOperationsV1,
         Self::PushRulesV1,
         Self::QueryV1,
+        Self::ReactionEncryptedPayloadPlaintextV1,
         Self::ReadCursorV1,
         Self::ReadCursorOperationsV1,
         Self::ReadCursorUpdateV1,
@@ -641,6 +643,7 @@ impl SchemaId {
         Self::PushOperationsV1,
         Self::PushRulesV1,
         Self::QueryV1,
+        Self::ReactionEncryptedPayloadPlaintextV1,
         Self::ReadCursorV1,
         Self::ReadCursorOperationsV1,
         Self::ReadCursorUpdateV1,
@@ -755,8 +758,8 @@ impl SchemaId {
     /// Closed request/response DTO bundle for account self-service operations: viewer, register,
     /// profile update, and session revocation.
     pub const ACCOUNT_OPERATIONS_V1: &'static str = "ak.schema.account_operations.v1";
-    /// Server-trusted typed current current state results, deterministic causal-register sources,
-    /// versioned removal and exact baseline coverage.
+    /// Server-trusted typed current-state projections ordered by stream_position, versioned removal
+    /// and exact baseline coverage.
     pub const ACCOUNT_STATE_VIEW_V1: &'static str = "ak.schema.account_state_view.v1";
     /// Immutable Account Authority issuer-ledger lifecycle record with a suite-tagged full-digest
     /// identity and detached proof.
@@ -1158,6 +1161,9 @@ impl SchemaId {
     /// SortSpecification / RelationQuery components $ref this file so there is a single source of
     /// truth. Human-readable semantics: zh/conformance/query-schema.md.
     pub const QUERY_V1: &'static str = "ak.schema.query.v1";
+    /// Closed authenticated plaintext of an E2EE Reaction add or encrypted self-remove.
+    pub const REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1: &'static str =
+        "ak.schema.reaction_encrypted_payload_plaintext.v1";
     pub const READ_CURSOR_V1: &'static str = "ak.schema.read_cursor.v1";
     /// Closed request/response DTO bundle for self-surface read cursor operations
     /// (ak.self.read_cursor.*); see zh/discovery/read-receipts.md.
@@ -1583,6 +1589,9 @@ impl SchemaId {
             Self::PushOperationsV1 => Self::PUSH_OPERATIONS_V1,
             Self::PushRulesV1 => Self::PUSH_RULES_V1,
             Self::QueryV1 => Self::QUERY_V1,
+            Self::ReactionEncryptedPayloadPlaintextV1 => {
+                Self::REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1
+            }
             Self::ReadCursorV1 => Self::READ_CURSOR_V1,
             Self::ReadCursorOperationsV1 => Self::READ_CURSOR_OPERATIONS_V1,
             Self::ReadCursorUpdateV1 => Self::READ_CURSOR_UPDATE_V1,
@@ -1879,6 +1888,7 @@ impl SchemaId {
             Self::PushOperationsV1 => "schemas/push-operations.schema.json",
             Self::PushRulesV1 => "schemas/push-rules.schema.json",
             Self::QueryV1 => "schemas/query.schema.json",
+            Self::ReactionEncryptedPayloadPlaintextV1 => "schemas/event-payload.schema.json",
             Self::ReadCursorV1 => "schemas/read-cursor.schema.json",
             Self::ReadCursorOperationsV1 => "schemas/read-cursor-operations.schema.json",
             Self::ReadCursorUpdateV1 => "schemas/device-message.schema.json",
@@ -2155,6 +2165,9 @@ impl SchemaId {
             Self::PUSH_OPERATIONS_V1 => Some(Self::PushOperationsV1),
             Self::PUSH_RULES_V1 => Some(Self::PushRulesV1),
             Self::QUERY_V1 => Some(Self::QueryV1),
+            Self::REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1 => {
+                Some(Self::ReactionEncryptedPayloadPlaintextV1)
+            }
             Self::READ_CURSOR_V1 => Some(Self::ReadCursorV1),
             Self::READ_CURSOR_OPERATIONS_V1 => Some(Self::ReadCursorOperationsV1),
             Self::READ_CURSOR_UPDATE_V1 => Some(Self::ReadCursorUpdateV1),

@@ -1,7 +1,5 @@
-use arkret_wire::{ActorId, AppletId, AuthorizationRef, DidCoreId, Result, ScopeRef};
+use arkret_wire::{AppletId, AuthorizationRef, DidCoreId, Result};
 use serde::{Deserialize, Serialize};
-
-use crate::AppletManagedActorAuthoringRequest;
 
 /// Immutable external identity tuple for one Applet-managed Ghost.
 ///
@@ -26,34 +24,6 @@ impl From<&arkret_models_collaboration::events_payloads::GhostExternalRef> for G
             external_id: value.external_user_id.clone(),
         }
     }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct GhostPreviewRequestBody {
-    pub effective_scope: ScopeRef,
-    pub external_ref: GhostExternalTuple,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub display_name: Option<String>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct GhostPreviewResponseBody {
-    pub authoring_request: AppletManagedActorAuthoringRequest,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub existing_managed_actor: Option<ExistingManagedActor>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ExistingManagedActor {
-    pub ghost_actor_id: ActorId,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub creation_ref: arkret_wire::CommittedEventRef,
 }
 
 /// Applet delegation fields required when an applet or delegated agent signs
@@ -150,24 +120,5 @@ mod tests {
         let mut changed = fields;
         changed.insert("external_ref".into(),serde_json::json!({"protocol":"slack","instance_id":"tenant","external_id":"user","other":"hidden"}));
         assert!(GhostActorProfileFields::from_profile_fields(&changed).is_err());
-    }
-
-    #[test]
-    fn ghost_preview_request_is_closed() {
-        let value = serde_json::json!({
-            "effective_scope": { "kind":"realm", "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19" },
-            "external_ref": {
-                "protocol": "slack",
-                "instance_id": "tenant-1",
-                "external_id": "user-1"
-            },
-            "display_name": "Example Ghost"
-        });
-        let request: GhostPreviewRequestBody = serde_json::from_value(value.clone()).unwrap();
-        assert_eq!(request.external_ref.protocol, "slack");
-
-        let mut unknown = value;
-        unknown["unknown_actor_id"] = serde_json::json!("ak:did_core:web:ghost.example");
-        assert!(serde_json::from_value::<GhostPreviewRequestBody>(unknown).is_err());
     }
 }

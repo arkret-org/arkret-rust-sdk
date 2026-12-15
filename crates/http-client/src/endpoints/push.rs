@@ -15,12 +15,46 @@ use crate::{
 };
 
 impl Client {
+    fn require_push_holder(&self) -> Result<()> {
+        if matches!(&self.auth, Some(crate::Auth::Dpop(auth)) if auth.access_token().is_some_and(|value| !value.trim().is_empty()))
+        {
+            return Ok(());
+        }
+        Err(Error::Protocol(
+            "push registration requires a DPoP-bound account grant".into(),
+        ))
+    }
+
     pub async fn push_register_device(
         &self,
         request: &PushRegisterDeviceRequestBody,
     ) -> Result<PushRegisterDeviceResponseBody> {
+        self.require_push_holder()?;
         self.send_operation(Operation::EdgePushCommandRegisterDeviceV1, request)
             .await
+    }
+
+    /// Unregister one exact installation, including a retry after a lost 204.
+    pub async fn push_unregister_device(
+        &self,
+        request: &arkret_models_integration::PushUnregisterDeviceRequestBody,
+    ) -> Result<()> {
+        self.require_push_holder()?;
+        let builder = self.canonical_json_body(
+            self.operation_request(Operation::EdgePushCommandUnregisterDeviceV1)?,
+            request,
+        )?;
+        let response = self.send_response(builder).await?;
+        if response.status() != reqwest::StatusCode::NO_CONTENT
+            || !crate::client_internals::read_body_limited(response, 1024)
+                .await?
+                .is_empty()
+        {
+            return Err(Error::Protocol(
+                "push unregister requires an empty HTTP 204".into(),
+            ));
+        }
+        Ok(())
     }
 
     /// Send a notify from the exact Station that owns the public Gateway registration.
@@ -191,6 +225,50 @@ mod tests {
             }
         }
         raw
+    }
+
+    #[tokio::test]
+    async fn exact_unregistration_requires_grant_and_no_content() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let base = Url::parse(&format!("http://{addr}/")).unwrap();
+        let request = arkret_models_integration::PushUnregisterDeviceRequestBody {
+            registration_id: active_request().registration_id().clone(),
+        };
+        let bare = Client::builder(base.clone())
+            .allow_insecure_localhost()
+            .auth(Auth::Bearer("bearer".to_owned()))
+            .build()
+            .unwrap();
+        assert!(matches!(
+            bare.push_unregister_device(&request).await,
+            Err(Error::Protocol(_))
+        ));
+        let capture = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let raw = read_http_request(&mut socket).await;
+            socket
+                .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+                .await
+                .unwrap();
+            String::from_utf8(raw).unwrap()
+        });
+        let client = Client::builder(base)
+            .allow_insecure_localhost()
+            .auth(Auth::Dpop(crate::DpopAuth::with_dpop_token(
+                "grant",
+                |_| Ok("proof.jwt".into()),
+            )))
+            .build()
+            .unwrap();
+        client.push_unregister_device(&request).await.unwrap();
+        let raw = capture.await.unwrap();
+        assert!(raw.contains("authorization: DPoP grant"));
+        assert!(raw.contains("dpop: proof.jwt"));
+        assert_eq!(
+            raw.split_once("\r\n\r\n").unwrap().1,
+            r#"{"registration_id":"registration_0123456789abcdef"}"#
+        );
     }
 
     #[tokio::test]

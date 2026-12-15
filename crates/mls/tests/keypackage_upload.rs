@@ -24,9 +24,10 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
         .iter()
         .find(|case| case["name"] == "consume_single_claim")
         .unwrap();
-    let mut receipt: RecipientMlsDurableReceipt =
-        serde_json::from_value(case["unsigned_request"]["recipient_durable_receipt"].clone())
-            .unwrap();
+    let mut receipt: RecipientMlsDurableReceipt = serde_json::from_value(
+        fixture["cases"][2]["signed_receipt"]["recipient_durable_receipt"].clone(),
+    )
+    .unwrap();
     let principal = DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap();
     let actor = ActorId::realm(arkret_wire::RealmActorId::new(
         receipt.effective_scope.require_realm_id().unwrap().clone(),
@@ -86,7 +87,7 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
     arkret_signatures::keypackages::verify_keypackage_signing_input(
         &key.verifying_key().to_bytes(),
         method.as_str(),
-        &arkret_models_crypto::keypackages_consume_signing_input(&consume.unsigned()).unwrap(),
+        &consume.canonical_signing_bytes().unwrap(),
         &consume.signature,
     )
     .unwrap();
@@ -176,6 +177,18 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
             .unwrap();
         upload.validate_shape().unwrap();
         let wire = serde_json::to_value(&upload).unwrap();
+        assert!(wire.get("principal_id").is_none());
+        assert!(
+            wire["endpoint_signature"]
+                .get("signature_algorithm")
+                .is_none()
+        );
+        let mut invalid = wire.clone();
+        invalid["endpoint_signature"]["signature_algorithm"] = "Ed25519".into();
+        assert!(
+            serde_json::from_value::<arkret_models_crypto::KeyPackagesUploadRequestBody>(invalid)
+                .is_err()
+        );
         let parsed: arkret_models_crypto::KeyPackagesUploadRequestBody =
             serde_json::from_value(wire).unwrap();
         let input = keypackages_upload_signing_input(&parsed.unsigned()).unwrap();
@@ -300,15 +313,10 @@ fn human_durable_receipt_signing_rejects_another_station_before_signing() {
         "fixtures/keypackage-write-transcript-fixture.json",
     )
     .unwrap();
-    let case = fixture["cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|case| case["name"] == "consume_single_claim")
-        .unwrap();
-    let mut receipt: RecipientMlsDurableReceipt =
-        serde_json::from_value(case["unsigned_request"]["recipient_durable_receipt"].clone())
-            .unwrap();
+    let mut receipt: RecipientMlsDurableReceipt = serde_json::from_value(
+        fixture["cases"][2]["signed_receipt"]["recipient_durable_receipt"].clone(),
+    )
+    .unwrap();
     let method = DidUrl::new("did:web:alice.example#runtime").unwrap();
     receipt.recipient = RecipientMlsDurableSigner::Device {
         recipient_account_id: actor().as_account_id().unwrap().clone(),

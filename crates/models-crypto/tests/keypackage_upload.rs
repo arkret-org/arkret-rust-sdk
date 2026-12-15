@@ -16,7 +16,6 @@ fn signed_device() -> Value {
     let mut body = fixture["cases"][0]["unsigned_request"].clone();
     body["endpoint_signature"] = json!({
         "kid": fixture["test_key"]["kid"],
-        "signature_algorithm": "Ed25519",
         "signature": fixture["cases"][0]["signature"],
     });
     body
@@ -50,24 +49,31 @@ fn upload_matches_spec_jcs_bytes_and_signature_kat() {
 }
 
 #[test]
-fn upload_requires_the_registered_signature_algorithm() {
-    let mut body: KeyPackagesUploadRequestBody = serde_json::from_value(signed_device()).unwrap();
-    body.endpoint_signature.signature_algorithm = None;
-    assert!(body.validate_shape().is_err());
-    assert!(
-        serde_json::from_value::<KeyPackagesUploadRequestBody>(serde_json::to_value(body).unwrap())
-            .is_err()
-    );
+fn upload_rejects_algorithm_and_principal_mirrors() {
+    let mut wire = signed_device();
+    wire["endpoint_signature"]["signature_algorithm"] = json!("Ed25519");
+    assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(wire).is_err());
+    let mut wire = signed_device();
+    wire["principal_id"] = wire["actor_id"]["account_id"]["principal_id"].clone();
+    assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(wire).is_err());
 }
 
 #[test]
 fn upload_accepts_only_closed_human_and_agent_branches() {
-    let human = signed_device();
-    let mut agent = human.clone();
-    agent.as_object_mut().unwrap().remove("device_id");
-    agent["agent_verification_method"] = agent["endpoint_signature"]["kid"].clone();
-    agent["agent_key_authorize_event_id"] =
-        json!("ak:event:ARELvWOpF6BRrks3DlbQy-9XIE6aAQQumDQp7fA4ApeM");
+    let agent = signed_device();
+    let mut human = agent.clone();
+    human
+        .as_object_mut()
+        .unwrap()
+        .remove("agent_verification_method");
+    human
+        .as_object_mut()
+        .unwrap()
+        .remove("agent_key_authorize_event_id");
+    human["actor_id"]["account_id"]["principal_id"] = json!("ak:did_core:webvh:z6mkfixturealice");
+    human["device_id"] = json!("ak:device:01964137-0000-7000-8000-00000000000d");
+    human["endpoint_signature"]["kid"] =
+        json!("did:webvh:z6mkfixturealice:alice.example#device-fixture");
     for valid in [human.clone(), agent.clone()] {
         let parsed: KeyPackagesUploadRequestBody = serde_json::from_value(valid.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), valid);
@@ -181,6 +187,8 @@ fn every_present_optional_and_entry_order_is_covered_by_the_batch_signature() {
 fn invalid_constructed_unsigned_request_cannot_be_signed() {
     let mut unsigned: KeyPackagesUploadFields =
         serde_json::from_value(fixture()["cases"][0]["unsigned_request"].clone()).unwrap();
-    unsigned.device_id = None;
+    unsigned.agent_verification_method = None;
+    assert!(keypackages_upload_signing_input(&unsigned).is_err());
+    unsigned.agent_key_authorize_event_id = None;
     assert!(keypackages_upload_signing_input(&unsigned).is_err());
 }

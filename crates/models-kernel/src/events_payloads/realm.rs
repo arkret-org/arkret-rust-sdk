@@ -529,7 +529,8 @@ impl RealmProfile {
     }
 }
 
-// `realm_destroy_payload` uses `models::operation_payloads::RealmDestroyPayload`.
+// `ak.realm.archive` and `ak.realm.tombstone` are the only Realm terminal/archive lifecycle
+// payloads in v1.
 
 impl Default for RealmFreezePayload {
     fn default() -> Self {
@@ -1091,7 +1092,6 @@ mod media_service_tests {
 include!("generated/realm_contracts.rs");
 
 pub use arkret_wire::RealmGhostId;
-
 
 /// Exact external identity namespace of an authorized Bridge installation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

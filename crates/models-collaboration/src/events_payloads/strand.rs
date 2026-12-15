@@ -11,15 +11,22 @@ use crate::strand_watch_operations::StrandWatchValue;
 
 /// Strong payload for `ak.realm.set_default_strand`.
 ///
-/// Omission and explicit null both assert that the current cell is null; a
-/// concrete strand ID asserts that exact current value.
+/// `strand_id` is required on the wire and allows an explicit `null` (`None`)
+/// to actively clear the Realm default Strand pointer while rejecting omission.
+/// `expected_default_strand_id` is absent only for a confirmed never-written
+/// pointer; an explicit `null` matches either never-written or cleared, and a
+/// concrete Strand ID matches that exact current pointer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmSetDefaultStrandPayload {
     pub realm_id: RealmId,
-    pub strand_id: StrandId,
-    #[serde(default, skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub strand_id: Option<StrandId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
+    )]
     pub expected_default_strand_id: Option<Option<StrandId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
@@ -29,7 +36,16 @@ impl RealmSetDefaultStrandPayload {
     pub fn new(realm_id: RealmId, strand_id: StrandId) -> Self {
         Self {
             realm_id,
-            strand_id,
+            strand_id: Some(strand_id),
+            expected_default_strand_id: None,
+            reason: None,
+        }
+    }
+
+    pub fn clear(realm_id: RealmId) -> Self {
+        Self {
+            realm_id,
+            strand_id: None,
             expected_default_strand_id: None,
             reason: None,
         }
@@ -40,7 +56,7 @@ impl RealmSetDefaultStrandPayload {
         self
     }
 
-    /// Match a cleared pointer, including its explicit JSON null.
+    /// Match a never-written or cleared pointer using an explicit JSON null.
     pub fn expecting_no_default(mut self) -> Self {
         self.expected_default_strand_id = Some(None);
         self
@@ -568,14 +584,25 @@ include!("generated/strand_contracts.rs");
 
 #[test]
 fn default_pointer_preserves_omission_and_explicit_null() {
-    let mut payload = serde_json::json!({
-        "realm_id": "ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P",
-        "strand_id": "ak:strand:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR"
-    });
-    for expected in [None, Some(None)] {
-        let parsed: RealmSetDefaultStrandPayload = serde_json::from_value(payload.clone()).unwrap();
-        assert_eq!(parsed.expected_default_strand_id, expected);
-        assert_eq!(serde_json::to_value(parsed).unwrap(), payload);
-        payload["expected_default_strand_id"] = serde_json::Value::Null;
+    let strand_value = serde_json::json!("ak:strand:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR");
+    for strand_json in [strand_value, Value::Null] {
+        let mut payload = serde_json::json!({
+            "realm_id": "ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P",
+            "strand_id": strand_json
+        });
+        for expected in [None, Some(None)] {
+            let parsed: RealmSetDefaultStrandPayload =
+                serde_json::from_value(payload.clone()).unwrap();
+            assert_eq!(parsed.strand_id.is_some(), !payload["strand_id"].is_null());
+            assert_eq!(parsed.expected_default_strand_id, expected);
+            assert_eq!(serde_json::to_value(parsed).unwrap(), payload);
+            payload["expected_default_strand_id"] = Value::Null;
+        }
     }
+    assert!(
+        serde_json::from_value::<RealmSetDefaultStrandPayload>(serde_json::json!({
+            "realm_id": "ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P"
+        }))
+        .is_err()
+    );
 }

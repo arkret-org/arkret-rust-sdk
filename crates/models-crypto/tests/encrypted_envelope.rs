@@ -3,7 +3,7 @@ use arkret_models_crypto::encrypted_envelope::{
     EncryptedEnvelope, EncryptedEnvelopeEncryptionContext, EncryptedEnvelopeRoutingContext,
 };
 use arkret_schema_conformance::{schema_registry_from_spec_artifacts, spec_json_artifact};
-use arkret_wire::{EncryptedPayloadScheme, EventId, RealmId, ScopeRef, event_kind_str};
+use arkret_wire::{EncryptedPayloadScheme, EventId, MessageId, RealmId, ScopeRef, event_kind_str};
 use serde_json::{Value, json};
 
 fn event() -> EventId {
@@ -89,7 +89,7 @@ fn envelope(epoch: u64, reaction: bool) -> EncryptedEnvelope {
             key_commitment: serde_json::from_value(wire["key_commitment"].clone()).unwrap(),
             protection: serde_json::from_value(wire["protection"].clone()).unwrap(),
             routing_context: reaction.then(|| EncryptedEnvelopeRoutingContext {
-                target_ref: event(),
+                target_ref: MessageId::from_event_id(&event()),
                 routing_tag: "A".repeat(43),
             }),
         },

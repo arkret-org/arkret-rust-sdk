@@ -2277,7 +2277,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_ACTIVATION_REQUIRED,
         applies_to: &["state_resolution"],
-        description: "Sub-reason for failed_precondition when a Strand, Message or Blob content or metadata write, or a plaintext ak.rsvp.set entry.response, is submitted to a scope whose ak.mls.genesis is already accepted. See zh/models/realm-and-space.md section 2.5.1, zh/models/calendar-event.md section 8.2 and zh/crypto-media/encryption-and-audit.md.",
+        description: "Sub-reason for failed_precondition when a Strand, Message or Blob content or metadata write, or a plaintext ak.rsvp.set entry.response, is submitted to a scope whose ak.mls.genesis is already accepted. Never reused for the opposite pre-genesis encrypted_response rejection. See zh/models/realm-and-space.md section 2.5.1, zh/models/calendar-event.md section 8.2 and zh/crypto-media/encryption-and-audit.md.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH,
@@ -2287,7 +2287,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,
         applies_to: &["state_resolution", "auth_decision"],
-        description: "A decrypting media service join or token request found that the current MLS group has not yet covered its current key_access_revision (a membership change is still awaiting its winning ak.mls.commit). Media policy fields such as media_service_decryption_allowed and plaintext_visible_services are authorized from the current accepted policy projection and never advance key_access_revision. Receivers MUST refuse to act until a Commit covers the current revision. See zh/crypto-media/media-service-binding.md §8.2 and zh/crypto-media/encryption-and-audit.md §2.4.1.",
+        description: "A decrypting media service token request, join, media admission, or capture Start found an applicable MLS coverage barrier unsatisfied: either an activated parent-scope chat MLS group has not yet covered its current key_access_revision, or (outside exact creator-endpoint voluntary first-leg token bootstrap on a ringing never-admitted Call) the Call-dedicated MLS group {kind:'call',parent_scope,call_id} is not yet created on token/join or has not yet covered its current call_key_access_revision (for capture Start, a confirmed uncreated Call group fails with failed_precondition while lagging coverage on either applicable axis fails with mls_governance_binding_stale). Neither axis's coverage proves the other. Media policy fields such as media_service_decryption_allowed and plaintext_visible_services are authorized from the current accepted policy projection and never advance key_access_revision. Receivers MUST refuse to act until winning Commits cover all applicable revisions. See zh/crypto-media/media-service-binding.md §3/§8.2, zh/crypto-media/call-state.md §5, and zh/crypto-media/encryption-and-audit.md §2.4.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MODERATION_CONTROL_SPLIT,

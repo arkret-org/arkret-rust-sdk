@@ -1,6 +1,14 @@
 {
   "mappings": [
     {
+      "rust_type": "crates/crypto/src/sframe.rs::FrameKeyContext",
+      "schema": "rtc-frame-key-context.schema.json"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionEncryptedPayloadPlaintext",
+      "schema": "event-payload.schema.json#/$defs/reaction_encrypted_payload_plaintext"
+    },
+    {
       "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApprovalRequestBody",
       "schema": "recovery-policy.schema.json#/$defs/recovery_policy_approval_request_body"
     },
@@ -1627,7 +1635,7 @@
     },
     {
       "rust_type": "crates/models-integration/src/applet/ghost.rs::GhostExternalTuple",
-      "schema": "realm-actor.schema.json#/$defs/ghost_external_tuple"
+      "schema": "realm-ghost.schema.json#/$defs/ghost_external_tuple"
     },
     {
       "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusPublicationRequestBody",
@@ -1670,18 +1678,6 @@
       "schema": "account-operations.schema.json#/$defs/account_status_receipt"
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentKeyPairResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_key_pair_response_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRenewPairingRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_renew_pairing_request_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRenewPairingResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_renew_pairing_response_body"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentReadiness",
       "schema": "agent-operations.schema.json#/$defs/agent_readiness"
     },
@@ -1690,44 +1686,8 @@
       "schema": "agent-operations.schema.json#/$defs/agent_presence"
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPairingRuntimeIdentity",
-      "schema": "agent-operations.schema.json#/$defs/agent_pairing_runtime_identity"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPairingBootstrap",
-      "schema": "agent-operations.schema.json#/$defs/agent_pairing_bootstrap"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPairingResolveRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_pairing_resolve_request_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeApprovalResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_response_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeApprovalStatusRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_status_request_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeApprovalStatusResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_status_response_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRuntimeKeyPossessionProof",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_key_possession_proof"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRequestedScopeDisclosure",
       "schema": "agent-requested-scope-disclosure.schema.json"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentKeyPairRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_key_pair_request_body"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRuntimeApprovalRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_request_body"
     },
     {
       "rust_type": "crates/models-collaboration/src/sidecar.rs::SidecarExchangeControlsValue",
@@ -3068,18 +3028,6 @@
       "schema": "applet-configuration-operations.schema.json#/$defs/applet_configuration_execution_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/ghost.rs::GhostPreviewRequestBody",
-      "schema": "applet-install-authoring.schema.json#/$defs/ghost_preview_request_body"
-    },
-    {
-      "rust_type": "crates/models-integration/src/applet/ghost.rs::GhostPreviewResponseBody",
-      "schema": "applet-install-authoring.schema.json#/$defs/ghost_preview_response_body"
-    },
-    {
-      "rust_type": "crates/models-integration/src/applet/ghost.rs::ExistingManagedActor",
-      "schema": "applet-ghost-operations.schema.json#/$defs/existing_managed_actor"
-    },
-    {
       "rust_type": "crates/models-integration/src/applet/realm_actor_material.rs::PeerRealmActorMaterialRequestBody",
       "schema": "realm-actor-material.schema.json#/$defs/peer_realm_actor_material_request_body"
     },
@@ -3184,8 +3132,20 @@
       "schema": "applet-edge-operations.schema.json#/$defs/applet_protocol_metadata"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPreviewRequestBody",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_install_preview_request_body"
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPrepareRequestBody",
+      "schema": "applet-install-operations.schema.json#/$defs/applet_install_prepare_request_body"
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPrepareResponseBody",
+      "schema": "applet-install-authoring.schema.json#/$defs/install_prepare_response_body"
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletBotPrepareRequestBody",
+      "schema": "applet-bot-operations.schema.json#/$defs/bot_prepare_request_body"
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletBotPrepareResponseBody",
+      "schema": "applet-bot-operations.schema.json#/$defs/bot_prepare_response_body"
     },
     {
       "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallRequestBody",
@@ -3630,10 +3590,6 @@
     {
       "rust_type": "crates/models-crypto/src/http_bodies.rs::PeerKeyPackagesClaimQueryResponseBody",
       "schema": "keypackage-operations.schema.json#/$defs/peer_keypackages_claim_query_response_body"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/http_bodies.rs::KeyPackagesConsumeRequestBody",
-      "schema": "keypackage-operations.schema.json#/$defs/keypackages_consume_request_body"
     },
     {
       "rust_type": "crates/models-crypto/src/http_bodies.rs::KeyPackageConsumeReceipt",

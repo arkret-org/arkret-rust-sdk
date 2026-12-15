@@ -1729,7 +1729,9 @@ pub struct BlindIndexQuery {
         deserialize_with = "ScopeRef::deserialize_chat"
     )]
     pub effective_scope: ScopeRef,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub index_generation: u64,
     pub blind_tokens: Vec<String>,
 }
@@ -1737,6 +1739,12 @@ pub struct BlindIndexQuery {
 impl BlindIndexQuery {
     pub fn validate(&self) -> Result<()> {
         self.effective_scope.validate_chat()?;
+        if self.index_generation > 9_007_199_254_740_991 {
+            return Err(WireError::Protocol(
+                "blind_index_query.index_generation exceeds JSON safe integer upper bound"
+                    .to_owned(),
+            ));
+        }
         if self.blind_tokens.is_empty() {
             return Err(WireError::Protocol(
                 "blind_index_query.blind_tokens must not be empty".to_owned(),

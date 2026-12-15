@@ -243,3 +243,22 @@ fn authority_stream_head_is_closed_and_fully_optional() {
             .is_err()
     );
 }
+
+#[test]
+fn recovery_policy_cooldown_must_fit_session_lifetime() {
+    let mut policy: RecoveryPolicy = serde_json::from_value(fixtures::policy()).unwrap();
+    for ms in [
+        None,
+        Some(0),
+        Some(899_999),
+        Some(900_000),
+        Some(3_600_000),
+        Some(u64::MAX),
+    ] {
+        policy.cooldown_ms = ms;
+        assert_eq!(
+            policy.validate_shape().is_ok(),
+            ms.unwrap_or_default() < 900_000
+        );
+    }
+}

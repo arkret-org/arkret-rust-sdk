@@ -1,7 +1,7 @@
 use arkret_models_crypto::KeyPackageClaimRecord;
 use arkret_models_crypto::http_bodies::{
     KeyPackageConsumeReceipt, KeyPackagesClaimRequestBody, KeyPackagesClaimResponseBody,
-    KeyPackagesConsumeFields, KeyPackagesConsumeResponseBody, PeerKeyPackagesClaimFields,
+    KeyPackagesConsumeRequestBody, KeyPackagesConsumeResponseBody, PeerKeyPackagesClaimFields,
 };
 use serde_json::json;
 
@@ -207,6 +207,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
     parsed.validate_shape().unwrap();
     for forbidden in [
         "claim_request_id",
+        "claim_id",
         "keypackage_ref",
         "welcome_ref",
         "realm_id",
@@ -222,6 +223,15 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
         assert!(serde_json::from_value::<KeyPackageConsumeReceipt>(with_forbidden).is_err());
     }
 
+    let mut tampered = parsed.clone();
+    tampered.recipient_durable_receipt.signature.signature =
+        arkret_wire::Base64UrlString::new("AA").unwrap();
+    assert!(tampered.validate_shape().is_err());
+    for path in ["/signature", "/recipient_durable_receipt/signature"] {
+        let mut invalid = receipt.clone();
+        invalid.pointer_mut(path).unwrap()["signature_algorithm"] = json!("Ed25519");
+        assert!(serde_json::from_value::<KeyPackageConsumeReceipt>(invalid).is_err());
+    }
     let outcome = json!({"consume_receipt": receipt});
     assert!(serde_json::from_value::<KeyPackagesConsumeResponseBody>(outcome.clone()).is_ok());
     let mut outcome_with_forbidden = outcome;
@@ -235,7 +245,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
 }
 
 #[test]
-fn consume_command_has_only_claim_and_durable_receipt() {
+fn consume_command_is_the_signed_durable_receipt() {
     let fixture = arkret_schema_conformance::spec_json_artifact(
         "fixtures/keypackage-write-transcript-fixture.json",
     )
@@ -244,16 +254,16 @@ fn consume_command_has_only_claim_and_durable_receipt() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "consume_single_claim")
-        .unwrap()["unsigned_request"]
+        .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+        .unwrap()["signed_receipt"]["recipient_durable_receipt"]
         .clone();
-    let parsed: KeyPackagesConsumeFields = serde_json::from_value(request.clone()).unwrap();
+    let parsed: KeyPackagesConsumeRequestBody = serde_json::from_value(request.clone()).unwrap();
     parsed.validate_shape().unwrap();
 
     for forbidden in [
         "owner_principal_id",
-        "keypackage_ref",
-        "welcome_ref",
+        "recipient_durable_receipt",
+        "principal_id",
         "consumer_device_id",
         "consumer_agent_id",
         "consumer_agent_verification_method",
@@ -264,7 +274,7 @@ fn consume_command_has_only_claim_and_durable_receipt() {
             .as_object_mut()
             .unwrap()
             .insert(forbidden.to_owned(), serde_json::Value::Null);
-        assert!(serde_json::from_value::<KeyPackagesConsumeFields>(with_forbidden).is_err());
+        assert!(serde_json::from_value::<KeyPackagesConsumeRequestBody>(with_forbidden).is_err());
     }
 }
 
@@ -418,10 +428,10 @@ fn durable_recipient_receipt_rejects_retired_members_and_null() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "consume_single_claim")
-        .unwrap()["unsigned_request"]
+        .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+        .unwrap()["signed_receipt"]["recipient_durable_receipt"]
         .clone();
-    let receipt = &request["recipient_durable_receipt"];
+    let receipt = &request;
     let parsed: RecipientMlsDurableReceipt = serde_json::from_value(receipt.clone()).unwrap();
     assert_eq!(serde_json::to_value(parsed).unwrap(), *receipt);
     for field in [

@@ -180,7 +180,7 @@ fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_root
 }
 
 #[test]
-fn agent_custody_resolves_the_custodian_policy_without_granting_custody() {
+fn cross_subject_agent_backup_and_retired_custody_fields_are_rejected() {
     let (mut backup, policy, now) = fixture();
     let controller = backup.actor_id.clone();
     let agent: ActorId = serde_json::from_value(json!({"kind":"account","account_id":{
@@ -189,24 +189,8 @@ fn agent_custody_resolves_the_custodian_policy_without_granting_custody() {
     .unwrap();
     backup.actor_id = agent;
     assert!(backup.validate_recovery_recipient(&policy, now).is_err());
-    backup.custodian_actor_id = Some(controller);
-    backup.custody_authorization_ref = Some(
-        backup
-            .signature_proof
-            .device_authorize_event_id
-            .clone()
-            .unwrap(),
-    );
-    backup.validate_recovery_recipient(&policy, now).unwrap();
-    let mut missing_pair: Value = serde_json::to_value(&backup).unwrap();
-    missing_pair
-        .as_object_mut()
-        .unwrap()
-        .remove("custody_authorization_ref");
-    let missing_pair: KeyBackup = serde_json::from_value(missing_pair).unwrap();
-    assert!(
-        missing_pair
-            .validate_recovery_recipient(&policy, now)
-            .is_err()
-    );
+    let mut retired: Value = serde_json::to_value(&backup).unwrap();
+    retired["custodian_actor_id"] = json!(controller);
+    retired["custody_authorization_ref"] = json!(backup.signature_proof.device_authorize_event_id);
+    assert!(serde_json::from_value::<KeyBackup>(retired).is_err());
 }

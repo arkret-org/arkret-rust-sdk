@@ -171,28 +171,27 @@ pub fn verify_realm_actor_content_backup_source(
         pin(&transition.handoff.old_authority_signature)?;
         pin(&transition.handoff.new_authority_acceptance_signature)?;
     }
-    let verify_original = |event: &arkret_wire::Event,
-                           commit: &arkret_wire::StreamCommit,
-                           fact: Option<
-        &arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
-    >|
-     -> Result<()> {
-        let fact = fact.ok_or_else(|| {
+    let verify_original =
+        |event: &arkret_wire::Event,
+         commit: &arkret_wire::StreamCommit,
+         fact: Option<&arkret_models_kernel::authority_commit::HistoricalProducerSignerFact>|
+         -> Result<()> {
+            let fact = fact.ok_or_else(|| {
             invalid(
                 "original producer provenance is unavailable; no self-consistency-only fallback",
             )
         })?;
-        crate::account_device_signer_evidence::verify_historical_producer_committed_event(
-            &CommittedEventFullView {
-                event: event.clone(),
-                commit: commit.clone(),
-            },
-            fact,
-            authority,
-            &keys,
-            event.event_id.digest_suite_code().digest_suite(),
-        )
-    };
+            crate::account_device_signer_evidence::verify_historical_producer_committed_event(
+                &CommittedEventFullView {
+                    event: event.clone(),
+                    commit: commit.clone(),
+                },
+                fact,
+                authority,
+                &keys,
+                event.event_id.digest_suite_code().digest_suite(),
+            )
+        };
     let genesis = &history.genesis;
     if genesis.event.kind != arkret_wire::EventKind::RealmCreate
         || arkret_wire::RealmId::from_event_id(&genesis.event.event_id)
@@ -414,8 +413,10 @@ pub fn verify_realm_actor_archive_inventory(
                         "archive series differs from its complete accepted original",
                     ));
                 }
-                arkret_models_kernel::events_payloads::validate_key_backup_active_series_record(record)
-                    .map_err(|error| invalid(&error.to_string()))?;
+                arkret_models_kernel::events_payloads::validate_key_backup_active_series_record(
+                    record,
+                )
+                .map_err(|error| invalid(&error.to_string()))?;
                 // The accepted Fact has already passed the original governance
                 // Commit digest and producer JWS checks above. Reuse its exact
                 // same-method Service key without contaminating governor keys.

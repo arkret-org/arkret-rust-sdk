@@ -148,27 +148,6 @@ pub enum AgentProvisionResponseBody {
     Complete(AgentProvisionComplete),
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRenewPairingRequestBody {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pairing_ttl_ms: Option<u64>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRenewPairingResponseBody {
-    pub agent_id: DidCoreId,
-    pub principal_control_realm_id: RealmId,
-    pub requested_scope_digest: Hash,
-    pub pairing_request_id: OpaqueLocalId,
-    pub pairing_code: String,
-    #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -291,102 +270,6 @@ impl AgentPairingBootstrap {
             );
         }
         Ok(identity)
-    }
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentPairingResolveRequestBody {
-    pub pairing_token: String,
-}
-
-// Authenticated minimal frozen candidate projection delivered to the
-// controller. It carries neither the full possession proof nor the pairing
-// secret; the controller inspects the exact Agent, key fingerprint, scope,
-// expiry and supersedes in the Event before signing.
-// Field declaration order is byte-for-byte the properties order of
-// agent-operations.schema.json#/$defs/agent_runtime_approval_controller_projection.
-
-/// Runtime receipt for submitting a stable pending key candidate.
-/// agent-operations.schema.json#/$defs/agent_runtime_approval_response_body.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRuntimeApprovalResponseBody {
-    pub approval_request_id: OpaqueLocalId,
-    pub status: AgentLifecycleState,
-}
-
-/// Runtime-side status credential; all three members are required in the
-/// body, never a URL path or query parameter.
-/// agent-operations.schema.json#/$defs/agent_runtime_approval_status_request_body.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRuntimeApprovalStatusRequestBody {
-    pub pairing_request_id: OpaqueLocalId,
-    pub pairing_code: NonEmptyString,
-    pub agent_id: DidCoreId,
-}
-
-impl AgentRuntimeApprovalStatusRequestBody {
-    pub fn validate(&self) -> Result<()> {
-        let code = self.pairing_code.as_str();
-        if code.len() != 8 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
-            return Err(WireError::Protocol(
-                "Agent pairing code must contain exactly eight ASCII decimal digits".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-/// Operation-local status; key activation requires the complete authenticated
-/// signer root in addition to the provenance Event reference.
-/// agent-operations.schema.json#/$defs/agent_runtime_approval_status_response_body.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentRuntimeApprovalStatusResponseBody {
-    pub lifecycle: AgentLifecycleState,
-    pub runtime_state: AgentRuntimeState,
-    pub readiness: AgentReadiness,
-    pub presence: AgentPresence,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub approval_request_id: Option<OpaqueLocalId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub authorized_event_ref: Option<EventId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub authorized_verification_method: Option<DidUrl>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub authorized_public_key_digest: Option<Hash>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub signer_resolution_evidence_ref: Option<SignerEvidenceRef>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub current_signer_evidence: Option<KeyStateCurrentSignerEvidence>,
-}
-
-impl AgentRuntimeApprovalStatusResponseBody {
-    pub fn validate_signer_evidence_delivery(&self) -> Result<()> {
-        let all = [
-            self.authorized_event_ref.is_some(),
-            self.authorized_verification_method.is_some(),
-            self.authorized_public_key_digest.is_some(),
-            self.signer_resolution_evidence_ref.is_some(),
-            self.current_signer_evidence.is_some(),
-        ];
-        if all.iter().any(|present| *present != all[0]) {
-            return Err(WireError::Protocol(
-                "Agent runtime approval status must carry the complete authorization and signer evidence closure".to_owned(),
-            ));
-        }
-        if let (Some(reference), Some(evidence)) = (
-            &self.signer_resolution_evidence_ref,
-            &self.current_signer_evidence,
-        ) {
-            evidence.validate_against(reference)?;
-        }
-        Ok(())
     }
 }
 
@@ -659,59 +542,6 @@ impl SidecarView {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn runtime_approval_status_requires_complete_authorization_closure() {
-        let now = Utc::now();
-        let mut outcome = AgentRuntimeApprovalStatusResponseBody {
-            lifecycle: AgentLifecycleState::Active,
-            runtime_state: AgentRuntimeState::PendingRuntimeKey,
-            readiness: AgentReadiness {
-                state: AgentReadinessState::NotReady,
-                blockers: vec![AgentReadinessBlocker::RuntimeKeyMissing],
-            },
-            presence: AgentPresence {
-                state: AgentPresenceState::Unknown,
-                expires_at: now,
-                refresh_at: now,
-            },
-            approval_request_id: None,
-            authorized_event_ref: None,
-            authorized_verification_method: None,
-            authorized_public_key_digest: None,
-            signer_resolution_evidence_ref: None,
-            current_signer_evidence: None,
-        };
-        outcome.validate_signer_evidence_delivery().unwrap();
-        outcome.authorized_event_ref = Some(EventId::from_digest(
-            arkret_canonical::DigestSuite::Sha256,
-            [0x44; 32],
-        ));
-        assert!(outcome.validate_signer_evidence_delivery().is_err());
-    }
-
-    #[test]
-    fn runtime_approval_status_request_requires_closed_pairing_secret() {
-        let request = |pairing_code: &str| -> AgentRuntimeApprovalStatusRequestBody {
-            serde_json::from_value(serde_json::json!({
-                "pairing_request_id": "pairing_request:01964137-0000-7000-8000-000000000000",
-                "pairing_code": pairing_code,
-                "agent_id": "ak:did_core:webvh:z6mkagent"
-            }))
-            .unwrap()
-        };
-        request("01234567").validate().unwrap();
-        request("99999999").validate().unwrap();
-        for rejected in [
-            "1234567",
-            "123456789",
-            "1234567a",
-            "１２３４５６７８",
-            "ABCDEFGHIJKLMNOPQRSTUV",
-        ] {
-            assert!(request(rejected).validate().is_err(), "{rejected}");
-        }
-    }
 
     // Legacy digest KAT from arkret 3a74a6570^, agent-vectors-fixture.json.
     // Direct authorization retired pairing from the live protocol fixtures.

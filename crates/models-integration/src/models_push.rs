@@ -231,6 +231,7 @@ impl<'de> Deserialize<'de> for PushRegistrationId {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRegisterDeviceRequestBody {
+    pub request_id: arkret_wire::RequestId,
     pub device_id: DeviceId,
     pub push_gateway_url: String,
     pub push_key: PushKey,
@@ -312,11 +313,7 @@ pub struct PushRegisterDeviceResponseBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushUnregisterDeviceRequestBody {
-    pub device_id: DeviceId,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub push_key: Option<PushKey>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub app_id: Option<String>,
+    pub registration_id: PushRegistrationId,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -1558,6 +1555,30 @@ mod registration_response_contract_tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn registration_intent_and_exact_unregistration_are_closed() {
+        let mut register = json!({
+            "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
+            "push_gateway_url": "https://push.example",
+            "push_key": "provider-token",
+        });
+        assert!(serde_json::from_value::<PushRegisterDeviceRequestBody>(register.clone()).is_err());
+        register["request_id"] = json!("ak:request:01964137-0000-7000-8000-000000000001");
+        assert!(serde_json::from_value::<PushRegisterDeviceRequestBody>(register).is_ok());
+        let mut unregister = json!({"registration_id":"registration_0123456789abcdef"});
+        let body: PushUnregisterDeviceRequestBody =
+            serde_json::from_value(unregister.clone()).unwrap();
+        assert_eq!(serde_json::to_value(body).unwrap(), unregister);
+        for field in ["device_id", "app_id", "push_key", "request_id"] {
+            unregister[field] = json!("unexpected");
+            assert!(
+                serde_json::from_value::<PushUnregisterDeviceRequestBody>(unregister.clone())
+                    .is_err()
+            );
+            unregister.as_object_mut().unwrap().remove(field);
+        }
+    }
 
     #[test]
     fn response_requires_a_real_registration_identifier_shape() {

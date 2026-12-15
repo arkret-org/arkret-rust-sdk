@@ -1131,8 +1131,7 @@ pub fn standard_initial_session_grant_scope() -> Vec<String> {
         .collect()
 }
 
-pub const RECOVERY_SESSION_GRANT_OPERATIONS: [&str; 12] = [
-    ServiceOperationId::ROOT_IDENTITY_LOG_READ_LIST_V1,
+pub const RECOVERY_SESSION_GRANT_OPERATIONS: [&str; 10] = [
     ServiceOperationId::SELF_RECOVERY_POLICY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1,
@@ -1141,7 +1140,6 @@ pub const RECOVERY_SESSION_GRANT_OPERATIONS: [&str; 12] = [
     ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_READ_LIST_V1,
     ServiceOperationId::SELF_KEYS_READ_LOOKUP_V1,
-    ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1,
 ];

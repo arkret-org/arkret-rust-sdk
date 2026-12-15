@@ -71,8 +71,7 @@ impl CallInvitationEnvelope {
         if self.inviter_actor_id != envelope.sender_actor_id
             || self.scope_ref != envelope.scope_ref
             || !matches!(self.scope_ref, arkret_wire::ScopeRef::Realm { .. })
-            || (self.inviter_admission_generation.is_some()
-                && envelope.sender_device_id.is_some())
+            || (self.inviter_admission_generation.is_some() && envelope.sender_device_id.is_some())
             || self.envelope_digest != canonical_request_digest(envelope)?
             || self.proof.verification_method != envelope.proof.verification_method.as_str()
             || self.expires_at > envelope.expires_at

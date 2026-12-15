@@ -1012,8 +1012,6 @@ fn build_key_backup_envelope_in_series(
         supersedes_digest,
         source_commit_ref,
         recovery_policy_ref: None,
-        custodian_actor_id: None,
-        custody_authorization_ref: None,
         authorization_binding: None,
         extra: XExtensionMap::default(),
     };

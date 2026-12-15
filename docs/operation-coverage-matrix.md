@@ -4,10 +4,10 @@
 > Coverage is credited only from explicit evidence in `tools/operation-coverage-evidence.json`.
 
 - Claimable profiles: 56 (implementation + deployment + hardening profiles)
-- Effective profile/operation requirements: 557
+- Effective profile/operation requirements: 558
 - Complete rows: 5
 - Partial rows: 13
-- Gap rows: 539
+- Gap rows: 540
 
 `gap` is an explicit non-claim: registry recognition or a generated constant is not SDK implementation evidence. Inherited requirements are expanded into every claiming child profile.
 
@@ -97,6 +97,7 @@
 | `ak.profile.agent_signer_evidence.v1` | `interop` | `ak.self.signer_keys.read.resolve.v1` | `POST /_arkret/self/signer-keys/query` | — | — | — | gap |
 | `ak.profile.applet_bridge.v1` | `server` | `ak.edge.applet.actor.read.resolve.v1` | `GET /_arkret/edge/applet/actors/{actor_id}` | `crates/server/src/applet.rs::AppletHandler::resolve_actor` | — | — | partial |
 | `ak.profile.applet_bridge.v1` | `server` | `ak.edge.applet.command.transaction.v1` | `POST /_arkret/edge/applet/transactions` | `crates/server/src/applet.rs::AppletHandler::handle_transaction` | `crates/server/src/idempotency.rs::IdempotencyIdentity::applet_transaction` | `crates/server/src/idempotency.rs::completed_claim_replays_outcome_to_exact_duplicates`<br>`crates/server/src/idempotency.rs::mismatched_body_digest_or_anchor_is_duplicate_conflict` | complete |
+| `ak.profile.applet_bridge.v1` | `server` | `ak.edge.applet.ghost.read.resolve.v1` | `GET /_arkret/edge/applet/ghosts/resolve` | — | — | — | gap |
 | `ak.profile.applet_bridge.v1` | `server` | `ak.edge.applet.read.describe.v1` | `GET /_arkret/edge/applet/describe` | `crates/server/src/applet.rs::AppletHandler::describe` | — | — | partial |
 | `ak.profile.applet_bridge.v1` | `server` | `ak.edge.applet.read.ping.v1` | `GET /_arkret/edge/applet/ping` | `crates/server/src/applet.rs::AppletHandler::ping` | — | — | partial |
 | `ak.profile.applet_bridge.v1` | `server` | `ak.edge.applet.read.protocol_metadata.v1` | `GET /_arkret/edge/applet/protocols/{protocol}` | `crates/server/src/applet.rs::AppletHandler::resolve_protocol` | — | — | partial |
@@ -416,7 +417,7 @@
 | `ak.profile.sidecar.v1` | `server` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.sidecar.command.ensure.v1` | `POST /_arkret/self/sidecars/ensure` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.sidecar.read.list.v1` | `GET /_arkret/self/sidecars` | — | — | — | gap |
-| `ak.profile.sidecar.v1` | `server` | `ak.self.sidecar.resource.get.v1` | `GET /_arkret/self/sidecars/{sidecar_id}` | — | — | — | gap |
+| `ak.profile.sidecar.v1` | `server` | `ak.self.sidecar.resource.get.v1` | `GET /_arkret/self/sidecars/{realm_id}` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
 | `ak.profile.signal_message_stream.v1` | `client` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.signal_message_stream.v1` | `client` | `ak.self.signal.command.send.v1` | `POST /_arkret/self/signal` | — | — | — | gap |

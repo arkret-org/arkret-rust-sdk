@@ -12,8 +12,10 @@
 //! All derivations output `KDF.Nh = 32` bytes (RFC 9420 §8 `MLS-Exporter`).
 
 use arkret_canonical::canonical::canonical_json_bytes;
-use arkret_wire::{ActorId, CallId, EndpointId, ExporterLabelId, ReasonCode, ScopeRef};
-use serde::Serialize;
+use arkret_wire::{
+    ActorId, CallId, EndpointId, ExporterLabelId, ReasonCode, RtcParticipantId, ScopeRef,
+};
+use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 use crate::{Error, Result};
@@ -58,11 +60,12 @@ pub trait MlsExporterSource {
 /// canonical JSON serializer sorts keys, so the on-wire bytes are stable
 /// regardless of declaration order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(tag = "mode", rename_all = "snake_case")]
+#[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FrameKeyContext {
     Direct {
         scope_ref: ScopeRef,
         call_id: CallId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         epoch_id: u64,
         actor_id: ActorId,
         endpoint: EndpointId,
@@ -70,11 +73,82 @@ pub enum FrameKeyContext {
     Focus {
         scope_ref: ScopeRef,
         call_id: CallId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         epoch_id: u64,
         focus_id: String,
-        participant_id: String,
+        participant_id: RtcParticipantId,
         endpoint: EndpointId,
     },
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
+enum FrameKeyContextWire {
+    Direct {
+        scope_ref: ScopeRef,
+        call_id: CallId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        epoch_id: u64,
+        actor_id: ActorId,
+        endpoint: EndpointId,
+    },
+    Focus {
+        scope_ref: ScopeRef,
+        call_id: CallId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        epoch_id: u64,
+        focus_id: String,
+        participant_id: RtcParticipantId,
+        endpoint: EndpointId,
+    },
+}
+
+impl<'de> Deserialize<'de> for FrameKeyContext {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let context = match FrameKeyContextWire::deserialize(deserializer)? {
+            FrameKeyContextWire::Direct {
+                scope_ref,
+                call_id,
+                epoch_id,
+                actor_id,
+                endpoint,
+            } => Self::Direct {
+                scope_ref,
+                call_id,
+                epoch_id,
+                actor_id,
+                endpoint,
+            },
+            FrameKeyContextWire::Focus {
+                scope_ref,
+                call_id,
+                epoch_id,
+                focus_id,
+                participant_id,
+                endpoint,
+            } => {
+                if !arkret_canonical::canonical::is_nfc(&focus_id) {
+                    return Err(serde::de::Error::custom(
+                        "frame key focus_id must use Unicode NFC",
+                    ));
+                }
+                Self::Focus {
+                    scope_ref,
+                    call_id,
+                    epoch_id,
+                    focus_id,
+                    participant_id,
+                    endpoint,
+                }
+            }
+        };
+        context
+            .ensure_sender_bound()
+            .map_err(serde::de::Error::custom)?;
+        Ok(context)
+    }
 }
 
 impl FrameKeyContext {
@@ -93,15 +167,8 @@ impl FrameKeyContext {
             Self::Focus {
                 scope_ref,
                 focus_id,
-                participant_id,
                 ..
             } => {
-                if participant_id.trim().is_empty() {
-                    return Err(Error::Protocol(format!(
-                        "{}: missing sender binding",
-                        ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED
-                    )));
-                }
                 arkret_wire::validate_bounded_non_typed_identifier(focus_id, 64).map_err(
                     |reason| {
                         Error::Protocol(format!(
@@ -218,7 +285,10 @@ mod tests {
             call_id: call(),
             focus_id: "fra-1".to_owned(),
             epoch_id: 7,
-            participant_id: "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000".to_owned(),
+            participant_id: RtcParticipantId::new(
+                "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000",
+            )
+            .unwrap(),
             endpoint: EndpointId::Device {
                 device_id: device(),
             },
@@ -248,7 +318,9 @@ mod tests {
 
         let mut other_sender = frame_context();
         if let FrameKeyContext::Focus { participant_id, .. } = &mut other_sender {
-            *participant_id = "ak:rtc_participant:other".to_owned();
+            *participant_id =
+                RtcParticipantId::new("ak:rtc_participant:0198c2f4-0000-7000-8000-000000000001")
+                    .unwrap();
         }
         assert_ne!(base, derive_frame_key(&exporter, &other_sender).unwrap());
     }
@@ -256,18 +328,28 @@ mod tests {
     #[test]
     fn empty_sender_binding_fails_closed() {
         let exporter = FixedExporter { seed: b"epoch-7" };
-        let mut context = frame_context();
-        if let FrameKeyContext::Focus { participant_id, .. } = &mut context {
-            *participant_id = String::new();
-        }
-        let err = derive_frame_key(&exporter, &context).unwrap_err();
-        assert!(err.to_string().contains("e2ee_key_source_unauthorised"));
+        assert!(RtcParticipantId::new("").is_err());
+        assert!(RtcParticipantId::new("ak:rtc_participant:other").is_err());
 
         let mut no_focus = frame_context();
         if let FrameKeyContext::Focus { focus_id, .. } = &mut no_focus {
             *focus_id = String::new();
         }
         assert!(derive_frame_key(&exporter, &no_focus).is_err());
+
+        let mut wire = serde_json::to_value(frame_context()).unwrap();
+        let roundtrip: FrameKeyContext = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(roundtrip, frame_context());
+        wire["epoch_id"] = serde_json::json!(u64::MAX.to_string());
+        let max_epoch: FrameKeyContext = serde_json::from_value(wire.clone()).unwrap();
+        assert!(
+            matches!(max_epoch, FrameKeyContext::Focus { epoch_id, .. } if epoch_id == u64::MAX)
+        );
+        wire["epoch_id"] = serde_json::json!(7);
+        assert!(serde_json::from_value::<FrameKeyContext>(wire.clone()).is_err());
+        let mut extra = serde_json::to_value(frame_context()).unwrap();
+        extra["extra_field"] = serde_json::json!("forbidden");
+        assert!(serde_json::from_value::<FrameKeyContext>(extra).is_err());
     }
 
     #[test]
@@ -280,7 +362,7 @@ mod tests {
             text,
             "{\"call_id\":\"ak:call:AVxshP1cCAeTx94DZvt3ODhEjNR9Da4hbdzLBzwPU-T1\",\
              \"endpoint\":{\"device_id\":\"ak:device:01904100-0000-7000-8000-000000000005\",\"kind\":\"device\"},\
-             \"epoch_id\":7,\
+             \"epoch_id\":\"7\",\
              \"focus_id\":\"fra-1\",\
              \"mode\":\"focus\",\"participant_id\":\"ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000\",\
              \"scope_ref\":{\"kind\":\"realm\",\"realm_id\":\"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs\"}}"

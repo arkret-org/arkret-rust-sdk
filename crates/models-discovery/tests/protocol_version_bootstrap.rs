@@ -68,7 +68,28 @@ fn classify_decode(carrier: &str, value: Value) -> &'static str {
 fn ak_sdk_024_runs_all_bootstrap_vector_cases_before_side_effects() {
     let fixture = fixture();
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 15);
+    assert_eq!(cases.len(), 12);
+    let actual_names: std::collections::BTreeSet<&str> = cases
+        .iter()
+        .map(|case| case["name"].as_str().unwrap())
+        .collect();
+    let expected_names: std::collections::BTreeSet<&str> = [
+        "applet_ping_non_canonical",
+        "applet_ping_non_string",
+        "applet_ping_supported",
+        "applet_ping_unsupported",
+        "describe_missing",
+        "describe_non_canonical",
+        "describe_supported",
+        "describe_unsupported",
+        "identity_service_describe_missing",
+        "identity_service_describe_non_canonical",
+        "identity_service_describe_supported",
+        "identity_service_describe_unsupported",
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(actual_names, expected_names);
 
     for case in cases {
         let carrier = case["carrier"].as_str().unwrap();

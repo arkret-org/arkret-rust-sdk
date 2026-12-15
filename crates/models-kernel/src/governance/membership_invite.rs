@@ -129,6 +129,23 @@ impl MembershipPayload {
         }
     }
 
+    /// Build a `join` transition payload with the schema-required `realm_id`
+    /// and complete `member_id` fields, without an audit reason.
+    pub fn join_realm(realm_id: RealmId, member_id: ActorId) -> Self {
+        Self {
+            membership: MembershipPayloadState::Join,
+            strand_id: None,
+            realm_id: Some(realm_id),
+            member_id,
+            gate_proofs: Vec::new(),
+            reason: None,
+            membership_cause: None,
+            agent_controller_binding: None,
+            invite_ref: None,
+            cleanup: None,
+        }
+    }
+
     /// Build a `join` transition payload with the schema-required
     /// `realm_id` + complete `member_id` fields.
     pub fn join(realm_id: RealmId, member_id: ActorId, reason: impl Into<String>) -> Self {
@@ -151,8 +168,36 @@ impl MembershipPayload {
         self
     }
 
-    /// Validate the schema-level conditional required fields, then serialize.
-    pub fn to_value(&self) -> Result<Value> {
+    /// Validate all schema-level conditional invariants on `MembershipPayload`.
+    pub fn validate(&self) -> Result<()> {
+        self.member_id.validate()?;
+        if self.membership == MembershipPayloadState::Join && self.realm_id.is_none() {
+            return Err(WireError::Protocol(
+                "a join membership payload requires realm_id".to_owned(),
+            ));
+        }
+        if let (Some(realm_id), Some(realm_actor_id)) =
+            (&self.realm_id, self.member_id.as_realm_actor_id())
+            && &realm_actor_id.realm_id != realm_id
+        {
+            return Err(WireError::Protocol(
+                "a Realm actor membership payload cannot target another Realm".to_owned(),
+            ));
+        }
+        if self.gate_proofs.len() > 16 {
+            return Err(WireError::Protocol(
+                "membership payload gate_proofs exceeds 16 items".to_owned(),
+            ));
+        }
+        let mut seen_gate_ids = std::collections::BTreeSet::new();
+        for proof in &self.gate_proofs {
+            if !seen_gate_ids.insert(proof.gate_id.as_str()) {
+                return Err(WireError::Protocol(format!(
+                    "membership payload contains duplicate gate_id `{}`",
+                    proof.gate_id
+                )));
+            }
+        }
         if self.membership == MembershipPayloadState::Knock && self.reason.is_some() {
             return Err(WireError::Protocol(
                 "a knock cannot carry free text".to_owned(),
@@ -181,19 +226,78 @@ impl MembershipPayload {
                         .to_owned(),
                 ));
             }
-            binding.validate()?;
         }
-        if self.membership == MembershipPayloadState::Join
-            && let Some(binding) = self.agent_controller_binding.as_ref()
-        {
-            if binding.controller_terminal_event_ref.is_some() {
+        if let Some(binding) = self.agent_controller_binding.as_ref() {
+            if self.member_id.as_account_id().is_none() {
+                return Err(WireError::Protocol(
+                    "agent_controller_binding requires an account member_id".to_owned(),
+                ));
+            }
+            if self.membership == MembershipPayloadState::Join
+                && binding.controller_terminal_event_ref.is_some()
+            {
                 return Err(WireError::Protocol(
                     "an Agent join binding must not carry a terminal controller Event".to_owned(),
                 ));
             }
             binding.validate()?;
         }
-        self.member_id.validate()?;
+        if self.cleanup.is_some() {
+            if self.membership != MembershipPayloadState::Leave
+                || self.member_id.as_account_id().is_none()
+            {
+                return Err(WireError::Protocol(
+                    "membership cleanup requires an account member_id with membership=leave"
+                        .to_owned(),
+                ));
+            }
+            if self.strand_id.is_some()
+                || self.realm_id.is_some()
+                || !self.gate_proofs.is_empty()
+                || self.reason.is_some()
+                || self.membership_cause.is_some()
+                || self.agent_controller_binding.is_some()
+                || self.invite_ref.is_some()
+            {
+                return Err(WireError::Protocol(
+                    "membership cleanup payload cannot carry other optional fields".to_owned(),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Validate the payload together with the outer Event `scope_ref`.
+    pub fn validate_for_scope(&self, scope_ref: &arkret_wire::ScopeRef) -> Result<()> {
+        self.validate()?;
+        let arkret_wire::ScopeRef::Realm {
+            realm_id: scope_realm_id,
+        } = scope_ref
+        else {
+            return Err(WireError::Protocol(
+                "ak.member.state requires a Realm event scope".to_owned(),
+            ));
+        };
+        if let Some(payload_realm_id) = &self.realm_id
+            && payload_realm_id != scope_realm_id
+        {
+            return Err(WireError::Protocol(
+                "membership payload realm_id must match event scope realm_id".to_owned(),
+            ));
+        }
+        if let Some(realm_actor_id) = self.member_id.as_realm_actor_id()
+            && &realm_actor_id.realm_id != scope_realm_id
+        {
+            return Err(WireError::Protocol(
+                "a Realm actor membership transition cannot target another Realm".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Validate the schema-level conditional required fields, then serialize.
+    pub fn to_value(&self) -> Result<Value> {
+        self.validate()?;
         serde_json::to_value(self)
             .map_err(|err| WireError::Protocol(format!("membership payload serialize: {err}")))
     }
@@ -519,6 +623,50 @@ mod invite_accept_payload_tests {
         assert!(knock.to_value().unwrap().get("reason").is_none());
         knock.reason = Some("free text".into());
         assert!(knock.to_value().is_err());
+    }
+
+    #[test]
+    fn join_requires_matching_realm_id_and_scope() {
+        let realm_a =
+            RealmId::new("ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P").unwrap();
+        let realm_b =
+            RealmId::new("ak:realm:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR").unwrap();
+        let realm_actor_a = ActorId::realm(arkret_wire::RealmActorId::new(
+            realm_a.clone(),
+            DidCoreId::new("ak:did_core:web:bot.example").unwrap(),
+        ));
+        let valid = MembershipPayload::join_realm(realm_a.clone(), realm_actor_a.clone());
+        valid
+            .validate_for_scope(&arkret_wire::ScopeRef::realm(realm_a.clone()))
+            .unwrap();
+        assert_eq!(
+            valid.to_value().unwrap()["realm_id"],
+            serde_json::json!(realm_a)
+        );
+
+        let missing_realm = MembershipPayload::transition(
+            MembershipPayloadState::Join,
+            realm_actor_a.clone(),
+            "self-join",
+        );
+        assert!(missing_realm.validate().is_err());
+        assert!(missing_realm.to_value().is_err());
+
+        assert!(
+            valid
+                .validate_for_scope(&arkret_wire::ScopeRef::realm(realm_b.clone()))
+                .is_err()
+        );
+        assert!(
+            valid
+                .validate_for_scope(&arkret_wire::ScopeRef::RealmControl {
+                    realm_id: realm_a.clone(),
+                })
+                .is_err()
+        );
+
+        let cross_realm = MembershipPayload::join_realm(realm_b, realm_actor_a);
+        assert!(cross_realm.validate().is_err());
     }
 
     #[test]

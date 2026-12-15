@@ -1,9 +1,8 @@
 //! Canonical KeyPackage write signatures.
 
 use arkret_models_crypto::{
-    KeyOperationSignature, KeyPackagesConsumeFields, KeyPackagesRevokeFields,
-    KeyPackagesUploadFields, keypackages_consume_signing_input, keypackages_revoke_signing_input,
-    keypackages_upload_signing_input,
+    KeyOperationSignature, KeyPackagesConsumeRequestBody, KeyPackagesRevokeFields,
+    KeyPackagesUploadFields, keypackages_revoke_signing_input, keypackages_upload_signing_input,
 };
 use arkret_wire::{Base64UrlString, NonEmptyString};
 use base64::Engine as _;
@@ -97,14 +96,14 @@ pub fn sign_keypackages_upload_request(
 }
 
 pub fn sign_keypackages_consume_request(
-    unsigned: &KeyPackagesConsumeFields,
+    unsigned: &KeyPackagesConsumeRequestBody,
     verification_method: &str,
     signing_seed: &[u8; 32],
 ) -> KeyPackageSignatureResult<KeyOperationSignature> {
     sign_keypackage_signing_input(
         signing_seed,
         verification_method,
-        &keypackages_consume_signing_input(unsigned)?,
+        &unsigned.canonical_signing_bytes()?,
     )
 }
 

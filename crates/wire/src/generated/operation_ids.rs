@@ -1994,15 +1994,17 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
+        idempotency_mechanism: Some("request_id"),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/push-operations.schema.json#/$defs/push_register_device_request_body",
         ),
         response_schema_ref: Some(
             "schemas/push-operations.schema.json#/$defs/push_register_device_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"manual_confirmation\"}"),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.edge.push.command.register_device.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
@@ -2018,12 +2020,14 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         max_canonical_body_bytes: None,
         success_shape_kind: "empty_response",
         idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/push-operations.schema.json#/$defs/push_unregister_device_request_body",
         ),
         response_schema_ref: None,
-        uncertain_outcome: Some("{\"strategy\":\"manual_confirmation\"}"),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.edge.push.command.unregister_device.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
@@ -2217,7 +2221,9 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-policy.schema.json#/$defs/recovery_policy_approval",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"manual_confirmation\"}"),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.gate.account.command.issue_recovery_policy_approval.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
+        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
@@ -3941,10 +3947,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: Some("canonical_hash"),
         retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/applet-bot-operations.schema.json#/$defs/bot_preview_request_body",
+            "schemas/applet-bot-operations.schema.json#/$defs/bot_prepare_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/applet-bot-operations.schema.json#/$defs/bot_preview_response_body",
+            "schemas/applet-bot-operations.schema.json#/$defs/bot_prepare_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -4043,10 +4049,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: Some("none"),
         retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/applet-install-operations.schema.json#/$defs/applet_install_preview_request_body",
+            "schemas/applet-install-operations.schema.json#/$defs/applet_install_prepare_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/applet-install-authoring.schema.json#/$defs/install_preview_response_body",
+            "schemas/applet-install-authoring.schema.json#/$defs/install_prepare_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -4919,7 +4925,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
         idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_claim_request_body",
         ),
@@ -4927,7 +4933,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_claim_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"strategy\":\"query_operation\",\"verification_operations\":[\"ak.self.keys.keypackages.read.claim.v1\"]}",
+            "{\"operation_id\":\"ak.self.keys.keypackages.command.claim.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -4944,15 +4950,15 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
         idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
+        retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/keypackage-operations.schema.json#/$defs/keypackages_consume_request_body",
+            "schemas/keypackage-operations.schema.json#/$defs/recipient_mls_durable_receipt",
         ),
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_consume_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"strategy\":\"query_operation\",\"verification_operations\":[\"ak.self.keys.keypackages.read.disposal.v1\",\"ak.self.keys.keypackages.read.claim.v1\"]}",
+            "{\"operation_id\":\"ak.self.keys.keypackages.command.consume.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -4968,8 +4974,8 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(false),
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_revoke_request_body",
         ),
@@ -4977,7 +4983,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_revoke_response_body",
         ),
         uncertain_outcome: Some(
-            "{\"strategy\":\"query_operation\",\"verification_operations\":[\"ak.self.keys.keypackages.read.disposal.v1\"]}",
+            "{\"operation_id\":\"ak.self.keys.keypackages.command.revoke.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,

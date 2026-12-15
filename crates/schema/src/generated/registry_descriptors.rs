@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=35, special_forms=15, actions=145, approval_carriers=4, schemas=239,
+// Entries: id_kinds=35, special_forms=15, actions=145, approval_carriers=4, schemas=240,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -3709,6 +3709,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::QUERY_V1,
         file: "schemas/query.schema.json",
+    },
+    SchemaDescriptor {
+        schema_id: SchemaId::REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1,
+        file: "schemas/event-payload.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::READ_CURSOR_V1,

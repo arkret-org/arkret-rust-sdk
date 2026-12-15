@@ -2,6 +2,9 @@
 
 use arkret_canonical::{DigestSuite, base64url_encode};
 use arkret_models_collaboration::events_payloads::ReactionPayload;
+use arkret_models_collaboration::events_payloads::reaction::{
+    ReactionEncryptedPayloadPlaintext, ReactionRemovePayload,
+};
 use arkret_models_crypto::encrypted_envelope::{
     EncryptedEnvelope, EncryptedEnvelopeEncryptionContext, EncryptedEnvelopeRoutingContext,
 };
@@ -15,16 +18,17 @@ fn payload() -> ReactionPayload {
     let mut envelope: EncryptedEnvelope =
         serde_json::from_value(fixture["kat"]["envelope"].clone()).unwrap();
     let event = EventId::from_digest(DigestSuite::Sha256, [7; 32]);
+    let message = MessageId::from_event_id(&event);
     let key = base64url_encode([7; 32]);
     let EncryptedEnvelopeEncryptionContext::EpochContent {
         routing_context, ..
     } = &mut envelope.encryption_context;
     *routing_context = Some(EncryptedEnvelopeRoutingContext {
-        target_ref: event.clone(),
+        target_ref: message.clone(),
         routing_tag: key.clone(),
     });
     ReactionPayload {
-        target_ref: MessageId::from_event_id(&event).to_string(),
+        target_ref: message.to_string(),
         key,
         annotation: None,
         encrypted_payload: Some(envelope),
@@ -38,21 +42,42 @@ fn rejects_typed_and_wire(payload: ReactionPayload) {
 }
 
 #[test]
-fn encrypted_reaction_binds_the_key_and_retypes_its_message_create_event() {
+fn encrypted_reaction_binds_the_key_and_exact_message_id() {
     let payload = payload();
     payload.validate().unwrap();
     let envelope = payload.encrypted_payload.as_ref().unwrap();
     let routing = envelope.encryption_context.routing_context().unwrap();
-    assert_ne!(payload.target_ref.as_str(), routing.target_ref.as_str());
+    assert_eq!(payload.target_ref.as_str(), routing.target_ref.as_str());
     assert_eq!(
-        MessageId::new(payload.target_ref.as_str())
-            .unwrap()
-            .event_id(),
+        MessageId::new(payload.target_ref.as_str()).unwrap(),
         routing.target_ref
     );
     let wire = serde_json::to_value(&payload).unwrap();
     let decoded: ReactionPayload = serde_json::from_value(wire.clone()).unwrap();
     assert_eq!(serde_json::to_value(decoded).unwrap(), wire);
+
+    let mut substituted_event_id = wire;
+    substituted_event_id["encrypted_payload"]["encryption_context"]["routing_context"]["target_ref"] =
+        serde_json::json!(routing.target_ref.event_id());
+    assert!(serde_json::from_value::<ReactionPayload>(substituted_event_id).is_err());
+
+    // 3-way ReactionRemovePayload and closed ReactionEncryptedPayloadPlaintext contract.
+    let exact_self = serde_json::json!({
+        "target_ref": payload.target_ref,
+        "key": payload.key,
+        "expected_reaction_event_id": routing.target_ref.event_id(),
+    });
+    let parsed_self: ReactionRemovePayload = serde_json::from_value(exact_self).unwrap();
+    parsed_self.validate().unwrap();
+
+    let plaintext: ReactionEncryptedPayloadPlaintext = serde_json::from_value(serde_json::json!({
+        "key": "👍",
+        "annotation": "ship it"
+    }))
+    .unwrap();
+    plaintext
+        .validate_for_event_kind(&arkret_wire::EventKind::ReactionAdd, &payload.key)
+        .unwrap();
 }
 
 #[test]

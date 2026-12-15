@@ -1305,6 +1305,7 @@ mod managed_scope_tests {
                         ManagedDeviceControl::OwnExactPreviouslyDeliveredItemsAck => {
                             "own_exact_previously_delivered_items_ack"
                         }
+                        ManagedDeviceControl::OwnExactKeypackageDisposal => "own_exact_keypackage_disposal",
                         ManagedDeviceControl::OwnExactKeypackageRevoke => {
                             "own_exact_keypackage_revoke"
                         }

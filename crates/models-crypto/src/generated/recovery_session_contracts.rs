@@ -1,27 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-// Input: schemas/account-operations.schema.json
-// Input: schemas/common-ids.schema.json
-// Input: schemas/key-backup.schema.json
 // Input: schemas/recovery-authority.schema.json
 // Input: schemas/recovery-policy.schema.json
 // Input: schemas/recovery-session.schema.json
 // Bindings: tools/closed-model-bindings.json
-
-/// Counterpart: `recovery-session.schema.json#/$defs/frozen_core_backup_summary`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct FrozenCoreBackupSummary {
-    pub backup_id: arkret_wire::BackupId,
-    pub series_id: arkret_wire::BackupSeriesId,
-    pub series_sequence: u64,
-    pub recipient_method: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub recipient_key_ref: Option<String>,
-    pub ciphertext_digest: Hash,
-}
 
 /// Counterpart: `recovery-session.schema.json#/$defs/proof_summary`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -30,9 +12,6 @@ pub struct FrozenCoreBackupSummary {
 pub struct RecoverySessionProofSummary {
     pub kind: RecoveryProofKind,
     pub proof_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub verification_method: Option<DidUrl>,
 }
 
 /// Counterpart: `recovery-session.schema.json#/$defs/publication_authority_context`.
@@ -229,9 +208,7 @@ pub struct RecoverySessionProofSubmitRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct RecoverySessionProofSubmitResponseBody {
     pub recovery_session_id: RecoverySessionId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub proof_summary: Option<RecoverySessionProofSummary>,
+    pub proof_summary: RecoverySessionProofSummary,
 }
 
 /// Counterpart: `recovery-session.schema.json#/$defs/recovery_session_state`.
@@ -273,8 +250,6 @@ pub struct RecoverySession {
     pub created_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: DateTime<Utc>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub frozen_core_backups: Vec<FrozenCoreBackupSummary>,
 }
 
 /// Counterpart: `recovery-session.schema.json#/$defs/generic_recovery_transcript`.

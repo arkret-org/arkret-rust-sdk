@@ -255,6 +255,12 @@ fn validate_reaction_fields(
     }
     if let Some(envelope) = &encrypted_payload {
         envelope.validate()?;
+        if !fixed_base64url_token(key, 43) {
+            return Err(WireError::Protocol(
+                "an encrypted reaction outer key must be a 43-char unpadded base64url HMAC tag"
+                    .to_owned(),
+            ));
+        }
         let routing = envelope
             .encryption_context
             .routing_context()
@@ -262,7 +268,7 @@ fn validate_reaction_fields(
                 WireError::Protocol("an encrypted reaction requires its routing context".to_owned())
             })?;
         let message = MessageId::new(target_ref.as_str())?;
-        if key != routing.routing_tag.as_str() || message.event_id() != routing.target_ref {
+        if key != routing.routing_tag.as_str() || message != routing.target_ref {
             return Err(WireError::Protocol(
                 "encrypted reaction routing metadata differs from its outer key or target"
                     .to_owned(),
@@ -307,17 +313,126 @@ impl ReactionRemovePayload {
             &self.annotation,
             &self.encrypted_payload,
         )?;
-        if self.reaction_actor_id.is_some() != self.expected_reaction_event_id.is_some() {
-            return Err(WireError::Protocol("moderated reaction removal requires both the original actor and accepted add Event".into()));
+        if self.reaction_actor_id.is_some() && self.expected_reaction_event_id.is_none() {
+            return Err(WireError::Protocol(
+                "moderated reaction removal requires both reaction_actor_id and expected_reaction_event_id"
+                    .into(),
+            ));
         }
-        if self.reaction_actor_id.is_some()
+        if self.expected_reaction_event_id.is_some()
             && (self.annotation.is_some() || self.encrypted_payload.is_some())
         {
             return Err(WireError::Protocol(
-                "moderated reaction removal references an exact active source and carries no new reaction content".into(),
+                "exact source-bound reaction removal references an active source and carries no new reaction content"
+                    .into(),
             ));
         }
         Ok(())
+    }
+}
+
+/// Closed authenticated plaintext of an E2EE Reaction add or ciphertext-carrying
+/// ordinary key-based self-remove
+/// (`event-payload.schema.json#/$defs/reaction_encrypted_payload_plaintext`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ReactionEncryptedPayloadPlaintext {
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remove_add_event_ids: Option<Vec<EventId>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReactionEncryptedPayloadPlaintextWire {
+    key: String,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    annotation: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    remove_add_event_ids: Option<Vec<EventId>>,
+}
+
+impl ReactionEncryptedPayloadPlaintext {
+    pub fn validate(&self) -> Result<()> {
+        if !(1..=128).contains(&self.key.chars().count())
+            || !arkret_canonical::canonical::is_nfc(&self.key)
+            || fixed_base64url_token(&self.key, 43)
+        {
+            return Err(WireError::Protocol(
+                "encrypted reaction plaintext key must be a 1..=128 NFC emoji or short tag, never a 43-char routing tag"
+                    .to_owned(),
+            ));
+        }
+        if let Some(annotation) = &self.annotation {
+            if annotation.chars().count() > 2048 || !arkret_canonical::canonical::is_nfc(annotation)
+            {
+                return Err(WireError::Protocol(
+                    "encrypted reaction plaintext annotation must be NFC and at most 2048 characters"
+                        .to_owned(),
+                ));
+            }
+        }
+        if let Some(hints) = &self.remove_add_event_ids {
+            if hints.is_empty()
+                || hints.len() > 256
+                || hints
+                    .iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+                    != hints.len()
+            {
+                return Err(WireError::Protocol(
+                    "encrypted reaction remove_add_event_ids must contain 1..=256 unique EventIds"
+                        .to_owned(),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn validate_for_event_kind(&self, kind: &EventKind, outer_key: &str) -> Result<()> {
+        self.validate()?;
+        if self.key == outer_key {
+            return Err(WireError::Protocol(
+                "encrypted reaction plaintext key must not repeat the outer routing tag".to_owned(),
+            ));
+        }
+        match *kind {
+            EventKind::ReactionAdd if self.remove_add_event_ids.is_some() => {
+                Err(WireError::Protocol(
+                    "ak.reaction.add plaintext forbids remove_add_event_ids".to_owned(),
+                ))
+            }
+            EventKind::ReactionAdd | EventKind::ReactionRemove => Ok(()),
+            _ => Err(WireError::Protocol(
+                "reaction plaintext is valid only for ak.reaction.add or ak.reaction.remove"
+                    .to_owned(),
+            )),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ReactionEncryptedPayloadPlaintext {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let wire = ReactionEncryptedPayloadPlaintextWire::deserialize(deserializer)?;
+        let value = Self {
+            key: wire.key,
+            annotation: wire.annotation,
+            remove_add_event_ids: wire.remove_add_event_ids,
+        };
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
     }
 }
 

@@ -188,6 +188,16 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfAgentReadListV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfAgentResourceGetV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
                         operation_id: ServiceOperationId::SelfKeysBackupsResourceReplaceV1,
                         binding_kind: BindingKind::HttpJson,
                     },
@@ -309,6 +319,21 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
                         operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfAgentResourceGetV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Provide,
+                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -1329,6 +1354,16 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                         direction: ProfileOperationDirection::Consume,
                         operation_id:
                             ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -2589,7 +2624,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
             profile_id: "ak.profile.principal_control_realm.v1",
             inherits: &[],
             enforcement_phases: &[ProfileEnforcementPhase::Build, ProfileEnforcementPhase::Conformance],
-            operation_requirements: &[ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfEventsCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventReadScanV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1, binding_kind: BindingKind::HttpJson }],
+            operation_requirements: &[ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfEventsCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventReadScanV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1, binding_kind: BindingKind::HttpJson }],
             required_event_kinds: &[event_kind_str::CONSENT_REPLACE, event_kind_str::DEVICE_AUTHORIZE, event_kind_str::DEVICE_REANCHOR, event_kind_str::DEVICE_REVOKE, event_kind_str::IDENTITY_RESOLUTION_UPDATE, event_kind_str::POLICY_SET, event_kind_str::REALM_CREATE],
             realm_event_kind_allowlist: Some(&[event_kind_str::AGENT_KEY_AUTHORIZE, event_kind_str::AGENT_KEY_REVOKE, event_kind_str::AGENT_PROVISION, event_kind_str::CONSENT_REPLACE, event_kind_str::CONTACT_ACCEPTED, event_kind_str::CONTACT_REJECTED, event_kind_str::CONTACT_REQUESTED, event_kind_str::CONTACT_SCOPE_UPDATE, event_kind_str::CONTACT_TOMBSTONE, event_kind_str::DEVICE_AUTHORIZE, event_kind_str::DEVICE_REANCHOR, event_kind_str::DEVICE_REVOKE, event_kind_str::DIRECT_CONVERSATION_BOUND, event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT, event_kind_str::IDENTITY_RESOLUTION_UPDATE, event_kind_str::KEY_BACKUP_ACTIVE_SERIES, event_kind_str::MLS_HISTORY_RECOVERY, event_kind_str::POLICY_SET, event_kind_str::PROFILE_CREATE, event_kind_str::PROFILE_UPDATE, event_kind_str::REALM_CREATE, event_kind_str::REALM_GOVERNANCE_STATION_CHANGE, event_kind_str::SELF_AGENT_DEACTIVATE, event_kind_str::SELF_AGENT_PAUSE, event_kind_str::SELF_AGENT_RESUME]),
             required_schemas: &["ak.schema.capability.v1", "ak.schema.device_reanchor.v1", "ak.schema.event.v1", "ak.schema.event_payload.v1", "ak.schema.key_backup.v1", "ak.schema.realm.v1", "ak.schema.recovery_policy.v1"],

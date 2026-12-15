@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/applet-managed-authority-registry.json
 // Input: registry/contract-registry.json
-// Entries: managed_device_operations=27
+// Entries: managed_device_operations=28
 
 use super::{CapabilityActionId, ServiceOperationId};
 
@@ -10,6 +10,7 @@ use super::{CapabilityActionId, ServiceOperationId};
 pub enum ManagedDeviceControl {
     OwnExactPreviouslyDeliveredItemsAck,
     OwnExactKeypackageRevoke,
+    OwnExactKeypackageDisposal,
     OwnScopeBoundKeypackageUpload,
     OwnExactDurableWelcomeReceiptConsume,
     OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead,
@@ -133,6 +134,9 @@ pub const fn applet_managed_device_scope_rule(
                 actions: &[CapabilityActionId::SelfKeysBackupsCommandUnlockV1],
                 control: ManagedDeviceControl::NativeRootBackup,
             }
+        }
+        ServiceOperationId::SelfKeysKeypackagesReadDisposalV1 => {
+            ManagedDeviceScopeRule::DeviceControl(ManagedDeviceControl::OwnExactKeypackageDisposal)
         }
         _ => return None,
     })

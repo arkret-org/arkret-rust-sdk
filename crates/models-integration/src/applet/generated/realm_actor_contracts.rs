@@ -64,12 +64,6 @@ pub struct RealmActorCreatePayload {
     pub control_method_kid: arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub external_ref: Option<crate::GhostExternalTuple>,
     pub control_signature: arkret_wire::DetachedObjectSignature,
     pub recovery: RealmActorCreatePayloadRecovery,
 }
@@ -116,12 +110,6 @@ pub struct RealmActorCreationTranscript {
     pub control_method_kid: arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub external_ref: Option<crate::GhostExternalTuple>,
     pub recovery: RealmActorCreationTranscriptRecovery,
 }
 

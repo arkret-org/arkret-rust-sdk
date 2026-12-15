@@ -763,15 +763,7 @@ pub enum RecoveryProofKind {
     TrustedRecoveryService,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RecoveryProofSummary {
-    pub kind: RecoveryProofKind,
-    pub proof_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quorum_participant_count: Option<u64>,
-}
+pub use crate::RecoverySessionProofSummary as RecoveryProofSummary;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -875,15 +867,9 @@ impl RecoveryReceipt {
             self.previous_model_generation_ref,
             self.new_model_generation_ref,
         )?;
-        if (self.proof_summary.kind == RecoveryProofKind::DeviceQuorum)
-            != self
-                .proof_summary
-                .quorum_participant_count
-                .is_some_and(|count| count > 0)
-            || (self.outcome == RecoveryReceiptOutcome::Completed)
-                == self.outcome_reason_code.is_some()
+        if (self.outcome == RecoveryReceiptOutcome::Completed) == self.outcome_reason_code.is_some()
         {
-            return protocol("recovery receipt proof or outcome summary is inconsistent");
+            return protocol("recovery receipt outcome summary is inconsistent");
         }
         for submission in &self.recovery_unit.events {
             submission.validate()?;

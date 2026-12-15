@@ -606,13 +606,9 @@ pub enum ScopeRef {
     /// prevents the collaboration digest cycle.
     RealmGenesis,
     /// Realm-default security scope.
-    Realm {
-        realm_id: RealmId,
-    },
+    Realm { realm_id: RealmId },
     /// Private Applet actor control stream, never an MLS or business scope.
-    RealmControl {
-        realm_id: RealmId,
-    },
+    RealmControl { realm_id: RealmId },
     /// An ephemeral MLS group governed by the parent stream. Never a stream itself.
     Call {
         #[serde(
@@ -644,9 +640,7 @@ impl ScopeRef {
     pub fn validate_chat(&self) -> Result<()> {
         match self {
             Self::Realm { .. } => Ok(()),
-            _ => Err(WireError::Protocol(
-                "expected an established Realm".into(),
-            )),
+            _ => Err(WireError::Protocol("expected an established Realm".into())),
         }
     }
 
@@ -697,12 +691,10 @@ impl ScopeRef {
     /// Native Realm or Call identifier for effective MLS scope storage.
     pub fn effective_scope_key(&self) -> Result<&str> {
         match self {
-            Self::RealmGenesis | Self::RealmControl { .. } => {
-                Err(WireError::Protocol(
-                    "genesis and Realm control streams have no executable MLS security scope"
-                        .to_owned(),
-                ))
-            }
+            Self::RealmGenesis | Self::RealmControl { .. } => Err(WireError::Protocol(
+                "genesis and Realm control streams have no executable MLS security scope"
+                    .to_owned(),
+            )),
             Self::Call {
                 parent_scope,
                 call_id,
@@ -760,12 +752,10 @@ impl ScopeRef {
     /// The hashed group id carries no scope or policy information.
     pub fn requires_public_mls_handshake(&self) -> Result<bool> {
         match self {
-            Self::RealmGenesis | Self::RealmControl { .. } => {
-                Err(WireError::Protocol(
-                    "genesis and Realm control streams have no executable MLS security scope"
-                        .to_owned(),
-                ))
-            }
+            Self::RealmGenesis | Self::RealmControl { .. } => Err(WireError::Protocol(
+                "genesis and Realm control streams have no executable MLS security scope"
+                    .to_owned(),
+            )),
             Self::Call { parent_scope, .. } => parent_scope.validate_chat().map(|()| true),
             Self::Realm { .. } => Ok(true),
         }
@@ -1351,7 +1341,8 @@ impl Event {
         if matches!(
             self.kind,
             EventKind::CallCreate | EventKind::CallState | EventKind::CallRecordingStart
-        ) && !matches!(self.scope_ref, ScopeRef::Realm { .. }) {
+        ) && !matches!(self.scope_ref, ScopeRef::Realm { .. })
+        {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::SchemaViolation,
                 message: "Call requires an ordinary Realm scope".into(),

@@ -1,9 +1,9 @@
 //! Complete typed Event admission before verification or consumption.
 
-use arkret_wire::Event;
+use arkret_wire::{Event, EventKind};
 use serde_json::Value;
 
-use crate::{EventDraftError, Result, validate_event_payload};
+use crate::{EventDraftError, EventPayloadExt, Result, validate_event_payload};
 
 fn schema_violation(error: impl std::fmt::Display) -> EventDraftError {
     EventDraftError::Protocol(format!("schema_violation: {error}"))
@@ -29,5 +29,8 @@ pub fn validate_event_for_submit(event: &Event) -> Result<()> {
         &Value::Object(event.payload.clone().into_iter().collect()),
     )
     .map_err(schema_violation)?;
+    if event.kind == EventKind::MemberState {
+        event.as_member_state().map_err(schema_violation)?;
+    }
     Ok(())
 }

@@ -190,23 +190,22 @@ pub fn verify_contact_agent_identity(
     event: &Event,
     holder: &ContactPeer,
     did: &arkret_wire::Did,
-    resolver: &dyn AuthorityDidHistoryResolver,
+    _resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<VerifiedContactAgentIdentity> {
     if !matches!(holder, ContactPeer::Agent { .. }) {
         return Err(invalid("Contact Agent identity requires an Agent holder"));
     }
-    verify_agent_holder_binding(event, holder, Some(did), resolver)?;
+    verify_agent_holder_did_only(event, holder, did)?;
     Ok(VerifiedContactAgentIdentity {
         did: did.clone(),
         event_id: event.event_id.clone(),
     })
 }
 
-fn verify_agent_holder_binding(
+fn verify_agent_holder_did_only(
     event: &Event,
     holder: &ContactPeer,
-    agent_did: Option<&arkret_wire::Did>,
-    resolver: &dyn AuthorityDidHistoryResolver,
+    did: &arkret_wire::Did,
 ) -> Result<()> {
     let ContactPeer::Agent {
         actor_id: actor,
@@ -217,6 +216,7 @@ fn verify_agent_holder_binding(
     };
     if actor.as_account_id().is_none()
         || actor != &event.actor_id
+        || event.scope_ref.as_realm_scope().is_none()
         || actor.fixed_route_service_id() != Some(&controller.station_id)
         || event
             .executed_by
@@ -227,50 +227,44 @@ fn verify_agent_holder_binding(
             "Agent holder, source Station and controller do not form the exact accepted account pair",
         ));
     }
-    let candidate = agent_did.cloned().or_else(|| {
-        event
-            .producer_proof
-            .as_ref()
-            .map(|p| p.verification_method.as_str())
-            .into_iter()
-            .chain(event.authorization_ref.as_ref().map(|r| r.as_str()))
-            .filter_map(|reference| reference.split_once('#'))
-            .filter_map(|(did, _)| arkret_wire::Did::new(did).ok())
-            .find(|did| {
-                arkret_wire::project_did_to_core_id(did).ok().as_ref()
-                    == Some(actor.signing_principal_id())
-            })
-    });
-    let did = candidate.ok_or_else(|| {
-        ContactAuthorizationError::MissingMaterial(
-            "source-authenticated public Agent DID locator is absent".into(),
-        )
-    })?;
-    if arkret_wire::project_did_to_core_id(&did).map_err(invalid)? != *actor.signing_principal_id()
+    arkret_identity::contact_producer_identity::decode_ed25519_did_key_birth_pubkey(did)
+        .map_err(invalid)?;
+    if did.method() != "key"
+        || arkret_wire::project_did_to_core_id(did).map_err(invalid)?
+            != *actor.signing_principal_id()
     {
         return Err(invalid(
-            "public Agent DID does not bind the expected full account principal",
+            "Agent birth did:key does not bind the expected full account principal",
         ));
     }
-    let history = resolver
-        .resolve_complete_history(&did)
-        .map_err(|e| ContactAuthorizationError::MissingMaterial(e.to_string()))?;
-    if history.did != did
-        || history.method != DidMethodUri::Webvh
-        || history.native_history == Some(false)
-        || history.entries.is_empty()
-        || history.has_more
-        || history.next_cursor.is_some()
-    {
-        return Err(ContactAuthorizationError::MissingMaterial(
-            "complete Agent DID delegation history is absent".into(),
-        ));
+    if event.executed_by.is_some() {
+        let reference = event
+            .authorization_ref
+            .as_ref()
+            .ok_or_else(|| invalid("controller Contact Event omits authorization_ref"))?;
+        if EventId::new(reference.as_str()).is_err()
+            && arkret_wire::GrantId::new(reference.as_str()).is_err()
+        {
+            return Err(invalid(
+                "controller Contact authorization_ref must be an EventId or GrantId",
+            ));
+        }
     }
-    let verified =
-        arkret_identity::verify_did_webvh_v1_chain(&did, &history.entries).map_err(invalid)?;
-    arkret_identity::contact_producer_identity::validate_agent_contact_identity_at(
-        event, holder, &did, &verified,
+    Ok(())
+}
+
+fn verify_agent_holder_binding(
+    event: &Event,
+    holder: &ContactPeer,
+    signer: &ContactProducerSigner,
+) -> Result<()> {
+    if !matches!(holder, ContactPeer::Agent { .. }) {
+        return Ok(());
+    }
+    arkret_identity::contact_producer_identity::validate_agent_contact_birth_identity(
+        event, holder, signer,
     )
+    .map(|_| ())
     .map_err(invalid)
 }
 
@@ -583,8 +577,7 @@ fn verify_original_operation(
     verify_agent_holder_binding(
         operation.event(),
         operation.holder(),
-        operation.producer_signer().delegated_actor_did(),
-        resolver,
+        operation.producer_signer(),
     )?;
     match operation {
         ContactOperationEvidence::Response {

@@ -98,7 +98,6 @@ impl RealmActorCreatePayload {
             || actor.principal_id == self.service_id
             || self.creation_scope.realm_id() != Some(&actor.realm_id)
             || !matches!(&self.creation_scope, ScopeRef::Realm { .. })
-            || self.external_ref.is_some()
             || !self.recovery.enabled
             || arkret_wire::project_did_to_core_id(&self.initial_resolution.did)?
                 != actor.principal_id
@@ -111,20 +110,6 @@ impl RealmActorCreatePayload {
             return Err(WireError::Protocol(
                 "Realm actor creation bindings are inconsistent".into(),
             ));
-        }
-        if let Some(external) = &self.external_ref {
-            let mut protocol = external.protocol.bytes();
-            if !protocol.next().is_some_and(|c| c.is_ascii_lowercase())
-                || external.protocol.len() > 64
-                || !protocol
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"_.-".contains(&c))
-                || external.instance_id.trim().is_empty()
-                || external.external_id.trim().is_empty()
-            {
-                return Err(WireError::Protocol(
-                    "Ghost external tuple is invalid".into(),
-                ));
-            }
         }
         Ok(())
     }
@@ -146,7 +131,6 @@ impl RealmActorCreatePayload {
             method_history_evidence: self.method_history_evidence.clone(),
             control_method_kid: self.control_method_kid.clone(),
             expires_at: self.expires_at,
-            external_ref: self.external_ref.clone(),
             recovery: RealmActorCreationTranscriptRecovery {
                 kind: RealmActorCreationTranscriptRecoveryKind::ManagerNative,
                 enabled: self.recovery.enabled,

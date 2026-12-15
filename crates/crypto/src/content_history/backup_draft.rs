@@ -42,7 +42,6 @@ pub struct ContentRootBackupDraft {
     pub series_id: BackupSeriesId,
     pub series_sequence: u64,
     pub supersedes: Option<(BackupId, Hash)>,
-    pub custody: Option<(ActorId, EventId)>,
 }
 
 /// A native Device's first-use backup. The public prepare input is supplied by
@@ -256,11 +255,9 @@ impl ContentRootBackupDraft {
                 verification_method,
                 authorization_event_ref,
             } => {
-                if self.custody.is_none()
-                    != matches!(contents.as_slice(),[entry] if entry.is_sidecar_item())
-                {
+                if !matches!(contents.as_slice(), [entry] if entry.is_sidecar_deposit_item()) {
                     return Err(Error::Protocol(
-                        "Agent backup custody does not match its target".into(),
+                        "Agent backup author is restricted to a single owner-addressed Sidecar deposit".into(),
                     ));
                 }
                 (
@@ -334,10 +331,6 @@ impl ContentRootBackupDraft {
         if let Some((id, digest)) = self.supersedes {
             object.insert("supersedes_id".into(), json!(id));
             object.insert("supersedes_digest".into(), json!(digest));
-        }
-        if let Some((custodian, authorization)) = self.custody {
-            object.insert("custodian_actor_id".into(), json!(custodian));
-            object.insert("custody_authorization_ref".into(), json!(authorization));
         }
         let signed_bytes = canonical_json_bytes(&value)?;
         let signature = sign(&signed_bytes)?;
@@ -511,19 +504,14 @@ mod native_tests {
             let method = DidUrl::new(format!("did:key:{fingerprint}#{fingerprint}")).unwrap();
             let reference = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [72; 32]);
             // These are local cryptographic authoring inputs; current Agent
-            // custody/authorization is independently required at real admission.
-            let (actor, author, custody) = if agent {
-                let controller = original.actor_id.as_account_id().unwrap();
+            // Sidecar deposit authorization is independently required at admission.
+            let (actor, author) = if agent {
                 (
-                    ActorId::account(arkret_wire::AccountId::new(
-                        arkret_wire::DidCoreId::new("ak:did_core:web:agent.example").unwrap(),
-                        controller.station_id.clone(),
-                    )),
+                    original.actor_id.clone(),
                     ContentRootBackupAuthor::Agent {
                         verification_method: method,
-                        authorization_event_ref: reference.clone(),
+                        authorization_event_ref: reference,
                     },
-                    Some((original.actor_id.clone(), reference)),
                 )
             } else {
                 (
@@ -541,7 +529,6 @@ mod native_tests {
                         },
                         source: original.source_commit_ref.clone().unwrap(),
                     },
-                    None,
                 )
             };
             let base = ContentRootBackupDraft {
@@ -556,7 +543,6 @@ mod native_tests {
                 series_id: original.series_id.clone(),
                 series_sequence: 0,
                 supersedes: None,
-                custody,
             }
             .seal(vec![root.clone()], &public, |bytes| {
                 Ok(signing.sign(bytes).to_bytes().to_vec())

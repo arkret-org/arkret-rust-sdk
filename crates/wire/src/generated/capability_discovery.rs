@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=26 features=11
+// Entries: operation_bundles=25 features=11
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -342,14 +342,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.applet_ghost.v1",
-        service_kind: ServiceKind::Station,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::SelfAppletBotCommandPrepareV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-    },
-    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.applet_install.v1",
         service_kind: ServiceKind::Station,
         members: &[
@@ -363,6 +355,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfAppletAuthorityReadMaterialV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfAppletBotCommandPrepareV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -1255,7 +1251,6 @@ impl OperationBundleDescriptor {
     pub const STATION_AGENT_RUNTIME_V1: &'static str =
         "ak.operation_bundle.station.agent_runtime.v1";
     pub const STATION_APPLET_V1: &'static str = "ak.operation_bundle.station.applet.v1";
-    pub const STATION_APPLET_GHOST_V1: &'static str = "ak.operation_bundle.station.applet_ghost.v1";
     pub const STATION_APPLET_INSTALL_V1: &'static str =
         "ak.operation_bundle.station.applet_install.v1";
     pub const STATION_DEVICE_PAIRING_HANDOFF_V1: &'static str =

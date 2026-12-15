@@ -154,23 +154,34 @@ mod tests {
             "skNSTfT-fp3xvq7ZDIjPEfry6fz9p160YeTYRoGCW_o"
         );
         assert_eq!(
-            derive_agent_status_current_key(&actor("ak:did_core:webvh:z6mkfixtureagent")).unwrap(),
-            "1-8BcBY4BwpOnF47FI4Vc2KfTP0OMyAdHkKyKbGNXZU"
+            derive_agent_status_current_key(&actor(
+                "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH"
+            ))
+            .unwrap(),
+            "Q2GZm9zQP6tqaiXYIUKRVmFuqtcG1Gy-Udwuhde05hA"
         );
         assert_eq!(
             derive_agent_key_current_key(
-                &DidCoreId::new("ak:did_core:webvh:z6mkfixtureagent").unwrap(),
-                &AgentKeyId::new("did:webvh:z6mkfixtureagent:agent.example#runtime-1").unwrap(),
+                &DidCoreId::new("ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH")
+                    .unwrap(),
+                &AgentKeyId::new(
+                    "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#runtime-1"
+                )
+                .unwrap(),
             )
             .unwrap(),
-            "PfgyVkXhI1H9x4sv9t1SYQ-_HMqFNm0iiOtE_s_cODU"
+            "FGVryBRC-d00UQWhYMklAIwHXiowTLDt_K6pptVYXoM"
         );
     }
 
     #[test]
     fn agent_mode_key_binds_both_account_components_and_the_family() {
-        let a = actor("ak:did_core:webvh:z6mkfixtureagent");
+        let a = actor("ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH");
         let account = a.as_account_id().unwrap();
+        assert_eq!(
+            derive_agent_interaction_current_key(account).unwrap(),
+            "ndk4h5KuaIV3uurIXE4n-O0ySyukIxKzY1fwUdU9fuE"
+        );
         let other = AccountId::new(
             account.principal_id.clone(),
             DidCoreId::new("ak:did_core:web:other.example").unwrap(),
@@ -188,27 +199,27 @@ mod tests {
     #[test]
     fn family_domain_and_component_order_diverge() {
         let components = json!([
-            "ak:did_core:webvh:z6mkfixtureagent",
-            "did:webvh:z6mkfixtureagent:agent.example#runtime-1"
+            "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
+            "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#runtime-1"
         ]);
         assert_eq!(
             derive(AGENT_KEY_DOMAIN, &components).unwrap(),
-            "PfgyVkXhI1H9x4sv9t1SYQ-_HMqFNm0iiOtE_s_cODU"
+            "FGVryBRC-d00UQWhYMklAIwHXiowTLDt_K6pptVYXoM"
         );
         assert_eq!(
             derive(
                 AGENT_KEY_DOMAIN,
                 &json!([
-                    "did:webvh:z6mkfixtureagent:agent.example#runtime-1",
-                    "ak:did_core:webvh:z6mkfixtureagent"
+                    "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#runtime-1",
+                    "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH"
                 ])
             )
             .unwrap(),
-            "81mRszOIXlPY523kSrncRmktgEbQ0_5JpdP65ml0PCc"
+            "Aqt-nwQAPc-Vx3v_jxYeV7_KG5iYWWnC6XUmbD8s9F0"
         );
         assert_eq!(
             derive("ak.current_key.wrong_family.v1", &components).unwrap(),
-            "qCsEjY2f2RJ9gYyWeMkdl_NGuuJrDAtDE7oNCaGKV2Y"
+            "-V_5Z3AsY6NblROl4dImeAQG2JRFZnn_LRSt8FG6HHo"
         );
     }
 

@@ -22,8 +22,8 @@
 //! - `badge`, `unread_count`, `count` — small non-negative integers (≤ `MAX_COUNT_VALUE`). May be
 //!   carried inside a `counts` object.
 //! - `push_hint` — closed enum (`new_message`, `incoming_call`, `mention_self`, `l10n_key`).
-//! - `push_hint_l10n_key` — required iff `push_hint == "l10n_key"`; ASCII alphanumeric/`._-`,
-//!   <= 64 chars, never contains PII (`did:` / `ak:`).
+//! - `push_hint_l10n_key` — required iff `push_hint == "l10n_key"`; ASCII alphanumeric/`._-`, <= 64
+//!   chars, never contains PII (`did:` / `ak:`).
 //!
 //! ## Forbidden fields
 //!
@@ -737,7 +737,9 @@ mod tests {
         let mut missing_key = ok_notification();
         missing_key["notification"]["push_hint"] = json!("l10n_key");
         assert_eq!(
-            sanitize_blind_payload(&missing_key).unwrap_err().reason_code,
+            sanitize_blind_payload(&missing_key)
+                .unwrap_err()
+                .reason_code,
             BlindPayloadReasonCode::MissingRequiredField
         );
 

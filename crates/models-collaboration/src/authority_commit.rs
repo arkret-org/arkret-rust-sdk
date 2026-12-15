@@ -1,5 +1,4 @@
 pub use arkret_models_kernel::authority_commit::*;
-
 use arkret_wire::{Result, StreamRef, WireError};
 use serde::{Deserialize, Serialize};
 

@@ -2,14 +2,13 @@ use std::collections::BTreeMap;
 
 use arkret_canonical::{base64url_decode, base64url_encode};
 use arkret_models_crypto::{
-    KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesConsumeFields,
-    KeyPackagesConsumeRequestBody, KeyPackagesUploadFields, KeyPackagesUploadRequestBody,
+    KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesConsumeRequestBody,
+    KeyPackagesUploadFields, KeyPackagesUploadRequestBody,
     MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE, MlsEndpointIdentity, MlsGovernanceBindingPayload,
     MlsKeyPackageRecord, RecipientMlsDurableReceipt, RecipientMlsDurableSigner,
     decode_keypackage_capability_extension, decode_mls_basic_credential_identity,
-    keypackages_consume_signing_input, keypackages_upload_signing_input,
-    mls_basic_credential_identity, mls_key_package_record_upload_entry,
-    validate_advertised_keypackage_capabilities,
+    keypackages_upload_signing_input, mls_basic_credential_identity,
+    mls_key_package_record_upload_entry, validate_advertised_keypackage_capabilities,
 };
 use arkret_wire::{
     ActorId, CommittedEventFullView, DeviceId, DidCoreId, DidUrl, EventKind, Hash,
@@ -531,9 +530,11 @@ impl ArkretMlsIdentity {
                     ));
                 }
             };
+        if self.actor_id.signing_principal_id() != &principal_id {
+            return Err(Error::Protocol("upload signer differs from actor".into()));
+        }
         let unsigned = KeyPackagesUploadFields {
             actor_id: self.actor_id.clone(),
-            principal_id,
             device_id,
             agent_verification_method,
             agent_key_authorize_event_id,
@@ -562,6 +563,21 @@ impl ArkretMlsIdentity {
         &self,
         mut receipt: RecipientMlsDurableReceipt,
     ) -> Result<RecipientMlsDurableReceipt> {
+        let verification_method = self.durable_receipt_method(&receipt)?;
+        receipt.signature = self.sign_keypackage_input(
+            verification_method.as_str(),
+            &receipt.canonical_signing_bytes()?,
+        )?;
+        receipt
+            .validate_shape()
+            .map_err(|error| Error::Protocol(error.to_owned()))?;
+        Ok(receipt)
+    }
+
+    fn durable_receipt_method(
+        &self,
+        receipt: &RecipientMlsDurableReceipt,
+    ) -> Result<DidUrl> {
         let verification_method = match (&self.endpoint, &receipt.recipient) {
             (
                 MlsEndpointIdentity::HumanDevice {
@@ -621,61 +637,35 @@ impl ArkretMlsIdentity {
             }
         }
         .clone();
-        receipt.signature = self.sign_keypackage_input(
-            verification_method.as_str(),
-            &receipt.canonical_signing_bytes()?,
-        )?;
-        receipt
-            .validate_shape()
-            .map_err(|error| Error::Protocol(error.to_owned()))?;
-        Ok(receipt)
+        Ok(verification_method)
     }
 
-    /// Sign the single-source consume command with the same endpoint key as
-    /// the required durable receipt. No Account/Device mirror is introduced.
+    /// Reuse the original endpoint signature without signing a second envelope.
     pub fn signed_key_packages_consume_request(
         &self,
         claim_id: KeypackageClaimId,
         recipient_durable_receipt: RecipientMlsDurableReceipt,
     ) -> Result<KeyPackagesConsumeRequestBody> {
-        let verified =
-            self.sign_recipient_mls_durable_receipt(recipient_durable_receipt.clone())?;
-        if canonical::canonical_json_bytes(&verified)?
-            != canonical::canonical_json_bytes(&recipient_durable_receipt)?
-        {
+        if claim_id != recipient_durable_receipt.claim_id {
             return Err(Error::Protocol(
-                "consume requires this endpoint's original signed durable receipt".into(),
+                "consume claim differs from signed receipt".into(),
             ));
         }
-        let unsigned = KeyPackagesConsumeFields {
-            claim_id,
-            recipient_durable_receipt,
-        };
-        unsigned
+        recipient_durable_receipt
             .validate_shape()
-            .map_err(|error| Error::Protocol(error.to_owned()))?;
-        let method = match &unsigned.recipient_durable_receipt.recipient {
-            RecipientMlsDurableSigner::Device {
-                device_verification_method,
-                ..
-            }
-            | RecipientMlsDurableSigner::RealmDevice {
-                device_verification_method,
-                ..
-            } => device_verification_method,
-            RecipientMlsDurableSigner::Agent {
-                recipient_agent_verification_method,
-                ..
-            } => recipient_agent_verification_method,
-        };
-        let signature = self.sign_keypackage_input(
+            .map_err(|e| Error::Protocol(e.into()))?;
+        let method = self.durable_receipt_method(&recipient_durable_receipt)?;
+        arkret_signatures::keypackages::verify_keypackage_signing_input(
+            self.signer
+                .public()
+                .try_into()
+                .map_err(|_| Error::Protocol("invalid endpoint public key".into()))?,
             method.as_str(),
-            &keypackages_consume_signing_input(&unsigned)?,
-        )?;
-        let body = unsigned.into_signed(signature);
-        body.validate_shape()
-            .map_err(|error| Error::Protocol(error.to_owned()))?;
-        Ok(body)
+            &recipient_durable_receipt.canonical_signing_bytes()?,
+            &recipient_durable_receipt.signature,
+        )
+        .map_err(|e| Error::Protocol(e.to_string()))?;
+        Ok(recipient_durable_receipt)
     }
 
     fn sign_keypackage_input(

@@ -29,7 +29,6 @@ use crate::mls_records::MlsKeyPackageRecord;
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesUploadRequestBody {
     pub actor_id: ActorId,
-    pub principal_id: DidCoreId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -37,6 +36,7 @@ pub struct KeyPackagesUploadRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_key_authorize_event_id: Option<EventId>,
     pub keypackages: Vec<KeyPackageUploadEntry>,
+    #[serde(serialize_with = "write_signature::serialize")]
     pub endpoint_signature: KeyOperationSignature,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
@@ -57,7 +57,6 @@ pub struct KeyPackagesUploadRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesUploadFields {
     pub actor_id: ActorId,
-    pub principal_id: DidCoreId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -80,7 +79,6 @@ pub struct KeyPackagesUploadFields {
 #[serde(deny_unknown_fields)]
 struct KeyPackagesUploadWire {
     actor_id: ActorId,
-    principal_id: DidCoreId,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -97,10 +95,7 @@ struct KeyPackagesUploadWire {
     )]
     agent_key_authorize_event_id: Option<EventId>,
     keypackages: Vec<KeyPackageUploadEntry>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "write_signature::optional")]
     endpoint_signature: Option<KeyOperationSignature>,
     #[serde(
         default,
@@ -201,7 +196,6 @@ impl KeyPackagesUploadWire {
     fn into_unsigned(self) -> KeyPackagesUploadFields {
         KeyPackagesUploadFields {
             actor_id: self.actor_id,
-            principal_id: self.principal_id,
             device_id: self.device_id,
             agent_verification_method: self.agent_verification_method,
             agent_key_authorize_event_id: self.agent_key_authorize_event_id,
@@ -249,7 +243,7 @@ impl KeyPackagesUploadRequestBody {
             .endpoint_signature
             .signature_algorithm
             .as_ref()
-            .is_none_or(|algorithm| algorithm.as_str() != "Ed25519")
+            .is_some_and(|algorithm| algorithm.as_str() != "Ed25519")
         {
             return Err("KeyPackage upload signature_algorithm must be Ed25519");
         }
@@ -267,7 +261,6 @@ impl KeyPackagesUploadRequestBody {
     pub fn unsigned(&self) -> KeyPackagesUploadFields {
         KeyPackagesUploadFields {
             actor_id: self.actor_id.clone(),
-            principal_id: self.principal_id.clone(),
             device_id: self.device_id.clone(),
             agent_verification_method: self.agent_verification_method.clone(),
             agent_key_authorize_event_id: self.agent_key_authorize_event_id.clone(),
@@ -281,7 +274,7 @@ impl KeyPackagesUploadRequestBody {
 
 impl KeyPackagesUploadFields {
     pub fn validate_shape(&self) -> Result<(), &'static str> {
-        validate_keypackage_account_actor(&self.actor_id, &self.principal_id)?;
+        validate_keypackage_account_actor(&self.actor_id)?;
         if self.keypackages.is_empty() {
             return Err("KeyPackage upload requires at least one entry");
         }
@@ -309,7 +302,6 @@ impl KeyPackagesUploadFields {
     ) -> KeyPackagesUploadRequestBody {
         KeyPackagesUploadRequestBody {
             actor_id: self.actor_id,
-            principal_id: self.principal_id,
             device_id: self.device_id,
             agent_verification_method: self.agent_verification_method,
             agent_key_authorize_event_id: self.agent_key_authorize_event_id,
@@ -346,8 +338,6 @@ pub fn mls_key_package_record_upload_entry(
 }
 
 pub const KEYPACKAGES_UPLOAD_SIGNATURE_DOMAIN: &str = "ak.self.keys.keypackages.upload.create.v1\n";
-pub const KEYPACKAGES_CONSUME_SIGNATURE_DOMAIN: &str =
-    "ak.self.keys.keypackages.command.consume.v1\n";
 pub const KEYPACKAGES_REVOKE_SIGNATURE_DOMAIN: &str =
     "ak.self.keys.keypackages.command.revoke.v1\n";
 
@@ -1409,18 +1399,12 @@ fn validate_peer_claim_fields(
     Ok(())
 }
 
-fn validate_keypackage_account_actor(
-    actor_id: &ActorId,
-    principal_id: &DidCoreId,
-) -> Result<(), &'static str> {
+fn validate_keypackage_account_actor(actor_id: &ActorId) -> Result<(), &'static str> {
     actor_id
         .validate()
         .map_err(|_| "KeyPackage actor_id is invalid")?;
     if actor_id.as_account_id().is_none() && actor_id.as_realm_actor_id().is_none() {
         return Err("Device KeyPackage requires an Account or Realm actor");
-    }
-    if actor_id.signing_principal_id() != principal_id {
-        return Err("KeyPackage actor_id principal differs from principal_id");
     }
     Ok(())
 }
@@ -1587,6 +1571,7 @@ pub fn peer_keypackage_claim_receipt_signing_bytes(
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug)]
 pub struct RecipientMlsDurableReceipt {
+    pub claim_id: KeypackageClaimId,
     pub domain: NonEmptyString,
     pub claim_request_id: Base64UrlString,
     pub keypackage_ref: NonEmptyString,
@@ -1628,6 +1613,7 @@ pub enum RecipientMlsDurableSigner {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RecipientMlsDurableReceiptWire {
+    claim_id: KeypackageClaimId,
     domain: NonEmptyString,
     #[serde(with = "arkret_wire::claim_request_id")]
     claim_request_id: Base64UrlString,
@@ -1684,6 +1670,7 @@ struct RecipientMlsDurableReceiptWire {
     welcome_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     durable_at: DateTime<Utc>,
+    #[serde(with = "write_signature")]
     signature: KeyOperationSignature,
 }
 
@@ -1742,6 +1729,7 @@ impl Serialize for RecipientMlsDurableReceipt {
             ),
         };
         RecipientMlsDurableReceiptWire {
+            claim_id: self.claim_id.clone(),
             domain: self.domain.clone(),
             claim_request_id: self.claim_request_id.clone(),
             keypackage_ref: self.keypackage_ref.clone(),
@@ -1809,6 +1797,7 @@ impl<'de> Deserialize<'de> for RecipientMlsDurableReceipt {
         };
         let receipt = Self {
             domain: wire.domain,
+            claim_id: wire.claim_id,
             claim_request_id: wire.claim_request_id,
             keypackage_ref: wire.keypackage_ref,
             recipient,
@@ -1890,81 +1879,10 @@ impl RecipientMlsDurableReceipt {
     }
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeyPackagesConsumeRequestBody {
-    pub claim_id: KeypackageClaimId,
-    pub recipient_durable_receipt: RecipientMlsDurableReceipt,
-    pub signature: KeyOperationSignature,
-}
+/// The signed endpoint receipt is the entire consume command.
+pub type KeyPackagesConsumeRequestBody = RecipientMlsDurableReceipt;
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeyPackagesConsumeFields {
-    pub claim_id: KeypackageClaimId,
-    pub recipient_durable_receipt: RecipientMlsDurableReceipt,
-}
-
-impl KeyPackagesConsumeRequestBody {
-    #[must_use]
-    pub fn unsigned(&self) -> KeyPackagesConsumeFields {
-        KeyPackagesConsumeFields {
-            claim_id: self.claim_id.clone(),
-            recipient_durable_receipt: self.recipient_durable_receipt.clone(),
-        }
-    }
-
-    pub fn validate_shape(&self) -> Result<(), &'static str> {
-        let unsigned = self.unsigned();
-        unsigned.validate_shape()?;
-        let expected_method = match &self.recipient_durable_receipt.recipient {
-            RecipientMlsDurableSigner::Device {
-                device_verification_method,
-                ..
-            }
-            | RecipientMlsDurableSigner::RealmDevice {
-                device_verification_method,
-                ..
-            } => device_verification_method,
-            RecipientMlsDurableSigner::Agent {
-                recipient_agent_verification_method,
-                ..
-            } => recipient_agent_verification_method,
-        };
-        if self.signature.kid.as_str() != expected_method.as_str() {
-            return Err("KeyPackage consume signature kid differs from durable recipient signer");
-        }
-        Ok(())
-    }
-}
-
-impl KeyPackagesConsumeFields {
-    #[must_use]
-    pub fn into_signed(self, signature: KeyOperationSignature) -> KeyPackagesConsumeRequestBody {
-        KeyPackagesConsumeRequestBody {
-            claim_id: self.claim_id,
-            recipient_durable_receipt: self.recipient_durable_receipt,
-            signature,
-        }
-    }
-}
-
-impl KeyPackagesConsumeFields {
-    pub fn validate_shape(&self) -> Result<(), &'static str> {
-        self.recipient_durable_receipt.validate_shape()
-    }
-}
-
-pub fn keypackages_consume_signing_input(
-    unsigned: &KeyPackagesConsumeFields,
-) -> arkret_canonical::Result<Vec<u8>> {
-    keypackage_signing_input(KEYPACKAGES_CONSUME_SIGNATURE_DOMAIN, unsigned)
-}
-
-/// Recovery identity covers the complete signed command, including the outer
-/// signature. This is distinct from the unsigned signature transcript.
+/// Recovery identity includes the endpoint signature.
 pub fn keypackages_consume_request_digest(
     body: &KeyPackagesConsumeRequestBody,
 ) -> arkret_canonical::Result<String> {
@@ -1977,10 +1895,10 @@ pub fn keypackages_consume_request_digest(
 pub struct KeyPackageConsumeReceipt {
     pub domain: NonEmptyString,
     pub request_digest: Hash,
-    pub claim_id: KeypackageClaimId,
     pub recipient_durable_receipt: RecipientMlsDurableReceipt,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub consumed_at: DateTime<Utc>,
+    #[serde(with = "write_signature")]
     pub signature: KeyOperationSignature,
 }
 
@@ -1994,6 +1912,11 @@ impl KeyPackageConsumeReceipt {
             return Err("KeyPackage consume receipt domain mismatch");
         }
         self.recipient_durable_receipt.validate_shape()?;
+        let digest = keypackages_consume_request_digest(&self.recipient_durable_receipt)
+            .map_err(|_| "cannot canonicalize consume request")?;
+        if self.request_digest.as_str() != digest {
+            return Err("consume receipt digest differs from signed request");
+        }
         Ok(())
     }
 }
@@ -2026,6 +1949,7 @@ pub struct KeyPackagesRevokeRequestBody {
     #[serde(deserialize_with = "deserialize_keypackage_string_list")]
     pub keypackage_refs: Vec<String>,
     pub device_id: DeviceId,
+    #[serde(with = "write_signature")]
     pub signature: KeyOperationSignature,
     #[serde(
         default,
@@ -2094,3 +2018,49 @@ pub struct KeyPackagesRevokeResponseBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct KeysBackupsPutRequestBody(pub KeyBackup);
+
+// Only endpoint writes and the station acknowledgement use the closed
+// two-member signature. Shared claim and authorization signatures are unchanged.
+mod write_signature {
+    use super::*;
+    #[derive(Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct WriteSignature {
+        kid: NonEmptyString,
+        signature: Base64UrlString,
+    }
+    pub fn serialize<S: serde::Serializer>(
+        value: &KeyOperationSignature,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        if value
+            .signature_algorithm
+            .as_deref()
+            .is_some_and(|alg| alg != "Ed25519")
+        {
+            return Err(serde::ser::Error::custom(
+                "unsupported write signature algorithm",
+            ));
+        }
+        WriteSignature {
+            kid: value.kid.clone(),
+            signature: value.signature.clone(),
+        }
+        .serialize(serializer)
+    }
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<KeyOperationSignature, D::Error> {
+        let wire = WriteSignature::deserialize(deserializer)?;
+        Ok(KeyOperationSignature {
+            kid: wire.kid,
+            signature: wire.signature,
+            signature_algorithm: None,
+        })
+    }
+    pub fn optional<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<KeyOperationSignature>, D::Error> {
+        deserialize(deserializer).map(Some)
+    }
+}

@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use arkret_models_collaboration::agent_operations::AgentRenewPairingResponseBody;
+use arkret_models_collaboration::agent_operations::AgentProvisionResponseBody;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::{Value, json};
 
@@ -13,11 +13,17 @@ fn registry() -> arkret_schema::ProtocolSchemaRegistry {
         &fs::read(artifacts.join("schemas/agent-operations.schema.json")).unwrap(),
     )
     .unwrap();
-    assert!(
-        schema["$defs"]
-            .get("agent_renew_pairing_response_body")
-            .is_none()
-    );
+    for retired in [
+        "agent_renew_pairing_request_body",
+        "agent_renew_pairing_response_body",
+        "agent_pairing_bootstrap",
+        "agent_pairing_resolve_request_body",
+        "agent_runtime_approval_response_body",
+        "agent_runtime_approval_status_request_body",
+        "agent_runtime_approval_status_response_body",
+    ] {
+        assert!(schema["$defs"].get(retired).is_none(), "{retired}");
+    }
     registry
         .register_reference_document(schema.clone())
         .unwrap();
@@ -50,14 +56,7 @@ fn legacy_renewal_is_rejected_by_formal_provision() {
             .validate_value("test:agent-provision-outcome", &value)
             .is_err()
     );
-    assert!(
-        serde_json::from_value::<
-            arkret_models_collaboration::agent_operations::AgentProvisionResponseBody,
-        >(value.clone())
-        .is_err()
-    );
-    let typed: AgentRenewPairingResponseBody = serde_json::from_value(value.clone()).unwrap();
-    assert_eq!(serde_json::to_value(typed).unwrap(), value);
+    assert!(serde_json::from_value::<AgentProvisionResponseBody>(value).is_err());
 }
 
 #[test]
@@ -70,6 +69,6 @@ fn missing_binding_fields_fail_closed_in_schema_and_sdk() {
                 .validate_value("test:agent-provision-outcome", &missing)
                 .is_err()
         );
-        assert!(serde_json::from_value::<AgentRenewPairingResponseBody>(missing).is_err());
+        assert!(serde_json::from_value::<AgentProvisionResponseBody>(missing).is_err());
     }
 }

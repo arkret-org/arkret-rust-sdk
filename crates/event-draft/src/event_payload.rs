@@ -52,9 +52,7 @@ use arkret_models_kernel::governance::membership_invite::{
 };
 use arkret_models_kernel::governance::operation_wire::PolicySetStatePayload;
 use arkret_models_kernel::governance::plaintext_visibility::PlaintextVisibleServicesPayload;
-use arkret_models_kernel::governance::realm_governance::{
-    RealmAliasPayload, RealmLinkPayload,
-};
+use arkret_models_kernel::governance::realm_governance::{RealmAliasPayload, RealmLinkPayload};
 use arkret_models_kernel::governance::realm_invite_link::{
     RealmInviteLinkAcceptPayload, RealmInviteLinkCreatePayload, RealmInviteLinkRevokePayload,
 };
@@ -89,6 +87,19 @@ pub trait EventSpec: sealed::Sealed + 'static {
     type Payload: Serialize + DeserializeOwned;
 
     fn validate_payload(_payload: &Self::Payload) -> Result<()> {
+        Ok(())
+    }
+
+    fn validate_for_scope(
+        payload: &Self::Payload,
+        scope_ref: &arkret_wire::ScopeRef,
+    ) -> Result<()> {
+        Self::validate_payload(payload)?;
+        if Self::KIND == arkret_wire::EventKind::MemberState {
+            let value = serde_json::to_value(payload)?;
+            let membership: MembershipPayload = serde_json::from_value(value)?;
+            membership.validate_for_scope(scope_ref)?;
+        }
         Ok(())
     }
 }
@@ -222,9 +233,11 @@ macro_rules! event_payload_accessors {
                     kind: K::KIND_STR,
                     reason: source.to_string(),
                 })?;
-                K::validate_payload(&payload).map_err(|error| WireError::PayloadInvalid {
-                    kind: K::KIND_STR,
-                    reason: error.to_string(),
+                K::validate_for_scope(&payload, &self.scope_ref).map_err(|error| {
+                    WireError::PayloadInvalid {
+                        kind: K::KIND_STR,
+                        reason: error.to_string(),
+                    }
                 })?;
                 Ok(payload)
             }
@@ -289,7 +302,7 @@ event_payload_accessors! {
         event_spec::RealmUnfreeze => (as_realm_unfreeze, RealmFreezePayload),
         event_spec::RealmTombstone => (as_realm_tombstone, RealmTombstonePayload),
         event_spec::IdentityAccountabilityGrant => (as_identity_accountability_grant, AccountabilityGrantPayload),
-        event_spec::MemberState => (as_member_state, MembershipPayload),
+        event_spec::MemberState => (as_member_state, MembershipPayload, MembershipPayload::validate),
         event_spec::MemberIdentityUpdate => (as_member_identity_update, MemberIdentityUpdatePayload),
         event_spec::StrandArchive => (as_strand_archive, ObjectLifecyclePayload),
         event_spec::StrandRestore => (as_strand_restore, ObjectLifecyclePayload),

@@ -434,7 +434,9 @@ impl CallServiceHistoricalSignerFact {
             || payload.roster_delta.is_some()
             || payload.moderation_delta.is_some();
         if !has_any {
-            return Err(WireError::Protocol(ErrorCode::SchemaViolation.as_str().to_owned()));
+            return Err(WireError::Protocol(
+                ErrorCode::SchemaViolation.as_str().to_owned(),
+            ));
         }
         let matches_role = if payload.focus.is_some()
             || payload.roster_delta.is_some()
@@ -443,10 +445,9 @@ impl CallServiceHistoricalSignerFact {
             false
         } else if let Some(state) = &payload.state_transition {
             !assigned
-                && state
-                    .timeout_basis
-                    .as_ref()
-                    .is_some_and(|basis| basis.governance_generation == self.key.governance_generation)
+                && state.timeout_basis.as_ref().is_some_and(|basis| {
+                    basis.governance_generation == self.key.governance_generation
+                })
         } else {
             let permitted = |transition: &CallCaptureTransitionProbe| {
                 let stopped = transition.to == "stopped";
@@ -974,7 +975,9 @@ impl DirectConversationFoundingUnitSubmission {
     }
 }
 
-pub fn validate_direct_conversation_event_order(events: &[EventAdmissionSubmission; 4]) -> Result<()> {
+pub fn validate_direct_conversation_event_order(
+    events: &[EventAdmissionSubmission; 4],
+) -> Result<()> {
     let expected = [
         EventKind::RealmCreate,
         EventKind::MemberState,

@@ -3085,12 +3085,28 @@ mod historical_verification_tests {
             &std::fs::read(artifacts.join("registry/did-document-contract-registry.json")).unwrap(),
         )
         .unwrap();
+        let service_types: Vec<&str> = contract["arkret_service_types"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["type"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            service_types,
+            vec!["ArkretService", "ArkretGovernanceService"]
+        );
         let entry = contract["arkret_service_types"]
             .as_array()
             .unwrap()
             .iter()
             .find(|entry| entry["type"] == "ArkretService")
             .unwrap();
+        assert!(
+            !entry["subjects"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("agent"))
+        );
         assert!(
             entry["required_extension_members"]
                 .as_array()

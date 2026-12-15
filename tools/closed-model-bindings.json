@@ -75,7 +75,7 @@
     "consent-private-operations.schema.json#/$defs/command_response_body": "crate::consent_private::ConsentPrivateCommandResponseBody",
     "consent-private-operations.schema.json#/$defs/proxy_request_body": "crate::consent_private::ConsentPrivateProxyRequestBody",
     "consent-private-operations.schema.json#/$defs/proxy_response_body": "crate::consent_private::ConsentPrivateProxyResponseBody",
-    "realm-actor.schema.json#/$defs/ghost_external_tuple": "crate::GhostExternalTuple",
+    "realm-ghost.schema.json#/$defs/ghost_external_tuple": "crate::GhostExternalTuple",
     "realm-actor.schema.json#/$defs/control_scope": "crate::RealmActorControlScope",
     "realm-actor.schema.json#/$defs/create_payload": "crate::RealmActorCreatePayload",
     "realm-actor.schema.json#/$defs/creation_transcript": "crate::RealmActorCreationTranscript",
@@ -4887,8 +4887,8 @@
               "/// (`event-payload.schema.json#/$defs/realm_tombstone_payload`).",
               "///",
               "/// Terminal lifecycle event pointing at a successor Realm. `reason` and",
-              "/// `successor_realm_id` are both required by spec; callers without a successor",
-              "/// must use [`RealmDestroyPayload`] instead. `additionalProperties:false`.",
+              "/// `successor_realm_id` are both required by spec; `ak.realm.archive`",
+              "/// archives a Realm without a successor. `additionalProperties:false`.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
@@ -7238,58 +7238,6 @@
       "inline": true,
       "types": [
         {
-          "name": "FrozenCoreBackupSummary",
-          "schema": "recovery-session.schema.json#/$defs/frozen_core_backup_summary",
-          "rust": {
-            "signature": "pub struct FrozenCoreBackupSummary",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "backup_id": {
-                "name": "backup_id",
-                "visibility": "pub",
-                "type": "arkret_wire::BackupId",
-                "attributes": []
-              },
-              "series_id": {
-                "name": "series_id",
-                "visibility": "pub",
-                "type": "arkret_wire::BackupSeriesId",
-                "attributes": []
-              },
-              "series_sequence": {
-                "name": "series_sequence",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": []
-              },
-              "recipient_method": {
-                "name": "recipient_method",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "recipient_key_ref": {
-                "name": "recipient_key_ref",
-                "visibility": "pub",
-                "type": "Option<String>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "ciphertext_digest": {
-                "name": "ciphertext_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
           "name": "RecoverySessionProofSummary",
           "schema": "recovery-session.schema.json#/$defs/proof_summary",
           "rust": {
@@ -7311,14 +7259,6 @@
                 "visibility": "pub",
                 "type": "Hash",
                 "attributes": []
-              },
-              "verification_method": {
-                "name": "verification_method",
-                "visibility": "pub",
-                "type": "Option<DidUrl>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
               }
             }
           }
@@ -8035,10 +7975,8 @@
               "proof_summary": {
                 "name": "proof_summary",
                 "visibility": "pub",
-                "type": "Option<RecoverySessionProofSummary>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
+                "type": "RecoverySessionProofSummary",
+                "attributes": []
               }
             }
           }
@@ -8210,14 +8148,6 @@
                 "type": "DateTime<Utc>",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "frozen_core_backups": {
-                "name": "frozen_core_backups",
-                "visibility": "pub",
-                "type": "Vec<FrozenCoreBackupSummary>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Vec::is_empty\")]"
                 ]
               }
             }
@@ -16269,14 +16199,6 @@
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
               },
-              "external_ref": {
-                "name": "external_ref",
-                "visibility": "pub",
-                "type": "Option<crate::GhostExternalTuple>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
-                ]
-              },
               "control_signature": {
                 "name": "control_signature",
                 "visibility": "pub",
@@ -16423,14 +16345,6 @@
                 "type": "chrono::DateTime<chrono::Utc>",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "external_ref": {
-                "name": "external_ref",
-                "visibility": "pub",
-                "type": "Option<crate::GhostExternalTuple>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
               },
               "recovery": {
@@ -21164,6 +21078,18 @@
   },
   "retained_models": [
     {
+      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionEncryptedPayloadPlaintext",
+      "schema": "event-payload.schema.json#/$defs/reaction_encrypted_payload_plaintext",
+      "category": "domain_semantics",
+      "reason": "ReactionEncryptedPayloadPlaintext enforces NFC emoji/tag invariants, forbids 43-char outer routing-tag reuse, and restricts remove_add_event_ids to ak.reaction.remove."
+    },
+    {
+      "rust_type": "crates/crypto/src/sframe.rs::FrameKeyContext",
+      "schema": "rtc-frame-key-context.schema.json",
+      "category": "domain_semantics",
+      "reason": "FrameKeyContext enforces NFC focus_id, chat-only ScopeRef, uint64_decimal epoch_id, and closed sender-bound Direct/Focus discrimination before RFC 9420 MLS-Exporter derivation."
+    },
+    {
       "rust_type": "crates/models-collaboration/src/events_payloads/event_wire.rs::Message",
       "schema": "message.schema.json",
       "category": "domain_semantics",
@@ -21472,9 +21398,9 @@
     },
     {
       "rust_type": "crates/models-integration/src/applet/ghost.rs::GhostExternalTuple",
-      "schema": "realm-actor.schema.json#/$defs/ghost_external_tuple",
+      "schema": "realm-ghost.schema.json#/$defs/ghost_external_tuple",
       "category": "domain_semantics",
-      "reason": "One immutable external Ghost identity tuple is shared by provisioning authoring and accepted Realm Actor facts; its canonical identity must never fork into another generated public type."
+      "reason": "One immutable external Ghost identity tuple is shared by Ghost lookup queries and profile projections; its canonical identity must never fork into another generated public type."
     },
     {
       "rust_type": "crates/models-kernel/src/account_lifecycle.rs::AccountStatusPublicationRequestBody",
@@ -21537,24 +21463,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentKeyPairResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_key_pair_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRenewPairingRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_renew_pairing_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRenewPairingResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_renew_pairing_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentReadiness",
       "schema": "agent-operations.schema.json#/$defs/agent_readiness",
       "category": "domain_semantics",
@@ -21567,62 +21475,8 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPairingRuntimeIdentity",
-      "schema": "agent-operations.schema.json#/$defs/agent_pairing_runtime_identity",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPairingBootstrap",
-      "schema": "agent-operations.schema.json#/$defs/agent_pairing_bootstrap",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentPairingResolveRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_pairing_resolve_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeApprovalResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeApprovalStatusRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_status_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeApprovalStatusResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_status_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRuntimeKeyPossessionProof",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_key_possession_proof",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRequestedScopeDisclosure",
       "schema": "agent-requested-scope-disclosure.schema.json",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentKeyPairRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_key_pair_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRuntimeApprovalRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_approval_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -23616,24 +23470,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/applet/ghost.rs::GhostPreviewRequestBody",
-      "schema": "applet-install-authoring.schema.json#/$defs/ghost_preview_request_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-integration/src/applet/ghost.rs::GhostPreviewResponseBody",
-      "schema": "applet-install-authoring.schema.json#/$defs/ghost_preview_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-integration/src/applet/ghost.rs::ExistingManagedActor",
-      "schema": "applet-ghost-operations.schema.json#/$defs/existing_managed_actor",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-integration/src/applet/realm_actor_material.rs::PeerRealmActorMaterialRequestBody",
       "schema": "realm-actor-material.schema.json#/$defs/peer_realm_actor_material_request_body",
       "category": "domain_semantics",
@@ -23790,8 +23626,26 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPreviewRequestBody",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_install_preview_request_body",
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPrepareRequestBody",
+      "schema": "applet-install-operations.schema.json#/$defs/applet_install_prepare_request_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPrepareResponseBody",
+      "schema": "applet-install-authoring.schema.json#/$defs/install_prepare_response_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletBotPrepareRequestBody",
+      "schema": "applet-bot-operations.schema.json#/$defs/bot_prepare_request_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletBotPrepareResponseBody",
+      "schema": "applet-bot-operations.schema.json#/$defs/bot_prepare_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -24444,12 +24298,6 @@
     {
       "rust_type": "crates/models-crypto/src/http_bodies.rs::PeerKeyPackagesClaimQueryResponseBody",
       "schema": "keypackage-operations.schema.json#/$defs/peer_keypackages_claim_query_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain this public domain declaration and its current serde behavior; explicitly bind the reviewed KeyPackage or WebSocket canonical contract so lexical capitalization cannot escape the exact field-set gate."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/http_bodies.rs::KeyPackagesConsumeRequestBody",
-      "schema": "keypackage-operations.schema.json#/$defs/keypackages_consume_request_body",
       "category": "domain_semantics",
       "reason": "Retain this public domain declaration and its current serde behavior; explicitly bind the reviewed KeyPackage or WebSocket canonical contract so lexical capitalization cannot escape the exact field-set gate."
     },

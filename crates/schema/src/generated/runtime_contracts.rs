@@ -4,7 +4,7 @@
 // Input: registry/contract-registry.json
 // Input: deployment-probes.json
 // Entries: capability_sets=3, layers=3, feature_additions=1, bootstrap_profiles=2,
-// operation_surface_groups=33
+// operation_surface_groups=32
 
 use arkret_wire::{ServiceOperationId, event_kind_str};
 
@@ -29,7 +29,7 @@ pub struct AgentRuntimeCapabilityDescriptor {
 }
 
 pub const AGENT_RUNTIME_CAPABILITIES: &[AgentRuntimeCapabilityDescriptor] = &[
-    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::E2ee, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1], mandatory_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1] },
+    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::E2ee, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, ServiceOperationId::SelfKeysKeypackagesReadClaimV1, ServiceOperationId::SelfKeysKeypackagesReadDisposalV1], mandatory_operations: &[ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, ServiceOperationId::SelfKeysKeypackagesReadClaimV1, ServiceOperationId::SelfKeysKeypackagesReadDisposalV1] },
     AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::InteractiveChat, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1], mandatory_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1] },
     AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::RealtimeCall, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfMediaReadIceConfigV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfCallMediaExchangeIssueTokenV1], mandatory_operations: &[ServiceOperationId::SelfMediaReadIceConfigV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfSignalCommandSendV1, ServiceOperationId::SelfSignalStreamSubscribeV1] },
 ];
@@ -586,6 +586,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         profile: None,
         operations: &[
             ServiceOperationId::SelfAppletInstallCommandPrepareV1,
+            ServiceOperationId::SelfAppletBotCommandPrepareV1,
             ServiceOperationId::SelfAppletCommandInstallV1,
             ServiceOperationId::SelfAppletRevokeCommandPreviewV1,
             ServiceOperationId::SelfAppletCommandRevokeV1,
@@ -595,12 +596,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::PeerRealmActorReadMaterialV1,
             ServiceOperationId::PeerAppletConfigurationCommandSubmitV1,
         ],
-    },
-    OperationSurfaceGroupDescriptor {
-        surface: "applet_ghost",
-        surface_class: "interop_bridge",
-        profile: None,
-        operations: &[ServiceOperationId::SelfAppletBotCommandPrepareV1],
     },
     OperationSurfaceGroupDescriptor {
         surface: "mimi_interop",

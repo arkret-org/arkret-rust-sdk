@@ -93,6 +93,79 @@ pub mod nonnegative_int64_decimal {
     }
 }
 
+pub mod positive_int64_decimal {
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(value: &u64, serializer: S) -> Result<S::Ok, S::Error> {
+        if *value == 0 || *value > i64::MAX as u64 {
+            return Err(serde::ser::Error::custom(
+                "positive int64 decimal out of range 1..=i64::MAX",
+            ));
+        }
+        super::uint64_decimal::serialize(value, serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
+        let value = super::uint64_decimal::deserialize(deserializer)?;
+        if value == 0 || value > i64::MAX as u64 {
+            return Err(serde::de::Error::custom(
+                "positive int64 decimal out of range 1..=i64::MAX",
+            ));
+        }
+        Ok(value)
+    }
+}
+
+pub mod replace_expected_int64_decimal {
+    use serde::{Deserializer, Serializer};
+
+    pub const MAX_REPLACE_EXPECTED: u64 = (i64::MAX - 1) as u64;
+
+    pub fn serialize<S: Serializer>(value: &u64, serializer: S) -> Result<S::Ok, S::Error> {
+        if *value > MAX_REPLACE_EXPECTED {
+            return Err(serde::ser::Error::custom(
+                "expected_server_revision exceeds i64::MAX - 1",
+            ));
+        }
+        super::uint64_decimal::serialize(value, serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
+        let value = super::uint64_decimal::deserialize(deserializer)?;
+        if value > MAX_REPLACE_EXPECTED {
+            return Err(serde::de::Error::custom(
+                "expected_server_revision exceeds i64::MAX - 1",
+            ));
+        }
+        Ok(value)
+    }
+}
+
+pub mod json_safe_u64 {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub const MAX_JSON_SAFE_UINT: u64 = 9_007_199_254_740_991;
+
+    pub fn serialize<S: Serializer>(value: &u64, serializer: S) -> Result<S::Ok, S::Error> {
+        if *value > MAX_JSON_SAFE_UINT {
+            return Err(serde::ser::Error::custom(
+                "integer exceeds JSON safe integer upper bound 9007199254740991",
+            ));
+        }
+        serializer.serialize_u64(*value)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
+        let value = u64::deserialize(deserializer)?;
+        if value > MAX_JSON_SAFE_UINT {
+            return Err(serde::de::Error::custom(
+                "integer exceeds JSON safe integer upper bound 9007199254740991",
+            ));
+        }
+        Ok(value)
+    }
+}
+
 pub mod optional_uint64_decimal {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 

@@ -85,8 +85,7 @@ pub struct Grant {
     /// Absolute distance from a committed authority decision.
     pub authority_depth: u64,
     /// Committed authority decisions reached by this grant.
-    pub authority_root_ref:
-        arkret_models_kernel::governance::grant_constraint::AuthorityRootRef,
+    pub authority_root_ref: arkret_models_kernel::governance::grant_constraint::AuthorityRootRef,
 }
 
 /// A constraint entry attached to a [`Grant`].
@@ -535,7 +534,8 @@ mod tests {
                 authority_generation: 0,
             }],
             authority_depth: 1,
-            authority_root_ref: arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
+            authority_root_ref:
+                arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
                     realm_id,
                     authority_event_ref: EventId::from_digest(
                         arkret_canonical::DigestSuite::Sha256,
@@ -582,7 +582,8 @@ mod tests {
                 grant_id: test_grant_id(parent),
             }],
             authority_depth: 2,
-            authority_root_ref: arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
+            authority_root_ref:
+                arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
                     realm_id: RealmId::from_event_id(&EventId::from_digest(
                         arkret_canonical::DigestSuite::Sha256,
                         [1; 32],
@@ -1076,11 +1077,17 @@ mod managed_service_child_tests {
             created_at: Utc::now(),
             issuer_authority_refs: vec![],
             authority_depth: 1,
-            authority_root_ref: arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
-                realm_id: "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru".parse().unwrap(),
-                authority_event_ref: arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[2;32]),
-                authority_generation: 0,
-            },
+            authority_root_ref:
+                arkret_models_kernel::governance::grant_constraint::AuthorityRootRef::RealmRoot {
+                    realm_id: "ak:realm:AUGIFvQctz4TjQTmvvO4Wdy-xdc5XP2ZnJ5Qpbh4s8Ru"
+                        .parse()
+                        .unwrap(),
+                    authority_event_ref: arkret_wire::EventId::from_digest(
+                        arkret_canonical::DigestSuite::Sha256,
+                        [2; 32],
+                    ),
+                    authority_generation: 0,
+                },
         };
         let mut child = parent.clone();
         child.grant_id = test_grant_id("child");

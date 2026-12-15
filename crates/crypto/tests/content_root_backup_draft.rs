@@ -80,9 +80,6 @@ fn fixture() -> Fixture {
         series_id: envelope.series_id,
         series_sequence: envelope.series_sequence,
         supersedes: envelope.supersedes_id.zip(envelope.supersedes_digest),
-        custody: envelope
-            .custodian_actor_id
-            .zip(envelope.custody_authorization_ref),
     };
     Fixture {
         draft,

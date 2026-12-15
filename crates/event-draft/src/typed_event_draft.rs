@@ -28,7 +28,7 @@ pub struct TypedEventDraft<K: EventSpec> {
 
 impl<K: EventSpec> TypedEventDraft<K> {
     pub fn new(scope_ref: ScopeRef, actor_id: ActorId, payload: K::Payload) -> Result<Self> {
-        K::validate_payload(&payload).map_err(|error| {
+        K::validate_for_scope(&payload, &scope_ref).map_err(|error| {
             EventDraftError::Protocol(format!("{} payload invalid: {error}", K::KIND_STR))
         })?;
         Ok(Self {

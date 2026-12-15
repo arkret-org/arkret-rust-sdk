@@ -283,11 +283,7 @@ impl Client {
         };
         record.validate()?;
         record.validate_ciphertext_digest()?;
-        let expected_actor = request
-            .proof
-            .subject_actor_id
-            .clone()
-            .unwrap_or_else(|| arkret_wire::ActorId::account(request.proof.account_id.clone()));
+        let expected_actor = arkret_wire::ActorId::account(request.proof.account_id.clone());
         if record.backup_id != *backup_id
             || record.backup_id != request.proof.backup_id
             || record.series_id != request.proof.series_id

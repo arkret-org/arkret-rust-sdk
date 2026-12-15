@@ -425,9 +425,20 @@ mod tests {
 
         value["proof_summary"] = json!({
             "kind": "recovery_unlock",
-            "proof_digest": digest(0xcd),
-            "verification_method": fixtures::RECOVERY_METHOD_URL
+            "proof_digest": digest(0xcd)
         });
+        for member in ["verification_method", "quorum_participant_count"] {
+            let mut invalid = value.clone();
+            invalid["proof_summary"][member] = json!(null);
+            assert!(serde_json::from_value::<RecoverySession>(invalid).is_err());
+        }
+        let mut reply = json!({"recovery_session_id": value["recovery_session_id"]});
+        assert!(
+            serde_json::from_value::<RecoverySessionProofSubmitResponseBody>(reply.clone())
+                .is_err()
+        );
+        reply["proof_summary"] = value["proof_summary"].clone();
+        serde_json::from_value::<RecoverySessionProofSubmitResponseBody>(reply).unwrap();
         let parsed: RecoverySession = serde_json::from_value(value).expect("shape parses");
         parsed.validate_shape().expect("verified session is valid");
     }
@@ -685,7 +696,10 @@ mod tests {
 
     #[test]
     fn proof_submit_outcome_round_trips_and_is_closed() {
-        let value = json!({"recovery_session_id": SESSION_ID});
+        let value = json!({
+            "recovery_session_id": SESSION_ID,
+            "proof_summary": {"kind": "did_root", "proof_digest": digest(0xcd)}
+        });
         let parsed: RecoverySessionProofSubmitResponseBody =
             serde_json::from_value(value.clone()).expect("closed outcome");
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);

@@ -1173,7 +1173,7 @@ pub struct AppletProtocolMetadata {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AppletInstallPreviewRequestBody {
+pub struct AppletInstallPrepareRequestBody {
     pub applet_package: AppletPackage,
     pub authoring_request_basis: AppletInstallAuthoringRequestBasis,
 }
@@ -1188,7 +1188,6 @@ pub enum AppletManagedActorPurpose {
     #[serde(rename = "install_service")]
     LegacyInstallService,
     ProvisionBot,
-    ProvisionGhost,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -1320,81 +1319,34 @@ impl<'de> Deserialize<'de> for AppletInstallAuthoringRequestBasis {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AppletGhostAuthoringRequestBasis {
-    pub schema: String,
-    pub purpose: AppletManagedActorPurpose,
-    pub target_station_id: DidCoreId,
-    pub applet_id: AppletId,
-    pub service_id: DidCoreId,
-    pub effective_scope: ScopeRef,
-    pub external_ref: GhostExternalTuple,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub display_name: Option<String>,
-    pub registration_event_ref: EventId,
-    pub authorization_ref: GrantId,
-    pub registration_epoch_evidence: AppletRegistrationEpochEvidence,
-    pub package_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub existing_managed_actor: Option<crate::ExistingManagedActor>,
-}
-
-impl AppletGhostAuthoringRequestBasis {
-    pub const SCHEMA: &'static str = "ak.schema.applet_ghost_authoring_request_basis.v1";
-
-    pub fn validate(&self) -> Result<()> {
-        if self.schema != Self::SCHEMA || self.purpose != AppletManagedActorPurpose::ProvisionGhost
-        {
-            return Err(WireError::Protocol(
-                "applet Ghost authoring request basis is invalid".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum AppletManagedActorAuthoringBasis {
     ProvisionBot(Box<AppletBotAuthoringRequestBasis>),
-    ProvisionGhost(Box<AppletGhostAuthoringRequestBasis>),
 }
 impl AppletManagedActorAuthoringBasis {
     pub fn purpose(&self) -> AppletManagedActorPurpose {
         match self {
             Self::ProvisionBot(_) => AppletManagedActorPurpose::ProvisionBot,
-            Self::ProvisionGhost(_) => AppletManagedActorPurpose::ProvisionGhost,
         }
     }
     pub fn target_station_id(&self) -> &DidCoreId {
         match self {
             Self::ProvisionBot(v) => &v.target_station_id,
-            Self::ProvisionGhost(v) => &v.target_station_id,
         }
     }
     pub fn service_id(&self) -> &DidCoreId {
         match self {
             Self::ProvisionBot(v) => &v.service_id,
-            Self::ProvisionGhost(v) => &v.service_id,
         }
     }
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::ProvisionBot(v) => v.validate(),
-            Self::ProvisionGhost(v) => v.validate(),
         }
     }
     pub fn bot(&self) -> Option<&AppletBotAuthoringRequestBasis> {
         match self {
             Self::ProvisionBot(v) => Some(v),
-            _ => None,
-        }
-    }
-    pub fn ghost(&self) -> Option<&AppletGhostAuthoringRequestBasis> {
-        match self {
-            Self::ProvisionGhost(v) => Some(v),
-            _ => None,
         }
     }
 }
@@ -1552,54 +1504,12 @@ impl AppletManagedActorAuthoringRequest {
         request.validate_bindings()?;
         Ok(request)
     }
-
-    pub fn sign_ghost<S: PayloadSigner + ?Sized>(
-        basis: AppletGhostAuthoringRequestBasis,
-        governance_station_id: DidCoreId,
-        issued_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
-        signer: &S,
-    ) -> Result<Self> {
-        basis.validate()?;
-        if governance_station_id != basis.target_station_id
-            || verification_method_controller(signer.verification_method_id())?
-                != governance_station_id
-            || arkret_wire::project_did_to_core_id(signer.signer_did())? != governance_station_id
-        {
-            return Err(WireError::Protocol(
-                "governance Station does not match the Ghost authoring signer".to_owned(),
-            ));
-        }
-        let issued_at = arkret_canonical::canonical::normalize_timestamp_canonical(issued_at);
-        let expires_at = arkret_canonical::canonical::normalize_timestamp_canonical(expires_at);
-        let audience = basis.service_id.clone();
-        let mut request = Self {
-            schema: Self::SCHEMA.to_owned(),
-            purpose: AppletManagedActorPurpose::ProvisionGhost,
-            basis: AppletManagedActorAuthoringBasis::ProvisionGhost(Box::new(basis)),
-            governance_station_id,
-            issued_at,
-            expires_at,
-            proof: AppletManagedActorProof {
-                kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
-                verification_method: signer.verification_method_id().clone(),
-                payload_digest: Hash::new(format!("sha256:{}", "00".repeat(32)))?,
-                created_at: issued_at,
-                audience_id: audience,
-                jws: String::new(),
-            },
-        };
-        request.proof.payload_digest = request.payload_digest()?;
-        request.proof.jws = signer.sign_payload(&request.proof_binding_bytes()?)?.jws;
-        request.validate_bindings()?;
-        Ok(request)
-    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AppletInstallPreviewResponseBody {
+pub struct AppletInstallPrepareResponseBody {
     pub plan: crate::AppletInstallPlan,
 }
 
@@ -1712,7 +1622,7 @@ impl AppletBotAuthoringRequestBasis {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AppletBotPreviewRequestBody {
+pub struct AppletBotPrepareRequestBody {
     pub effective_scope: ScopeRef,
     pub service_id: DidCoreId,
     pub request_id: arkret_wire::RequestId,
@@ -1732,14 +1642,14 @@ fn deserialize_preview_name<'de, D: serde::Deserializer<'de>>(
     Ok(Some(name))
 }
 
-impl AppletBotPreviewRequestBody {
+impl AppletBotPrepareRequestBody {
     pub fn validate(&self) -> Result<()> {
         if let Some(name) = &self.display_name {
             arkret_wire::validate_single_line_display_text(name, 256)?;
         }
         if self.effective_scope.as_realm_scope().is_none() {
             return Err(WireError::Protocol(
-                "invalid Bot preview scope or display name".into(),
+                "invalid Bot prepare scope or display name".into(),
             ));
         }
         Ok(())
@@ -1749,14 +1659,14 @@ impl AppletBotPreviewRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AppletBotPreviewResponseBody {
+pub struct AppletBotPrepareResponseBody {
     pub authoring_request: AppletManagedActorAuthoringRequest,
 }
-impl AppletBotPreviewResponseBody {
+impl AppletBotPrepareResponseBody {
     pub fn validate_for_request(
         &self,
         applet_id: &AppletId,
-        request: &AppletBotPreviewRequestBody,
+        request: &AppletBotPrepareRequestBody,
     ) -> Result<()> {
         request.validate()?;
         self.authoring_request.validate_bindings()?;
@@ -1772,7 +1682,7 @@ impl AppletBotPreviewResponseBody {
             || basis.display_name != request.display_name
         {
             return Err(WireError::Protocol(
-                "Bot preview basis differs from request".into(),
+                "Bot prepare basis differs from request".into(),
             ));
         }
         Ok(())

@@ -28,10 +28,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let agent_seed = [0x22; 32];
     let agent = ArkretMlsIdentity::new_agent(
         ActorId::account(AccountId::new(
-            DidCoreId::new("ak:did_core:web:kat-agent.example".to_owned())?,
+            DidCoreId::new(
+                "ak:did_core:key:z6MkjR5HKx3fbzEm7U9zh1MVqznYk5fZtdamVcA16FqLZadH".to_owned(),
+            )?,
             DidCoreId::new("ak:did_core:webvh:z6mkfixturestationa".to_owned())?,
         )),
-        DidUrl::new("did:web:kat-agent.example#runtime-1".to_owned())?,
+        DidUrl::new(
+            "did:key:z6MkjR5HKx3fbzEm7U9zh1MVqznYk5fZtdamVcA16FqLZadH#runtime-1".to_owned(),
+        )?,
         EventId::new("ak:event:Ae6YFfDokA1FLUx_l-MhAbSvTvoys2ZpRPmqFwrWjd9g".to_owned())?,
         ArkretMlsSigner::from_ed25519_signing_key(SigningKey::from_bytes(&agent_seed)),
     )?;

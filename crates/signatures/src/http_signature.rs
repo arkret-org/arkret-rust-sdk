@@ -296,13 +296,17 @@ pub struct SignatureInput {
 /// Generate the signed RFC 9421 nonce independently of business idempotency.
 pub fn fresh_transport_nonce() -> Result<String, SignatureError> {
     let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).map_err(|_| SignatureError::InvalidSignatureInputParameter("nonce"))?;
+    getrandom::fill(&mut bytes)
+        .map_err(|_| SignatureError::InvalidSignatureInputParameter("nonce"))?;
     Ok(arkret_canonical::base64url_encode(bytes))
 }
 
 fn validate_transport_nonce(value: &str) -> Result<&str, SignatureError> {
-    if value.len() == 22 && arkret_canonical::base64url_decode(value)
-        .is_ok_and(|bytes| bytes.len() == 16 && arkret_canonical::base64url_encode(bytes) == value) {
+    if value.len() == 22
+        && arkret_canonical::base64url_decode(value).is_ok_and(|bytes| {
+            bytes.len() == 16 && arkret_canonical::base64url_encode(bytes) == value
+        })
+    {
         Ok(value)
     } else {
         Err(SignatureError::InvalidSignatureInputParameter("nonce"))
@@ -625,7 +629,9 @@ pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureEr
             .ok_or(SignatureError::MalformedSignatureInput)?;
         match name.trim() {
             "nonce" => {
-                let value = raw_value.strip_prefix('"').and_then(|s| s.strip_suffix('"'))
+                let value = raw_value
+                    .strip_prefix('"')
+                    .and_then(|s| s.strip_suffix('"'))
                     .filter(|_| nonce.is_none())
                     .ok_or(SignatureError::InvalidSignatureInputParameter("nonce"))?;
                 nonce = Some(validate_transport_nonce(value)?.to_owned());
@@ -1604,20 +1610,22 @@ mod tests {
             body_digest: Some(digest.wire_value.clone()),
         };
         let created = 1_715_990_000;
-        let sign = || sign_http_message_for_scenario(
-            &request,
-            HttpSignatureScenario::ServiceToServiceV1,
-            &[
-                "content-digest",
-                "source-trust-domain",
-                "destination-trust-domain",
-            ],
-            "sig1",
-            "did:web:auth.example#account-authority",
-            created,
-            &signing_key,
-        )
-        .unwrap();
+        let sign = || {
+            sign_http_message_for_scenario(
+                &request,
+                HttpSignatureScenario::ServiceToServiceV1,
+                &[
+                    "content-digest",
+                    "source-trust-domain",
+                    "destination-trust-domain",
+                ],
+                "sig1",
+                "did:web:auth.example#account-authority",
+                created,
+                &signing_key,
+            )
+            .unwrap()
+        };
         let signed = sign();
         assert_ne!(signed.signature_input_header, sign().signature_input_header);
         let input = &signed.signature_input_header;
@@ -1904,7 +1912,8 @@ mod tests {
             SignatureError::MissingSignatureInputParameter("created")
         );
 
-        let header = "sig1=(\"@method\");created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\"";
+        let header =
+            "sig1=(\"@method\");created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\"";
         let err = parse_signature_input(header).unwrap_err();
         assert_eq!(err, SignatureError::MissingSignatureInputParameter("alg"));
 

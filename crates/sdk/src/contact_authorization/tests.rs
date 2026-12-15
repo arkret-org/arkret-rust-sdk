@@ -591,10 +591,6 @@ fn carrier_scope_and_terminal_bind_real_event_not_unsigned_lineage() {
 
 #[test]
 fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() {
-    use arkret_signatures::webvh::{
-        AgentBindingUpdateInput, AgentInceptionInput, prepare_agent_binding_update,
-        prepare_agent_inception,
-    };
     let f = CarrierFixture::new();
     let ContactPeer::Human {
         account_id: controller,
@@ -602,98 +598,50 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
     else {
         unreachable!()
     };
-    let mut event= f.event(EventKind::ContactTombstone,serde_json::json!({"trust_domain_id":domain(),"initial_contact_round_id":f.source.round,"peer":f.source.peer,"contact_round_id":f.source.round,"version":2,"predecessor_event_ref":event_id(1)}));
+    let mut event = f.event(
+        EventKind::ContactTombstone,
+        serde_json::json!({
+            "trust_domain_id": domain(),
+            "initial_contact_round_id": f.source.round,
+            "peer": f.source.peer,
+            "contact_round_id": f.source.round,
+            "version": 2,
+            "predecessor_event_ref": event_id(1),
+        }),
+    );
     let at = f.source.signature.created_at;
-    let endpoint = "https://agents.example/".parse().unwrap();
-    let next = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
-        &SigningKey::from_bytes(&[42; 32]).verifying_key().to_bytes(),
+    let birth_multibase = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
+        &SigningKey::from_bytes(&[41; 32]).verifying_key().to_bytes(),
     );
-    let future = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
-        &SigningKey::from_bytes(&[43; 32]).verifying_key().to_bytes(),
-    );
-    let inception = prepare_agent_inception(&AgentInceptionInput {
-        principal_endpoint: &endpoint,
-        local_id: "contact-agent",
-        controller_principal_id: &controller.principal_id,
-        version_created_at: at - Duration::seconds(2),
-        root_seed: &[41; 32],
-        next_root_public_key_multibase: &next,
-    })
-    .unwrap();
-    let binding = prepare_agent_binding_update(&AgentBindingUpdateInput {
-        did: &inception.did,
-        local_id: &inception.local_id,
-        previous_entries: std::slice::from_ref(&inception.log_entry),
-        version_created_at: at - Duration::seconds(1),
-        current_root_seed: &[42; 32],
-        next_root_public_key_multibase: &future,
-        controller_principal_id: &controller.principal_id,
-        principal_control_realm_id: &event.require_realm_id().unwrap(),
-        requested_scope_digest: &f.source.round,
-    })
-    .unwrap();
-    let did = Did::new(inception.did.clone()).unwrap();
+    let did = Did::new(format!("did:key:{birth_multibase}")).unwrap();
     let actor = arkret_wire::ActorId::account(AccountId::new(
         arkret_wire::project_did_to_core_id(&did).unwrap(),
         controller.station_id.clone(),
     ));
     event.actor_id = actor.clone();
     event.executed_by = Some(arkret_wire::ActorId::account(controller.clone()));
-    event.authorization_ref = Some(
-        arkret_wire::AuthorizationRef::new(format!("{}#managed-controller", inception.did))
-            .unwrap(),
-    );
+    event.authorization_ref = Some(event_id(91).into());
     event = f.sign_event(event);
     let holder = ContactPeer::Agent {
         actor_id: actor,
         controller_account_id: controller,
     };
-    let mut history = Fixture::new();
-    history.history = IdentityLogListResponseBody {
-        did,
-        method: DidMethodUri::Webvh,
-        native_history: Some(true),
-        entries: vec![inception.log_entry, binding.log_entry],
-        next_cursor: None,
-        has_more: false,
-    };
-    verify_agent_holder_binding(&event, &holder, None, &history).unwrap();
     let producer = ContactProducerSigner::delegated(
         f.method.clone(),
         f.producer_signer().public_key_base64url().clone(),
-        history.history.did.clone(),
+        did.clone(),
     )
     .unwrap();
+    verify_agent_holder_binding(&event, &holder, &producer).unwrap();
     verify_holder(&event, &holder, &producer, DigestSuite::Sha256).unwrap();
     assert!(
         verify_holder(&event, &holder, &f.producer_signer(), DigestSuite::Sha256).is_err(),
         "a delegated Event cannot consume a direct producer projection"
     );
-    let identity =
-        verify_contact_agent_identity(&event, &holder, &history.history.did, &history).unwrap();
+    let identity = verify_contact_agent_identity(&event, &holder, &did, &f.source).unwrap();
     assert_eq!(identity.event_id(), &event.event_id);
-    assert_eq!(identity.did(), &history.history.did);
+    assert_eq!(identity.did(), &did);
 
-    struct CombinedHistory<'a> {
-        source: &'a Fixture,
-        agent: &'a Fixture,
-    }
-    impl AuthorityDidHistoryResolver for CombinedHistory<'_> {
-        fn resolve_complete_history(
-            &self,
-            did: &Did,
-        ) -> std::result::Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable> {
-            if did == &self.source.history.did {
-                Ok(self.source.history.clone())
-            } else if did == &self.agent.history.did {
-                Ok(self.agent.history.clone())
-            } else {
-                Err(AuthorityHistoryUnavailable {
-                    message: "unavailable fixture DID".into(),
-                })
-            }
-        }
-    }
     let make_carrier = |event: Event, producer: ContactProducerSigner| {
         let mut lineage = f.source.lineage(2, &[], true);
         lineage.issuer = holder.clone();
@@ -709,93 +657,35 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
             contact_address: f.address(),
         }
     };
-    // The grant reference has no public Agent DID. Only the source-signed
-    // delegated locator permits the first receiving Station to resolve it.
-    let mut grant_event = event.clone();
-    grant_event.authorization_ref = Some(event_id(91).into());
-    grant_event = f.sign_event(grant_event);
-    let carrier = make_carrier(grant_event.clone(), producer);
-    let histories = CombinedHistory {
-        source: &f.source,
-        agent: &history,
-    };
+    let carrier = make_carrier(event.clone(), producer.clone());
     let verified =
-        authenticate_contact_event_carrier(&carrier, &holder, DigestSuite::Sha256, at, &histories)
-            .unwrap();
-    assert_eq!(verified.event_id(), &grant_event.event_id);
-    assert!(
         authenticate_contact_event_carrier(&carrier, &holder, DigestSuite::Sha256, at, &f.source)
-            .is_err(),
-        "the signed locator does not replace independent native history"
-    );
-    let missing = make_carrier(grant_event, f.producer_signer());
+            .unwrap();
+    assert_eq!(verified.event_id(), &event.event_id);
+
+    let missing = make_carrier(event.clone(), f.producer_signer());
     assert!(
-        authenticate_contact_event_carrier(&missing, &holder, DigestSuite::Sha256, at, &histories)
+        authenticate_contact_event_carrier(&missing, &holder, DigestSuite::Sha256, at, &f.source)
             .is_err(),
         "a newly signed source receipt cannot authorize an omitted mandatory locator"
     );
-    let mut removed_binding = history.history.entries[1]["state"].clone();
-    removed_binding["service"]
-        .as_array_mut()
-        .unwrap()
-        .truncate(1);
-    let next_root = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
-        &SigningKey::from_bytes(&[44; 32]).verifying_key().to_bytes(),
-    );
-    let later = arkret_signatures::webvh::prepare_principal_rotation(
-        &arkret_signatures::webvh::PrincipalRotationInput {
-            did: history.history.did.as_str(),
-            local_id: "contact-agent",
-            previous_entries: &history.history.entries,
-            version_created_at: at + Duration::seconds(1),
-            current_root_seed: &[43; 32],
-            next_root_public_key_multibase: &next_root,
-            state: &removed_binding,
-        },
-    )
-    .unwrap();
-    history.history.entries.push(later.log_entry);
-    verify_agent_holder_binding(&event, &holder, None, &history).unwrap();
-    let mut new_event = event.clone();
-    new_event.created_at = at + Duration::seconds(2);
-    new_event = f.sign_event(new_event);
-    assert!(
-        verify_agent_holder_binding(&new_event, &holder, None, &history).is_err(),
-        "a later binding removal rejects new Agent identity claims without revoking old facts"
-    );
-    history.history.entries[2]["state"]["unproven"] = serde_json::json!(true);
-    assert!(
-        verify_agent_holder_binding(&event, &holder, None, &history).is_err(),
-        "even later native history must remain fully authentic"
-    );
-    history.history.entries[2]["state"]
-        .as_object_mut()
-        .unwrap()
-        .remove("unproven");
 
-    let mut wrong = event.clone();
-    let other_realm =
-        arkret_wire::RealmId::new("ak:realm:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e").unwrap();
-    wrong.scope_ref = arkret_wire::ScopeRef::Realm {
-        realm_id: other_realm,
-    };
-    wrong = f.sign_event(wrong);
-    assert!(verify_agent_holder_binding(&wrong, &holder, None, &history).is_err());
-    let mut materialized = event.clone();
-    materialized.authorization_ref = Some(event_id(91).into());
-    materialized = f.sign_event(materialized);
-    assert!(matches!(
-        verify_agent_holder_binding(&materialized, &holder, None, &history),
-        Err(ContactAuthorizationError::MissingMaterial(_))
-    ));
-    verify_agent_holder_binding(&materialized, &holder, Some(&history.history.did), &history)
-        .unwrap();
-    let mut wrong = event;
-    wrong.authorization_ref = None;
-    wrong = f.sign_event(wrong);
-    assert!(
-        verify_agent_holder_binding(&wrong, &holder, Some(&history.history.did), &history).is_err()
+    let mut retired_did_url = event.clone();
+    retired_did_url.authorization_ref = Some(
+        arkret_wire::AuthorizationRef::new("did:webvh:z6mkagent:agent.example#managed-controller")
+            .unwrap(),
     );
+    retired_did_url = f.sign_event(retired_did_url);
+    assert!(verify_agent_holder_binding(&retired_did_url, &holder, &producer).is_err());
+
+    let mut non_realm_scope = event.clone();
+    non_realm_scope.scope_ref = arkret_wire::ScopeRef::RealmGenesis;
+    assert!(verify_agent_holder_binding(&non_realm_scope, &holder, &producer).is_err());
+
+    let mut missing_auth = event;
+    missing_auth.authorization_ref = None;
+    missing_auth = f.sign_event(missing_auth);
+    assert!(verify_agent_holder_binding(&missing_auth, &holder, &producer).is_err());
 }
 
 fn domain() -> arkret_wire::TrustDomainId {

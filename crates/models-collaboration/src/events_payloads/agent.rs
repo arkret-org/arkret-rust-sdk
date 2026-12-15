@@ -67,8 +67,7 @@ impl AgentProvisionPayload {
         }
         if event.executed_by.is_some() || event.authorization_ref.is_some() {
             return Err(WireError::Protocol(
-                "ak.agent.provision is authored by the controller itself"
-                    .to_owned(),
+                "ak.agent.provision is authored by the controller itself".to_owned(),
             ));
         }
         if canonical::format_timestamp_canonical(self.created_at)
@@ -528,6 +527,7 @@ pub struct AgentParticipationSetPayload {
     pub agent_id: DidCoreId,
     pub target_scope: arkret_models_identity::ParticipationScope,
     pub selection: arkret_models_identity::ParticipationBits,
+    #[serde(with = "arkret_canonical::serde_helpers::replace_expected_int64_decimal")]
     pub expected_server_revision: u64,
 }
 

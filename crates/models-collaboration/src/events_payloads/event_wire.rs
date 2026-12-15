@@ -1,9 +1,8 @@
 pub use arkret_models_kernel::events_payloads::event_wire::*;
-
 use arkret_wire::{ActorId, Event, EventId, MessageId, Result, SchemaId, ScopeRef, StrandId};
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::message::ContentBlock;

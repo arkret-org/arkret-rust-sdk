@@ -4,7 +4,7 @@ use arkret_identity::VerifiedSubmission;
 use arkret_models_discovery::ServiceDescribe;
 use arkret_models_integration::{
     AppletActorView, AppletGhostLookupQuery, AppletGhostLookupResponseBody,
-    AppletInstallPreviewRequestBody, AppletInstallPreviewResponseBody, AppletInstallRequestBody,
+    AppletInstallPrepareRequestBody, AppletInstallPrepareResponseBody, AppletInstallRequestBody,
     AppletInstallResponseBody, AppletManagedActorAuthorRequestBody,
     AppletManagedActorAuthorResponseBody, AppletPingResponseBody, AppletProtocolMetadata,
     AppletRealmView, AppletRevokePreviewRequestBody, AppletRevokePreviewResponseBody,
@@ -325,19 +325,19 @@ impl Client {
         Ok(self)
     }
 
-    pub async fn applet_bot_preview(
+    pub async fn applet_bot_prepare(
         &self,
         applet_id: &arkret_wire::AppletId,
-        request: &arkret_models_integration::AppletBotPreviewRequestBody,
-    ) -> Result<arkret_models_integration::AppletBotPreviewResponseBody> {
+        request: &arkret_models_integration::AppletBotPrepareRequestBody,
+    ) -> Result<arkret_models_integration::AppletBotPrepareResponseBody> {
         request.validate()?;
         let (source, destination) = self.service_signature_identity.as_ref().ok_or_else(|| {
-            crate::Error::Protocol("Bot preview requires a Service signer".into())
+            crate::Error::Protocol("Bot prepare requires a Service signer".into())
         })?;
         if source != &request.service_id {
-            return Err(crate::Error::Protocol("Bot preview source mismatch".into()));
+            return Err(crate::Error::Protocol("Bot prepare source mismatch".into()));
         }
-        let response: arkret_models_integration::AppletBotPreviewResponseBody = self
+        let response: arkret_models_integration::AppletBotPrepareResponseBody = self
             .send_operation(
                 bind(Operation::SelfAppletBotCommandPrepareV1, applet_id)?,
                 request,
@@ -346,7 +346,7 @@ impl Client {
         response.validate_for_request(applet_id, request)?;
         if destination != &response.authoring_request.governance_station_id {
             return Err(crate::Error::Protocol(
-                "Bot preview Station mismatch".into(),
+                "Bot prepare Station mismatch".into(),
             ));
         }
         Ok(response)
@@ -383,10 +383,10 @@ impl Client {
             .await
     }
 
-    pub async fn applet_install_preview(
+    pub async fn applet_install_prepare(
         &self,
-        request: &AppletInstallPreviewRequestBody,
-    ) -> Result<AppletInstallPreviewResponseBody> {
+        request: &AppletInstallPrepareRequestBody,
+    ) -> Result<AppletInstallPrepareResponseBody> {
         request.authoring_request_basis.validate()?;
         self.send_operation(Operation::SelfAppletInstallCommandPrepareV1, request)
             .await
@@ -1093,7 +1093,7 @@ mod native_retry_tests {
         }
     }
     #[tokio::test]
-    async fn managed_device_claim_never_replays_after_transient_failure() {
+    async fn managed_device_claim_retries_original_body_with_fresh_transport_nonce() {
         use arkret_models_crypto::{
             KeyPackagesClaimRequestBody, PeerKeyPackageRequesterAuthorization,
         };
@@ -1163,9 +1163,11 @@ mod native_retry_tests {
                 &["content-digest", "idempotency-key"],
             )
             .unwrap();
-            // The claim is retry_safe=false even with the original request ID.
-            {
-                let (mut stream, _) = listener.accept().await.unwrap();
+            // A lost outcome permits only the same signed claim and idempotency key.
+            let mut previous_nonce = None;
+            for _ in 0..2 {
+                let (mut stream, _) = tokio::time::timeout(Duration::from_secs(10), listener.accept())
+                    .await.expect("missing managed claim attempt").unwrap();
                 let (line, headers, bytes) = read_request(&mut stream).await;
                 assert_eq!(line, "POST /_arkret/self/keys/keypackages/claim HTTP/1.1");
                 assert_eq!(bytes, expected);
@@ -1215,6 +1217,8 @@ mod native_retry_tests {
                 ))
                 .unwrap();
                 assert!(!metadata.nonce.is_empty());
+                assert_ne!(previous_nonce.as_ref(), Some(&metadata.nonce));
+                previous_nonce = Some(metadata.nonce);
                 let status = "503 Service Unavailable";
                 stream.write_all(format!("HTTP/1.1 {status}\r\nContent-Type: application/problem+json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}").as_bytes()).await.unwrap();
             }

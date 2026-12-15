@@ -292,7 +292,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.self.keys.backups.command.issue_unlock_challenge.v1",
             "ak.self.keys.backups.command.unlock.v1",
             "ak.self.keys.keypackages.read.disposal.v1",
-            "ak.self.mls.command.issue_join_receipt.v1",
         ],
     },
     HttpSignatureScenarioDescriptor {

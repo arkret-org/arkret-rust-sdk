@@ -191,6 +191,11 @@ impl RecoveryPolicy {
                 "recovery policy schema is invalid".to_owned(),
             ));
         }
+        if self.cooldown_ms.is_some_and(|ms| ms >= 900_000) {
+            return Err(WireError::Protocol(
+                "recovery policy cooldown_ms must be below 900000".to_owned(),
+            ));
+        }
         if self.policy_revision == 0 {
             return Err(WireError::Protocol(
                 "recovery policy policy_revision starts at 1".to_owned(),

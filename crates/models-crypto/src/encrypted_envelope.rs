@@ -6,8 +6,8 @@
 
 use arkret_canonical::canonical;
 use arkret_wire::{
-    EncryptedPayloadScheme, EventId, Hash, MlsGroupId, Result, SchemaId, ScopeRef, WireError,
-    event_kind_str,
+    EncryptedPayloadScheme, EventId, Hash, MessageId, MlsGroupId, Result, SchemaId, ScopeRef,
+    WireError, event_kind_str,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -96,7 +96,7 @@ impl EventContentMaterial {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EncryptedEnvelopeRoutingContext {
-    pub target_ref: EventId,
+    pub target_ref: MessageId,
     pub routing_tag: String,
 }
 
@@ -107,7 +107,7 @@ pub struct EncryptedEnvelopeRoutingContext {
 pub enum EventContentRoutingContext {
     None,
     Reaction {
-        target_ref: EventId,
+        target_ref: MessageId,
         routing_window: u64,
         routing_tag: String,
     },

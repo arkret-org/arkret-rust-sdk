@@ -443,4 +443,51 @@ mod tests {
         .unwrap();
         assert!(verify_realm_actor_backup_packet(&packet, &admission).is_err());
     }
+
+    #[test]
+    fn unlock_challenges_reject_short_22_char_request_ids() {
+        let mut native = serde_json::to_value(native_challenge(false)).unwrap();
+        native["request_id"] = serde_json::json!("ak:request:AAAAAAAAAAAAAAAAAAAAAA");
+        assert!(
+            serde_json::from_value::<arkret_models_crypto::RealmActorBackupUnlockChallenge>(native)
+                .is_err()
+        );
+
+        let fixture =
+            arkret_schema_conformance::spec_json_artifact("fixtures/key-backup-fixture.json")
+                .unwrap();
+        let mut ordinary = fixture["schema_validation_cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["name"] == "key_backup_unlock_proof_valid")
+            .unwrap()["instance"]
+            .clone();
+        let object = ordinary.as_object_mut().unwrap();
+        for key in [
+            "schema",
+            "kind",
+            "signature_proof",
+            "recovery_session_id",
+            "backup_kind",
+        ] {
+            object.remove(key);
+        }
+        object.insert(
+            "challenge_id".into(),
+            serde_json::json!("AAAAAAAAAAAAAAAAAAAAAA"),
+        );
+        object.insert(
+            "request_id".into(),
+            serde_json::json!("ak:request:AAAAAAAAAAAAAAAAAAAAAA"),
+        );
+        object.insert(
+            "operation".into(),
+            serde_json::json!("ak.self.keys.backups.command.unlock.v1"),
+        );
+        assert!(
+            serde_json::from_value::<arkret_models_crypto::KeysBackupsUnlockChallenge>(ordinary)
+                .is_err()
+        );
+    }
 }
