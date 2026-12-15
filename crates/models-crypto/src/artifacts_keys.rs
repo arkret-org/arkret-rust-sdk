@@ -551,9 +551,7 @@ mod realm_claim_record_tests {
             principal_id: DidCoreId::new("ak:did_core:webvh:zRealmClaimRecipient").unwrap(),
         });
         let realm = actor.as_realm_actor_id().unwrap().realm_id.clone();
-        let scope = arkret_wire::ScopeRef::Realm {
-            realm_id: realm.clone(),
-        };
+        let scope = arkret_wire::ScopeRef::Realm { realm_id: realm };
         let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [82; 32]);
         let device = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
         let claim = "ak:keypackage_claim:0196419b-0000-7000-8000-000000000050";

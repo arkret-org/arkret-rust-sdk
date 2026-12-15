@@ -38,9 +38,12 @@ impl SessionBudgetOperation {
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SessionBudgetCheck {
     Current {
-        operation: SessionBudgetOperation,
+        operation: Box<SessionBudgetOperation>,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         started_at: DateTime<Utc>,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         checked_at: DateTime<Utc>,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         expires_at: DateTime<Utc>,
     },
     Unknown,

@@ -59,8 +59,8 @@ pub struct RealmActorBackupAuthorizationBinding {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum KeysBackupsIssueUnlockChallengeResponseBody {
-    Account(crate::KeysBackupsUnlockChallenge),
-    Native(RealmActorBackupUnlockChallenge),
+    Account(Box<crate::KeysBackupsUnlockChallenge>),
+    Native(Box<RealmActorBackupUnlockChallenge>),
 }
 
 /// Counterpart:

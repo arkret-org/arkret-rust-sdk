@@ -1509,7 +1509,7 @@ mod roster_bindings {
             };
             assert!(
                 authority_from_record(
-                    &arkret_wire::ScopeRef::realm(realm.clone()),
+                    &arkret_wire::ScopeRef::realm(realm),
                     &actor,
                     &key,
                     &agent,
@@ -1722,7 +1722,7 @@ mod roster_bindings {
                 verify_mls_removal_targets(&response, &request, &stale, &resolution, now).is_err()
             );
 
-            let mut forged = response.clone();
+            let mut forged = response;
             forged.removal_leaf_indices = vec![2, 3];
             assert!(
                 verify_mls_removal_targets(

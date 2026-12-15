@@ -1278,6 +1278,11 @@ mod tests {
         envelope.encryption.recipient_key_ref =
             Some("did:web:alice.example#backup-hpke".to_owned());
         envelope.encryption.kdf = None;
+        envelope.encryption.aead.name = KeyBackupAeadName::Chacha20Poly1305;
+        envelope.encryption.aead.aead_profile = None;
+        envelope.encryption.aead.nonce_salt = None;
+        envelope.encryption.aead.enc =
+            Some(Base64UrlString::new(base64url_encode([7; 32])).unwrap());
         envelope.recovery_policy_ref = None;
 
         assert!(

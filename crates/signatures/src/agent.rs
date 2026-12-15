@@ -511,7 +511,7 @@ pub fn build_agent_runtime_key_claim(
 ) -> Result<AgentRuntimeKeyClaim> {
     let raw_pk = signing_key.verifying_key().to_bytes();
     let key_b64 = Base64UrlString::new(arkret_canonical::base64url_encode(raw_pk))
-        .map_err(|e| Error::Protocol(e.to_string()))?;
+        .map_err(|e| Error::Protocol(e.to_owned()))?;
     let public_key = AgentRuntimeClaimPublicKey::ed25519(key_b64);
     let public_key_digest = Hash::new(canonical::sha256_digest(raw_pk)).map_err(Error::from)?;
     let transcript = agent_runtime_key_claim_proof_transcript(
@@ -525,7 +525,7 @@ pub fn build_agent_runtime_key_claim(
     )?;
     let signature_bytes = signing_key.sign(&transcript).to_bytes();
     let signature = Base64UrlString::new(arkret_canonical::base64url_encode(signature_bytes))
-        .map_err(|e| Error::Protocol(e.to_string()))?;
+        .map_err(|e| Error::Protocol(e.to_owned()))?;
     let claim = AgentRuntimeKeyClaim {
         agent_account_id,
         controller_account_id,
@@ -722,7 +722,7 @@ mod tests {
         let recipient = |bytes: [u8; 32]| {
             json!({
                 "kind": "self_asserted",
-                "recipient_hpke_key_base64url": arkret_canonical::base64url_encode(&bytes)
+                "recipient_hpke_key_base64url": arkret_canonical::base64url_encode(bytes)
             })
         };
         assert_ne!(
@@ -1083,7 +1083,7 @@ pub fn sign_agent_birth_anchor(
         arkret_models_collaboration::events_payloads::BirthAnchorAssertion {
             signature_algorithm: "Ed25519".into(),
             signature: Base64UrlString::new(signature)
-                .map_err(|e| Error::Protocol(e.to_string()))?,
+                .map_err(|e| Error::Protocol(e.to_owned()))?,
         },
     )
 }

@@ -1471,16 +1471,15 @@ impl CallStatePayload {
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
-        if let Some(CallModerationDelta::StopTrack { track_id, .. }) = &self.moderation_delta {
-            if track_id.is_empty()
+        if let Some(CallModerationDelta::StopTrack { track_id, .. }) = &self.moderation_delta
+            && (track_id.is_empty()
                 || track_id.len() > 128
                 || track_id.starts_with("ak:")
                 || !track_id
                     .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || b"._~-".contains(&byte))
-            {
-                return Err(ErrorCode::SCHEMA_VIOLATION);
-            }
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"._~-".contains(&byte)))
+        {
+            return Err(ErrorCode::SCHEMA_VIOLATION);
         }
         if let Some(CallModerationDelta::RemoveParticipant { removal }) = &self.moderation_delta {
             let valid_subject = match removal.action {

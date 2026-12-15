@@ -269,12 +269,7 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
         value: serde_json::json!({}),
     });
     assert!(
-        own.check_snapshot_scope(
-            &StreamRef::Realm {
-                realm_id: realm.clone()
-            },
-            &snapshot
-        )
-        .is_err()
+        own.check_snapshot_scope(&StreamRef::Realm { realm_id: realm }, &snapshot)
+            .is_err()
     );
 }

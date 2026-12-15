@@ -53,7 +53,7 @@ pub(super) fn original_source_at(at: Option<DateTime<Utc>>) -> ContentRecoverySc
         account.principal_id.clone(),
         owner.clone(),
     ));
-    attestation.replacement.actor_id = actor.clone();
+    attestation.replacement.actor_id = actor;
     attestation.verification_method = DidUrl::new(inception.did_key_id.clone()).unwrap();
     attestation.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &SEED,
@@ -317,7 +317,7 @@ fn independently_signed_recovery_source() -> (
         .map(|offset| u8::from_str_radix(&hex[offset..offset + 2], 16).unwrap())
         .collect::<Vec<_>>();
     let scope = a.inventory_entry.effective_scope.clone();
-    let realm = scope.realm_id().clone();
+    let realm = scope.realm_id();
     let governance = MlsGovernanceBindingPayload::realm(
         realm.unwrap().clone(),
         Some(binding.base_group_state_ref.clone()),

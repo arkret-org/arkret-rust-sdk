@@ -399,7 +399,10 @@ struct AppletDidMethodVersionEvidenceWire {
     method: String,
     #[serde(default)]
     version_id: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+    )]
     version_created_at: Option<DateTime<Utc>>,
     unversioned_refetch: bool,
 }

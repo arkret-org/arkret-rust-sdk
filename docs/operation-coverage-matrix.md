@@ -4,10 +4,10 @@
 > Coverage is credited only from explicit evidence in `tools/operation-coverage-evidence.json`.
 
 - Claimable profiles: 56 (implementation + deployment + hardening profiles)
-- Effective profile/operation requirements: 558
+- Effective profile/operation requirements: 585
 - Complete rows: 5
 - Partial rows: 13
-- Gap rows: 540
+- Gap rows: 567
 
 `gap` is an explicit non-claim: registry recognition or a generated constant is not SDK implementation evidence. Inherited requirements are expanded into every claiming child profile.
 
@@ -26,6 +26,7 @@
 | `ak.profile.agent_auth.v1` | `server` | `ak.peer.strand.watch.read.current.v1` | `POST /_arkret/peer/strands/watch/current` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.root.identity.read.resolve.v1` | `POST /_arkret/root/identity/resolve` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.account.stream.subscribe.v1` | `GET /_arkret/self/account/subscribe` | — | — | — | gap |
+| `ak.profile.agent_auth.v1` | `server` | `ak.self.agent.resource.get.v1` | `GET /_arkret/self/agents/{agent_id}` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.authz.grants.read.effective.v1` | `GET /_arkret/self/authz/effective-grants` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.committed_event.read.scan.v1` | `POST /_arkret/self/streams/scan` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.committed_event.resource.get.v1` | `GET /_arkret/self/committed-events/{event_id}` | — | — | — | gap |
@@ -35,6 +36,8 @@
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.agent_auth.v1` | `server` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.agent_auth.v1` | `server` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.media_service_binding.read.resolve.v1` | `POST /_arkret/self/media-service-bindings/query` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.realm_state_snapshot.read.by_ref.v1` | `GET /_arkret/self/realm-state-snapshot/{snapshot_id}` | — | — | — | gap |
@@ -45,6 +48,7 @@
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.recovery_session.resource.get.v1` | `GET /_arkret/self/recovery-sessions/{recovery_session_id}` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.strand.watch.read.current.v1` | `POST /_arkret/self/strands/watch/current` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.agent.resource.get.v1` | `GET /_arkret/self/agents/{agent_id}` | — | — | — | gap |
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.committed_event.read.scan.v1` | `POST /_arkret/self/streams/scan` | — | — | — | gap |
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.committed_event.stream.subscribe.v1` | `GET /_arkret/self/committed-events/subscribe` | — | — | — | gap |
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.device_messages.command.ack.v1` | `POST /_arkret/self/device-messages/ack` | — | — | — | gap |
@@ -52,11 +56,15 @@
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.agent_delegation_policy.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.actor_private_events.command.submit.v1` | `POST /_arkret/self/actor-private-events` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.agent.command.provision.v1` | `POST /_arkret/self/agents` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.agent.participation.resource.get.v1` | `GET /_arkret/self/agents/{agent_id}/participation` | — | — | — | gap |
+| `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.agent.read.list.v1` | `GET /_arkret/self/agents` | — | — | — | gap |
+| `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.agent.resource.get.v1` | `GET /_arkret/self/agents/{agent_id}` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.committed_event.read.scan.v1` | `POST /_arkret/self/streams/scan` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.committed_event.stream.subscribe.v1` | `GET /_arkret/self/committed-events/subscribe` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.device_messages.command.ack.v1` | `POST /_arkret/self/device-messages/ack` | — | — | — | gap |
@@ -68,10 +76,14 @@
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.keys.backups.resource.replace.v1` | `PUT /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.agent_participation_policy.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.actor_private_events.command.submit.v1` | `POST /_arkret/self/actor-private-events` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.agent.command.provision.v1` | `POST /_arkret/self/agents` | — | — | — | gap |
+| `ak.profile.agent_provisioning.v1` | `server` | `ak.self.agent.read.list.v1` | `GET /_arkret/self/agents` | — | — | — | gap |
+| `ak.profile.agent_provisioning.v1` | `server` | `ak.self.agent.resource.get.v1` | `GET /_arkret/self/agents/{agent_id}` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.committed_event.read.scan.v1` | `POST /_arkret/self/streams/scan` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.committed_event.stream.subscribe.v1` | `GET /_arkret/self/committed-events/subscribe` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.device_messages.command.ack.v1` | `POST /_arkret/self/device-messages/ack` | — | — | — | gap |
@@ -83,8 +95,11 @@
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.keys.backups.resource.replace.v1` | `PUT /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.agent_provisioning.v1` | `server` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.agent_provisioning.v1` | `server` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.agent_provisioning.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.agent_runtime.v1` | `server` | `ak.self.agent.resource.get.v1` | `GET /_arkret/self/agents/{agent_id}` | — | — | — | gap |
 | `ak.profile.agent_runtime.v1` | `server` | `ak.self.committed_event.read.scan.v1` | `POST /_arkret/self/streams/scan` | — | — | — | gap |
 | `ak.profile.agent_runtime.v1` | `server` | `ak.self.committed_event.stream.subscribe.v1` | `GET /_arkret/self/committed-events/subscribe` | — | — | — | gap |
 | `ak.profile.agent_runtime.v1` | `server` | `ak.self.device_messages.command.ack.v1` | `POST /_arkret/self/device-messages/ack` | — | — | — | gap |
@@ -92,6 +107,8 @@
 | `ak.profile.agent_runtime.v1` | `server` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.agent_runtime.v1` | `server` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.agent_runtime.v1` | `server` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.agent_runtime.v1` | `server` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.agent_runtime.v1` | `server` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.agent_runtime.v1` | `server` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.agent_runtime.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
 | `ak.profile.agent_signer_evidence.v1` | `interop` | `ak.self.signer_keys.read.resolve.v1` | `POST /_arkret/self/signer-keys/query` | — | — | — | gap |
@@ -166,6 +183,8 @@
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.command.claim.v1` | `POST /_arkret/self/keys/keypackages/claim` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.keys.read.lookup.v1` | `POST /_arkret/self/keys/query` | — | — | — | gap |
 | `ak.profile.e2ee_client.v1` | `client` | `ak.self.mls.read.group_state_material.v1` | `POST /_arkret/self/mls/group-state-material/query` | — | — | — | gap |
@@ -244,6 +263,8 @@
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.command.claim.v1` | `POST /_arkret/self/keys/keypackages/claim` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.keys.read.lookup.v1` | `POST /_arkret/self/keys/query` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.media_service_binding.read.resolve.v1` | `POST /_arkret/self/media-service-bindings/query` | — | — | — | gap |
@@ -300,6 +321,8 @@
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.command.claim.v1` | `POST /_arkret/self/keys/keypackages/claim` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.keys.read.lookup.v1` | `POST /_arkret/self/keys/query` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.media_service_binding.read.resolve.v1` | `POST /_arkret/self/media-service-bindings/query` | — | — | — | gap |
@@ -403,6 +426,8 @@
 | `ak.profile.search.forward_private.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.actor_private_events.command.submit.v1` | `POST /_arkret/self/actor-private-events` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.agent.command.provision.v1` | `POST /_arkret/self/agents` | — | — | — | gap |
+| `ak.profile.sidecar.v1` | `server` | `ak.self.agent.read.list.v1` | `GET /_arkret/self/agents` | — | — | — | gap |
+| `ak.profile.sidecar.v1` | `server` | `ak.self.agent.resource.get.v1` | `GET /_arkret/self/agents/{agent_id}` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.committed_event.read.scan.v1` | `POST /_arkret/self/streams/scan` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.committed_event.stream.subscribe.v1` | `GET /_arkret/self/committed-events/subscribe` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.device_messages.command.ack.v1` | `POST /_arkret/self/device-messages/ack` | — | — | — | gap |
@@ -414,6 +439,8 @@
 | `ak.profile.sidecar.v1` | `server` | `ak.self.keys.backups.resource.replace.v1` | `PUT /_arkret/self/keys/backups/{backup_id}` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.keys.keypackages.command.consume.v1` | `POST /_arkret/self/keys/keypackages/consume` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.keys.keypackages.command.revoke.v1` | `POST /_arkret/self/keys/keypackages/revoke` | — | — | — | gap |
+| `ak.profile.sidecar.v1` | `server` | `ak.self.keys.keypackages.read.claim.v1` | `POST /_arkret/self/keys/keypackages/claims/query` | — | — | — | gap |
+| `ak.profile.sidecar.v1` | `server` | `ak.self.keys.keypackages.read.disposal.v1` | `POST /_arkret/self/keys/keypackages/disposal/query` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.keys.keypackages.upload.create.v1` | `POST /_arkret/self/keys/keypackages/upload` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.sidecar.command.ensure.v1` | `POST /_arkret/self/sidecars/ensure` | — | — | — | gap |
 | `ak.profile.sidecar.v1` | `server` | `ak.self.sidecar.read.list.v1` | `GET /_arkret/self/sidecars` | — | — | — | gap |

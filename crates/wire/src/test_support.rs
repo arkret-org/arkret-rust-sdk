@@ -68,9 +68,7 @@ pub fn structural_stream_commit_at(
     crate::StreamCommit {
         producer_signer_fact_digest: None,
         commit_id: crate::StreamCommitId::from_digest([position as u8; 32]),
-        stream_ref: crate::StreamRef::Realm {
-            realm_id: realm_id.clone(),
-        },
+        stream_ref: crate::StreamRef::Realm { realm_id },
         stream_position: position,
         previous_commit_ref: Some(crate::StreamCommitId::from_digest([0x09; 32])),
         event_ref: event.event_id.clone(),

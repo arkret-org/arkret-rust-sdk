@@ -272,6 +272,39 @@ impl StrandPatchPayload {
         Ok(())
     }
 
+    pub fn validate_tracks_update(&self) -> Result<()> {
+        self.patch.validate()?;
+        if self.expected_synthesis_commit_id.is_some()
+            || self.audience_revision.is_some()
+            || self.participant_authority_digest.is_some()
+        {
+            return Err(WireError::Protocol(
+                "content evidence on a track configuration update".into(),
+            ));
+        }
+        for (path, _) in self.patch.iter() {
+            let mut parts = path.split('.');
+            let valid = parts.next() == Some("tracks")
+                && matches!(parts.next(), Some("discussion" | "synthesis"))
+                && match parts.next() {
+                    Some("enabled" | "is_primary" | "profile") => parts.next().is_none(),
+                    Some("metadata") => parts.all(|s| {
+                        s.len() <= 64
+                            && s.starts_with(|c: char| c.is_ascii_lowercase())
+                            && s.bytes()
+                                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                    }),
+                    _ => false,
+                };
+            if !valid {
+                return Err(WireError::Protocol(
+                    "invalid track configuration path".into(),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub fn writes_synthesis(&self) -> bool {
         self.patch.iter().any(|(path, _)| {
             matches!(

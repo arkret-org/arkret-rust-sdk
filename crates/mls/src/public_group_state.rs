@@ -132,12 +132,13 @@ pub fn require_public_commit_update_path(
     Ok(())
 }
 
-fn public_commit_framing(
+/// Distinguish the external join from its member cleanup by the exact RFC
+/// sender. Framing alone never authorizes the Commit or verifies its signature.
+pub fn recovery_commit_is_external(
     bytes: &[u8],
     expected_group_id: &str,
     expected_previous_epoch: u64,
-    accepted_at: Option<chrono::DateTime<chrono::Utc>>,
-) -> Result<(Vec<MlsVerifiedAddProposalLeaf>, bool)> {
+) -> Result<bool> {
     let message = MlsMessageIn::tls_deserialize_exact(bytes).map_err(mls_error)?;
     if message.tls_serialize_detached().map_err(mls_error)? != bytes {
         return Err(Error::Protocol("MLS Commit wire is not canonical".into()));
@@ -145,13 +146,30 @@ fn public_commit_framing(
     let MlsMessageBodyIn::PublicMessage(message) = message.extract() else {
         return Err(Error::Protocol("accepted Commit is not public".into()));
     };
-    if !matches!(message.sender(), Sender::Member(_))
-        || message.content_type() != openmls::prelude::ContentType::Commit
+    if message.content_type() != openmls::prelude::ContentType::Commit
         || base64url_encode(message.group_id().as_slice()) != expected_group_id
         || message.epoch().as_u64() != expected_previous_epoch
     {
         return Err(Error::Protocol(
             "accepted Commit framing differs from its binding".into(),
+        ));
+    }
+    match message.sender() {
+        Sender::Member(_) => Ok(false),
+        Sender::NewMemberCommit => Ok(true),
+        _ => Err(Error::Protocol("invalid recovery Commit sender".into())),
+    }
+}
+
+fn public_commit_framing(
+    bytes: &[u8],
+    expected_group_id: &str,
+    expected_previous_epoch: u64,
+    accepted_at: Option<chrono::DateTime<chrono::Utc>>,
+) -> Result<(Vec<MlsVerifiedAddProposalLeaf>, bool)> {
+    if recovery_commit_is_external(bytes, expected_group_id, expected_previous_epoch)? {
+        return Err(Error::Protocol(
+            "ordinary Commit requires a member sender".into(),
         ));
     }
     // OpenMLS validates and round-trips the whole message above. Its inbound

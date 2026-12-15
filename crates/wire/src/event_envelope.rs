@@ -1709,7 +1709,7 @@ mod event_wire_surface_tests {
                     "third_party_mention_delivery_allowed": true,
                     "acting_on_behalf_allowed": false
                 },
-                "expected_server_revision": 7
+                "expected_server_revision": "7"
             }),
             "2026-04-26T00:00:00.000Z".parse().unwrap(),
         )
@@ -1724,12 +1724,28 @@ mod event_wire_surface_tests {
         let outcome = json!({
             "event_kind": "ak.agent.participation.set",
             "accepted_event_id": request.event.event_id,
-            "revision": 8
+            "revision": "8"
         });
         let response: ActorPrivateEventSubmitResponseBody =
             serde_json::from_value(outcome.clone()).unwrap();
         response.validate_for_request(&request).unwrap();
-        assert_eq!(serde_json::to_value(response).unwrap(), outcome);
+        assert_eq!(serde_json::to_value(&response).unwrap(), outcome);
+        for malformed in [
+            json!(7),
+            json!("07"),
+            json!("8"),
+            json!("9223372036854775807"),
+        ] {
+            let mut changed = request.clone();
+            changed
+                .event
+                .payload
+                .insert("expected_server_revision".into(), malformed);
+            assert!(response.validate_for_request(&changed).is_err());
+        }
+        let mut numeric = outcome;
+        numeric["revision"] = json!(8);
+        assert!(serde_json::from_value::<ActorPrivateEventSubmitResponseBody>(numeric).is_err());
     }
 
     #[test]

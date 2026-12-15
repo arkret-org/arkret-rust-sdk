@@ -54,7 +54,7 @@ fn inclusion_checks_the_exact_subject_and_complete_proof_path() {
     extra
         .inclusion_proof
         .audit_path
-        .push(account.log_head.tree_root.clone());
+        .push(account.log_head.tree_root);
     assert!(
         extra
             .verify_inclusion(&extra.subject, &extra.key_material_digest)

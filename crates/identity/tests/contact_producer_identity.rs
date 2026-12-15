@@ -121,11 +121,9 @@ fn birth_pubkey_substitution_and_retired_webvh_agent_are_rejected() {
         SigningKey::from_bytes(&[11; 32]).verifying_key().to_bytes(),
     ))
     .unwrap();
-    let birth_substituted = ContactProducerSigner::direct(
-        DidUrl::new(format!("{did}#runtime-1")).unwrap(),
-        birth_pub.clone(),
-    )
-    .unwrap();
+    let birth_substituted =
+        ContactProducerSigner::direct(DidUrl::new(format!("{did}#runtime-1")).unwrap(), birth_pub)
+            .unwrap();
     assert!(validate_agent_contact_birth_identity(&event, &holder, &birth_substituted).is_err());
 
     let birth_fragment = ContactProducerSigner::direct(

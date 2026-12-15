@@ -11,9 +11,9 @@ use arkret_models_collaboration::objects::blob::{
 };
 use arkret_models_crypto::{
     KeyPackagesClaimQueryRequestBody, KeyPackagesClaimRequestBody, KeyPackagesClaimResponseBody,
-    KeyPackagesConsumeRequestBody, KeyPackagesConsumeResponseBody, KeyPackagesRevokeRequestBody,
-    KeyPackagesRevokeResponseBody, KeyPackagesUploadRequestBody, KeyPackagesUploadResponseBody,
-    KeysQueryRequestBody, KeysQueryResponseBody,
+    KeyPackagesConsumeResponseBody, KeyPackagesRevokeRequestBody, KeyPackagesRevokeResponseBody,
+    KeyPackagesUploadRequestBody, KeyPackagesUploadResponseBody, KeysQueryRequestBody,
+    KeysQueryResponseBody, RecipientMlsDurableReceipt,
 };
 use arkret_models_discovery::{ServiceDescribe, TransportBinding};
 use arkret_models_identity::account::{AccountDataEntry, AccountDataPage};
@@ -673,7 +673,7 @@ impl Client {
 
     pub async fn keypackages_consume(
         &self,
-        request: &KeyPackagesConsumeRequestBody,
+        request: &RecipientMlsDurableReceipt,
     ) -> Result<KeyPackagesConsumeResponseBody> {
         self.send_operation(Operation::SelfKeysKeypackagesCommandConsumeV1, request)
             .await

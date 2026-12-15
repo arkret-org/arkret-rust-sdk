@@ -233,3 +233,79 @@ fn sealed_slots_reject_mixed_original_roots_and_reused_key_domain() {
         );
     }
 }
+
+#[test]
+fn sidecar_reference_is_private_metadata_and_cannot_double_as_reply() {
+    let fixture = encrypted_fixture();
+    let producer: ContentEndpoint =
+        serde_json::from_value(fixture["kat"]["content_context"]["producer"].clone()).unwrap();
+    let mut value = request();
+    let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [13; 32]);
+    value["sidecar_exchange_ref"] = json!({"request_event_id": id});
+    registry()
+        .validate_value("test:message-authoring-intent", &value)
+        .unwrap();
+    let intent: MessageAuthoringIntent = serde_json::from_value(value.clone()).unwrap();
+    let event = original_event(&fixture, &intent);
+    assert!(!event.payload.contains_key("sidecar_exchange_ref"));
+    assert_eq!(
+        event.payload["metadata"]["sidecar_exchange_ref"],
+        value["sidecar_exchange_ref"]
+    );
+    intent
+        .validate_encryption_binding(&event, &producer)
+        .unwrap();
+    let mut conflict = intent;
+    conflict.reply_to_id = Some(id.to_string());
+    assert!(conflict.payload().to_value().is_err());
+    assert!(
+        conflict
+            .validate_encryption_binding(&event, &producer)
+            .is_err()
+    );
+    value["content"]["metadata"] = json!({"sidecar_exchange_ref": value["sidecar_exchange_ref"]});
+    let duplicate: MessageAuthoringIntent = serde_json::from_value(value).unwrap();
+    assert!(
+        duplicate
+            .validate_encryption_binding(&event, &producer)
+            .is_err()
+    );
+}
+
+#[test]
+fn ciphertext_does_not_prove_an_unbound_exchange_or_allow_plain_audience_fields() {
+    let fixture = encrypted_fixture();
+    let producer: ContentEndpoint =
+        serde_json::from_value(fixture["kat"]["content_context"]["producer"].clone()).unwrap();
+    let mut intent: MessageAuthoringIntent =
+        serde_json::from_value(fixture["local_message_authoring"].clone()).unwrap();
+    let event = original_event(&fixture, &intent);
+    intent.sidecar_exchange_ref = Some(
+        serde_json::from_value(json!({
+            "request_event_id": event.event_id,
+        }))
+        .unwrap(),
+    );
+    assert!(
+        intent
+            .validate_encryption_binding(&event, &producer)
+            .is_err()
+    );
+    let mut metadata = arkret_models_collaboration::objects::strand::MessageMetadata::default();
+    assert!(
+        intent
+            .validate_with_authenticated_metadata(&event, &producer, Some(&metadata))
+            .is_err()
+    );
+    metadata.sidecar_exchange_ref = intent.sidecar_exchange_ref.clone();
+    intent
+        .validate_with_authenticated_metadata(&event, &producer, Some(&metadata))
+        .unwrap();
+    let mut payload = intent.payload();
+    assert!(payload.metadata.is_none());
+    payload.audience_revision = Some(0);
+    assert!(payload.to_value().is_err());
+    payload.participant_authority_digest =
+        Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(b"audience")).unwrap());
+    assert!(payload.to_value().is_err());
+}

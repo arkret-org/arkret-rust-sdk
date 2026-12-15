@@ -230,7 +230,7 @@ fn validate_reaction_fields(
     annotation: &Option<String>,
     encrypted_payload: &Option<EncryptedEnvelope>,
 ) -> Result<()> {
-    if !is_object_ref(&target_ref) {
+    if !is_object_ref(target_ref) {
         return Err(WireError::Protocol(
             "reaction target_ref is not a formal object_ref".to_owned(),
         ));
@@ -372,29 +372,28 @@ impl ReactionEncryptedPayloadPlaintext {
                     .to_owned(),
             ));
         }
-        if let Some(annotation) = &self.annotation {
-            if annotation.chars().count() > 2048 || !arkret_canonical::canonical::is_nfc(annotation)
-            {
-                return Err(WireError::Protocol(
-                    "encrypted reaction plaintext annotation must be NFC and at most 2048 characters"
-                        .to_owned(),
-                ));
-            }
+        if let Some(annotation) = &self.annotation
+            && (annotation.chars().count() > 2048
+                || !arkret_canonical::canonical::is_nfc(annotation))
+        {
+            return Err(WireError::Protocol(
+                "encrypted reaction plaintext annotation must be NFC and at most 2048 characters"
+                    .to_owned(),
+            ));
         }
-        if let Some(hints) = &self.remove_add_event_ids {
-            if hints.is_empty()
+        if let Some(hints) = &self.remove_add_event_ids
+            && (hints.is_empty()
                 || hints.len() > 256
                 || hints
                     .iter()
                     .collect::<std::collections::BTreeSet<_>>()
                     .len()
-                    != hints.len()
-            {
-                return Err(WireError::Protocol(
-                    "encrypted reaction remove_add_event_ids must contain 1..=256 unique EventIds"
-                        .to_owned(),
-                ));
-            }
+                    != hints.len())
+        {
+            return Err(WireError::Protocol(
+                "encrypted reaction remove_add_event_ids must contain 1..=256 unique EventIds"
+                    .to_owned(),
+            ));
         }
         Ok(())
     }

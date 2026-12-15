@@ -1,7 +1,7 @@
 use arkret_models_crypto::KeyPackageClaimRecord;
 use arkret_models_crypto::http_bodies::{
     KeyPackageConsumeReceipt, KeyPackagesClaimRequestBody, KeyPackagesClaimResponseBody,
-    KeyPackagesConsumeRequestBody, KeyPackagesConsumeResponseBody, PeerKeyPackagesClaimFields,
+    KeyPackagesConsumeResponseBody, PeerKeyPackagesClaimFields, RecipientMlsDurableReceipt,
 };
 use serde_json::json;
 
@@ -223,7 +223,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
         assert!(serde_json::from_value::<KeyPackageConsumeReceipt>(with_forbidden).is_err());
     }
 
-    let mut tampered = parsed.clone();
+    let mut tampered = parsed;
     tampered.recipient_durable_receipt.signature.signature =
         arkret_wire::Base64UrlString::new("AA").unwrap();
     assert!(tampered.validate_shape().is_err());
@@ -257,7 +257,7 @@ fn consume_command_is_the_signed_durable_receipt() {
         .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
         .unwrap()["signed_receipt"]["recipient_durable_receipt"]
         .clone();
-    let parsed: KeyPackagesConsumeRequestBody = serde_json::from_value(request.clone()).unwrap();
+    let parsed: RecipientMlsDurableReceipt = serde_json::from_value(request.clone()).unwrap();
     parsed.validate_shape().unwrap();
 
     for forbidden in [
@@ -274,7 +274,7 @@ fn consume_command_is_the_signed_durable_receipt() {
             .as_object_mut()
             .unwrap()
             .insert(forbidden.to_owned(), serde_json::Value::Null);
-        assert!(serde_json::from_value::<KeyPackagesConsumeRequestBody>(with_forbidden).is_err());
+        assert!(serde_json::from_value::<RecipientMlsDurableReceipt>(with_forbidden).is_err());
     }
 }
 
@@ -419,7 +419,6 @@ fn claim_arrays_preserve_presence_and_timeout_obeys_schema_minimum() {
 
 #[test]
 fn durable_recipient_receipt_rejects_retired_members_and_null() {
-    use arkret_models_crypto::RecipientMlsDurableReceipt;
     let fixture = arkret_schema_conformance::spec_json_artifact(
         "fixtures/keypackage-write-transcript-fixture.json",
     )

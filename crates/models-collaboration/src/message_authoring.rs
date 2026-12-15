@@ -157,7 +157,41 @@ impl MessageAuthoringIntent {
         event: &Event,
         actual_producer: &ContentEndpoint,
     ) -> Result<()> {
+        self.validate_with_authenticated_metadata(event, actual_producer, None)
+    }
+
+    /// Supply the plaintext used to seal this exact metadata slot. An opaque
+    /// envelope alone does not establish a private exchange reference.
+    pub fn validate_with_authenticated_metadata(
+        &self,
+        event: &Event,
+        actual_producer: &ContentEndpoint,
+        authenticated_metadata: Option<&MessageMetadata>,
+    ) -> Result<()> {
         self.validate_audience()?;
+        let has_exchange =
+            self.sidecar_exchange_ref.is_some() || self.sidecar_exchange_binding.is_some();
+        if let Some(metadata) = authenticated_metadata {
+            if !matches!(
+                self.content,
+                MessageAuthoringContent::Mls {
+                    encrypted_metadata: Some(_),
+                    ..
+                }
+            ) || metadata.sidecar_exchange_binding != self.sidecar_exchange_binding
+                || metadata.sidecar_exchange_ref != self.sidecar_exchange_ref
+                || metadata.extra.contains_key("sidecar_exchange_ref")
+                || metadata.extra.contains_key("sidecar_exchange_binding")
+            {
+                return Err(WireError::Protocol(
+                    "Sidecar metadata differs from frozen intent".into(),
+                ));
+            }
+        } else if has_exchange && matches!(self.content, MessageAuthoringContent::Mls { .. }) {
+            return Err(WireError::Protocol(
+                "missing authenticated Sidecar metadata".into(),
+            ));
+        }
         if self.sidecar_exchange_ref.is_some()
             && (self.sidecar_exchange_binding.is_some() || self.reply_to_id.is_some())
         {
@@ -178,14 +212,6 @@ impl MessageAuthoringIntent {
                 || meta.extra.contains_key("sidecar_exchange_binding") =>
             {
                 return Err(WireError::Protocol("nested Sidecar exchange input".into()));
-            }
-            MessageAuthoringContent::Mls {
-                encrypted_metadata: None,
-                ..
-            } if self.sidecar_exchange_ref.is_some() || self.sidecar_exchange_binding.is_some() => {
-                return Err(WireError::Protocol(
-                    "missing encrypted Sidecar metadata".into(),
-                ));
             }
             _ => {}
         }

@@ -316,16 +316,15 @@ impl AccountSubscribeFrame {
                 entry.validate()?;
             }
         }
-        if let Some(entries) = &self.sidecar_admissions {
-            if entries.is_empty()
+        if let Some(entries) = &self.sidecar_admissions
+            && (entries.is_empty()
                 || entries.len() > 64
                 || entries
                     .iter()
                     .enumerate()
-                    .any(|(index, item)| entries[..index].contains(item))
-            {
-                return Err(protocol_error("invalid sidecar_admissions"));
-            }
+                    .any(|(index, item)| entries[..index].contains(item)))
+        {
+            return Err(protocol_error("invalid sidecar_admissions"));
         }
         let has_data = self.sidecar_windows.is_some()
             || self.sidecar_admissions.is_some()

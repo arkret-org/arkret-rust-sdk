@@ -212,7 +212,7 @@ fn deserialize_exchange_binding<'de, D: serde::Deserializer<'de>>(
     Ok(Some(binding))
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarExchangeRef {

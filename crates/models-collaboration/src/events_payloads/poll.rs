@@ -202,7 +202,7 @@ pub enum PollClosePayload {
     Encrypted {
         strand_id: arkret_wire::StrandId,
         #[serde(deserialize_with = "deserialize_poll_close_envelope")]
-        encrypted_content: arkret_models_crypto::EncryptedEnvelope,
+        encrypted_content: Box<arkret_models_crypto::EncryptedEnvelope>,
     },
 }
 
@@ -231,10 +231,10 @@ fn validate_poll_close_envelope(
 
 fn deserialize_poll_close_envelope<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
-) -> Result<arkret_models_crypto::EncryptedEnvelope, D::Error> {
+) -> Result<Box<arkret_models_crypto::EncryptedEnvelope>, D::Error> {
     let envelope = arkret_models_crypto::EncryptedEnvelope::deserialize(deserializer)?;
     validate_poll_close_envelope(&envelope).map_err(serde::de::Error::custom)?;
-    Ok(envelope)
+    Ok(Box::new(envelope))
 }
 
 /// The registered plaintext carried by a protected PollClose Event.

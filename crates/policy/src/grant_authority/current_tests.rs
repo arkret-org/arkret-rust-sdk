@@ -534,7 +534,7 @@ fn complete_issuer_routes_keep_repeated_dids_and_check_each_original_edge() {
     }];
     terminal.authority_depth = 3;
     child.constraints.last_mut().unwrap().authority_path_ids =
-        vec![owner.clone(), issuer, issuer_did(next).clone()];
+        vec![owner, issuer, issuer_did(next).clone()];
     let mut rows = BTreeMap::from([
         (parent.id.clone(), parent.clone()),
         (child.id.clone(), child.clone()),

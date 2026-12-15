@@ -378,7 +378,7 @@ fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates(
     // Duplicate (stream_ref, stream_position)
     let dup = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
         "branch": "committed_replication",
-        "replications": [item0.clone(), item0.clone()]
+        "replications": [item0.clone(), item0]
     }))
     .unwrap();
     assert!(dup.validate().is_err());
@@ -386,7 +386,7 @@ fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates(
     // Non-increasing (decreasing) stream_position within the same stream_ref
     let regressed = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
         "branch": "committed_replication",
-        "replications": [item1.clone(), item0.clone()]
+        "replications": [item1, item0]
     }))
     .unwrap();
     assert!(regressed.validate().is_err());

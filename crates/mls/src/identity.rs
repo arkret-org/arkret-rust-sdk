@@ -2,13 +2,13 @@ use std::collections::BTreeMap;
 
 use arkret_canonical::{base64url_decode, base64url_encode};
 use arkret_models_crypto::{
-    KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesConsumeRequestBody,
-    KeyPackagesUploadFields, KeyPackagesUploadRequestBody,
-    MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE, MlsEndpointIdentity, MlsGovernanceBindingPayload,
-    MlsKeyPackageRecord, RecipientMlsDurableReceipt, RecipientMlsDurableSigner,
-    decode_keypackage_capability_extension, decode_mls_basic_credential_identity,
-    keypackages_upload_signing_input, mls_basic_credential_identity,
-    mls_key_package_record_upload_entry, validate_advertised_keypackage_capabilities,
+    KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesUploadFields,
+    KeyPackagesUploadRequestBody, MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE, MlsEndpointIdentity,
+    MlsGovernanceBindingPayload, MlsKeyPackageRecord, RecipientMlsDurableReceipt,
+    RecipientMlsDurableSigner, decode_keypackage_capability_extension,
+    decode_mls_basic_credential_identity, keypackages_upload_signing_input,
+    mls_basic_credential_identity, mls_key_package_record_upload_entry,
+    validate_advertised_keypackage_capabilities,
 };
 use arkret_wire::{
     ActorId, CommittedEventFullView, DeviceId, DidCoreId, DidUrl, EventKind, Hash,
@@ -574,10 +574,7 @@ impl ArkretMlsIdentity {
         Ok(receipt)
     }
 
-    fn durable_receipt_method(
-        &self,
-        receipt: &RecipientMlsDurableReceipt,
-    ) -> Result<DidUrl> {
+    fn durable_receipt_method(&self, receipt: &RecipientMlsDurableReceipt) -> Result<DidUrl> {
         let verification_method = match (&self.endpoint, &receipt.recipient) {
             (
                 MlsEndpointIdentity::HumanDevice {
@@ -645,7 +642,7 @@ impl ArkretMlsIdentity {
         &self,
         claim_id: KeypackageClaimId,
         recipient_durable_receipt: RecipientMlsDurableReceipt,
-    ) -> Result<KeyPackagesConsumeRequestBody> {
+    ) -> Result<RecipientMlsDurableReceipt> {
         if claim_id != recipient_durable_receipt.claim_id {
             return Err(Error::Protocol(
                 "consume claim differs from signed receipt".into(),

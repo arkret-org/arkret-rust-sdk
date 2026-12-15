@@ -95,10 +95,6 @@ pub struct ContentRootBackupEntry {
 /// Counterpart: `content-encryption.schema.json#/$defs/key_selector`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum HistoryKeySelector {
     #[serde(rename = "content_key")]

@@ -22,6 +22,7 @@ pub struct IceConfig {
     /// STUN / TURN servers offered for this call leg.
     pub ice_servers: Vec<MediaIceServer>,
     /// Signed issuance time, including time spent ringing before connection.
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: chrono::DateTime<chrono::Utc>,
     /// Credential lifetime in milliseconds.
     pub ttl_ms: u64,

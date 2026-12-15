@@ -68,6 +68,12 @@ fn original_formal_signature_binds_complete_scope_and_cannot_be_retargeted() {
     key.verify(&input, &signature).unwrap();
     request.intended_scope = scopes(request.intended_scope.require_realm_id().unwrap()).remove(1);
     request.mls_group_id = request.intended_scope.canonical_mls_group_id().unwrap();
+    assert_eq!(
+        request.validate_shape(),
+        Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel)
+    );
+    request.claim_purpose = PeerKeyPackageClaimPurpose::CallParticipation;
+    request.target_membership_commit_id = Some(arkret_wire::StreamCommitId::from_digest([2; 32]));
     request.validate_shape().unwrap();
     let retargeted = keypackage_claim_authorization_signing_bytes(
         &request.unsigned_request(),
@@ -86,6 +92,15 @@ fn all_executable_scope_kinds_survive_the_unsigned_projection_without_defaulting
     for scope in scopes(request.intended_scope.require_realm_id().unwrap()) {
         request.mls_group_id = scope.canonical_mls_group_id().unwrap();
         request.intended_scope = scope.clone();
+        if matches!(scope, ScopeRef::Call { .. }) {
+            request.claim_purpose = PeerKeyPackageClaimPurpose::CallParticipation;
+            assert_eq!(
+                request.validate_shape(),
+                Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel)
+            );
+            request.target_membership_commit_id =
+                Some(arkret_wire::StreamCommitId::from_digest([2; 32]));
+        }
         request.validate_shape().unwrap();
         let fields = request.unsigned_request();
         fields.validate_shape().unwrap();
@@ -168,6 +183,12 @@ fn direct_claim_is_bound_to_its_original_realm_and_rejects_subscope_rebinding() 
     request.pair_key = Some(Hash::new(format!("sha256:{}", "11".repeat(32))).unwrap());
     request.last_resort_allowed = Some(false);
     request.validate_shape().unwrap();
+    let mut missing_pair = request.clone();
+    missing_pair.pair_key = None;
+    assert_eq!(
+        missing_pair.validate_shape(),
+        Err(PeerKeyPackageClaimShapeError::InvalidDirectConversationFields)
+    );
     for scope in scopes(request.intended_scope.require_realm_id().unwrap())
         .into_iter()
         .skip(1)
@@ -176,7 +197,7 @@ fn direct_claim_is_bound_to_its_original_realm_and_rejects_subscope_rebinding() 
         request.intended_scope = scope;
         assert_eq!(
             request.validate_shape(),
-            Err(PeerKeyPackageClaimShapeError::InvalidDirectConversationFields)
+            Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel)
         );
     }
 }

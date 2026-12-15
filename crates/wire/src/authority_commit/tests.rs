@@ -863,7 +863,7 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
         (
             CurrentSelector::AgentSelectorClaim {
                 controller_principal_id: controller_id.clone(),
-                agent_slug: agent_slug.clone(),
+                agent_slug,
             },
             json!({"kind":"agent_selector_claim","controller_principal_id":controller_id,"agent_slug":"helper-bot"}),
         ),
@@ -1432,7 +1432,7 @@ fn realm_stream_list_enforces_identity_floor_and_continuation() {
         }),
     };
     let page = RealmStreamPage {
-        realm_id: realm_id.clone(),
+        realm_id,
         streams: vec![realm_row.clone()],
         next_cursor: None,
         has_more: false,
@@ -1463,7 +1463,7 @@ fn realm_stream_list_enforces_identity_floor_and_continuation() {
     let mut floor_past_head = page.clone();
     floor_past_head.streams[0].readable_floor = Some(ReadableFloor {
         oldest_position: 3,
-        floor_commit_id: head.clone(),
+        floor_commit_id: head,
         floor_reason: ReadableFloorReason::MembershipJoin,
     });
     assert!(floor_past_head.validate().is_err());
@@ -1578,7 +1578,7 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     );
     let mut snapshot = RealmStateSnapshot {
         snapshot_id: RealmSnapshotId::from_digest([93; 32]),
-        realm_id: Some(realm_id.clone()),
+        realm_id: Some(realm_id),
         governance_generation: 0,
         purpose: RealmSnapshotPurpose::StreamHistory,
         history_basis: Some(RealmSnapshotHistoryBasis {

@@ -310,8 +310,9 @@ fn project_patch(update: &RegisteredPatch, out: &mut Vec<EventContentEnvelope>) 
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use serde_json::json;
+
+    use super::*;
 
     fn original() -> Event {
         let fixture =

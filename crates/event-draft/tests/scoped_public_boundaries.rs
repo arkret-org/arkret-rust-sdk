@@ -109,7 +109,7 @@ fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
     value["approval_nonce"] = json!("nonce");
     let approve: AgentActionApprovePayload = serde_json::from_value(value).unwrap();
     scoped::<event_spec::AgentActionApprove>(approve.clone(), |p, s| p.approval_id = s.into());
-    scoped::<event_spec::AgentActionApprove>(approve.clone(), |p, s| p.request_id = Some(s.into()));
+    scoped::<event_spec::AgentActionApprove>(approve, |p, s| p.request_id = Some(s.into()));
 
     let reject:AgentActionRejectPayload=serde_json::from_value(json!({"rejection_id":"valid","request_id":"valid","agent_id":"ak:did_core:web:agent.example","rejected_at":"2026-11-12T00:00:00.000Z"})).unwrap();
     scoped::<event_spec::AgentActionReject>(reject.clone(), |p, s| p.rejection_id = s.into());

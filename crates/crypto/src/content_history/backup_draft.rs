@@ -172,6 +172,64 @@ impl ContentRootBackupDraft {
         recipient_public: &[u8],
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<KeyBackup> {
+        if matches!(self.author, ContentRootBackupAuthor::Agent { .. }) {
+            return Err(Error::Protocol(
+                "Agent roots require a prepared Sidecar deposit".into(),
+            ));
+        }
+        self.seal_roots(roots, recipient_public, sign)
+    }
+
+    /// Only a current owner-issued Sidecar preparation can select an Agent root.
+    /// The caller authenticates the Station response and producer before use.
+    pub fn seal_sidecar_root(
+        self,
+        root: ContentRootBackupEntry,
+        prepared: &arkret_models_crypto::SidecarBackupSeriesContextResponseBody,
+        sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
+    ) -> Result<KeyBackup> {
+        prepared.validate_for_request(
+            &arkret_models_crypto::SidecarBackupPrepareQuery {
+                realm_id: root
+                    .root_context
+                    .effective_scope
+                    .require_realm_id()?
+                    .clone(),
+            },
+            self.created_at,
+        )?;
+        if !matches!(self.author, ContentRootBackupAuthor::Agent { .. })
+            || root.root_context != prepared.root_context
+            || self.series_id != prepared.series_id
+            || self.series_sequence != prepared.series_sequence
+            || self.supersedes.as_ref().map(|(id, digest)| (id, digest))
+                != prepared
+                    .supersedes_id
+                    .as_ref()
+                    .zip(prepared.supersedes_digest.as_ref())
+            || self.recovery_policy_ref != prepared.recovery_policy_ref
+            || self.recipient_key_ref != prepared.backup_hpke.key_agreement_ref.as_str()
+        {
+            return Err(Error::Protocol(
+                "Agent root differs from prepared Sidecar deposit".into(),
+            ));
+        }
+        let bytes = arkret_canonical::multibase::decode_multibase_base58btc(
+            &prepared.backup_hpke.public_key_multibase,
+        )?;
+        let Some((0xec, start)) = arkret_canonical::multibase::decode_multicodec_varint(&bytes)
+        else {
+            return Err(Error::Protocol("Sidecar backup requires X25519".into()));
+        };
+        self.seal_roots(vec![root], &bytes[start..], sign)
+    }
+
+    fn seal_roots(
+        self,
+        roots: Vec<ContentRootBackupEntry>,
+        recipient_public: &[u8],
+        sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
+    ) -> Result<KeyBackup> {
         let mut secret_ids = std::collections::BTreeSet::new();
         for root in &roots {
             if !secret_ids.insert(&root.secret_id)
@@ -543,10 +601,55 @@ mod native_tests {
                 series_id: original.series_id.clone(),
                 series_sequence: 0,
                 supersedes: None,
+            };
+            let sign = |bytes: &[u8]| Ok(signing.sign(bytes).to_bytes().to_vec());
+            let base = if agent {
+                use arkret_models_crypto::{
+                    RecoveryBackupHpkeSuite, RecoveryKeyAgreementAlgorithm,
+                    RecoveryKeyAgreementEntry, RecoveryKeyAgreementUse,
+                    SidecarBackupSeriesContextResponseBody,
+                };
+                let prepared = SidecarBackupSeriesContextResponseBody {
+                    realm_id: root
+                        .root_context
+                        .effective_scope
+                        .require_realm_id()
+                        .unwrap()
+                        .clone(),
+                    root_context: root.root_context.clone(),
+                    series_id: base.series_id.clone(),
+                    series_sequence: 0,
+                    supersedes_id: None,
+                    supersedes_digest: None,
+                    recovery_policy_ref: base.recovery_policy_ref.clone(),
+                    current_epoch_covered_backup: None,
+                    backup_hpke: RecoveryKeyAgreementEntry {
+                        key_agreement_ref: DidUrl::new(base.recipient_key_ref.clone()).unwrap(),
+                        key_agreement_algorithm: RecoveryKeyAgreementAlgorithm::X25519,
+                        public_key_multibase:
+                            arkret_canonical::multibase::encode_multibase_base58btc(
+                                [&[0xec, 1][..], &public[..]].concat(),
+                            ),
+                        hpke_suites: vec![RecoveryBackupHpkeSuite::X25519AeadChacha20Poly1305V1],
+                        r#use: RecoveryKeyAgreementUse::BackupHpke,
+                        not_before: base.created_at,
+                        expires_at: base.created_at + chrono::Duration::days(1),
+                        revoked_at: None,
+                    },
+                };
+                let mut wrong = prepared.clone();
+                wrong.series_sequence = 1;
+                assert!(
+                    base.clone()
+                        .seal_sidecar_root(root.clone(), &wrong, |_| panic!(
+                            "mismatched preparation reached signer"
+                        ))
+                        .is_err()
+                );
+                base.seal_sidecar_root(root.clone(), &prepared, sign)
+            } else {
+                base.seal(vec![root.clone()], &public, sign)
             }
-            .seal(vec![root.clone()], &public, |bytes| {
-                Ok(signing.sign(bytes).to_bytes().to_vec())
-            })
             .unwrap();
             for expires in [None, Some(original.created_at + chrono::Duration::days(1))] {
                 let mut packet = base.clone();

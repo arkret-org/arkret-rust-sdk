@@ -240,6 +240,12 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
             0,
         )
         .unwrap();
+        assert!(
+            crate::recovery_commit_is_external(&wire, original.group_id().as_str(), 0).unwrap()
+        );
+        assert!(
+            crate::recovery_commit_is_external(&wire, original.group_id().as_str(), 1).is_err()
+        );
         assert!(observer.process_public_handshake(&wire).is_err());
         let recovery = arkret_models_crypto::ContentRecoveryBinding {
             replacement: arkret_models_crypto::ContentEndpoint {
@@ -1707,7 +1713,7 @@ fn two_leaf_cleanup_replays_the_signed_member_path_and_governance_refresh() {
         .install_test_leaf_bindings(vec![
             group.identity.endpoint.clone(),
             first.endpoint.clone(),
-            second.endpoint.clone(),
+            second.endpoint,
         ])
         .unwrap();
     let base = tracker.export_state().unwrap();
@@ -1773,7 +1779,7 @@ fn two_leaf_cleanup_replays_the_signed_member_path_and_governance_refresh() {
     group
         .merge_accepted_commit_envelope(
             &cleanup.commit,
-            &MlsGovernanceBindingPublicState::new(scope.clone(), Some(event(10)), 1, 7),
+            &MlsGovernanceBindingPublicState::new(scope, Some(event(10)), 1, 7),
             &refresh,
         )
         .unwrap();

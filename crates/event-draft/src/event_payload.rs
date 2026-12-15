@@ -360,9 +360,9 @@ event_payload_accessors! {
         event_spec::ReactionAdd => (as_reaction_add, ReactionPayload),
         event_spec::ReactionRemove => (as_reaction_remove, ReactionRemovePayload, ReactionRemovePayload::validate),
         event_spec::StrandCreate => (as_strand_create, StrandCreatePayload),
-        event_spec::StrandUpdate => (as_strand_update, StrandPatchPayload),
+        event_spec::StrandUpdate => (as_strand_update, StrandPatchPayload, StrandPatchPayload::validate),
         event_spec::StrandStageSet => (as_strand_stage_set, StrandStageSetPayload),
-        event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandPatchPayload),
+        event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandPatchPayload, StrandPatchPayload::validate_tracks_update),
         event_spec::StrandMove => (as_strand_move, StrandMovePayload, StrandMovePayload::validate),
         event_spec::StrandReorder => (as_strand_reorder, StrandReorderPayload),
         event_spec::AgentInteractionSet => (as_agent_interaction_set, AgentInteractionSetPayload),
@@ -484,6 +484,28 @@ mod tests {
             Some("hello")
         );
         assert!(payload.encrypted_content.is_none());
+    }
+
+    #[cfg(feature = "extension")]
+    #[test]
+    fn strand_track_configuration_excludes_content_evidence() {
+        let mut payload = json!({
+            "strand_id": StrandId::from_event_id(&event_id(22)),
+            "patch": {"tracks.discussion.enabled": {"op":"set","value":true}}
+        });
+        let tracks = EventKind::StrandTracksUpdate;
+        validate_event_payload(&tracks, &payload).unwrap();
+        payload["audience_revision"] = json!("1");
+        assert!(validate_event_payload(&EventKind::StrandUpdate, &payload).is_err());
+        payload["participant_authority_digest"] = json!(arkret_canonical::sha256_digest(b"cut"));
+        assert!(validate_event_payload(&tracks, &payload).is_err());
+        payload
+            .as_object_mut()
+            .unwrap()
+            .remove("participant_authority_digest");
+        payload.as_object_mut().unwrap().remove("audience_revision");
+        payload["patch"] = json!({"tracks.synthesis.body": {"op":"set","value":"text"}});
+        assert!(validate_event_payload(&tracks, &payload).is_err());
     }
 
     #[cfg(feature = "extension")]

@@ -27,7 +27,7 @@ pub enum ContentScopeCleanup {
         root_refs: Vec<arkret_wire::Hash>,
         backup_refs: Vec<arkret_wire::BackupId>,
     },
-    Retired(ContentRetiredScopeCleanup),
+    Retired(Box<ContentRetiredScopeCleanup>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

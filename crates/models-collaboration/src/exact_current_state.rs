@@ -377,7 +377,7 @@ pub struct CurrentAppletRegistration {
     pub selector: AppletRegistrationExactCurrentSelector,
     pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
-    pub value: crate::applet::AppletRegistrationPayload,
+    pub value: Box<crate::applet::AppletRegistrationPayload>,
 }
 
 impl ExactCurrentStateSelector {

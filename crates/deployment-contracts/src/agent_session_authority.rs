@@ -14,8 +14,11 @@ pub const AGENT_SESSION_AUTHORITY_PATH: &str =
 pub struct AgentIssuanceBudget {
     pub grant_id: arkret_identifiers::SessionGrantId,
     pub audience_id: arkret_identifiers::DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub started_at: chrono::DateTime<chrono::Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub checked_at: chrono::DateTime<chrono::Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
 }
 

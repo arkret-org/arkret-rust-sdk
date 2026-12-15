@@ -3,12 +3,12 @@
     "total": 1645,
     "by_classification": {
       "A": 7,
-      "B": 1009,
-      "needs_review": 629
+      "B": 1010,
+      "needs_review": 628
     },
     "by_openness": {
-      "closed": 1016,
-      "unresolved": 626,
+      "closed": 1017,
+      "unresolved": 625,
       "unspecified": 3
     },
     "by_crate": {
@@ -8812,12 +8812,12 @@
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::HistoryKeySelector",
       "crate": "models-crypto",
       "file": "crates/models-crypto/src/generated/content_history_contracts.rs",
-      "line": 102,
+      "line": 98,
       "kind": "enum",
       "value_kind": "HistoryKeySelector",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "content-encryption.schema.json#/$defs/key_selector",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },

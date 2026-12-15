@@ -211,11 +211,11 @@ impl CalendarEventFields {
         // Scan through every original key that can move into this display range.
         let mut scan_end = range.end;
         for entry in self.occurrence_overrides.iter().flatten() {
-            if let Some(start) = &entry.start {
-                if range.contains(LocalValue::parse(self.all_day, start, "override start")?) {
-                    let original = original_override_start(self, &entry.occurrence_key)?;
-                    scan_end = scan_end.max(LocalValue(original.0 + chrono::Duration::seconds(1)));
-                }
+            if let Some(start) = &entry.start
+                && range.contains(LocalValue::parse(self.all_day, start, "override start")?)
+            {
+                let original = original_override_start(self, &entry.occurrence_key)?;
+                scan_end = scan_end.max(LocalValue(original.0 + chrono::Duration::seconds(1)));
             }
         }
         let base = LocalValue::parse(self.all_day, &self.start, "calendar start")?;

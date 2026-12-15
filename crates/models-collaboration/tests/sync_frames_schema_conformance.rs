@@ -768,7 +768,7 @@ fn realm_sync_entry_field_order_matches_the_schema() {
         state_at_window_start: Some(
             serde_json::from_value(json!({
                 "actor_profiles": [],
-                "realm_metadata": {},
+                "realm_metadata": {"purpose": "collaboration"},
             }))
             .unwrap(),
         ),

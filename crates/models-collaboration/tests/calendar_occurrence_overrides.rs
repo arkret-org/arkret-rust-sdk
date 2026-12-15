@@ -64,8 +64,10 @@ fn timed_calendar_projection_preserves_original_key_after_move() {
         .iter()
         .filter(|entry| entry.occurrence == "2026-12-03T10:00:00[Etc/UTC]");
     assert_eq!(
-        moved.next().unwrap().start_instant.unwrap().to_rfc3339(),
-        "2026-12-04T14:00:00+00:00"
+        moved.next().unwrap().start_instant.unwrap(),
+        "2026-12-04T14:00:00Z"
+            .parse::<chrono::DateTime<chrono::Utc>>()
+            .unwrap()
     );
     assert!(moved.next().is_none());
     assert!(

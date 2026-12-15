@@ -1092,7 +1092,7 @@ mod actor_view_tests {
         let mut bad = query.clone();
         bad.instance_id = "ak:realm:external".into();
         assert!(bad.validate().is_err());
-        let mut no_status = response.clone();
+        let mut no_status = response;
         no_status.status = None;
         assert!(no_status.validate_for_query(&query).is_err());
         let absent = AppletGhostLookupResponseBody {

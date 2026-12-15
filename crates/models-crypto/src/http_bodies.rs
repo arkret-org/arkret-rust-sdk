@@ -1879,12 +1879,9 @@ impl RecipientMlsDurableReceipt {
     }
 }
 
-/// The signed endpoint receipt is the entire consume command.
-pub type KeyPackagesConsumeRequestBody = RecipientMlsDurableReceipt;
-
 /// Recovery identity includes the endpoint signature.
 pub fn keypackages_consume_request_digest(
-    body: &KeyPackagesConsumeRequestBody,
+    body: &RecipientMlsDurableReceipt,
 ) -> arkret_canonical::Result<String> {
     arkret_canonical::canonical_sha256(body)
 }

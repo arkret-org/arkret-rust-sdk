@@ -1064,7 +1064,7 @@ mod managed_service_child_tests {
             .unwrap();
         let parent = Grant {
             grant_id: test_grant_id("parent"),
-            realm_id: realm_id.clone(),
+            realm_id,
             issuer_id: service.clone(),
             subject_id: service.clone(),
             resource: "realm".into(),

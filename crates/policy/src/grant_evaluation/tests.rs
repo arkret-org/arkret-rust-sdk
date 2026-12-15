@@ -2295,7 +2295,7 @@ fn issuer_session_limit_expires_at_original_deadline() {
     let start = at("2026-12-01T09:00:00.000Z");
     let facts = OperationFacts {
         session_budget: Some(std::sync::Arc::new(SessionBudgetCheck::Current {
-            operation: binding,
+            operation: Box::new(binding),
             started_at: start,
             checked_at: start + TimeDelta::minutes(25),
             expires_at: start + TimeDelta::hours(3),

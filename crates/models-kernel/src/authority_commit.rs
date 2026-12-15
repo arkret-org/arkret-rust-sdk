@@ -2820,10 +2820,6 @@ impl RealmControlHistoricalSignerFact {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Closed outcome branches retain their existing Commit types."
-)]
 pub enum ForwardedAuthorityResponseBody {
     Ordinary(arkret_wire::AuthoritySubmitResponseBody),
 

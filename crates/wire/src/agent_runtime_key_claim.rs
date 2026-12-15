@@ -58,7 +58,7 @@ impl AgentRuntimeClaimPublicKey {
             code: crate::ErrorCode::SchemaViolation,
             message: "agent runtime claim public_key.key must decode to 32 bytes".into(),
         })?;
-        if arkret_canonical::base64url::base64url_encode(&raw) != self.key.as_str() {
+        if arkret_canonical::base64url::base64url_encode(raw) != self.key.as_str() {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::SchemaViolation,
                 message: "agent runtime claim public_key.key must use canonical base64url".into(),
@@ -114,7 +114,7 @@ impl AgentRuntimeKeyClaimProof {
             code: crate::ErrorCode::SchemaViolation,
             message: "agent runtime key claim proof signature must decode to 64 bytes".into(),
         })?;
-        if arkret_canonical::base64url::base64url_encode(&raw) != self.signature.as_str() {
+        if arkret_canonical::base64url::base64url_encode(raw) != self.signature.as_str() {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::SchemaViolation,
                 message: "agent runtime key claim proof signature must use canonical base64url"

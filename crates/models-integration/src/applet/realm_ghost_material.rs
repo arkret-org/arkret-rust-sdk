@@ -291,7 +291,7 @@ impl RealmGhostMaterialResponseBody {
                 RealmGhostMaterialRequestBody::Event { target, .. },
                 RealmActorMaterialPurpose::Event,
                 RealmGhostMaterial::Event { event, commit, .. },
-            ) if &commit.stream_ref == &stream
+            ) if commit.stream_ref == stream
                 && commit.event_ref == event.event_id
                 && target.event_id == event.event_id
                 && target.commit_id == commit.commit_id

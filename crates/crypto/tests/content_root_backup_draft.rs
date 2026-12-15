@@ -256,7 +256,7 @@ fn bad_root_or_series_never_reaches_the_signer() {
 }
 
 #[test]
-fn short_signature_and_agent_without_custody_cannot_form_an_envelope() {
+fn short_signature_and_agent_with_ordinary_roots_cannot_form_an_envelope() {
     let f = fixture();
     assert!(
         f.draft
@@ -272,7 +272,6 @@ fn short_signature_and_agent_without_custody_cannot_form_an_envelope() {
         verification_method: binding.verification_method,
         authorization_event_ref: binding.device_authorize_event_id,
     };
-    agent.custody = None;
     assert!(
         agent
             .seal(f.roots, &f.public, |_| panic!(
@@ -386,7 +385,6 @@ fn owner_opens_signed_sidecar_segments_and_the_author_can_reseal_exact_coordinat
                     .agent_authorization_event_ref
                     .unwrap(),
             },
-            custody: None,
             ..f.draft.clone()
         };
         let expected = serde_json::to_value(&segment).unwrap();

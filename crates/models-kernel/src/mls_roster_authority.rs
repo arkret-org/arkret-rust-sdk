@@ -452,15 +452,13 @@ impl MlsRosterAuthorityReadResponseBody {
             .as_ref()
             .map(|selection| &selection.manifest.full_manifest_digest)
             .or(request.full_manifest_digest.as_ref())
-        {
-            if full_digest.as_str()
+            && full_digest.as_str()
                 != arkret_canonical::canonical_sha256(&self.manifest)
                     .map_err(|err| WireError::Protocol(err.to_string()))?
-            {
-                return Err(WireError::Protocol(
-                    "MLS roster is not the selected signed manifest".into(),
-                ));
-            }
+        {
+            return Err(WireError::Protocol(
+                "MLS roster is not the selected signed manifest".into(),
+            ));
         }
         Ok(())
     }

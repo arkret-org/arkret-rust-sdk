@@ -659,9 +659,7 @@ mod invite_accept_payload_tests {
         );
         assert!(
             valid
-                .validate_for_scope(&arkret_wire::ScopeRef::RealmControl {
-                    realm_id: realm_a.clone(),
-                })
+                .validate_for_scope(&arkret_wire::ScopeRef::RealmControl { realm_id: realm_a })
                 .is_err()
         );
 

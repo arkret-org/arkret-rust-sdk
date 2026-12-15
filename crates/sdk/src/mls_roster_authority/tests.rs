@@ -272,9 +272,7 @@ fn manifest() -> (
 ) {
     let realm_id = RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap();
     let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
-    let scope = ScopeRef::Realm {
-        realm_id: realm_id.clone(),
-    };
+    let scope = ScopeRef::Realm { realm_id };
     let request = MlsRosterAuthorityReadRequestBody {
         installation_nonce: None,
         full_manifest_digest: None,

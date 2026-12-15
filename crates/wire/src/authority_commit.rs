@@ -1096,7 +1096,7 @@ impl RealmStateSnapshot {
         };
         if !basis.accepted_dependency_refs.is_empty() {
             return Err(reject());
-        };
+        }
         let CurrentState::Value { source_stream_ref, revision, value, .. } = self.current_state_entries.iter()
             .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { realm_id: found }, .. } if found == realm_id))
             .ok_or_else(reject)?;
@@ -1543,7 +1543,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
     #[serde(rename = "ak.read_cursor.advance")]
     ReadCursorAdvance {
         accepted_event_id: EventId,
-        marker: ReadCursorMarker,
+        marker: Box<ReadCursorMarker>,
     },
 }
 
@@ -1603,7 +1603,10 @@ impl ActorPrivateEventSubmitResponseBody {
                 .event
                 .payload
                 .get("expected_server_revision")
-                .and_then(|v| v.as_u64());
+                .and_then(|v| {
+                    arkret_canonical::serde_helpers::replace_expected_int64_decimal::deserialize(v)
+                        .ok()
+                });
             if expected.and_then(|n| n.checked_add(1)) != Some(*revision) {
                 return Err(WireError::Protocol(
                     "participation revision must advance the submitted revision by one".to_owned(),

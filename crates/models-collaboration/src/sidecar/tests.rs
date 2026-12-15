@@ -477,7 +477,7 @@ mod history {
         });
         let mut commit = test_support::structural_stream_commit_at(
             &event,
-            home.clone(),
+            home,
             0,
             signature(DetachedSignatureContext::StreamCommit).verification_method,
             created_at,
@@ -487,7 +487,7 @@ mod history {
         commit.authority_ref =
             StreamCommitAuthorityRef::GenesisOrChangeEvent(event.event_id.clone());
         commit.commit_id = StreamCommitId::from_digest(arkret_canonical::canonical::sha256_bytes(
-            &commit.canonical_id_bytes().unwrap(),
+            commit.canonical_id_bytes().unwrap(),
         ));
         let sidecar_realm_id = RealmId::from_event_id(&event.event_id);
         let target = StreamRef::Realm {
@@ -561,7 +561,7 @@ mod history {
             ..
         } = &mut member;
         *selector = CurrentSelector::MemberState {
-            actor_id: original.event.actor_id.clone(),
+            actor_id: original.event.actor_id,
         };
         *source_stream_ref = wrong.history_basis.as_ref().unwrap().stream_ref.clone();
         wrong.current_state_entries.push(member);
@@ -708,7 +708,7 @@ fn private_message_intent_projects_exchange_ref_and_pairs_plaintext_evidence() {
     assert!(serde_json::to_value(&intent).is_err());
     assert!(intent.payload().to_value().is_err());
     intent.participant_authority_digest =
-        Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(b"audience")).unwrap());
+        Some(Hash::new(arkret_canonical::sha256_digest(b"audience")).unwrap());
     let mut encoded = serde_json::to_value(&intent).unwrap();
     assert_eq!(encoded["audience_revision"], u64::MAX.to_string());
     payload = serde_json::from_value::<MessageAuthoringIntent>(encoded.clone())

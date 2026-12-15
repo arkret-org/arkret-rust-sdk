@@ -595,7 +595,6 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "rtc_participant",
     "scheduled_send",
     "session_grant",
-    "sidecar",
     "space",
     "strand",
     "transaction",

@@ -156,9 +156,21 @@ impl EventIntent {
         message: &arkret_models_collaboration::message_authoring::MessageAuthoringIntent,
         actual_producer: &arkret_models_crypto::ContentEndpoint,
     ) -> Result<()> {
-        Ok(message.validate_encryption_binding(
+        self.validate_message_with_authenticated_metadata(message, actual_producer, None)
+    }
+
+    /// Bind private exchange inputs to the metadata used for sealing.
+    #[cfg(feature = "extension")]
+    pub fn validate_message_with_authenticated_metadata(
+        &self,
+        message: &arkret_models_collaboration::message_authoring::MessageAuthoringIntent,
+        actual_producer: &arkret_models_crypto::ContentEndpoint,
+        metadata: Option<&arkret_models_collaboration::objects::strand::MessageMetadata>,
+    ) -> Result<()> {
+        Ok(message.validate_with_authenticated_metadata(
             &self.clone().into_unauthored_envelope(),
             actual_producer,
+            metadata,
         )?)
     }
 

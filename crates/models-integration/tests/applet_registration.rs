@@ -426,7 +426,8 @@ fn epoch_method_version_rules_follow_the_active_v1_adapters() {
         json!({"method": "did:web", "unversioned_refetch": true}),
         json!({"method": "did:webvh", "unversioned_refetch": true}),
         json!({"method": "did:webvh", "version_id": "1-Qm", "unversioned_refetch": true}),
-        json!({"method": "did:key", "version_created_at": "2026-01-01T00:00:00Z", "unversioned_refetch": false}),
+        json!({"method": "did:webvh", "version_created_at": "2026-01-01T00:00:00Z", "unversioned_refetch": false}),
+        json!({"method": "did:key", "version_created_at": "2026-01-01T00:00:00.000Z", "unversioned_refetch": false}),
     ] {
         assert!(
             serde_json::from_value::<AppletDidMethodVersionEvidence>(invalid.clone()).is_err(),
@@ -435,7 +436,7 @@ fn epoch_method_version_rules_follow_the_active_v1_adapters() {
     }
     serde_json::from_value::<AppletDidMethodVersionEvidence>(json!({
         "method": "did:webvh",
-        "version_created_at": "2026-01-01T00:00:00Z",
+        "version_created_at": "2026-01-01T00:00:00.000Z",
         "unversioned_refetch": false
     }))
     .unwrap();
@@ -692,13 +693,7 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
 #[test]
 fn committed_applet_refs_preserve_independent_realm_and_sidecar_streams() {
     let realm_id = realm();
-    let realm_ref = committed_ref(
-        StreamRef::Realm {
-            realm_id: realm_id.clone(),
-        },
-        7,
-        4,
-    );
+    let realm_ref = committed_ref(StreamRef::Realm { realm_id }, 7, 4);
     let sidecar_ref = committed_ref(
         StreamRef::Realm {
             realm_id: RealmId::new("ak:realm:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml")

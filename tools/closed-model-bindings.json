@@ -2556,7 +2556,7 @@
               "participant_authority_digest": {
                 "name": "participant_authority_digest",
                 "visibility": "pub",
-                "type": "Option<arkret_wire::Hash>",
+                "type": "Option<Hash>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -3724,7 +3724,7 @@
               "participant_authority_digest": {
                 "name": "participant_authority_digest",
                 "visibility": "pub",
-                "type": "Option<arkret_wire::Hash>",
+                "type": "Option<Hash>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -8359,7 +8359,7 @@
               "realm_id": {
                 "name": "realm_id",
                 "visibility": "pub",
-                "type": "arkret_wire::RealmId",
+                "type": "RealmId",
                 "attributes": []
               }
             }
@@ -8775,13 +8775,13 @@
               "realm_id": {
                 "name": "realm_id",
                 "visibility": "pub",
-                "type": "arkret_wire::RealmId",
+                "type": "RealmId",
                 "attributes": []
               },
               "strand_id": {
                 "name": "strand_id",
                 "visibility": "pub",
-                "type": "arkret_wire::StrandId",
+                "type": "StrandId",
                 "attributes": []
               }
             }
@@ -14110,6 +14110,7 @@
                 "visibility": "pub",
                 "type": "Option<DateTime<Utc>>",
                 "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]",
                   "#[serde(skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
@@ -17636,8 +17637,7 @@
         },
         {
           "name": "HistoryKeySelector",
-          "schema": "content-encryption.schema.json#/$defs/key_selector",
-          "expect_large_enum_variant": true
+          "schema": "content-encryption.schema.json#/$defs/key_selector"
         },
         {
           "name": "CurrentListTitle",
@@ -18107,8 +18107,8 @@
           "name": "KeysBackupsIssueUnlockChallengeResponseBody",
           "schema": "keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body",
           "reference_variants": {
-            "Account": "crate::KeysBackupsUnlockChallenge",
-            "Native": "RealmActorBackupUnlockChallenge"
+            "Account": "Box<crate::KeysBackupsUnlockChallenge>",
+            "Native": "Box<RealmActorBackupUnlockChallenge>"
           },
           "partial_eq": false,
           "openapi": true

@@ -210,7 +210,9 @@ fn decide_metadata(registry: &ProtocolSchemaRegistry, value: &Value) -> (bool, b
 #[test]
 fn schema_and_dto_accept_every_backup_metadata_shape_and_round_trip_it() {
     let registry = registry();
-    let mut accepted = vec![minimal_metadata(), full_metadata()];
+    let mut summary = full_metadata();
+    summary["contents"] = json!([{"item_kind": "recovery_key_share", "secret_id": "share"}]);
+    let mut accepted = vec![minimal_metadata(), full_metadata(), summary];
 
     // Tristate members: explicit null is a distinct, schema-valid value.
     let mut nulls = minimal_metadata();
@@ -273,7 +275,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         ("domain_separation", json!({"subdomain": "secret_storage"})),
         (
             "contents",
-            json!([{"item_kind": "recovery_key_share", "secret_id": "share"}]),
+            json!([{"item_kind": "recovery_key_share", "secret_id": "share", "plaintext": "forbidden"}]),
         ),
         (
             "signature_proof",

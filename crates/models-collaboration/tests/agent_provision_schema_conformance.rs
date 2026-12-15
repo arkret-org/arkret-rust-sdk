@@ -68,7 +68,8 @@ fn outcome(status: &str) -> Value {
     let suite =
         arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
             .unwrap();
-    let value = suite["schema_validation_cases"]
+
+    suite["schema_validation_cases"]
         .as_array()
         .unwrap()
         .iter()
@@ -80,8 +81,7 @@ fn outcome(status: &str) -> Value {
                     .starts_with("agent_provision_")
         })
         .unwrap()["instance"]
-        .clone();
-    value
+        .clone()
 }
 
 #[test]

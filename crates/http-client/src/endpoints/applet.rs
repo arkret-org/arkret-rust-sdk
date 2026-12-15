@@ -1166,8 +1166,11 @@ mod native_retry_tests {
             // A lost outcome permits only the same signed claim and idempotency key.
             let mut previous_nonce = None;
             for _ in 0..2 {
-                let (mut stream, _) = tokio::time::timeout(Duration::from_secs(10), listener.accept())
-                    .await.expect("missing managed claim attempt").unwrap();
+                let (mut stream, _) =
+                    tokio::time::timeout(Duration::from_secs(10), listener.accept())
+                        .await
+                        .expect("missing managed claim attempt")
+                        .unwrap();
                 let (line, headers, bytes) = read_request(&mut stream).await;
                 assert_eq!(line, "POST /_arkret/self/keys/keypackages/claim HTTP/1.1");
                 assert_eq!(bytes, expected);

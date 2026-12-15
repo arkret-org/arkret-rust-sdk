@@ -10,8 +10,8 @@ use crate::governance::operation_wire::Policy;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SignalProductAuthority {
-    Realm(RealmSignalProductAuthority),
-    Sidecar(SidecarSignalProductAuthority),
+    Realm(Box<RealmSignalProductAuthority>),
+    Sidecar(Box<SidecarSignalProductAuthority>),
 }
 impl SignalProductAuthority {
     pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {

@@ -73,7 +73,7 @@ impl KeyTransparencyEvidence {
             }
             let sibling = decode_tree_digest(sibling)?;
             hash = if index % 2 == 1 || index == last {
-                while index != 0 && index % 2 == 0 {
+                while index != 0 && index.is_multiple_of(2) {
                     index >>= 1;
                     last >>= 1;
                 }

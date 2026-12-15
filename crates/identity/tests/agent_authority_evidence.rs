@@ -253,9 +253,10 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     .unwrap();
     genesis.executed_by = Some(ActorId::account(controller.clone()));
     genesis.authorization_ref = Some(
-        DidUrl::new(format!("{agent_did}#managed-controller"))
-            .unwrap()
-            .into(),
+        arkret_wire::AuthorizationRef::new(
+            arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF.to_owned(),
+        )
+        .unwrap(),
     );
     let method = format!("{PRINCIPAL_DID}#{DEVICE}");
     let genesis = sign(genesis, &method, DEVICE_SEED);
@@ -285,11 +286,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     )
     .unwrap();
     key.executed_by = Some(ActorId::account(controller.clone()));
-    key.authorization_ref = Some(
-        DidUrl::new(format!("{agent_did}#managed-controller"))
-            .unwrap()
-            .into(),
-    );
+    key.authorization_ref = Some(genesis.event_id.clone().into());
     let key = sign(key, &method, DEVICE_SEED);
     let first = commit(&genesis, &genesis, None, &station);
     let last = commit(&key, &genesis, Some(&first), &station);

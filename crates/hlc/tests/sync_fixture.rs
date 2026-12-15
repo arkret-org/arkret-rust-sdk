@@ -183,7 +183,7 @@ fn tail_is_continuous(commits: &[Value]) -> bool {
 #[test]
 fn a_stream_tail_is_accepted_exactly_when_it_is_continuous() {
     let fixture = fixture();
-    let mut kinds = Vec::new();
+    let mut tails = std::collections::BTreeMap::new();
     for case in cases(&fixture, "stream_tails") {
         let commits = case["commits"].as_array().expect("commits");
         let continuous = tail_is_continuous(commits);
@@ -201,7 +201,7 @@ fn a_stream_tail_is_accepted_exactly_when_it_is_continuous() {
             "{}: commit stream must identify its own authority",
             name(case)
         );
-        kinds.push(stream_ref["kind"].as_str().expect("stream kind").to_owned());
+        assert!(tails.insert(name(case), stream_ref).is_none());
 
         if continuous {
             continue;
@@ -218,12 +218,11 @@ fn a_stream_tail_is_accepted_exactly_when_it_is_continuous() {
         assert_eq!(flag(case, "to_device_acks_reset"), Some(false));
     }
 
-    for kind in ["realm", "sidecar"] {
-        assert!(
-            kinds.iter().any(|seen| seen == kind),
-            "the fixture must exercise the independent {kind} stream"
-        );
-    }
+    let ordinary = tails["realm_stream_tail_is_continuous"];
+    let private = tails["sidecar_stream_tail_is_independent"];
+    assert_eq!(ordinary["kind"], "realm");
+    assert_eq!(private["kind"], "realm");
+    assert_ne!(ordinary["realm_id"], private["realm_id"]);
 }
 
 #[test]
@@ -428,9 +427,24 @@ fn a_reconnect_resets_only_the_surface_whose_cursor_failed() {
                 .iter()
                 .map(|stream| stream.as_str().expect("stream kind is a string"))
                 .collect();
+            // The recovery label identifies the product surface. A personal
+            // Sidecar has its own Realm stream, never a Sidecar StreamRef.
+            let surface = if name(case)
+                == "sidecar_missing_tail_recovers_automatically_without_another_request"
+            {
+                let private = cases(&fixture, "stream_tails")
+                    .iter()
+                    .find(|row| name(row) == "sidecar_stream_tail_is_independent")
+                    .unwrap();
+                assert_eq!(affected, "realm");
+                assert_eq!(case["affected_stream_ref"], private["stream_ref"]);
+                "sidecar"
+            } else {
+                affected
+            };
             assert_eq!(
                 recovered,
-                [affected],
+                [surface],
                 "{}: only the missing tail is recovered",
                 name(case)
             );

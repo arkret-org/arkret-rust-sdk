@@ -509,14 +509,13 @@ impl SidecarView {
                 "Sidecar authority must bind this owner and project".into(),
             ));
         }
-        if let Some(mls) = &self.mls_context {
-            if mls.participant_authority_digest != digest
-                || mls.mls_group_id != scope.canonical_mls_group_id()?
-            {
-                return Err(WireError::Protocol(
-                    "Sidecar MLS context differs from the current authority".into(),
-                ));
-            }
+        if let Some(mls) = &self.mls_context
+            && (mls.participant_authority_digest != digest
+                || mls.mls_group_id != scope.canonical_mls_group_id()?)
+        {
+            return Err(WireError::Protocol(
+                "Sidecar MLS context differs from the current authority".into(),
+            ));
         }
         let mut seen = std::collections::BTreeSet::new();
         for active in &self.effective_endpoints {
@@ -789,7 +788,7 @@ pub struct AgentControllerView {
     pub agent: AgentProjection,
     #[serde(default)]
     pub grants: Vec<Value>,
-    pub key_state: KeyState,
+    pub key_state: Box<KeyState>,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_issuer_view`.
