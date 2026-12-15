@@ -283,6 +283,19 @@ pub fn verify_peer_keypackage_consume_receipt_signature(
     expected_issuer: &arkret_wire::DidCoreId,
     authenticated_resolution: &AuthenticatedServiceResolution,
 ) -> Result<(), WireError> {
+    verified_keypackage_consume_signing_key(receipt, expected_issuer, authenticated_resolution)
+        .map(|_| ())
+}
+
+/// Validate the complete original against authenticated Station history and
+/// return precisely the assertion method and Ed25519 key used to verify it.
+/// The caller must independently establish the accepting Station and tenure,
+/// as for [verify_peer_keypackage_consume_receipt_signature].
+pub fn verified_keypackage_consume_signing_key(
+    receipt: &KeyPackageConsumeReceipt,
+    expected_issuer: &arkret_wire::DidCoreId,
+    authenticated_resolution: &AuthenticatedServiceResolution,
+) -> Result<arkret_models_crypto::KeyPackageConsumeSigningKey, WireError> {
     if authenticated_resolution.service_kind != "station" {
         return Err(WireError::Protocol(
             "consume receipt signer is not a Station".into(),
@@ -325,5 +338,12 @@ pub fn verify_peer_keypackage_consume_receipt_signature(
         &receipt.canonical_signing_bytes()?,
         &receipt.signature,
     )
-    .map_err(|error| WireError::Protocol(error.to_string()))
+    .map_err(|error| WireError::Protocol(error.to_string()))?;
+    let public_key_base64url =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(key))
+            .map_err(|error| WireError::Protocol(error.to_string()))?;
+    Ok(arkret_models_crypto::KeyPackageConsumeSigningKey {
+        verification_method: method,
+        public_key_base64url,
+    })
 }

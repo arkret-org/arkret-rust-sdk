@@ -101,15 +101,25 @@ pub fn verify_recovery_receipt(
     raw(&bytes, &signature, candidate_key)
 }
 
-/// Verify C and both real native Commits. The authority key/method must be
-/// independently resolved at the accepted historical authority cut; this does
-/// not replace full chain/current-authority qualification by the caller.
-pub fn verify_recovery_completion(
+/// Authenticate C over the locally reconstructed outcome using the original
+/// Station assertion method independently qualified at completed_at. This
+/// does not assert that either referenced native Commit has been audited.
+pub fn verify_recovery_attestation(
     completed: &RecoveryTransactionCompletion,
-    commits: &[StreamCommit; 2],
     expected_method: &DidUrl,
     station_key: &PublicKeyMaterial,
 ) -> Result<()> {
+    let (did, _) = expected_method
+        .as_str()
+        .split_once('#')
+        .ok_or_else(|| Error::Protocol("Recovery C method lacks a fragment".into()))?;
+    if arkret_wire::project_did_to_core_id(&arkret_wire::Did::new(did.to_owned())?)?
+        != completed.account_id.station_id
+    {
+        return Err(Error::Protocol(
+            "Recovery C method is not from the original Station".into(),
+        ));
+    }
     completed.validate_structural()?;
     let completion = &completed.completion_attestation;
     if completion.signature_proof.verification_method != *expected_method {
@@ -121,7 +131,20 @@ pub fn verify_recovery_completion(
         &completion.signing_bytes()?,
         &completion.signature_proof.signature,
         station_key,
-    )?;
+    )
+}
+
+/// Verify C and both real native Commits. The authority key/method must be
+/// independently resolved at the accepted historical authority cut; this does
+/// not replace full chain/current-authority qualification by the caller.
+pub fn verify_recovery_completion(
+    completed: &RecoveryTransactionCompletion,
+    commits: &[StreamCommit; 2],
+    expected_method: &DidUrl,
+    station_key: &PublicKeyMaterial,
+) -> Result<()> {
+    verify_recovery_attestation(completed, expected_method, station_key)?;
+    let completion = &completed.completion_attestation;
     for (index, commit) in commits.iter().enumerate() {
         commit.validate_content_address()?;
         let reference = if index == 0 {

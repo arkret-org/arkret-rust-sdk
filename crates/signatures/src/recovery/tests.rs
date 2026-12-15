@@ -63,6 +63,16 @@ fn completion_authenticates_two_actual_contiguous_commits() {
         serde_json::from_value(kat["expected_outcome"].clone()).unwrap();
     let commits: [StreamCommit; 2] = serde_json::from_value(kat["native_commits"].clone()).unwrap();
     let signer = DidUrl::new("did:web:station.example#service-1").unwrap();
+    verify_recovery_attestation(&completed, &signer, &station()).unwrap();
+    let other = DidUrl::new("did:web:other.example#service-1").unwrap();
+    assert!(verify_recovery_attestation(&completed, &other, &station()).is_err());
+    let mut corrupted = completed.clone();
+    let signature = &mut corrupted.completion_attestation.signature_proof.signature;
+    let mut bytes = arkret_canonical::base64url_decode(signature.as_str()).unwrap();
+    bytes[0] ^= 1;
+    *signature = arkret_canonical::base64url_encode(bytes);
+    corrupted.validate_structural().unwrap();
+    assert!(verify_recovery_attestation(&corrupted, &signer, &station()).is_err());
     verify_recovery_completion(&completed, &commits, &signer, &station()).unwrap();
     let mut changed = commits.clone();
     changed[1].previous_commit_ref = changed[0].previous_commit_ref.clone();

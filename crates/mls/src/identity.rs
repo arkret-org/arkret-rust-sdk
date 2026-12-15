@@ -1092,3 +1092,88 @@ fn verify_package_capabilities(keypackage: &KeyPackage, advertised: &[String]) -
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod write_transcript_tests {
+    use super::*;
+
+    fn verify_batch(
+        request: &serde_json::Value,
+        signature: &str,
+        domain: &str,
+        key: &ed25519_dalek::VerifyingKey,
+    ) -> std::result::Result<(), &'static str> {
+        let mut input = domain.as_bytes().to_vec();
+        input.extend(arkret_canonical::canonical_json_bytes(request).unwrap());
+        let signature =
+            ed25519_dalek::Signature::from_slice(&base64url_decode(signature).unwrap()).unwrap();
+        key.verify_strict(&input, &signature)
+            .map_err(|_| "signature")?;
+        let packages: Vec<KeyPackageUploadEntry> =
+            serde_json::from_value(request["keypackages"].clone()).unwrap();
+        for entry in packages {
+            let bytes = base64url_decode(entry.keypackage.as_str()).unwrap();
+            if entry.keypackage_ref != arkret_canonical::sha256_digest(&bytes) {
+                return Err("reference");
+            }
+            let package = parse_key_package_at(
+                &OpenMlsRustCrypto::default(),
+                &bytes,
+                Some(entry.created_at),
+            )
+            .map_err(|_| "tls")?;
+            if entry.cipher_suites.as_slice() != [ARKRET_MLS_CIPHERSUITE_CANONICAL_ID] {
+                return Err("suite");
+            }
+            verify_package_capabilities(&package, &entry.capabilities).map_err(|_| "capability")?;
+            let (actor, leaf_key) =
+                verified_key_package_actor_and_signature_key(&bytes, Some(entry.created_at))
+                    .unwrap();
+            assert_eq!(serde_json::to_value(actor).unwrap(), request["actor_id"]);
+            assert_eq!(leaf_key, key.as_bytes());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn write_transcript_mixed_batch_fails_at_declared_check() {
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/keypackage-write-transcript-fixture.json",
+        )
+        .unwrap();
+        let role_key = |name: &str| {
+            let bytes = base64url_decode(fixture[name]["public_key"].as_str().unwrap()).unwrap();
+            ed25519_dalek::VerifyingKey::from_bytes(&bytes.try_into().unwrap()).unwrap()
+        };
+        let human = role_key("test_key");
+        let agent = role_key("agent_upload_test_key");
+        let station = role_key("station_test_key");
+        assert!(human != agent && station != human && station != agent);
+        let uploads = &fixture["cases"];
+        for (index, key) in [(0, &human), (1, &agent)] {
+            let case = &uploads[index];
+            let input = &case["unsigned_request"];
+            let signature = case["signature"].as_str().unwrap();
+            let domain = case["domain"].as_str().unwrap();
+            verify_batch(input, signature, domain, key).unwrap();
+            assert_eq!(
+                verify_batch(input, signature, domain, &station),
+                Err("signature")
+            );
+        }
+        let cases = fixture["batch_negatives"].as_array().unwrap();
+        assert_eq!(cases.len(), 5);
+        for case in cases {
+            assert_eq!(
+                verify_batch(
+                    &case["unsigned_request"],
+                    case["signature"].as_str().unwrap(),
+                    uploads[0]["domain"].as_str().unwrap(),
+                    &human
+                )
+                .unwrap_err(),
+                case["check"].as_str().unwrap()
+            );
+        }
+    }
+}

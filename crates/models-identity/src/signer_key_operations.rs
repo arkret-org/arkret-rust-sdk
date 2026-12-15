@@ -48,10 +48,22 @@ pub const MAX_SIGNER_KEY_QUERIES: usize = 64;
 pub struct HistoricalTargetRef {
     pub event_id: EventId,
     pub commit_id: StreamCommitId,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub stream_position: u64,
 }
 
 impl HistoricalTargetRef {
+    /// Check the independently selected batch before removing the stream.
+    pub fn for_stream(reference: &CommittedEventRef, stream: &StreamRef) -> Result<Self> {
+        if &reference.stream_ref != stream {
+            return Err(self_signer_error(
+                ErrorCode::StateMismatch,
+                "historical signer Event belongs to another stream",
+            ));
+        }
+        Ok(Self::from_committed_ref(reference))
+    }
+
     #[must_use]
     pub fn from_committed_ref(reference: &CommittedEventRef) -> Self {
         Self {
@@ -1594,6 +1606,22 @@ mod tests {
     }
 
     #[test]
+    fn historical_target_requires_a_json_safe_position_and_no_repeated_stream() {
+        let reference = committed_ref(12, 0x11);
+        let mut value =
+            serde_json::to_value(HistoricalTargetRef::from_committed_ref(&reference)).unwrap();
+        value["stream_position"] = serde_json::json!((1u64 << 53) - 1);
+        let mut target: HistoricalTargetRef = serde_json::from_value(value.clone()).unwrap();
+        target.stream_position += 1;
+        assert!(serde_json::to_value(&target).is_err());
+        value["stream_position"] = serde_json::json!(1u64 << 53);
+        assert!(serde_json::from_value::<HistoricalTargetRef>(value.clone()).is_err());
+        value["stream_position"] = serde_json::json!(12);
+        value["stream_ref"] = serde_json::json!(reference.stream_ref);
+        assert!(serde_json::from_value::<HistoricalTargetRef>(value).is_err());
+    }
+
+    #[test]
     fn historical_target_and_authorization_are_independent_complete_coordinates() {
         let target = committed_ref(12, 0x11);
         let authorization = committed_ref(7, 0x22);
@@ -1615,12 +1643,13 @@ mod tests {
         foreign_target.stream_ref = StreamRef::Realm {
             realm_id: foreign_realm.clone(),
         };
-        let target_error = SignerKeyResolution::HistoricalResolved {
-            selector: historical_agent_selector(foreign_target),
-            key: resolved_key(committed_ref(7, 0x22), 15),
-            accepted_at: accepted_at(),
-        }
-        .validate(&realm_id())
+        // The wire target has no stream. Enforce it at projection time.
+        let target_error = HistoricalTargetRef::for_stream(
+            &foreign_target,
+            &StreamRef::Realm {
+                realm_id: realm_id(),
+            },
+        )
         .expect_err("a target coordinate from another Realm must fail closed");
         assert!(target_error.to_string().contains("historical signer Event"));
 

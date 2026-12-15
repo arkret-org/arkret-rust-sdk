@@ -108,6 +108,45 @@ fn dpop_auth_adds_dpop_token_and_per_request_proof() {
 }
 
 #[test]
+fn pairing_uses_one_gate_suffix_and_signs_the_effective_mount() {
+    for gate in [
+        "https://auth.example/_arkret/gate/account",
+        "https://station.example/b/_arkret/gate/account/",
+        "https://auth.example/tenant/a/_arkret/gate/account",
+    ] {
+        for suffix in [
+            "device-pair",
+            "device-pairing/finalizations",
+            "device-pairing/code-claims",
+        ] {
+            let expected = format!("{}/{suffix}", gate.trim_end_matches('/'));
+            let htu = expected.clone();
+            let client = Client::builder(Url::parse("https://station.example/a/").unwrap())
+                .auth(Auth::Dpop(DpopAuth::with_dpop_token(
+                    "grant.jwt",
+                    move |req| {
+                        assert_eq!(req.htu, htu);
+                        Ok("authority.proof.jwt".to_owned())
+                    },
+                )))
+                .build()
+                .unwrap();
+            let request = client
+                .with_account_gate(gate)
+                .unwrap()
+                .request(Method::POST, &format!("/_arkret/gate/account/{suffix}"))
+                .unwrap()
+                .build()
+                .unwrap();
+            assert_eq!(request.url().as_str(), expected);
+            assert_eq!(request.headers()["dpop"], "authority.proof.jwt");
+            assert!(client.with_account_gate("https://auth.example/b").is_err());
+            assert_eq!(client.base_url().as_str(), "https://station.example/a/");
+        }
+    }
+}
+
+#[test]
 fn rebased_authenticated_client_signs_the_authority_request_url() {
     let client = Client::builder(Url::parse("https://station.example/").unwrap())
         .auth(Auth::Dpop(DpopAuth::with_dpop_token("grant.jwt", |req| {

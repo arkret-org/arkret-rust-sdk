@@ -276,17 +276,15 @@ impl AgentPairingBootstrap {
 // Complete content-addressed Agent signer root for the currently authorized
 // runtime key. `signer_resolution_evidence_ref` is the registered
 // `ak:signer_evidence` form of `SHA-256(RFC8785-JCS(authenticated_signer_evidence))`
-// and equals the sibling `KeyState::signer_resolution_evidence_ref` byte for
-// byte.
+// and is carried once inside the compact root.
 // Field declaration order is byte-for-byte the properties order of
 // agent-operations.schema.json#/$defs/key_state/properties/current_signer_evidence.
 
 impl KeyStateCurrentSignerEvidence {
-    /// Recompute the content address and require it to equal both the carried
-    /// member and the sibling `KeyState` reference.
-    pub fn validate_against(&self, sibling_ref: &SignerEvidenceRef) -> Result<()> {
+    /// Compare the carried content address with the recomputed and expected references.
+    pub fn validate_against(&self, expected_ref: &SignerEvidenceRef) -> Result<()> {
         let recomputed = self.authenticated_signer_evidence.signer_evidence_ref()?;
-        if recomputed != self.signer_resolution_evidence_ref || &recomputed != sibling_ref {
+        if recomputed != self.signer_resolution_evidence_ref || &recomputed != expected_ref {
             return Err(WireError::Protocol(
                 "Agent signer evidence reference does not address its carried evidence".to_owned(),
             ));
@@ -312,6 +310,9 @@ impl KeyState {
         let has_evidence = self.current_signer_evidence.is_some();
         if has_evidence != self.current_key_authorization.is_some()
             || has_evidence == self.active_authorizations.is_empty()
+            || has_evidence != self.authorized_event_ref.is_some()
+            || has_evidence != self.authorized_verification_method.is_some()
+            || has_evidence != self.authorized_public_key_digest.is_some()
         {
             return Err(WireError::Protocol(
                 "active Agent key state must carry its complete signer evidence and reference"
@@ -665,6 +666,46 @@ mod tests {
         assert!(serde_json::from_value::<KeyState>(value).is_err());
     }
 
+    #[test]
+    fn only_complete_provision_exports_a_target_and_inactive_keys_export_no_connection() {
+        let did = "did:key:z6MksUjeM2FVUnipsFW6Q4p9TZe6eXooex5LBzAWe988QSPG";
+        let principal = arkret_wire::project_did_to_core_id(&Did::new(did).unwrap()).unwrap();
+        let station = "ak:did_core:web:station.example";
+        let head = arkret_canonical::sha256_digest(did.as_bytes());
+        let mut receipt = serde_json::json!({
+            "status":"complete", "did":did, "agent_id":principal,
+            "initial_resolution":{"did":did, "method_history_head":head,"version_id":format!("synthetic-did-{head}")},
+            "agent_account_id":{"principal_id":principal,"station_id":station},
+            "controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":station},
+            "principal_control_realm_id":"ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
+            "station_base_url":"https://station.example/path",
+            "auth_base_url":"https://account.example/auth"
+        });
+        let complete = serde_json::from_value(receipt.clone()).unwrap();
+        let target = AgentRuntimeTargetConfig::from_provision(&complete).unwrap();
+        let exported = serde_json::to_value(&target).unwrap();
+        let fields = exported.as_object().unwrap();
+        assert_eq!(fields.len(), 5);
+        for (name, value) in fields {
+            assert_eq!(value, &receipt[name]);
+        }
+        let mut key: KeyState = serde_json::from_value(serde_json::json!({
+            "agent_id":principal,
+            "controller_account_id":target.controller_account_id,
+            "principal_control_realm_id":target.principal_control_realm_id,
+            "control_commit_id":StreamCommitId::from_digest([55;32]),
+            "requested_scope":{"actions":["ak.message.create"],"resources":[]}
+        }))
+        .unwrap();
+        assert!(target.connection(&key).unwrap().is_none());
+        key.authorized_event_ref = Some(target.principal_control_realm_id.event_id().clone());
+        assert!(target.connection(&key).is_err());
+        for status in ["awaiting_controller_event", "awaiting_pcr_genesis"] {
+            receipt["status"] = serde_json::json!(status);
+            assert!(serde_json::from_value::<AgentProvisionComplete>(receipt.clone()).is_err());
+        }
+    }
+
     fn agent_projection_value() -> Value {
         serde_json::json!({
             "agent_id": "ak:did_core:webvh:z6mkagent",
@@ -841,6 +882,94 @@ pub struct AgentRuntimeConnectionConfig {
     pub verification_method: DidUrl,
     pub authorized_event_ref: EventId,
     pub authority_commit_id: StreamCommitId,
+}
+
+impl AgentRuntimeTargetConfig {
+    /// Only the completed, independently accepted provision outcome contains
+    /// the Agent's own control realm and the authenticated deployment bases.
+    pub fn from_provision(provision: &AgentProvisionComplete) -> Result<Self> {
+        if !provision.did.as_str().starts_with("did:key:")
+            || provision.initial_resolution.did != provision.did
+            || provision.agent_id != provision.agent_account_id.principal_id
+            || provision.controller_account_id.station_id != provision.agent_account_id.station_id
+            || arkret_wire::project_did_to_core_id(&provision.did)? != provision.agent_id
+        {
+            return Err(WireError::Protocol(
+                "inconsistent Agent provision target".into(),
+            ));
+        }
+        Ok(Self {
+            station_base_url: provision.station_base_url.clone(),
+            auth_base_url: provision.auth_base_url.clone(),
+            agent_account_id: provision.agent_account_id.clone(),
+            controller_account_id: provision.controller_account_id.clone(),
+            principal_control_realm_id: provision.principal_control_realm_id.clone(),
+        })
+    }
+
+    /// Export only after validating the complete controller source. Lifecycle
+    /// changes may advance control_commit_id without changing the authorization.
+    pub fn connection(&self, key: &KeyState) -> Result<Option<AgentRuntimeConnectionConfig>> {
+        if key.agent_id != self.agent_account_id.principal_id
+            || key.controller_account_id != self.controller_account_id
+            || key.principal_control_realm_id != self.principal_control_realm_id
+            || self.agent_account_id.station_id != self.controller_account_id.station_id
+        {
+            return Err(WireError::Protocol(
+                "Agent key state changed the provision target".into(),
+            ));
+        }
+        key.validate_signer_evidence_delivery()?;
+        let Some(source) = &key.current_key_authorization else {
+            return Ok(None);
+        };
+        let Some(method) = &key.authorized_verification_method else {
+            return Err(WireError::Protocol(
+                "Agent authorization omitted the method".into(),
+            ));
+        };
+        let connection = AgentRuntimeConnectionConfig {
+            station_base_url: self.station_base_url.clone(),
+            auth_base_url: self.auth_base_url.clone(),
+            agent_account_id: self.agent_account_id.clone(),
+            controller_account_id: self.controller_account_id.clone(),
+            principal_control_realm_id: self.principal_control_realm_id.clone(),
+            verification_method: method.clone(),
+            authorized_event_ref: source.commit().event_ref.clone(),
+            authority_commit_id: source.commit().commit_id.clone(),
+        };
+        connection.require_target(self)?;
+        Ok(Some(connection))
+    }
+}
+
+impl AgentRuntimeConnectionConfig {
+    /// The two packages are separate trusted deliveries. Never accept a new
+    /// target just because the pasted connection is internally consistent.
+    pub fn require_target(&self, target: &AgentRuntimeTargetConfig) -> Result<()> {
+        let (controller, fragment) = self
+            .verification_method
+            .as_str()
+            .split_once('#')
+            .ok_or_else(|| WireError::Protocol("missing Agent runtime key fragment".into()))?;
+        arkret_wire::validate_agent_key_identifier(fragment)?;
+        if self.station_base_url != target.station_base_url
+            || self.auth_base_url != target.auth_base_url
+            || self.agent_account_id != target.agent_account_id
+            || self.controller_account_id != target.controller_account_id
+            || self.principal_control_realm_id != target.principal_control_realm_id
+            || self.agent_account_id.station_id != self.controller_account_id.station_id
+            || !controller.starts_with("did:key:")
+            || controller.strip_prefix("did:key:") == Some(fragment)
+            || arkret_wire::project_did_to_core_id(&Did::new(controller.to_owned())?)?
+                != target.agent_account_id.principal_id
+        {
+            return Err(WireError::Protocol(
+                "Agent runtime connection differs from target".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_get_response_body`.

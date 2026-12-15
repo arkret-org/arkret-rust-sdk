@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, KeypackageClaimId,
-    NonEmptyString, ReasonCode, Result, WireError, XExtensionMap,
+    ReasonCode, Result, WireError, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -383,7 +383,7 @@ impl KeyPackageClaimRecord {
     pub fn validate_shape(&self) -> std::result::Result<(), &'static str> {
         KeypackageClaimId::new(self.claim_id.clone())
             .map_err(|_| "claim_id must be a KeypackageClaimId")?;
-        NonEmptyString::new(self.keypackage_ref.clone())?;
+        arkret_wire::KeyPackageRef::new(&self.keypackage_ref)?;
         Base64UrlString::new(self.keypackage.clone())?;
         self.actor_id
             .validate()
@@ -434,6 +434,7 @@ impl KeyPackageClaimRecord {
 pub struct KeyPackageUploadEntry {
     #[serde(deserialize_with = "deserialize_mls_keypackage_identity")]
     pub keypackage_id: String,
+    #[serde(deserialize_with = "deserialize_keypackage_reference")]
     pub keypackage_ref: String,
     pub keypackage: Base64UrlString,
     #[serde(deserialize_with = "crate::http_bodies::deserialize_keypackage_string_list")]
@@ -473,6 +474,14 @@ pub(crate) fn validate_mls_keypackage_identity(
         return Err("KeyPackage identity must use ak:mls:kp:<canonical UUIDv7>");
     }
     Ok(())
+}
+
+fn deserialize_keypackage_reference<'de, D: serde::Deserializer<'de>>(
+    reader: D,
+) -> std::result::Result<String, D::Error> {
+    let value = String::deserialize(reader)?;
+    arkret_wire::KeyPackageRef::new(&value).map_err(serde::de::Error::custom)?;
+    Ok(value)
 }
 
 fn deserialize_mls_keypackage_identity<'de, D>(
@@ -564,7 +573,7 @@ mod realm_claim_record_tests {
             "mls_group_id":scope.canonical_mls_group_id().unwrap(),
             "requester_actor_id":actor,"actor_id":actor,
             "endpoint":arkret_wire::EndpointId::Device {device_id:device.clone()},
-            "authorization_event_ref":authorization, "keypackage_ref":"sha256:claimed-package",
+            "authorization_event_ref":authorization, "keypackage_ref":"sha256:1111111111111111111111111111111111111111111111111111111111111111",
             "leaf_signature_key_base64url":arkret_canonical::base64url_encode([19;32]),
             "claim_authority_ref":arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(authorization.clone()),
             "claimed_at":"2026-06-01T00:00:00.000Z","expires_at":"2026-06-01T00:05:00.000Z",
@@ -573,7 +582,8 @@ mod realm_claim_record_tests {
         let record = KeyPackageClaimRecord {
             claim_attestation: proof,
             claim_id: claim.into(),
-            keypackage_ref: "sha256:claimed-package".into(),
+            keypackage_ref:
+                "sha256:1111111111111111111111111111111111111111111111111111111111111111".into(),
             actor_id: actor.clone(),
             principal_id: actor.signing_principal_id().clone(),
             device_id: Some(device),

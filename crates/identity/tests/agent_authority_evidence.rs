@@ -25,7 +25,8 @@ use rand_core::SeedableRng;
 use serde_json::json;
 
 const DEVICE: &str = "ak:device:0196419b-0000-7000-8000-000000000001";
-const PRINCIPAL_DID: &str = "did:webvh:z6mkfixture:alice.example";
+const PRINCIPAL_DID: &str =
+    "did:webvh:QmNeYrZsfRc7rMmasMWDoLP2hSbzSK2pf867qHFc8mmcNC:alice.example";
 const DEVICE_SEED: [u8; 32] = [7; 32];
 
 /// One registered Station together with the key that signs its attestations.
@@ -213,24 +214,14 @@ fn commit(
 }
 
 fn fixture() -> (Station, Event, AgentProducerEvidence) {
-    let station = station(74, "station.example");
+    let station = station(75, "station.example");
     let controller = account(&station);
     let at = station.registered_at + Duration::seconds(20);
-    let next = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
-        SigningKey::from_bytes(&[90; 32]).verifying_key().as_bytes(),
+    let multibase = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
+        SigningKey::from_bytes(&[89; 32]).verifying_key().as_bytes(),
     );
-    let inception = arkret_signatures::webvh::prepare_agent_inception(
-        &arkret_signatures::webvh::AgentInceptionInput {
-            principal_endpoint: &"https://agent.example/".parse().unwrap(),
-            local_id: "portable-agent",
-            controller_principal_id: &controller.principal_id,
-            version_created_at: at,
-            root_seed: &[89; 32],
-            next_root_public_key_multibase: &next,
-        },
-    )
-    .unwrap();
-    let agent_did = Did::new(inception.did.clone()).unwrap();
+    let agent_did = Did::new(format!("did:key:{multibase}")).unwrap();
+    let head = arkret_canonical::sha256_digest(agent_did.as_str().as_bytes());
     let agent = AccountId::new(
         arkret_wire::project_did_to_core_id(&agent_did).unwrap(),
         station.service_id.clone(),
@@ -242,7 +233,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         ActorId::account(agent.clone()),
         json!({"object": {
           "schema":"ak.schema.realm_genesis.v1","purpose":"agent_control","genesis_salt":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-          "initial_resolution":{"did":agent_did,"method_history_head":arkret_canonical::canonical_sha256(&inception.log_entry).unwrap(),"version_id":inception.version_id},
+          "initial_resolution":{"did":agent_did,"method_history_head":head,"version_id":format!("synthetic-did-{head}")},
           "trust_domain":"ak:trust_domain:station.example","security_class":"high_assurance","governance_station_id":station.service_id,
           "initial_join_rule":"closed","initial_history_access":"since_join",
           "initial_encryption_backup_strategy":"ak.encryption_backup.epoch_content_roots.v1",
@@ -269,6 +260,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let encoded = arkret_canonical::base64url_encode(raw);
     let runtime = format!("{agent_did}#runtime-key");
     let issued = at + Duration::seconds(10);
+    let first = commit(&genesis, &genesis, None, &station);
     let mut key = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.agent.key.authorize",
         ScopeRef::Realm {
@@ -280,7 +272,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
             "public_key":{"kty":"OKP","kid":runtime,"algorithm":"Ed25519","key":encoded},
             "accountable_principal_id":controller.principal_id,
             "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":genesis.require_realm_id().unwrap()}]},
-            "audience":["station.example"],"expected_control_commit_id":StreamCommitId::from_digest([42;32]),"issued_at":arkret_canonical::format_timestamp_canonical(issued)
+            "audience":["station.example"],"expected_control_commit_id":first.commit_id,"issued_at":arkret_canonical::format_timestamp_canonical(issued)
         }),
         issued,
     )
@@ -288,7 +280,6 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     key.executed_by = Some(ActorId::account(controller.clone()));
     key.authorization_ref = Some(genesis.event_id.clone().into());
     let key = sign(key, &method, DEVICE_SEED);
-    let first = commit(&genesis, &genesis, None, &station);
     let last = commit(&key, &genesis, Some(&first), &station);
     let device = evidence_with(&station, |_| {});
     let reference = device.signer_evidence_ref().unwrap();
@@ -526,4 +517,21 @@ fn public_agent_key_extraction_and_authority_binding_enforce_the_shared_selector
         constructed.authorization.agent_key_id = NonEmptyString::new(invalid).unwrap();
         assert!(constructed.validate_binding(account).is_err());
     }
+}
+
+#[test]
+fn station_history_matches_the_frozen_webvh_inception() {
+    let station = station(74, "station.example");
+    let data = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/agent-authority-evidence-fixture.json",
+    )
+    .unwrap();
+    assert_eq!(
+        serde_json::to_value(station.service_resolution).unwrap(),
+        data["cases"][0]["evidence"]["state"]["authority_bundle"]["signer_histories"][0]
+    );
+    assert_eq!(
+        arkret_canonical::base64url_encode(station.signing_key.verifying_key().as_bytes()),
+        data["station_test_key"]["public_key"]
+    );
 }

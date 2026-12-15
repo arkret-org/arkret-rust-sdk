@@ -20,6 +20,8 @@ use crate::{DidVerificationRelationship, IdentityError, Result};
 /// nothing about current participation, membership, capability or target policy.
 #[derive(Clone, Debug)]
 pub struct VerifiedAgentProducer {
+    event_id: arkret_wire::EventId,
+    proof: arkret_wire::ProducerEventProof,
     account: AccountId,
     reference: SignerEvidenceRef,
     key: PublicKeyMaterial,
@@ -27,6 +29,19 @@ pub struct VerifiedAgentProducer {
 }
 
 impl VerifiedAgentProducer {
+    /// The content ID excludes producer_proof. Retention must bind both to the
+    /// accepted original, even if two messages have the same Agent and method.
+    pub fn matches_original(&self, event: &Event) -> bool {
+        self.event_id == event.event_id
+            && event.producer_proof.as_ref() == Some(&self.proof)
+            && event.actual_signer().as_account_id() == Some(&self.account)
+            && event
+                .verify_event_id_matches_content_with_digest_suite(
+                    self.event_id.digest_suite_code().digest_suite(),
+                )
+                .is_ok()
+    }
+
     pub fn account(&self) -> &AccountId {
         &self.account
     }
@@ -50,6 +65,48 @@ pub fn verify_forwarded_agent_producer(
     now: DateTime<Utc>,
     verified_state: Option<&AgentAuthorityState>,
 ) -> Result<VerifiedAgentProducer> {
+    verify_producer(
+        event,
+        evidence,
+        source_station,
+        now,
+        verified_state,
+        formal_key,
+    )
+}
+
+// This is private: production callers cannot supply a different trust policy.
+// Tests use the same cryptographic and binding checks with pinned KAT keys.
+type KeyCheck = fn(&PublicKeyMaterial, &DidUrl) -> Result<()>;
+
+fn formal_key(key: &PublicKeyMaterial, method: &DidUrl) -> Result<()> {
+    use crate::test_material::{
+        PublicKeyFingerprintInput, TEST_SIGNING_MATERIAL_DENIED,
+        enforce_formal_test_material_policy,
+    };
+    let raw = key.ed25519_bytes().map_err(signature)?;
+    let (subject, _) = method
+        .as_str()
+        .split_once('#')
+        .ok_or_else(|| rejected(ErrorCode::SchemaViolation, "missing method fragment"))?;
+    let did = Did::new(subject.to_owned())?;
+    enforce_formal_test_material_policy(
+        Some(&PublicKeyFingerprintInput::Ed25519Rfc8032(&raw)),
+        Some(&did),
+        Some(method),
+        None,
+    )
+    .map_err(|_| rejected(ErrorCode::SignatureInvalid, TEST_SIGNING_MATERIAL_DENIED))
+}
+
+fn verify_producer(
+    event: &Event,
+    evidence: &AgentProducerEvidence,
+    source_station: &DidCoreId,
+    now: DateTime<Utc>,
+    verified_state: Option<&AgentAuthorityState>,
+    check_key: KeyCheck,
+) -> Result<VerifiedAgentProducer> {
     let account = event.actual_signer().as_account_id().ok_or_else(|| {
         rejected(
             ErrorCode::SchemaViolation,
@@ -63,9 +120,14 @@ pub fn verify_forwarded_agent_producer(
         ));
     }
     let mut full = evidence.clone();
-    full.agent_authority_state_evidence
-        .restore(verified_state)?;
-    let key = verify_closure(&mut full, account, now, &mut BTreeSet::new())?;
+    let key = verify_closure(
+        &mut full,
+        account,
+        now,
+        &mut BTreeSet::new(),
+        check_key,
+        verified_state,
+    )?;
     verify_event(event, &key)?;
     if event
         .producer_proof
@@ -96,6 +158,11 @@ pub fn verify_forwarded_agent_producer(
         ));
     }
     Ok(VerifiedAgentProducer {
+        event_id: event.event_id.clone(),
+        proof: event
+            .producer_proof
+            .clone()
+            .ok_or_else(|| rejected(ErrorCode::SignatureInvalid, "missing Agent proof"))?,
         account: account.clone(),
         reference: full.authenticated_signer_evidence.signer_evidence_ref()?,
         key,
@@ -108,8 +175,12 @@ fn verify_closure(
     account: &AccountId,
     at: DateTime<Utc>,
     visiting: &mut BTreeSet<SignerEvidenceRef>,
+    check_key: KeyCheck,
+    verified_state: Option<&AgentAuthorityState>,
 ) -> Result<PublicKeyMaterial> {
-    carrier.agent_authority_state_evidence.restore(None)?;
+    carrier
+        .agent_authority_state_evidence
+        .restore(verified_state)?;
     let reference = carrier
         .authenticated_signer_evidence
         .signer_evidence_ref()?;
@@ -143,6 +214,7 @@ fn verify_closure(
         &leaf.verification_method,
         leaf.issued_at,
     )?;
+    check_key(&authority_key, &leaf.verification_method)?;
     Ed25519DetachedJwsVerifier::new()
         .verify_detached_jws(
             leaf.proof.jws.as_str(),
@@ -158,6 +230,7 @@ fn verify_closure(
         &gate.verification_method,
         gate.issued_at,
     )?;
+    check_key(&gate_key, &gate.verification_method)?;
     arkret_signatures::agent_evidence::verify_controller_account_gate_attestation(
         gate,
         &state.authorization.controller_principal_id,
@@ -201,6 +274,7 @@ fn verify_closure(
             &signed.verification_method,
             signed.created_at,
         )?;
+        check_key(&key, &signed.verification_method)?;
         if keys
             .insert_at(&signed.verification_method, signed.created_at, key.clone())
             .is_some_and(|old| old != key)
@@ -227,7 +301,7 @@ fn verify_closure(
         genesis_commit,
         &keys,
     )
-        .map_err(signature)?;
+    .map_err(signature)?;
     for commit in &state.commits {
         authority.verify_commit(commit, &keys).map_err(signature)?;
     }
@@ -270,7 +344,13 @@ fn verify_closure(
             .iter()
             .find(|d| d.reference() == &binding.signer_resolution_evidence_ref)
             .expect("validated binding");
-        verify_dependency(event, dependency, accepted.committed_at, visiting)?;
+        verify_dependency(
+            event,
+            dependency,
+            accepted.committed_at,
+            visiting,
+            check_key,
+        )?;
     }
 
     let signer = &carrier.authenticated_signer_evidence;
@@ -297,6 +377,7 @@ fn verify_closure(
     let key = PublicKeyMaterial::Ed25519Raw {
         bytes: arkret_canonical::base64url_decode(binding.public_key.key.as_str())?,
     };
+    check_key(&key, &signer.verification_method)?;
     bind_jwk(&signer.public_key_jwk, &key)?;
     visiting.remove(&reference);
     Ok(key)
@@ -307,6 +388,7 @@ fn verify_dependency(
     dependency: &AgentSignerDependency,
     accepted_at: DateTime<Utc>,
     visiting: &mut BTreeSet<SignerEvidenceRef>,
+    check_key: KeyCheck,
 ) -> Result<()> {
     let proof = event.producer_proof.as_ref().ok_or_else(|| {
         rejected(
@@ -394,7 +476,7 @@ fn verify_dependency(
                 )
             })?;
             let mut full = (**agent_evidence).clone();
-            let key = verify_closure(&mut full, account, accepted_at, visiting)?;
+            let key = verify_closure(&mut full, account, accepted_at, visiting, check_key, None)?;
             let authorization = &full
                 .agent_authority_state_evidence
                 .state
@@ -422,6 +504,7 @@ fn verify_dependency(
             key
         }
     };
+    check_key(&key, &proof.verification_method)?;
     verify_event(event, &key)
 }
 
@@ -685,3 +768,6 @@ fn validate_controller_authority(event: &Event, genesis: &Event) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

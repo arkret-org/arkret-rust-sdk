@@ -2,8 +2,9 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::agent_operations::{
-    AgentControllerView, AgentPage, AgentProjection, AgentProvisionRequestBody,
-    AgentProvisionResponseBody, AgentRuntimeSelfView, AgentView, SidecarPage, SidecarView,
+    AgentControllerView, AgentPage, AgentProjection, AgentProvisionComplete,
+    AgentProvisionRequestBody, AgentProvisionResponseBody, AgentRuntimeConnectionConfig,
+    AgentRuntimeSelfView, AgentRuntimeTargetConfig, AgentView, SidecarPage, SidecarView,
 };
 use arkret_models_collaboration::governance::agent_participation::AgentParticipationResponseBody;
 use arkret_models_collaboration::sidecar_operations::{
@@ -104,6 +105,7 @@ impl Client {
         // The controller GET has a mandatory projection discriminator and
         // key state. Decode that closed branch before projecting for callers.
         let view: AgentControllerView = self.get_operation(path).await?;
+        view.key_state.validate_signer_evidence_delivery()?;
         if view.agent.agent_id.as_str() != agent_id
             || view.key_state.agent_id != view.agent.agent_id
         {
@@ -118,13 +120,18 @@ impl Client {
         })
     }
 
-    /// Read the closed runtime_self projection using the current Agent session.
-    pub async fn agent_runtime_self(&self, agent_id: &str) -> Result<AgentRuntimeSelfView> {
+    async fn read_runtime_projection(&self, agent_id: &str) -> Result<AgentRuntimeSelfView> {
         let path = bind(
             Operation::SelfAgentResourceGetV1,
             agent_path_component(agent_id)?,
         )?;
-        let view: AgentRuntimeSelfView = self.get_operation(path).await?;
+        self.get_operation(path).await
+    }
+
+    /// Read the wire projection only. First use requires
+    /// [`Self::verified_agent_runtime_self`] and durable installation of its result.
+    pub async fn agent_runtime_self(&self, agent_id: &str) -> Result<AgentRuntimeSelfView> {
+        let view = self.read_runtime_projection(agent_id).await?;
         let signer = &view.current_signer_evidence.authenticated_signer_evidence;
         if view.agent_account_id.principal_id.as_str() != agent_id
             || signer.signer_kind != arkret_models_identity::AuthenticatedSignerKind::Agent
@@ -139,6 +146,37 @@ impl Client {
                 "Agent runtime projection differs from its signer evidence".to_owned(),
             ));
         }
+        Ok(view)
+    }
+
+    /// Prepare the controller's local delivery from its completed provision
+    /// receipt and the host's previously accepted Station binding.
+    pub fn agent_runtime_target(
+        station: &arkret_models_discovery::StationConnectionBinding,
+        receipt: &AgentProvisionComplete,
+    ) -> Result<AgentRuntimeTargetConfig> {
+        let target = AgentRuntimeTargetConfig::from_provision(receipt)?;
+        require_agent_station(&url::Url::parse(&station.base_url)?, station, &target)?;
+        Ok(target)
+    }
+
+    /// Verify the compact self projection in the current holder-bound Agent
+    /// session. The Station pin and five-field target must already be trusted;
+    /// the connection cannot establish either one. The caller must discard any
+    /// result if the credential epoch changed before durable installation.
+    pub async fn verified_agent_runtime_self(
+        &self,
+        station: &arkret_models_discovery::StationConnectionBinding,
+        target: &AgentRuntimeTargetConfig,
+        connection: &AgentRuntimeConnectionConfig,
+        local_key: &[u8; 32],
+    ) -> Result<AgentRuntimeSelfView> {
+        connection.require_target(target)?;
+        require_agent_station(self.base_url(), station, target)?;
+        let view = self
+            .read_runtime_projection(target.agent_account_id.principal_id.as_str())
+            .await?;
+        require_runtime_key(&view, connection, local_key)?;
         Ok(view)
     }
 
@@ -195,6 +233,74 @@ impl Client {
     }
 }
 
+fn require_agent_station(
+    base: &url::Url,
+    station: &arkret_models_discovery::StationConnectionBinding,
+    target: &AgentRuntimeTargetConfig,
+) -> Result<()> {
+    let authority = station
+        .authentication_metadata
+        .account_authority
+        .as_ref()
+        .ok_or_else(|| {
+            Error::Protocol("Agent target lacks an accepted Account Authority".into())
+        })?;
+    let auth = url::Url::parse(&target.auth_base_url)?;
+    arkret_models_discovery::validate_connection_url(base, false)?;
+    arkret_models_discovery::validate_connection_url(&auth, false)?;
+    fn deployment_base(value: &str) -> &str {
+        value.strip_suffix('/').unwrap_or(value)
+    }
+    let deployment = deployment_base(&target.auth_base_url);
+    let expected = format!("{deployment}/_arkret/gate/account");
+    let advertised = deployment_base(&authority.gate_account_base_url);
+    if base.as_str() != station.base_url
+        || deployment_base(&target.station_base_url) != deployment_base(&station.base_url)
+        || station.service_id != target.agent_account_id.station_id
+        || station.service_id != target.controller_account_id.station_id
+        || auth.origin().ascii_serialization() != authority.origin.as_str()
+        || advertised != expected
+    {
+        return Err(Error::Protocol(
+            "Agent target changed the accepted deployment".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn require_runtime_key(
+    view: &AgentRuntimeSelfView,
+    connection: &AgentRuntimeConnectionConfig,
+    local_key: &[u8; 32],
+) -> Result<()> {
+    let root = &view.current_signer_evidence.authenticated_signer_evidence;
+    root.validate()?;
+    let jwk: arkret_signatures::jwk::JsonWebKey =
+        serde_json::from_value(serde_json::to_value(&root.public_key_jwk)?)?;
+    let raw = jwk
+        .ed25519_x_for_verification()
+        .and_then(|x| arkret_canonical::base64url_decode(x.as_str()).ok());
+    if view.agent_account_id != connection.agent_account_id
+        || view.principal_control_realm_id != connection.principal_control_realm_id
+        || view.verification_method != connection.verification_method
+        || view.authorized_event_ref != connection.authorized_event_ref
+        || root.authority_commit_id != connection.authority_commit_id
+        || root.signer_kind != arkret_models_identity::AuthenticatedSignerKind::Agent
+        || root.subject_id != connection.agent_account_id.principal_id
+        || root.verification_method != connection.verification_method
+        || jwk
+            .kid()
+            .is_some_and(|kid| kid.as_str() != connection.verification_method.as_str())
+        || !root.matches_ref(&view.current_signer_evidence.signer_resolution_evidence_ref)?
+        || raw.as_deref() != Some(local_key.as_slice())
+    {
+        return Err(Error::Protocol(
+            "Agent runtime authorization differs from the bound key".into(),
+        ));
+    }
+    Ok(())
+}
+
 fn agent_path_component(value: &str) -> Result<String> {
     if value.trim().is_empty() || value == "." || value == ".." {
         return Err(Error::Protocol(
@@ -218,6 +324,107 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn runtime_connection_binds_both_deliveries_and_the_local_key() {
+        let agent = "z6MksUjeM2FVUnipsFW6Q4p9TZe6eXooex5LBzAWe988QSPG";
+        let station_id = "ak:did_core:web:station.example";
+        let target_json = json!({
+            "station_base_url": "https://station.example/a/",
+            "auth_base_url": "https://account.example/b/",
+            "agent_account_id": {"principal_id":format!("ak:did_core:key:{agent}"),"station_id":station_id},
+            "controller_account_id": {"principal_id":"ak:did_core:web:owner.example","station_id":station_id},
+            "principal_control_realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
+        });
+        let target: AgentRuntimeTargetConfig = serde_json::from_value(target_json.clone()).unwrap();
+        let mut delivery = target_json.clone();
+        delivery["verification_method"] = json!(format!("did:key:{agent}#runtime"));
+        delivery["authorized_event_ref"] =
+            json!("ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G");
+        delivery["authority_commit_id"] = json!(arkret_wire::StreamCommitId::from_digest([7; 32]));
+        let connection: AgentRuntimeConnectionConfig =
+            serde_json::from_value(delivery.clone()).unwrap();
+        connection.require_target(&target).unwrap();
+        assert!(serde_json::from_value::<AgentRuntimeTargetConfig>(delivery.clone()).is_err());
+        assert!(serde_json::from_value::<AgentRuntimeConnectionConfig>(target_json).is_err());
+        let mut redirected = connection.clone();
+        redirected.auth_base_url = "https://account.example/other/".into();
+        assert!(redirected.require_target(&target).is_err());
+        redirected = connection.clone();
+        redirected.verification_method =
+            arkret_wire::DidUrl::new(format!("did:key:{agent}#{agent}")).unwrap();
+        assert!(redirected.require_target(&target).is_err());
+        let mut station = arkret_models_discovery::ServiceDescribe::development(
+            arkret_wire::Did::new("did:web:station.example").unwrap(),
+            arkret_wire::TrustDomainId::new("ak:trust_domain:station.example").unwrap(),
+            arkret_wire::ServiceKind::Station,
+            vec![],
+            vec![arkret_models_discovery::TransportBinding::HttpJson {
+                base_url: target.station_base_url.clone(),
+                extension_profile_required: (),
+            }],
+        );
+        station.authentication_metadata.account_authority =
+            Some(arkret_models_discovery::AccountAuthority {
+                origin: arkret_wire::WebOrigin::new("https://account.example").unwrap(),
+                gate_account_base_url: "https://account.example/b/_arkret/gate/account/".into(),
+                extra: Default::default(),
+            });
+        let base = url::Url::parse(&target.station_base_url).unwrap();
+        let mut pin = arkret_models_discovery::StationConnectionBinding {
+            base_url: base.to_string(),
+            service_id: target.agent_account_id.station_id.clone(),
+            authentication_metadata: station.authentication_metadata,
+            trust_domain: station.trust_domain,
+        };
+        require_agent_station(&base, &pin, &target).unwrap();
+        let mut deployment = target.clone();
+        deployment.station_base_url = "https://station.example/a".into();
+        require_agent_station(&base, &pin, &deployment).unwrap();
+        deployment.station_base_url = "https://station.example/other".into();
+        assert!(require_agent_station(&base, &pin, &deployment).is_err());
+        pin.authentication_metadata
+            .account_authority
+            .as_mut()
+            .unwrap()
+            .gate_account_base_url = "https://account.example/a/_arkret/gate/account".to_owned();
+        assert!(require_agent_station(&base, &pin, &target).is_err());
+
+        let local = [8_u8; 32];
+        let root: arkret_models_identity::AuthenticatedSignerResolutionEvidence = serde_json::from_value(json!({
+            "signer_kind":"agent","subject_id":target.agent_account_id.principal_id,
+            "verification_method":connection.verification_method,
+            "authority_commit_id":connection.authority_commit_id,
+            "public_key_jwk":{"kty":"OKP","crv":"Ed25519","x":arkret_canonical::base64url_encode(local)},
+            "resolved_at":"2026-09-16T00:00:00.000Z"
+        })).unwrap();
+        let view: AgentRuntimeSelfView = serde_json::from_value(json!({
+            "projection_kind":"runtime_self", "agent_account_id":target.agent_account_id,
+            "principal_control_realm_id":target.principal_control_realm_id,
+            "verification_method":connection.verification_method,
+            "authorized_event_ref":connection.authorized_event_ref,
+            "current_signer_evidence":{
+                "signer_resolution_evidence_ref":root.signer_evidence_ref().unwrap(),
+                "authenticated_signer_evidence":root
+            }
+        }))
+        .unwrap();
+        require_runtime_key(&view, &connection, &local).unwrap();
+        assert!(require_runtime_key(&view, &connection, &[9; 32]).is_err());
+        let mut changed = view.clone();
+        changed.authorized_event_ref =
+            arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [5; 32]);
+        assert!(require_runtime_key(&changed, &connection, &local).is_err());
+        let mut changed = view;
+        let evidence = &mut changed.current_signer_evidence;
+        evidence.authenticated_signer_evidence.authority_commit_id =
+            arkret_wire::StreamCommitId::from_digest([1; 32]);
+        evidence.signer_resolution_evidence_ref = evidence
+            .authenticated_signer_evidence
+            .signer_evidence_ref()
+            .unwrap();
+        assert!(require_runtime_key(&changed, &connection, &local).is_err());
+    }
 
     #[test]
     fn agent_path_component_percent_encodes_did_and_grant_id() {

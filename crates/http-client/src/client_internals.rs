@@ -83,6 +83,31 @@ impl Client {
         Ok(client)
     }
 
+    /// Rebase only on an already authenticated Account Authority descriptor.
+    /// Operation paths already include the gate suffix.
+    pub fn with_account_gate(&self, gate: &str) -> Result<Self> {
+        self.with_base_url(Self::account_gate_service_base(gate)?)
+    }
+
+    /// Derive the service mount for a builder from a trusted descriptor.
+    pub fn account_gate_service_base(gate: &str) -> Result<Url> {
+        let mut base = Url::parse(gate)?;
+        if base.query().is_some()
+            || base.fragment().is_some()
+            || !base.username().is_empty()
+            || base.password().is_some()
+        {
+            return Err(Error::Protocol("invalid Account Authority gate".into()));
+        }
+        let path = base.path().strip_suffix('/').unwrap_or(base.path());
+        let prefix = path
+            .strip_suffix("/_arkret/gate/account")
+            .ok_or_else(|| Error::Protocol("missing Account Authority gate path".into()))?;
+        let mount = format!("{prefix}/");
+        base.set_path(&mount);
+        Ok(base)
+    }
+
     pub fn retry_config(&self) -> &RetryConfig {
         &self.retry
     }

@@ -108,7 +108,57 @@ macro_rules! semantic_opaque_id {
 
 semantic_opaque_id!(IdempotencyKey, "idempotency key");
 semantic_opaque_id!(ReservationHandle, "reservation handle");
-semantic_opaque_id!(KeyPackageRef, "key package ref");
+/// SHA-256 of the raw MLS KeyPackage. Never an opaque business identifier.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+pub struct KeyPackageRef(String);
+
+impl KeyPackageRef {
+    pub fn new(value: impl Into<String>) -> Result<Self, &'static str> {
+        let value = value.into();
+        let hex = value
+            .strip_prefix("sha256:")
+            .ok_or("invalid KeyPackage digest suite")?;
+        if hex.len() != 64
+            || !hex
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err("expected a lower-case SHA-256 KeyPackage digest");
+        }
+        Ok(Self(value))
+    }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for KeyPackageRef {
+    type Error = &'static str;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        Self::new(value)
+    }
+}
+
+impl fmt::Display for KeyPackageRef {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+#[test]
+fn keypackage_reference_requires_exact_lowercase_sha256() {
+    assert!(KeyPackageRef::new(format!("sha256:{}", "f".repeat(64))).is_ok());
+    for value in [
+        "opaque".to_owned(),
+        format!("sha256:{}", "F".repeat(64)),
+        format!("sha256:{}", "0".repeat(63)),
+    ] {
+        assert!(serde_json::from_value::<KeyPackageRef>(serde_json::json!(value)).is_err());
+    }
+}
 semantic_opaque_id!(KeyPackageClaimId, "key package claim id");
 semantic_opaque_id!(EffectId, "effect id");
 semantic_opaque_id!(MlsCiphersuiteId, "MLS ciphersuite id");

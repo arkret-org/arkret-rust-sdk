@@ -206,15 +206,20 @@ impl AgentAuthorityStateEvidence {
     /// the verified cache; a network response is never a cache hit.
     pub fn restore(&mut self, verified_state: Option<&AgentAuthorityState>) -> Result<()> {
         if self.state.is_none() {
-            self.state = Some(
-                verified_state
-                    .ok_or_else(|| WireError::ProtocolCode {
-                        code: arkret_wire::ErrorCode::DependencyMissing,
-                        message: "compact Agent state has no verified exact digest cache".into(),
-                    })?
-                    .clone(),
-            );
+            let verified = verified_state.ok_or_else(|| WireError::ProtocolCode {
+                code: arkret_wire::ErrorCode::DependencyMissing,
+                message: "compact Agent state has no verified exact digest cache".into(),
+            })?;
+            let mut restored = self.clone();
+            restored.state = Some(verified.clone());
+            restored.check_state()?;
+            self.state = restored.state;
+            return Ok(());
         }
+        self.check_state()
+    }
+
+    fn check_state(&self) -> Result<()> {
         let state = self
             .state
             .as_ref()
@@ -323,6 +328,25 @@ impl AgentAuthorityState {
             &self.key_authorization_event,
         )?;
         let binding = &self.authorization;
+        let (did, fragment) = binding
+            .verification_method
+            .as_str()
+            .split_once('#')
+            .ok_or_else(|| invalid("runtime verification method lacks its local key fragment"))?;
+        let birth = did
+            .strip_prefix("did:key:")
+            .ok_or_else(|| invalid("owned Agent runtime requires a did:key birth identity"))?;
+        let birth_key = arkret_canonical::decode_ed25519_multibase(birth)?;
+        if fragment == birth
+            || fragment != binding.agent_key_id.as_str()
+            || arkret_canonical::base64url_encode(birth_key) == binding.public_key.key.as_str()
+            || arkret_wire::project_did_to_core_id(&arkret_wire::Did::new(did.to_owned())?)?
+                != self.agent_id
+        {
+            return Err(invalid(
+                "runtime method must select an independent key under its Agent birth DID",
+            ));
+        }
         if authorized.agent_id != self.agent_id
             || authorized.agent_key_id != binding.agent_key_id
             || authorized.verification_method != binding.verification_method

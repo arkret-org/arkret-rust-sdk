@@ -281,6 +281,7 @@ impl KeyPackagesUploadFields {
         let mut identities = BTreeSet::new();
         for entry in &self.keypackages {
             crate::artifacts_keys::validate_mls_keypackage_identity(&entry.keypackage_id)?;
+            KeyPackageRef::new(&entry.keypackage_ref)?;
             if !identities.insert(entry.keypackage_id.as_str()) {
                 return Err("KeyPackage upload requires unique KeyPackage identities");
             }
@@ -1836,6 +1837,7 @@ impl RecipientMlsDurableReceipt {
     }
 
     pub fn validate_shape(&self) -> Result<(), &'static str> {
+        KeyPackageRef::new(self.keypackage_ref.as_str())?;
         if self.domain.as_str() != DomainSeparationId::MLS_RECIPIENT_DURABLE_RECEIPT_V1 {
             return Err("recipient durable receipt domain mismatch");
         }
