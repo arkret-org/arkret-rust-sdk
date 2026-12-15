@@ -37,8 +37,7 @@ pub fn validate_realm_genesis_event(
 
     let payload: RealmCreatePayload = event.typed_payload::<event_spec::RealmCreate>()?;
     payload.object.validate()?;
-    if payload.object.purpose == arkret_models_kernel::events_payloads::RealmPurpose::Sidecar
-    {
+    if payload.object.purpose == arkret_models_kernel::events_payloads::RealmPurpose::Sidecar {
         arkret_wire::GenesisGovernance::from_genesis(event)?;
         if payload.object.source_realm_id.as_ref() == Some(&RealmId::from_event_id(&event.event_id))
         {

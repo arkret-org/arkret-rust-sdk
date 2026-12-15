@@ -220,7 +220,10 @@ fn agent_create_has_no_authority_ordering_fields() {
         "the control facts belong to the Agent's complete account ActorId"
     );
     assert_eq!(authored.executed_by, Some(controller));
-    assert_eq!(authored.authorization_ref, Some(AuthorizationRef::new(arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF).unwrap()));
+    assert_eq!(
+        authored.authorization_ref,
+        Some(AuthorizationRef::new(arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF).unwrap())
+    );
     assert!(authored.producer_proof.is_none());
     let payload: RealmCreatePayload = serde_json::from_value(serde_json::Value::Object(
         authored.payload.clone().into_iter().collect(),

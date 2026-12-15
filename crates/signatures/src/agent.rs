@@ -303,10 +303,7 @@ fn validate_pairing_authorize_event(
         ));
     }
     if authorize_event.actor_id
-        != ActorId::account(AccountId::new(
-            agent_id.clone(),
-            station_id.clone(),
-        ))
+        != ActorId::account(AccountId::new(agent_id.clone(), station_id.clone()))
     {
         return Err(Error::Protocol(
             "agent authorize_event.actor_id must match agent_id".to_owned(),
@@ -974,10 +971,7 @@ mod tests {
                     [0x41; 32],
                 )),
             },
-            ActorId::account(AccountId::new(
-                agent_actor_id.clone(),
-                service_id,
-            )),
+            ActorId::account(AccountId::new(agent_actor_id.clone(), service_id)),
             serde_json::to_value(authorize_payload).unwrap(),
             issued_at,
         )

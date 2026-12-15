@@ -87,7 +87,9 @@ pub fn pq_hybrid_rustls_client_config() -> Result<rustls::ClientConfig> {
         .map_err(|error| Error::Protocol(format!("PQ-hybrid TLS configuration failed: {error}")))?;
     Ok(
         rustls_platform_verifier::BuilderVerifierExt::with_platform_verifier(builder)
-            .map_err(|error| Error::Protocol(format!("PQ-hybrid platform verifier failed: {error}")))?
+            .map_err(|error| {
+                Error::Protocol(format!("PQ-hybrid platform verifier failed: {error}"))
+            })?
             .with_no_client_auth(),
     )
 }

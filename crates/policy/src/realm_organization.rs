@@ -241,9 +241,7 @@ where
 
 #[cfg(test)]
 mod realm_organization_verifier_tests {
-    use arkret_models_kernel::{
-        RealmOrganizationAuthorization, RealmOrganizationIssuerRole,
-    };
+    use arkret_models_kernel::{RealmOrganizationAuthorization, RealmOrganizationIssuerRole};
     use arkret_wire::{DidUrl, NonEmptyString};
     use chrono::TimeZone;
 

@@ -1,7 +1,7 @@
 //! Production verification of the Arkret MLS governance binding.
 
-pub use arkret_models_kernel::events_payloads::MlsGenesisBindingProposalCarrier;
 use arkret_models_crypto::MlsGovernanceBindingPayload;
+pub use arkret_models_kernel::events_payloads::MlsGenesisBindingProposalCarrier;
 use arkret_wire::{EventId, EventKind, MlsGroupId, ReasonCode, ScopeRef};
 
 /// Stable rejection produced after a carrier has passed structural decoding.

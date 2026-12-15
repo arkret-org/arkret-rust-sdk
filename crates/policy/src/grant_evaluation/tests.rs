@@ -1651,9 +1651,7 @@ fn typed_managed_child(
 }
 #[test]
 fn managed_source_contributions_cover_actions_resources_and_full_identity() {
-    use arkret_models_kernel::governance::grant_constraint::{
-        CapabilitySubject, ManagedActorRole,
-    };
+    use arkret_models_kernel::governance::grant_constraint::{CapabilitySubject, ManagedActorRole};
 
     use crate::grant_authority::{AuthorityError, validate_managed_service_sources as validate};
     let a = typed_managed_parent(201, &["ak.message.create"]);
@@ -1849,9 +1847,8 @@ fn current_authority_is_action_local_and_deduplicates_shared_ancestors() {
 fn authority_source_evaluation_keeps_the_original_service_quota_key() {
     let mut parent = typed_managed_parent(209, &["ak.realm.owner"]);
     parent.constraints = vec![rate(GrantConstraintScope::PerRealm)];
-    let arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(
-        service,
-    ) = &parent.subject
+    let arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(service) =
+        &parent.subject
     else {
         panic!("Service")
     };
@@ -2081,9 +2078,7 @@ fn a_missing_global_refusal_source_is_not_a_known_revocation() {
 
 #[test]
 fn member_read_source_requires_explicit_managed_role_and_exact_applet_binding() {
-    use arkret_models_kernel::governance::grant_constraint::{
-        CapabilitySubject, ManagedActorRole,
-    };
+    use arkret_models_kernel::governance::grant_constraint::{CapabilitySubject, ManagedActorRole};
 
     use crate::grant_authority::managed_service_source;
     let mut source = typed_managed_parent(223, &["ak.event.read"]);

@@ -23,7 +23,8 @@ pub const ALLOWED_WAKEUP_KINDS: &[&str] = &[
 ];
 
 /// Closed enum of `push_hint` values accepted in blind wakeups.
-pub const ALLOWED_PUSH_HINTS: &[&str] = &["new_message", "incoming_call", "mention_self", "l10n_key"];
+pub const ALLOWED_PUSH_HINTS: &[&str] =
+    &["new_message", "incoming_call", "mention_self", "l10n_key"];
 
 /// Return true if `value` is a valid `wakeup_kind` for blind wakeups.
 pub fn is_valid_wakeup_kind(value: &str) -> bool {

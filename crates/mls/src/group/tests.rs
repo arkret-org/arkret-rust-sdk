@@ -515,10 +515,8 @@ fn all_effective_scopes_use_station_verifiable_handshakes() {
     for scope in [
         realm_scope(),
         ScopeRef::Realm {
-            realm_id: RealmId::new(
-                "ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
-            )
-            .unwrap(),
+            realm_id: RealmId::new("ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV")
+                .unwrap(),
         },
     ] {
         assert_eq!(
@@ -528,10 +526,7 @@ fn all_effective_scopes_use_station_verifiable_handshakes() {
     }
 
     let sidecar = ScopeRef::Realm {
-        realm_id: RealmId::new(
-            "ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV",
-        )
-        .unwrap(),
+        realm_id: RealmId::new("ak:realm:AQdmOQIzsGDs6LjeW5Icy92GXh1n9_6SGgVCJJ_2a3FV").unwrap(),
     };
     assert_eq!(
         handshake_policy(&sidecar).unwrap(),

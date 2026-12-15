@@ -1,9 +1,9 @@
 //! A fresh endpoint's durable candidate, isolated from installed member state.
 
+use arkret_models_crypto::ContentRecoveryBinding;
 use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialRequestBody, MlsGroupStateMaterialResponseBody,
 };
-use arkret_models_crypto::ContentRecoveryBinding;
 use openmls::prelude::RatchetTreeIn;
 use zeroize::Zeroize;
 
@@ -300,10 +300,9 @@ impl PreparedMlsRecoveryExternalCommit {
             (payload.group_info_ref(), info),
             (payload.ratchet_tree_ref(), tree),
         ] {
-            let digest =
-                arkret_models_kernel::mls_group_state_material::material_digest_from_ref(
-                    reference,
-                )?;
+            let digest = arkret_models_kernel::mls_group_state_material::material_digest_from_ref(
+                reference,
+            )?;
             canonical::verify_digest(&bytes, digest.as_str())?;
         }
         self.evidence().verify_group(&self.candidate)?;

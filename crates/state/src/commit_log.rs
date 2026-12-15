@@ -298,10 +298,7 @@ mod tests {
         let store = MemoryAuthorityCommitStore::default();
         let realm_stream = StreamRef::Realm { realm_id: realm() };
         let sidecar_stream = StreamRef::Realm {
-            realm_id: RealmId::from_event_id(&EventId::from_digest(
-                DigestSuite::Sha256,
-                [2; 32],
-            )),
+            realm_id: RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [2; 32])),
         };
         let realm_event = event(3, ScopeRef::Realm { realm_id: realm() });
         let sidecar_event = event(4, sidecar_stream.scope_ref());

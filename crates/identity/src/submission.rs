@@ -574,13 +574,7 @@ mod tests {
             VerifiedSubmission::from_verified_events(request, std::slice::from_ref(&token))
                 .unwrap();
         let mut changed = verified.wire().clone();
-        changed
-            .event
-            .producer_proof
-            .as_mut()
-            .unwrap()
-            .jws
-            .push('A');
+        changed.event.producer_proof.as_mut().unwrap().jws.push('A');
         assert!(
             VerifiedSubmission::from_verified_events(changed, std::slice::from_ref(&token))
                 .is_err()

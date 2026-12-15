@@ -660,8 +660,10 @@ fn validate_controller_authority(event: &Event, genesis: &Event) -> Result<()> {
         || event.executed_by != genesis.executed_by
         || event.require_realm_id()? != arkret_wire::RealmId::from_event_id(&genesis.event_id)
     {
-        return Err(rejected(ErrorCode::SignatureInvalid,
-            "Agent control Event differs from accepted PCR genesis"));
+        return Err(rejected(
+            ErrorCode::SignatureInvalid,
+            "Agent control Event differs from accepted PCR genesis",
+        ));
     }
     Ok(())
 }

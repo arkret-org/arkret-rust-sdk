@@ -2,13 +2,13 @@
 //! Native episode, scope, inventory and monotonic-fence admission remain with
 //! the owning Stations; successful cryptography never substitutes those facts.
 
-use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
 use arkret_models_crypto::{
     ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupSelfResponseBody,
     ContentScopeRetirementDeliverySigningKey, ContentScopeRetirementProof,
     ContentScopeRetirementSigningKey, KeyOperationSignature,
 };
 use arkret_models_identity::AuthenticatedServiceResolution;
+use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
 use arkret_wire::{DidCoreId, DidUrl, Hash};
 use chrono::{DateTime, Utc};
 

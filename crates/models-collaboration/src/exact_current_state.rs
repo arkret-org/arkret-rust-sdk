@@ -6,10 +6,10 @@
 
 use std::sync::OnceLock;
 
+pub use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use arkret_wire::{
     CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, Result, StreamRef, WireError,
 };
-pub use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 

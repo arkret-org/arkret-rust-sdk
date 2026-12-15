@@ -27,10 +27,8 @@ fn scopes(realm: &RealmId) -> Vec<ScopeRef> {
             parent_scope: Box::new(ScopeRef::Realm {
                 realm_id: realm.clone(),
             }),
-            call_id: arkret_wire::CallId::new(
-                realm.as_str().replacen("ak:realm:", "ak:call:", 1),
-            )
-            .unwrap(),
+            call_id: arkret_wire::CallId::new(realm.as_str().replacen("ak:realm:", "ak:call:", 1))
+                .unwrap(),
         },
     ]
 }

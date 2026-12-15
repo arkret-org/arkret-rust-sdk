@@ -1147,11 +1147,11 @@ fn same_method_rotation_current_key_cannot_replace_historical_key() {
 
 #[test]
 fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature() {
+    use arkret_models_identity::ResolvedSignerKey;
     use arkret_models_kernel::authority_commit::{
         AccountDeviceHistoricalSignerFact, HistoricalProducerSignerFactEntry,
         historical_signer_facts_digest, validate_new_account_device_admission_fact,
     };
-    use arkret_models_identity::ResolvedSignerKey;
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     let seal_fact = |mut commit: StreamCommit| {
         let unsigned = canonical::unsigned_value(&commit, &["commit_id", "signature"]).unwrap();
@@ -1824,10 +1824,10 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
 
 #[test]
 fn service_original_fact_verifies_real_proof_and_rejects_replacement_installation() {
+    use arkret_models_identity::ServiceHistoricalSigningKey;
     use arkret_models_kernel::authority_commit::{
         HistoricalProducerSignerFact, ServiceHistoricalSignerFact,
     };
-    use arkret_models_identity::ServiceHistoricalSigningKey;
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     let chain = chain();
     let authority = verify(&chain).unwrap();
@@ -2227,13 +2227,13 @@ fn artifact_generation_lookup_cannot_borrow_a_returned_stations_later_window() {
 // Genuine Service histories and a genuinely verified authority chain qualify
 // the pure delivery verifier. No native retirement/import fact is asserted.
 mod cleanup_delivery {
-    use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
     use arkret_models_crypto::{
         ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupRetired,
         ContentRetiredScopeCleanup, ContentScopeRetirementDeliveryAttestation,
         ContentScopeRetirementProof,
     };
     use arkret_models_identity::AuthenticatedServiceResolution;
+    use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
     use rand_core::SeedableRng as _;
 
     use super::*;

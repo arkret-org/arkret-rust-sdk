@@ -271,12 +271,12 @@ fn independently_signed_recovery_source() -> (
     arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
     DateTime<Utc>,
 ) {
-    use arkret_models_kernel::authority_commit::{
-        AccountDeviceHistoricalSignerFact, HistoricalProducerSignerFact,
-    };
     use arkret_models_crypto::{
         ContentRecoveryBinding, ContentRecoverySourceAttestation, MlsCommitEnvelope,
         MlsCommitPayload, MlsGovernanceBindingPayload,
+    };
+    use arkret_models_kernel::authority_commit::{
+        AccountDeviceHistoricalSignerFact, HistoricalProducerSignerFact,
     };
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     use arkret_wire::{
@@ -436,9 +436,8 @@ fn origin_station_source_and_original_device_use_independent_methods_and_keys() 
         source.attestation.verification_method,
         event.producer_proof.as_ref().unwrap().verification_method
     );
-    let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(
-        device,
-    ) = &fact
+    let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(device) =
+        &fact
     else {
         unreachable!()
     };
@@ -479,9 +478,8 @@ fn neither_native_producer_nor_origin_service_can_substitute_its_key_for_the_oth
     assert!(verify_mls_recovery_source(&source).is_err());
     let (source, ..) = independently_signed_recovery_source();
     verify_mls_recovery_source(&source).unwrap();
-    let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(
-        device,
-    ) = &mut fact
+    let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(device) =
+        &mut fact
     else {
         unreachable!()
     };
@@ -507,7 +505,12 @@ fn independent_methods_preserve_original_fact_endpoint_authorization_time_and_pr
     let (source, event, fact, committed_at) = independently_signed_recovery_source();
     for mode in 0..5 {
         let mut changed = fact.clone();
-        let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(device)=&mut changed else{unreachable!()};
+        let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(
+            device,
+        ) = &mut changed
+        else {
+            unreachable!()
+        };
         match mode {
             0 => device.verification_method = source.attestation.verification_method.clone(),
             1 => {

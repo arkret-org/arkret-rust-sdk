@@ -340,7 +340,8 @@ mod tests {
 
     #[test]
     fn folder_flushes_buffered_deltas_before_dropped_without_advancing_cursor_to_drop() {
-        let mut folder = AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:start")));
+        let mut folder =
+            AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:start")));
         assert!(
             !folder
                 .push(frame(serde_json::json!({

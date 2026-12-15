@@ -67,8 +67,7 @@ pub use event_intent::{EventContentDraft, EventIntent};
 #[cfg(feature = "extension")]
 pub use event_payload::MessageEventPayload;
 pub use event_payload::{
-    EVENT_PAYLOAD_BINDINGS, EventPayloadBinding, EventPayloadExt, EventSpec,
-    validate_event_payload,
+    EVENT_PAYLOAD_BINDINGS, EventPayloadBinding, EventPayloadExt, EventSpec, validate_event_payload,
 };
 #[cfg(feature = "extension")]
 pub use ghost_profile::GhostActorProfileRequest;

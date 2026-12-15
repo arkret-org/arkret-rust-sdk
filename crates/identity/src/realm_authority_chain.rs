@@ -842,9 +842,11 @@ fn walk_history_parts(
     for transition in transitions {
         let handoff = &transition.handoff;
         let payload: arkret_models_kernel::events_payloads::RealmGovernanceStationChangePayload =
-            serde_json::from_value(serde_json::to_value(&transition.change_event.payload)
-                .map_err(|error| E::ChainBroken(error.to_string()))?)
-                .map_err(|error| E::ChainBroken(error.to_string()))?;
+            serde_json::from_value(
+                serde_json::to_value(&transition.change_event.payload)
+                    .map_err(|error| E::ChainBroken(error.to_string()))?,
+            )
+            .map_err(|error| E::ChainBroken(error.to_string()))?;
         if transition.change_event.kind != EventKind::RealmGovernanceStationChange
             || payload.expected_governance_generation != handoff.from_generation
             || payload.new_governance_station_id != handoff.to_service_id
