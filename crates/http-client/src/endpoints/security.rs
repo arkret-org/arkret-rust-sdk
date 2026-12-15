@@ -116,10 +116,11 @@ impl Client {
                 request,
             )
             .await?;
-        if outcome.transaction_id != request.terminal_receipt.transaction_id
-            || outcome.issued_session.account_id != request.terminal_receipt.account_id
+        if outcome.transaction_id != request.transaction_id
+            || outcome.issued_session.account_id
+                != request.accepted_device_possession_proof.account_id
             || outcome.issued_session.device_id.as_ref()
-                != Some(&request.terminal_receipt.new_device_id)
+                != Some(&request.accepted_device_possession_proof.device_id)
             || outcome.issued_session.session_public_key
                 != request.initial_session.session_public_key
             || outcome.issued_session.audience_id != request.initial_session.audience_id

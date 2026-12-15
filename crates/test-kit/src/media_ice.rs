@@ -1,23 +1,21 @@
-//! Signed ICE protocol material; no TURN allocation or live service admission.
+//! Unsigned ICE protocol fixture material; no TURN allocation or live service admission.
 
 use anyhow::Result;
 use arkret_models_collaboration::objects::media::{
-    MediaIceConfigurationRequestBody, MediaIceConfigurationResponseBody,
-    MediaIceConfigurationSignature, MediaIceServer, MediaIceSignatureAlgorithm,
+    MediaIceConfigurationRequestBody, MediaIceConfigurationResponseBody, MediaIceServer,
 };
 use chrono::{DateTime, Utc};
-use ed25519_dalek::Signer as _;
 
 use crate::service_identity::ServiceIdentityFixture;
 
-/// Structural signing material only: the fixed public TURN tag and placeholder
+/// Structural fixture material only: the fixed public TURN tag and placeholder
 /// credential provide no privacy, live issuance, allocation or admission evidence.
 pub fn signed_config(
     request: &MediaIceConfigurationRequestBody,
-    authority: &ServiceIdentityFixture,
+    _authority: &ServiceIdentityFixture,
     issued_at: DateTime<Utc>,
 ) -> Result<MediaIceConfigurationResponseBody> {
-    let mut outcome = MediaIceConfigurationResponseBody {
+    let outcome = MediaIceConfigurationResponseBody {
         scope_ref: request.scope_ref.clone(),
         call_id: request.call_id.clone(),
         actor_id: request.actor_id.clone(),
@@ -46,27 +44,8 @@ pub fn signed_config(
         turn_required: false,
         constraints: None,
         next_retry_at: None,
-        signature: MediaIceConfigurationSignature {
-            kid: authority.verification_method.to_string(),
-            signature_algorithm: MediaIceSignatureAlgorithm::Ed25519,
-            signature: "A".repeat(86),
-        },
         extensions: Default::default(),
     };
-    outcome.signature.signature = arkret_canonical::base64url_encode(
-        authority
-            .signing_key
-            .sign(&outcome.signature_input()?)
-            .to_bytes(),
-    );
-    let anchors = arkret_signatures::media::MediaServiceAnchors::new([(
-        authority.service_id.clone(),
-        authority.history.did.clone(),
-    )])?
-    .with_keys([(
-        authority.verification_method.to_string(),
-        authority.signing_key.verifying_key(),
-    )])?;
-    arkret_signatures::media::verify_ice_config_outcome(&outcome, &anchors)?;
+    arkret_signatures::media::verify_ice_config_outcome(&outcome)?;
     Ok(outcome)
 }

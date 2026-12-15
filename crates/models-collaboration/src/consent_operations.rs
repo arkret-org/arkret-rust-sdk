@@ -145,6 +145,7 @@ include!("generated/consent_operations_contracts.rs");
 pub use crate::call_invitation::{
     ConsentCurrentReadProof, ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody,
     ConsentCurrentReadState, ConsentCurrentSelector, ConsentCurrentSelectorKind, CurrentConsent,
+    HumanSelfConsentCurrentReadResponseBody, SelfConsentCurrentReadResponseBody,
 };
 
 impl ConsentValue {

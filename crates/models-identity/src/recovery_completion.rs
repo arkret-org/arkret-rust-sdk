@@ -5,7 +5,9 @@
 //! authenticated by the issuer; the original recovery grant remains historical.
 
 use arkret_models_crypto::RecoveryReceipt;
-use arkret_wire::{AccountId, DidCoreId, Hash, RecoveryCompletionAttestation, Result, WireError};
+use arkret_wire::{
+    AccountId, DidCoreId, Hash, RecoveryCompletionAttestation, Result, TransactionId, WireError,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -19,25 +21,32 @@ impl RecoveryCompletionGrantRequestBody {
     /// R is already signed before this digest is computed; the new PoP signs
     /// this intent, after which the complete request digest is computed.
     pub fn session_intent_digest(
-        receipt: &RecoveryReceipt,
+        transaction_id: &TransactionId,
+        receipt_digest: &Hash,
         initial_session: &InitialSessionGrantIntent,
     ) -> Result<Hash> {
-        sha256(
-            &serde_json::json!({"receipt_digest": receipt.receipt_digest()?, "initial_session": initial_session}),
-        )
+        sha256(&serde_json::json!({
+            "transaction_id": transaction_id,
+            "receipt_digest": receipt_digest,
+            "initial_session": initial_session,
+        }))
     }
 
     pub fn new(
-        terminal_receipt: RecoveryReceipt,
+        transaction_id: TransactionId,
+        receipt_digest: Hash,
         initial_session: InitialSessionGrantIntent,
         accepted_device_possession_proof: arkret_wire::AcceptedDeviceIssuePossessionProof,
     ) -> Result<Self> {
         let canonical_request_digest = sha256(&serde_json::json!({
-            "terminal_receipt": terminal_receipt, "initial_session": initial_session,
+            "transaction_id": transaction_id,
+            "receipt_digest": receipt_digest,
+            "initial_session": initial_session,
             "accepted_device_possession_proof": accepted_device_possession_proof,
         }))?;
         let request = Self {
-            terminal_receipt,
+            transaction_id,
+            receipt_digest,
             initial_session,
             accepted_device_possession_proof,
             canonical_request_digest,
@@ -56,15 +65,12 @@ impl RecoveryCompletionGrantRequestBody {
     }
 
     pub fn validate_structural(&self) -> Result<()> {
-        self.terminal_receipt.validate()?;
         self.initial_session.validate()?;
         let proof = &self.accepted_device_possession_proof;
         proof.validate_purpose(
             arkret_wire::AcceptedDeviceIssuePossessionPurpose::RecoveryCompletionGrantIssue,
         )?;
-        if proof.account_id != self.terminal_receipt.account_id
-            || proof.device_id != self.terminal_receipt.new_device_id
-            || self.initial_session.device_id != proof.device_id
+        if self.initial_session.device_id != proof.device_id
             || self.initial_session.audience_id != proof.audience_id
             || proof.holder_jkt
                 != self
@@ -72,7 +78,11 @@ impl RecoveryCompletionGrantRequestBody {
                     .session_public_key
                     .thumbprint_sha256()?
             || proof.session_intent_digest
-                != Self::session_intent_digest(&self.terminal_receipt, &self.initial_session)?
+                != Self::session_intent_digest(
+                    &self.transaction_id,
+                    &self.receipt_digest,
+                    &self.initial_session,
+                )?
             || self.canonical_request_digest != self.expected_canonical_request_digest()?
         {
             return Err(WireError::Protocol(
@@ -83,11 +93,12 @@ impl RecoveryCompletionGrantRequestBody {
     }
 
     /// Current authentication inputs come from the fresh verified handoff and
-    /// DPoP, never from decoding this request or the historical recovery grant.
-    /// Caller also checks current accepted replacement eligibility at the same
-    /// issuer cut and verifies the identity-key signature before issuance.
+    /// holder proof, never from decoding this request or the historical recovery
+    /// grant. Original R and C are supplied by the owning Station over the
+    /// authenticated deployment-internal channel.
     pub fn validate_first_issue(
         &self,
+        receipt: &RecoveryReceipt,
         completion: &RecoveryCompletionAttestation,
         account_subject: &Hash,
         handoff_digest: &Hash,
@@ -95,7 +106,7 @@ impl RecoveryCompletionGrantRequestBody {
         now: DateTime<Utc>,
     ) -> Result<()> {
         self.validate_structural()?;
-        self.validate_completion(completion)?;
+        self.validate_completion(receipt, completion)?;
         let proof = &self.accepted_device_possession_proof;
         if proof.account_subject != *account_subject
             || proof.account_handoff_grant_digest != *handoff_digest
@@ -103,19 +114,32 @@ impl RecoveryCompletionGrantRequestBody {
             || now < proof.issued_at
             || now >= proof.expires_at
         {
-            return Err(WireError::Protocol("completion first-issue proof is not bound to the fresh authenticated holder/window".into()));
+            return Err(WireError::Protocol(
+                "completion first-issue proof is not bound to the fresh authenticated holder/window"
+                    .into(),
+            ));
         }
         Ok(())
     }
 
-    pub fn validate_completion(&self, completion: &RecoveryCompletionAttestation) -> Result<()> {
+    pub fn validate_completion(
+        &self,
+        receipt: &RecoveryReceipt,
+        completion: &RecoveryCompletionAttestation,
+    ) -> Result<()> {
+        receipt.validate()?;
         completion.validate_structural()?;
-        let receipt = &self.terminal_receipt;
-        if completion.transaction_id != receipt.transaction_id
+        let proof = &self.accepted_device_possession_proof;
+        let actual_receipt_digest = receipt.receipt_digest()?;
+        if receipt.transaction_id != self.transaction_id
+            || actual_receipt_digest != self.receipt_digest
+            || proof.account_id != receipt.account_id
+            || proof.device_id != receipt.new_device_id
+            || completion.transaction_id != receipt.transaction_id
             || completion.account_id != receipt.account_id
             || completion.recovery_session_id != receipt.recovery_session_id
             || completion.terminal_receipt_id != receipt.receipt_id
-            || completion.terminal_receipt_digest != receipt.receipt_digest()?
+            || completion.terminal_receipt_digest != actual_receipt_digest
             || completion.replacement_device_id != receipt.new_device_id
             || completion.new_model_generation_ref != receipt.new_model_generation_ref
             || completion.completed_at < receipt.completed_at
@@ -140,9 +164,12 @@ impl RecoveryCompletionGrantRequestBody {
     /// under these bytes; changing request_id cannot create another issuance.
     pub fn operation_identity(&self, issuer_id: &DidCoreId) -> Result<Vec<u8>> {
         arkret_canonical::canonical_json_bytes(&serde_json::json!({
-            "issuer_id": issuer_id, "operation": "ak.gate.account.command.issue_recovery_completion_grant.v1",
-            "account_id": self.terminal_receipt.account_id, "transaction_id": self.terminal_receipt.transaction_id,
-        })).map_err(Into::into)
+            "issuer_id": issuer_id,
+            "operation": "ak.gate.account.command.issue_recovery_completion_grant.v1",
+            "account_id": self.accepted_device_possession_proof.account_id,
+            "transaction_id": self.transaction_id,
+        }))
+        .map_err(Into::into)
     }
 
     /// Once an issuer outcome exists, old PoP time/handoff are verified history.
@@ -157,7 +184,7 @@ impl RecoveryCompletionGrantRequestBody {
     ) -> Result<()> {
         if arkret_canonical::canonical_json_bytes(self)?
             != arkret_canonical::canonical_json_bytes(stored)?
-            || self.terminal_receipt.account_id != *account_id
+            || self.accepted_device_possession_proof.account_id != *account_id
             || self.accepted_device_possession_proof.holder_jkt != holder_jkt
         {
             return Err(WireError::Protocol(

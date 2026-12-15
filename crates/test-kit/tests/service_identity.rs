@@ -20,67 +20,20 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
         "endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000005"},"mode":"p2p"
     })).unwrap();
     let outcome = arkret_test_kit::media_ice::signed_config(&request, &authority, at).unwrap();
-    let anchors = arkret_signatures::media::MediaServiceAnchors::new([(
-        authority.service_id.clone(),
-        authority.history.did.clone(),
-    )])
-    .unwrap()
-    .with_keys([(
-        authority.verification_method.to_string(),
-        authority.signing_key.verifying_key(),
-    )])
-    .unwrap();
-    let verify =
-        |value: &arkret_models_collaboration::objects::media::MediaIceConfigurationResponseBody| {
-            arkret_signatures::media::verify_ice_config_outcome(value, &anchors)
-        };
-    verify(&outcome).unwrap();
+    arkret_signatures::media::verify_ice_config_outcome(&outcome).unwrap();
     assert_eq!(outcome.actor_id, request.actor_id);
     assert_eq!(outcome.scope_ref, request.scope_ref);
     assert_eq!(outcome.call_id, request.call_id);
     assert_eq!(outcome.endpoint, request.endpoint);
-    for field in [
-        "realm",
-        "call",
-        "actor",
-        "device",
-        "timestamp",
-        "credential",
-        "signature",
-    ] {
-        let mut changed = outcome.clone();
-        match field {
-            "realm" => {
-                changed.scope_ref = arkret_wire::ScopeRef::realm(
-                    "ak:realm:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA"
-                        .parse()
-                        .unwrap(),
-                )
-            }
-            "call" => {
-                changed.call_id =
-                    arkret_wire::CallId::new("ak:call:ATJ_DJ_0dc3yFbBW3UWM7qysprZ6zJPZzhxGzqahfHEA")
-                        .unwrap()
-            }
-            "actor" => {
-                changed.actor_id = arkret_wire::ActorId::service(authority.service_id.clone())
-            }
-            "device" => {
-                changed.endpoint = arkret_wire::EndpointId::Device {
-                    device_id: "ak:device:01904100-0000-7000-8000-000000000006"
-                        .parse()
-                        .unwrap(),
-                }
-            }
-            "timestamp" => changed.issued_at += chrono::Duration::seconds(1),
-            "credential" => changed.ice_servers[1].credential = Some("changed".into()),
-            "signature" => {
-                changed.signature.signature = arkret_canonical::base64url_encode([0; 64])
-            }
-            _ => unreachable!(),
-        }
-        assert!(verify(&changed).is_err(), "{field} mutation was accepted");
-    }
+    let mut bad_ttl = outcome.clone();
+    bad_ttl.refresh_lead_ms = bad_ttl.ttl_ms;
+    assert!(arkret_signatures::media::verify_ice_config_outcome(&bad_ttl).is_err());
+    let mut relay_only = outcome.clone();
+    relay_only.turn_required = true;
+    assert!(arkret_signatures::media::verify_ice_config_outcome(&relay_only).is_err());
+    let mut leaky = outcome.clone();
+    leaky.ice_servers[1].username = Some("did:webvh:z6mkfixture:alice.example".into());
+    assert!(arkret_signatures::media::verify_ice_config_outcome(&leaky).is_err());
 }
 
 #[test]

@@ -689,8 +689,106 @@ impl KeysBackupsDeleteChallenge {
         Ok(())
     }
 
+    /// Branch-bound delete-intent transcript for `recovery_unlock`.
+    pub fn delete_intent_transcript_for_recovery_unlock(
+        &self,
+        reason: Option<&str>,
+        recovery_session_id: &RecoverySessionId,
+    ) -> serde_json::Value {
+        let mut transcript = self.delete_intent_transcript(reason);
+        let map = transcript
+            .as_object_mut()
+            .expect("delete intent transcript is an object");
+        map.insert(
+            "authority_branch".to_owned(),
+            serde_json::Value::String("recovery_unlock".to_owned()),
+        );
+        map.insert(
+            "recovery_session_id".to_owned(),
+            serde_json::Value::String(recovery_session_id.to_string()),
+        );
+        transcript
+    }
+
+    /// Branch-bound delete-intent transcript for `trusted_recovery_service`.
+    pub fn delete_intent_transcript_for_trusted_recovery_service(
+        &self,
+        reason: Option<&str>,
+        recovery_session_id: &RecoverySessionId,
+    ) -> serde_json::Value {
+        let mut transcript = self.delete_intent_transcript(reason);
+        let map = transcript
+            .as_object_mut()
+            .expect("delete intent transcript is an object");
+        map.insert(
+            "authority_branch".to_owned(),
+            serde_json::Value::String("trusted_recovery_service".to_owned()),
+        );
+        map.insert(
+            "recovery_session_id".to_owned(),
+            serde_json::Value::String(recovery_session_id.to_string()),
+        );
+        transcript
+    }
+
+    /// Branch-bound delete-intent transcript for `device_quorum`.
+    pub fn delete_intent_transcript_for_device_quorum(
+        &self,
+        reason: Option<&str>,
+        min_device_count: u32,
+    ) -> serde_json::Value {
+        let mut transcript = self.delete_intent_transcript(reason);
+        let map = transcript
+            .as_object_mut()
+            .expect("delete intent transcript is an object");
+        map.insert(
+            "authority_branch".to_owned(),
+            serde_json::Value::String("device_quorum".to_owned()),
+        );
+        map.insert(
+            "min_device_count".to_owned(),
+            serde_json::Value::from(min_device_count),
+        );
+        transcript
+    }
+
     /// The single signed transcript for every high-risk backup-delete proof
-    /// branch (key-management.md §7.8.1). A missing reason is an explicit null.
+    /// branch (key-management.md §7.8.1). Binds `authority_branch` and the
+    /// branch-specific session/quorum anchor so proofs cannot be replayed across
+    /// high-risk branches. A missing reason is an explicit null.
+    pub fn delete_intent_transcript_for_proof(
+        &self,
+        reason: Option<&str>,
+        proof: &crate::HighRiskAuthorityProof,
+    ) -> serde_json::Value {
+        match proof {
+            crate::HighRiskAuthorityProof::RecoveryUnlock(body) => {
+                self.delete_intent_transcript_for_recovery_unlock(reason, &body.recovery_session_id)
+            }
+            crate::HighRiskAuthorityProof::TrustedRecoveryService(body) => self
+                .delete_intent_transcript_for_trusted_recovery_service(
+                    reason,
+                    &body.recovery_session_id,
+                ),
+            crate::HighRiskAuthorityProof::DeviceQuorum(body) => {
+                self.delete_intent_transcript_for_device_quorum(reason, body.min_device_count)
+            }
+        }
+    }
+
+    pub fn delete_intent_digest_for_proof(
+        &self,
+        reason: Option<&str>,
+        proof: &crate::HighRiskAuthorityProof,
+    ) -> arkret_wire::Result<Hash> {
+        self.validate()?;
+        Ok(Hash::new(arkret_canonical::canonical_sha256(
+            &self.delete_intent_transcript_for_proof(reason, proof),
+        )?)?)
+    }
+
+    /// Base backup-delete challenge transcript without branch binding.
+    /// Prefer `delete_intent_transcript_for_proof` for high-risk proof signing/verification.
     pub fn delete_intent_transcript(&self, reason: Option<&str>) -> serde_json::Value {
         let mut transcript = serde_json::to_value(self)
             .expect("typed backup-delete challenge always serializes")

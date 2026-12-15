@@ -23,12 +23,11 @@ pub const MAX_SECURITY_TRANSACTION_TTL: Duration = Duration::hours(24);
 pub const MAX_STEP_OUTPUT_REF_CHARS: usize = 2048;
 pub const RECOVERY_UNIT_EVENT_COUNT: usize = 2;
 
-pub const SECURITY_ROTATION_STEP_ORDER: [SecurityTransactionStep; 5] = [
+pub const SECURITY_ROTATION_STEP_ORDER: [SecurityTransactionStep; 4] = [
     SecurityTransactionStep::Revoke,
     SecurityTransactionStep::UploadNewMaterial,
     SecurityTransactionStep::SwitchAuthoritativePointer,
     SecurityTransactionStep::EraseOldMaterial,
-    SecurityTransactionStep::LocalCommit,
 ];
 
 /// Counterpart: `security-transaction.schema.json#/$defs/recovery_create_response_body`.
@@ -588,6 +587,54 @@ impl RecoveryTransactionCompletion {
     }
 }
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SecurityRotationAaApprovalPurpose {
+    SecurityRotationCreate,
+    SecurityRotationContinueIrreversiblePrefix,
+}
+
+/// Short-lived Account Authority gate approval for SecurityRotation creation or
+/// irreversible-prefix continuation (`security-transactions.md` §3).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SecurityRotationAaApproval {
+    pub issuer_id: DidCoreId,
+    pub station_id: DidCoreId,
+    pub account_id: AccountId,
+    pub authorizing_device_id: DeviceId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub device_generation: u64,
+    pub transaction_id: TransactionId,
+    pub prepared_plan_digest: Hash,
+    pub request_intent_digest: Hash,
+    pub purpose: SecurityRotationAaApprovalPurpose,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: DateTime<Utc>,
+    pub verification_method: DidUrl,
+    pub signature: Base64UrlString,
+}
+
+impl SecurityRotationAaApproval {
+    pub fn validate_structural(&self) -> Result<()> {
+        self.account_id.validate()?;
+        if self.station_id != self.account_id.station_id
+            || self.expires_at <= self.issued_at
+            || self.signature.as_str().is_empty()
+        {
+            return protocol("security rotation AA approval has invalid binding or window");
+        }
+        require_sha256("prepared_plan_digest", &self.prepared_plan_digest)?;
+        require_sha256("request_intent_digest", &self.request_intent_digest)?;
+        Ok(())
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecurityRotationTransactionCreateRequestBody {
@@ -598,6 +645,8 @@ pub struct SecurityRotationTransactionCreateRequestBody {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     pub prepared_plan: SecurityRotationPlan,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aa_rotation_approval: Option<SecurityRotationAaApproval>,
 }
 
 impl SecurityRotationTransactionCreateRequestBody {
@@ -652,7 +701,24 @@ impl SecurityRotationTransactionCreateRequestBody {
             authorizing_device_id,
             expires_at,
             prepared_plan,
+            aa_rotation_approval: None,
         })
+    }
+
+    pub fn with_aa_rotation_approval(
+        mut self,
+        approval: SecurityRotationAaApproval,
+    ) -> Result<Self> {
+        approval.validate_structural()?;
+        if approval.purpose != SecurityRotationAaApprovalPurpose::SecurityRotationCreate
+            || approval.account_id != self.account_id
+            || approval.authorizing_device_id != self.authorizing_device_id
+            || approval.transaction_id != self.transaction_id
+        {
+            return protocol("AA rotation approval does not match this create request");
+        }
+        self.aa_rotation_approval = Some(approval);
+        Ok(self)
     }
 
     pub fn validate(&self) -> Result<()> {

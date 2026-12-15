@@ -38,6 +38,7 @@
     "consent-operations.schema.json#/$defs/consent_current_read_proof": "crate::call_invitation::ConsentCurrentReadProof",
     "consent-operations.schema.json#/$defs/consent_current_read_request_body": "crate::call_invitation::ConsentCurrentReadRequestBody",
     "consent-operations.schema.json#/$defs/consent_current_read_response_body": "crate::call_invitation::ConsentCurrentReadResponseBody",
+    "consent-operations.schema.json#/$defs/human_self_consent_current_read_response_body": "crate::call_invitation::HumanSelfConsentCurrentReadResponseBody",
     "common-ids.schema.json#/$defs/did_url": "arkret_wire::DidUrl",
     "consent-private-operations.schema.json#/$defs/holder_session_context/properties/kind": "crate::consent_private::ConsentPrivateHolderSessionContextKind",
     "consent-private-operations.schema.json#/$defs/holder_session_context": "crate::consent_private::ConsentPrivateHolderSessionContext",
@@ -105,7 +106,7 @@
     "realm-actor.schema.json#/$defs/resource/properties/kind": "crate::RealmActorResourceKind",
     "event-payload.schema.json#/$defs/consent_permission": "crate::events_payloads::consent::ConsentPermission",
     "event-payload.schema.json#/$defs/consent_replace_payload": "crate::events_payloads::consent::ConsentReplacePayload",
-    "consent-operations.schema.json#/$defs/consent_current_read_response_body/properties/current": "crate::call_invitation::ConsentCurrentReadState",
+    "consent-operations.schema.json#/$defs/consent_current_read_state": "crate::call_invitation::ConsentCurrentReadState",
     "current-state.schema.json#/$defs/revision": "arkret_wire::CurrentRevision",
     "realm-invite-link.schema.json#/$defs/realm_invite_link_id": "arkret_wire::RealmInviteLinkId",
     "realm-join-intake.schema.json#/$defs/request_id": "arkret_wire::RequestId",
@@ -15175,6 +15176,69 @@
               }
             }
           }
+        },
+        {
+          "name": "HumanSelfConsentCurrentReadResponseBody",
+          "schema": "consent-operations.schema.json#/$defs/human_self_consent_current_read_response_body",
+          "rust": {
+            "signature": "pub struct HumanSelfConsentCurrentReadResponseBody",
+            "attributes": [
+              "#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "request_digest": {
+                "name": "request_digest",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              },
+              "realm_id": {
+                "name": "realm_id",
+                "visibility": "pub",
+                "type": "arkret_wire::RealmId",
+                "attributes": []
+              },
+              "governance_generation": {
+                "name": "governance_generation",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]",
+                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = String)))]"
+                ]
+              },
+              "effective_stream_head": {
+                "name": "effective_stream_head",
+                "visibility": "pub",
+                "type": "arkret_wire::CommitStreamHead",
+                "attributes": []
+              },
+              "evaluated_at": {
+                "name": "evaluated_at",
+                "visibility": "pub",
+                "type": "chrono::DateTime<chrono::Utc>",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
+                ]
+              },
+              "expires_at": {
+                "name": "expires_at",
+                "visibility": "pub",
+                "type": "chrono::DateTime<chrono::Utc>",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
+                ]
+              },
+              "current": {
+                "name": "current",
+                "visibility": "pub",
+                "type": "crate::call_invitation::ConsentCurrentReadState",
+                "attributes": []
+              }
+            }
+          }
         }
       ]
     },
@@ -20720,10 +20784,16 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "terminal_receipt": {
-                "name": "terminal_receipt",
+              "transaction_id": {
+                "name": "transaction_id",
                 "visibility": "pub",
-                "type": "RecoveryReceipt",
+                "type": "TransactionId",
+                "attributes": []
+              },
+              "receipt_digest": {
+                "name": "receipt_digest",
+                "visibility": "pub",
+                "type": "Hash",
                 "attributes": []
               },
               "initial_session": {
@@ -20761,7 +20831,7 @@
               "transaction_id": {
                 "name": "transaction_id",
                 "visibility": "pub",
-                "type": "arkret_wire::TransactionId",
+                "type": "TransactionId",
                 "attributes": []
               },
               "issued_session": {

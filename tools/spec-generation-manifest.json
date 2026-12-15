@@ -471,7 +471,8 @@
         "CurrentConsent",
         "ConsentCurrentReadProof",
         "ConsentCurrentReadRequestBody",
-        "ConsentCurrentReadResponseBody"
+        "ConsentCurrentReadResponseBody",
+        "HumanSelfConsentCurrentReadResponseBody"
       ]
     },
     {

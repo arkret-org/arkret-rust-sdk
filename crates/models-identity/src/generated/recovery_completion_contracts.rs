@@ -8,7 +8,8 @@
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecoveryCompletionGrantRequestBody {
-    pub terminal_receipt: RecoveryReceipt,
+    pub transaction_id: TransactionId,
+    pub receipt_digest: Hash,
     pub initial_session: InitialSessionGrantIntent,
     pub accepted_device_possession_proof: arkret_wire::AcceptedDeviceIssuePossessionProof,
     pub canonical_request_digest: Hash,
@@ -20,7 +21,7 @@ pub struct RecoveryCompletionGrantRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IssueRecoveryCompletionGrantResponseBody {
-    pub transaction_id: arkret_wire::TransactionId,
+    pub transaction_id: TransactionId,
     pub issued_session: crate::session_credential::SessionGrantResponseBody,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,

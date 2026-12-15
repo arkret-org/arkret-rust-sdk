@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=36, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=68, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=70, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -326,6 +326,8 @@ pub enum DomainSeparationId {
     KeyTransparencyLogHeadV1,
     KeypackageClaimTerminalReceiptV1,
     KeypackageConsumeReceiptV1,
+    KeypackagePeerClaimAuthorizationV1,
+    KeypackagePeerClaimReceiptV1,
     KeypackageClaimAttestationV1,
     KeypackageDisposalV1,
     MlsRecipientDurableReceiptV1,
@@ -398,6 +400,8 @@ impl DomainSeparationId {
         Self::KeyTransparencyLogHeadV1,
         Self::KeypackageClaimTerminalReceiptV1,
         Self::KeypackageConsumeReceiptV1,
+        Self::KeypackagePeerClaimAuthorizationV1,
+        Self::KeypackagePeerClaimReceiptV1,
         Self::KeypackageClaimAttestationV1,
         Self::KeypackageDisposalV1,
         Self::MlsRecipientDurableReceiptV1,
@@ -485,6 +489,10 @@ impl DomainSeparationId {
     pub const KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
         "ak.keypackage.claim_terminal_receipt.v1";
     pub const KEYPACKAGE_CONSUME_RECEIPT_V1: &'static str = "ak.keypackage.consume_receipt.v1";
+    pub const KEYPACKAGE_PEER_CLAIM_AUTHORIZATION_V1: &'static str =
+        "ak.keypackage.peer_claim_authorization.v1";
+    pub const KEYPACKAGE_PEER_CLAIM_RECEIPT_V1: &'static str =
+        "ak.keypackage.peer_claim_receipt.v1";
     pub const KEYPACKAGE_CLAIM_ATTESTATION_V1: &'static str = "ak.keypackage_claim_attestation.v1";
     pub const KEYPACKAGE_DISPOSAL_V1: &'static str = "ak.keypackage_disposal.v1";
     pub const MLS_RECIPIENT_DURABLE_RECEIPT_V1: &'static str =
@@ -586,6 +594,10 @@ impl DomainSeparationId {
             Self::KeyTransparencyLogHeadV1 => Self::KEY_TRANSPARENCY_LOG_HEAD_V1,
             Self::KeypackageClaimTerminalReceiptV1 => Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
             Self::KeypackageConsumeReceiptV1 => Self::KEYPACKAGE_CONSUME_RECEIPT_V1,
+            Self::KeypackagePeerClaimAuthorizationV1 => {
+                Self::KEYPACKAGE_PEER_CLAIM_AUTHORIZATION_V1
+            }
+            Self::KeypackagePeerClaimReceiptV1 => Self::KEYPACKAGE_PEER_CLAIM_RECEIPT_V1,
             Self::KeypackageClaimAttestationV1 => Self::KEYPACKAGE_CLAIM_ATTESTATION_V1,
             Self::KeypackageDisposalV1 => Self::KEYPACKAGE_DISPOSAL_V1,
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
@@ -701,6 +713,10 @@ impl DomainSeparationId {
                 Some(Self::KeypackageClaimTerminalReceiptV1)
             }
             Self::KEYPACKAGE_CONSUME_RECEIPT_V1 => Some(Self::KeypackageConsumeReceiptV1),
+            Self::KEYPACKAGE_PEER_CLAIM_AUTHORIZATION_V1 => {
+                Some(Self::KeypackagePeerClaimAuthorizationV1)
+            }
+            Self::KEYPACKAGE_PEER_CLAIM_RECEIPT_V1 => Some(Self::KeypackagePeerClaimReceiptV1),
             Self::KEYPACKAGE_CLAIM_ATTESTATION_V1 => Some(Self::KeypackageClaimAttestationV1),
             Self::KEYPACKAGE_DISPOSAL_V1 => Some(Self::KeypackageDisposalV1),
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
@@ -1237,6 +1253,9 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         binding_fields: &[
             "payload_digest",
             "operation",
+            "authority_branch",
+            "recovery_session_id?",
+            "min_device_count?",
             "request_id",
             "account_id",
             "backup_id",

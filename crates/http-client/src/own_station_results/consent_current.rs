@@ -6,6 +6,7 @@ use arkret_identity::{
 };
 use arkret_models_collaboration::consent_operations::{
     ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody,
+    HumanSelfConsentCurrentReadResponseBody, SelfConsentCurrentReadResponseBody,
 };
 use arkret_models_identity::{AuthenticatedServiceResolution, DidDocument};
 use arkret_wire::{
@@ -192,6 +193,32 @@ impl ConsentCurrentReadAuthority {
         Ok(current.normalized_did_document)
     }
 
+    fn verify_human_self_outcome(
+        &self,
+        request: &ConsentCurrentReadRequestBody,
+        outcome: &HumanSelfConsentCurrentReadResponseBody,
+        now: DateTime<Utc>,
+    ) -> Result<()> {
+        if self.human_session.is_none() || self.generation != 0 || outcome.realm_id != self.realm_id
+        {
+            return Err(protocol(
+                "unsigned Human self Consent read requires a Human fixed-origin PCR anchored at generation 0",
+            ));
+        }
+        outcome.validate_for_request(request, now)?;
+        let head = &outcome.effective_stream_head;
+        if head.stream_ref != self.minimum_head.stream_ref
+            || head.stream_position < self.minimum_head.stream_position
+            || (head.stream_position == self.minimum_head.stream_position
+                && head.commit_id != self.minimum_head.commit_id)
+        {
+            return Err(protocol(
+                "Human self Consent current read rolls back or forks its independently verified head",
+            ));
+        }
+        Ok(())
+    }
+
     fn verify_outcome(
         &self,
         request: &ConsentCurrentReadRequestBody,
@@ -246,9 +273,54 @@ impl ConsentCurrentReadAuthority {
 }
 
 impl OwnStationStateClient {
-    /// Return a session-bound Consent value only after independently checking
-    /// its registered PCR, authority tenure, current assertion method and JWS.
-    /// Ordinary own-Station synchronization keeps its separate trust contract.
+    /// Return a session-bound self Consent value using the pre-anchored holder
+    /// principal type (`consent-model.md` §6.3.1):
+    /// - Human fixed-origin own-Station PCR at generation 0: accepts the closed unsigned
+    ///   `HumanSelfConsentCurrentReadResponseBody` without DID/JWS overhead while enforcing
+    ///   request/PCR/head/freshness invariants.
+    /// - Organization PCR: requires the signed `ConsentCurrentReadResponseBody` anchored to an
+    ///   independently resolved current assertion method.
+    pub async fn consent_current_self(
+        &self,
+        request: &ConsentCurrentReadRequestBody,
+        registered_pcr: &RealmId,
+        authority: &ConsentCurrentReadAuthority,
+    ) -> Result<
+        BoundOwnStationResponse<ConsentCurrentReadRequestBody, SelfConsentCurrentReadResponseBody>,
+    > {
+        authority.validate_client(self, request, registered_pcr)?;
+        if authority.human_session.is_some() {
+            let value = self.client.human_self_consent_current_read(request).await?;
+            authority.verify_human_self_outcome(request, &value, Utc::now())?;
+            authority.validate_client(self, request, registered_pcr)?;
+            let valid_until = value.expires_at;
+            let mut response = self.bind(
+                request.clone(),
+                SelfConsentCurrentReadResponseBody::HumanSelf(value),
+            )?;
+            response.valid_until = Some(valid_until);
+            response.value()?;
+            return Ok(response);
+        }
+        let document = authority.current_document(self).await?;
+        let signed = self
+            .consent_current_with_document(request, registered_pcr, authority, &document)
+            .await?;
+        let valid_until = signed.valid_until;
+        let value = signed.value()?.clone();
+        let mut response = self.bind(
+            request.clone(),
+            SelfConsentCurrentReadResponseBody::Signed(value),
+        )?;
+        response.valid_until = valid_until;
+        response.value()?;
+        Ok(response)
+    }
+
+    /// Return a session-bound signed Consent value only after independently
+    /// checking its registered PCR, authority tenure, current assertion method
+    /// and JWS. Ordinary own-Station synchronization keeps its separate trust
+    /// contract.
     pub async fn consent_current(
         &self,
         request: &ConsentCurrentReadRequestBody,

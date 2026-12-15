@@ -276,6 +276,116 @@ impl ConsentCurrentReadResponseBody {
     }
 }
 
+impl HumanSelfConsentCurrentReadResponseBody {
+    pub fn validate_for_request(
+        &self,
+        request: &ConsentCurrentReadRequestBody,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> arkret_wire::Result<()> {
+        request.validate()?;
+        if self.request_digest != canonical_request_digest(request)?
+            || self.governance_generation != 0
+            || self.expires_at <= self.evaluated_at
+            || self.expires_at <= now
+            || self.expires_at > self.evaluated_at + chrono::Duration::seconds(30)
+            || self.effective_stream_head.stream_ref
+                != (arkret_wire::StreamRef::Realm {
+                    realm_id: self.realm_id.clone(),
+                })
+        {
+            return Err(invalid(
+                "Human self Consent current read is stale, non-zero generation, or bound to a different request",
+            ));
+        }
+        if let ConsentCurrentReadState::Present { current_state } = &self.current {
+            let crate::events_payloads::consent::ConsentPeer::Actor { actor_id } = &request.peer;
+            if &current_state.selector.peer_id != actor_id
+                || current_state.source_stream_ref != self.effective_stream_head.stream_ref
+                || current_state.revision.stream_position
+                    > self.effective_stream_head.stream_position
+            {
+                return Err(invalid(
+                    "Human self Consent read contains an unrelated current subject or revision",
+                ));
+            }
+            current_state.value.validate()?;
+        }
+        Ok(())
+    }
+
+    pub fn permits(
+        &self,
+        request: &ConsentCurrentReadRequestBody,
+        scope: arkret_wire::ConsentScope,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> bool {
+        self.validate_for_request(request, now).is_ok()
+            && matches!(&self.current, ConsentCurrentReadState::Present { current_state } if current_state.value.permissions.iter().any(|p| permission_permits(p, scope, now)))
+    }
+}
+
+/// Closed union for `ak.self.consent.read.current.v1` (`consent-model.md` §6.3.1).
+/// Branch selection MUST come from the verified holder principal type before the
+/// request, never from response-claimed `governance_generation == 0` or omitted `proof`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum SelfConsentCurrentReadResponseBody {
+    Signed(ConsentCurrentReadResponseBody),
+    HumanSelf(HumanSelfConsentCurrentReadResponseBody),
+}
+
+impl SelfConsentCurrentReadResponseBody {
+    pub fn request_digest(&self) -> &str {
+        match self {
+            Self::Signed(v) => &v.request_digest,
+            Self::HumanSelf(v) => &v.request_digest,
+        }
+    }
+
+    pub fn realm_id(&self) -> &arkret_wire::RealmId {
+        match self {
+            Self::Signed(v) => &v.realm_id,
+            Self::HumanSelf(v) => &v.realm_id,
+        }
+    }
+
+    pub fn governance_generation(&self) -> u64 {
+        match self {
+            Self::Signed(v) => v.governance_generation,
+            Self::HumanSelf(v) => v.governance_generation,
+        }
+    }
+
+    pub fn effective_stream_head(&self) -> &arkret_wire::CommitStreamHead {
+        match self {
+            Self::Signed(v) => &v.effective_stream_head,
+            Self::HumanSelf(v) => &v.effective_stream_head,
+        }
+    }
+
+    pub fn current(&self) -> &ConsentCurrentReadState {
+        match self {
+            Self::Signed(v) => &v.current,
+            Self::HumanSelf(v) => &v.current,
+        }
+    }
+
+    pub fn evaluated_at(&self) -> chrono::DateTime<chrono::Utc> {
+        match self {
+            Self::Signed(v) => v.evaluated_at,
+            Self::HumanSelf(v) => v.evaluated_at,
+        }
+    }
+
+    pub fn expires_at(&self) -> chrono::DateTime<chrono::Utc> {
+        match self {
+            Self::Signed(v) => v.expires_at,
+            Self::HumanSelf(v) => v.expires_at,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

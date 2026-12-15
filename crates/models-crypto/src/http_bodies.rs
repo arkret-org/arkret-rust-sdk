@@ -1528,7 +1528,7 @@ pub fn keypackage_claim_authorization_signing_bytes(
         service_binding,
     };
     let canonical = arkret_canonical::canonical_json_bytes(&transcript)?;
-    let mut bytes = b"ak.peer-keypackage-claim-authorization-v1\n".to_vec();
+    let mut bytes = b"ak.keypackage.peer_claim_authorization.v1\n".to_vec();
     bytes.extend(canonical);
     Ok(bytes)
 }
@@ -1564,7 +1564,7 @@ pub fn peer_keypackage_claim_receipt_signing_bytes(
         expires_at: receipt.expires_at,
     };
     let canonical = arkret_canonical::canonical_json_bytes(&unsigned)?;
-    let mut bytes = b"ak.peer-keypackage-claim-receipt-v1\n".to_vec();
+    let mut bytes = b"ak.keypackage.peer_claim_receipt.v1\n".to_vec();
     bytes.extend(canonical);
     Ok(bytes)
 }

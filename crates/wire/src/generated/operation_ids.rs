@@ -4313,7 +4313,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/consent-operations.schema.json#/$defs/consent_current_read_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/consent-operations.schema.json#/$defs/consent_current_read_response_body",
+            "schemas/consent-operations.schema.json#/$defs/self_consent_current_read_response_body",
         ),
         uncertain_outcome: Some("{\"strategy\":\"requery\"}"),
         durable_effect: Some(DurableEffectDescriptor {

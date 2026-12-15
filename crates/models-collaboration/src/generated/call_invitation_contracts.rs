@@ -299,3 +299,22 @@ pub struct ConsentCurrentReadResponseBody {
     pub expires_at: chrono::DateTime<chrono::Utc>,
     pub proof: ConsentCurrentReadProof,
 }
+
+/// Counterpart:
+/// `consent-operations.schema.json#/$defs/human_self_consent_current_read_response_body`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct HumanSelfConsentCurrentReadResponseBody {
+    pub request_digest: String,
+    pub realm_id: arkret_wire::RealmId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub governance_generation: u64,
+    pub effective_stream_head: arkret_wire::CommitStreamHead,
+    pub current: crate::call_invitation::ConsentCurrentReadState,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub evaluated_at: chrono::DateTime<chrono::Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: chrono::DateTime<chrono::Utc>,
+}

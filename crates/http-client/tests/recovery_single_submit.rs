@@ -75,10 +75,7 @@ async fn completion_issue_uses_original_receipt_and_fresh_holder_without_client_
         .issue_recovery_completion_grant(&request)
         .await
         .unwrap();
-    assert_eq!(
-        response.transaction_id,
-        request.terminal_receipt.transaction_id
-    );
+    assert_eq!(response.transaction_id, request.transaction_id);
     let sent = server.join().unwrap();
     assert_eq!(
         sent,

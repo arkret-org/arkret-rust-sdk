@@ -34,6 +34,24 @@ impl Client {
         outcome.validate_for_request(request, outcome.governance_generation, chrono::Utc::now())?;
         Ok(outcome)
     }
+
+    /// Structural transport for the unsigned Human fixed-origin own-Station PCR
+    /// self read at generation 0 (`consent-model.md` §6.3.1). Callers MUST only
+    /// invoke this branch after independently anchoring the holder as a Human
+    /// fixed-origin PCR on its authenticated owning Station; Organization PCRs
+    /// and peer proxy reads MUST use `consent_current_read`.
+    pub async fn human_self_consent_current_read(
+        &self,
+        request: &arkret_models_collaboration::call_invitation::ConsentCurrentReadRequestBody,
+    ) -> Result<arkret_models_collaboration::call_invitation::HumanSelfConsentCurrentReadResponseBody>
+    {
+        request.validate()?;
+        let outcome: arkret_models_collaboration::call_invitation::HumanSelfConsentCurrentReadResponseBody =
+            self.send_operation(Operation::SelfConsentReadCurrentV1, request)
+                .await?;
+        outcome.validate_for_request(request, chrono::Utc::now())?;
+        Ok(outcome)
+    }
     pub async fn media_ice_config(
         &self,
         request: &MediaIceConfigurationRequestBody,
