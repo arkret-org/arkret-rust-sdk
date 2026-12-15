@@ -40,7 +40,7 @@ pub struct PeerStreamScanResponseBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub readable_floor: Option<arkret_wire::ReadableFloor>,
     pub truncated: bool,
-    pub producer_signer_facts: Vec<HistoricalProducerSignerFactEntry>,
+    pub producer_signer_facts: Vec<HistoricalProducerSignerFact>,
 }
 
 /// Counterpart:

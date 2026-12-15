@@ -338,7 +338,6 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         authorization: binding,
         key_state_witness: AgentKeyStateWitness {
             commit_id: last.commit_id.clone(),
-            commit: last.clone(),
             current_state: current(
                 &last,
                 CurrentSelector::AgentKey {
@@ -350,7 +349,6 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         },
         agent_lifecycle_witness: AgentLifecycleWitness {
             commit_id: first.commit_id.clone(),
-            commit: first.clone(),
             current_state: current(
                 &first,
                 CurrentSelector::AgentStatus {
@@ -358,26 +356,14 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
                 },
                 json!("active"),
             ),
-            accepted_status_event: genesis.clone(),
+            accepted_status_event: None,
             provenance: AgentLifecycleProvenance::Genesis {
                 realm_create_event_id: genesis.event_id.clone(),
             },
         },
-        commit_lineages: vec![
-            AgentCommitLineage {
-                witness_commit_id: first.commit_id.clone(),
-                predecessor_commit_ids: vec![first.commit_id.clone(), last.commit_id.clone()],
-            },
-            AgentCommitLineage {
-                witness_commit_id: last.commit_id.clone(),
-                predecessor_commit_ids: vec![last.commit_id.clone()],
-            },
-        ],
-        commits: vec![first.clone(), last.clone()],
+        commits: vec![first, last.clone()],
         authority_bundle: AgentAcceptedAuthorityBundle {
             realm_id: genesis.require_realm_id().unwrap(),
-            genesis_event: genesis.clone(),
-            genesis_commit: first,
             signer_histories: vec![station.service_resolution.clone()],
         },
         signer_dependencies: vec![AgentSignerDependency::AccountDevice {

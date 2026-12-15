@@ -1932,11 +1932,64 @@ fn signed_receipt_canonical_signing_bytes(
     keypackage_signing_input(&format!("{domain}\n"), &unsigned)
 }
 
+/// Self-consume wire projection of [`KeyPackageConsumeReceipt`] omitting the
+/// echoed `recipient_durable_receipt`. The signature still covers the full
+/// five-member receipt reconstructed locally from the frozen request.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeyPackageConsumeReceiptProjection {
+    pub domain: NonEmptyString,
+    pub request_digest: Hash,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub consumed_at: DateTime<Utc>,
+    #[serde(with = "write_signature")]
+    pub signature: KeyOperationSignature,
+}
+
+impl KeyPackageConsumeReceiptProjection {
+    #[must_use]
+    pub fn from_receipt(receipt: &KeyPackageConsumeReceipt) -> Self {
+        Self {
+            domain: receipt.domain.clone(),
+            request_digest: receipt.request_digest.clone(),
+            consumed_at: receipt.consumed_at,
+            signature: receipt.signature.clone(),
+        }
+    }
+
+    pub fn reconstruct(
+        &self,
+        frozen_request: RecipientMlsDurableReceipt,
+    ) -> Result<KeyPackageConsumeReceipt, &'static str> {
+        let receipt = KeyPackageConsumeReceipt {
+            domain: self.domain.clone(),
+            request_digest: self.request_digest.clone(),
+            recipient_durable_receipt: frozen_request,
+            consumed_at: self.consumed_at,
+            signature: self.signature.clone(),
+        };
+        receipt.validate_shape()?;
+        Ok(receipt)
+    }
+}
+
+/// Public Ed25519 signing key selected by the authenticated Station for the
+/// enclosing [`KeyPackagesConsumeResponseBody`].
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeyPackageConsumeSigningKey {
+    pub verification_method: DidUrl,
+    pub public_key_base64url: Base64UrlString,
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesConsumeResponseBody {
-    pub consume_receipt: KeyPackageConsumeReceipt,
+    pub consume_receipt: KeyPackageConsumeReceiptProjection,
+    pub consume_signing_key: KeyPackageConsumeSigningKey,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

@@ -2,7 +2,6 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
-// Input: schemas/authenticated-signer-resolution-evidence.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/service-operation-dtos.schema.json
 // Input: schemas/string-profiles.schema.json
@@ -102,9 +101,6 @@ pub struct KeyState {
     pub authorized_public_key_digest: Option<Hash>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub active_authorizations: Vec<AgentKeyAuthorizationState>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub signer_resolution_evidence_ref: Option<SignerEvidenceRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub current_signer_evidence: Option<KeyStateCurrentSignerEvidence>,

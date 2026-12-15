@@ -5571,7 +5571,9 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         request_schema_ref: Some(
             "schemas/security-transaction.schema.json#/$defs/security_transaction_create_request_body",
         ),
-        response_schema_ref: Some("schemas/security-transaction.schema.json"),
+        response_schema_ref: Some(
+            "schemas/security-transaction.schema.json#/$defs/security_transaction_create_response_body",
+        ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,

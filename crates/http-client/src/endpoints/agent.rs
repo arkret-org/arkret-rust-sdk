@@ -127,11 +127,12 @@ impl Client {
         let view: AgentRuntimeSelfView = self.get_operation(path).await?;
         let signer = &view.current_signer_evidence.authenticated_signer_evidence;
         if view.agent_account_id.principal_id.as_str() != agent_id
+            || signer.signer_kind != arkret_models_identity::AuthenticatedSignerKind::Agent
             || signer.subject_id.as_str() != agent_id
             || signer.verification_method != view.verification_method
             || view
                 .current_signer_evidence
-                .validate_against(&view.signer_resolution_evidence_ref)
+                .validate_against(&view.current_signer_evidence.signer_resolution_evidence_ref)
                 .is_err()
         {
             return Err(Error::Protocol(
@@ -284,10 +285,6 @@ mod tests {
                     "committed_event_ref": {
                         "event_id": "ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G",
                         "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
-                        "stream_ref": {
-                            "kind": "realm",
-                            "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
-                        },
                         "stream_position": 12
                     }
                 },

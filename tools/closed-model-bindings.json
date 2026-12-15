@@ -823,14 +823,6 @@
                   "#[serde(default, skip_serializing_if = \"Vec::is_empty\")]"
                 ]
               },
-              "signer_resolution_evidence_ref": {
-                "name": "signer_resolution_evidence_ref",
-                "visibility": "pub",
-                "type": "Option<SignerEvidenceRef>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
               "current_signer_evidence": {
                 "name": "current_signer_evidence",
                 "visibility": "pub",
@@ -9539,12 +9531,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "session_grant": {
-                "name": "session_grant",
-                "visibility": "pub",
-                "type": "SessionGrantSecret",
-                "attributes": []
-              },
               "audience_id": {
                 "name": "audience_id",
                 "visibility": "pub",
@@ -9707,30 +9693,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "request_id": {
-                "name": "request_id",
-                "visibility": "pub",
-                "type": "RequestId",
-                "attributes": []
-              },
-              "principal_id": {
-                "name": "principal_id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "device_id": {
-                "name": "device_id",
-                "visibility": "pub",
-                "type": "DeviceId",
-                "attributes": []
-              },
-              "audience_id": {
-                "name": "audience_id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
               "accepted_device_possession_proof": {
                 "name": "accepted_device_possession_proof",
                 "visibility": "pub",
@@ -9750,12 +9712,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "session_grant": {
-                "name": "session_grant",
-                "visibility": "pub",
-                "type": "SessionGrantSecret",
-                "attributes": []
-              },
               "audience_id": {
                 "name": "audience_id",
                 "visibility": "pub",
@@ -12367,7 +12323,7 @@
               "producer_signer_facts": {
                 "name": "producer_signer_facts",
                 "visibility": "pub",
-                "type": "Vec<HistoricalProducerSignerFactEntry>",
+                "type": "Vec<HistoricalProducerSignerFact>",
                 "attributes": []
               }
             }
@@ -24894,6 +24850,42 @@
       "schema": "event-payload.schema.json#/$defs/message_metadata/properties/sidecar_exchange_ref",
       "category": "domain_semantics",
       "reason": "SidecarExchangeRef: Keep the typed private Sidecar reference and its event identity in the authoring API."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeTargetConfig",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_target_config",
+      "category": "domain_semantics",
+      "reason": "Cross-implementation five-field Agent runtime target configuration derived from accepted provision receipts (ruling 1331)."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeConnectionConfig",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_connection_config",
+      "category": "domain_semantics",
+      "reason": "Cross-implementation eight-field Agent runtime connection configuration binding authority_commit_id to the covering authorize StreamCommit (ruling 1331)."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/http_bodies.rs::KeyPackageConsumeReceiptProjection",
+      "schema": "keypackage-operations.schema.json#/$defs/keypackage_consume_receipt_projection",
+      "category": "domain_semantics",
+      "reason": "Four-field self-consume wire projection with local reconstruction and verification helpers over frozen recipient_durable_receipt (ruling 1426)."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/http_bodies.rs::KeyPackageConsumeSigningKey",
+      "schema": "mls-roster-authority.schema.json#/$defs/roster_signing_key",
+      "category": "domain_semantics",
+      "reason": "Inline Station Ed25519 signing key paired with self-consume response projection (ruling 1426)."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/security_transaction.rs::RecoveryCreateResponseBody",
+      "schema": "security-transaction.schema.json#/$defs/recovery_create_response_body",
+      "category": "domain_semantics",
+      "reason": "Recovery create response projection omitting echoed recovery_receipt while resource.get retains full completion (ruling 1427)."
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::HistoricalTargetRef",
+      "schema": "signer-key-operations.schema.json#/$defs/historical_target_ref",
+      "category": "domain_semantics",
+      "reason": "Three-coordinate historical target within the enclosing query stream_ref with CommittedEventRef conversion helpers (ruling 1428)."
     }
   ],
   "retained_exemptions": [

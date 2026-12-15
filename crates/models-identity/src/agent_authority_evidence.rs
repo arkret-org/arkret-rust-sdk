@@ -52,7 +52,6 @@ pub struct AgentKeyAuthorization {
 #[serde(deny_unknown_fields)]
 pub struct AgentKeyStateWitness {
     pub commit_id: StreamCommitId,
-    pub commit: StreamCommit,
     pub current_state: CurrentState,
 }
 
@@ -69,25 +68,20 @@ pub enum AgentLifecycleProvenance {
 #[serde(deny_unknown_fields)]
 pub struct AgentLifecycleWitness {
     pub commit_id: StreamCommitId,
-    pub commit: StreamCommit,
     pub current_state: CurrentState,
-    pub accepted_status_event: Event,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub accepted_status_event: Option<Event>,
     pub provenance: AgentLifecycleProvenance,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentCommitLineage {
-    pub witness_commit_id: StreamCommitId,
-    pub predecessor_commit_ids: Vec<StreamCommitId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentAcceptedAuthorityBundle {
     pub realm_id: RealmId,
-    pub genesis_event: Event,
-    pub genesis_commit: StreamCommit,
     pub signer_histories: Vec<AuthenticatedServiceResolution>,
 }
 
@@ -154,7 +148,6 @@ pub struct AgentAuthorityState {
     pub authorization: AgentKeyAuthorization,
     pub key_state_witness: AgentKeyStateWitness,
     pub agent_lifecycle_witness: AgentLifecycleWitness,
-    pub commit_lineages: Vec<AgentCommitLineage>,
     pub commits: Vec<StreamCommit>,
     pub authority_bundle: AgentAcceptedAuthorityBundle,
     pub signer_dependencies: Vec<AgentSignerDependency>,
@@ -268,13 +261,16 @@ impl AgentAuthorityState {
             ));
         }
         governance.validate_current(&self.authority_id, 0)?;
+        let genesis_commit = self
+            .commits
+            .first()
+            .ok_or_else(|| invalid("Agent Commit closure is empty"))?;
         if self.authority_id != account.station_id
             || self.agent_id != account.principal_id
             || genesis.actor_id.as_account_id() != Some(account)
             || genesis.kind != arkret_wire::EventKind::RealmCreate
             || self.authority_bundle.realm_id != *realm
-            || self.authority_bundle.genesis_event != *genesis
-            || self.commits.first() != Some(&self.authority_bundle.genesis_commit)
+            || genesis_commit.event_ref != genesis.event_id
             || self.commits.last().map(|c| &c.commit_id) != Some(&self.source_commit_id)
         {
             return Err(invalid(
@@ -289,7 +285,7 @@ impl AgentAuthorityState {
                     != arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(
                         genesis.event_id.clone(),
                     )
-                || commit.stream_ref != self.authority_bundle.genesis_commit.stream_ref
+                || commit.stream_ref != genesis_commit.stream_ref
                 || commit.stream_position != position as u64
                 || commit.previous_commit_ref.as_ref()
                     != position.checked_sub(1).map(|p| &self.commits[p].commit_id)
@@ -299,49 +295,16 @@ impl AgentAuthorityState {
         }
         let key = &self.key_state_witness;
         let lifecycle = &self.agent_lifecycle_witness;
-        for (id, witness) in [
-            (&key.commit_id, &key.commit),
-            (&lifecycle.commit_id, &lifecycle.commit),
-        ] {
-            if id != &witness.commit_id
-                || self.commits.iter().find(|c| &c.commit_id == id) != Some(witness)
-            {
-                return Err(invalid("Agent witness has no exact Commit in closure"));
-            }
-        }
-        if self.commit_lineages.len()
-            != if key.commit_id == lifecycle.commit_id {
-                1
-            } else {
-                2
-            }
-        {
-            return Err(invalid(
-                "Agent lineage set has missing or surplus witnesses",
-            ));
-        }
-        let mut seen = std::collections::BTreeSet::new();
-        for lineage in &self.commit_lineages {
-            if !seen.insert(&lineage.witness_commit_id)
-                || (lineage.witness_commit_id != key.commit_id
-                    && lineage.witness_commit_id != lifecycle.commit_id)
-            {
-                return Err(invalid("Agent lineage is duplicated or surplus"));
-            }
-            let start = self
-                .commits
-                .iter()
-                .position(|c| c.commit_id == lineage.witness_commit_id)
-                .ok_or_else(|| invalid("missing lineage start"))?;
-            if lineage.predecessor_commit_ids
-                != self.commits[start..]
-                    .iter()
-                    .map(|c| c.commit_id.clone())
-                    .collect::<Vec<_>>()
-            {
-                return Err(invalid("Agent lineage omits an intermediate Commit"));
-            }
-        }
+        let key_commit = self
+            .commits
+            .iter()
+            .find(|c| c.commit_id == key.commit_id)
+            .ok_or_else(|| invalid("Agent key witness has no exact Commit in closure"))?;
+        let lifecycle_commit = self
+            .commits
+            .iter()
+            .find(|c| c.commit_id == lifecycle.commit_id)
+            .ok_or_else(|| invalid("Agent lifecycle witness has no exact Commit in closure"))?;
         if !self
             .signer_dependencies
             .windows(2)
@@ -373,8 +336,8 @@ impl AgentAuthorityState {
             || binding.public_key.algorithm != authorized.public_key.algorithm
             || binding.public_key.key != authorized.public_key.key
             || binding.accepted_commit_id != key.commit_id
-            || binding.accepted_at != key.commit.committed_at
-            || key.commit.event_ref != self.key_authorization_event.event_id
+            || binding.accepted_at != key_commit.committed_at
+            || key_commit.event_ref != self.key_authorization_event.event_id
             || self.key_authorization_event.realm_id().as_ref() != Some(realm)
             || self.key_authorization_event.actual_signer().as_account_id()
                 != Some(&AccountId::new(
@@ -394,9 +357,9 @@ impl AgentAuthorityState {
         } = &key.current_state;
         if !matches!(selector, arkret_wire::CurrentSelector::AgentKey { agent_id, agent_key_id }
                 if agent_id == &self.agent_id && agent_key_id.as_str() == binding.agent_key_id.as_str())
-            || source_stream_ref != &key.commit.stream_ref
+            || source_stream_ref != &key_commit.stream_ref
             || revision.commit_id != key.commit_id
-            || revision.stream_position != key.commit.stream_position
+            || revision.stream_position != key_commit.stream_position
         {
             return Err(invalid(
                 "Agent key current current_state has another locator or revision",
@@ -431,7 +394,20 @@ impl AgentAuthorityState {
             revision,
             value,
         } = &lifecycle.current_state;
-        let status = &lifecycle.accepted_status_event;
+        let status = match (&lifecycle.provenance, &lifecycle.accepted_status_event) {
+            (AgentLifecycleProvenance::Genesis { .. }, None) => genesis,
+            (AgentLifecycleProvenance::Genesis { .. }, Some(_)) => {
+                return Err(invalid(
+                    "Agent genesis lifecycle witness must omit accepted_status_event",
+                ));
+            }
+            (_, Some(event)) => event,
+            (_, None) => {
+                return Err(invalid(
+                    "non-genesis Agent lifecycle witness requires accepted_status_event",
+                ));
+            }
+        };
         let (expected_event, expected_kind, expected_status) = match &lifecycle.provenance {
             AgentLifecycleProvenance::Genesis {
                 realm_create_event_id,
@@ -459,14 +435,14 @@ impl AgentAuthorityState {
             ),
         };
         if !matches!(selector, arkret_wire::CurrentSelector::AgentStatus { agent_id } if agent_id == &self.agent_id)
-            || source_stream_ref != &lifecycle.commit.stream_ref
+            || source_stream_ref != &lifecycle_commit.stream_ref
             || revision.commit_id != lifecycle.commit_id
-            || revision.stream_position != lifecycle.commit.stream_position
+            || revision.stream_position != lifecycle_commit.stream_position
             || value.as_str() != Some(expected_status)
             || status.event_id != *expected_event
             || status.kind != expected_kind
             || status.realm_id().as_ref() != Some(realm)
-            || lifecycle.commit.event_ref != status.event_id
+            || lifecycle_commit.event_ref != status.event_id
             || (expected_kind == arkret_wire::EventKind::RealmCreate
                 && (status != genesis
                     || status

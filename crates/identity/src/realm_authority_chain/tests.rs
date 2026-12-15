@@ -1401,15 +1401,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
             floor_reason: arkret_wire::ReadableFloorReason::MembershipJoin,
         }),
         truncated: false,
-        producer_signer_facts: vec![HistoricalProducerSignerFactEntry {
-            target: arkret_wire::CommittedEventRef {
-                event_id: accepted.event.event_id.clone(),
-                commit_id: accepted.commit.commit_id.clone(),
-                stream_ref: accepted.commit.stream_ref.clone(),
-                stream_position: accepted.commit.stream_position,
-            },
-            producer_signer_fact: fact.clone().into(),
-        }],
+        producer_signer_facts: vec![fact.clone().into()],
     };
     page.validate_for_request(&scan_request).unwrap();
     let mut missing = page.clone();
@@ -1433,7 +1425,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     withheld.producer_signer_facts.clear();
     withheld.validate_for_request(&scan_request).unwrap();
     let mut wrong_source = page;
-    wrong_source.producer_signer_facts[0].producer_signer_fact = alternate.into();
+    wrong_source.producer_signer_facts[0] = alternate.into();
     assert!(wrong_source.validate_for_request(&scan_request).is_err());
     use arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody;
     let delivery = InviteDeliveryRequestBody::new(

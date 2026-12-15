@@ -379,7 +379,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "ak.schema.signer_key_query_response_body.v1",
                 ],
                 rejected_event_kinds: &[],
-                required_fixtures: &[],
+                required_fixtures: &["agent-authority-evidence-fixture.json"],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],

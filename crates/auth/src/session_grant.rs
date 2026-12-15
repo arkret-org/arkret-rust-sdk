@@ -11,22 +11,14 @@ use arkret_models_kernel::session_grants::{
     SessionGrantRequestBody,
 };
 use arkret_wire::{
-    DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, RequestId, SessionGrantSecret,
+    DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, SessionGrantSecret,
 };
 use chrono::{DateTime, Utc};
 
 pub fn human_session_grant_request(
-    request_id: RequestId,
-    principal_id: DidCoreId,
-    device_id: DeviceId,
-    audience_id: DidCoreId,
     accepted_device_possession_proof: AcceptedDeviceIssuePossessionProof,
 ) -> crate::Result<SessionGrantRequestBody> {
     let request = HumanSessionGrantRequestBody {
-        request_id,
-        principal_id,
-        device_id,
-        audience_id,
         accepted_device_possession_proof,
     };
     request.validate()?;
@@ -34,18 +26,17 @@ pub fn human_session_grant_request(
 }
 
 pub fn human_session_grant_refresh_request(
-    session_grant: SessionGrantSecret,
+    predecessor_session_grant: &SessionGrantSecret,
     audience_id: Option<DidCoreId>,
     device_id: DeviceId,
     accepted_device_possession_proof: AcceptedDeviceRefreshPossessionProof,
 ) -> crate::Result<SessionGrantRefreshRequestBody> {
     let request = HumanSessionGrantRefreshRequestBody {
-        session_grant,
         audience_id,
         device_id,
         accepted_device_possession_proof,
     };
-    request.validate()?;
+    request.validate(predecessor_session_grant)?;
     Ok(SessionGrantRefreshRequestBody::Human(request))
 }
 

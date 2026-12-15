@@ -564,10 +564,12 @@ impl VerifiedAcceptedRealmAuthority {
 
 pub fn verify_accepted_agent_authority_bundle(
     bundle: &arkret_models_identity::AgentAcceptedAuthorityBundle,
+    genesis_event: &Event,
+    genesis_commit: &StreamCommit,
     keys: &dyn RealmAuthorityKeyDirectory,
 ) -> ChainResult<VerifiedAcceptedRealmAuthority> {
     if !matches!(
-        arkret_wire::GenesisGovernance::from_genesis(&bundle.genesis_event)
+        arkret_wire::GenesisGovernance::from_genesis(genesis_event)
             .map_err(|error| E::ChainBroken(error.to_string()))?,
         arkret_wire::GenesisGovernance::Agent(_)
     ) {
@@ -575,24 +577,16 @@ pub fn verify_accepted_agent_authority_bundle(
             "accepted Agent authority requires its original agent_control genesis".into(),
         ));
     }
-    let generations = walk_history_parts(
-        &bundle.realm_id,
-        &bundle.genesis_event,
-        &bundle.genesis_commit,
-        &[],
-    )?;
-    bundle
-        .genesis_commit
+    let generations = walk_history_parts(&bundle.realm_id, genesis_event, genesis_commit, &[])?;
+    genesis_commit
         .validate_content_address()
         .map_err(|e| E::ChainBroken(e.to_string()))?;
-    if bundle.genesis_commit.stream_position != 0
-        || bundle.genesis_commit.previous_commit_ref.is_some()
-    {
+    if genesis_commit.stream_position != 0 || genesis_commit.previous_commit_ref.is_some() {
         return Err(E::ChainBroken(
             "accepted genesis is not position zero".into(),
         ));
     }
-    verify_history_signatures(&bundle.genesis_event, &bundle.genesis_commit, &[], keys)?;
+    verify_history_signatures(genesis_event, genesis_commit, &[], keys)?;
     let (generation, last) = generations
         .last_key_value()
         .ok_or_else(|| E::ChainBroken("empty authority history".into()))?;

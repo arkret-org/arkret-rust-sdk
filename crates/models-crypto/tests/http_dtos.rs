@@ -232,8 +232,28 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
         invalid.pointer_mut(path).unwrap()["signature_algorithm"] = json!("Ed25519");
         assert!(serde_json::from_value::<KeyPackageConsumeReceipt>(invalid).is_err());
     }
-    let outcome = json!({"consume_receipt": receipt});
+    let mut projected = receipt.clone();
+    projected
+        .as_object_mut()
+        .unwrap()
+        .remove("recipient_durable_receipt");
+    let outcome = json!({
+        "consume_receipt": projected,
+        "consume_signing_key": {
+            "verification_method": receipt["signature"]["kid"],
+            "public_key_base64url": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        }
+    });
     assert!(serde_json::from_value::<KeyPackagesConsumeResponseBody>(outcome.clone()).is_ok());
+    // Unprojected full receipt inside self-consume response is rejected.
+    let unprojected_outcome = json!({
+        "consume_receipt": receipt,
+        "consume_signing_key": {
+            "verification_method": receipt["signature"]["kid"],
+            "public_key_base64url": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        }
+    });
+    assert!(serde_json::from_value::<KeyPackagesConsumeResponseBody>(unprojected_outcome).is_err());
     let mut outcome_with_forbidden = outcome;
     outcome_with_forbidden.as_object_mut().unwrap().insert(
         "consumed_keypackage_ref".to_owned(),

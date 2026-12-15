@@ -309,21 +309,17 @@ impl KeyState {
     /// An active authorization delivers the complete activation closure; an
     /// Agent with no active authorization delivers none.
     pub fn validate_signer_evidence_delivery(&self) -> Result<()> {
-        let has_reference = self.signer_resolution_evidence_ref.is_some();
-        if has_reference != self.current_signer_evidence.is_some()
-            || has_reference != self.current_key_authorization.is_some()
-            || has_reference == self.active_authorizations.is_empty()
+        let has_evidence = self.current_signer_evidence.is_some();
+        if has_evidence != self.current_key_authorization.is_some()
+            || has_evidence == self.active_authorizations.is_empty()
         {
             return Err(WireError::Protocol(
                 "active Agent key state must carry its complete signer evidence and reference"
                     .to_owned(),
             ));
         }
-        if let (Some(evidence_ref), Some(evidence)) = (
-            &self.signer_resolution_evidence_ref,
-            &self.current_signer_evidence,
-        ) {
-            evidence.validate_against(evidence_ref)?;
+        if let Some(evidence) = &self.current_signer_evidence {
+            evidence.validate_against(&evidence.signer_resolution_evidence_ref)?;
             let source = self.current_key_authorization.as_ref().ok_or_else(|| {
                 WireError::Protocol("active Agent key source is absent".to_owned())
             })?;
@@ -804,7 +800,6 @@ pub struct AgentIssuerView {
     pub lifecycle: AgentLifecycleState,
     pub current_key_authorization: Box<arkret_wire::CommittedEventView>,
     pub current_signer_evidence: KeyStateCurrentSignerEvidence,
-    pub signer_resolution_evidence_ref: SignerEvidenceRef,
     pub verified_birth: AgentVerifiedBirth,
 }
 
@@ -819,7 +814,33 @@ pub struct AgentRuntimeSelfView {
     pub verification_method: DidUrl,
     pub authorized_event_ref: EventId,
     pub current_signer_evidence: KeyStateCurrentSignerEvidence,
-    pub signer_resolution_evidence_ref: SignerEvidenceRef,
+}
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_target_config`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRuntimeTargetConfig {
+    pub station_base_url: String,
+    pub auth_base_url: String,
+    pub agent_account_id: AccountId,
+    pub controller_account_id: AccountId,
+    pub principal_control_realm_id: RealmId,
+}
+
+/// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_connection_config`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRuntimeConnectionConfig {
+    pub station_base_url: String,
+    pub auth_base_url: String,
+    pub agent_account_id: AccountId,
+    pub controller_account_id: AccountId,
+    pub principal_control_realm_id: RealmId,
+    pub verification_method: DidUrl,
+    pub authorized_event_ref: EventId,
+    pub authority_commit_id: StreamCommitId,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_get_response_body`.

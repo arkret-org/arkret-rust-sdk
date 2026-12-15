@@ -55,7 +55,7 @@ impl RecoverySessionGrantRequestBody {
 // service-operation-dtos.schema.json#/$defs/AgentSessionGrantRefreshRequestBody.
 
 impl AgentSessionGrantRefreshRequestBody {
-    pub fn validate(&self) -> Result<()> {
+    pub fn validate(&self, predecessor_session_grant: &SessionGrantSecret) -> Result<()> {
         self.agent_session_refresh_proof.validate()?;
         if self
             .audience_id
@@ -67,7 +67,7 @@ impl AgentSessionGrantRefreshRequestBody {
             ));
         }
         let expected = agent_session_refresh_request_digest(
-            &self.session_grant,
+            predecessor_session_grant,
             &self.principal_id,
             &self.agent_key_authorization_ref,
             &self.agent_session_refresh_proof.audience_id,
@@ -268,7 +268,6 @@ mod tests {
 
     fn agent_refresh_value() -> Value {
         let mut value = json!({
-            "session_grant": SessionGrantSecret::from_bytes([42; 32]),
             "audience_id": AUDIENCE,
             "principal_id": PRINCIPAL,
             "agent_key_authorization_ref": AUTHORIZATION,
@@ -363,13 +362,14 @@ mod tests {
             serde_json::to_value(&decoded).unwrap(),
             agent_refresh_value()
         );
-        decoded.validate().unwrap();
+        decoded
+            .validate(&SessionGrantSecret::from_bytes([42; 32]))
+            .unwrap();
 
         assert_rejects_unknown_member::<AgentSessionGrantRefreshRequestBody>(agent_refresh_value());
         assert_rejects_each_omitted_required_member::<AgentSessionGrantRefreshRequestBody>(
             agent_refresh_value(),
             &[
-                "session_grant",
                 "principal_id",
                 "agent_key_authorization_ref",
                 "agent_session_refresh_proof",
@@ -393,7 +393,9 @@ mod tests {
             serde_json::from_value(without_audience.clone()).unwrap();
         assert!(decoded.audience_id.is_none());
         assert_eq!(serde_json::to_value(&decoded).unwrap(), without_audience);
-        decoded.validate().unwrap();
+        decoded
+            .validate(&SessionGrantSecret::from_bytes([42; 32]))
+            .unwrap();
     }
 
     #[test]
@@ -405,7 +407,9 @@ mod tests {
             .insert("audience_id".to_owned(), json!(PRINCIPAL));
         let decoded: AgentSessionGrantRefreshRequestBody =
             serde_json::from_value(mismatched).unwrap();
-        assert!(decoded.validate().is_err());
+        assert!(decoded
+            .validate(&SessionGrantSecret::from_bytes([42; 32]))
+            .is_err());
     }
 
     #[test]
@@ -555,19 +559,18 @@ mod tests {
 
     #[test]
     fn agent_refresh_rejects_a_proof_for_another_exact_secret() {
-        let mut value = agent_refresh_value();
-        value["session_grant"] =
-            serde_json::to_value(SessionGrantSecret::from_bytes([43; 32])).unwrap();
-        let body: AgentSessionGrantRefreshRequestBody = serde_json::from_value(value).unwrap();
-        assert!(body.validate().is_err());
-        let mut legacy = agent_refresh_value();
-        let secret = legacy
-            .as_object_mut()
-            .unwrap()
-            .remove("session_grant")
-            .unwrap();
-        legacy["grant_jwt"] = secret;
-        assert!(serde_json::from_value::<AgentSessionGrantRefreshRequestBody>(legacy).is_err());
+        let body: AgentSessionGrantRefreshRequestBody =
+            serde_json::from_value(agent_refresh_value()).unwrap();
+        assert!(body
+            .validate(&SessionGrantSecret::from_bytes([43; 32]))
+            .is_err());
+        let mut with_body_secret = agent_refresh_value();
+        with_body_secret["session_grant"] =
+            serde_json::to_value(SessionGrantSecret::from_bytes([42; 32])).unwrap();
+        assert!(
+            serde_json::from_value::<AgentSessionGrantRefreshRequestBody>(with_body_secret)
+                .is_err()
+        );
     }
 }
 

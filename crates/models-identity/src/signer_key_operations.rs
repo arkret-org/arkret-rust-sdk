@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, CommittedEventRef, CurrentRevision, DeviceId, DidUrl,
-    ErrorCode, RealmId, RequestId, Result, StreamRef,
+    ErrorCode, EventId, RealmId, RequestId, Result, StreamCommitId, StreamRef,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,40 @@ fn validate_query_recipient(
 
 pub const MAX_SIGNER_KEY_QUERIES: usize = 64;
 
+/// Closed three-coordinate target of a historical Event within the enclosing
+/// query request/response `stream_ref`.
+///
+/// Counterpart: `signer-key-operations.schema.json#/$defs/historical_target_ref`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct HistoricalTargetRef {
+    pub event_id: EventId,
+    pub commit_id: StreamCommitId,
+    pub stream_position: u64,
+}
+
+impl HistoricalTargetRef {
+    #[must_use]
+    pub fn from_committed_ref(reference: &CommittedEventRef) -> Self {
+        Self {
+            event_id: reference.event_id.clone(),
+            commit_id: reference.commit_id.clone(),
+            stream_position: reference.stream_position,
+        }
+    }
+
+    #[must_use]
+    pub fn with_stream(&self, stream_ref: StreamRef) -> CommittedEventRef {
+        CommittedEventRef {
+            event_id: self.event_id.clone(),
+            commit_id: self.commit_id.clone(),
+            stream_ref,
+            stream_position: self.stream_position,
+        }
+    }
+}
+
 /// One exact signer a query names.
 ///
 /// The two nested enums are the complete closed cross product of the two query
@@ -46,9 +80,9 @@ pub const MAX_SIGNER_KEY_QUERIES: usize = 64;
 /// selects a device-bound account sender versus an Agent sender. Encoding both
 /// axes separately is part of the canonical wire contract.
 ///
-/// A historical selector addresses its Event by [`CommittedEventRef`]: under
-/// authority-commit only the authority-signed `StreamCommit` carries stream
-/// position, so a bare `event_id` cannot say which accepted position is meant.
+/// A historical selector addresses its Event by [`HistoricalTargetRef`], whose
+/// complete `stream_ref` is derived from the enclosing request/response
+/// `stream_ref`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "verification_mode", rename_all = "snake_case")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -66,7 +100,7 @@ pub enum SignerKeyQuerySelector {
         actor_id: ActorId,
         device_id: DeviceId,
         verification_method: DidUrl,
-        committed_event_ref: CommittedEventRef,
+        committed_event_ref: HistoricalTargetRef,
     },
     CurrentAdmission {
         #[serde(flatten)]
@@ -110,17 +144,17 @@ pub enum HistoricalSignerKeyQuerySender {
         actor: ActorId,
         device_id: DeviceId,
         verification_method: DidUrl,
-        committed_event_ref: CommittedEventRef,
+        committed_event_ref: HistoricalTargetRef,
     },
     Agent {
         actor: ActorId,
         verification_method: DidUrl,
-        committed_event_ref: CommittedEventRef,
+        committed_event_ref: HistoricalTargetRef,
     },
     Service {
         actor: ActorId,
         verification_method: DidUrl,
-        committed_event_ref: CommittedEventRef,
+        committed_event_ref: HistoricalTargetRef,
     },
 }
 
@@ -159,8 +193,9 @@ impl SignerKeyQuerySelector {
         }
     }
 
-    /// The exact accepted Event a historical selector names.
-    pub fn committed_event_ref(&self) -> Option<&CommittedEventRef> {
+    /// The exact accepted Event target a historical selector names within the
+    /// enclosing request/response `stream_ref`.
+    pub fn committed_event_ref(&self) -> Option<&HistoricalTargetRef> {
         match self {
             Self::CurrentRealmDevice { .. } => None,
             Self::HistoricalRealmDevice {
@@ -211,15 +246,6 @@ impl SignerKeyQuerySelector {
             ));
         }
         self.actor().validate()?;
-        if self
-            .committed_event_ref()
-            .is_some_and(|reference| &reference.stream_ref != stream)
-        {
-            return Err(self_signer_error(
-                ErrorCode::StateMismatch,
-                "historical signer Event belongs to another stream",
-            ));
-        }
         Ok(())
     }
 }
@@ -285,7 +311,7 @@ impl HistoricalSignerKeyQuerySender {
         }
     }
 
-    fn committed_event_ref(&self) -> &CommittedEventRef {
+    fn committed_event_ref(&self) -> &HistoricalTargetRef {
         match self {
             Self::AccountDevice {
                 committed_event_ref,
@@ -1387,7 +1413,7 @@ mod tests {
             sender: HistoricalSignerKeyQuerySender::Agent {
                 actor: actor(),
                 verification_method: DidUrl::new(METHOD).unwrap(),
-                committed_event_ref: reference,
+                committed_event_ref: HistoricalTargetRef::from_committed_ref(&reference),
             },
         }
     }
@@ -1402,7 +1428,7 @@ mod tests {
             sender: HistoricalSignerKeyQuerySender::Service {
                 actor: ActorId::service(DidCoreId::new("ak:did_core:web:applet.example").unwrap()),
                 verification_method: DidUrl::new("did:web:applet.example#producer").unwrap(),
-                committed_event_ref: committed_ref(5, 5),
+                committed_event_ref: HistoricalTargetRef::from_committed_ref(&committed_ref(5, 5)),
             },
         };
         let key = ServiceHistoricalSigningKey {

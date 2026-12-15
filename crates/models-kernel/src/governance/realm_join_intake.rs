@@ -249,7 +249,6 @@ impl SelfRealmJoinPrepareRequestBody {
 pub struct SelfRealmJoinPrepareResponseBody {
     pub request_id: RequestId,
     pub authority_bundle: RealmAuthorityBundle,
-    pub realm_stream_head: CommitStreamHead,
 }
 
 impl SelfRealmJoinPrepareResponseBody {
@@ -261,7 +260,9 @@ impl SelfRealmJoinPrepareResponseBody {
         };
         if self.request_id != request.request_id
             || self.authority_bundle.realm_id != request.target.realm_id
-            || self.realm_stream_head.stream_ref != realm_stream
+            || self.authority_bundle.realm_stream_head.stream_ref != realm_stream
+            || self.authority_bundle.realm_stream_head
+                != self.authority_bundle.current_assertion.realm_stream_head
         {
             return Err(WireError::Protocol(
                 "Realm join preparation does not bind the request and authority bundle".to_owned(),

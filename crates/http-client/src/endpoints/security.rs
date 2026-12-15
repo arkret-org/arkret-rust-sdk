@@ -2,8 +2,8 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_crypto::{
-    SecurityTransaction, SecurityTransactionContinueRequestBody,
-    SecurityTransactionCreateRequestBody,
+    RecoveryTransactionCompletion, SecurityTransaction, SecurityTransactionContinueRequestBody,
+    SecurityTransactionCreateRequestBody, SecurityTransactionCreateResponseBody,
 };
 use arkret_models_identity::{
     IssueRecoveryCompletionGrantResponseBody, RecoveryCompletionGrantRequestBody,
@@ -18,31 +18,43 @@ impl Client {
         &self,
         request: &VerifiedSubmission<SecurityTransactionCreateRequestBody>,
     ) -> Result<SecurityTransaction> {
-        let outcome: SecurityTransaction = self
+        let wire_outcome: SecurityTransactionCreateResponseBody = self
             .send_operation(Operation::SelfSecurityTransactionCommandCreateV1, request)
             .await?;
-        outcome.validate_structural()?;
         let request_bytes = arkret_canonical::canonical::canonical_json_bytes(request)?;
-        match (&**request, &outcome) {
+        let outcome = match (&**request, wire_outcome) {
             (
                 SecurityTransactionCreateRequestBody::Recovery(sent),
-                SecurityTransaction::Recovery(accepted),
-            ) => accepted.validate_for_request(sent)?,
+                SecurityTransactionCreateResponseBody::Recovery(projected),
+            ) => {
+                let accepted = RecoveryTransactionCompletion {
+                    transaction_id: projected.transaction_id,
+                    kind: projected.kind,
+                    account_id: projected.account_id,
+                    created_at: projected.created_at,
+                    recovery_receipt: sent.recovery_receipt.clone(),
+                    completion_attestation: projected.completion_attestation,
+                };
+                accepted.validate_for_request(sent)?;
+                SecurityTransaction::Recovery(accepted)
+            }
             (
                 SecurityTransactionCreateRequestBody::SecurityRotation(_),
-                SecurityTransaction::SecurityRotation(accepted),
+                SecurityTransactionCreateResponseBody::SecurityRotation(accepted),
             ) => {
                 arkret_canonical::canonical::verify_digest(
                     &request_bytes,
                     accepted.request_digest.as_str(),
                 )?;
+                SecurityTransaction::SecurityRotation(*accepted)
             }
             _ => {
                 return Err(Error::Protocol(
                     "security transaction create response changed kind".into(),
                 ));
             }
-        }
+        };
+        outcome.validate_structural()?;
         let request_transaction_id = request.transaction_id();
         if outcome.transaction_id() != request_transaction_id {
             return Err(Error::Protocol(

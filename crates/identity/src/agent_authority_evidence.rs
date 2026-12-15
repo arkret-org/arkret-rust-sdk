@@ -217,7 +217,16 @@ fn verify_closure(
             "surplus authority signer history",
         ));
     }
-    let authority = verify_accepted_agent_authority_bundle(&state.authority_bundle, &keys)
+    let genesis_commit = state
+        .commits
+        .first()
+        .ok_or_else(|| rejected(ErrorCode::SignatureInvalid, "Agent Commit closure is empty"))?;
+    let authority = verify_accepted_agent_authority_bundle(
+        &state.authority_bundle,
+        &state.pcr_genesis_event,
+        genesis_commit,
+        &keys,
+    )
         .map_err(signature)?;
     for commit in &state.commits {
         authority.verify_commit(commit, &keys).map_err(signature)?;
@@ -234,10 +243,15 @@ fn verify_closure(
         ));
     }
 
+    let status_event = state
+        .agent_lifecycle_witness
+        .accepted_status_event
+        .as_ref()
+        .unwrap_or(&state.pcr_genesis_event);
     let events = [
         &state.pcr_genesis_event,
         &state.key_authorization_event,
-        &state.agent_lifecycle_witness.accepted_status_event,
+        status_event,
     ]
     .into_iter()
     .collect::<Vec<_>>();
@@ -596,7 +610,11 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
             ));
         }
     }
-    let status = &state.agent_lifecycle_witness.accepted_status_event;
+    let status = state
+        .agent_lifecycle_witness
+        .accepted_status_event
+        .as_ref()
+        .unwrap_or(&state.pcr_genesis_event);
     if status.kind != arkret_wire::EventKind::RealmCreate {
         validate_controller_authority(status, &state.pcr_genesis_event)?;
         let value = serde_json::to_value(&status.payload)?;

@@ -712,6 +712,9 @@ impl PeerStreamScanResponseBody {
             if let arkret_wire::CommittedEventView::Full(full) = row
                 && full.commit.producer_signer_fact_digest.is_some()
             {
+                let suite = arkret_canonical::canonical::digest_suite(
+                    full.event.event_id.digest_suite_code().as_str(),
+                )?;
                 facts
                     .next()
                     .ok_or_else(|| {
@@ -719,7 +722,7 @@ impl PeerStreamScanResponseBody {
                             "peer Full row lacks original Account Device signer fact".into(),
                         )
                     })?
-                    .validate_target(full)?;
+                    .validate_commit_binding(full, suite)?;
             }
         }
         if facts.next().is_some() {

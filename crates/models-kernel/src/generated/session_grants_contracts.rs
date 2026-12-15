@@ -23,10 +23,6 @@ pub struct AgentSessionGrantRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HumanSessionGrantRequestBody {
-    pub request_id: RequestId,
-    pub principal_id: DidCoreId,
-    pub device_id: DeviceId,
-    pub audience_id: DidCoreId,
     pub accepted_device_possession_proof: AcceptedDeviceIssuePossessionProof,
 }
 
@@ -34,7 +30,6 @@ pub struct HumanSessionGrantRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HumanSessionGrantRefreshRequestBody {
-    pub session_grant: SessionGrantSecret,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub audience_id: Option<DidCoreId>,

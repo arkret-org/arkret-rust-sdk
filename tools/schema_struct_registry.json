@@ -4414,6 +4414,30 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/strand.rs::SidecarExchangeRef",
       "schema": "event-payload.schema.json#/$defs/message_metadata/properties/sidecar_exchange_ref"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeTargetConfig",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_target_config"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeConnectionConfig",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_connection_config"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/http_bodies.rs::KeyPackageConsumeReceiptProjection",
+      "schema": "keypackage-operations.schema.json#/$defs/keypackage_consume_receipt_projection"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/http_bodies.rs::KeyPackageConsumeSigningKey",
+      "schema": "mls-roster-authority.schema.json#/$defs/roster_signing_key"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/security_transaction.rs::RecoveryCreateResponseBody",
+      "schema": "security-transaction.schema.json#/$defs/recovery_create_response_body"
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::HistoricalTargetRef",
+      "schema": "signer-key-operations.schema.json#/$defs/historical_target_ref"
     }
   ],
   "exemptions": [

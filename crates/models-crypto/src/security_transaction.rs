@@ -31,6 +31,41 @@ pub const SECURITY_ROTATION_STEP_ORDER: [SecurityTransactionStep; 5] = [
     SecurityTransactionStep::LocalCommit,
 ];
 
+/// Counterpart: `security-transaction.schema.json#/$defs/recovery_create_response_body`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecoveryCreateResponseBody {
+    pub transaction_id: TransactionId,
+    pub kind: SecurityTransactionKind,
+    pub account_id: AccountId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: DateTime<Utc>,
+    pub completion_attestation: RecoveryCompletionAttestation,
+}
+
+impl RecoveryCreateResponseBody {
+    #[must_use]
+    pub fn from_completion(completion: &RecoveryTransactionCompletion) -> Self {
+        Self {
+            transaction_id: completion.transaction_id.clone(),
+            kind: completion.kind,
+            account_id: completion.account_id.clone(),
+            created_at: completion.created_at,
+            completion_attestation: completion.completion_attestation.clone(),
+        }
+    }
+}
+
+/// Counterpart: `security-transaction.schema.json#/$defs/security_transaction_create_response_body`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SecurityTransactionCreateResponseBody {
+    Recovery(Box<RecoveryCreateResponseBody>),
+    SecurityRotation(Box<SecurityRotationTransaction>),
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

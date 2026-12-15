@@ -1,8 +1,8 @@
 //! Device-pairing challenge and target-possession DTOs.
 
 use arkret_wire::{
-    AccountId, Base64UrlString, CommittedEventRef, DeviceId, DidKey, EventAdmissionSubmission,
-    Hash, NonEmptyString, Result, WireError, canonical,
+    AccountId, Base64UrlString, DeviceId, DidKey, EventAdmissionSubmission, EventId, Hash,
+    NonEmptyString, Result, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -355,7 +355,6 @@ pub struct DevicePairingCodeClaimRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingCodeClaimResponseBody {
-    pub device_pairing_request_id: DevicePairingRequestId,
     pub bootstrap: DevicePairingBootstrap,
     pub target_proof: DevicePairingTargetProof,
 }
@@ -375,7 +374,7 @@ pub struct DevicePairingStatusResponseBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub authorized_event_ref: Option<CommittedEventRef>,
+    pub authorized_event_ref: Option<EventId>,
 }
 
 impl DevicePairingStatusResponseBody {
@@ -385,7 +384,7 @@ impl DevicePairingStatusResponseBody {
             || authorized != self.authorized_event_ref.is_some()
         {
             return Err(WireError::Protocol(
-                "authorized device pairing status requires device and committed Event semantic refs".into(),
+                "authorized device pairing status requires device and EventId semantic refs".into(),
             ));
         }
         Ok(())
@@ -412,7 +411,7 @@ pub struct AccountDevicePairRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct AccountDevicePairResponseBody {
     pub device_id: DeviceId,
-    pub authorized_event_ref: CommittedEventRef,
+    pub authorized_event_ref: EventId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_grant: Option<AgentGrantView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

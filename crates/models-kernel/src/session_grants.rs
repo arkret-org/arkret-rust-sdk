@@ -110,20 +110,11 @@ impl HumanSessionGrantRequestBody {
         proof.validate_purpose(
             arkret_wire::AcceptedDeviceIssuePossessionPurpose::SessionGrantIssue,
         )?;
-        if proof.request_id != self.request_id
-            || proof.account_id.principal_id != self.principal_id
-            || proof.device_id != self.device_id
-            || proof.audience_id != self.audience_id
-        {
-            return Err(WireError::Protocol(
-                "accepted-device issue proof does not bind the session request".into(),
-            ));
-        }
         let expected = human_session_grant_intent_digest(
-            &self.request_id,
-            &self.principal_id,
-            &self.device_id,
-            &self.audience_id,
+            &proof.request_id,
+            &proof.account_id.principal_id,
+            &proof.device_id,
+            &proof.audience_id,
             &proof.holder_jkt,
         )?;
         if proof.session_intent_digest != expected {
@@ -393,16 +384,16 @@ pub enum SessionGrantRefreshRequestBody {
 }
 
 impl SessionGrantRefreshRequestBody {
-    pub fn validate(&self) -> Result<()> {
+    pub fn validate(&self, predecessor_session_grant: &SessionGrantSecret) -> Result<()> {
         match self {
-            Self::Human(request) => request.validate(),
-            Self::Agent(request) => request.validate(),
+            Self::Human(request) => request.validate(predecessor_session_grant),
+            Self::Agent(request) => request.validate(predecessor_session_grant),
         }
     }
 }
 
 impl HumanSessionGrantRefreshRequestBody {
-    pub fn validate(&self) -> Result<()> {
+    pub fn validate(&self, predecessor_session_grant: &SessionGrantSecret) -> Result<()> {
         let proof = &self.accepted_device_possession_proof;
         AcceptedDevicePossessionProof::Refresh(proof.clone()).validate()?;
         if proof.device_id != self.device_id
@@ -416,7 +407,7 @@ impl HumanSessionGrantRefreshRequestBody {
             ));
         }
         let expected = crate::session_grant_bodies::session_grant_refresh_request_digest(
-            &self.session_grant,
+            predecessor_session_grant,
             &proof.predecessor_session_grant_ref,
             &proof.account_id.principal_id,
             &self.device_id,
@@ -1189,10 +1180,6 @@ mod tests {
                 .unwrap(),
         };
         let human = SessionGrantRequestBody::Human(HumanSessionGrantRequestBody {
-            request_id,
-            principal_id,
-            device_id,
-            audience_id,
             accepted_device_possession_proof: proof,
         });
         for body in [
@@ -1210,7 +1197,6 @@ mod tests {
     #[test]
     fn refresh_union_separates_human_and_agent_branches() {
         let mut agent = json!({
-            "session_grant": SessionGrantSecret::from_bytes([42; 32]),
             "principal_id": PRINCIPAL,
             "agent_key_authorization_ref": AUTHORIZATION,
             "agent_session_refresh_proof": {
@@ -1236,7 +1222,8 @@ mod tests {
         .unwrap();
         let body: SessionGrantRefreshRequestBody = serde_json::from_value(agent.clone()).unwrap();
         assert!(matches!(body, SessionGrantRefreshRequestBody::Agent(_)));
-        body.validate().unwrap();
+        body.validate(&SessionGrantSecret::from_bytes([42; 32]))
+            .unwrap();
         assert_eq!(serde_json::to_value(&body).unwrap(), agent);
 
         // Agent MLS endpoints have no Device; an Agent refresh naming one is

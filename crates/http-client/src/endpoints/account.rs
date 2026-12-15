@@ -252,8 +252,6 @@ impl Client {
         &self,
         req: &SessionGrantRefreshRequestBody,
     ) -> Result<SessionGrantResponseBody> {
-        req.validate()
-            .map_err(|error| Error::Protocol(error.to_string()))?;
         self.post_protocol_replay_safe(Operation::GateAccountCommandRefreshSessionGrantV1, req)
             .await
     }
@@ -775,7 +773,6 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn session_grant_refresh_request() -> SessionGrantRefreshRequestBody {
         let mut value = serde_json::json!({
-            "session_grant": arkret_wire::SessionGrantSecret::from_bytes([42; 32]),
             "device_id": "ak:device:01964137-0000-7000-8000-000000000041",
             "audience_id": "ak:did_core:web:service.example",
             "accepted_device_possession_proof": {
