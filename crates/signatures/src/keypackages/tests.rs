@@ -38,3 +38,34 @@ fn deterministic_signature_verifies_and_rejects_wrong_domain() {
         .is_err()
     );
 }
+
+#[test]
+fn consume_signer_rejects_invalid_digest_and_substituted_method_before_signing() {
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/keypackage-write-transcript-fixture.json",
+    )
+    .unwrap();
+    let case = fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+        .unwrap();
+    let mut receipt: RecipientMlsDurableReceipt =
+        serde_json::from_value(case["signed_receipt"]["recipient_durable_receipt"].clone())
+            .unwrap();
+    let seed: [u8; 32] = URL_SAFE_NO_PAD
+        .decode(fixture["test_key"]["private_key_seed"].as_str().unwrap())
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let method = receipt.signature.kid.as_str();
+    let signed = sign_keypackages_consume_request(&receipt, method, &seed).unwrap();
+    assert_eq!(signed.signature, receipt.signature.signature);
+    assert!(matches!(
+        sign_keypackages_consume_request(&receipt, "did:web:other.example#key", &seed),
+        Err(KeyPackageSignatureError::VerificationMethodMismatch)
+    ));
+    receipt.keypackage_ref = NonEmptyString::new("sha256:truncated").unwrap();
+    assert!(sign_keypackages_consume_request(&receipt, method, &seed).is_err());
+}

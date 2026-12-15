@@ -100,6 +100,12 @@ pub fn sign_keypackages_consume_request(
     verification_method: &str,
     signing_seed: &[u8; 32],
 ) -> KeyPackageSignatureResult<KeyOperationSignature> {
+    unsigned
+        .validate_shape()
+        .map_err(|reason| arkret_canonical::CanonicalError::Protocol(reason.to_owned()))?;
+    if unsigned.signature.kid.as_str() != verification_method {
+        return Err(KeyPackageSignatureError::VerificationMethodMismatch);
+    }
     sign_keypackage_signing_input(
         signing_seed,
         verification_method,
