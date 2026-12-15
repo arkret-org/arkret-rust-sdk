@@ -35,6 +35,12 @@ class SchemaStructGateTests(unittest.TestCase):
         ]
         mapping = {"schema_field_set": "accepted", "schema_branch": 1}
         self.assertEqual(self.representation_fixture(source, mapping, props, additionalProperties=False, oneOf=branches), [])
+        nested = {"oneOf": branches}
+        self.assertEqual(self.representation_fixture(
+            source, mapping, props, additionalProperties=False, allOf=[nested]), [])
+        for siblings in ([nested, nested], [nested, {"not": {"required": ["common"]}}]):
+            self.assertTrue(self.representation_fixture(
+                source, mapping, props, additionalProperties=False, allOf=siblings))
         for bad_index in [True, -1, 2, "1"]:
             errors = self.representation_fixture(source, {**mapping, "schema_branch": bad_index}, props, additionalProperties=False, oneOf=branches)
             self.assertTrue(any("schema_branch" in error for error in errors), errors)

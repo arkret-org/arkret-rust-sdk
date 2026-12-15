@@ -633,7 +633,7 @@ mod invite_accept_payload_tests {
             RealmId::new("ak:realm:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR").unwrap();
         let realm_actor_a = ActorId::realm(arkret_wire::RealmActorId::new(
             realm_a.clone(),
-            DidCoreId::new("ak:did_core:web:bot.example").unwrap(),
+            DidCoreId::new("ak:did_core:webvh:z6mkfixturegateway").unwrap(),
         ));
         let valid = MembershipPayload::join_realm(realm_a.clone(), realm_actor_a.clone());
         valid

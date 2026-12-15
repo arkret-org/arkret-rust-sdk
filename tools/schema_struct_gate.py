@@ -458,6 +458,15 @@ def validate(
                 raise ValueError(f"unknown schema_field_set {field_set!r}")
             if "schema_branch" in entry:
                 index = entry["schema_branch"]
+                # A closed object may factor its subject union into allOf
+                # alongside independent purpose constraints. Never guess
+                # between multiple unions or discard sibling constraints.
+                if "oneOf" not in node:
+                    unions = [part for part in node.get("allOf", [])
+                              if isinstance(part, dict) and set(part) == {"oneOf"}]
+                    if len(unions) == 1:
+                        node = {**node, "oneOf": unions[0]["oneOf"],
+                                "allOf": [part for part in node["allOf"] if part is not unions[0]]}
                 branches = node.get("oneOf")
                 if (field_set != "accepted" or type(index) is not int
                     or not isinstance(branches, list) or not 0 <= index < len(branches)
@@ -483,8 +492,8 @@ def validate(
             field_type, attributes = item.scalar_fields.get(name, ('', ''))
             if re.search(r'\b(?:u64|i64)\b', field_type):
                 valid_helpers = {format_name, 'optional_' + format_name}
-                if name == 'expected_version':
-                    valid_helpers.add('participation_expected_version_decimal')
+                if name == 'expected_server_revision' and format_name == 'nonnegative_int64_decimal':
+                    valid_helpers.add('replace_expected_int64_decimal')
                 if not any('serde_helpers::' + helper + '"' in attributes for helper in valid_helpers):
                     errors.append(f'decimal serialization mismatch for {rust_type}.{name}: Spec requires {format_name}')
         if not schema_fields and not declares_empty_object(node):

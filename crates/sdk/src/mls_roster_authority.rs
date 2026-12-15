@@ -820,20 +820,23 @@ pub fn verified_sidecar_root_context(
     pages: &[MlsSelfRosterAuthorityReadResponseBody],
     request: &arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
     cipher_suite: &str,
-    initial_encryption_mode: arkret_models_collaboration::sidecar::SidecarEncryptionMode,
+    creation: &arkret_wire::Event,
 ) -> Result<arkret_models_crypto::ContentRootContext, WireError> {
     let verified = verify_mls_member_roster_authority_pages(pages, request)?;
     let manifest = &pages[0].roster.manifest;
-    let strategy = manifest
-        .sidecar_backup_strategy
-        .ok_or_else(|| roster_error("missing home Sidecar strategy"))?;
-    if !matches!(
-        request.effective_scope,
-        arkret_wire::ScopeRef::Realm { .. }
-    ) || !request
-        .caller_actor_id
-        .as_account_id()
-        .is_some_and(|a| a.station_id == manifest.governance_station_id)
+    use crate::EventPayloadExt as _;
+    let realm = request
+        .effective_scope
+        .as_realm_scope()
+        .ok_or_else(|| roster_error("missing Sidecar Realm"))?;
+    let object = creation.as_realm_create()?.object;
+    if creation.event_id != realm.event_id()
+        || !creation.is_sidecar_genesis()
+        || object.governance_station_id != manifest.governance_station_id
+        || !request
+            .caller_actor_id
+            .as_account_id()
+            .is_some_and(|a| a.station_id == manifest.governance_station_id)
     {
         return Err(roster_error(
             "Sidecar requires its participant's home Station",
@@ -845,17 +848,8 @@ pub fn verified_sidecar_root_context(
         group_state_ref: request.target_commit_event_ref.clone(),
         epoch: request.target_epoch,
         cipher_suite: cipher_suite.to_owned(),
-        encryption_backup_strategy: strategy,
-        backup_strategy_ref: match initial_encryption_mode {
-            arkret_models_collaboration::sidecar::SidecarEncryptionMode::MlsRequired => request
-                .effective_scope
-                .as_realm_scope()
-                .ok_or_else(|| roster_error("missing Sidecar Realm"))?
-                .event_id(),
-            arkret_models_collaboration::sidecar::SidecarEncryptionMode::PlaintextAllowed => {
-                manifest.genesis_event_ref.clone()
-            }
-        },
+        encryption_backup_strategy: object.initial_encryption_backup_strategy,
+        backup_strategy_ref: creation.event_id.clone(),
     };
     context.validate()?;
     Ok(context)

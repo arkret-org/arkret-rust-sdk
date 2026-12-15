@@ -75,7 +75,7 @@ impl EventContentEnvelopesExt for Event {
         }
         let payload = serde_json::to_value(&self.payload)?;
         crate::validate_event_payload(&self.kind, &payload)?;
-        project(&self.kind, &payload)
+        project(self)
     }
 }
 
@@ -235,12 +235,21 @@ mod tests {
 
     use super::*;
 
+    fn fixture() -> Value {
+        arkret_schema_conformance::spec_json_artifact("fixtures/content-history-fixture.json")
+            .unwrap()
+    }
+
+    fn project_fixture(kind: &EventKind, payload: &Value) -> Result<Vec<EventContentEnvelope>> {
+        let mut event: Event =
+            serde_json::from_value(fixture()["attachment_key_receive"]["original"].clone())?;
+        event.kind = kind.clone();
+        event.payload = serde_json::from_value(payload.clone())?;
+        project(&event)
+    }
+
     fn encrypted() -> Value {
-        let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json"
-        ))
-        .unwrap();
-        fixture["kat"]["envelope"].clone()
+        fixture()["kat"]["envelope"].clone()
     }
 
     #[test]
@@ -267,7 +276,7 @@ mod tests {
                 "/payload/encrypted_payload",
             ),
         ] {
-            let result = project(&kind, &payload).unwrap();
+            let result = project_fixture(&kind, &payload).unwrap();
             assert_eq!(result.len(), 1);
             assert_eq!(result[0].content_path, path);
         }
@@ -282,7 +291,7 @@ mod tests {
         });
         crate::validate_event_payload(&EventKind::AccountDataSet, &deletion).unwrap();
         assert!(
-            project(&EventKind::AccountDataSet, &deletion)
+            project_fixture(&EventKind::AccountDataSet, &deletion)
                 .unwrap()
                 .is_empty()
         );
@@ -296,7 +305,7 @@ mod tests {
             EventKind::StrandUpdate,
         ] {
             let payload = json!({"content": encrypted(), "encrypted_payload": encrypted(), "x_test": {"encrypted_content": encrypted()}});
-            assert!(project(&kind, &payload).unwrap().is_empty());
+            assert!(project_fixture(&kind, &payload).unwrap().is_empty());
         }
     }
 
@@ -306,7 +315,7 @@ mod tests {
             "encrypted_content": {"$op":"set", "value":encrypted()},
             "tracks.synthesis.encrypted_content": encrypted()
         }});
-        let result = project(&EventKind::StrandUpdate, &payload).unwrap();
+        let result = project_fixture(&EventKind::StrandUpdate, &payload).unwrap();
         assert_eq!(result.len(), 2);
         assert_eq!(
             result[0].content_path,
@@ -335,9 +344,9 @@ mod tests {
             json!({"encrypted_content":{"$op":"add","value":encrypted()}}),
             json!({"encrypted_content":{"$op":"unset"}}),
         ] {
-            assert!(project(&EventKind::StrandUpdate, &json!({"patch":patch})).is_err());
+            assert!(project_fixture(&EventKind::StrandUpdate, &json!({"patch":patch})).is_err());
         }
-        assert!(project(&EventKind::PinAdd, &json!({"encrypted_note":null})).is_err());
+        assert!(project_fixture(&EventKind::PinAdd, &json!({"encrypted_note":null})).is_err());
     }
 
     #[test]
@@ -346,7 +355,7 @@ mod tests {
             "tracks":{"synthesis":{"encrypted_content": encrypted()}},
             "metadata":{"fields":{"calendar":{"location": encrypted()}}}
         }});
-        let result = project(&EventKind::StrandCreate, &payload).unwrap();
+        let result = project_fixture(&EventKind::StrandCreate, &payload).unwrap();
         assert_eq!(result.len(), 2);
         for item in result {
             assert_eq!(
@@ -357,7 +366,7 @@ mod tests {
             );
         }
         let payload = json!({"patch":{"`metadata`.fields.calendar.location":{"$op":"set","value":encrypted()}}});
-        let item = project(&EventKind::StrandUpdate, &payload)
+        let item = project_fixture(&EventKind::StrandUpdate, &payload)
             .unwrap()
             .remove(0);
         assert_eq!(
@@ -439,7 +448,7 @@ mod tests {
     #[test]
     fn plaintext_pin_note_is_not_an_encrypted_slot() {
         assert!(
-            project(&EventKind::PinAdd, &json!({"note":"A readable note"}))
+            project_fixture(&EventKind::PinAdd, &json!({"note":"A readable note"}))
                 .unwrap()
                 .is_empty()
         );
@@ -448,7 +457,7 @@ mod tests {
     #[test]
     fn instance_override_location_preserves_its_original_index() {
         let metadata = json!({"fields":{"calendar":{"occurrence_overrides":[{"location":{"title":"Plain"}},{"location":encrypted()}]}}});
-        let slots = project(
+        let slots = project_fixture(
             &EventKind::StrandCreate,
             &json!({"object":{"metadata":metadata}}),
         )

@@ -77,8 +77,7 @@ pub(crate) fn validate_backup_source_candidates(
     let sources = sources.unwrap_or_default();
     let mut required = Vec::new();
     for event in events {
-        let payload = serde_json::to_value(&event.payload)?;
-        if !crate::content_slots::registered_content_slots(&event.kind, &payload)?.is_empty()
+        if !crate::content_slots::registered_content_slots(event)?.is_empty()
             && event.account_device_producer()?.is_some()
         {
             required.push(*event);

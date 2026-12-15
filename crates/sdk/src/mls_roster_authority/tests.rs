@@ -124,6 +124,7 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     )
     .unwrap();
     let mut durable = RecipientMlsDurableReceipt {
+        claim_id: attestation.claim_id.clone(),
         domain: NonEmptyString::new(DomainSeparationId::MLS_RECIPIENT_DURABLE_RECEIPT_V1).unwrap(),
         claim_request_id: attestation.claim_request_id.clone(),
         keypackage_ref: NonEmptyString::new(arkret_canonical::sha256_digest(b"package")).unwrap(),
@@ -154,7 +155,6 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     let mut receipt = KeyPackageConsumeReceipt {
         domain: NonEmptyString::new(DomainSeparationId::KEYPACKAGE_CONSUME_RECEIPT_V1).unwrap(),
         request_digest: Hash::new(arkret_canonical::canonical_sha256(&durable).unwrap()).unwrap(),
-        claim_id: attestation.claim_id.clone(),
         recipient_durable_receipt: durable,
         consumed_at: attestation.claimed_at,
         signature: attestation.signature.clone(),
@@ -287,7 +287,6 @@ fn manifest() -> (
         cursor: None,
     };
     let manifest = MlsRosterAuthorityManifest {
-        sidecar_backup_strategy: None,
         governance_station_id: station,
         effective_scope: request.effective_scope.clone(),
         mls_group_id: request.mls_group_id.clone(),

@@ -58,17 +58,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "closed_dispatch:coland/crates/storage-postgres/src/sidecar_current_states.rs::validate_control:d74aa334f829dd16",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by event.kind",
-      "owner_repository": "coland",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
       "finding": "closed_dispatch:crates/event-draft/src/metadata_send_gate.rs::project:2d4c16cd89259b7b",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -81,28 +70,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "closed_dispatch:crates/models-kernel/src/content_slots.rs::registered_content_slots:98dec81423e1f1c5",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
-      "finding": "closed_dispatch:inkson/src/bin/inkson-wire/realm_fixture.rs::project:d2593018685bb280",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by full.event.kind",
-      "owner_repository": "inkson",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
       "finding": "closed_dispatch:inkson/src/state/realm_membership.rs::local_membership_fact_from_raw_operation:3b382fde3bf8abeb",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -113,17 +80,6 @@
       "test": "cargo test -p inkson --lib state::realm_membership; python tools/wire_value_audit.py --check",
       "reason": "This exact dispatch reads bounded persisted RawOperationRecord facts after acceptance, projects them to Garth MembershipFact, and does not author network bodies or decide admission. The invite-link branch uses the SDK payload and rejects mismatched subjects.",
       "adjudication": "manual"
-    },
-    {
-      "finding": "closed_dispatch:inkson/src/views/developer.rs::from_record:bea90f66f2d5f678",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "inkson",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
     },
     {
       "finding": "closed_dispatch:starid/crates/server/src/handlers/resolve.rs::resolve_managed_did:2a86a573fb8f09c9",
@@ -3153,50 +3109,6 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/http/src/openapi.rs::install_blob_download_bindings:0137cd140194bd4e",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by schema,type",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/openapi.rs::install_blob_download_bindings:4a4ca5bb2439581a",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by schema,type",
-      "owner_repository": "coland",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/openapi.rs::install_blob_download_bindings:553f486c0d5223be",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by schema,type",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/openapi.rs::install_blob_download_bindings:fd66dc5560eafd24",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by schema,type",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
       "finding": "json_authoring:coland/crates/http/src/routing/admin/actors.rs::get_actor:85d8a2749c335efa",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4143,28 +4055,6 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:inkson/src/event_submit/card_placement.rs::card_placement_projection_updates:175aa181fb44f6d0",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
-      "owner_repository": "inkson",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
-      "finding": "json_authoring:inkson/src/presentation/realm_navigation/shared.rs::move_default:4c24d1ab2f863377",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "inkson",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
       "finding": "json_authoring:inkson/src/views/chat/composer/commands.rs::send_encrypted_message:9236fc067a2ae26e",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
@@ -4340,17 +4230,6 @@
     },
     {
       "finding": "json_path_mutation:coland/crates/domain/src/reducer/apply_objects/strand.rs::apply_strand_narrative_patch:820629e7857705cb",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning content",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
-      "finding": "json_path_mutation:coland/crates/http/src/openapi.rs::install_blob_download_bindings:78275afbc76426db",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5280,17 +5159,6 @@
       "reason": "Extension schemas are intentionally runtime-polymorphic and cannot be represented by the standard EventSpec catalog. ValidatedExtensionPayload::validate fails closed on registered kinds, namespace drift, manifest/schema mismatch and validator failure; typed_event_draft tests cover each rejection."
     },
     {
-      "finding": "paired_api:crates/models-kernel/src/content_slots.rs::registered_content_slots",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
       "finding": "paired_api:crates/schema-conformance/src/payloads.rs::validate_payload",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -5373,28 +5241,6 @@
       "test": "cargo test -p arkret-wire --lib forbidden_wire",
       "reason": "Raw rejection boundary for obsolete fields, selected by the registered document kind/schema. The original object and nested paths must remain visible before serde can drop unknown members; this validator never constructs a wire payload.",
       "adjudication": "manual"
-    },
-    {
-      "finding": "paired_api:inkson/src/account_data/navigation.rs::navigation_order",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "inkson",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
-    },
-    {
-      "finding": "paired_api:inkson/src/account_data/navigation.rs::navigation_ranks",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "inkson",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
     },
     {
       "finding": "paired_api:inkson/src/views/realm_admin/metadata.rs::projection_home_realm_for_admin",

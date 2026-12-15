@@ -1,10 +1,6 @@
 {
   "mappings": [
     {
-      "rust_type": "crates/crypto/src/sframe.rs::FrameKeyContext",
-      "schema": "rtc-frame-key-context.schema.json"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionEncryptedPayloadPlaintext",
       "schema": "event-payload.schema.json#/$defs/reaction_encrypted_payload_plaintext"
     },
@@ -510,9 +506,7 @@
     },
     {
       "rust_type": "crates/models-discovery/src/service_description.rs::RateLimitPolicy",
-      "schema": "service-describe.schema.json#/properties/rate_limit_policy",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
+      "schema": "service-describe.schema.json#/properties/rate_limit_policy"
     },
     {
       "rust_type": "crates/models-identity/src/generated/identity_resolution_contracts.rs::ServiceResolutionProjection",
@@ -2412,10 +2406,6 @@
       "schema": "search-service.schema.json#/$defs/encrypted_index_manifest"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::FileTransferKeyMessage",
-      "schema": "file-transfer.schema.json#/$defs/file_transfer_key_message"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/productivity.rs::BlindIndexQuery",
       "schema": "search-service.schema.json#/$defs/blind_index_query"
     },
@@ -2446,10 +2436,6 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursor",
       "schema": "read-cursor.schema.json"
-    },
-    {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadMarkerResponseBody",
-      "schema": "read-cursor-operations.schema.json#/$defs/read_marker_response_body"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursorPage",
@@ -2484,10 +2470,6 @@
     {
       "rust_type": "crates/models-kernel/src/session_grants.rs::SessionGrantDpopBindingProof",
       "schema": "service-operation-dtos.schema.json#/$defs/SessionGrantDpopBindingProof"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/signal_operations.rs::SignalSubmitResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/SignalSubmitResponseBody"
     },
     {
       "rust_type": "crates/models-collaboration/src/strand_watch_operations.rs::StrandWatchCurrentRequestBody",
@@ -2690,22 +2672,6 @@
     {
       "rust_type": "crates/models-crypto/src/security_transaction.rs::RecoveryReceipt",
       "schema": "recovery-receipt.schema.json"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationVerificationPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_verification_policy"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationInvitationPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_invitation_policy"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationRateLimitPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_rate_limit_policy"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_policy"
     },
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationPolicyEvidence",
@@ -3033,11 +2999,15 @@
     },
     {
       "rust_type": "crates/models-integration/src/applet/realm_actor_material.rs::RealmActorMaterialResponseBody",
-      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_response_body"
+      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_response_body",
+      "schema_field_set": "accepted",
+      "schema_branch": 0
     },
     {
       "rust_type": "crates/models-integration/src/applet/realm_actor_material.rs::RealmActorMaterialSignatureInput",
-      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_signature_input"
+      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_signature_input",
+      "schema_field_set": "accepted",
+      "schema_branch": 0
     },
     {
       "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletRegistrationPayload",
@@ -3278,10 +3248,6 @@
     {
       "rust_type": "crates/wire/src/event_envelope.rs::RegistrationDidEvidence",
       "schema": "registration-did-evidence.schema.json#/$defs/registration_did_evidence"
-    },
-    {
-      "rust_type": "crates/wire/src/event_submission.rs::EventsSubmitBatchRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/EventsSubmitBatchRequestBody"
     },
     {
       "rust_type": "crates/wire/src/extension_manifest.rs::RegistryContentRef",
@@ -4310,6 +4276,144 @@
     {
       "rust_type": "crates/models-kernel/src/authority_commit.rs::ProjectHeadFreshness",
       "schema": "authority-commit-operations.schema.json#/$defs/project_head_freshness"
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet/realm_ghost_material.rs::RealmGhostMaterialResponseBody",
+      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_response_body",
+      "schema_field_set": "accepted",
+      "schema_branch": 1,
+      "comparison": "rust_fields_subset",
+      "reason": "The flattened input is checked separately as RealmGhostMaterialSignatureInput against the same Ghost subject branch. Only signature is owned by this wrapper."
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet/realm_ghost_material.rs::RealmGhostMaterialSignatureInput",
+      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_signature_input",
+      "schema_field_set": "accepted",
+      "schema_branch": 1
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentControllerView",
+      "schema": "agent-operations.schema.json#/$defs/agent_controller_view"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerView",
+      "schema": "agent-operations.schema.json#/$defs/agent_issuer_view"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeSelfView",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_self_view"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentVerifiedBirth",
+      "schema": "agent-operations.schema.json#/$defs/agent_verified_birth"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/agent.rs::AgentParticipationSetPayload",
+      "schema": "event-payload.schema.json#/$defs/agent_participation_set_payload"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CallTranscriptArtifact",
+      "schema": "call-transcript-artifact.schema.json"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/poll.rs::PollClosePlaintext",
+      "schema": "event-payload.schema.json#/$defs/poll_close_plaintext"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/relation.rs::RelationReplacePayload",
+      "schema": "event-payload.schema.json#/$defs/relation_replace_payload"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/sidecar.rs::SidecarSoloBeginPayload",
+      "schema": "event-payload.schema.json#/$defs/sidecar_solo_begin_payload"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/space.rs::SpaceRebalanceRanksPayload",
+      "schema": "event-payload.schema.json#/$defs/space_rebalance_ranks_payload"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::FileTransferKeyContent",
+      "schema": "file-transfer.schema.json#/$defs/file_transfer_key_content"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentSupersededEndpoint",
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/superseded_endpoints/items"
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::CallServiceHistoricalSigningKey",
+      "schema": "signer-key-operations.schema.json#/$defs/call_service_historical_signing_key"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::CallServiceHistoricalSignerFact",
+      "schema": "authority-commit-operations.schema.json#/$defs/call_service_historical_signer_fact"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs::BirthAnchorAssertion",
+      "schema": "event-payload.schema.json#/$defs/birth_anchor_assertion"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::GhostExternalNamespace",
+      "schema": "realm-ghost.schema.json#/$defs/ghost_external_namespace"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::GhostExternalRef",
+      "schema": "realm-ghost.schema.json#/$defs/ghost_external_ref"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostCreatePayload",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_create_payload"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostProfileUpdatePayload",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_profile_update_payload"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostStatusSetPayload",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_status_set_payload"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostStatusValue",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_status_value"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRemovalTargetsReadRequestBody",
+      "schema": "mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_request_body"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRemovalTargetsReadResponseBody",
+      "schema": "mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_response_body"
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeAttestation",
+      "schema": "agent-operations.schema.json#/$defs/runtime_attestation"
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeClaimPublicKey",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_claim_public_key"
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeKeyClaim",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_key_claim"
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeKeyClaimProof",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_key_claim_proof"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorMarker",
+      "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_marker"
+    },
+    {
+      "rust_type": "crates/wire/src/primitives.rs::RealmGhostId",
+      "schema": "common-ids.schema.json#/$defs/realm_ghost_id"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityManifest",
+      "schema": "mls-roster-authority.schema.json#/$defs/roster_manifest"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/strand.rs::SidecarExchangeRef",
+      "schema": "event-payload.schema.json#/$defs/message_metadata/properties/sidecar_exchange_ref"
     }
   ],
   "exemptions": [

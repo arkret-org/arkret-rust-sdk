@@ -41,6 +41,8 @@ pub struct SignalBatchSubmitResponseBody {
     pub server_received_at: DateTime<Utc>,
 }
 
+/// Local projection of an accepted batch item plus its batch timestamp.
+/// The transport response is always SignalBatchSubmitResponseBody.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

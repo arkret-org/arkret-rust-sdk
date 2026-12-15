@@ -674,3 +674,42 @@ fn project_resume_binds_current_solo_revision_and_genesis() {
     candidate.genesis_event_ref = event_id(6);
     assert!(candidate.validate_against(&state, &solo, &mls).is_err());
 }
+
+#[test]
+fn private_message_intent_projects_exchange_ref_and_pairs_plaintext_evidence() {
+    use crate::events_payloads::message::MessageTrackName;
+    use crate::message_authoring::{MessageAuthoringContent, MessageAuthoringIntent};
+    use crate::objects::strand::SidecarExchangeRef;
+
+    let intent = MessageAuthoringIntent {
+        sidecar_exchange_ref: Some(SidecarExchangeRef {
+            request_event_id: event_id(4),
+        }),
+        sidecar_exchange_binding: None,
+        strand_id: strand_id(),
+        track_name: MessageTrackName::Discussion,
+        content: MessageAuthoringContent::Plaintext {
+            content: crate::events_payloads::ContentBlock::text("private"),
+            metadata: None,
+        },
+        blob_refs: vec![],
+        reply_to_id: None,
+    };
+    let mut payload = intent.payload();
+    let wire = payload.to_value().unwrap();
+    assert!(wire.get("sidecar_exchange_ref").is_none());
+    assert_eq!(
+        wire["metadata"]["sidecar_exchange_ref"],
+        json!({"request_event_id":event_id(4)})
+    );
+    payload.audience_revision = Some(u64::MAX);
+    assert!(payload.to_value().is_err());
+    payload.participant_authority_digest =
+        Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(b"audience")).unwrap());
+    assert_eq!(
+        payload.to_value().unwrap()["audience_revision"],
+        u64::MAX.to_string()
+    );
+    payload.reply_to_id = Some(event_id(5).to_string());
+    assert!(payload.to_value().is_err());
+}

@@ -73,6 +73,13 @@ impl SidecarExchangeControlPayload {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SidecarAudienceConfirmPayload {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
+    )]
+    pub epoch: Option<u64>,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_audience_revision: u64,
@@ -89,6 +96,14 @@ pub struct SidecarAudienceConfirmPayload {
 
 impl SidecarAudienceConfirmPayload {
     pub fn validate(&self) -> Result<()> {
+        let solo = self.participant_authority.mode == crate::sidecar::SidecarAudienceMode::Solo;
+        let mls = self.encryption_mode == crate::sidecar::SidecarEncryptionMode::MlsRequired;
+        if solo != self.epoch.is_some() || (solo && !mls) || mls != self.genesis_event_ref.is_some()
+        {
+            return Err(WireError::Protocol(
+                "invalid Sidecar audience MLS evidence".into(),
+            ));
+        }
         if self.participant_authority.digest()? != self.participant_authority_digest {
             return Err(WireError::Protocol(
                 "Sidecar audience confirmation differs from its signed authority".into(),

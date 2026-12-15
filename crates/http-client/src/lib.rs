@@ -185,7 +185,8 @@ impl DpopAuth {
         self.access_token.as_deref()
     }
 
-    pub(crate) fn proof_for(&self, method: &Method, url: &Url) -> Result<String> {
+    /// Mint a fresh proof for a host-managed HTTP transport using this grant.
+    pub fn proof_for(&self, method: &Method, url: &Url) -> Result<String> {
         let mut request =
             DpopProofRequest::new(method.as_str().to_ascii_uppercase(), dpop_htu(url));
         if let Some(access_token) = &self.access_token {

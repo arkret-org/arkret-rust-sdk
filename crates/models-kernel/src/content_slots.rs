@@ -2,7 +2,7 @@
 //! candidate and the validated Event projection share this exact path table.
 use arkret_models_crypto::EncryptedEnvelope;
 use arkret_wire::patch::{Patch, PatchOp, PatchOpKind, parse_object_path};
-use arkret_wire::{EventKind, Result, WireError};
+use arkret_wire::{Event, EventKind, Result, WireError};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -52,16 +52,14 @@ fn envelope(value: &Value, path: String, out: &mut Vec<EventContentEnvelope>) ->
     Ok(())
 }
 
-fn optional(
-    value: &Value,
-    key: &str,
-    path: &str,
-    out: &mut Vec<EventContentEnvelope>,
-) -> Result<()> {
-    if let Some(value) = value.get(key) {
-        envelope(value, format!("{path}/{}", escape(key)), out)?;
-    }
-    Ok(())
+fn read_slot(value: Option<&Value>) -> Result<Option<Box<EncryptedEnvelope>>> {
+    value
+        .map(|raw| {
+            let slot: EncryptedEnvelope = serde_json::from_value(raw.clone())?;
+            slot.validate()?;
+            Ok(Box::new(slot))
+        })
+        .transpose()
 }
 
 fn calendar_location(
@@ -71,7 +69,11 @@ fn calendar_location(
 ) -> Result<()> {
     let location: CalendarLocationProbe = serde_json::from_value(value.clone())?;
     if let CalendarLocationProbe::Encrypted(value) = location {
-        envelope(&serde_json::to_value(value)?, path, out)?;
+        value.validate()?;
+        out.push(EventContentEnvelope {
+            content_path: path,
+            envelope: *value,
+        });
     }
     Ok(())
 }
@@ -97,75 +99,156 @@ fn strand_metadata(value: &Value, path: &str, out: &mut Vec<EventContentEnvelope
     Ok(())
 }
 
-/// Extract only registered slots. Callers still validate the typed Event
-/// payload and qualify its original producer before authorizing any action.
-pub fn registered_content_slots(
-    kind: &EventKind,
-    payload: &Value,
-) -> Result<Vec<EventContentEnvelope>> {
+// This is the closed projection needed by the kernel before the full EventSpec
+// layer can validate application payloads. A patch owns its target variant;
+// neither arbitrary JSON nor a separately supplied kind crosses this boundary.
+type Slot = Option<Box<EncryptedEnvelope>>;
+
+enum RegisteredContent {
+    Message {
+        content: Slot,
+        metadata: Slot,
+    },
+    Poll(Slot),
+    Payload(Slot),
+    Pin(Slot),
+    Rsvp(Slot),
+    MemberIdentity(Slot),
+    Space {
+        metadata: Slot,
+    },
+    Strand {
+        metadata: Slot,
+        content: Slot,
+        nested: Vec<EventContentEnvelope>,
+    },
+    Update(RegisteredPatch),
+    None,
+}
+
+enum RegisteredPatch {
+    Space(Patch),
+    Strand(Patch),
+    Tracks(Patch),
+}
+
+fn strand_slots(object: &Value) -> Result<RegisteredContent> {
+    let mut nested = Vec::new();
+    if let Some(tracks) = object.get("tracks").and_then(Value::as_object) {
+        for (name, track) in tracks {
+            if let Some(value) = track.get("encrypted_content") {
+                envelope(
+                    value,
+                    format!("/payload/object/tracks/{}/encrypted_content", escape(name)),
+                    &mut nested,
+                )?;
+            }
+        }
+    }
+    strand_metadata(&object["metadata"], "/payload/object/metadata", &mut nested)?;
+    Ok(RegisteredContent::Strand {
+        metadata: read_slot(object.get("encrypted_metadata"))?,
+        content: read_slot(object.get("encrypted_content"))?,
+        nested,
+    })
+}
+
+impl TryFrom<&Event> for RegisteredContent {
+    type Error = WireError;
+
+    fn try_from(event: &Event) -> Result<Self> {
+        let body = &event.payload;
+        let patch = |target: fn(Patch) -> RegisteredPatch| -> Result<Self> {
+            let Some(raw) = body.get("patch") else {
+                return Ok(Self::None);
+            };
+            let patch: Patch = serde_json::from_value(raw.clone())?;
+            patch.validate()?;
+            Ok(Self::Update(target(patch)))
+        };
+        Ok(match event.kind {
+            EventKind::MessageCreate | EventKind::MessageRevise => Self::Message {
+                content: read_slot(body.get("encrypted_content"))?,
+                metadata: read_slot(body.get("encrypted_metadata"))?,
+            },
+            EventKind::PollClose => Self::Poll(read_slot(body.get("encrypted_content"))?),
+            EventKind::ReactionAdd
+            | EventKind::ReactionRemove
+            | EventKind::SidecarExchangeControl => {
+                Self::Payload(read_slot(body.get("encrypted_payload"))?)
+            }
+            EventKind::PinAdd => Self::Pin(read_slot(body.get("encrypted_note"))?),
+            EventKind::RsvpSet => Self::Rsvp(read_slot(
+                body.get("entry").and_then(|v| v.get("encrypted_response")),
+            )?),
+            EventKind::MemberIdentityUpdate => Self::MemberIdentity(read_slot(
+                body.get("identity_payload")
+                    .and_then(|v| v.get("encrypted_payload")),
+            )?),
+            EventKind::SpaceCreate => Self::Space {
+                metadata: read_slot(body.get("object").and_then(|v| v.get("encrypted_metadata")))?,
+            },
+            EventKind::StrandCreate => strand_slots(body.get("object").unwrap_or(&Value::Null))?,
+            EventKind::SpaceUpdate => patch(RegisteredPatch::Space)?,
+            EventKind::StrandUpdate => patch(RegisteredPatch::Strand)?,
+            EventKind::StrandTracksUpdate => patch(RegisteredPatch::Tracks)?,
+            _ => Self::None,
+        })
+    }
+}
+
+/// Extract only registered slots of the original signed Event. Callers still
+/// validate its full typed payload and producer before authorizing any action.
+pub fn registered_content_slots(event: &Event) -> Result<Vec<EventContentEnvelope>> {
+    use RegisteredContent::*;
+    let slots = RegisteredContent::try_from(event)?;
     let mut out = Vec::new();
-    match kind {
-        EventKind::MessageCreate | EventKind::MessageRevise => {
-            optional(payload, "encrypted_content", "/payload", &mut out)?;
-            optional(payload, "encrypted_metadata", "/payload", &mut out)?;
+    let mut push = |path: &str, value: Slot| {
+        if let Some(value) = value {
+            out.push(EventContentEnvelope {
+                content_path: path.into(),
+                envelope: *value,
+            });
         }
-        EventKind::PollClose => optional(payload, "encrypted_content", "/payload", &mut out)?,
-        EventKind::ReactionAdd | EventKind::ReactionRemove | EventKind::SidecarExchangeControl => {
-            optional(payload, "encrypted_payload", "/payload", &mut out)?;
+    };
+    match slots {
+        Message { content, metadata } => {
+            push("/payload/encrypted_content", content);
+            push("/payload/encrypted_metadata", metadata);
         }
-        EventKind::PinAdd => optional(payload, "encrypted_note", "/payload", &mut out)?,
-        EventKind::RsvpSet => optional(
-            &payload["entry"],
-            "encrypted_response",
-            "/payload/entry",
-            &mut out,
-        )?,
-        EventKind::MemberIdentityUpdate => optional(
-            &payload["identity_payload"],
-            "encrypted_payload",
-            "/payload/identity_payload",
-            &mut out,
-        )?,
-        EventKind::SpaceCreate | EventKind::StrandCreate => {
-            let object = &payload["object"];
-            optional(object, "encrypted_metadata", "/payload/object", &mut out)?;
-            if *kind != EventKind::SpaceCreate {
-                optional(object, "encrypted_content", "/payload/object", &mut out)?;
-            }
-            if *kind == EventKind::StrandCreate {
-                if let Some(tracks) = object.get("tracks").and_then(Value::as_object) {
-                    for (name, track) in tracks {
-                        optional(
-                            track,
-                            "encrypted_content",
-                            &format!("/payload/object/tracks/{}", escape(name)),
-                            &mut out,
-                        )?;
-                    }
-                }
-                strand_metadata(&object["metadata"], "/payload/object/metadata", &mut out)?;
-            }
+        Poll(slot) => push("/payload/encrypted_content", slot),
+        Payload(slot) => push("/payload/encrypted_payload", slot),
+        Pin(slot) => push("/payload/encrypted_note", slot),
+        Rsvp(slot) => push("/payload/entry/encrypted_response", slot),
+        MemberIdentity(slot) => push("/payload/identity_payload/encrypted_payload", slot),
+        Space { metadata } => push("/payload/object/encrypted_metadata", metadata),
+        Strand {
+            metadata,
+            content,
+            nested,
+        } => {
+            push("/payload/object/encrypted_metadata", metadata);
+            push("/payload/object/encrypted_content", content);
+            out.extend(nested);
         }
-        EventKind::SpaceUpdate | EventKind::StrandUpdate | EventKind::StrandTracksUpdate => {
-            if let Some(patch) = payload.get("patch") {
-                project_patch(kind, patch, &mut out)?;
-            }
-        }
-        _ => {}
+        Update(update) => project_patch(&update, &mut out)?,
+        None => {}
     }
     Ok(out)
 }
 
-fn project_patch(kind: &EventKind, raw: &Value, out: &mut Vec<EventContentEnvelope>) -> Result<()> {
-    let patch: Patch = serde_json::from_value(raw.clone())?;
-    patch.validate()?;
+fn project_patch(update: &RegisteredPatch, out: &mut Vec<EventContentEnvelope>) -> Result<()> {
+    use RegisteredPatch::*;
+    let patch = match update {
+        Space(patch) | Strand(patch) | Tracks(patch) => patch,
+    };
     for (path, operation) in patch.iter() {
         let segments = parse_object_path(path)?;
         let fields = segments.iter().map(String::as_str).collect::<Vec<_>>();
         let slot = match fields.as_slice() {
             ["encrypted_metadata"] => true,
-            ["encrypted_content"] => *kind != EventKind::SpaceUpdate,
-            ["tracks", "synthesis", "encrypted_content"] => *kind == EventKind::StrandUpdate,
+            ["encrypted_content"] => !matches!(update, Space(_)),
+            ["tracks", "synthesis", "encrypted_content"] => matches!(update, Strand(_)),
             _ => false,
         };
         // Patching inside an envelope is never a new complete content intent.
@@ -199,7 +282,7 @@ fn project_patch(kind: &EventKind, raw: &Value, out: &mut Vec<EventContentEnvelo
                 base,
                 out,
             )?;
-        } else if *kind == EventKind::StrandUpdate && operation.op() == PatchOpKind::Set {
+        } else if matches!(update, Strand(_)) && operation.op() == PatchOpKind::Set {
             let value = operation
                 .value()
                 .ok_or_else(|| invalid("patch has no set value"))?;
@@ -223,4 +306,76 @@ fn project_patch(kind: &EventKind, raw: &Value, out: &mut Vec<EventContentEnvelo
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn original() -> Event {
+        let fixture =
+            arkret_schema_conformance::spec_json_artifact("fixtures/content-history-fixture.json")
+                .unwrap();
+        serde_json::from_value(fixture["attachment_key_receive"]["original"].clone()).unwrap()
+    }
+
+    #[test]
+    fn content_slots_follow_only_the_original_event_carrier() {
+        let mut event = original();
+        let encrypted = event.payload["encrypted_content"].clone();
+        event
+            .payload
+            .insert("metadata".into(), json!({"encrypted_content": encrypted}));
+        let slots = registered_content_slots(&event).unwrap();
+        assert_eq!(slots.len(), 1);
+        assert_eq!(slots[0].content_path, "/payload/encrypted_content");
+        assert_eq!(serde_json::to_value(&slots[0].envelope).unwrap(), encrypted);
+        event.kind = EventKind::PinAdd;
+        assert!(registered_content_slots(&event).unwrap().is_empty());
+        event.payload.insert("encrypted_note".into(), Value::Null);
+        assert!(registered_content_slots(&event).is_err());
+    }
+
+    #[test]
+    fn content_slots_preserve_paths_and_reject_partial_replacement() {
+        let mut event = original();
+        let encrypted = event.payload["encrypted_content"].clone();
+        event.kind = EventKind::StrandCreate;
+        event.payload.clear();
+        event.payload.insert(
+            "object".into(),
+            json!({
+                "tracks": {"a/b~c": {"encrypted_content": encrypted}},
+                "metadata": {"fields": {"calendar": {"location": {"title": "Room"},
+                    "occurrence_overrides": [{"location": encrypted}]}}}
+            }),
+        );
+        let slots = registered_content_slots(&event).unwrap();
+        assert_eq!(slots.len(), 2);
+        assert_eq!(
+            slots[0].content_path,
+            "/payload/object/tracks/a~1b~0c/encrypted_content"
+        );
+        assert_eq!(
+            slots[1].content_path,
+            "/payload/object/metadata/fields/calendar/occurrence_overrides/0/location"
+        );
+        event.kind = EventKind::StrandUpdate;
+        event.payload.clear();
+        event.payload.insert(
+            "patch".into(),
+            json!({"encrypted_content": {"$op":"set", "value": encrypted}}),
+        );
+        let slots = registered_content_slots(&event).unwrap();
+        assert_eq!(
+            slots[0].content_path,
+            "/payload/patch/encrypted_content/value"
+        );
+        event.payload.insert(
+            "patch".into(),
+            json!({"encrypted_content.ciphertext":"partial"}),
+        );
+        assert!(registered_content_slots(&event).is_err());
+    }
 }

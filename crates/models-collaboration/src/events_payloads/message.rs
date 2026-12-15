@@ -75,6 +75,13 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
                 "message_revise_payload requires exactly one content carrier",
             ));
         }
+        if wire.audience_revision.is_some() != wire.participant_authority_digest.is_some()
+            || (wire.encrypted_content.is_some() && wire.audience_revision.is_some())
+        {
+            return Err(serde::de::Error::custom(
+                "invalid plaintext audience evidence",
+            ));
+        }
         if wire.metadata.is_some() && wire.encrypted_metadata.is_some() {
             return Err(serde::de::Error::custom(
                 "message_revise_payload cannot contain both metadata forms",
@@ -934,6 +941,18 @@ pub struct MessageCreatePayload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    pub participant_authority_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
+    )]
+    pub audience_revision: Option<u64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub strand_id: Option<StrandId>,
     #[serde(
         default,
@@ -1023,6 +1042,8 @@ impl MessageCreatePayload {
         content: ContentBlock,
     ) -> Self {
         Self {
+            participant_authority_digest: None,
+            audience_revision: None,
             strand_id: Some(strand_id),
             track_name: Some(track_name.into()),
             content: Some(content),
@@ -1053,6 +1074,8 @@ impl MessageCreatePayload {
         encrypted_content: EncryptedEnvelope,
     ) -> Self {
         Self {
+            participant_authority_digest: None,
+            audience_revision: None,
             strand_id: Some(strand_id),
             track_name: Some(track_name.into()),
             content: None,
@@ -1204,6 +1227,21 @@ impl MessageCreatePayload {
         if self.strand_id.is_some() != self.track_name.is_some() {
             return Err(WireError::Protocol(
                 "message strand and track must be provided together".into(),
+            ));
+        }
+        if self.audience_revision.is_some() != self.participant_authority_digest.is_some()
+            || (self.encrypted_content.is_some() && self.audience_revision.is_some())
+        {
+            return Err(WireError::Protocol(
+                "invalid plaintext audience evidence".into(),
+            ));
+        }
+        if let Some(meta) = &self.metadata
+            && meta.sidecar_exchange_ref.is_some()
+            && (meta.sidecar_exchange_binding.is_some() || self.reply_to_id.is_some())
+        {
+            return Err(WireError::Protocol(
+                "conflicting Sidecar exchange references".into(),
             ));
         }
         self.validate_poll_response_heads()?;

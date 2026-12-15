@@ -749,7 +749,6 @@ fn epoch_zero_fixture(
     };
     let at = evidence.creator_authority.verified_at();
     let payload = crate::events_payloads::MlsGenesisPayload {
-        encryption_backup_strategy: None,
         cipher_suite: arkret_wire::NonEmptyString::new(
             arkret_wire::generated::security_strings::MLS_CIPHERSUITES
                 .iter()

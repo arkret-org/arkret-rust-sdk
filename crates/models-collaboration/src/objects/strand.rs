@@ -212,8 +212,21 @@ fn deserialize_exchange_binding<'de, D: serde::Deserializer<'de>>(
     Ok(Some(binding))
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct SidecarExchangeRef {
+    pub request_event_id: arkret_wire::EventId,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct MessageMetadata {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_exchange_ref: Option<SidecarExchangeRef>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

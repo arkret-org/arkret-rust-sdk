@@ -72,7 +72,8 @@ impl ParticipationScope {
 
 /// Largest accepted version that can still be echoed into the next replace
 /// request under the closed schema.
-pub const MAX_PARTICIPATION_REPLACE_EXPECTED_VERSION: u64 = i64::MAX as u64 - 1;
+pub const MAX_PARTICIPATION_REPLACE_EXPECTED_VERSION: u64 =
+    arkret_canonical::serde_helpers::replace_expected_int64_decimal::MAX_REPLACE_EXPECTED;
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -81,38 +82,9 @@ pub struct ParticipationNextReplaceInput {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(
         rename = "expected_server_revision",
-        with = "serde_helpers::participation_expected_version_decimal"
+        with = "arkret_canonical::serde_helpers::replace_expected_int64_decimal"
     )]
     pub expected_version: u64,
-}
-
-pub mod serde_helpers {
-    pub mod participation_expected_version_decimal {
-        pub fn serialize<S: serde::Serializer>(
-            value: &u64,
-            serializer: S,
-        ) -> Result<S::Ok, S::Error> {
-            if *value > super::super::MAX_PARTICIPATION_REPLACE_EXPECTED_VERSION {
-                return Err(serde::ser::Error::custom(
-                    "participation replace version exhausted",
-                ));
-            }
-            arkret_canonical::serde_helpers::nonnegative_int64_decimal::serialize(value, serializer)
-        }
-        pub fn deserialize<'de, D: serde::Deserializer<'de>>(
-            deserializer: D,
-        ) -> Result<u64, D::Error> {
-            let value = arkret_canonical::serde_helpers::nonnegative_int64_decimal::deserialize(
-                deserializer,
-            )?;
-            if value > super::super::MAX_PARTICIPATION_REPLACE_EXPECTED_VERSION {
-                return Err(serde::de::Error::custom(
-                    "participation replace version exhausted",
-                ));
-            }
-            Ok(value)
-        }
-    }
 }
 
 /// One controller-owned, versioned per-scope participation selection.

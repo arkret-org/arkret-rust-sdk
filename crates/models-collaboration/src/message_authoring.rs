@@ -78,6 +78,18 @@ pub enum MessageAuthoringContent {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MessageAuthoringIntent {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_exchange_ref: Option<crate::objects::strand::SidecarExchangeRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_exchange_binding: Option<crate::sidecar::SidecarEventExchangeBinding>,
     pub strand_id: StrandId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub track_name: MessageTrackName,
@@ -96,6 +108,37 @@ impl MessageAuthoringIntent {
         event: &Event,
         actual_producer: &ContentEndpoint,
     ) -> Result<()> {
+        if self.sidecar_exchange_ref.is_some()
+            && (self.sidecar_exchange_binding.is_some() || self.reply_to_id.is_some())
+        {
+            return Err(WireError::Protocol(
+                "conflicting Sidecar exchange references".into(),
+            ));
+        }
+        if let Some(binding) = &self.sidecar_exchange_binding {
+            binding.validate_shape()?;
+        }
+        match &self.content {
+            MessageAuthoringContent::Plaintext {
+                metadata: Some(meta),
+                ..
+            } if meta.sidecar_exchange_ref.is_some()
+                || meta.sidecar_exchange_binding.is_some()
+                || meta.extra.contains_key("sidecar_exchange_ref")
+                || meta.extra.contains_key("sidecar_exchange_binding") =>
+            {
+                return Err(WireError::Protocol("nested Sidecar exchange input".into()));
+            }
+            MessageAuthoringContent::Mls {
+                encrypted_metadata: None,
+                ..
+            } if self.sidecar_exchange_ref.is_some() || self.sidecar_exchange_binding.is_some() => {
+                return Err(WireError::Protocol(
+                    "missing encrypted Sidecar metadata".into(),
+                ));
+            }
+            _ => {}
+        }
         if event.kind != EventKind::MessageCreate
             || serde_json::to_value(self.payload_for_scope(&event.scope_ref))?
                 != serde_json::to_value(&event.payload)?
@@ -156,6 +199,8 @@ impl MessageAuthoringIntent {
 
     pub fn payload(&self) -> MessageCreatePayload {
         let mut payload = MessageCreatePayload {
+            participant_authority_digest: None,
+            audience_revision: None,
             strand_id: Some(self.strand_id.clone()),
             track_name: match self.track_name {
                 MessageTrackName::Discussion => Some("discussion".to_owned()),
@@ -172,6 +217,13 @@ impl MessageAuthoringIntent {
             MessageAuthoringContent::Plaintext { content, metadata } => {
                 payload.content = Some(content.clone());
                 payload.metadata = metadata.clone();
+                if self.sidecar_exchange_ref.is_some() || self.sidecar_exchange_binding.is_some() {
+                    let private = payload
+                        .metadata
+                        .get_or_insert_with(MessageMetadata::default);
+                    private.sidecar_exchange_ref = self.sidecar_exchange_ref.clone();
+                    private.sidecar_exchange_binding = self.sidecar_exchange_binding.clone();
+                }
             }
             MessageAuthoringContent::Mls {
                 encrypted_content,

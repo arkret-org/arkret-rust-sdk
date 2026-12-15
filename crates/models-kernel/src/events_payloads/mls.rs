@@ -162,12 +162,6 @@ impl From<MlsGenesisEpoch> for u64 {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct MlsGenesisPayload {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub encryption_backup_strategy: Option<arkret_wire::EncryptionBackupStrategy>,
     pub cipher_suite: NonEmptyString,
     pub group_info_ref: BlobRef,
     pub ratchet_tree_ref: BlobRef,

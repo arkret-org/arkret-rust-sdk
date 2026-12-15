@@ -21084,12 +21084,6 @@
       "reason": "ReactionEncryptedPayloadPlaintext enforces NFC emoji/tag invariants, forbids 43-char outer routing-tag reuse, and restricts remove_add_event_ids to ak.reaction.remove."
     },
     {
-      "rust_type": "crates/crypto/src/sframe.rs::FrameKeyContext",
-      "schema": "rtc-frame-key-context.schema.json",
-      "category": "domain_semantics",
-      "reason": "FrameKeyContext enforces NFC focus_id, chat-only ScopeRef, uint64_decimal epoch_id, and closed sender-bound Direct/Focus discrimination before RFC 9420 MLS-Exporter derivation."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/event_wire.rs::Message",
       "schema": "message.schema.json",
       "category": "domain_semantics",
@@ -22550,12 +22544,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::FileTransferKeyMessage",
-      "schema": "file-transfer.schema.json#/$defs/file_transfer_key_message",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/productivity.rs::BlindIndexQuery",
       "schema": "search-service.schema.json#/$defs/blind_index_query",
       "category": "domain_semantics",
@@ -22600,12 +22588,6 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadCursor",
       "schema": "read-cursor.schema.json",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadMarkerResponseBody",
-      "schema": "read-cursor-operations.schema.json#/$defs/read_marker_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -22655,12 +22637,6 @@
     {
       "rust_type": "crates/models-kernel/src/session_grants.rs::SessionGrantDpopBindingProof",
       "schema": "service-operation-dtos.schema.json#/$defs/SessionGrantDpopBindingProof",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/signal_operations.rs::SignalSubmitResponseBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/SignalSubmitResponseBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -22964,30 +22940,6 @@
       "schema": "recovery-receipt.schema.json",
       "reason": "The sole signed RecoveryReceipt owns exact closed fields and its complete signature projection. No serde(flatten), extension slot, subset comparison or outer terminal-wrapper signature is retained; all source binding and native Event/receipt validation methods remain handwritten.",
       "category": "domain_semantics"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationVerificationPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_verification_policy",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationInvitationPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_invitation_policy",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationRateLimitPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_rate_limit_policy",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationPolicy",
-      "schema": "account-operations.schema.json#/$defs/account_registration_policy",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountRegistrationPolicyEvidence",
@@ -23844,12 +23796,6 @@
     {
       "rust_type": "crates/wire/src/event_envelope.rs::RegistrationDidEvidence",
       "schema": "registration-did-evidence.schema.json#/$defs/registration_did_evidence",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/wire/src/event_submission.rs::EventsSubmitBatchRequestBody",
-      "schema": "service-operation-dtos.schema.json#/$defs/EventsSubmitBatchRequestBody",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -24762,6 +24708,192 @@
       "schema": "keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body/properties/current_epoch_covered_backup",
       "category": "domain_semantics",
       "reason": "This receipt carries precisely the current root commitment and its accepted backup identity, validated against the original prepared Sidecar recipient."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentControllerView",
+      "schema": "agent-operations.schema.json#/$defs/agent_controller_view",
+      "category": "domain_semantics",
+      "reason": "AgentControllerView: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentIssuerView",
+      "schema": "agent-operations.schema.json#/$defs/agent_issuer_view",
+      "category": "domain_semantics",
+      "reason": "AgentIssuerView: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeSelfView",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_self_view",
+      "category": "domain_semantics",
+      "reason": "AgentRuntimeSelfView: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentVerifiedBirth",
+      "schema": "agent-operations.schema.json#/$defs/agent_verified_birth",
+      "category": "domain_semantics",
+      "reason": "AgentVerifiedBirth: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/agent.rs::AgentParticipationSetPayload",
+      "schema": "event-payload.schema.json#/$defs/agent_participation_set_payload",
+      "category": "domain_semantics",
+      "reason": "AgentParticipationSetPayload: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CallTranscriptArtifact",
+      "schema": "call-transcript-artifact.schema.json",
+      "category": "domain_semantics",
+      "reason": "CallTranscriptArtifact: Keep service authority or artifact evidence with the typed call verification APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/poll.rs::PollClosePlaintext",
+      "schema": "event-payload.schema.json#/$defs/poll_close_plaintext",
+      "category": "domain_semantics",
+      "reason": "PollClosePlaintext: Retain the typed event representation used by event-draft and by the payload validators."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/relation.rs::RelationReplacePayload",
+      "schema": "event-payload.schema.json#/$defs/relation_replace_payload",
+      "category": "domain_semantics",
+      "reason": "RelationReplacePayload: Retain the typed event representation used by event-draft and by the payload validators."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/sidecar.rs::SidecarSoloBeginPayload",
+      "schema": "event-payload.schema.json#/$defs/sidecar_solo_begin_payload",
+      "category": "domain_semantics",
+      "reason": "SidecarSoloBeginPayload: Keep the typed private Sidecar reference and its event identity in the authoring API."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/space.rs::SpaceRebalanceRanksPayload",
+      "schema": "event-payload.schema.json#/$defs/space_rebalance_ranks_payload",
+      "category": "domain_semantics",
+      "reason": "SpaceRebalanceRanksPayload: Retain the typed event representation used by event-draft and by the payload validators."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::FileTransferKeyContent",
+      "schema": "file-transfer.schema.json#/$defs/file_transfer_key_content",
+      "category": "domain_semantics",
+      "reason": "FileTransferKeyContent: Keep the file transfer key content variant with the registered encrypted content carriers."
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::CallServiceHistoricalSigningKey",
+      "schema": "signer-key-operations.schema.json#/$defs/call_service_historical_signing_key",
+      "category": "domain_semantics",
+      "reason": "CallServiceHistoricalSigningKey: Keep service authority or artifact evidence with the typed call verification APIs."
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet/realm_ghost_material.rs::RealmGhostMaterialResponseBody",
+      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_response_body",
+      "category": "domain_semantics",
+      "reason": "RealmGhostMaterialResponseBody: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-integration/src/applet/realm_ghost_material.rs::RealmGhostMaterialSignatureInput",
+      "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_signature_input",
+      "category": "domain_semantics",
+      "reason": "RealmGhostMaterialSignatureInput: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::CallServiceHistoricalSignerFact",
+      "schema": "authority-commit-operations.schema.json#/$defs/call_service_historical_signer_fact",
+      "category": "domain_semantics",
+      "reason": "CallServiceHistoricalSignerFact: Keep service authority or artifact evidence with the typed call verification APIs."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::GhostExternalNamespace",
+      "schema": "realm-ghost.schema.json#/$defs/ghost_external_namespace",
+      "category": "domain_semantics",
+      "reason": "GhostExternalNamespace: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::GhostExternalRef",
+      "schema": "realm-ghost.schema.json#/$defs/ghost_external_ref",
+      "category": "domain_semantics",
+      "reason": "GhostExternalRef: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostCreatePayload",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_create_payload",
+      "category": "domain_semantics",
+      "reason": "RealmGhostCreatePayload: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostProfileUpdatePayload",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_profile_update_payload",
+      "category": "domain_semantics",
+      "reason": "RealmGhostProfileUpdatePayload: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostStatusSetPayload",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_status_set_payload",
+      "category": "domain_semantics",
+      "reason": "RealmGhostStatusSetPayload: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm.rs::RealmGhostStatusValue",
+      "schema": "realm-ghost.schema.json#/$defs/realm_ghost_status_value",
+      "category": "domain_semantics",
+      "reason": "RealmGhostStatusValue: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRemovalTargetsReadRequestBody",
+      "schema": "mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_request_body",
+      "category": "domain_semantics",
+      "reason": "MlsRemovalTargetsReadRequestBody: Keep signed roster and removal selectors alongside the existing scope and continuity validators."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRemovalTargetsReadResponseBody",
+      "schema": "mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_response_body",
+      "category": "domain_semantics",
+      "reason": "MlsRemovalTargetsReadResponseBody: Keep signed roster and removal selectors alongside the existing scope and continuity validators."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityManifest",
+      "schema": "mls-roster-authority.schema.json#/$defs/roster_manifest",
+      "category": "domain_semantics",
+      "reason": "MlsRosterAuthorityManifest: Keep signed roster and removal selectors alongside the existing scope and continuity validators."
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeAttestation",
+      "schema": "agent-operations.schema.json#/$defs/runtime_attestation",
+      "category": "domain_semantics",
+      "reason": "AgentRuntimeAttestation: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeClaimPublicKey",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_claim_public_key",
+      "category": "domain_semantics",
+      "reason": "AgentRuntimeClaimPublicKey: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeKeyClaim",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_key_claim",
+      "category": "domain_semantics",
+      "reason": "AgentRuntimeKeyClaim: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeKeyClaimProof",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_key_claim_proof",
+      "category": "domain_semantics",
+      "reason": "AgentRuntimeKeyClaimProof: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorMarker",
+      "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_marker",
+      "category": "domain_semantics",
+      "reason": "ReadCursorMarker: Preserve the read cursor projection and typed stream position in the wire crate."
+    },
+    {
+      "rust_type": "crates/wire/src/primitives.rs::RealmGhostId",
+      "schema": "common-ids.schema.json#/$defs/realm_ghost_id",
+      "category": "domain_semantics",
+      "reason": "RealmGhostId: Keep the distinct Ghost subject and its creation-derived identity separate from realm actor authority."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/strand.rs::SidecarExchangeRef",
+      "schema": "event-payload.schema.json#/$defs/message_metadata/properties/sidecar_exchange_ref",
+      "category": "domain_semantics",
+      "reason": "SidecarExchangeRef: Keep the typed private Sidecar reference and its event identity in the authoring API."
     }
   ],
   "retained_exemptions": [
