@@ -57,7 +57,8 @@ impl RecoveryCreateResponseBody {
     }
 }
 
-/// Counterpart: `security-transaction.schema.json#/$defs/security_transaction_create_response_body`.
+/// Counterpart:
+/// `security-transaction.schema.json#/$defs/security_transaction_create_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]

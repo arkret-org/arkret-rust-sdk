@@ -10,9 +10,7 @@ use arkret_models_kernel::session_grants::{
     RequestedAgentSessionGrantScope, SessionGrantDpopBindingProof, SessionGrantRefreshRequestBody,
     SessionGrantRequestBody,
 };
-use arkret_wire::{
-    DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, SessionGrantSecret,
-};
+use arkret_wire::{DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, SessionGrantSecret};
 use chrono::{DateTime, Utc};
 
 pub fn human_session_grant_request(

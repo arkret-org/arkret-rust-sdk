@@ -252,7 +252,7 @@ fn require_agent_station(
         value.strip_suffix('/').unwrap_or(value)
     }
     let deployment = deployment_base(&target.auth_base_url);
-    let expected = format!("{deployment}/_arkret/gate/account");
+    let expected = format!("{deployment}{}", Client::account_gate_path()?);
     let advertised = deployment_base(&authority.gate_account_base_url);
     if base.as_str() != station.base_url
         || deployment_base(&target.station_base_url) != deployment_base(&station.base_url)

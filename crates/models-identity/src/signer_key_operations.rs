@@ -1653,6 +1653,28 @@ mod tests {
         .expect_err("a target coordinate from another Realm must fail closed");
         assert!(target_error.to_string().contains("historical signer Event"));
 
+        let target = committed_ref(12, 0x11);
+        let selector = historical_agent_selector(target.clone());
+        assert_eq!(
+            selector
+                .committed_event_ref()
+                .unwrap()
+                .with_stream(target.stream_ref.clone()),
+            target
+        );
+        // Only the enclosing stream can scope the target. Even an identical
+        // redundant stream is invalid, as is a conflicting Realm.
+        for stream in [
+            target.stream_ref,
+            StreamRef::Realm {
+                realm_id: foreign_realm.clone(),
+            },
+        ] {
+            let mut wire = serde_json::to_value(&selector).unwrap();
+            wire["committed_event_ref"]["stream_ref"] = json!(stream);
+            assert!(serde_json::from_value::<SignerKeyQuerySelector>(wire).is_err());
+        }
+
         let mut foreign_authorization = committed_ref(7, 0x22);
         foreign_authorization.stream_ref = StreamRef::Realm {
             realm_id: foreign_realm,

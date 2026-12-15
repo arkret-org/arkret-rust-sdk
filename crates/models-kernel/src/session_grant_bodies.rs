@@ -407,9 +407,11 @@ mod tests {
             .insert("audience_id".to_owned(), json!(PRINCIPAL));
         let decoded: AgentSessionGrantRefreshRequestBody =
             serde_json::from_value(mismatched).unwrap();
-        assert!(decoded
-            .validate(&SessionGrantSecret::from_bytes([42; 32]))
-            .is_err());
+        assert!(
+            decoded
+                .validate(&SessionGrantSecret::from_bytes([42; 32]))
+                .is_err()
+        );
     }
 
     #[test]
@@ -561,9 +563,10 @@ mod tests {
     fn agent_refresh_rejects_a_proof_for_another_exact_secret() {
         let body: AgentSessionGrantRefreshRequestBody =
             serde_json::from_value(agent_refresh_value()).unwrap();
-        assert!(body
-            .validate(&SessionGrantSecret::from_bytes([43; 32]))
-            .is_err());
+        assert!(
+            body.validate(&SessionGrantSecret::from_bytes([43; 32]))
+                .is_err()
+        );
         let mut with_body_secret = agent_refresh_value();
         with_body_secret["session_grant"] =
             serde_json::to_value(SessionGrantSecret::from_bytes([42; 32])).unwrap();

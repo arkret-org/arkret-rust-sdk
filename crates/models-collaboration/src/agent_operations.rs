@@ -698,7 +698,7 @@ mod tests {
         }))
         .unwrap();
         assert!(target.connection(&key).unwrap().is_none());
-        key.authorized_event_ref = Some(target.principal_control_realm_id.event_id().clone());
+        key.authorized_event_ref = Some(target.principal_control_realm_id.event_id());
         assert!(target.connection(&key).is_err());
         for status in ["awaiting_controller_event", "awaiting_pcr_genesis"] {
             receipt["status"] = serde_json::json!(status);

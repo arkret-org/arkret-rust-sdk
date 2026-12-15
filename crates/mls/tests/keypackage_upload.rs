@@ -25,7 +25,13 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
         .find(|case| case["name"] == "consume_single_claim")
         .unwrap();
     let mut receipt: RecipientMlsDurableReceipt = serde_json::from_value(
-        fixture["cases"][2]["signed_receipt"]["recipient_durable_receipt"].clone(),
+        fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+            .unwrap()["signed_receipt"]["recipient_durable_receipt"]
+            .clone(),
     )
     .unwrap();
     let principal = DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap();
@@ -314,7 +320,13 @@ fn human_durable_receipt_signing_rejects_another_station_before_signing() {
     )
     .unwrap();
     let mut receipt: RecipientMlsDurableReceipt = serde_json::from_value(
-        fixture["cases"][2]["signed_receipt"]["recipient_durable_receipt"].clone(),
+        fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+            .unwrap()["signed_receipt"]["recipient_durable_receipt"]
+            .clone(),
     )
     .unwrap();
     let method = DidUrl::new("did:web:alice.example#runtime").unwrap();

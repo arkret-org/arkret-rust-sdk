@@ -114,10 +114,16 @@ fn pairing_uses_one_gate_suffix_and_signs_the_effective_mount() {
         "https://station.example/b/_arkret/gate/account/",
         "https://auth.example/tenant/a/_arkret/gate/account",
     ] {
-        for suffix in [
-            "device-pair",
-            "device-pairing/finalizations",
-            "device-pairing/code-claims",
+        for (suffix, path) in [
+            ("device-pair", "/_arkret/gate/account/device-pair"),
+            (
+                "device-pairing/finalizations",
+                "/_arkret/gate/account/device-pairing/finalizations",
+            ),
+            (
+                "device-pairing/code-claims",
+                "/_arkret/gate/account/device-pairing/code-claims",
+            ),
         ] {
             let expected = format!("{}/{suffix}", gate.trim_end_matches('/'));
             let htu = expected.clone();
@@ -134,7 +140,7 @@ fn pairing_uses_one_gate_suffix_and_signs_the_effective_mount() {
             let request = client
                 .with_account_gate(gate)
                 .unwrap()
-                .request(Method::POST, &format!("/_arkret/gate/account/{suffix}"))
+                .request(Method::POST, path)
                 .unwrap()
                 .build()
                 .unwrap();

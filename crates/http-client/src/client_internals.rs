@@ -89,6 +89,18 @@ impl Client {
         self.with_base_url(Self::account_gate_service_base(gate)?)
     }
 
+    /// The trusted Account Authority descriptor names the parent of the
+    /// registered session issuance endpoint, including any deployment mount.
+    pub(crate) fn account_gate_path() -> Result<&'static str> {
+        ServiceOperationId::GateAccountCommandIssueSessionGrantV1
+            .descriptor()
+            .http_path
+            .rsplit_once('/')
+            .map(|(parent, _)| parent)
+            .filter(|parent| !parent.is_empty())
+            .ok_or_else(|| Error::Protocol("missing registered Account Authority gate".into()))
+    }
+
     /// Derive the service mount for a builder from a trusted descriptor.
     pub fn account_gate_service_base(gate: &str) -> Result<Url> {
         let mut base = Url::parse(gate)?;
@@ -101,7 +113,7 @@ impl Client {
         }
         let path = base.path().strip_suffix('/').unwrap_or(base.path());
         let prefix = path
-            .strip_suffix("/_arkret/gate/account")
+            .strip_suffix(Self::account_gate_path()?)
             .ok_or_else(|| Error::Protocol("missing Account Authority gate path".into()))?;
         let mount = format!("{prefix}/");
         base.set_path(&mount);

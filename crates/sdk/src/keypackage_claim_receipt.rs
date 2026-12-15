@@ -341,7 +341,7 @@ pub fn verified_keypackage_consume_signing_key(
     .map_err(|error| WireError::Protocol(error.to_string()))?;
     let public_key_base64url =
         arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(key))
-            .map_err(|error| WireError::Protocol(error.to_string()))?;
+            .map_err(|error| WireError::Protocol(error.to_owned()))?;
     Ok(arkret_models_crypto::KeyPackageConsumeSigningKey {
         verification_method: method,
         public_key_base64url,

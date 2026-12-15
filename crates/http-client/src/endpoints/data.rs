@@ -675,8 +675,11 @@ impl Client {
         &self,
         request: &RecipientMlsDurableReceipt,
     ) -> Result<KeyPackagesConsumeResponseBody> {
-        self.send_operation(Operation::SelfKeysKeypackagesCommandConsumeV1, request)
-            .await
+        let response = self
+            .send_operation(Operation::SelfKeysKeypackagesCommandConsumeV1, request)
+            .await?;
+        verify_consume_response(request, &response)?;
+        Ok(response)
     }
 
     pub async fn keypackages_revoke(
@@ -769,12 +772,111 @@ fn finalize_url_for(upload_url: &Url) -> Result<Url> {
     Ok(finalize_url)
 }
 
+// The response key is authenticated only for this single submission.
+// Realm Device callers must also verify governance at the consumption time.
+fn verify_consume_response(
+    request: &RecipientMlsDurableReceipt,
+    response: &KeyPackagesConsumeResponseBody,
+) -> Result<()> {
+    let receipt = response
+        .consume_receipt
+        .reconstruct(request.clone())
+        .map_err(|reason| Error::Protocol(reason.into()))?;
+    let key = &response.consume_signing_key;
+    let method = key.verification_method.as_str();
+    let issuer = arkret_identity::verification_method_did(method)
+        .map_err(|error| Error::Protocol(error.to_string()))?;
+    if !matches!(
+        request.recipient,
+        arkret_models_crypto::RecipientMlsDurableSigner::RealmDevice { .. }
+    ) && arkret_wire::project_did_to_core_id(&issuer)? != request.recipient_id
+    {
+        return Err(Error::Protocol(
+            "consume signer differs from recipient Station".into(),
+        ));
+    }
+    let public_key: [u8; 32] =
+        arkret_canonical::base64url_decode(key.public_key_base64url.as_str())
+            .map_err(|error| Error::Protocol(error.to_string()))?
+            .try_into()
+            .map_err(|_| Error::Protocol("invalid consume signing key length".into()))?;
+    let bytes = receipt
+        .canonical_signing_bytes()
+        .map_err(|error| Error::Protocol(error.to_string()))?;
+    arkret_signatures::keypackages::verify_keypackage_signing_input(
+        &public_key,
+        method,
+        &bytes,
+        &receipt.signature,
+    )
+    .map_err(|error| Error::Protocol(error.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
 
     use super::*;
     use crate::ClientBuilder;
+
+    #[test]
+    fn compact_consume_response_binds_frozen_request_station_and_response_key() {
+        use arkret_models_crypto::{
+            KeyPackageConsumeReceipt, KeyPackageConsumeReceiptProjection,
+            KeyPackageConsumeSigningKey,
+        };
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/keypackage-write-transcript-fixture.json",
+        )
+        .unwrap();
+        let mut receipt: KeyPackageConsumeReceipt = serde_json::from_value(
+            fixture["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+                .unwrap()["signed_receipt"]
+                .clone(),
+        )
+        .unwrap();
+        let seed = [71; 32];
+        let signer = ed25519_dalek::SigningKey::from_bytes(&seed);
+        let request = receipt.recipient_durable_receipt.clone();
+        let make_response = |receipt: &mut KeyPackageConsumeReceipt, method: &str| {
+            receipt.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
+                &seed,
+                method,
+                &receipt.canonical_signing_bytes().unwrap(),
+            )
+            .unwrap();
+            KeyPackagesConsumeResponseBody {
+                consume_receipt: KeyPackageConsumeReceiptProjection::from_receipt(receipt),
+                consume_signing_key: KeyPackageConsumeSigningKey {
+                    verification_method: arkret_wire::DidUrl::new(method).unwrap(),
+                    public_key_base64url: arkret_wire::Base64UrlString::new(
+                        arkret_canonical::base64url_encode(signer.verifying_key().as_bytes()),
+                    )
+                    .unwrap(),
+                },
+            }
+        };
+        let method = receipt.signature.kid.to_string();
+        let response = make_response(&mut receipt, &method);
+        verify_consume_response(&request, &response).unwrap();
+        let mut changed = request.clone();
+        changed.mls_epoch += 1;
+        assert!(verify_consume_response(&changed, &response).is_err());
+        let mut wrong_key = response.clone();
+        wrong_key.consume_signing_key.public_key_base64url =
+            arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode([0; 32])).unwrap();
+        assert!(verify_consume_response(&request, &wrong_key).is_err());
+        let mut wrong_method = response;
+        wrong_method.consume_signing_key.verification_method =
+            arkret_wire::DidUrl::new(format!("{method}-other")).unwrap();
+        assert!(verify_consume_response(&request, &wrong_method).is_err());
+        let foreign = make_response(&mut receipt, "did:web:foreign.example#key");
+        assert!(verify_consume_response(&request, &foreign).is_err());
+    }
 
     #[cfg(not(target_arch = "wasm32"))]
     #[tokio::test]

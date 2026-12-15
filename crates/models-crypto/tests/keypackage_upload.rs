@@ -11,12 +11,25 @@ fn fixture() -> Value {
     .unwrap()
 }
 
+fn upload_case<'a>(fixture: &'a Value, name: &str) -> &'a Value {
+    fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["name"] == name)
+        .unwrap()
+}
+
 fn signed_device() -> Value {
+    signed_upload("upload_batch_required_fields", "test_key")
+}
+
+fn signed_upload(name: &str, key: &str) -> Value {
     let fixture = fixture();
-    let mut body = fixture["cases"][0]["unsigned_request"].clone();
+    let mut body = upload_case(&fixture, name)["unsigned_request"].clone();
     body["endpoint_signature"] = json!({
-        "kid": fixture["test_key"]["kid"],
-        "signature": fixture["cases"][0]["signature"],
+        "kid": fixture[key]["kid"],
+        "signature": upload_case(&fixture, name)["signature"],
     });
     body
 }
@@ -24,12 +37,14 @@ fn signed_device() -> Value {
 #[test]
 fn upload_matches_spec_jcs_bytes_and_signature_kat() {
     let fixture = fixture();
-    let unsigned: KeyPackagesUploadFields =
-        serde_json::from_value(fixture["cases"][0]["unsigned_request"].clone()).unwrap();
+    let unsigned: KeyPackagesUploadFields = serde_json::from_value(
+        upload_case(&fixture, "upload_batch_required_fields")["unsigned_request"].clone(),
+    )
+    .unwrap();
     let input = keypackages_upload_signing_input(&unsigned).unwrap();
     assert_eq!(
         arkret_canonical::base64url_encode(&input),
-        fixture["cases"][0]["signing_input_base64url"]
+        upload_case(&fixture, "upload_batch_required_fields")["signing_input_base64url"]
     );
     let seed: [u8; 32] = arkret_canonical::base64url_decode(
         fixture["test_key"]["private_key_seed"].as_str().unwrap(),
@@ -39,12 +54,12 @@ fn upload_matches_spec_jcs_bytes_and_signature_kat() {
     .unwrap();
     assert_eq!(
         arkret_canonical::base64url_encode(SigningKey::from_bytes(&seed).sign(&input).to_bytes()),
-        fixture["cases"][0]["signature"]
+        upload_case(&fixture, "upload_batch_required_fields")["signature"]
     );
     let signed: KeyPackagesUploadRequestBody = serde_json::from_value(signed_device()).unwrap();
     assert_eq!(
         serde_json::to_value(signed.unsigned()).unwrap(),
-        fixture["cases"][0]["unsigned_request"]
+        upload_case(&fixture, "upload_batch_required_fields")["unsigned_request"]
     );
 }
 
@@ -60,20 +75,8 @@ fn upload_rejects_algorithm_and_principal_mirrors() {
 
 #[test]
 fn upload_accepts_only_closed_human_and_agent_branches() {
-    let agent = signed_device();
-    let mut human = agent.clone();
-    human
-        .as_object_mut()
-        .unwrap()
-        .remove("agent_verification_method");
-    human
-        .as_object_mut()
-        .unwrap()
-        .remove("agent_key_authorize_event_id");
-    human["actor_id"]["account_id"]["principal_id"] = json!("ak:did_core:webvh:z6mkfixturealice");
-    human["device_id"] = json!("ak:device:01964137-0000-7000-8000-00000000000d");
-    human["endpoint_signature"]["kid"] =
-        json!("did:webvh:z6mkfixturealice:alice.example#device-fixture");
+    let agent = signed_upload("upload_batch_agent_runtime", "agent_upload_test_key");
+    let human = signed_device();
     for valid in [human.clone(), agent.clone()] {
         let parsed: KeyPackagesUploadRequestBody = serde_json::from_value(valid.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), valid);
@@ -130,14 +133,14 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
 
 #[test]
 fn every_present_optional_and_entry_order_is_covered_by_the_batch_signature() {
-    let mut full = fixture()["cases"][0]["unsigned_request"].clone();
+    let mut full =
+        upload_case(&fixture(), "upload_batch_required_fields")["unsigned_request"].clone();
     full["expires_at"] = json!("2026-07-29T00:00:00.000Z");
     full["strand_id"] = json!("ak:strand:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7");
     full["mls_group_id"] = json!("_eWozxgdBxDHaOyjY_q0ZstYlzkfbmcnpTqLf9g2aDQ");
-    let mut second = full["keypackages"][0].clone();
-    second["keypackage_id"] = json!("ak:mls:kp:01964137-0000-7000-8000-00000000000e");
-    second["last_resort"] = json!(true);
-    full["keypackages"].as_array_mut().unwrap().push(second);
+    let packages = full["keypackages"].as_array_mut().unwrap();
+    assert!(packages.len() >= 2);
+    packages.last_mut().unwrap()["last_resort"] = json!(true);
     let original: KeyPackagesUploadFields = serde_json::from_value(full.clone()).unwrap();
     let input = keypackages_upload_signing_input(&original).unwrap();
     let key = SigningKey::from_bytes(&[93; 32]);
@@ -150,7 +153,11 @@ fn every_present_optional_and_entry_order_is_covered_by_the_batch_signature() {
         mutations.push(omitted);
     }
     let mut omitted = full.clone();
-    omitted["keypackages"][1]
+    omitted["keypackages"]
+        .as_array_mut()
+        .unwrap()
+        .last_mut()
+        .unwrap()
         .as_object_mut()
         .unwrap()
         .remove("last_resort");
@@ -165,6 +172,7 @@ fn every_present_optional_and_entry_order_is_covered_by_the_batch_signature() {
     station["actor_id"]["account_id"]["station_id"] = json!("ak:did_core:web:another.example");
     mutations.push(station);
     for mutation in mutations {
+        assert_ne!(mutation, full);
         let parsed: KeyPackagesUploadFields = serde_json::from_value(mutation).unwrap();
         assert!(
             key.verifying_key()
@@ -185,8 +193,10 @@ fn every_present_optional_and_entry_order_is_covered_by_the_batch_signature() {
 
 #[test]
 fn invalid_constructed_unsigned_request_cannot_be_signed() {
-    let mut unsigned: KeyPackagesUploadFields =
-        serde_json::from_value(fixture()["cases"][0]["unsigned_request"].clone()).unwrap();
+    let mut unsigned: KeyPackagesUploadFields = serde_json::from_value(
+        upload_case(&fixture(), "upload_batch_agent_runtime")["unsigned_request"].clone(),
+    )
+    .unwrap();
     unsigned.agent_verification_method = None;
     assert!(keypackages_upload_signing_input(&unsigned).is_err());
     unsigned.agent_key_authorize_event_id = None;
