@@ -34,7 +34,7 @@ fn verify_claim_signature(
     signing_bytes: &[u8],
 ) -> bool {
     let Some(multibase) = proof
-        .kid
+        .verification_method
         .split('#')
         .next()
         .and_then(|did| did.strip_prefix("did:key:"))

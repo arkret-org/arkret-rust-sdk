@@ -46,18 +46,9 @@ pub struct SdkArtifactSubject {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SdkConformanceProof {
-    pub kid: DidUrl,
-    pub signature_algorithm: SdkConformanceProofAlgorithm,
+    pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: String,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SdkConformanceProofAlgorithm {
-    #[serde(rename = "Ed25519")]
-    Ed25519,
-    #[serde(rename = "ML-DSA-65")]
-    MlDsa65,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -427,10 +418,10 @@ impl SdkConformanceClaim {
             "issuer.verification_method",
             &self.issuer.verification_method,
         )?;
-        validate_did_url("proof.kid", &self.proof.kid)?;
-        if self.proof.kid != self.issuer.verification_method {
+        validate_did_url("proof.verification_method", &self.proof.verification_method)?;
+        if self.proof.verification_method != self.issuer.verification_method {
             return Err(SdkConformanceClaimError::BindingMismatch(
-                "proof.kid must equal issuer.verification_method".to_owned(),
+                "proof.verification_method must equal issuer.verification_method".to_owned(),
             ));
         }
         if !arkret_canonical::serde_helpers::signature_64::valid(&self.proof.signature) {
@@ -808,9 +799,10 @@ mod tests {
             }],
             build_variants: None,
             proof: SdkConformanceProof {
-                kid: DidUrl::new("did:webvh:z6mkfixture:release.example#claim-key-1".to_owned())
-                    .expect("valid did url"),
-                signature_algorithm: SdkConformanceProofAlgorithm::Ed25519,
+                verification_method: DidUrl::new(
+                    "did:webvh:z6mkfixture:release.example#claim-key-1".to_owned(),
+                )
+                .expect("valid did url"),
                 signature: "A".repeat(86),
             },
         }
@@ -853,6 +845,19 @@ mod tests {
             claim.validate(["AK-SDK-001"]),
             Err(SdkConformanceClaimError::DuplicateClauseClaim(_))
         ));
+    }
+
+    #[test]
+    fn proof_rejects_legacy_key_alias_and_algorithm() {
+        let proof = serde_json::to_value(valid_claim().proof).unwrap();
+        for (key, value) in [
+            ("kid", proof["verification_method"].clone()),
+            ("signature_algorithm", serde_json::json!("Ed25519")),
+        ] {
+            let mut invalid = proof.clone();
+            invalid[key] = value;
+            assert!(serde_json::from_value::<SdkConformanceProof>(invalid).is_err());
+        }
     }
 
     #[test]
@@ -979,7 +984,7 @@ mod tests {
                 &claim.specification_revision,
                 &claim.contract_digest,
                 |issuer, proof, bytes| {
-                    proof.kid == issuer.verification_method
+                    proof.verification_method == issuer.verification_method
                         && bytes.starts_with(b"arkret-sdk-conformance-claim-v1\n")
                 },
             )
