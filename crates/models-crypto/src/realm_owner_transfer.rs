@@ -1,7 +1,7 @@
 //! Finite, unsigned owner-transfer intent shared by key lookup and Event DTOs.
 
 use arkret_wire::{
-    AccountId, ActorId, DetachedObjectSignature, DeviceId, Did, Hash, RealmId, ScopeRef, WireError,
+    AccountId, ActorId, DetachedObjectSignature, DeviceId, Did, Hash, ScopeRef, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +14,7 @@ impl RealmOwnerTransferAcceptanceIntent {
         let payload = &self.payload_without_successor_acceptance;
         self.actor_id.validate()?;
         payload.patch.controller_actor_id.validate()?;
-        if !matches!(&self.scope_ref, ScopeRef::Realm {realm_id} if realm_id==&payload.realm_id)
+        if !matches!(&self.scope_ref, ScopeRef::Realm { .. })
             || self.actor_id.as_account_id().is_none()
             || payload.patch.controller_actor_id.as_account_id().is_none()
             || !payload

@@ -239,7 +239,6 @@ pub use arkret_models_collaboration::objects::realm_alias::*;
 pub use arkret_models_collaboration::objects::relation::*;
 pub use arkret_models_collaboration::objects::space::*;
 pub use arkret_models_collaboration::objects::strand::*;
-pub use arkret_models_collaboration::prepared_event_draft::PreparedEventDraft;
 pub use arkret_models_collaboration::principal_operations::*;
 pub use arkret_models_collaboration::session_grant_bodies::*;
 pub use arkret_models_collaboration::session_grants::*;
@@ -349,7 +348,6 @@ pub use arkret_models_integration::applet_install_plan::*;
 pub use arkret_models_integration::applet_models::*;
 pub use arkret_models_integration::artifacts_applet::*;
 pub use arkret_models_integration::integration::*;
-pub use arkret_models_integration::management_review::*;
 pub use arkret_models_integration::models_push::*;
 pub use arkret_models_integration::push::*;
 pub use arkret_models_integration::push_vocab::*;
@@ -393,8 +391,8 @@ pub use arkret_signatures::contact_receipt::{
     contact_request_acceptance_receipt_signing_bytes, verify_contact_request_acceptance_receipt,
 };
 pub use arkret_signatures::detached_object::{
-    detached_object_signed_digest, detached_object_signing_bytes, sign_detached_object,
-    verify_detached_object_signature,
+    detached_object_context_digest, detached_object_signed_digest, detached_object_signing_bytes,
+    sign_detached_object, verify_detached_object_signature,
 };
 pub use arkret_signatures::device_pairing::{
     sign_device_pairing_target_proof, verify_device_pairing_target_proof,
@@ -403,7 +401,6 @@ pub use arkret_signatures::federation::*;
 pub use arkret_signatures::keypackages::{
     KeyPackageSignatureError, KeyPackageSignatureResult, keypackage_signature_from_bytes,
     sign_keypackage_signing_input, sign_keypackages_consume_request,
-    sign_keypackages_revoke_request, sign_keypackages_upload_request,
     verify_keypackage_signing_input,
 };
 // Shared `did:webvh` inception builder + organization statement signer, surfaced
@@ -468,9 +465,9 @@ pub use arkret_wire::{
     IdempotencyKey, KeyPackageClaimId, KeyPackageRef, MLS_CIPHERSUITES, MLS_EXTENSIONS,
     MlsCiphersuiteId, PROOF_CONTEXTS, PayloadSigner, ProfileId, ProfileRole, ProofContextId,
     ProtocolOpaqueId, ProtocolOperationId, ProtocolSignature, QUERY_AUTH_PARAMETER_NAMES,
-    RELATION_KIND_DESCRIPTORS, ReservationHandle, ResourceMatchScope, ResourceSelectorKind,
-    SERVICE_KIND_DESCRIPTORS, SERVICE_OPERATION_DESCRIPTORS, SIGNATURE_ALGORITHMS, SchemaId,
-    ServiceKind, ServiceOperationDescriptor, ServiceOperationId, SignerEvidenceRef, WireError,
+    RELATION_KIND_DESCRIPTORS, ReservationHandle, ResourceSelectorKind, SERVICE_KIND_DESCRIPTORS,
+    SERVICE_OPERATION_DESCRIPTORS, SIGNATURE_ALGORITHMS, SchemaId, ServiceKind,
+    ServiceOperationDescriptor, ServiceOperationId, SignerEvidenceRef, SpaceSelectorId, WireError,
     WireResourceSelector, XExtensionMap, contains_query_auth_material, error_codes, event_spec,
     is_query_auth_parameter,
 };
@@ -585,14 +582,13 @@ pub use http_did_resolver::{
     DEFAULT_HTTP_DID_RESOLVER_TIMEOUT_MS, DEFAULT_HTTP_DID_RESOLVER_TTL_SECS, HttpDidResolver,
 };
 pub use identity::{
-    AuthorityDidHistoryResolver, AuthorityHistoryUnavailable, AuthorityHistoryVerificationError,
-    CompositeDidResolver, DID_WEB_MAX_DOCUMENT_BYTES, DidBindingEvidenceReceiptExt, DidDocument,
+    AuthorityDidHistoryResolver, AuthorityHistoryUnavailable, CompositeDidResolver,
+    DID_WEB_MAX_DOCUMENT_BYTES, DidBindingEvidenceReceiptExt, DidDocument,
     DidDocumentVerificationMethodResolver, DidKeriResolver, DidKeyResolver, DidResolver,
     DidWebDocumentHttpResponse, DidWebResolver, HandleAttestation, IdentityReceiptExt,
     IdentityReceiptWitnessRole, ResolvedDid, ResolvedVerificationMethodKey,
-    VerifiedAccountBindingReceipt, event_proof_verification_context_with_digest_suite,
-    resolve_verification_method_key, resolve_verification_method_key_from_document,
-    verification_method_did, verify_account_binding_receipt_at_issuance,
+    event_proof_verification_context_with_digest_suite, resolve_verification_method_key,
+    resolve_verification_method_key_from_document, verification_method_did,
     verify_canonical_proof_with_did_resolver, verify_event_proof_with_did_resolver,
     verify_event_proof_with_did_resolver_context,
 };

@@ -12,30 +12,28 @@ fn original_signed_first_join_request_and_issued_batch_round_trip() {
     query.validate_shape().unwrap();
     let outcome: KeyPackagesClaimResponseBody =
         serde_json::from_value(allocation["claim_outcome"].clone()).unwrap();
-    outcome.validate_shape().unwrap();
+    outcome.validate_for_request(&query).unwrap();
     assert_eq!(
         serde_json::to_value(outcome).unwrap(),
         allocation["claim_outcome"]
     );
     let mut changed = allocation["claim"].clone();
-    changed["mls_join_admission_receipt"]["commitment"]["reservation"]["post_join_claim_max_count"] =
+    changed["mls_join_admission_receipt"]["reservation"]["post_join_claim_max_count"] =
         Value::from(2);
     assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(changed).is_err());
     let mut legacy = allocation["claim"].clone();
-    let reservation = legacy["mls_join_admission_receipt"]["commitment"]["reservation"]
+    let reservation = legacy["mls_join_admission_receipt"]["reservation"]
         .as_object_mut()
         .unwrap();
     let count = reservation.remove("post_join_claim_max_count").unwrap();
     reservation.insert("post_join_claim_limit".into(), count);
     assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(legacy).is_err());
     let mut without_consent = allocation["claim"].clone();
-    without_consent["mls_join_admission_receipt"]["commitment"]["reservation"]
+    without_consent["mls_join_admission_receipt"]["reservation"]
         .as_object_mut()
         .unwrap()
         .remove("post_join_claim_max_count");
-    let without_consent =
-        serde_json::from_value::<KeyPackagesClaimRequestBody>(without_consent).unwrap();
-    assert!(without_consent.validate_shape().is_err());
+    assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(without_consent).is_err());
     let mut changed = query;
     changed.target_membership_commit_id = None;
     assert!(changed.validate_shape().is_err());
@@ -56,7 +54,7 @@ fn reservation_distinguishes_a_new_device_signature_on_the_same_event() {
         .find(|v| v["name"] == "rejoin_join_signed_receipt")
         .unwrap();
     let mut reservation: MlsJoinReservation =
-        serde_json::from_value(original["instance"]["commitment"]["reservation"].clone()).unwrap();
+        serde_json::from_value(original["instance"]["reservation"].clone()).unwrap();
     let original_event: Event = serde_json::from_value(event.clone()).unwrap();
     reservation.join_event_envelope_digest =
         arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&original_event).unwrap())
@@ -85,7 +83,10 @@ fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
     let outcome: KeyPackagesClaimResponseBody =
         serde_json::from_value(case["first_outcome"].clone()).unwrap();
     outcome.validate_shape().unwrap();
-    assert_eq!(request.unsigned_request(), outcome.claim_receipt.request);
+    outcome.validate_for_request(&request).unwrap();
+    let mut unrelated = request.clone();
+    unrelated.expires_at += chrono::Duration::seconds(1);
+    assert!(outcome.validate_for_request(&unrelated).is_err());
     let mut clipped = outcome;
     clipped.claim_receipt.expires_at -= chrono::Duration::seconds(1);
     for record in &mut clipped.claims {
@@ -95,9 +96,9 @@ fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
     clipped.claim_receipt.claims_digest =
         arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&clipped.claims).unwrap())
             .unwrap();
-    clipped.validate_shape().unwrap();
+    clipped.validate_for_request(&request).unwrap();
     clipped.claim_receipt.expires_at = request.expires_at + chrono::Duration::seconds(1);
-    assert!(clipped.validate_shape().is_err());
+    assert!(clipped.validate_for_request(&request).is_err());
     request.leaf_allocation.as_mut().unwrap().committer =
         request.leaf_allocation.as_ref().unwrap().target.clone();
     assert!(request.validate_shape().is_err());
@@ -106,7 +107,7 @@ fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
 #[test]
 fn leaf_allocation_shape_binds_the_agent_committer_to_its_source_station() {
     use arkret_models_crypto::PeerKeyPackageRequesterAuthorization;
-    use arkret_wire::{DidUrl, EndpointId, Hash, NonEmptyString};
+    use arkret_wire::{DidUrl, EndpointId, NonEmptyString};
 
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
     let mut request: KeyPackagesClaimRequestBody =
@@ -137,8 +138,7 @@ fn leaf_allocation_shape_binds_the_agent_committer_to_its_source_station() {
     grant.committer.endpoint = EndpointId::AgentRuntime {
         verification_method: method,
     };
-    request.leaf_allocation_digest =
-        Some(Hash::new(arkret_canonical::canonical_sha256(grant).unwrap()).unwrap());
+
     request.validate_shape().unwrap();
 
     let mut other_station = request.clone();

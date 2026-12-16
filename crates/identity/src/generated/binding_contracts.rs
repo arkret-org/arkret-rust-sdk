@@ -42,6 +42,7 @@ pub struct LimitedTrust {
 #[serde(deny_unknown_fields)]
 pub struct FreshnessProfile {
     pub freshness_profile_id: String,
+    #[serde(rename = "freshness_risk_tier")]
     pub risk_tier: DidFreshnessRiskTier,
     pub did_method_selector: Vec<String>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]

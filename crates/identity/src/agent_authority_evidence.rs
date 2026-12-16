@@ -26,9 +26,88 @@ pub struct VerifiedAgentProducer {
     reference: SignerEvidenceRef,
     key: PublicKeyMaterial,
     evidence: AgentProducerEvidence,
+    endpoint_authority: Option<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 impl VerifiedAgentProducer {
+    /// Bind the controller-signed runtime authorization to its original user
+    /// certificate. The caller still enforces its durable account pins at commit.
+    pub fn bind_endpoint_authority(
+        mut self,
+        entry: arkret_wire::EndpointAuthBundleEntry,
+        at: DateTime<Utc>,
+    ) -> Result<Self> {
+        use arkret_models_collaboration::events_payloads::agent::AgentKeyAuthorizePayload;
+        let state = self
+            .evidence
+            .agent_authority_state_evidence
+            .state
+            .as_ref()
+            .ok_or_else(|| {
+                rejected(
+                    ErrorCode::DependencyMissing,
+                    "missing Agent authority state",
+                )
+            })?;
+        let payload = AgentKeyAuthorizePayload::try_from(&state.key_authorization_event)
+            .map_err(|e| rejected(ErrorCode::SchemaViolation, &e.to_string()))?;
+        let controller = AccountId::new(
+            state.authorization.controller_principal_id.clone(),
+            self.account.station_id.clone(),
+        );
+        let cert = payload.endpoint_capability_cert.as_ref().ok_or_else(|| {
+            rejected(
+                ErrorCode::DependencyMissing,
+                "missing controller-signed runtime certificate",
+            )
+        })?;
+        let arkret_wire::EndpointSubject::OwnedAgentRuntime {
+            agent_id,
+            key_id,
+            verification_method,
+            signing_key,
+            agent_key_scope_digest,
+        } = &cert.endpoint_subject
+        else {
+            return Err(rejected(
+                ErrorCode::SignatureInvalid,
+                "wrong Agent capability type",
+            ));
+        };
+        if self.evidence.endpoint_auth_bundle_id != entry.endpoint_auth_bundle_id
+            || entry.bundle.capability_certificates.last() != Some(cert)
+            || agent_id != &self.account.principal_id
+            || key_id.as_str() != payload.key_id.as_str()
+            || verification_method != &payload.verification_method
+            || signing_key != &payload.public_key.key
+            || agent_key_scope_digest.as_str()
+                != arkret_canonical::canonical_sha256(&payload.agent_key_scope)
+                    .map_err(|e| rejected(ErrorCode::SchemaViolation, &e.to_string()))?
+            || payload.issued_at != cert.not_before
+            || payload.expires_at != Some(cert.expires_at)
+        {
+            return Err(rejected(
+                ErrorCode::SignatureInvalid,
+                "Agent capability differs from signed authorization",
+            ));
+        }
+        let pins = arkret_wire::EndpointAuthPins::default();
+        let verifier = crate::WebvhEndpointVerifier::new(&entry, &controller, at, &pins)?;
+        arkret_signatures::endpoint_auth::verify_endpoint_auth_bundle(
+            &entry,
+            &controller,
+            &cert.endpoint_subject,
+            at,
+            &verifier,
+        )?;
+        self.endpoint_authority = Some(entry);
+        Ok(self)
+    }
+
+    pub fn endpoint_authority(&self) -> Option<&arkret_wire::EndpointAuthBundleEntry> {
+        self.endpoint_authority.as_ref()
+    }
+
     /// The content ID excludes producer_proof. Retention must bind both to the
     /// accepted original, even if two messages have the same Agent and method.
     pub fn matches_original(&self, event: &Event) -> bool {
@@ -167,6 +246,7 @@ fn verify_producer(
         reference: full.authenticated_signer_evidence.signer_evidence_ref()?,
         key,
         evidence: full,
+        endpoint_authority: None,
     })
 }
 
@@ -597,7 +677,8 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
     use arkret_models_collaboration::events_payloads::realm::{RealmCreatePayload, RealmPurpose};
     let genesis: RealmCreatePayload =
         serde_json::from_value(serde_json::to_value(&state.pcr_genesis_event.payload)?)?;
-    genesis.object.validate()?;
+    arkret_signatures::agent::verify_agent_genesis_birth(&state.pcr_genesis_event)
+        .map_err(signature)?;
     if genesis.object.purpose != RealmPurpose::AgentControl
         || genesis.object.security_class != arkret_wire::SecurityClass::HighAssurance
         || genesis.object.initial_history_access != arkret_wire::HistoryAccess::SinceJoin

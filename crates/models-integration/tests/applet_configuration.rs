@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 fn peer_configuration_carries_full_account_and_preserves_the_original_request() {
     use arkret_models_integration::AppletConfigurationPeerRequestBody;
     let corpus = fixtures();
-    let execution = &corpus["signature_kats"][0]["unsigned_host"]["intent"];
+    let execution = &corpus["command"]["intent"];
     let body = json!({
         "requester_account_id": execution["originating_actor_id"]["account_id"],
         "request": {
@@ -45,7 +45,7 @@ fn signed(kat: &Value) -> Value {
     let mut value = kat["unsigned_host"].clone();
     value["proof"] = json!({
         "verification_method": kat["verification_method"],
-        "jws": kat["jws"],
+        "signature": kat["signature"],
     });
     value
 }
@@ -57,10 +57,10 @@ fn hex(bytes: &[u8]) -> String {
 #[test]
 fn configuration_transcripts_match_formal_signature_vectors() {
     let corpus = fixtures();
-    let command = &corpus["signature_kats"][0];
-    let result = &corpus["signature_kats"][1];
+    let command = &corpus["command"];
+    let result = &corpus["signature_kats"][0];
     let request: AppletConfigurationExecutionRequestBody =
-        serde_json::from_value(signed(command)).unwrap();
+        serde_json::from_value(command.clone()).unwrap();
     let outcome: AppletConfigurationExecutionResponseBody =
         serde_json::from_value(signed(result)).unwrap();
     request
@@ -71,7 +71,7 @@ fn configuration_transcripts_match_formal_signature_vectors() {
         hex(&outcome.signature_payload().unwrap()),
         result["payload_hex"]
     );
-    assert_eq!(serde_json::to_value(&request).unwrap(), signed(command));
+    assert_eq!(serde_json::to_value(&request).unwrap(), command.clone());
     assert_eq!(serde_json::to_value(&outcome).unwrap(), signed(result));
 }
 
@@ -79,7 +79,13 @@ fn configuration_transcripts_match_formal_signature_vectors() {
 fn handoff_refresh_preserves_intent_and_changes_the_signed_command() {
     let corpus = fixtures();
     let request: AppletConfigurationExecutionRequestBody =
-        serde_json::from_value(signed(&corpus["signature_kats"][0])).unwrap();
+        serde_json::from_value(corpus["command"].clone()).unwrap();
+    let mut missing = request.clone();
+    missing.authoring_request = None;
+    let at = "2026-10-19T08:02:00.000Z".parse().unwrap();
+    assert!(missing.validate_at(at).is_err());
+    missing.command = arkret_models_integration::AppletConfigurationCommand::Recover;
+    missing.validate_at(at).unwrap();
     let mut refreshed = request.clone();
     refreshed.governance_generation += 1;
     assert_eq!(
@@ -111,8 +117,8 @@ fn handoff_refresh_preserves_intent_and_changes_the_signed_command() {
 fn outcome_cannot_change_intent_or_claim_acceptance_without_original_refs() {
     let corpus = fixtures();
     let command: AppletConfigurationExecutionRequestBody =
-        serde_json::from_value(signed(&corpus["signature_kats"][0])).unwrap();
-    let value = signed(&corpus["signature_kats"][1]);
+        serde_json::from_value(corpus["command"].clone()).unwrap();
+    let value = signed(&corpus["signature_kats"][0]);
     for mutation in [
         json!({"intent_digest": format!("sha256:{}", "0".repeat(64))}),
         json!({"creation_refs": []}),

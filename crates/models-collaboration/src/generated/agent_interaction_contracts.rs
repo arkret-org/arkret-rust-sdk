@@ -13,7 +13,6 @@
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentInteractionSetPayload {
     pub agent_account_id: AccountId,
-    pub controller_account_id: AccountId,
     pub interaction_mode: AgentInteractionMode,
     #[serde(
         default,

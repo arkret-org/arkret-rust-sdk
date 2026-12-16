@@ -1,8 +1,255 @@
+use arkret_models_identity::{
+    AgentProducerEvidence, AuthenticatedServiceResolution, ForwardAccountDeviceSignerEvidence,
+};
 pub use arkret_models_kernel::authority_commit::*;
 use arkret_wire::{Result, StreamRef, WireError};
 use serde::{Deserialize, Serialize};
 
 use crate::objects::direct_conversation::DirectConversationFoundingAuthorityEvidence;
+
+/// Cross-station forwarding of the four original Direct Conversation Events.
+/// Idempotency belongs to the transport and is absent from the founding unit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DirectConversationFoundingForward<U = DirectConversationFoundingUnitSubmission> {
+    pub unit: U,
+    pub founding_authority_evidence: DirectConversationFoundingAuthorityEvidence,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub producer_device_evidences: Option<[ForwardAccountDeviceSignerEvidence; 4]>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub producer_agent_evidence: Option<AgentProducerEvidence>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerAuthorityForwardDirectConversationRequestBody<
+    U = DirectConversationFoundingUnitSubmission,
+> {
+    #[serde(rename = "submission_kind")]
+    pub branch: AuthorityForwardBranch,
+    pub direct_conversation_founding_forward: DirectConversationFoundingForward<U>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_direct_resolutions"
+    )]
+    pub service_resolutions: Vec<AuthenticatedServiceResolution>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
+}
+
+pub type PeerAuthorityForwardDirectConversationHttpBody =
+    PeerAuthorityForwardDirectConversationRequestBody<DirectConversationFoundingHttpBody>;
+
+fn deserialize_direct_resolutions<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<Vec<AuthenticatedServiceResolution>, D::Error> {
+    let rows = Vec::deserialize(de)?;
+    if !(1..=4).contains(&rows.len()) {
+        return Err(serde::de::Error::custom(
+            "direct founding requires 1..=4 service resolutions when present",
+        ));
+    }
+    Ok(rows)
+}
+
+/// Freeze the request before the origin signs the four per-event authorizations.
+/// Neither the transport key nor a placeholder signature participates.
+pub fn direct_founding_device_forward_body_digest(
+    unit: &DirectConversationFoundingHttpBody,
+    founding_authority_evidence: &DirectConversationFoundingAuthorityEvidence,
+    service_resolutions: &[AuthenticatedServiceResolution],
+    endpoint_auth_bundles: &[arkret_wire::EndpointAuthBundleEntry],
+) -> Result<arkret_wire::Hash> {
+    authority_forward_body_digest(&PeerAuthorityForwardDirectConversationHttpBody {
+        branch: AuthorityForwardBranch::AuthorityForward,
+        direct_conversation_founding_forward: DirectConversationFoundingForward {
+            unit: unit.clone(),
+            founding_authority_evidence: founding_authority_evidence.clone(),
+            producer_device_evidences: None,
+            producer_agent_evidence: None,
+        },
+        service_resolutions: service_resolutions.to_vec(),
+        endpoint_auth_bundles: endpoint_auth_bundles.to_vec(),
+    })
+}
+
+impl<U> PeerAuthorityForwardDirectConversationRequestBody<U> {
+    fn with_unit<V>(self, unit: V) -> PeerAuthorityForwardDirectConversationRequestBody<V> {
+        let forward = self.direct_conversation_founding_forward;
+        PeerAuthorityForwardDirectConversationRequestBody {
+            branch: self.branch,
+            direct_conversation_founding_forward: DirectConversationFoundingForward {
+                unit,
+                founding_authority_evidence: forward.founding_authority_evidence,
+                producer_device_evidences: forward.producer_device_evidences,
+                producer_agent_evidence: forward.producer_agent_evidence,
+            },
+            service_resolutions: self.service_resolutions,
+            endpoint_auth_bundles: self.endpoint_auth_bundles,
+        }
+    }
+}
+
+impl PeerAuthorityForwardDirectConversationHttpBody {
+    pub fn into_submission(
+        self,
+        key: Option<arkret_wire::UuidV7>,
+    ) -> Result<PeerAuthorityForwardDirectConversationRequestBody> {
+        let unit = self
+            .direct_conversation_founding_forward
+            .unit
+            .clone()
+            .into_submission(key)?;
+        Ok(self.with_unit(unit))
+    }
+}
+
+impl DirectConversationFoundingForward {
+    /// Validate exact originals and bind the winning participant to the contact
+    /// pair. The static founder selects the immutable governance Station only.
+    pub fn validate(&self) -> Result<()> {
+        use crate::events_payloads::RealmCreatePayload;
+        use crate::governance::membership_invite::MembershipPayload;
+        let invalid = || WireError::ProtocolCode {
+            code: arkret_wire::ErrorCode::SchemaViolation,
+            message: "Direct Conversation producer, pair, or founding Station mismatch".into(),
+        };
+        validate_direct_conversation_event_order(&self.unit.events)?;
+        let events = self.unit.events.each_ref().map(|x| &x.event);
+        crate::direct_conversation::DirectConversationFoundingPlan::from_events(events)?;
+        let (participants, static_founder) = self
+            .founding_authority_evidence
+            .participants_and_founder()?;
+        let owner = static_founder.as_account_id().ok_or_else(invalid)?;
+        let winner = &events[0].actor_id;
+        let account = winner.as_account_id().ok_or_else(invalid)?;
+        let genesis: RealmCreatePayload =
+            serde_json::from_value(serde_json::to_value(&events[0].payload)?)?;
+        let peer: MembershipPayload =
+            serde_json::from_value(serde_json::to_value(&events[2].payload)?)?;
+        if !participants.contains(winner)
+            || !participants.contains(&peer.member_id)
+            || genesis.object.governance_station_id != owner.station_id
+            || owner.station_id == account.station_id
+            || events[0].semantic_refs.as_slice()
+                != [self.founding_authority_evidence.founding_ref()]
+            || self.producer_device_evidences.is_some() == self.producer_agent_evidence.is_some()
+        {
+            return Err(invalid());
+        }
+        for (index, event) in events.into_iter().enumerate() {
+            let suite = event.event_id.digest_suite_code().digest_suite();
+            event.verify_event_id_matches_content_with_digest_suite(suite)?;
+            event.verify_producer_proof_self_consistency(suite)?;
+            let device = self
+                .producer_device_evidences
+                .as_ref()
+                .map(|rows| &rows[index]);
+            if event.executed_by.is_some() || event.applet_id.is_some() {
+                return Err(invalid());
+            }
+            let proof = event.producer_proof.as_ref().ok_or_else(invalid)?;
+            validate_producer_agent_evidence_presence(
+                event,
+                self.producer_agent_evidence.as_ref(),
+            )?;
+            let producer = validate_producer_device_evidence_presence(event, device)?;
+            match (device, &self.producer_agent_evidence, producer) {
+                (Some(device), None, Some(signer)) => {
+                    let attestation = &device.device_projection_attestation.attestation;
+                    let source = &attestation.event_authorization;
+                    attestation.validate_event_authorization()?;
+                    if source.event_id != event.event_id
+                        || source.accepted_at > attestation.attested_at
+                        || signer.account_id != attestation.account_id
+                        || signer.device_id != attestation.device_id
+                        || proof.verification_method
+                            != attestation.event_authorization.verification_method
+                        || owner.station_id
+                            != attestation.event_authorization.destination_service_id
+                    {
+                        return Err(invalid());
+                    }
+                }
+                (None, Some(agent), None) => {
+                    let signer = &agent.authenticated_signer_evidence;
+                    if signer.subject_id != account.principal_id
+                        || signer.verification_method != proof.verification_method
+                    {
+                        return Err(invalid());
+                    }
+                }
+                _ => return Err(invalid()),
+            }
+        }
+        Ok(())
+    }
+}
+
+impl PeerAuthorityForwardDirectConversationRequestBody {
+    pub fn http_body(&self) -> PeerAuthorityForwardDirectConversationHttpBody {
+        self.clone()
+            .with_unit(self.direct_conversation_founding_forward.unit.http_body())
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        let forward = &self.direct_conversation_founding_forward;
+        forward.validate()?;
+        let mut ids = Vec::with_capacity(4);
+        if let Some(devices) = &forward.producer_device_evidences {
+            validate_forward_resolution_order(
+                devices.iter().map(|row| row.service_resolution_index),
+                &self.service_resolutions,
+            )?;
+            let digest = authority_forward_body_digest(&self.http_body())?;
+            for (index, device) in devices.iter().enumerate() {
+                let core = &device.device_projection_attestation.attestation;
+                device.validate_binding(
+                    &core.account_id,
+                    &core.device_id,
+                    &self.service_resolutions,
+                )?;
+                let source = &core.event_authorization;
+                if source.forward_body_digest != digest
+                    || devices[..index].iter().any(|prior| {
+                        let other = &prior
+                            .device_projection_attestation
+                            .attestation
+                            .event_authorization;
+                        other.authorization_ref == source.authorization_ref
+                            && other.accepted_at != source.accepted_at
+                    })
+                {
+                    return Err(WireError::Protocol("direct founding evidence does not bind its original authorization and complete forwarding request".into()));
+                }
+                ids.push(core.endpoint_auth_bundle_id.as_ref().ok_or_else(|| {
+                    WireError::Protocol("missing direct founding device endpoint".into())
+                })?);
+            }
+        } else if let Some(agent) = &forward.producer_agent_evidence {
+            if !self.service_resolutions.is_empty() {
+                return Err(WireError::Protocol(
+                    "Agent direct founding forbids service resolutions".into(),
+                ));
+            }
+            ids.push(&agent.endpoint_auth_bundle_id);
+        }
+        arkret_wire::validate_endpoint_auth_dictionary(&self.endpoint_auth_bundles, ids)
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -60,6 +307,7 @@ impl PeerRegisteredAtomicUnit {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerRegisteredAtomicUnitRequestBody {
+    #[serde(rename = "submission_kind")]
     pub branch: RegisteredAtomicUnitBranch,
     pub unit: PeerRegisteredAtomicUnit,
 }
@@ -74,9 +322,88 @@ pub enum PeerAuthoritySubmitRequestBody {
     AuthorityForwardEvent(PeerAuthorityForwardEventRequestBody),
     AuthorityForwardMls(PeerAuthorityForwardMlsRequestBody),
 
+    AuthorityForwardDirectConversation(Box<PeerAuthorityForwardDirectConversationRequestBody>),
     AuthorityForwardCompensation(PeerAuthorityForwardCompensationRequestBody),
     CommittedReplication(PeerCommittedReplicationRequestBody),
     RegisteredAtomicUnit(PeerRegisteredAtomicUnitRequestBody),
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PeerAuthoritySubmitHttpBody {
+    AuthorityForwardEvent(Box<PeerAuthorityForwardEventRequestBody>),
+    AuthorityForwardMls(Box<PeerAuthorityForwardMlsHttpBody>),
+
+    AuthorityForwardDirectConversation(Box<PeerAuthorityForwardDirectConversationHttpBody>),
+    AuthorityForwardCompensation(Box<PeerAuthorityForwardCompensationRequestBody>),
+    CommittedReplication(Box<PeerCommittedReplicationRequestBody>),
+    RegisteredAtomicUnit(Box<PeerRegisteredAtomicUnitRequestBody>),
+}
+impl PeerAuthoritySubmitRequestBody {
+    pub fn http_idempotency_key(&self) -> Option<arkret_wire::UuidV7> {
+        match self {
+            Self::AuthorityForwardMls(v) => Some(v.mls_submission.idempotency_key),
+            Self::AuthorityForwardDirectConversation(v) => {
+                Some(v.direct_conversation_founding_forward.unit.idempotency_key)
+            }
+            _ => None,
+        }
+    }
+    pub fn http_body(&self) -> PeerAuthoritySubmitHttpBody {
+        match self {
+            Self::AuthorityForwardEvent(v) => {
+                PeerAuthoritySubmitHttpBody::AuthorityForwardEvent(Box::new(v.clone()))
+            }
+            Self::AuthorityForwardMls(v) => {
+                PeerAuthoritySubmitHttpBody::AuthorityForwardMls(Box::new(v.http_body()))
+            }
+            Self::AuthorityForwardDirectConversation(v) => {
+                PeerAuthoritySubmitHttpBody::AuthorityForwardDirectConversation(Box::new(
+                    v.http_body(),
+                ))
+            }
+            Self::AuthorityForwardCompensation(v) => {
+                PeerAuthoritySubmitHttpBody::AuthorityForwardCompensation(Box::new(v.clone()))
+            }
+            Self::CommittedReplication(v) => {
+                PeerAuthoritySubmitHttpBody::CommittedReplication(Box::new(v.clone()))
+            }
+            Self::RegisteredAtomicUnit(v) => {
+                PeerAuthoritySubmitHttpBody::RegisteredAtomicUnit(Box::new(v.clone()))
+            }
+        }
+    }
+}
+impl PeerAuthoritySubmitHttpBody {
+    pub fn into_submission(
+        self,
+        key: Option<arkret_wire::UuidV7>,
+    ) -> Result<PeerAuthoritySubmitRequestBody> {
+        let request = match self {
+            Self::AuthorityForwardEvent(v) if key.is_none() => {
+                PeerAuthoritySubmitRequestBody::AuthorityForwardEvent(*v)
+            }
+            Self::AuthorityForwardMls(v) => {
+                PeerAuthoritySubmitRequestBody::AuthorityForwardMls(v.into_submission(key)?)
+            }
+            Self::AuthorityForwardDirectConversation(v) => {
+                PeerAuthoritySubmitRequestBody::AuthorityForwardDirectConversation(Box::new(
+                    v.into_submission(key)?,
+                ))
+            }
+            Self::AuthorityForwardCompensation(v) if key.is_none() => {
+                PeerAuthoritySubmitRequestBody::AuthorityForwardCompensation(*v)
+            }
+            Self::CommittedReplication(v) if key.is_none() => {
+                PeerAuthoritySubmitRequestBody::CommittedReplication(*v)
+            }
+            Self::RegisteredAtomicUnit(v) if key.is_none() => {
+                PeerAuthoritySubmitRequestBody::RegisteredAtomicUnit(*v)
+            }
+            _ => return Err(WireError::Protocol("unexpected Idempotency-Key".into())),
+        };
+        request.validate()?;
+        Ok(request)
+    }
 }
 
 impl PeerAuthoritySubmitRequestBody {
@@ -86,7 +413,15 @@ impl PeerAuthoritySubmitRequestBody {
             Self::AuthorityForwardMls(value) => value.validate(),
 
             Self::AuthorityForwardCompensation(value) => value.validate(),
+            Self::AuthorityForwardDirectConversation(value) => value.validate(),
             Self::CommittedReplication(value) => {
+                arkret_wire::validate_endpoint_auth_dictionary(
+                    &value.endpoint_auth_bundles,
+                    value
+                        .replications
+                        .iter()
+                        .filter_map(|r| r.producer_signer_fact.as_ref()?.user_bundle_id()),
+                )?;
                 if value.replications.is_empty() || value.replications.len() > 100 {
                     return Err(WireError::Protocol(
                         "committed replication requires 1..=100 replications".to_owned(),
@@ -137,6 +472,7 @@ pub enum RegisteredAtomicUnitAdmissionOutcome {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerRegisteredAtomicUnitResponseBody {
+    #[serde(rename = "submission_kind")]
     pub branch: RegisteredAtomicUnitBranch,
     pub outcome: RegisteredAtomicUnitAdmissionOutcome,
 }
@@ -209,6 +545,24 @@ impl PeerAuthoritySubmitResponseBody {
                     ..
                 }),
             ) => Ok(()),
+            (
+                PeerAuthoritySubmitRequestBody::AuthorityForwardDirectConversation(request),
+                Self::AuthorityForward(PeerAuthorityForwardResponseBody {
+                    response_body:
+                        ForwardedAuthorityResponseBody::DirectConversationFounding(outcome),
+                    ..
+                }),
+            ) => {
+                let events = &request.direct_conversation_founding_forward.unit.events;
+                for (submission, commit) in events.iter().zip(&outcome.commits) {
+                    arkret_wire::CommittedEventFullView {
+                        event: submission.event.clone(),
+                        commit: commit.clone(),
+                    }
+                    .validate_shape()?;
+                }
+                Ok(())
+            }
             (
                 PeerAuthoritySubmitRequestBody::AuthorityForwardCompensation(request),
                 Self::AuthorityForward(PeerAuthorityForwardResponseBody {

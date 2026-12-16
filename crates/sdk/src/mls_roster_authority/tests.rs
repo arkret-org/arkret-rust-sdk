@@ -136,7 +136,6 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
         },
         recipient_id: old.clone(),
         effective_scope: attestation.intended_scope.clone(),
-        mls_group_id: attestation.mls_group_id.clone(),
         mls_epoch: 1,
         welcome_ref: MlsWelcomeDeliveryId::new(
             "ak:mls_welcome_delivery:01904100-0000-7000-8000-000000000074",
@@ -276,8 +275,7 @@ fn manifest() -> (
     let request = MlsRosterAuthorityReadRequestBody {
         installation_nonce: None,
         full_manifest_digest: None,
-        effective_scope: scope.clone(),
-        mls_group_id: scope.canonical_mls_group_id().unwrap(),
+        effective_scope: scope,
         genesis_event_ref: event(),
         target_commit_event_ref: event(),
         target_epoch: 0,
@@ -287,7 +285,6 @@ fn manifest() -> (
     let manifest = MlsRosterAuthorityManifest {
         governance_station_id: station,
         effective_scope: request.effective_scope.clone(),
-        mls_group_id: request.mls_group_id.clone(),
         genesis_event_ref: event(),
         group_info_ref: BlobRef::new(format!("ak:blob:sha256:{}", "1".repeat(64))).unwrap(),
         ratchet_tree_ref: BlobRef::new(format!("ak:blob:sha256:{}", "2".repeat(64))).unwrap(),
@@ -392,16 +389,87 @@ fn roster_manifest_signature_transcript_rejects_mutations_and_wrong_domain() {
     );
 }
 
+pub(super) fn webvh_endpoint(
+    station: &DidCoreId,
+    device_seed: [u8; 32],
+) -> arkret_test_kit::pcr_genesis::HumanPcrOriginalsFixture {
+    use arkret_test_kit::pcr_genesis::{HumanPcrFixtureInput, HumanPcrOriginalsFixture};
+    HumanPcrOriginalsFixture::webvh(HumanPcrFixtureInput {
+        station_id: station,
+        endpoint: &"https://principal.example/".parse().unwrap(),
+        root_seed: [7; 32],
+        next_root_seed: [8; 32],
+        device_seed,
+        device_hpke_private_key: [51; 32],
+        device_id: "ak:device:01904100-0000-7000-8000-000000000001"
+            .parse()
+            .unwrap(),
+        genesis_salt: arkret_wire::GenesisSalt::new(arkret_canonical::base64url_encode([61; 32]))
+            .unwrap(),
+        created_at: "2026-01-01T00:00:00Z".parse().unwrap(),
+    })
+    .unwrap()
+}
+
 fn agent_package(
+    at: chrono::DateTime<chrono::Utc>,
     actor: &ActorId,
     method: &str,
     authorization: &EventId,
-) -> (Base64UrlString, NonEmptyString, Base64UrlString) {
+) -> (
+    Base64UrlString,
+    NonEmptyString,
+    Base64UrlString,
+    arkret_wire::EndpointAuthBundleEntry,
+) {
     let signer = ed25519_dalek::SigningKey::from_bytes(&[47; 32]);
     let key = Base64UrlString::new(arkret_canonical::base64url_encode(
         signer.verifying_key().to_bytes(),
     ))
     .unwrap();
+    use arkret_signatures::endpoint_auth::candidate::EndpointCapabilityProposal;
+    use arkret_signatures::endpoint_auth::sign_endpoint_input;
+    let account = actor.as_account_id().unwrap();
+    let owner = webvh_endpoint(&account.station_id, [46; 32]);
+    let mut bundle = owner.endpoint_auth_bundle.bundle;
+    let proposal = EndpointCapabilityProposal {
+        account_id: owner.account,
+        device_generation: 1,
+        delegation_depth: 1,
+        issuer_device_id: owner.device_id,
+        endpoint_subject: arkret_wire::EndpointSubject::OwnedAgentRuntime {
+            agent_id: account.principal_id.clone(),
+            key_id: arkret_wire::AgentKeyId::new(method.split_once('#').unwrap().1).unwrap(),
+            verification_method: DidUrl::new(method).unwrap(),
+            signing_key: key.clone(),
+            agent_key_scope_digest: Hash::new(
+                arkret_canonical::canonical_sha256(&["read"]).unwrap(),
+            )
+            .unwrap(),
+        },
+        not_before: at - chrono::Duration::minutes(2),
+        expires_at: at + chrono::Duration::hours(2),
+    };
+    let proof = proposal
+        .clone()
+        .with_candidate_pop(
+            sign_endpoint_input(&proposal.signing_input().unwrap(), &[47; 32]).unwrap(),
+        )
+        .unwrap();
+    let input = proof.issuer_signing_input(&proposal, at).unwrap();
+    let cert = proof
+        .finish(
+            &proposal,
+            at,
+            &bundle.generation_entries[0].certificate.anchor_signing_key,
+            sign_endpoint_input(&input, &[46; 32]).unwrap(),
+        )
+        .unwrap();
+    bundle.capability_certificates.push(cert);
+    let entry = arkret_wire::EndpointAuthBundleEntry {
+        endpoint_auth_bundle_id: bundle.content_id().unwrap(),
+        bundle,
+    };
     let identity = arkret_mls::ArkretMlsIdentity::new_agent(
         actor.clone(),
         DidUrl::new(method).unwrap(),
@@ -409,13 +477,18 @@ fn agent_package(
         arkret_mls::ArkretMlsSigner::from_ed25519_signing_key(signer),
     )
     .unwrap();
-    let record = identity.key_package_record().unwrap();
+    let record = identity
+        .with_endpoint_auth_bundle(entry.clone())
+        .unwrap()
+        .key_package_record()
+        .unwrap();
     let mut wire = vec![0, 1];
     wire.extend(arkret_canonical::base64url_decode(&record.keypackage).unwrap());
     (
         Base64UrlString::new(arkret_canonical::base64url_encode(wire)).unwrap(),
         NonEmptyString::new(record.keypackage_ref.as_str()).unwrap(),
         key,
+        entry,
     )
 }
 
@@ -476,8 +549,9 @@ pub(super) fn signed_two_page_roster() -> (
         station.clone(),
     ));
     let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [14; 32]);
-    let (wire, package_ref, leaf_key) = agent_package(&actor, &method, &authorization);
+    let (wire, package_ref, leaf_key, entry) = agent_package(at, &actor, &method, &authorization);
     let mut attestation = arkret_wire::KeyPackageClaimAttestation {
+        endpoint_auth_bundle_id: Some(entry.endpoint_auth_bundle_id.clone()),
         issuer_station_id: station.clone(),
         source_station_id: station,
         claim_request_id: Base64UrlString::new("0123456789012345678901").unwrap(),
@@ -487,7 +561,7 @@ pub(super) fn signed_two_page_roster() -> (
         )
         .unwrap(),
         intended_scope: request.effective_scope.clone(),
-        mls_group_id: request.mls_group_id.clone(),
+        mls_group_id: request.effective_scope.canonical_mls_group_id().unwrap(),
         target_membership_commit_id: None,
         requester_actor_id: actor.clone(),
         actor_id: actor.clone(),
@@ -515,6 +589,7 @@ pub(super) fn signed_two_page_roster() -> (
     .unwrap();
     let records = [
         MlsRosterRecord::Genesis {
+            committed_at: at,
             genesis_event_ref: genesis,
             actor_id: actor.clone(),
             leaf_signature_key_base64url: Base64UrlString::new(arkret_canonical::base64url_encode(
@@ -530,6 +605,7 @@ pub(super) fn signed_two_page_roster() -> (
             ),
         },
         MlsRosterRecord::Add {
+            committed_at: at,
             commit_event_ref: commit,
             consumed_proposal_ordinal: 0,
             sender_actor_id: actor,
@@ -550,6 +626,7 @@ pub(super) fn signed_two_page_roster() -> (
     .unwrap();
     let pages = vec![
         MlsRosterAuthorityReadResponseBody {
+            endpoint_auth_bundles: Vec::new(),
             installation: None,
             manifest: manifest.clone(),
             page_index: 0,
@@ -558,6 +635,7 @@ pub(super) fn signed_two_page_roster() -> (
             has_more: true,
         },
         MlsRosterAuthorityReadResponseBody {
+            endpoint_auth_bundles: vec![entry],
             installation: None,
             manifest,
             page_index: 1,
@@ -575,7 +653,6 @@ fn roster_requests_and_signed_pages_share_the_opaque_cursor_bound() {
     let mut member = arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
             installation_nonce:None,full_manifest_digest:None,
         effective_scope: request.effective_scope.clone(),
-        mls_group_id: request.mls_group_id.clone(),
         target_commit_event_ref: request.target_commit_event_ref.clone(),
         target_epoch: request.target_epoch,
         caller_actor_id: request.caller_actor_id.clone(),
@@ -637,7 +714,7 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
     verify_mls_self_roster_authority_pages(&projected, &request, governance, head).unwrap();
     let member = arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
         installation_nonce:None,full_manifest_digest:None, effective_scope: request.effective_scope.clone(),
-        mls_group_id: request.mls_group_id.clone(), target_commit_event_ref: request.target_commit_event_ref.clone(),
+        target_commit_event_ref: request.target_commit_event_ref.clone(),
         target_epoch: request.target_epoch, caller_actor_id: request.caller_actor_id.clone(), cursor: None,
     };
     assert_eq!(
@@ -645,13 +722,13 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         request
     );
     let mut unexpected_genesis = serde_json::to_value(&member).unwrap();
-    unexpected_genesis["genesis_event_ref"] =
+    unexpected_genesis["genesis_event_id"] =
         serde_json::to_value(&request.genesis_event_ref).unwrap();
     assert!(serde_json::from_value::<arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody>(unexpected_genesis).is_err());
     for field in [
         "effective_scope",
         "mls_group_id",
-        "target_commit_event_ref",
+        "target_commit_event_id",
         "target_epoch",
         "caller_actor_id",
     ] {
@@ -663,10 +740,14 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
                 }
             }
             "mls_group_id" => {
-                changed.mls_group_id =
+                let mut raw = serde_json::to_value(&changed).unwrap();
+                raw["mls_group_id"] = serde_json::json!(
                     MlsGroupId::new(arkret_canonical::base64url_encode([19; 32])).unwrap()
+                );
+                assert!(serde_json::from_value::<MlsRosterAuthorityReadRequestBody>(raw).is_err());
+                continue;
             }
-            "target_commit_event_ref" => {
+            "target_commit_event_id" => {
                 changed.target_commit_event_ref =
                     EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [19; 32])
             }
@@ -808,17 +889,26 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
             station.clone(),
         ));
         proof.claimed_at = claim_at;
-        (
-            *proposal_wire_base64url,
-            proof.keypackage_ref,
-            proof.leaf_signature_key_base64url,
-        ) = agent_package(&proof.actor_id, &method, &proof.authorization_event_ref);
+        let (wire, reference, key, entry) = agent_package(
+            claim_at,
+            &proof.actor_id,
+            &method,
+            &proof.authorization_event_ref,
+        );
+        *proposal_wire_base64url = wire;
+        proof.keypackage_ref = reference;
+        proof.leaf_signature_key_base64url = key;
+        proof.endpoint_auth_bundle_id = Some(entry.endpoint_auth_bundle_id.clone());
+        proof.endpoint = EndpointId::AgentRuntime {
+            verification_method: DidUrl::new(&method).unwrap(),
+        };
         proof.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
             &old_seed,
             &method,
             &proof.signing_bytes().unwrap(),
         )
         .unwrap();
+        pages[1].endpoint_auth_bundles = vec![entry];
     }
     let digest = Hash::new(
         arkret_canonical::canonical_sha256(
@@ -988,6 +1078,17 @@ fn roster_pages_measure_byte_bounded_short_page_and_verify_native_add_signature(
     resign_roster_pages(&mut pages);
     let mut combined_page = pages[0].clone();
     combined_page.records.push(pages[1].records[0].clone());
+    // A merged page must carry exactly the certificates used by both records.
+    combined_page
+        .endpoint_auth_bundles
+        .extend_from_slice(&pages[1].endpoint_auth_bundles);
+    combined_page.endpoint_auth_bundles.sort_by(|left, right| {
+        left.endpoint_auth_bundle_id
+            .cmp(&right.endpoint_auth_bundle_id)
+    });
+    combined_page
+        .endpoint_auth_bundles
+        .dedup_by(|left, right| left.endpoint_auth_bundle_id == right.endpoint_auth_bundle_id);
     combined_page.next_cursor = None;
     assert!(
         arkret_canonical::canonical_json_bytes(&pages[1])
@@ -1185,6 +1286,7 @@ fn roster_did_key_closure_survives_canonical_wire_round_trip() {
 
 fn source_signed_by_real_service_history() -> (
     arkret_models_collaboration::content_history::ContentBackupSource,
+    arkret_models_identity::AuthenticatedServiceResolution,
     serde_json::Value,
 ) {
     use arkret_models_crypto::{ContentBackupSourceAttestation, ContentBackupSourceDraft};
@@ -1218,16 +1320,19 @@ fn source_signed_by_real_service_history() -> (
     (
         arkret_models_collaboration::content_history::ContentBackupSource {
             attestation: draft.into_attestation(signature).unwrap(),
-            origin_resolution: resolution,
+            service_resolution_index: 0,
         },
+        resolution,
         fixture,
     )
 }
 
 #[test]
 fn valid_service_signature_cannot_replace_original_endpoint_binding() {
-    let (source, fixture) = source_signed_by_real_service_history();
-    crate::verify_content_backup_source_signature(&source).unwrap();
+    let (source, resolution, fixture) = source_signed_by_real_service_history();
+    let resolutions = [resolution];
+    assert!(crate::verify_content_backup_source_signature(&source, &[]).is_err());
+    crate::verify_content_backup_source_signature(&source, &resolutions).unwrap();
     let event: arkret_wire::Event = serde_json::from_value(fixture["event"].clone()).unwrap();
     let producer = serde_json::from_value(fixture["producer"].clone()).unwrap();
     let original: arkret_models_crypto::ContentBackupSourceAttestation =
@@ -1241,18 +1346,20 @@ fn valid_service_signature_cannot_replace_original_endpoint_binding() {
                 &producer,
                 &original.destination_service_id,
                 &original.protections_digest,
+                &resolutions,
             )
             .is_err()
     );
     let mut changed = source;
     changed.attestation.protections_digest =
         Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
-    assert!(crate::verify_content_backup_source_signature(&changed).is_err());
+    assert!(crate::verify_content_backup_source_signature(&changed, &resolutions).is_err());
 }
 
 #[test]
 fn backup_source_signature_rejects_non_station_issuer_kind() {
-    let (mut source, _) = source_signed_by_real_service_history();
-    source.origin_resolution.service_kind = "account_authority".into();
-    assert!(crate::verify_content_backup_source_signature(&source).is_err());
+    let (source, mut resolution, _) = source_signed_by_real_service_history();
+    resolution.service_kind = "account_authority".into();
+    let resolutions = [resolution];
+    assert!(crate::verify_content_backup_source_signature(&source, &resolutions).is_err());
 }

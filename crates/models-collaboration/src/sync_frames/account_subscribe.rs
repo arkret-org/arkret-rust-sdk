@@ -54,13 +54,17 @@ pub struct AccountSubscribeParameters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "catchup_requested")]
     pub catchup: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filter: Option<AccountFilter>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_list_parameters: Option<RealmListParameters>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "filter_replaced")]
     pub replace_filter: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_authority_signatures: Option<bool>,
 }
 
 impl AccountSubscribeParameters {
@@ -144,8 +148,6 @@ pub struct AccountSubscribeFrame {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notifications: Option<NotificationContainer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub partial: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priority: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reconnect_after_ms: Option<u64>,
@@ -178,6 +180,7 @@ pub struct SidecarAdmission {
     pub source_realm_id: RealmId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub admission_generation: u64,
+    #[serde(rename = "audience_event_id")]
     pub audience_event_ref: EventId,
 }
 
@@ -192,12 +195,6 @@ pub struct SidecarSyncEntry {
     pub audience_state: Option<crate::sidecar::SidecarAudienceState>,
     pub window: RealmStreamWindow,
     pub committed_events: Vec<CommittedEventView>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub event_states: Option<Vec<RealmSyncEventState>>,
 }
 impl SidecarSyncEntry {
     pub fn validate(&self) -> Result<()> {
@@ -215,19 +212,6 @@ impl SidecarSyncEntry {
             event.validate_shape()?;
             if event.commit().stream_ref != self.window.stream_ref {
                 return Err(protocol_error("Sidecar Event belongs to another stream"));
-            }
-        }
-        if let Some(states) = &self.event_states {
-            validate_event_states(states)?;
-            if states.iter().any(|row| {
-                !self
-                    .committed_events
-                    .iter()
-                    .any(|item| item.commit().event_ref == row.event_id)
-            }) {
-                return Err(protocol_error(
-                    "Sidecar event state belongs to another window",
-                ));
             }
         }
         Ok(())
@@ -291,6 +275,9 @@ impl AccountSubscribeFrame {
         if let Some(realms) = &self.realms {
             realms.validate()?;
         }
+        if let Some(messages) = &self.to_device {
+            messages.validate()?;
+        }
         if let Some(devices) = &self.device_lists {
             devices.validate()?;
         }
@@ -333,7 +320,6 @@ impl AccountSubscribeFrame {
             || self.device_lists.is_some()
             || self.account_data.is_some()
             || self.notifications.is_some()
-            || self.partial.is_some()
             || self.priority.is_some()
             || self.realm_list.is_some()
             || self.realm_list_changes.is_some()
@@ -428,11 +414,9 @@ pub struct RealmSyncEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary: Option<AccountSubscribeRealmSummary>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub member_roster: Option<Value>,
+    pub member_roster: Option<crate::account_subscribe_projections::MemberRoster>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unread_notifications: Option<AccountSubscribeUnreadCounts>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub event_states: Option<Vec<RealmSyncEventState>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline: Option<RealmDetailBaseline>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -477,11 +461,11 @@ impl RealmSyncEntry {
         if let Some(current) = &self.current {
             current.validate()?;
         }
+        if let Some(roster) = &self.member_roster {
+            roster.validate()?;
+        }
         if let Some(summary) = &self.summary {
             summary.validate()?;
-        }
-        if let Some(event_states) = &self.event_states {
-            validate_event_states(event_states)?;
         }
         if let Some(baseline) = &self.baseline {
             baseline.validate()?;
@@ -506,7 +490,6 @@ impl RealmSyncEntry {
                 || self.summary.is_some()
                 || self.member_roster.is_some()
                 || self.unread_notifications.is_some()
-                || self.event_states.is_some()
                 || self.baseline.is_some()
                 || self.committed_events.is_some())
         {
@@ -516,48 +499,6 @@ impl RealmSyncEntry {
         }
         Ok(())
     }
-}
-
-/// Protocol state of one reducer-input Event carried by a Realm detail entry.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RealmSyncEventStateKind {
-    DataLocal,
-    DataObserved,
-    ControlPending,
-    ControlCommitted,
-    FailedPrecondition,
-    FailedPlane,
-    RejectedCommit,
-    ForkQuarantine,
-}
-
-/// One `(event_id, event_state)` protocol-state view.
-///
-/// This is per-Event state, not ordering: ordinary current-value concurrency
-/// is resolved by the fixed `(depth, EventId)` order, never by anything here.
-// Field declaration order is byte-for-byte the `properties` order of
-// `account-subscribe-frame.schema.json#/$defs/realm_sync_entry/properties/event_states/items`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmSyncEventState {
-    pub event_id: EventId,
-    pub event_state: RealmSyncEventStateKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub event_state_reason_code: Option<String>,
-}
-
-fn validate_event_states(states: &[RealmSyncEventState]) -> Result<()> {
-    if states.len() > 100 {
-        return Err(protocol_error("Realm detail event_states exceed 100 rows"));
-    }
-    let mut seen = BTreeSet::new();
-    for state in states {
-        if !seen.insert(state.event_id.as_str()) {
-            return Err(protocol_error("Realm detail event_states repeat an Event"));
-        }
-    }
-    Ok(())
 }
 
 impl RealmDetailBaseline {
@@ -590,19 +531,34 @@ pub struct RecipientDeliveryContainer {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub lost: Option<bool>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub limited: Option<bool>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub next_cursor: Option<String>,
+    pub has_more: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub lost: Option<bool>,
+}
+
+impl RecipientDeliveryContainer {
+    pub fn validate(&self) -> Result<()> {
+        if self.has_more != self.next_cursor.is_some()
+            || (!self.deliveries.is_empty() && self.acknowledgement_token.is_none())
+            || self
+                .acknowledgement_token
+                .as_deref()
+                .is_some_and(|token| token.is_empty() || token.chars().count() > 1024)
+        {
+            return Err(protocol_error(
+                "invalid recipient queue continuation or acknowledgement",
+            ));
+        }
+        if let Some(cursor) = &self.next_cursor {
+            validate_stream_cursor(cursor, "device messages cursor")?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -625,7 +581,7 @@ mod container_contract_tests {
 
     #[test]
     fn recipient_delivery_container_preserves_the_registered_closed_boundary() {
-        let complete = json!({"deliveries":[],"limited":false});
+        let complete = json!({"deliveries":[],"has_more":false});
         let messages: RecipientDeliveryContainer =
             serde_json::from_value(complete.clone()).unwrap();
         assert!(messages.deliveries.is_empty());
@@ -637,7 +593,7 @@ mod container_contract_tests {
         ] {
             assert!(serde_json::from_value::<RecipientDeliveryContainer>(invalid).is_err());
         }
-        for field in ["acknowledgement_token", "lost", "limited", "next_cursor"] {
+        for field in ["acknowledgement_token", "lost", "has_more", "next_cursor"] {
             let mut invalid = complete.clone();
             invalid[field] = json!(null);
             assert!(
@@ -737,6 +693,7 @@ pub enum OrdinaryNotificationRemovalReason {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrdinaryNotificationRemovalData {
+    #[serde(rename = "reason_code")]
     pub reason: OrdinaryNotificationRemovalReason,
 }
 
@@ -970,7 +927,8 @@ mod notification_delta_tests {
     #[test]
     fn removal_vocabularies_do_not_cross_branches() {
         let delta: NotificationDelta =
-            serde_json::from_value(ordinary_delta("remove", json!({"reason": "expired"}))).unwrap();
+            serde_json::from_value(ordinary_delta("remove", json!({"reason_code": "expired"})))
+                .unwrap();
         assert_eq!(
             delta.ordinary_removal_reason(),
             Some(OrdinaryNotificationRemovalReason::Expired)
@@ -982,7 +940,7 @@ mod notification_delta_tests {
         assert!(
             serde_json::from_value::<NotificationDelta>(ordinary_delta(
                 "remove",
-                json!({"reason": "approved"})
+                json!({"reason_code": "approved"})
             ))
             .is_err()
         );

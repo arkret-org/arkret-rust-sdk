@@ -13,7 +13,7 @@ use super::*;
 struct Fixture {
     key: SigningKey,
     history: IdentityLogListResponseBody,
-    signature: ProtocolSignature,
+    signature: DetachedObjectSignature,
     issuer: ContactPeer,
     peer: ContactPeer,
     round: Hash,
@@ -54,10 +54,10 @@ impl Fixture {
                 next_cursor: None,
                 has_more: false,
             },
-            signature: ProtocolSignature {
+            signature: DetachedObjectSignature {
                 verification_method: DidUrl::new(inception.did_key_id.clone()).unwrap(),
                 created_at: at,
-                jws: "eyJhbGciOiJFZDI1NTE5In0..AA".to_owned(),
+                signature: Base64UrlString::new("A".repeat(86)).unwrap(),
             },
             issuer: ContactPeer::Human {
                 account_id: AccountId::new(
@@ -74,8 +74,12 @@ impl Fixture {
             round: Hash::new(format!("sha256:{}", "33".repeat(32))).unwrap(),
         }
     }
-    fn sign(&self, bytes: &[u8]) -> String {
-        arkret_signatures::sign_ed25519_detached_jws(&self.key, bytes).unwrap()
+    fn sign(&self, bytes: &[u8]) -> Base64UrlString {
+        use ed25519_dalek::Signer as _;
+        Base64UrlString::new(arkret_canonical::base64url_encode(
+            self.key.sign(bytes).to_bytes(),
+        ))
+        .unwrap()
     }
     fn lineage(&self, version: u8, scopes: &[ContactScope], _terminal: bool) -> ContactLineage {
         let mut lineage = ContactLineage {
@@ -108,7 +112,7 @@ impl Fixture {
         lineage
     }
     fn resign(&self, lineage: &mut ContactLineage) {
-        lineage.signature.jws = self.sign(&lineage.canonical_signing_bytes().unwrap());
+        lineage.signature.signature = self.sign(&lineage.canonical_signing_bytes().unwrap());
     }
     fn current_proof(&self, last: &ContactLineage) -> ContactCurrentProof {
         let mut proof = ContactCurrentProof {
@@ -135,7 +139,7 @@ impl Fixture {
             cache_expires_at: self.signature.created_at + Duration::minutes(5),
             signature: self.signature.clone(),
         };
-        proof.signature.jws = self.sign(&proof.canonical_signing_bytes().unwrap());
+        proof.signature.signature = self.sign(&proof.canonical_signing_bytes().unwrap());
         proof
     }
 }
@@ -248,22 +252,22 @@ impl CarrierFixture {
             core: RequestAcceptanceReceiptCore {
                 holder: self.source.issuer.clone(),
                 peer: self.source.peer.clone(),
-                trust_domain_id:domain(),version:1,predecessor_event_ref:None,initial_contact_round_id:None,
+                trust_domain_id: domain(),
+                version: 1,
+                predecessor_event_ref: None,
+                initial_contact_round_id: None,
                 request_event_ref: event.event_id.clone(),
                 producer_signer: self.producer_signer(),
-                source_checkpoint:Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(arkret_wire::DomainSeparationId::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1,&serde_json::json!({"event_ref":event.event_id,"event_digest":event.event_id.event_digest()})).unwrap()).unwrap(),
+
                 accepted_at: event.created_at,
                 issuer_id: self.source.issuer.delivery_station_id().clone(),
             },
-            receipt_digest: self.source.round.clone(),
             signature: self.source.signature.clone(),
         };
-        receipt.receipt_digest = receipt.computed_core_digest().unwrap();
-        receipt.signature.jws = self
+        receipt.signature.signature = self
             .source
             .sign(&receipt.canonical_signing_bytes().unwrap());
         PeerContactSubmitRequestBody::Request {
-            idempotency_key: arkret_wire::IdempotencyKey::new("contact-request-fixture").unwrap(),
             signed_event: event,
             request_receipt: receipt,
             contact_address: self.address(),
@@ -288,10 +292,10 @@ impl CarrierFixture {
     ) -> PeerContactSubmitRequestBody {
         let payload = if terminal {
             serde_json::json!({"trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,
-            "version":version,"predecessor_event_ref":previous})
+            "version":version,"predecessor_event_id":previous})
         } else {
             serde_json::json!({"schema":"ak.schema.contact_scope_update.v1",
-            "trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,"version":version,"predecessor_event_ref":previous,"granted_to_peer_scopes":["voice_call"]})
+            "trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,"version":version,"predecessor_event_id":previous,"granted_to_peer_scopes":["voice_call"]})
         };
         let event = self.event(
             if terminal {
@@ -317,7 +321,6 @@ impl CarrierFixture {
         let checkpoint = self.source.current_proof(&lineage);
         if terminal {
             PeerContactSubmitRequestBody::Tombstone {
-                idempotency_key: arkret_wire::IdempotencyKey::new("terminal-fixture").unwrap(),
                 signed_event: event,
                 lineage,
                 current_proof: checkpoint,
@@ -325,7 +328,6 @@ impl CarrierFixture {
             }
         } else {
             PeerContactSubmitRequestBody::ScopeUpdate {
-                idempotency_key: arkret_wire::IdempotencyKey::new("scope-fixture").unwrap(),
                 signed_event: event,
                 lineage,
                 current_proof: checkpoint,
@@ -350,10 +352,7 @@ fn carrier_requires_independent_source_and_exact_device_producer() {
         request_receipt, ..
     } = &mut bad_source
     {
-        request_receipt.signature.jws = format!(
-            "eyJhbGciOiJFZDI1NTE5In0..{}",
-            arkret_canonical::base64url_encode([0; 64])
-        );
+        request_receipt.signature.signature = Base64UrlString::new("A".repeat(86)).unwrap();
     }
     assert!(fixture.authenticate(&bad_source).is_err());
     let mut bad_holder = carrier.clone();
@@ -441,8 +440,7 @@ fn ordinary_contact_proof_can_be_signed_after_its_event_authoring_checkpoint() {
     let confirmed_at = signed_event.created_at + Duration::seconds(2);
     request_receipt.core.accepted_at = confirmed_at;
     request_receipt.signature.created_at = confirmed_at;
-    request_receipt.receipt_digest = request_receipt.computed_core_digest().unwrap();
-    request_receipt.signature.jws = fixture
+    request_receipt.signature.signature = fixture
         .source
         .sign(&request_receipt.canonical_signing_bytes().unwrap());
     let verified = authenticate_contact_event_carrier(
@@ -505,7 +503,6 @@ fn carrier_projection_binds_exact_method_and_key_without_changing_original_event
             },
         )
         .unwrap();
-        request_receipt.receipt_digest = request_receipt.computed_core_digest().unwrap();
         assert!(
             fixture.authenticate(&tampered).is_err(),
             "descriptor mutation must invalidate the source signature"
@@ -624,7 +621,7 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
             "peer": f.source.peer,
             "contact_round_id": f.source.round,
             "version": 2,
-            "predecessor_event_ref": event_id(1),
+            "predecessor_event_id": event_id(1),
         }),
     );
     let at = f.source.signature.created_at;
@@ -668,7 +665,6 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
         f.source.resign(&mut lineage);
         let current_proof = f.source.current_proof(&lineage);
         PeerContactSubmitRequestBody::Tombstone {
-            idempotency_key: arkret_wire::IdempotencyKey::new("controller-contact").unwrap(),
             signed_event: event,
             lineage,
             current_proof,
@@ -857,7 +853,7 @@ impl Ceremony {
             d.closed_round.clone().map(Box::new),
             at,
             at + Duration::minutes(5),
-            |bytes| source.sign(bytes, at),
+            |bytes| source.sign_contact(bytes, at),
         )
         .unwrap()
     }
@@ -922,7 +918,7 @@ fn current_source_history_must_be_complete_and_historical_assertion_authorized()
 #[test]
 fn current_material_binds_full_pair_domain_and_exact_original_head() {
     let fixture = Ceremony::new();
-    for field in ["holder", "peer", "trust_domain_id", "head_event_ref"] {
+    for field in ["holder", "peer", "trust_domain_id", "head_event_id"] {
         let mut value = serde_json::to_value(fixture.material(0)).unwrap();
         value["current_proof"][field] = match field {
             "holder" => {
@@ -997,7 +993,7 @@ fn narrowing_retains_an_existing_scope_instance_and_readd_uses_new_original() {
         operation.producer_signer().clone(),
         vec![ContactScope::Invite, ContactScope::DirectMessage],
         fixture.at,
-        |bytes| fixture.b.sign(bytes, fixture.at),
+        |bytes| fixture.b.sign_contact(bytes, fixture.at),
     )
     .unwrap();
     state
@@ -1205,7 +1201,6 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         "Event signatures alone do not certify the first interval boundary"
     );
     let request = PeerContactSubmitRequestBody::CurrentRefresh {
-        idempotency_key: arkret_wire::IdempotencyKey::new("current-history-kat").unwrap(),
         requester: peer,
         trust_domain_id: domain(),
         initial_contact_round_id: Some(fixture.wire.round.contact_round_id.clone()),
@@ -1235,25 +1230,19 @@ fn historical_first_close_requires_the_full_signed_control_result() {
     )
     .unwrap();
     let at = fixture.at + Duration::seconds(1);
-    let unsigned = serde_json::json!({"domain":"ak.peer_contact.control_receipt.v1","request_kind":"current_refresh","request_digest":request_digest,"outcome":"accepted","control_material_digest":control_material_digest,"recipient_id":fixture.b.service_id,"received_at":arkret_canonical::format_timestamp_canonical(at),"issuer_id":fixture.b.service_id});
-    let signature = fixture
-        .b
-        .sign(
-            &arkret_canonical::canonical_json_bytes(&unsigned).unwrap(),
-            at,
-        )
-        .unwrap();
-    let receipt = PeerContactControlReceipt {
-        domain: PeerContactControlReceiptDomain::V1,
-        request_kind: PeerContactControlKind::CurrentRefresh,
+    let receipt = PeerContactControlReceipt::sign_with(
+        PeerContactControlKind::CurrentRefresh,
         request_digest,
-        outcome: PeerContactAdmissionAttemptOutcome::Accepted,
-        control_material_digest: Some(control_material_digest),
-        recipient_id: fixture.b.service_id.clone(),
-        received_at: at,
-        issuer_id: fixture.b.service_id.clone(),
-        signature,
-    };
+        PeerContactAdmissionAttemptOutcome::Accepted,
+        Some(control_material_digest),
+        (
+            fixture.b.service_id.clone(),
+            at,
+            fixture.b.service_id.clone(),
+        ),
+        |bytes| fixture.b.sign_contact(bytes, at),
+    )
+    .unwrap();
     let result = PeerContactSubmitResponseBody::Control(
         PeerContactControlSubmitResponseBody::CurrentRefresh {
             status: PeerContactAdmissionAttemptOutcome::Accepted,
@@ -1305,7 +1294,7 @@ fn glare_slot_attestation_signs_protocol_timestamp_and_exact_bounded_choice() {
         op.peer().contact_actor_id(),
         [event_id(81).event_digest(), event_id(82).event_digest()],
         f.at,
-        |bytes| Ok(f.a.sign(bytes, f.at).unwrap()),
+        |bytes| Ok(f.a.sign_contact(bytes, f.at).unwrap()),
     )
     .unwrap();
     proof.validate_slot_commitment().unwrap();
@@ -1393,7 +1382,7 @@ fn delayed_lineage_uses_issuance_key_while_receipts_retain_acceptance_key() {
     };
     assert_eq!(lineage.accepted_at, f.at);
     lineage.signature =
-        f.b.sign(&lineage.canonical_signing_bytes().unwrap(), later)
+        f.b.sign_contact(&lineage.canonical_signing_bytes().unwrap(), later)
             .unwrap();
     let holder = f.wire.round.current_operations[1].holder().clone();
     authenticate_contact_event_carrier(&carrier, &holder, DigestSuite::Sha256, later, &f).unwrap();
@@ -1401,7 +1390,7 @@ fn delayed_lineage_uses_issuance_key_while_receipts_retain_acceptance_key() {
         unreachable!()
     };
     lineage.signature =
-        f.b.sign(&lineage.canonical_signing_bytes().unwrap(), f.at)
+        f.b.sign_contact(&lineage.canonical_signing_bytes().unwrap(), f.at)
             .unwrap();
     assert!(
         authenticate_contact_event_carrier(&carrier, &holder, DigestSuite::Sha256, later, &f)
@@ -1415,11 +1404,14 @@ fn delayed_lineage_uses_issuance_key_while_receipts_retain_acceptance_key() {
         unreachable!()
     };
     response_receipt.signature.created_at = later;
-    response_receipt.signature.jws = arkret_signatures::sign_ed25519_detached_jws(
-        &SigningKey::from_bytes(&[12; 32]),
-        &response_receipt.canonical_signing_bytes().unwrap(),
-    )
-    .unwrap();
+    use ed25519_dalek::Signer as _;
+    response_receipt.signature.signature =
+        Base64UrlString::new(arkret_canonical::base64url_encode(
+            SigningKey::from_bytes(&[12; 32])
+                .sign(&response_receipt.canonical_signing_bytes().unwrap())
+                .to_bytes(),
+        ))
+        .unwrap();
     authenticate_contact_event_carrier(&response, &holder, DigestSuite::Sha256, later, &f).unwrap();
 }
 
@@ -1441,9 +1433,7 @@ fn signed_contact_request_cannot_introduce_a_future_round_or_unknown_wire_member
             .insert(member.into(), serde_json::json!(f.source.round));
         *signed_event = f.sign_event(signed_event.clone());
         request_receipt.core.request_event_ref = signed_event.event_id.clone();
-        request_receipt.core.source_checkpoint=Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(arkret_wire::DomainSeparationId::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1,&serde_json::json!({"event_ref":signed_event.event_id,"event_digest":signed_event.event_id.event_digest()})).unwrap()).unwrap();
-        request_receipt.receipt_digest = request_receipt.computed_core_digest().unwrap();
-        request_receipt.signature.jws = f
+        request_receipt.signature.signature = f
             .source
             .sign(&request_receipt.canonical_signing_bytes().unwrap());
         assert!(f.authenticate(&carrier).is_err(), "{member}");
@@ -1463,7 +1453,7 @@ fn current_tombstone_original_fences_both_directions_without_a_duplicate_hint() 
     material.current_proof = current_proof.clone();
     material.current_proof.closed_round = None;
     material.current_proof.signature =
-        f.b.sign(
+        f.b.sign_contact(
             &material.current_proof.canonical_signing_bytes().unwrap(),
             f.at,
         )
@@ -1529,7 +1519,22 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
             f.at,
         )
         .unwrap();
-    let receipt=RequestAcceptanceReceipt::sign_with(arkret_models_collaboration::contact_operations::RequestAcceptanceReceiptCore{trust_domain_id:domain(),holder:holder.clone(),peer:peer.clone(),version:4,predecessor_event_ref:Some(terminal.event().event_id.clone()),initial_contact_round_id:Some(f.wire.round.contact_round_id.clone()),request_event_ref:event.event_id.clone(),producer_signer:p.producer().unwrap(),source_checkpoint:Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(arkret_wire::DomainSeparationId::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1,&serde_json::json!({"event_ref":event.event_id,"event_digest":event.event_id.event_digest()})).unwrap()).unwrap(),accepted_at:f.at,issuer_id:f.b.service_id.clone()},|bytes|f.b.sign(bytes,f.at)).unwrap();
+    let receipt = RequestAcceptanceReceipt::sign_with(
+        arkret_models_collaboration::contact_operations::RequestAcceptanceReceiptCore {
+            trust_domain_id: domain(),
+            holder: holder.clone(),
+            peer: peer.clone(),
+            version: 4,
+            predecessor_event_ref: Some(terminal.event().event_id.clone()),
+            initial_contact_round_id: Some(f.wire.round.contact_round_id.clone()),
+            request_event_ref: event.event_id.clone(),
+            producer_signer: p.producer().unwrap(),
+            accepted_at: f.at,
+            issuer_id: f.b.service_id.clone(),
+        },
+        |bytes| f.b.sign_contact(bytes, f.at),
+    )
+    .unwrap();
     let proof = ContactCurrentProof::sign_with(
         domain(),
         holder.clone(),
@@ -1543,7 +1548,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
         Some(Box::new(terminal.round_closure().unwrap())),
         f.at,
         f.at + Duration::minutes(5),
-        |bytes| f.b.sign(bytes, f.at),
+        |bytes| f.b.sign_contact(bytes, f.at),
     )
     .unwrap();
     let material = ContactCurrentMaterial {
@@ -1631,7 +1636,7 @@ fn independently_observed_gap_narrowing_fences_old_grants_without_inventing_a_he
         participant.producer().unwrap(),
         vec![],
         f.at,
-        |bytes| f.b.sign(bytes, f.at),
+        |bytes| f.b.sign_contact(bytes, f.at),
     )
     .unwrap();
     let operation = ContactOperationEvidence::ScopeUpdate {
@@ -1714,7 +1719,7 @@ fn signed_current_cannot_restore_a_scope_removed_by_the_original_holder_head() {
         },
     );
     material.current_proof.signature =
-        f.b.sign(
+        f.b.sign_contact(
             &material.current_proof.canonical_signing_bytes().unwrap(),
             material.current_proof.issued_at,
         )

@@ -927,7 +927,9 @@ pub struct ContentBlockMediaAttachment {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PollResponseHead {
+    #[serde(rename = "poll_event_id")]
     pub poll_event_ref: EventId,
+    #[serde(rename = "response_event_id")]
     pub response_event_ref: EventId,
 }
 

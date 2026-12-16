@@ -12,7 +12,7 @@ use crate::agent_operations::SidecarView;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct SidecarEnsureRequestBody {
+pub struct SidecarEnsureJournalEntry {
     pub idempotency_key: IdempotencyKey,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
     pub create_event: Event,
@@ -20,7 +20,38 @@ pub struct SidecarEnsureRequestBody {
     pub main_strand_event: Event,
 }
 
-impl SidecarEnsureRequestBody {
+// The journal retains request identity independently of the canonical HTTP
+// entity. Never serialize a journal entry as the entity or accept its header
+// inside the entity.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct SidecarEnsureHttpBody {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
+    pub create_event: Event,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
+    pub main_strand_event: Event,
+}
+impl SidecarEnsureJournalEntry {
+    pub fn http_body(&self) -> SidecarEnsureHttpBody {
+        SidecarEnsureHttpBody {
+            create_event: self.create_event.clone(),
+            main_strand_event: self.main_strand_event.clone(),
+        }
+    }
+}
+impl SidecarEnsureHttpBody {
+    pub fn into_submission(self, key: Option<IdempotencyKey>) -> Result<SidecarEnsureJournalEntry> {
+        Ok(SidecarEnsureJournalEntry {
+            create_event: self.create_event,
+            main_strand_event: self.main_strand_event,
+            idempotency_key: key
+                .ok_or_else(|| WireError::Protocol("missing Idempotency-Key".into()))?,
+        })
+    }
+}
+
+impl SidecarEnsureJournalEntry {
     pub fn idempotency_key(&self) -> &IdempotencyKey {
         &self.idempotency_key
     }
@@ -80,7 +111,7 @@ pub enum SidecarEnsureResponseBody {
 }
 
 impl SidecarEnsureResponseBody {
-    pub fn validate_for_request(&self, request: &SidecarEnsureRequestBody) -> Result<()> {
+    pub fn validate_for_request(&self, request: &SidecarEnsureJournalEntry) -> Result<()> {
         request.validate_shape()?;
         match self {
             Self::Committed {

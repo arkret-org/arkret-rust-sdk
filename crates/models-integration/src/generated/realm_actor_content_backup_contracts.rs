@@ -91,7 +91,7 @@ pub struct RealmActorArchiveInventoryManifest {
 }
 
 /// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_archive_inventory_page/properties/purpose`.
+/// `keys-operations.schema.json#/$defs/realm_actor_archive_inventory_page/properties/query_kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorArchiveInventoryPagePurpose {
@@ -104,6 +104,7 @@ pub enum RealmActorArchiveInventoryPagePurpose {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorArchiveInventoryPage {
+    #[serde(rename = "query_kind")]
     pub purpose: RealmActorArchiveInventoryPagePurpose,
     pub realm_actor_id: arkret_wire::RealmActorId,
     pub manager_ref: arkret_wire::CommittedEventRef,
@@ -332,6 +333,7 @@ pub struct RealmActorBackupEventMaterial {
 pub struct DepositSignerKey {
     pub backup_id: arkret_wire::BackupId,
     pub agent_account_id: arkret_wire::AccountId,
+    #[serde(rename = "agent_authorization_event_id")]
     pub agent_authorization_event_ref: arkret_wire::EventId,
     pub agent_authorization_commit_id: arkret_wire::StreamCommitId,
     pub verification_method: arkret_wire::DidUrl,

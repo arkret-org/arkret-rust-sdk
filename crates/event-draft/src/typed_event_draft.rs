@@ -274,12 +274,22 @@ mod tests {
 
     #[test]
     fn device_reanchor_typed_draft_authors_the_registered_event() {
+        // A DTO shape test. Changing the generation invalidates the KAT
+        // signature, so this carrier must not be used as verified evidence.
+        let fixture =
+            arkret_schema_conformance::spec_json_artifact("fixtures/crypto-signature-fixture.json")
+                .unwrap();
+        let mut certificate =
+            fixture["transcript_kats"]["ak.endpoint_auth.generation_anchor_pop.v1"]["carrier"]
+                .clone();
+        certificate["device_generation"] = json!(8);
+        certificate["previous_generation_cert_digest"] =
+            json!(format!("sha256:{}", "c".repeat(64)));
+        certificate["previous_policy_digest"] = json!(format!("sha256:{}", "d".repeat(64)));
+
         let payload: DeviceReanchorPayload = serde_json::from_value(json!({
-            "account_id": {
-                "principal_id": "ak:did_core:webvh:z6mkholder",
-                "station_id": "ak:did_core:web:station.example"
-            },
-            "recovery_authority_kind": "pcr_policy",
+            "account_generation_cert":certificate,
+        "recovery_authority_kind": "pcr_policy",
             "recovery_policy_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
             "recovery_policy_revision": 3,
             "recovery_session_id": "ak:recovery_session:0198ff00-0000-7000-8000-00000000000c",

@@ -55,6 +55,7 @@ pub struct HandleClaimCore {
     pub issued_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub expires_at: Option<DateTime<Utc>>,
+    #[serde(rename = "source_event_ids")]
     pub source_refs: Vec<EventId>,
     pub proofs: [PayloadProof; 2],
 }
@@ -73,6 +74,7 @@ struct HandleClaimCoreDigestInput<'a> {
     issued_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     expires_at: &'a Option<DateTime<Utc>>,
+    #[serde(rename = "source_event_ids")]
     source_refs: &'a [EventId],
 }
 

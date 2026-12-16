@@ -39,6 +39,7 @@ struct Coordinate {
     epoch: String,
     public_state_digest: [u8; 32],
     suite: u16,
+    #[serde(rename = "encryption_backup_policy")]
     encryption_backup_strategy: EncryptionBackupStrategy,
     backup_strategy_ref: [u8; 32],
 }
@@ -1370,13 +1371,13 @@ fn backup_strategy_is_mandatory_closed_and_bound_to_root_key_signature_and_hpke(
     );
     let coordinate = &fixture.roots[1].coordinate;
     let mut unsupported = serde_json::to_value(coordinate).unwrap();
-    unsupported["encryption_backup_strategy"] = "ak.encryption_backup.future_candidate.v1".into();
+    unsupported["encryption_backup_policy"] = "ak.encryption_backup.future_candidate.v1".into();
     assert!(serde_json::from_value::<Coordinate>(unsupported).is_err());
     let mut omitted = serde_json::to_value(coordinate).unwrap();
     omitted
         .as_object_mut()
         .unwrap()
-        .remove("encryption_backup_strategy");
+        .remove("encryption_backup_policy");
     assert!(serde_json::from_value::<Coordinate>(omitted).is_err());
     let mut changed_basis = coordinate.clone();
     changed_basis.backup_strategy_ref[0] ^= 1;

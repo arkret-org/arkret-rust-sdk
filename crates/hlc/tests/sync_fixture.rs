@@ -162,7 +162,7 @@ fn tail_is_continuous(commits: &[Value]) -> bool {
             .as_u64()
             .expect("stream_position is an unsigned integer");
         let commit_id = commit["commit_id"].as_str().expect("commit_id");
-        let previous_ref = commit["previous_commit_ref"].as_str();
+        let previous_ref = commit["previous_commit_id"].as_str();
         match previous {
             None => {
                 if previous_ref.is_some() {

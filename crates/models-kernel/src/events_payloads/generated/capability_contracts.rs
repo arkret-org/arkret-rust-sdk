@@ -44,6 +44,7 @@ pub struct CapabilityGrantCreateBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub realm_id: Option<RealmId>,
+    #[serde(rename = "issuer_actor_id")]
     pub issuer_id: ActorId,
     pub subject: CapabilitySubject,
     pub actions: Vec<String>,

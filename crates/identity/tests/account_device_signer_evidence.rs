@@ -100,6 +100,11 @@ fn account(station: &Station) -> AccountId {
 fn core(station: &Station) -> DeviceProjectionAttestationCore {
     let attested_at = station.registered_at + Duration::seconds(10);
     DeviceProjectionAttestationCore {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "c".repeat(64)
+        ))
+        .unwrap(),
         account_id: account(station),
         device_id: DeviceId::new(DEVICE).unwrap(),
         device_signing_key_did: device_key_did(),
@@ -132,6 +137,8 @@ fn body_digest_for_event(event: &Event) -> arkret_wire::Hash {
     };
     // Evidence is inserted after signing; the sole body preimage excludes exactly that field.
     authority_forward_body_digest(&PeerAuthorityForwardEventRequestBody {
+        endpoint_auth_bundles: Vec::new(),
+        service_resolutions: vec![],
         branch: AuthorityForwardBranch::AuthorityForward,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
         mls_group_state_material: None,
@@ -198,7 +205,7 @@ fn evidence_with(
     edit(&mut core);
     ForwardAccountDeviceSignerEvidence {
         device_projection_attestation: sign_raw(core, &station.method, &station.signing_key),
-        service_resolution: station.service_resolution.clone(),
+        service_resolution_index: 0,
     }
 }
 
@@ -287,12 +294,9 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
     let a = station(145, "author.example");
     let realm = RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [146; 32]));
     let intent = RealmOwnerTransferAcceptanceIntent {
-        scope_ref: ScopeRef::Realm {
-            realm_id: realm.clone(),
-        },
+        scope_ref: ScopeRef::Realm { realm_id: realm },
         actor_id: ActorId::account(account(&a)),
         payload_without_successor_acceptance: RealmOwnerTransferUnsignedPayload {
-            realm_id: realm,
             expected_state_digest: arkret_wire::Hash::new(format!("sha256:{}", "17".repeat(32)))
                 .unwrap(),
             patch: RealmOwnerTransferPatch {
@@ -373,13 +377,14 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
 }
 
 fn rejection(
+    resolution: &arkret_models_identity::AuthenticatedServiceResolution,
     evidence: &ForwardAccountDeviceSignerEvidence,
     event: &Event,
     source: &DidCoreId,
     now: DateTime<Utc>,
 ) -> Option<ErrorCode> {
     verify_forwarded_account_device_producer(
-        evidence,
+        (evidence, std::slice::from_ref(resolution)),
         event,
         source,
         &destination(),
@@ -453,7 +458,7 @@ fn fresh_forwarded_evidence_admits_the_human_device_producer() {
     let evidence = evidence_with(&station, |_| {});
     let event = human_event(&station);
     let producer = verify_forwarded_account_device_producer(
-        &evidence,
+        (&evidence, std::slice::from_ref(&station.service_resolution)),
         &event,
         &station.service_id,
         &destination(),
@@ -476,7 +481,7 @@ fn source_station_and_attestation_signature_bind_the_origin() {
     // Step 1: the authenticated peer is not the Account Station.
     let other = DidCoreId::new("ak:did_core:web:other.example").unwrap();
     assert_eq!(
-        rejection(&evidence, &event, &other, now),
+        rejection(&station.service_resolution, &evidence, &event, &other, now),
         Some(ErrorCode::SignatureInvalid)
     );
 
@@ -486,7 +491,13 @@ fn source_station_and_attestation_signature_bind_the_origin() {
     forged.device_projection_attestation =
         sign_raw(forward_core(&station), &station.method, &rogue);
     assert_eq!(
-        rejection(&forged, &event, &station.service_id, now),
+        rejection(
+            &station.service_resolution,
+            &forged,
+            &event,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 
@@ -499,15 +510,26 @@ fn source_station_and_attestation_signature_bind_the_origin() {
         &foreign.signing_key,
     );
     assert_eq!(
-        rejection(&foreign_signed, &event, &station.service_id, now),
+        rejection(
+            &station.service_resolution,
+            &foreign_signed,
+            &event,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 
     // Step 2: the carried Service history belongs to another Station.
-    let mut foreign_history = evidence.clone();
-    foreign_history.service_resolution = foreign.service_resolution;
+
     assert_eq!(
-        rejection(&foreign_history, &event, &station.service_id, now),
+        rejection(
+            &foreign.service_resolution,
+            &evidence,
+            &event,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 
@@ -517,7 +539,13 @@ fn source_station_and_attestation_signature_bind_the_origin() {
         core.authorization_window.not_before = core.attested_at;
     });
     assert_eq!(
-        rejection(&before_registration, &event, &station.service_id, now),
+        rejection(
+            &station.service_resolution,
+            &before_registration,
+            &event,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 
@@ -528,7 +556,13 @@ fn source_station_and_attestation_signature_bind_the_origin() {
         .attestation
         .expires_at += Duration::hours(1);
     assert_eq!(
-        rejection(&tampered, &event, &station.service_id, now),
+        rejection(
+            &station.service_resolution,
+            &tampered,
+            &event,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 }
@@ -542,7 +576,13 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
 
     // Step 3: the attestation cache deadline has passed.
     assert_eq!(
-        rejection(&evidence, &event, &station.service_id, core.expires_at),
+        rejection(
+            &station.service_resolution,
+            &evidence,
+            &event,
+            &station.service_id,
+            core.expires_at
+        ),
         Some(ErrorCode::DeviceUnauthorized)
     );
 
@@ -559,6 +599,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
     });
     assert_eq!(
         rejection(
+            &station.service_resolution,
             &early_evidence,
             &early_event,
             &station.service_id,
@@ -574,6 +615,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
     });
     assert_eq!(
         rejection(
+            &station.service_resolution,
             &ended,
             &event,
             &station.service_id,
@@ -588,7 +630,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
         core.authorization_window.expires_at = Some(core.attested_at + Duration::seconds(40));
     });
     verify_forwarded_account_device_producer(
-        &overlong,
+        (&overlong, std::slice::from_ref(&station.service_resolution)),
         &event,
         &station.service_id,
         &destination(),
@@ -599,6 +641,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
     .unwrap();
     assert_eq!(
         rejection(
+            &station.service_resolution,
             &overlong,
             &event,
             &station.service_id,
@@ -610,7 +653,13 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
     // Step 4: a revoked device, even when signed by the origin.
     let revoked = evidence_with(&station, |core| core.device_status = DeviceStatus::Revoked);
     assert_eq!(
-        rejection(&revoked, &event, &station.service_id, now(&station)),
+        rejection(
+            &station.service_resolution,
+            &revoked,
+            &event,
+            &station.service_id,
+            now(&station)
+        ),
         Some(ErrorCode::DeviceRevoked)
     );
 }
@@ -629,7 +678,13 @@ fn attested_device_must_be_the_producer_and_verify_its_proof() {
         DEVICE_SEED,
     );
     assert_eq!(
-        rejection(&evidence, &other_device, &station.service_id, now),
+        rejection(
+            &station.service_resolution,
+            &evidence,
+            &other_device,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 
@@ -644,7 +699,13 @@ fn attested_device_must_be_the_producer_and_verify_its_proof() {
         DEVICE_SEED,
     );
     assert_eq!(
-        rejection(&evidence, &other_account, &station.service_id, now),
+        rejection(
+            &station.service_resolution,
+            &evidence,
+            &other_account,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 
@@ -656,7 +717,13 @@ fn attested_device_must_be_the_producer_and_verify_its_proof() {
         [8; 32],
     );
     assert_eq!(
-        rejection(&evidence, &other_key, &station.service_id, now),
+        rejection(
+            &station.service_resolution,
+            &evidence,
+            &other_key,
+            &station.service_id,
+            now
+        ),
         Some(ErrorCode::SignatureInvalid)
     );
 }
@@ -673,6 +740,7 @@ fn non_device_producer_has_no_forwarded_evidence_to_verify() {
     );
     assert_eq!(
         rejection(
+            &station.service_resolution,
             &evidence,
             &service_actor,
             &station.service_id,
@@ -687,7 +755,13 @@ fn non_device_producer_has_no_forwarded_evidence_to_verify() {
         DEVICE_SEED,
     );
     assert_eq!(
-        rejection(&evidence, &agent_key, &station.service_id, now(&station)),
+        rejection(
+            &station.service_resolution,
+            &evidence,
+            &agent_key,
+            &station.service_id,
+            now(&station)
+        ),
         Some(ErrorCode::SchemaViolation)
     );
 }
@@ -705,7 +779,7 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
                   destination: &DidCoreId,
                   digest: &arkret_wire::Hash| {
         verify_forwarded_account_device_signer_fact(
-            evidence,
+            (evidence, std::slice::from_ref(&station.service_resolution)),
             &event,
             &station.service_id,
             destination,
@@ -810,6 +884,8 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody, authority_forward_body_digest,
     };
     let mut body = PeerAuthorityForwardEventRequestBody {
+        endpoint_auth_bundles: Vec::new(),
+        service_resolutions: vec![station.service_resolution.clone()],
         branch: AuthorityForwardBranch::AuthorityForward,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
         mls_group_state_material: None,
@@ -867,4 +943,78 @@ fn compensated_membership_uses_the_executor_key_frozen_by_governance() {
     wrong["committed_event"]["producer_signer_fact"]["executor_signer_fact"]["public_key_base64url"] =
         fixture["compensation_replica"]["source_governor_public_key"].clone();
     assert!(verify(wrong).is_err());
+}
+
+// Exercise the cryptographic layer separately from the founding event reducer:
+// every proof must bind one real signature and the same frozen request digest.
+#[test]
+fn four_originals_cannot_share_or_permute_origin_authorizations() {
+    use arkret_models_kernel::authority_commit::authority_forward_body_digest;
+    let station = station(74, "station.example");
+    let originals = [30, 31, 32, 33].map(|seconds| {
+        device_event(
+            ActorId::account(account(&station)),
+            DEVICE,
+            station.registered_at + Duration::seconds(seconds),
+            DEVICE_SEED,
+        )
+    });
+    let submissions = originals
+        .clone()
+        .map(arkret_wire::EventAdmissionSubmission::new);
+    let rows = std::slice::from_ref(&station.service_resolution);
+    let body = serde_json::json!({
+        "submission_kind":"authority_forward","service_resolutions":rows,
+        "direct_conversation_founding_forward":{"unit":{"unit_kind":"direct_conversation_founding","events":submissions}}
+    });
+    let digest = authority_forward_body_digest(&body).unwrap();
+    let evidences = originals.each_ref().map(|event| {
+        evidence_with(&station, |core| {
+            core.event_authorization.event_id = event.event_id.clone();
+            core.event_authorization.forward_body_digest = digest.clone();
+        })
+    });
+    let verify = |proofs: &[ForwardAccountDeviceSignerEvidence; 4], digest: &arkret_wire::Hash| {
+        originals.iter().zip(proofs).try_for_each(|(event, proof)| {
+            verify_forwarded_account_device_producer(
+                (proof, rows),
+                event,
+                &station.service_id,
+                &destination(),
+                digest,
+                DigestSuite::Sha256,
+                now(&station),
+            )
+            .map(|_| ())
+        })
+    };
+    verify(&evidences, &digest).unwrap();
+    let mut replay = evidences.clone();
+    replay[2] = evidences[0].clone();
+    assert!(verify(&replay, &digest).is_err());
+    let mut swapped = evidences.clone();
+    swapped.swap(1, 2);
+    assert!(verify(&swapped, &digest).is_err());
+    let mut changed = evidences.clone();
+    changed[2]
+        .device_projection_attestation
+        .attestation
+        .event_authorization
+        .accepted_at += Duration::seconds(1);
+    assert!(verify(&changed, &digest).is_err());
+    let mut wrong_index = evidences.clone();
+    wrong_index[3].service_resolution_index = 1;
+    assert!(verify(&wrong_index, &digest).is_err());
+    let mut missing = body;
+    missing
+        .as_object_mut()
+        .unwrap()
+        .remove("service_resolutions");
+    assert!(
+        verify(
+            &evidences,
+            &authority_forward_body_digest(&missing).unwrap()
+        )
+        .is_err()
+    );
 }

@@ -3,6 +3,7 @@
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/encrypted-envelope.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/message.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 

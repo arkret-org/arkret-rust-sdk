@@ -34,13 +34,53 @@ pub enum ResourceSelectorKind {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ResourceMatchScope {
-    Exact,
-    Subtree,
-    Children,
-    RealmWide,
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub enum SpaceSelectorId {
+    Exact(SpaceId),
+    All,
+}
+
+impl SpaceSelectorId {
+    pub fn exact(&self) -> Option<&SpaceId> {
+        match self {
+            Self::Exact(id) => Some(id),
+            Self::All => None,
+        }
+    }
+    pub fn as_str(&self) -> &str {
+        self.exact().map_or("*", SpaceId::as_str)
+    }
+}
+
+impl std::fmt::Display for SpaceSelectorId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl std::str::FromStr for SpaceSelectorId {
+    type Err = WireError;
+    fn from_str(value: &str) -> Result<Self> {
+        if value == "*" {
+            Ok(Self::All)
+        } else {
+            Ok(Self::Exact(value.parse()?))
+        }
+    }
+}
+
+impl TryFrom<String> for SpaceSelectorId {
+    type Error = WireError;
+    fn try_from(value: String) -> Result<Self> {
+        value.parse()
+    }
+}
+
+impl From<SpaceSelectorId> for String {
+    fn from(value: SpaceSelectorId) -> Self {
+        value.to_string()
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -50,7 +90,7 @@ pub struct WireResourceSelector {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_id: Option<RealmId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub space_id: Option<SpaceId>,
+    pub space_id: Option<SpaceSelectorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub object_kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -77,8 +117,6 @@ pub struct WireResourceSelector {
     pub invite_id: Option<InviteId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blob_ref: Option<BlobRef>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub match_scope: Option<ResourceMatchScope>,
 }
 
 impl WireResourceSelector {
@@ -100,7 +138,6 @@ impl WireResourceSelector {
             policy_id: None,
             invite_id: None,
             blob_ref: None,
-            match_scope: None,
         }
     }
 
@@ -134,7 +171,13 @@ impl WireResourceSelector {
 
     pub fn space(realm_id: RealmId, space_id: SpaceId) -> Self {
         let mut selector = Self::for_kind(ResourceSelectorKind::Space, Some(realm_id));
-        selector.space_id = Some(space_id);
+        selector.space_id = Some(SpaceSelectorId::Exact(space_id));
+        selector
+    }
+
+    pub fn all_spaces(realm_id: RealmId) -> Self {
+        let mut selector = Self::for_kind(ResourceSelectorKind::Space, Some(realm_id));
+        selector.space_id = Some(SpaceSelectorId::All);
         selector
     }
 
@@ -144,20 +187,9 @@ impl WireResourceSelector {
         selector
     }
 
-    /// Name exactly one Realm installation scope. The registered
-    /// default for an omitted match_scope is exact; realm_wide and additional
-    /// identifying fields cannot be normalized into that scope.
+    /// Name exactly one Realm installation scope.
     pub fn is_exact_scope(&self, scope: &ScopeRef) -> bool {
-        let expected = match scope {
-            ScopeRef::Realm { realm_id } => Self::realm(realm_id.clone()),
-            _ => return false,
-        };
-        if !matches!(self.match_scope, None | Some(ResourceMatchScope::Exact)) {
-            return false;
-        }
-        let mut candidate = self.clone();
-        candidate.match_scope = None;
-        candidate == expected
+        matches!(scope, ScopeRef::Realm { realm_id } if self == &Self::realm(realm_id.clone()))
     }
 
     pub fn validate(&self) -> Result<()> {
@@ -170,6 +202,18 @@ impl WireResourceSelector {
                 ));
             }
             _ => {}
+        }
+        if self.kind == ResourceSelectorKind::Space && self.space_id.is_none() {
+            return Err(WireError::Protocol(
+                "space selector requires an exact ID or explicit wildcard".into(),
+            ));
+        }
+        if self.kind != ResourceSelectorKind::Space
+            && matches!(self.space_id, Some(SpaceSelectorId::All))
+        {
+            return Err(WireError::Protocol(
+                "space wildcard requires a space selector".into(),
+            ));
         }
         let realm_scoped = matches!(
             self.kind,
@@ -217,7 +261,7 @@ struct ResourceSelectorWire {
     #[serde(default)]
     realm_id: Option<RealmId>,
     #[serde(default)]
-    space_id: Option<SpaceId>,
+    space_id: Option<SpaceSelectorId>,
     #[serde(default)]
     object_kind: Option<String>,
     #[serde(default)]
@@ -247,8 +291,6 @@ struct ResourceSelectorWire {
     invite_id: Option<InviteId>,
     #[serde(default)]
     blob_ref: Option<BlobRef>,
-    #[serde(default)]
-    match_scope: Option<ResourceMatchScope>,
 }
 
 impl<'de> Deserialize<'de> for WireResourceSelector {
@@ -274,7 +316,6 @@ impl<'de> Deserialize<'de> for WireResourceSelector {
             policy_id: wire.policy_id,
             invite_id: wire.invite_id,
             blob_ref: wire.blob_ref,
-            match_scope: wire.match_scope,
         };
         selector.validate().map_err(de::Error::custom)?;
         Ok(selector)
@@ -327,11 +368,20 @@ mod tests {
         let scope = ScopeRef::realm(realm.clone());
         let mut selector = WireResourceSelector::realm(realm.clone());
         assert!(selector.is_exact_scope(&scope));
-        selector.match_scope = Some(ResourceMatchScope::Exact);
-        assert!(selector.is_exact_scope(&scope));
-        selector.match_scope = Some(ResourceMatchScope::RealmWide);
-        assert!(!selector.is_exact_scope(&scope));
-        selector.match_scope = None;
+        let mut invalid = serde_json::to_value(&selector).unwrap();
+        for retired in ["exact", "realm_wide", "children", "subtree"] {
+            invalid["match_scope"] = serde_json::json!(retired);
+            assert!(serde_json::from_value::<WireResourceSelector>(invalid.clone()).is_err());
+        }
+        let mut wire = serde_json::json!({"kind":"space","realm_id":realm});
+        assert!(serde_json::from_value::<WireResourceSelector>(wire.clone()).is_err());
+        wire["space_id"] = serde_json::json!("*");
+        assert_eq!(
+            serde_json::from_value::<WireResourceSelector>(wire.clone()).unwrap(),
+            WireResourceSelector::all_spaces(realm.clone())
+        );
+        wire["match_scope"] = serde_json::json!("realm_wide");
+        assert!(serde_json::from_value::<WireResourceSelector>(wire).is_err());
         selector.strand_id = Some(StrandId::from_event_id(&event));
         assert!(!selector.is_exact_scope(&scope));
         let scope = ScopeRef::RealmControl {

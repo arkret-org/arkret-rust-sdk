@@ -92,6 +92,7 @@ impl DeviceStatus {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceGenerationState {
+    #[serde(rename = "current_device_generation")]
     pub current_device_generation_ref: u64,
 }
 
@@ -124,7 +125,7 @@ impl DeviceProjectionAttestation {
             "device_signing_key_did": core.device_signing_key_did,
             "hpke_key": core.hpke_key,
             "device_authorize_event_id": core.device_authorize_event_id,
-            "authorized_generation_ref": core.authorized_generation_ref,
+            "authorized_device_generation": core.authorized_generation_ref,
             "device_status": core.device_status,
             "attested_at": arkret_canonical::format_timestamp_canonical(core.attested_at),
             "expires_at": arkret_canonical::format_timestamp_canonical(core.expires_at),
@@ -153,7 +154,7 @@ impl ForwardDeviceProjectionAttestation {
             "device_signing_key_did": core.device_signing_key_did,
             "hpke_key": core.hpke_key,
             "device_authorize_event_id": core.device_authorize_event_id,
-            "authorized_generation_ref": core.authorized_generation_ref,
+            "authorized_device_generation": core.authorized_generation_ref,
             "device_status": core.device_status,
             "attested_at": arkret_canonical::format_timestamp_canonical(core.attested_at),
             "expires_at": arkret_canonical::format_timestamp_canonical(core.expires_at),
@@ -237,7 +238,10 @@ impl PeerDeviceKeyView {
     ) -> arkret_wire::Result<()> {
         self.signer_evidence_ref.content_digest()?;
         let core = &self.device_projection_attestation.attestation;
-        if &core.account_id != account_id || &core.device_id != device_id {
+        if self.endpoint_auth_bundle_id != core.endpoint_auth_bundle_id
+            || &core.account_id != account_id
+            || &core.device_id != device_id
+        {
             return Err(arkret_wire::WireError::Protocol(
                 "device projection attestation addresses a different (account, device)".to_owned(),
             ));
@@ -273,6 +277,7 @@ impl PeerDeviceKeyView {
             ));
         }
         Ok(DeviceKeyView {
+            endpoint_auth_bundle_id: core.endpoint_auth_bundle_id.clone(),
             signer_evidence_ref: self.signer_evidence_ref.clone(),
             trust_algorithms: self.trust_algorithms.clone(),
             device_projection: VerifiedDeviceProjection {
@@ -349,6 +354,12 @@ fn validate_query_failures(failures: &[QueryFailure]) -> arkret_wire::Result<()>
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeysQueryResponseBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     #[serde(
         deserialize_with = "arkret_wire::deserialize_identity_entries",
         serialize_with = "arkret_wire::serialize_identity_entries"
@@ -553,7 +564,7 @@ impl PeerKeysQueryRequestBody {
                     || self.requester_account_id.is_none()
                     || !matches!(&self.relationship_basis,
                         PeerKeysRelationshipBasis::RealmMembership {realm_id}
-                        if realm_id==&source.intent.payload_without_successor_acceptance.realm_id)
+                        if Some(realm_id)==source.intent.scope_ref.realm_id())
                     || self.device_keys.len() != 1
                     || self.device_keys[0].account_id != *source.intent.successor_account()?
                     || self.device_keys[0].device_ids.as_slice() != [device]
@@ -612,6 +623,12 @@ impl PeerKeysQueryRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeysQueryResponseBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -777,16 +794,18 @@ mod device_generation_tests {
     fn peer_row(generation: u64) -> serde_json::Value {
         let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
         json!({
-            "signer_evidence_ref": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
+            "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
+                "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
             "trust_algorithms": [trust_algorithm],
             "device_projection_attestation": {
                 "attestation": {
+                    "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
                     "account_id": {"principal_id": PRINCIPAL_ID, "station_id": STATION_ID},
                     "device_id": DEVICE_ID,
                     "device_signing_key_did": DEVICE_SIGNING_KEY,
                     "hpke_key": "hpke-1",
                     "device_authorize_event_id": DEVICE_AUTHORIZE_EVENT,
-                    "authorized_generation_ref": generation,
+                    "authorized_device_generation": generation,
                     "authorization_window": {"not_before": "2026-08-01T00:00:00.000Z", "expires_at": null},
                     "device_status": "active",
                     "attested_at": "2026-08-15T00:00:00.000Z",
@@ -804,13 +823,14 @@ mod device_generation_tests {
     fn self_row(generation: u64) -> serde_json::Value {
         let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
         json!({
-            "signer_evidence_ref": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
+            "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
+                "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
             "trust_algorithms": [trust_algorithm],
             "device_projection": {
                 "device_signing_key_did": DEVICE_SIGNING_KEY,
                 "hpke_key": "hpke-1",
                 "device_authorize_event_id": DEVICE_AUTHORIZE_EVENT,
-                "authorized_generation_ref": generation,
+                "authorized_device_generation": generation,
                 "device_status": "active",
                 "attested_at": "2026-08-15T00:00:00.000Z",
                 "expires_at": "2026-08-15T00:10:00.000Z",
@@ -888,7 +908,8 @@ mod device_generation_tests {
             value.as_object().unwrap().keys().collect::<Vec<_>>(),
             vec![
                 "device_projection",
-                "signer_evidence_ref",
+                "endpoint_auth_bundle_id",
+                "signer_evidence_id",
                 "trust_algorithms"
             ]
         );
@@ -983,8 +1004,8 @@ mod device_generation_tests {
         ]});
         assert!(serde_json::from_value::<KeysQueryRequestBody>(query).is_err());
         let duplicate = json!({"device_keys": [], "device_generations": [
-            {"account_id": id, "generation_state": {"current_device_generation_ref": 1}},
-            {"account_id": id, "generation_state": {"current_device_generation_ref": 2}}
+            {"account_id": id, "generation_state": {"current_device_generation": 1}},
+            {"account_id": id, "generation_state": {"current_device_generation": 2}}
         ]});
         assert!(serde_json::from_value::<KeysQueryResponseBody>(duplicate).is_err());
         for ids in [json!([]), json!([DEVICE_ID, DEVICE_ID])] {
@@ -1160,6 +1181,7 @@ mod peer_keys_query_tests {
         )));
         assert!(wrong.validate().is_err());
         let mut outcome = PeerKeysQueryResponseBody {
+            endpoint_auth_bundles: Vec::new(),
             reservation_check: None,
             request_id: request.request_id.clone(),
             requester_account_id: None,
@@ -1288,6 +1310,7 @@ mod peer_keys_query_tests {
     fn peer_outcome_must_answer_the_exact_request_and_selected_accounts() {
         let request = request();
         let outcome = PeerKeysQueryResponseBody {
+            endpoint_auth_bundles: Vec::new(),
             reservation_check: None,
             request_id: request.request_id.clone(),
             requester_account_id: request.requester_account_id.clone(),
@@ -1320,6 +1343,7 @@ mod peer_keys_query_tests {
     fn peer_outcome_rejects_an_unselected_account_row() {
         let request = request();
         let outcome = PeerKeysQueryResponseBody {
+            endpoint_auth_bundles: Vec::new(),
             reservation_check: None,
             request_id: request.request_id.clone(),
             requester_account_id: request.requester_account_id.clone(),

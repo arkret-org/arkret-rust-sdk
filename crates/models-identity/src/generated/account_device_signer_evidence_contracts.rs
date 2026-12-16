@@ -21,5 +21,5 @@ pub struct AccountDeviceSignerEvidence {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ForwardAccountDeviceSignerEvidence {
     pub device_projection_attestation: arkret_models_crypto::ForwardDeviceProjectionAttestation,
-    pub service_resolution: AuthenticatedServiceResolution,
+    pub service_resolution_index: u32,
 }

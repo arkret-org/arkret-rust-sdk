@@ -35,6 +35,7 @@ pub struct AgentSessionGrantRefreshRequestBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub audience_id: Option<DidCoreId>,
     pub principal_id: DidCoreId,
+    #[serde(rename = "agent_key_authorization_event_id")]
     pub agent_key_authorization_ref: EventId,
     pub agent_session_refresh_proof: AgentSessionRefreshProof,
 }

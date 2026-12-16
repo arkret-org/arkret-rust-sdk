@@ -18,13 +18,17 @@
 #[serde(deny_unknown_fields)]
 pub struct ContentRootContext {
     pub effective_scope: arkret_wire::ScopeRef,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub epoch: u64,
+    #[serde(rename = "group_state_event_id")]
     pub group_state_ref: arkret_wire::EventId,
     pub cipher_suite: String,
+    #[serde(rename = "encryption_backup_policy")]
     pub encryption_backup_strategy: arkret_wire::EncryptionBackupStrategy,
+    #[serde(rename = "backup_strategy_event_id")]
     pub backup_strategy_ref: arkret_wire::EventId,
 }
 
@@ -35,6 +39,7 @@ pub struct ContentRootContext {
 pub struct ContentEndpoint {
     pub actor_id: arkret_wire::ActorId,
     pub endpoint: arkret_wire::EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: arkret_wire::EventId,
     pub signature_key_base64url: String,
 }
@@ -60,10 +65,10 @@ pub enum ContentEncryptionAlgorithm {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ContentContext {
-    pub root_context: ContentRootContext,
+pub struct ContentKdfContext {
     pub root_ref: arkret_wire::Hash,
     pub purpose: ContentPurpose,
+    #[serde(rename = "encryption_profile")]
     pub encryption_scheme: arkret_wire::EncryptedPayloadScheme,
     pub encryption_algorithm: ContentEncryptionAlgorithm,
     pub producer: ContentEndpoint,
@@ -99,6 +104,7 @@ pub struct ContentRootBackupEntry {
 pub enum HistoryKeySelector {
     #[serde(rename = "content_key")]
     ContentKey {
+        #[serde(rename = "source_event_id")]
         source_event_ref: arkret_wire::EventId,
         content_path: String,
     },
@@ -138,6 +144,7 @@ pub struct HistoryGrantEntry {
 pub struct HistoryGrant {
     pub recipient: ContentEndpoint,
     pub recipient_hpke_key_base64url: String,
+    #[serde(rename = "recipient_key_event_id")]
     pub recipient_key_event_ref: arkret_wire::EventId,
     pub history_cut: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -157,7 +164,9 @@ pub struct HistoryGrant {
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryBinding {
     pub replacement: ContentEndpoint,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: arkret_wire::EventId,
+    #[serde(rename = "base_group_state_event_id")]
     pub base_group_state_ref: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -202,6 +211,7 @@ pub struct ContentRecoveryCheckpoint {
 pub struct ContentProtection {
     pub root_refs: Vec<arkret_wire::Hash>,
     pub blob_refs: Vec<arkret_wire::BlobRef>,
+    #[serde(rename = "backup_ids")]
     pub backup_refs: Vec<arkret_wire::BackupId>,
 }
 
@@ -264,6 +274,7 @@ pub struct ContentHistoryBackupAccess {
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryInventoryEntry {
     pub effective_scope: arkret_wire::ScopeRef,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: arkret_wire::EventId,
 }
 
@@ -274,6 +285,7 @@ pub struct ContentRecoveryInventoryEntry {
 pub struct ContentRecoveryInventory {
     pub actor_id: arkret_wire::ActorId,
     pub replacement: ContentEndpoint,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: arkret_wire::EventId,
     pub pcr_cut: arkret_wire::CommittedEventRef,
     pub entries: Vec<ContentRecoveryInventoryEntry>,
@@ -291,10 +303,12 @@ pub enum ContentScopeRetirementProof {
         inventory_entry_digest: arkret_wire::Hash,
         request_digest: arkret_wire::Hash,
         effective_scope: arkret_wire::ScopeRef,
+        #[serde(rename = "genesis_event_id")]
         genesis_event_ref: arkret_wire::EventId,
         governance_station_id: arkret_wire::DidCoreId,
         governance_generation: u64,
         scope_cut: arkret_wire::CommittedEventRef,
+        #[serde(rename = "group_state_event_id")]
         group_state_ref: arkret_wire::EventId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -313,10 +327,12 @@ pub enum ContentScopeRetirementProof {
         inventory_entry_digest: arkret_wire::Hash,
         request_digest: arkret_wire::Hash,
         effective_scope: arkret_wire::ScopeRef,
+        #[serde(rename = "genesis_event_id")]
         genesis_event_ref: arkret_wire::EventId,
         governance_station_id: arkret_wire::DidCoreId,
         governance_generation: u64,
         scope_cut: arkret_wire::CommittedEventRef,
+        #[serde(rename = "group_state_event_id")]
         group_state_ref: arkret_wire::EventId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -344,9 +360,11 @@ pub struct ContentCleanupInventory {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoverySourceAttestation {
+    #[serde(rename = "event_id")]
     pub event_ref: arkret_wire::EventId,
     pub replacement: ContentEndpoint,
     pub effective_scope: arkret_wire::ScopeRef,
+    #[serde(rename = "base_group_state_event_id")]
     pub base_group_state_ref: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -365,8 +383,10 @@ pub struct ContentRecoverySourceAttestation {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentBackupSourceAttestation {
+    #[serde(rename = "event_id")]
     pub event_ref: arkret_wire::EventId,
-    pub event_original_digest: arkret_wire::Hash,
+    pub producer_verification_method: arkret_wire::DidUrl,
+    pub producer_signature: String,
     pub producer: ContentEndpoint,
     pub effective_scope: arkret_wire::ScopeRef,
     pub destination_service_id: arkret_wire::DidCoreId,
@@ -384,9 +404,11 @@ pub struct ContentBackupSourceAttestation {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryScopeCleanupRequestBody {
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: arkret_wire::EventId,
     pub inventory_digest: arkret_wire::Hash,
     pub effective_scope: arkret_wire::ScopeRef,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: arkret_wire::EventId,
     pub nonce_base64url: String,
 }
@@ -399,6 +421,7 @@ pub struct ContentRecoveryScopeCleanupRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct ContentSupersededEndpoint {
     pub endpoint: arkret_wire::EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: arkret_wire::EventId,
 }
 
@@ -411,6 +434,7 @@ pub struct ContentRecoveryScopeCleanupAuthorization {
     pub inventory_digest: arkret_wire::Hash,
     pub inventory_entry: ContentRecoveryInventoryEntry,
     pub destination_service_id: arkret_wire::DidCoreId,
+    #[serde(rename = "predecessor_authorization_event_ids")]
     pub predecessor_authorization_event_refs: Vec<arkret_wire::EventId>,
     pub superseded_endpoints: Vec<ContentSupersededEndpoint>,
     pub nonce_base64url: String,

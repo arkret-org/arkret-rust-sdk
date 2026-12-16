@@ -111,6 +111,9 @@ pub struct ParsedCapabilityActionDescriptor {
     pub event_mapping_kind: String,
 }
 
+// The operation-clause source is maintained alongside the protocol tools.
+const OPERATION_CLAUSE_PATH: &str = "../../../tools/data/registries/operation-clause-registry.json";
+
 impl SpecArtifactBundle {
     pub fn load(artifacts_dir: impl AsRef<Path>) -> Result<Self> {
         let requested_dir = artifacts_dir.as_ref();
@@ -130,7 +133,7 @@ impl SpecArtifactBundle {
             )?,
             operation_registry: read_json_artifact(&registry_dir.join("operation-registry.json"))?,
             operation_clause_registry: read_json_artifact(
-                &registry_dir.join("operation-clause-registry.json"),
+                &artifacts_dir.join(OPERATION_CLAUSE_PATH),
             )?,
             id_kind_registry: read_json_artifact(&registry_dir.join("id-kind-registry.json"))?,
             capability_action_registry: read_json_artifact(
@@ -150,8 +153,12 @@ impl SpecArtifactBundle {
             schema_registry: read_spec_json_artifact("registry/schema-registry.json")?,
             event_kind_registry: read_spec_json_artifact("registry/event-kind-registry.json")?,
             operation_registry: read_spec_json_artifact("registry/operation-registry.json")?,
-            operation_clause_registry: read_spec_json_artifact(
-                "registry/operation-clause-registry.json",
+            operation_clause_registry: read_json_artifact(
+                &default_spec_artifacts_dir()
+                    .ok_or_else(|| {
+                        SchemaError::Protocol("spec artifacts directory is unavailable".to_owned())
+                    })?
+                    .join(OPERATION_CLAUSE_PATH),
             )?,
             id_kind_registry: read_spec_json_artifact("registry/id-kind-registry.json")?,
             capability_action_registry: read_spec_json_artifact(
@@ -188,7 +195,7 @@ impl SpecArtifactBundle {
                 "registry/schema-registry.json".to_owned(),
                 "registry/event-kind-registry.json".to_owned(),
                 "registry/operation-registry.json".to_owned(),
-                "registry/operation-clause-registry.json".to_owned(),
+                OPERATION_CLAUSE_PATH.to_owned(),
                 "registry/id-kind-registry.json".to_owned(),
                 "registry/capability-action-registry.json".to_owned(),
                 "profiles/conformance-profiles.json".to_owned(),
@@ -617,6 +624,7 @@ pub const SUPPORTED_SPECIAL_FORM_ID_KINDS: &[&str] = &[
     "blob",
     "cursor",
     "did_core",
+    "endpoint_bundle",
     "membership_compensation_delegation",
     "organization_registration_challenge",
     "organization_registration_receipt",
@@ -1073,6 +1081,28 @@ pub fn spec_json_artifact(path: &str) -> Result<Value> {
     read_spec_json_artifact(path)
 }
 
+/// Registration wire example based on the protocol's first-generation KAT.
+/// Possession-signature tests sign the transcript using the matching device
+/// seed before verifying it. Shape-only checks do not trust the placeholder.
+pub fn registration_authorization_example() -> Result<Value> {
+    let vectors = spec_json_artifact("fixtures/crypto-signature-fixture.json")?;
+    let cert =
+        &vectors["transcript_kats"]["ak.endpoint_auth.account_generation_cert.v1"]["carrier"];
+    Ok(serde_json::json!({
+        "device_id": cert["anchor_device_id"],
+        "device_public_key_did": "did:key:z6Mko9hTggMwjSTEaJaPUfE6tqcy2xvU6BnNq3e3o8qVBiyH",
+        "hpke_key": "z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcTm",
+        "algorithms": cert["anchor_algorithms"],
+        "device_key_algorithm": "Ed25519",
+        "authorized_by": cert["account_id"]["principal_id"],
+        "not_before": cert["issued_at"],
+        "authorization_binding_kind": "registration_anchor",
+        "authorized_device_generation": cert["device_generation"],
+        "account_generation_cert": cert,
+        "device_signature": "c2lnbmF0dXJl"
+    }))
+}
+
 fn missing_registry_values(
     registry: &Value,
     array_field: &str,
@@ -1172,13 +1202,13 @@ mod tests {
         });
         let policy_ref = serde_json::json!({
             "kind": "policy_action",
-            "branch": "policy_ref",
+            "target_kind": "policy_ref",
             "policy_id": policy["policy_id"],
             "action": "ak.message.send"
         });
         let realm_action = serde_json::json!({
             "kind": "policy_action",
-            "branch": "realm_action",
+            "target_kind": "realm_action",
             "action_id": "local_approval"
         });
         let revision = serde_json::json!({
@@ -1186,8 +1216,6 @@ mod tests {
             "stream_position": 2
         });
         let policy_value = serde_json::json!({
-            "id": policy["policy_id"],
-            "schema": "ak.schema.policy.v1",
             "policy_kind": "access",
             "rules": [{"rule_id":"allow_send","kind":"action","effect":"allow","actions":["ak.message.send"]}],
             "default_effect": "deny",
@@ -1223,9 +1251,10 @@ mod tests {
             assert_eq!(serde_json::to_value(selector).unwrap(), wire["selector"]);
         }
         for invalid in [
-            serde_json::json!({"kind":"policy_action","branch":"policy_ref","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001","action":"ak.message.send","action_id":"local_approval"}),
-            serde_json::json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001"}),
-            serde_json::json!({"kind":"policy_action","branch":"realm_action","action_id":"ak:policy:typed"}),
+            serde_json::json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval"}),
+            serde_json::json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001","action":"ak.message.send","action_id":"local_approval"}),
+            serde_json::json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval","policy_id":"ak:policy:01904100-0000-7000-8000-000000000001"}),
+            serde_json::json!({"kind":"policy_action","target_kind":"realm_action","action_id":"ak:policy:typed"}),
         ] {
             let wire =
                 serde_json::json!({"selector":invalid,"revision":revision,"value":action_value});
@@ -1285,7 +1314,7 @@ mod tests {
             (
                 "test:current_device_generation",
                 serde_json::json!({"kind":"device_generation"}),
-                serde_json::json!({"current_device_generation_ref":1}),
+                serde_json::json!({"current_device_generation":1}),
             ),
             (
                 "test:current_device_revocation_proposals",
@@ -1311,7 +1340,7 @@ mod tests {
         let wrong_singleton = serde_json::json!({
             "selector":{"kind":"device_generation","device_id":device},
             "revision":revision,
-            "value":{"current_device_generation_ref":1}
+            "value":{"current_device_generation":1}
         });
         assert!(
             registry

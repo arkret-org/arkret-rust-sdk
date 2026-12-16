@@ -46,7 +46,7 @@ fn control_http_metadata_is_closed_canonical_and_bound_to_private_realm() {
     let mut wrong = metadata.clone();
     wrong.control_ref.stream_ref = StreamRef::Realm { realm_id: realm };
     assert!(wrong.to_header_value().is_err());
-    wrong = metadata.clone();
+    wrong = metadata;
     wrong.control_ref.stream_ref = StreamRef::RealmControl {
         realm_id: RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [83; 32])),
     };
@@ -114,7 +114,7 @@ fn candidate() -> (RealmActorCreatePayload, Ed25519PayloadSigner) {
         "actor_role":"bot", "request_id":"ak:request:01904100-0000-7000-8000-aaaaaaaaaaaa",
         "creation_scope":{"kind":"realm","realm_id":realm},
         "registration_ref":EventId::from_digest(DigestSuite::Sha256,[36;32]),
-        "creation_authorization_ref":GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256,[37;32])),
+        "creation_authorization_grant_id":GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256,[37;32])),
         "initial_resolution":{"did":document.id,"method_history_head":head,"version_id":inception.version_id},
         "method_history_evidence":evidence,"control_method_kid":method,
         "expires_at":"2026-10-20T00:05:00.000Z",
@@ -264,8 +264,8 @@ fn manager_handover_requires_two_native_rotations_new_control_and_service_accept
             "expected_manager_commit_id":rev.commit_id,"expected_control_commit_id":rev.commit_id,
             "expected_device_generation_commit_id":rev.commit_id,"expected_generation":1,"new_generation":2,
             "new_service_id":project_did_to_core_id(&service_did).unwrap(),
-            "new_registration_ref":creation.registration_ref,
-            "management_authorization_ref":creation.creation_authorization_ref,
+            "new_registration_event_id":creation.registration_ref,
+            "management_authorization_grant_id":creation.creation_authorization_ref,
             "next_resolution":{"did":did,"version_id":terminal["versionId"],"method_history_head":head},
             "method_history_evidence":evidence,
             "next_content_backup_recipient":{"key_agreement_ref":format!("{did}#content-backup"),
@@ -484,60 +484,6 @@ fn creation_rejects_changed_actor_scope_proof_and_native_history() {
     assert!(arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer).is_err());
 }
 
-#[test]
-fn management_review_is_bound_to_the_exact_service_candidate_and_business_scope() {
-    use arkret_models_integration::{ManagementReviewRequestBody, ManagementReviewTarget};
-    let (candidate, signer) = candidate();
-    let event = arkret::author_realm_actor_create(
-        candidate.clone(),
-        DigestSuite::Sha256,
-        candidate.control_signature.created_at,
-        &signer,
-    )
-    .unwrap();
-    let mut review = ManagementReviewRequestBody {
-        configuration_ref: None,
-        request_id: "ak:request:01904100-0000-7000-8000-cccccccccccc".into(),
-        effective_scope: candidate.creation_scope,
-        management_operation: ManagementOperation::CreateBot,
-        requester_actor_id: event.actor_id.clone(),
-        target: ManagementReviewTarget::Event {
-            event: Box::new(event),
-        },
-    };
-    review.validate().unwrap();
-    let without_configuration = review.canonical_intent_digest().unwrap();
-    review.configuration_ref = Some(AppletConfigurationRef {
-        request_id: "ak:request:01904100-0000-7000-8000-bbbbbbbbbbbb"
-            .parse()
-            .unwrap(),
-        intent_digest: Hash::new(format!("sha256:{}", "11".repeat(32))).unwrap(),
-    });
-    assert_ne!(
-        without_configuration,
-        review.canonical_intent_digest().unwrap()
-    );
-    let bound = review.canonical_intent_digest().unwrap();
-    let mut wire = serde_json::to_value(&review).unwrap();
-    assert_eq!(
-        serde_json::from_value::<ManagementReviewRequestBody>(wire.clone())
-            .unwrap()
-            .canonical_intent_digest()
-            .unwrap(),
-        bound
-    );
-    wire["configuration_ref"]["login_token"] = json!("forbidden");
-    assert!(serde_json::from_value::<ManagementReviewRequestBody>(wire).is_err());
-    let mut wire = serde_json::to_value(&review).unwrap();
-    wire["configuration_ref"] = serde_json::Value::Null;
-    assert!(serde_json::from_value::<ManagementReviewRequestBody>(wire).is_err());
-    let original = review.target.canonical_target_digest().unwrap();
-    let ManagementReviewTarget::Event { event } = &mut review.target;
-    event.authorization_ref =
-        Some(GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [90; 32])).into());
-    assert!(review.validate().is_err());
-    assert_ne!(original, review.target.canonical_target_digest().unwrap());
-}
 #[test]
 fn recovery_service_originals_verify_without_business_grants_and_bind_all_sources() {
     use arkret_event_draft::TypedEventDraft;

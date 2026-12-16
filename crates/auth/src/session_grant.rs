@@ -5,10 +5,9 @@
 
 use arkret_models_kernel::session_grants::{
     AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof,
-    AgentSessionGrantProofInput, AgentSessionGrantSigningInput,
+    AgentSessionGrantProofInput, AgentSessionGrantSigningInput, AgentSessionGrantTarget,
     HumanSessionGrantRefreshRequestBody, HumanSessionGrantRequestBody,
-    RequestedAgentSessionGrantScope, SessionGrantDpopBindingProof, SessionGrantRefreshRequestBody,
-    SessionGrantRequestBody,
+    RequestedAgentSessionGrantScope, SessionGrantRefreshRequestBody, SessionGrantRequestBody,
 };
 use arkret_wire::{DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, SessionGrantSecret};
 use chrono::{DateTime, Utc};
@@ -44,7 +43,7 @@ pub fn agent_key_proof_session_grant_request(
     requested_scope: Vec<String>,
     agent_key_authorization_ref: EventId,
     agent_scope_request: RequestedAgentSessionGrantScope,
-    dpop_binding_proof: SessionGrantDpopBindingProof,
+    target: AgentSessionGrantTarget,
     verification_method: DidUrl,
     challenge: impl Into<String>,
     audience_id: DidCoreId,
@@ -57,7 +56,7 @@ pub fn agent_key_proof_session_grant_request(
         requested_scope,
         agent_key_authorization_ref,
         agent_scope_request,
-        dpop_binding_proof,
+        target,
         AgentSessionGrantProofInput {
             challenge: challenge.into(),
             audience_id,
@@ -86,8 +85,10 @@ mod tests {
                 strand_ids: Vec::new(),
                 track_names: Vec::new(),
             },
-            SessionGrantDpopBindingProof {
-                proof_jwt: "p".into(),
+            AgentSessionGrantTarget {
+                holder_jkt: "A".repeat(43),
+                issuer_id: DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+                canonical_target_uri: "https://station.example/session-grants".to_owned(),
             },
             DidUrl::new("did:web:agent.example#runtime-key-1").unwrap(),
             "AAECAwQFBgcICQoLDA0ODw",

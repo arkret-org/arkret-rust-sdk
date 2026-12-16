@@ -482,13 +482,13 @@ impl MlsCreatorBootstrapAuthority {
     }
     fn generation(&self) -> u64 {
         match self {
-            Self::NativeAudit(b) => b.current_generation,
+            Self::NativeAudit(b) => b.current_assertion.current_generation,
             Self::OwnStation(c) => c.snapshot.governance_generation,
         }
     }
     fn realm_head(&self) -> Result<&arkret_wire::CommitStreamHead> {
         match self {
-            Self::NativeAudit(b) => Ok(&b.realm_stream_head),
+            Self::NativeAudit(b) => Ok(&b.current_assertion.realm_stream_head),
             Self::OwnStation(c) => c
                 .snapshot
                 .visible_stream_heads
@@ -532,7 +532,10 @@ impl MlsCreatorBootstrapAuthority {
     }
     fn validate_fresh_at(&self, at: chrono::DateTime<chrono::Utc>) -> Result<()> {
         let valid = match self {
-            Self::NativeAudit(b) => at >= b.bundle_issued_at && at < b.current_assertion.expires_at,
+            Self::NativeAudit(b) => {
+                at >= b.current_assertion.signature.created_at
+                    && at < b.current_assertion.expires_at
+            }
             Self::OwnStation(c) => at >= c.snapshot.created_at,
         };
         if !valid {
@@ -810,7 +813,6 @@ impl MlsCreatorBootstrapEpochZero {
             || &event.scope_ref != intent.effective_scope()
             || event.realm_id().as_ref() != intent.effective_scope().realm_id()
             || self.unsigned_genesis.digest_suite() != evidence.accepted_create.digest_suite()
-            || event.created_at != payload.created_at
             || payload.governance_binding != evidence.governance_binding
             || !arkret_wire::generated::security_strings::MLS_CIPHERSUITES
                 .iter()
@@ -1118,7 +1120,6 @@ impl MlsCreatorBootstrapWinner {
             || payload.governance_binding != self.immutable_genesis_binding
             || self.immutable_genesis_binding.effective_scope() != intent.effective_scope()
             || self.immutable_genesis_binding.mls_group_id()? != *intent.mls_group_id()
-            || payload.created_at != self.accepted.event.created_at
             || self.canonical_accepted_bytes
                 != arkret_canonical::canonical_json_bytes(&self.accepted.event)?
             || self.accepted_bytes_digest.as_str()

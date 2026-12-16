@@ -6,145 +6,17 @@
 //! DID-root factor the currently accepted policy does not allow.
 
 use arkret_wire::{
-    AccountId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, Hash, PolicyId, Result,
-    SchemaId, StreamCommitId, TrustDomainId, WireError, XExtensionMap,
+    AccountId, Base64UrlString, DidUrl, EventId, Hash, PolicyId, Result, SchemaId, StreamCommitId,
+    TrustDomainId, WireError, XExtensionMap,
+};
+pub use arkret_wire::{
+    RECOVERY_POLICY_MAX_METHODS, RECOVERY_UNLOCK_MAX_KEYS, RecoveryBackupHpkeSuite,
+    RecoveryKeyAgreementAlgorithm, RecoveryKeyAgreementEntry, RecoveryKeyAgreementUse,
+    RecoveryKeyEntry, RecoveryMethod, RecoverySignatureAlgorithm,
+    TRUSTED_RECOVERY_SERVICE_MAX_ENTRIES, TrustedRecoveryServiceEntry,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-
-/// A policy carries at most one entry per recovery method kind.
-pub const RECOVERY_POLICY_MAX_METHODS: usize = 4;
-/// Maximum recovery signing keys inside one `recovery_unlock` entry.
-pub const RECOVERY_UNLOCK_MAX_KEYS: usize = 4;
-/// Maximum trusted recovery services inside one `trusted_recovery_service` entry.
-pub const TRUSTED_RECOVERY_SERVICE_MAX_ENTRIES: usize = 32;
-
-/// Signature algorithms a recovery policy or recovery proof may name.
-/// `MlDsa65` additionally requires the PQ-capable implementation profile.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum RecoverySignatureAlgorithm {
-    #[serde(rename = "Ed25519")]
-    Ed25519,
-    #[serde(rename = "ML-DSA-65")]
-    MlDsa65,
-}
-
-/// The only key-agreement algorithm a backup-only HPKE recipient may name.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum RecoveryKeyAgreementAlgorithm {
-    #[serde(rename = "X25519")]
-    X25519,
-}
-
-/// The only `use` value a recovery key-agreement entry may carry.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RecoveryKeyAgreementUse {
-    BackupHpke,
-}
-
-/// HPKE suites a backup-only recovery recipient may accept.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum RecoveryBackupHpkeSuite {
-    #[serde(rename = "ak.hpke_x25519_aead_chacha20poly1305.v1")]
-    X25519AeadChacha20Poly1305V1,
-    #[serde(rename = "ak.hpke_x25519_aead_aes256gcm.v1")]
-    X25519AeadAes256GcmV1,
-}
-
-// Field declaration order is byte-for-byte the properties order of
-// recovery-policy.schema.json#/$defs/recovery_key_agreement_entry.
-
-// Field declaration order is byte-for-byte the properties order of
-// recovery-policy.schema.json#/$defs/recovery_key_entry.
-
-// Field declaration order is byte-for-byte the properties order of
-// recovery-policy.schema.json#/$defs/recovery_method (fourth branch) items.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TrustedRecoveryServiceEntry {
-    pub service_id: DidCoreId,
-    pub audience: String,
-    pub authorization_verification_method: DidUrl,
-}
-
-/// The accepted recovery factors. Entries are independent OR alternatives and
-/// each kind occurs at most once. An empty `methods` array is explicit policy
-/// revocation; `DidRoot` is an opt-in to validated DID history authority and is
-/// never an accepted device key.
-// Field declaration order is byte-for-byte the properties order of
-// recovery-policy.schema.json#/$defs/recovery_method.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub enum RecoveryMethod {
-    DidRoot,
-    RecoveryUnlock {
-        keys: Vec<RecoveryKeyEntry>,
-    },
-    DeviceQuorum {
-        min_device_count: u32,
-        member_ids: Vec<DeviceId>,
-    },
-    TrustedRecoveryService {
-        services: Vec<TrustedRecoveryServiceEntry>,
-    },
-}
-
-impl RecoveryMethod {
-    pub fn kind_str(&self) -> &'static str {
-        match self {
-            Self::DidRoot => "did_root",
-            Self::RecoveryUnlock { .. } => "recovery_unlock",
-            Self::DeviceQuorum { .. } => "device_quorum",
-            Self::TrustedRecoveryService { .. } => "trusted_recovery_service",
-        }
-    }
-
-    pub fn validate_shape(&self) -> Result<()> {
-        match self {
-            Self::DidRoot => Ok(()),
-            Self::RecoveryUnlock { keys } => {
-                if keys.is_empty() || keys.len() > RECOVERY_UNLOCK_MAX_KEYS {
-                    return Err(WireError::Protocol(
-                        "recovery_unlock carries 1..=4 recovery keys".to_owned(),
-                    ));
-                }
-                Ok(())
-            }
-            Self::DeviceQuorum {
-                min_device_count,
-                member_ids,
-            } => {
-                if *min_device_count < 2 || member_ids.len() < 2 {
-                    return Err(WireError::Protocol(
-                        "device_quorum requires min_device_count>=2 over at least two member devices".to_owned(),
-                    ));
-                }
-                if *min_device_count as usize > member_ids.len() {
-                    return Err(WireError::Protocol(
-                        "device_quorum min_device_count must not exceed its member count"
-                            .to_owned(),
-                    ));
-                }
-                Ok(())
-            }
-            Self::TrustedRecoveryService { services } => {
-                if services.is_empty() || services.len() > TRUSTED_RECOVERY_SERVICE_MAX_ENTRIES {
-                    return Err(WireError::Protocol(
-                        "trusted_recovery_service carries 1..=32 services".to_owned(),
-                    ));
-                }
-                Ok(())
-            }
-        }
-    }
-}
 
 // Field declaration order is byte-for-byte the properties order of
 // recovery-policy.schema.json#/properties/signature_proof.

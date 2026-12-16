@@ -1,13 +1,40 @@
 use arkret_wire::{
-    AccountId, ActorId, BlobRef, Did, DidCoreId, Event, EventId, Hash, IdempotencyKey,
-    ProtocolOperationId, ProtocolSignature, RealmId, ReservationHandle, StrandId,
+    AccountId, ActorId, BlobRef, DetachedObjectSignature, Did, DidCoreId, Event, EventId, Hash,
+    RealmId, StrandId,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::governance::peer_contact::{ContactIntroductionEvidence, PeerContactAddress};
-use crate::prepared_event_draft::PreparedEventDraft;
 use crate::string_marker;
+
+fn validate_contact_signature(signature: &DetachedObjectSignature) -> arkret_wire::Result<()> {
+    let text = signature.signature.as_str();
+    if !arkret_canonical::base64url_decode(text)
+        .is_ok_and(|bytes| bytes.len() == 64 && arkret_canonical::base64url_encode(bytes) == text)
+    {
+        return Err(arkret_wire::WireError::Protocol(
+            "Contact signature requires exactly 64 canonical Ed25519 bytes".to_owned(),
+        ));
+    }
+    Ok(())
+}
+fn deserialize_contact_signature<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<DetachedObjectSignature, D::Error> {
+    let signature = DetachedObjectSignature::deserialize(deserializer)?;
+    validate_contact_signature(&signature).map_err(serde::de::Error::custom)?;
+    Ok(signature)
+}
+fn contact_signature_bytes(
+    domain: &str,
+    unsigned: &impl Serialize,
+) -> arkret_canonical::Result<Vec<u8>> {
+    let mut transcript = domain.as_bytes().to_vec();
+    transcript.push(b'\n');
+    transcript.extend(arkret_canonical::canonical_json_bytes(unsigned)?);
+    Ok(transcript)
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -231,10 +258,11 @@ pub struct RequestAcceptanceReceiptCore {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: Option<EventId>,
+    #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
     pub producer_signer: ContactProducerSigner,
-    pub source_checkpoint: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: DateTime<Utc>,
     pub issuer_id: DidCoreId,
@@ -264,24 +292,13 @@ impl RequestAcceptanceReceiptCore {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RequestAcceptanceReceipt {
     pub core: RequestAcceptanceReceiptCore,
-    pub receipt_digest: Hash,
-    pub signature: ProtocolSignature,
-}
-
-fn request_acceptance_core_digest(
-    core: &RequestAcceptanceReceiptCore,
-) -> arkret_wire::Result<Hash> {
-    Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-        arkret_wire::DomainSeparationId::CONTACT_REQUEST_ACCEPTANCE_CORE_V1,
-        core,
-    )?)
-    .map_err(Into::into)
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
 }
 
 #[derive(Serialize)]
 struct UnsignedRequestAcceptanceReceipt {
     core: RequestAcceptanceReceiptCore,
-    receipt_digest: Hash,
 }
 
 impl RequestAcceptanceReceipt {
@@ -290,33 +307,29 @@ impl RequestAcceptanceReceipt {
     /// no incomplete signed object or placeholder signature is constructed.
     pub fn sign_with(
         core: RequestAcceptanceReceiptCore,
-        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<ProtocolSignature>,
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         core.validate()?;
-        let receipt_digest = request_acceptance_core_digest(&core)?;
-        let unsigned = UnsignedRequestAcceptanceReceipt {
-            core,
-            receipt_digest,
-        };
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&unsigned)?)?;
+        let unsigned = UnsignedRequestAcceptanceReceipt { core };
+        let signature = sign(&contact_signature_bytes(
+            "ak.contact.request_acceptance_receipt.v1",
+            &unsigned,
+        )?)?;
+        validate_contact_signature(&signature)?;
         Ok(Self {
             core: unsigned.core,
-            receipt_digest: unsigned.receipt_digest,
             signature,
         })
     }
 
     /// Exact non-recursive transcript signed by the accepting source Station.
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        arkret_canonical::canonical_json_bytes(&UnsignedRequestAcceptanceReceipt {
-            core: self.core.clone(),
-            receipt_digest: self.receipt_digest.clone(),
-        })
-    }
-
-    /// Digest of the closed receipt core covered by `signature`.
-    pub fn computed_core_digest(&self) -> arkret_wire::Result<Hash> {
-        request_acceptance_core_digest(&self.core)
+        contact_signature_bytes(
+            "ak.contact.request_acceptance_receipt.v1",
+            &UnsignedRequestAcceptanceReceipt {
+                core: self.core.clone(),
+            },
+        )
     }
 
     /// RFC 8785/JCS digest of the complete signed receipt used by Contact round
@@ -325,16 +338,12 @@ impl RequestAcceptanceReceipt {
         Hash::new(arkret_canonical::canonical_sha256(self)?).map_err(Into::into)
     }
 
-    /// Validate the closed core and its non-recursive digest layer. Historical
+    /// Validate the closed core and signer identity. Historical
     /// issuer-key and signature verification remains a separate cryptographic
     /// step because it needs the issuer DID document at `accepted_at`.
     pub fn validate_shape(&self) -> arkret_wire::Result<()> {
         self.core.validate()?;
-        if self.computed_core_digest()? != self.receipt_digest {
-            return Err(arkret_wire::WireError::Protocol(
-                "Contact request acceptance receipt core digest mismatch".to_owned(),
-            ));
-        }
+        validate_contact_signature(&self.signature)?;
         let signer = self
             .signature
             .verification_method
@@ -366,6 +375,7 @@ pub struct ContactNextPrepareInput {
     /// Next holder operation version in the direction lifetime.
     pub version: u64,
     /// Current accepted lineage head, used as the next Event predecessor.
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: EventId,
 }
 
@@ -400,6 +410,7 @@ pub struct ContactCurrentProof {
     )]
     pub contact_round_id: Option<Hash>,
     pub issuer_id: DidCoreId,
+    #[serde(rename = "head_event_id")]
     pub head_event_ref: EventId,
     pub version: u64,
     pub scope_instances: Vec<ContactScopeInstance>,
@@ -413,7 +424,8 @@ pub struct ContactCurrentProof {
     pub issued_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub cache_expires_at: DateTime<Utc>,
-    pub signature: ProtocolSignature,
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
 }
 
 #[derive(Serialize)]
@@ -434,6 +446,7 @@ struct UnsignedContactCurrentProof {
     )]
     contact_round_id: Option<Hash>,
     issuer_id: DidCoreId,
+    #[serde(rename = "head_event_id")]
     head_event_ref: EventId,
     version: u64,
     scope_instances: Vec<ContactScopeInstance>,
@@ -464,7 +477,7 @@ impl ContactCurrentProof {
         closed_round: Option<Box<ContactRoundClosure>>,
         issued_at: DateTime<Utc>,
         cache_expires_at: DateTime<Utc>,
-        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<ProtocolSignature>,
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedContactCurrentProof {
             trust_domain_id,
@@ -480,7 +493,11 @@ impl ContactCurrentProof {
             issued_at,
             cache_expires_at,
         };
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&unsigned)?)?;
+        let signature = sign(&contact_signature_bytes(
+            "ak.contact.contact_current_proof.v1",
+            &unsigned,
+        )?)?;
+        validate_contact_signature(&signature)?;
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
             holder: unsigned.holder,
@@ -498,20 +515,23 @@ impl ContactCurrentProof {
         })
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        arkret_canonical::canonical_json_bytes(&UnsignedContactCurrentProof {
-            trust_domain_id: self.trust_domain_id.clone(),
-            holder: self.holder.clone(),
-            peer: self.peer.clone(),
-            initial_contact_round_id: self.initial_contact_round_id.clone(),
-            contact_round_id: self.contact_round_id.clone(),
-            issuer_id: self.issuer_id.clone(),
-            head_event_ref: self.head_event_ref.clone(),
-            version: self.version,
-            scope_instances: self.scope_instances.clone(),
-            closed_round: self.closed_round.clone(),
-            issued_at: self.issued_at,
-            cache_expires_at: self.cache_expires_at,
-        })
+        contact_signature_bytes(
+            "ak.contact.contact_current_proof.v1",
+            &UnsignedContactCurrentProof {
+                trust_domain_id: self.trust_domain_id.clone(),
+                holder: self.holder.clone(),
+                peer: self.peer.clone(),
+                initial_contact_round_id: self.initial_contact_round_id.clone(),
+                contact_round_id: self.contact_round_id.clone(),
+                issuer_id: self.issuer_id.clone(),
+                head_event_ref: self.head_event_ref.clone(),
+                version: self.version,
+                scope_instances: self.scope_instances.clone(),
+                closed_round: self.closed_round.clone(),
+                issued_at: self.issued_at,
+                cache_expires_at: self.cache_expires_at,
+            },
+        )
     }
     pub fn head_digest(&self) -> Hash {
         self.head_event_ref.event_digest()
@@ -522,6 +542,7 @@ impl ContactCurrentProof {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactRoundRequestRef {
+    #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
     pub request_acceptance_receipt_digest: Hash,
 }
@@ -537,6 +558,7 @@ pub fn compare_contact_request_event_refs(left: &EventId, right: &EventId) -> st
 pub enum ContactRound {
     Normal {
         sorted_pair_member_ids: [ActorId; 2],
+        #[serde(rename = "request_event_id")]
         request_event_ref: EventId,
         request_acceptance_receipt_digest: Hash,
     },
@@ -678,16 +700,19 @@ pub struct NormalResponseAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: Option<EventId>,
     pub contact_round_id: Hash,
     pub request_receipt: RequestAcceptanceReceipt,
+    #[serde(rename = "response_event_id")]
     pub response_event_ref: EventId,
     pub producer_signer: ContactProducerSigner,
     pub outgoing_slot_absence_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: DateTime<Utc>,
     pub issuer_id: DidCoreId,
-    pub signature: ProtocolSignature,
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
 }
 
 #[derive(Serialize)]
@@ -705,9 +730,11 @@ struct UnsignedNormalResponseAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     predecessor_event_ref: Option<EventId>,
     contact_round_id: Hash,
     request_receipt: RequestAcceptanceReceipt,
+    #[serde(rename = "response_event_id")]
     response_event_ref: EventId,
     producer_signer: ContactProducerSigner,
     outgoing_slot_absence_digest: Hash,
@@ -730,7 +757,7 @@ impl NormalResponseAcceptanceReceipt {
         outgoing_slot_absence_digest: Hash,
         accepted_at: DateTime<Utc>,
         issuer_id: DidCoreId,
-        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<ProtocolSignature>,
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedNormalResponseAcceptanceReceipt {
             trust_domain_id,
@@ -745,7 +772,11 @@ impl NormalResponseAcceptanceReceipt {
             accepted_at,
             issuer_id,
         };
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&unsigned)?)?;
+        let signature = sign(&contact_signature_bytes(
+            "ak.contact.normal_response_acceptance_receipt.v1",
+            &unsigned,
+        )?)?;
+        validate_contact_signature(&signature)?;
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
             initial_contact_round_id: unsigned.initial_contact_round_id,
@@ -762,19 +793,22 @@ impl NormalResponseAcceptanceReceipt {
         })
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        arkret_canonical::canonical_json_bytes(&UnsignedNormalResponseAcceptanceReceipt {
-            trust_domain_id: self.trust_domain_id.clone(),
-            initial_contact_round_id: self.initial_contact_round_id.clone(),
-            version: self.version,
-            predecessor_event_ref: self.predecessor_event_ref.clone(),
-            contact_round_id: self.contact_round_id.clone(),
-            request_receipt: self.request_receipt.clone(),
-            response_event_ref: self.response_event_ref.clone(),
-            producer_signer: self.producer_signer.clone(),
-            outgoing_slot_absence_digest: self.outgoing_slot_absence_digest.clone(),
-            accepted_at: self.accepted_at,
-            issuer_id: self.issuer_id.clone(),
-        })
+        contact_signature_bytes(
+            "ak.contact.normal_response_acceptance_receipt.v1",
+            &UnsignedNormalResponseAcceptanceReceipt {
+                trust_domain_id: self.trust_domain_id.clone(),
+                initial_contact_round_id: self.initial_contact_round_id.clone(),
+                version: self.version,
+                predecessor_event_ref: self.predecessor_event_ref.clone(),
+                contact_round_id: self.contact_round_id.clone(),
+                request_receipt: self.request_receipt.clone(),
+                response_event_ref: self.response_event_ref.clone(),
+                producer_signer: self.producer_signer.clone(),
+                outgoing_slot_absence_digest: self.outgoing_slot_absence_digest.clone(),
+                accepted_at: self.accepted_at,
+                issuer_id: self.issuer_id.clone(),
+            },
+        )
     }
     pub fn response_digest(&self) -> Hash {
         self.response_event_ref.event_digest()
@@ -797,6 +831,7 @@ pub struct OutgoingSlotAbsenceTranscript {
     pub sorted_pair_member_ids: [ActorId; 2],
     pub request_slot_owner: ActorId,
     pub contact_round_id: Hash,
+    #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
     pub version: u64,
     #[serde(
@@ -804,6 +839,7 @@ pub struct OutgoingSlotAbsenceTranscript {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub observed_at: DateTime<Utc>,
@@ -872,14 +908,17 @@ pub struct RejectAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: Option<EventId>,
     pub request_receipt: RequestAcceptanceReceipt,
+    #[serde(rename = "reject_event_id")]
     pub reject_event_ref: EventId,
     pub producer_signer: ContactProducerSigner,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: DateTime<Utc>,
     pub issuer_id: DidCoreId,
-    pub signature: ProtocolSignature,
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
 }
 
 #[derive(Serialize)]
@@ -897,8 +936,10 @@ struct UnsignedRejectAcceptanceReceipt {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     predecessor_event_ref: Option<EventId>,
     request_receipt: RequestAcceptanceReceipt,
+    #[serde(rename = "reject_event_id")]
     reject_event_ref: EventId,
     producer_signer: ContactProducerSigner,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -918,7 +959,7 @@ impl RejectAcceptanceReceipt {
         producer_signer: ContactProducerSigner,
         accepted_at: DateTime<Utc>,
         issuer_id: DidCoreId,
-        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<ProtocolSignature>,
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedRejectAcceptanceReceipt {
             trust_domain_id,
@@ -931,7 +972,11 @@ impl RejectAcceptanceReceipt {
             accepted_at,
             issuer_id,
         };
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&unsigned)?)?;
+        let signature = sign(&contact_signature_bytes(
+            "ak.contact.reject_acceptance_receipt.v1",
+            &unsigned,
+        )?)?;
+        validate_contact_signature(&signature)?;
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
             initial_contact_round_id: unsigned.initial_contact_round_id,
@@ -946,17 +991,20 @@ impl RejectAcceptanceReceipt {
         })
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        arkret_canonical::canonical_json_bytes(&UnsignedRejectAcceptanceReceipt {
-            trust_domain_id: self.trust_domain_id.clone(),
-            initial_contact_round_id: self.initial_contact_round_id.clone(),
-            version: self.version,
-            predecessor_event_ref: self.predecessor_event_ref.clone(),
-            request_receipt: self.request_receipt.clone(),
-            reject_event_ref: self.reject_event_ref.clone(),
-            producer_signer: self.producer_signer.clone(),
-            accepted_at: self.accepted_at,
-            issuer_id: self.issuer_id.clone(),
-        })
+        contact_signature_bytes(
+            "ak.contact.reject_acceptance_receipt.v1",
+            &UnsignedRejectAcceptanceReceipt {
+                trust_domain_id: self.trust_domain_id.clone(),
+                initial_contact_round_id: self.initial_contact_round_id.clone(),
+                version: self.version,
+                predecessor_event_ref: self.predecessor_event_ref.clone(),
+                request_receipt: self.request_receipt.clone(),
+                reject_event_ref: self.reject_event_ref.clone(),
+                producer_signer: self.producer_signer.clone(),
+                accepted_at: self.accepted_at,
+                issuer_id: self.issuer_id.clone(),
+            },
+        )
     }
     pub fn reject_digest(&self) -> Hash {
         self.reject_event_ref.event_digest()
@@ -988,13 +1036,16 @@ pub struct ContactLineage {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: Option<EventId>,
+    #[serde(rename = "event_id")]
     pub event_ref: EventId,
     pub producer_signer: ContactProducerSigner,
     pub granted_to_peer_scopes: Vec<ContactScope>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: DateTime<Utc>,
-    pub signature: ProtocolSignature,
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
 }
 
 #[derive(Serialize)]
@@ -1020,7 +1071,9 @@ struct UnsignedContactLineage {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "predecessor_event_id")]
     predecessor_event_ref: Option<EventId>,
+    #[serde(rename = "event_id")]
     event_ref: EventId,
     producer_signer: ContactProducerSigner,
     granted_to_peer_scopes: Vec<ContactScope>,
@@ -1042,7 +1095,7 @@ impl ContactLineage {
         producer_signer: ContactProducerSigner,
         granted_to_peer_scopes: Vec<ContactScope>,
         accepted_at: DateTime<Utc>,
-        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<ProtocolSignature>,
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedContactLineage {
             trust_domain_id,
@@ -1057,7 +1110,11 @@ impl ContactLineage {
             granted_to_peer_scopes,
             accepted_at,
         };
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&unsigned)?)?;
+        let signature = sign(&contact_signature_bytes(
+            "ak.contact.contact_lineage.v1",
+            &unsigned,
+        )?)?;
+        validate_contact_signature(&signature)?;
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
             initial_contact_round_id: unsigned.initial_contact_round_id,
@@ -1074,110 +1131,206 @@ impl ContactLineage {
         })
     }
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        arkret_canonical::canonical_json_bytes(&UnsignedContactLineage {
-            trust_domain_id: self.trust_domain_id.clone(),
-            initial_contact_round_id: self.initial_contact_round_id.clone(),
-            contact_round_id: self.contact_round_id.clone(),
-            issuer: self.issuer.clone(),
-            peer: self.peer.clone(),
-            version: self.version,
-            predecessor_event_ref: self.predecessor_event_ref.clone(),
-            event_ref: self.event_ref.clone(),
-            producer_signer: self.producer_signer.clone(),
-            granted_to_peer_scopes: self.granted_to_peer_scopes.clone(),
-            accepted_at: self.accepted_at,
-        })
+        contact_signature_bytes(
+            "ak.contact.contact_lineage.v1",
+            &UnsignedContactLineage {
+                trust_domain_id: self.trust_domain_id.clone(),
+                initial_contact_round_id: self.initial_contact_round_id.clone(),
+                contact_round_id: self.contact_round_id.clone(),
+                issuer: self.issuer.clone(),
+                peer: self.peer.clone(),
+                version: self.version,
+                predecessor_event_ref: self.predecessor_event_ref.clone(),
+                event_ref: self.event_ref.clone(),
+                producer_signer: self.producer_signer.clone(),
+                granted_to_peer_scopes: self.granted_to_peer_scopes.clone(),
+                accepted_at: self.accepted_at,
+            },
+        )
     }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactCommitRequestBody {
-    pub phase: ContactCommitPhase,
-    #[serde(rename = "contact_operation_id")]
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
-    pub reservation_handle: ReservationHandle,
+pub struct ContactOperationRequestBody {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
+    pub signed_event: Event,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub introduction_evidence: Option<ContactIntroductionEvidence>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ContactAcceptRequestBody {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub signed_event: Event,
 }
 
-impl ContactCommitRequestBody {
-    /// Generate a stable retry key for the commit of an exact Contact reservation.
-    pub fn idempotency_key_for(
-        operation_id: &ProtocolOperationId,
-    ) -> arkret_wire::Result<IdempotencyKey> {
-        IdempotencyKey::new(format!("contact-commit:{operation_id}"))
-            .map_err(|error| arkret_wire::WireError::Protocol(error.to_owned()))
-    }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ContactRejectRequestBody {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
+    pub signed_event: Event,
 }
-
-string_marker!(ContactCommitPhase, Commit, "commit");
-string_marker!(ContactPreparePhase, Prepare, "prepare");
-string_marker!(ContactRejectAction, Reject, "reject");
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactPrepareRequestBody {
-    pub phase: ContactPreparePhase,
-    #[serde(rename = "contact_operation_id")]
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
+pub struct ContactScopeUpdateRequestBody {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
+    pub signed_event: Event,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ContactTombstoneRequestBody {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
+    pub signed_event: Event,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ContactPrestateRequestBody {
+    pub trust_domain: arkret_wire::TrustDomainId,
     pub peer: ContactPeer,
-    pub granted_to_peer_scopes: Vec<ContactScope>,
-    pub introduction_evidence: ContactIntroductionEvidence,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum ContactPrestateState {
+    NeverWritten,
+    WrittenPending,
+    Active,
+    Closed,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ContactOwnDirectionHead {
+    pub version: u64,
+    pub head_event_id: EventId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "crate::contact_operations::serialize_message",
-        deserialize_with = "crate::contact_operations::deserialize_message"
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
-    pub message: Option<String>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// A one-shot HTTP body/aggregate: it is built once per request, moved a
-// handful of times, then dropped. Boxing the large variant would trade a
-// free stack move for a heap allocation on every request and break the
-// constructor/pattern shape in every downstream repository, so the size
-// skew is accepted deliberately.
-#[allow(clippy::large_enum_variant)]
-pub enum ContactOperationRequestBody {
-    Prepare(ContactPrepareRequestBody),
-    Commit(ContactCommitRequestBody),
+    pub first_round_id: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub current_round_id: Option<Hash>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactScopeUpdatePrepareRequestBody {
-    pub phase: ContactPreparePhase,
-    #[serde(rename = "contact_operation_id")]
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
-    pub peer: ContactPeer,
-    pub contact_round_id: Hash,
-    pub version: u64,
-    pub predecessor_event_ref: EventId,
-    pub granted_to_peer_scopes: Vec<ContactScope>,
+pub struct ContactInboundPendingRequest {
+    pub request_event_id: EventId,
+    pub acceptance_receipt_digest: Hash,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub peer_round_id: Option<Hash>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// A one-shot HTTP body/aggregate: it is built once per request, moved a
-// handful of times, then dropped. Boxing the large variant would trade a
-// free stack move for a heap allocation on every request and break the
-// constructor/pattern shape in every downstream repository, so the size
-// skew is accepted deliberately.
-#[allow(clippy::large_enum_variant)]
-pub enum ContactScopeUpdateRequestBody {
-    Prepare(ContactScopeUpdatePrepareRequestBody),
-    Commit(ContactCommitRequestBody),
+pub struct ContactActiveRelationship {
+    pub first_round_id: Hash,
+    pub current_round_id: Hash,
+    pub granted_to_peer_scopes: Vec<ContactScope>,
+    pub granted_by_peer_scopes: Vec<ContactScope>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ContactClosedFact {
+    pub closed_at_version: u64,
+    pub closed_event_id: EventId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub first_round_id: Option<Hash>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ContactPrestateResponseBody {
+    pub state: ContactPrestateState,
+    pub trust_domain: arkret_wire::TrustDomainId,
+    pub peer: ContactPeer,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub own_direction_head: Option<ContactOwnDirectionHead>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub inbound_pending_request: Option<ContactInboundPendingRequest>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub active_relationship: Option<ContactActiveRelationship>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
+    pub closed_fact: Option<ContactClosedFact>,
+}
+
+impl ContactPrestateResponseBody {
+    pub fn validate_for_request(
+        &self,
+        request: &ContactPrestateRequestBody,
+    ) -> arkret_wire::Result<()> {
+        if self.peer != request.peer
+            || self.trust_domain != request.trust_domain
+            || self.own_direction_head.is_some()
+                == (self.state == ContactPrestateState::NeverWritten)
+            || self.closed_fact.is_some() != (self.state == ContactPrestateState::Closed)
+            || self
+                .closed_fact
+                .as_ref()
+                .is_some_and(|fact| !(1..=9_007_199_254_740_991).contains(&fact.closed_at_version))
+            || self.active_relationship.is_some() != (self.state == ContactPrestateState::Active)
+            || self
+                .own_direction_head
+                .as_ref()
+                .is_some_and(|h| !(1..=9_007_199_254_740_991).contains(&h.version))
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "inconsistent exact contact prestate".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1185,6 +1338,7 @@ pub enum ContactScopeUpdateRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactScopeInstance {
     pub contact_scope: ContactScope,
+    #[serde(rename = "grant_event_id")]
     pub grant_event_ref: EventId,
 }
 
@@ -1423,89 +1577,6 @@ fn contact_round_participants(round: &ContactRound) -> [ActorId; 2] {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactAcceptPrepareRequestBody {
-    pub phase: ContactPreparePhase,
-    #[serde(rename = "contact_operation_id")]
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
-    pub peer: ContactPeer,
-    pub request_event_ref: EventId,
-    pub granted_to_peer_scopes: Vec<ContactScope>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// A one-shot HTTP body/aggregate: it is built once per request, moved a
-// handful of times, then dropped. Boxing the large variant would trade a
-// free stack move for a heap allocation on every request and break the
-// constructor/pattern shape in every downstream repository, so the size
-// skew is accepted deliberately.
-#[allow(clippy::large_enum_variant)]
-pub enum ContactAcceptRequestBody {
-    Prepare(ContactAcceptPrepareRequestBody),
-    Commit(ContactCommitRequestBody),
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactRejectPrepareRequestBody {
-    pub phase: ContactPreparePhase,
-    #[serde(rename = "contact_operation_id")]
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
-    pub peer: ContactPeer,
-    pub request_event_ref: EventId,
-    pub action: ContactRejectAction,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// A one-shot HTTP body/aggregate: it is built once per request, moved a
-// handful of times, then dropped. Boxing the large variant would trade a
-// free stack move for a heap allocation on every request and break the
-// constructor/pattern shape in every downstream repository, so the size
-// skew is accepted deliberately.
-#[allow(clippy::large_enum_variant)]
-pub enum ContactRejectRequestBody {
-    Prepare(ContactRejectPrepareRequestBody),
-    Commit(ContactCommitRequestBody),
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactTombstonePrepareRequestBody {
-    pub phase: ContactPreparePhase,
-    #[serde(rename = "contact_operation_id")]
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
-    pub peer: ContactPeer,
-    pub contact_round_id: Hash,
-    pub version: u64,
-    pub predecessor_event_ref: EventId,
-    pub block_peer: bool,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// A one-shot HTTP body/aggregate: it is built once per request, moved a
-// handful of times, then dropped. Boxing the large variant would trade a
-// free stack move for a heap allocation on every request and break the
-// constructor/pattern shape in every downstream repository, so the size
-// skew is accepted deliberately.
-#[allow(clippy::large_enum_variant)]
-pub enum ContactTombstoneRequestBody {
-    Prepare(ContactTombstonePrepareRequestBody),
-    Commit(ContactCommitRequestBody),
-}
-
 string_marker!(
     ContactScopeUpdateSchema,
     V1,
@@ -1522,6 +1593,7 @@ pub struct ContactScopeUpdatePayload {
     pub peer: ContactPeer,
     pub contact_round_id: Hash,
     pub version: u64,
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: EventId,
     pub granted_to_peer_scopes: Vec<ContactScope>,
 }
@@ -1551,112 +1623,25 @@ pub enum ContactOperationKind {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "operation_kind", rename_all = "snake_case", deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum ContactPreparedResponseBody {
-    Request {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        reservation_handle: ReservationHandle,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
-        event_draft: PreparedEventDraft,
-    },
-    Response {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        reservation_handle: ReservationHandle,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
-        event_draft: PreparedEventDraft,
-    },
-    Reject {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        reservation_handle: ReservationHandle,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
-        event_draft: PreparedEventDraft,
-    },
-    ScopeUpdate {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        reservation_handle: ReservationHandle,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
-        event_draft: PreparedEventDraft,
-    },
-    Tombstone {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        reservation_handle: ReservationHandle,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
-        event_draft: PreparedEventDraft,
-    },
-}
-
-impl ContactPreparedResponseBody {
-    pub fn event_draft(&self) -> arkret_wire::Result<&PreparedEventDraft> {
-        let (draft, expected_kind) = match self {
-            Self::Request { event_draft, .. } => {
-                (event_draft, arkret_wire::event_kind_str::CONTACT_REQUESTED)
-            }
-            Self::Response { event_draft, .. } => {
-                (event_draft, arkret_wire::event_kind_str::CONTACT_ACCEPTED)
-            }
-            Self::Reject { event_draft, .. } => {
-                (event_draft, arkret_wire::event_kind_str::CONTACT_REJECTED)
-            }
-            Self::ScopeUpdate { event_draft, .. } => (
-                event_draft,
-                arkret_wire::event_kind_str::CONTACT_SCOPE_UPDATE,
-            ),
-            Self::Tombstone { event_draft, .. } => {
-                (event_draft, arkret_wire::event_kind_str::CONTACT_TOMBSTONE)
-            }
-        };
-        draft.unsigned_event_for_kind(expected_kind)?;
-        Ok(draft)
-    }
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(tag = "operation_kind", rename_all = "snake_case", deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// A one-shot HTTP body/aggregate: it is built once per request, moved a
-// handful of times, then dropped. Boxing the large variant would trade a
-// free stack move for a heap allocation on every request and break the
-// constructor/pattern shape in every downstream repository, so the size
-// skew is accepted deliberately.
-#[allow(clippy::large_enum_variant)]
 pub enum ContactAcceptedResponseBody {
     Request {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        request_acceptance_receipt: RequestAcceptanceReceipt,
+        acceptance_receipt_digest: Hash,
     },
     Response {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        normal_response_acceptance_receipt: NormalResponseAcceptanceReceipt,
-        lineage: ContactLineage,
-        current_proof: ContactCurrentProof,
+        acceptance_receipt_digest: Hash,
+        head_event_id: EventId,
+        version: u64,
     },
     Reject {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        reject_acceptance_receipt: RejectAcceptanceReceipt,
+        acceptance_receipt_digest: Hash,
     },
     ScopeUpdate {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        lineage: ContactLineage,
-        current_proof: ContactCurrentProof,
+        head_event_id: EventId,
+        version: u64,
     },
     Tombstone {
-        #[serde(rename = "contact_operation_id")]
-        operation_id: ProtocolOperationId,
-        lineage: ContactLineage,
-        current_proof: ContactCurrentProof,
+        head_event_id: EventId,
+        version: u64,
     },
 }
 
@@ -1665,25 +1650,13 @@ pub enum ContactAcceptedResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactFailedResponseBody {
     pub operation_kind: ContactOperationKind,
-    #[serde(rename = "contact_operation_id")]
-    pub operation_id: ProtocolOperationId,
-    pub reason: ContactOperationRejectReason,
+    pub reason_code: ContactOperationRejectReason,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-// A one-shot HTTP body/aggregate: it is built once per request, moved a
-// handful of times, then dropped. Boxing the large variant would trade a
-// free stack move for a heap allocation on every request and break the
-// constructor/pattern shape in every downstream repository, so the size
-// skew is accepted deliberately.
-#[allow(clippy::large_enum_variant)]
 pub enum ContactOperationResponseBody {
-    Prepared {
-        #[serde(flatten)]
-        outcome: ContactPreparedResponseBody,
-    },
     Accepted {
         #[serde(flatten)]
         outcome: ContactAcceptedResponseBody,
@@ -1700,7 +1673,6 @@ pub enum ContactOperationResponseBody {
 #[allow(clippy::large_enum_variant)]
 pub enum PeerContactSubmitRequestBody {
     Request {
-        idempotency_key: IdempotencyKey,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         signed_event: Event,
         request_receipt: RequestAcceptanceReceipt,
@@ -1715,7 +1687,6 @@ pub enum PeerContactSubmitRequestBody {
         current_proof: Option<ContactCurrentProof>,
     },
     Response {
-        idempotency_key: IdempotencyKey,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         signed_event: Event,
         response_receipt: NormalResponseAcceptanceReceipt,
@@ -1729,7 +1700,6 @@ pub enum PeerContactSubmitRequestBody {
         current_proof: Option<ContactCurrentProof>,
     },
     Reject {
-        idempotency_key: IdempotencyKey,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         signed_event: Event,
         reject_receipt: RejectAcceptanceReceipt,
@@ -1737,7 +1707,6 @@ pub enum PeerContactSubmitRequestBody {
         contact_address: PeerContactAddress,
     },
     ScopeUpdate {
-        idempotency_key: IdempotencyKey,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         signed_event: Event,
         lineage: ContactLineage,
@@ -1746,7 +1715,6 @@ pub enum PeerContactSubmitRequestBody {
         contact_address: PeerContactAddress,
     },
     Tombstone {
-        idempotency_key: IdempotencyKey,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         signed_event: Event,
         lineage: ContactLineage,
@@ -1755,7 +1723,6 @@ pub enum PeerContactSubmitRequestBody {
         contact_address: PeerContactAddress,
     },
     CurrentRefresh {
-        idempotency_key: IdempotencyKey,
         requester: ContactPeer,
         trust_domain_id: arkret_wire::TrustDomainId,
         #[serde(
@@ -1770,7 +1737,6 @@ pub enum PeerContactSubmitRequestBody {
         contact_address: PeerContactAddress,
     },
     GlareFinalize {
-        idempotency_key: IdempotencyKey,
         contact_round_id: Hash,
         contact_round: ContactRound,
         request_receipts: [RequestAcceptanceReceipt; 2],
@@ -1794,20 +1760,27 @@ pub struct GlareConcurrencyAttestation {
     pub initial_contact_round_id: Option<Hash>,
     pub contact_round_id: Hash,
     pub version: u64,
+    #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
+    #[serde(rename = "subject_actor_id")]
     pub subject_id: ActorId,
     pub issuer_id: DidCoreId,
+    #[serde(rename = "peer_actor_id")]
     pub peer_id: ActorId,
     pub request_receipt_digests: [Hash; 2],
     pub unconsumed_slot_checkpoint: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub observed_at: DateTime<Utc>,
-    pub signature: ProtocolSignature,
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
 }
 
 impl GlareConcurrencyAttestation {
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        canonical_signing_bytes_without_signature(self)
+        canonical_signing_bytes_without_signature(
+            self,
+            "ak.contact.glare_concurrency_attestation.v1",
+        )
     }
 }
 
@@ -1830,15 +1803,109 @@ pub enum PeerContactAdmissionAttemptOutcome {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct PeerContactMirrorReceipt {
-    pub domain: PeerContactMirrorReceiptDomain,
     pub request_digest: Hash,
+    #[serde(rename = "signed_event_id")]
     pub signed_event_ref: EventId,
     pub outcome: PeerContactAdmissionAttemptOutcome,
     pub recipient_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub received_at: DateTime<Utc>,
     pub issuer_id: DidCoreId,
-    pub signature: ProtocolSignature,
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
+}
+
+impl PeerContactControlReceipt {
+    pub fn sign_with(
+        request_kind: PeerContactControlKind,
+        request_digest: Hash,
+        outcome: PeerContactAdmissionAttemptOutcome,
+        control_material_digest: Option<Hash>,
+        (recipient_id, received_at, issuer_id): (DidCoreId, DateTime<Utc>, DidCoreId),
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
+    ) -> arkret_wire::Result<Self> {
+        #[derive(Serialize)]
+        struct Body<'a> {
+            request_kind: &'a PeerContactControlKind,
+            request_digest: &'a Hash,
+            outcome: PeerContactAdmissionAttemptOutcome,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            control_material_digest: Option<&'a Hash>,
+            recipient_id: &'a DidCoreId,
+            #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+            received_at: DateTime<Utc>,
+            issuer_id: &'a DidCoreId,
+        }
+        let bytes = contact_signature_bytes(
+            "ak.peer_contact.control_receipt.v1",
+            &Body {
+                request_kind: &request_kind,
+                request_digest: &request_digest,
+                outcome,
+                control_material_digest: control_material_digest.as_ref(),
+                recipient_id: &recipient_id,
+                received_at,
+                issuer_id: &issuer_id,
+            },
+        )?;
+        let signature = sign(&bytes)?;
+        validate_contact_signature(&signature)?;
+        Ok(Self {
+            request_kind,
+            request_digest,
+            outcome,
+            control_material_digest,
+            recipient_id,
+            received_at,
+            issuer_id,
+            signature,
+        })
+    }
+}
+
+impl PeerContactMirrorReceipt {
+    pub fn sign_with(
+        request_digest: Hash,
+        signed_event_ref: EventId,
+        outcome: PeerContactAdmissionAttemptOutcome,
+        recipient_id: DidCoreId,
+        received_at: DateTime<Utc>,
+        issuer_id: DidCoreId,
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
+    ) -> arkret_wire::Result<Self> {
+        #[derive(Serialize)]
+        struct Body<'a> {
+            request_digest: &'a Hash,
+            signed_event_id: &'a EventId,
+            outcome: PeerContactAdmissionAttemptOutcome,
+            recipient_id: &'a DidCoreId,
+            #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+            received_at: DateTime<Utc>,
+            issuer_id: &'a DidCoreId,
+        }
+        let bytes = contact_signature_bytes(
+            "ak.peer_contact.mirror_receipt.v1",
+            &Body {
+                request_digest: &request_digest,
+                signed_event_id: &signed_event_ref,
+                outcome,
+                recipient_id: &recipient_id,
+                received_at,
+                issuer_id: &issuer_id,
+            },
+        )?;
+        let signature = sign(&bytes)?;
+        validate_contact_signature(&signature)?;
+        Ok(Self {
+            request_digest,
+            signed_event_ref,
+            outcome,
+            recipient_id,
+            received_at,
+            issuer_id,
+            signature,
+        })
+    }
 }
 
 impl PeerContactMirrorReceipt {
@@ -1847,12 +1914,13 @@ impl PeerContactMirrorReceipt {
     }
 
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        canonical_signing_bytes_without_signature(self)
+        canonical_signing_bytes_without_signature(self, "ak.peer_contact.mirror_receipt.v1")
     }
 }
 
 fn canonical_signing_bytes_without_signature(
     value: &impl Serialize,
+    domain: &str,
 ) -> arkret_canonical::Result<Vec<u8>> {
     let mut unsigned = serde_json::to_value(value)?;
     let object = unsigned.as_object_mut().ok_or_else(|| {
@@ -1861,7 +1929,7 @@ fn canonical_signing_bytes_without_signature(
         )
     })?;
     object.remove("signature");
-    arkret_canonical::canonical_json_bytes(&unsigned)
+    contact_signature_bytes(domain, &unsigned)
 }
 
 string_marker!(
@@ -1882,7 +1950,6 @@ pub enum PeerContactControlKind {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct PeerContactControlReceipt {
-    pub domain: PeerContactControlReceiptDomain,
     pub request_kind: PeerContactControlKind,
     pub request_digest: Hash,
     pub outcome: PeerContactAdmissionAttemptOutcome,
@@ -1896,7 +1963,8 @@ pub struct PeerContactControlReceipt {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub received_at: DateTime<Utc>,
     pub issuer_id: DidCoreId,
-    pub signature: ProtocolSignature,
+    #[serde(deserialize_with = "deserialize_contact_signature")]
+    pub signature: DetachedObjectSignature,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2024,6 +2092,7 @@ pub enum DirectConversationSummaryState {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactPeerEndpoint {
+    #[serde(rename = "contact_event_id")]
     pub contact_event_ref: EventId,
     pub device_id: arkret_wire::DeviceId,
 }
@@ -2076,6 +2145,7 @@ pub struct ContactView {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "request_event_id")]
     pub request_event_ref: Option<EventId>,
     #[serde(
         default,
@@ -2088,12 +2158,14 @@ pub struct ContactView {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "response_event_id")]
     pub response_event_ref: Option<EventId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "tombstone_event_id")]
     pub tombstone_event_ref: Option<EventId>,
     #[serde(
         default,
@@ -2133,12 +2205,15 @@ struct ContactViewWire {
     peer: ContactPeer,
     state: ContactState,
     #[serde(default)]
+    #[serde(rename = "request_event_id")]
     request_event_ref: Option<EventId>,
     #[serde(default, deserialize_with = "deserialize_message")]
     request_message: Option<String>,
     #[serde(default)]
+    #[serde(rename = "response_event_id")]
     response_event_ref: Option<EventId>,
     #[serde(default)]
+    #[serde(rename = "tombstone_event_id")]
     tombstone_event_ref: Option<EventId>,
     #[serde(default)]
     next_prepare_input: Option<ContactNextPrepareInput>,
@@ -2244,7 +2319,7 @@ mod contact_list_projection_tests {
         json!({
             "realm_id": REALM,
             "main_strand_id": STRAND,
-            "binding_event_ref": BINDING_EVENT,
+            "binding_event_id": BINDING_EVENT,
             "state": "found"
         })
     }
@@ -2256,12 +2331,12 @@ mod contact_list_projection_tests {
         json!({
             "peer": human_peer(),
             "state": "accepted",
-            "request_event_ref": REQUEST_EVENT,
-            "response_event_ref": RESPONSE_EVENT,
+            "request_event_id": REQUEST_EVENT,
+            "response_event_id": RESPONSE_EVENT,
             "next_prepare_input": {
                 "contact_round_id": ROUND,
                 "version": 2,
-                "predecessor_event_ref": RESPONSE_EVENT
+                "predecessor_event_id": RESPONSE_EVENT
             },
             "granted_to_peer_scopes": ["invite", "direct_message"],
             "granted_by_peer_scopes": ["direct_message"],
@@ -2291,7 +2366,7 @@ mod contact_list_projection_tests {
     fn endpoint_is_only_an_accepted_human_selector() {
         let mut value = accepted_row();
         value["peer_endpoint"] = json!({
-            "contact_event_ref": REQUEST_EVENT,
+            "contact_event_id": REQUEST_EVENT,
             "device_id": "ak:device:01964137-0000-7000-8000-000000000001"
         });
         let mut null = value.clone();
@@ -2436,7 +2511,7 @@ mod contact_list_projection_tests {
         let object = pending.as_object_mut().unwrap();
         object.insert("state".to_owned(), json!("pending_incoming"));
         object.remove("next_prepare_input");
-        object.remove("request_event_ref");
+        object.remove("request_event_id");
         assert!(serde_json::from_value::<ContactView>(pending).is_err());
     }
 

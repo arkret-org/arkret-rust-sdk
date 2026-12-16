@@ -4,7 +4,7 @@ use arkret_models_crypto::KeyOperationSignature;
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::{
-    ActorId, Base64UrlString, BlobRef, DidCoreId, EndpointId, EventId, Hash, MlsGroupId, ScopeRef,
+    ActorId, Base64UrlString, BlobRef, DidCoreId, EndpointId, EventId, Hash, ScopeRef,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -32,7 +32,7 @@ fn signing_bytes<T: Serialize>(value: &T, domain: &[u8]) -> Result<Vec<u8>> {
 #[serde(deny_unknown_fields)]
 pub struct MlsMemberRosterAuthorityReadRequestBody {
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
+    #[serde(rename = "target_commit_event_id")]
     pub target_commit_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub target_epoch: u64,
@@ -91,7 +91,6 @@ impl MlsMemberRosterAuthorityReadRequestBody {
     ) -> MlsRosterAuthorityReadRequestBody {
         MlsRosterAuthorityReadRequestBody {
             effective_scope: self.effective_scope.clone(),
-            mls_group_id: self.mls_group_id.clone(),
             genesis_event_ref,
             target_commit_event_ref: self.target_commit_event_ref.clone(),
             target_epoch: self.target_epoch,
@@ -107,8 +106,9 @@ impl MlsMemberRosterAuthorityReadRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct MlsRosterAuthorityReadRequestBody {
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
+    #[serde(rename = "target_commit_event_id")]
     pub target_commit_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub target_epoch: u64,
@@ -169,13 +169,20 @@ impl MlsRosterAuthorityReadRequestBody {
 )]
 pub enum MlsRosterRecord {
     Genesis {
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        committed_at: DateTime<Utc>,
+        #[serde(rename = "genesis_event_id")]
         genesis_event_ref: EventId,
         actor_id: ActorId,
         leaf_signature_key_base64url: Base64UrlString,
         endpoint: EndpointId,
+        #[serde(rename = "authorization_event_id")]
         authorization_event_ref: EventId,
     },
     Add {
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        committed_at: DateTime<Utc>,
+        #[serde(rename = "commit_event_id")]
         commit_event_ref: EventId,
         consumed_proposal_ordinal: u64,
         sender_actor_id: ActorId,
@@ -273,12 +280,20 @@ impl MlsRosterRecord {
             self.recovery_producer_key()?;
         }
         if let Self::Add {
+            committed_at,
             proposal_wire_base64url,
             claim_attestation,
             claim_issuer_resolution,
             ..
         } = self
         {
+            if *committed_at < claim_attestation.claimed_at
+                || *committed_at >= claim_attestation.expires_at
+            {
+                return Err(WireError::Protocol(
+                    "MLS admission is outside the KeyPackage claim window".into(),
+                ));
+            }
             if claim_issuer_resolution.service_id != claim_attestation.issuer_station_id
                 || claim_issuer_resolution.service_kind != "station"
             {
@@ -310,13 +325,15 @@ impl MlsRosterRecord {
 pub struct MlsRosterAuthorityManifest {
     pub governance_station_id: DidCoreId,
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
     pub group_info_ref: BlobRef,
     pub ratchet_tree_ref: BlobRef,
+    #[serde(rename = "target_commit_event_id")]
     pub target_commit_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub target_epoch: u64,
+    #[serde(rename = "authority_head_commit_event_id")]
     pub authority_head_commit_event_ref: EventId,
     pub caller_actor_id: ActorId,
     pub total_record_count: u64,
@@ -345,7 +362,8 @@ impl MlsRosterAuthorityManifest {
         crate::mls_group_state_material::material_digest_from_ref(&self.group_info_ref)?;
         crate::mls_group_state_material::material_digest_from_ref(&self.ratchet_tree_ref)?;
         if self.effective_scope != request.effective_scope
-            || self.mls_group_id != request.mls_group_id
+            || self.effective_scope.canonical_mls_group_id()?
+                != request.effective_scope.canonical_mls_group_id()?
             || self.genesis_event_ref != request.genesis_event_ref
             || self.target_commit_event_ref != request.target_commit_event_ref
             || self.target_epoch != request.target_epoch
@@ -408,6 +426,12 @@ pub struct MlsRosterInstallation {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsRosterAuthorityReadResponseBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -565,7 +589,7 @@ mod openapi_tests {
             "claim_id",
             "signature",
             "issuer_station_id",
-            "authorization_event_ref",
+            "authorization_event_id",
             "endpoint",
         ] {
             assert!(required.contains(&json!(field)), "{field}");
@@ -577,16 +601,20 @@ mod openapi_tests {
 #[serde(deny_unknown_fields)]
 pub struct MlsRemovalTargetsReadRequestBody {
     pub effective_scope: ScopeRef,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
+    #[serde(rename = "current_mls_commit_event_id")]
     pub current_mls_commit_event_ref: EventId,
     pub caller_actor_id: ActorId,
     pub endpoint: EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "recovery_authorization_event_id")]
     pub recovery_authorization_event_ref: Option<EventId>,
 }
 
@@ -594,16 +622,20 @@ pub struct MlsRemovalTargetsReadRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct MlsRemovalTargetsReadResponseBody {
     pub effective_scope: ScopeRef,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
+    #[serde(rename = "current_mls_commit_event_id")]
     pub current_mls_commit_event_ref: EventId,
     pub caller_actor_id: ActorId,
     pub endpoint: EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "recovery_authorization_event_id")]
     pub recovery_authorization_event_ref: Option<EventId>,
     pub public_tree_ref: BlobRef,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -674,11 +706,11 @@ mod removal_target_tests {
         let realm = arkret_wire::RealmId::from_event_id(&event(1));
         let selector = json!({
             "effective_scope":{"kind":"realm","realm_id":realm},
-            "genesis_event_ref":event(2),
-            "current_mls_commit_event_ref":event(3),
+            "genesis_event_id":event(2),
+            "current_mls_commit_event_id":event(3),
             "caller_actor_id":{"kind":"realm","realm_actor_id":{"realm_id":realm,"principal_id":"ak:did_core:webvh:z6mkfixturegateway"}},
             "endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000001"},
-            "authorization_event_ref":event(4)
+            "authorization_event_id":event(4)
         });
         let request: MlsRemovalTargetsReadRequestBody =
             serde_json::from_value(selector.clone()).unwrap();

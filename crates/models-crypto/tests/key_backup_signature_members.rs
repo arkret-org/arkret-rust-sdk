@@ -25,10 +25,10 @@ fn schema_accepts(value: &Value) -> bool {
 #[test]
 fn every_present_false_or_null_member_remains_in_the_exact_signed_envelope() {
     let mut wire = envelope();
-    wire["mixed_secret_storage"] = json!(false);
+    wire["secret_storage_mixed"] = json!(false);
     wire["expires_at"] = Value::Null;
     wire["updated_at"] = wire["created_at"].clone();
-    wire["retention"] = json!({"deletion_eligible_at":null,"legal_hold":false});
+    wire["retention"] = json!({"deletion_eligible_at":null,"legal_hold_active":false});
     assert!(schema_accepts(&wire));
     let decoded: KeyBackup = serde_json::from_value(wire.clone()).unwrap();
     decoded.validate().unwrap();
@@ -53,7 +53,7 @@ fn absence_and_present_false_or_null_have_different_signature_transcripts() {
     let base: KeyBackup = serde_json::from_value(original.clone()).unwrap();
     let base = base.signing_payload_bytes().unwrap();
     for (member, value) in [
-        ("mixed_secret_storage", json!(false)),
+        ("secret_storage_mixed", json!(false)),
         ("expires_at", Value::Null),
         ("expires_at", json!("2027-11-08T00:00:00.000Z")),
         ("retention", json!({"deletion_eligible_at":null})),
@@ -74,11 +74,11 @@ fn absence_and_present_false_or_null_have_different_signature_transcripts() {
 fn nonnullable_optional_members_reject_explicit_null_before_signature_verification() {
     for pointer in [
         "/device_id",
-        "/mixed_secret_storage",
+        "/secret_storage_mixed",
         "/updated_at",
         "/plaintext_commitment",
         "/retention",
-        "/retention/legal_hold",
+        "/retention/legal_hold_active",
         "/source_commit_ref",
         "/recovery_policy_ref",
         "/encryption/hpke_suite",
@@ -88,10 +88,10 @@ fn nonnullable_optional_members_reject_explicit_null_before_signature_verificati
         "/encryption/aead/aead_profile",
         "/encryption/aead/nonce",
         "/encryption/aead/nonce_salt",
-        "/signature_proof/agent_authorization_event_ref",
+        "/signature_proof/agent_authorization_event_id",
     ] {
         let mut wire = envelope();
-        wire["retention"] = json!({"legal_hold":false});
+        wire["retention"] = json!({"legal_hold_active":false});
         let (parent, key) = pointer.rsplit_once('/').unwrap();
         wire.pointer_mut(parent)
             .unwrap()

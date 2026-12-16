@@ -44,7 +44,6 @@ pub mod mls_roster_authority;
 pub mod object_lifecycle;
 pub mod objects;
 pub mod poll;
-pub mod prepared_event_draft;
 pub mod principal_operations;
 pub mod realm_actor_content_backup;
 mod serde_absence;
@@ -64,7 +63,6 @@ pub use events_payloads::{
     SignatureMaterial, realm_organization_statement_signing_bytes,
 };
 pub use governance::audit::{AccessKind, AuditPolicyAccessPayload};
-pub use prepared_event_draft::PreparedEventDraft;
 pub use realm_actor_content_backup::*;
 
 macro_rules! string_marker {

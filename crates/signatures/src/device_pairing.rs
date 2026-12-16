@@ -1,9 +1,9 @@
 //! Canonical device-pairing challenge transcript generation and verification.
 
 use arkret_models_collaboration::device_pairing::{
-    DevicePairingBootstrap, DevicePairingCode, DevicePairingNonce, DevicePairingRequestId,
-    DevicePairingStageRequestBody, DevicePairingStageResponseBody, DevicePairingTargetProof,
-    UnsignedDevicePairingTargetProof,
+    DevicePairingBootstrap, DevicePairingCode, DevicePairingCreateRequestBody,
+    DevicePairingCreateResponseBody, DevicePairingNonce, DevicePairingRequestId,
+    DevicePairingTargetProof, UnsignedDevicePairingTargetProof,
 };
 use arkret_models_collaboration::events_payloads::SignatureMaterial;
 use arkret_models_collaboration::governance::agent_artifacts::{DeviceMetadata, PublicKey};
@@ -31,9 +31,9 @@ pub struct ServerDevicePairingChallenge {
 }
 
 impl ServerDevicePairingChallenge {
-    pub fn from_stage(
-        request: &DevicePairingStageRequestBody,
-        outcome: &DevicePairingStageResponseBody,
+    pub fn from_create(
+        request: &DevicePairingCreateRequestBody,
+        outcome: &DevicePairingCreateResponseBody,
     ) -> Self {
         Self {
             client_nonce: request.client_nonce.clone(),
@@ -65,7 +65,7 @@ impl ServerDevicePairingChallenge {
 pub enum DevicePairingProofError {
     #[error("device pairing public key is not a supported Ed25519 key")]
     UnsupportedKey,
-    #[error("device pairing verification_method does not match new_device_public_key.kid")]
+    #[error("device pairing verification_method does not match new_device_public_key.device_id")]
     VerificationMethodMismatch,
     #[error(
         "device pairing proof signature_algorithm does not match new_device_public_key.algorithm"
@@ -172,15 +172,30 @@ pub fn server_device_pairing_transcript(
     Ok((bytes, digest))
 }
 
-/// Verify the sole target proof against independently reconstructed stage
-/// inputs and the exact account this pairing is being bound to.
-///
-/// `expected_account_id` is not optional and is not part of the challenge
-/// transcript: staging is account-less, so the account binding lives only in
-/// the signed `account_id` member of the proof. The finalizing Account
-/// Authority passes the account the pending handoff is bound to, the gate and
-/// the approving device pass their own account, and the target device passes
-/// the account of the accepted Event.
+/// Verify first admission of a new pairing. Exact retries use the stored
+/// result and must not restart this freshness window.
+pub fn verify_device_pairing_create(
+    request: &DevicePairingCreateRequestBody,
+    expected_account_id: &AccountId,
+    expected_gate_audience_uri: &str,
+    now: DateTime<Utc>,
+) -> Result<(), DevicePairingProofError> {
+    let proof = &request.target_proof;
+    if now < proof.issued_at || now - proof.issued_at >= chrono::Duration::seconds(300) {
+        return Err(DevicePairingProofError::Expired);
+    }
+    if request.device_id != proof.device_id
+        || request.algorithms != proof.algorithms
+        || request.hpke_key != proof.hpke_key
+        || request.client_nonce != proof.client_nonce
+        || expected_gate_audience_uri != proof.gate_audience_uri
+    {
+        return Err(DevicePairingProofError::DigestMismatch);
+    }
+    verify_bound_target_key(&request.new_device_public_key, expected_account_id, proof)
+}
+
+/// Verify a stored pairing against the server challenge and expected account.
 pub fn verify_server_device_pairing_target_proof(
     public_key: &PublicKey,
     challenge: &ServerDevicePairingChallenge,
@@ -191,10 +206,23 @@ pub fn verify_server_device_pairing_target_proof(
     if challenge.expires_at <= verification_time {
         return Err(DevicePairingProofError::Expired);
     }
+    if proof.client_nonce != challenge.client_nonce
+        || proof.gate_audience_uri != challenge.gate_audience_uri
+    {
+        return Err(DevicePairingProofError::DigestMismatch);
+    }
+    verify_bound_target_key(public_key, expected_account_id, proof)
+}
+
+fn verify_bound_target_key(
+    public_key: &PublicKey,
+    expected_account_id: &AccountId,
+    proof: &DevicePairingTargetProof,
+) -> Result<(), DevicePairingProofError> {
     if &proof.account_id != expected_account_id {
         return Err(DevicePairingProofError::AccountMismatch);
     }
-    if proof.device_id.as_str() != public_key.kid.as_str() {
+    if proof.device_id.as_str() != public_key.device_id.as_str() {
         return Err(DevicePairingProofError::VerificationMethodMismatch);
     }
     let target_key = arkret_canonical::decode_ed25519_multibase(
@@ -206,10 +234,6 @@ pub fn verify_server_device_pairing_target_proof(
     )
     .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
     validate_public_key(public_key, &target_key)?;
-    let (_, digest) = server_device_pairing_transcript(public_key, challenge)?;
-    if digest != proof.pairing_challenge_transcript_digest {
-        return Err(DevicePairingProofError::DigestMismatch);
-    }
     verify_device_pairing_target_proof(proof)
 }
 
@@ -250,7 +274,7 @@ mod tests {
         let signing_key = ed25519_dalek::SigningKey::from_bytes(&[7_u8; 32]);
         let public_key = PublicKey {
             kty: NonEmptyString::new("OKP").unwrap(),
-            kid: NonEmptyString::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap(),
+            device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap(),
             algorithm: NonEmptyString::new("Ed25519").unwrap(),
             key: Base64UrlString::new(
                 URL_SAFE_NO_PAD.encode(signing_key.verifying_key().to_bytes()),
@@ -282,7 +306,7 @@ mod tests {
         let (_, digest) = server_device_pairing_transcript(&public_key, &challenge).unwrap();
         let unsigned = UnsignedDevicePairingTargetProof::new(
             account_fixture(),
-            DeviceId::new(public_key.kid.as_str()).unwrap(),
+            DeviceId::new(public_key.device_id.as_str()).unwrap(),
             arkret_wire::DidKey::new(format!(
                 "did:key:{}",
                 arkret_canonical::ed25519_pubkey_to_did_key_multibase(
@@ -292,7 +316,11 @@ mod tests {
             .unwrap(),
             NonEmptyString::new("hpke-public-key-fixture").unwrap(),
             vec![NonEmptyString::new("Ed25519").unwrap()],
-            digest,
+            arkret_models_collaboration::device_pairing::PairingProofContext {
+                gate_audience_uri: challenge.gate_audience_uri.clone(),
+                client_nonce: challenge.client_nonce.clone(),
+                issued_at: challenge.expires_at - chrono::Duration::minutes(1),
+            },
         )
         .unwrap();
         let proof = sign_device_pairing_target_proof(unsigned, &signing_key).unwrap();
@@ -319,6 +347,35 @@ mod tests {
         );
         let mut tampered = challenge.clone();
         tampered.display_name = Some(NonEmptyString::new("attacker label").unwrap());
+        assert_ne!(
+            digest,
+            server_device_pairing_transcript(&public_key, &tampered)
+                .unwrap()
+                .1
+        );
+        let request = DevicePairingCreateRequestBody {
+            device_id: proof.device_id.clone(),
+            hpke_key: proof.hpke_key.clone(),
+            algorithms: proof.algorithms.clone(),
+            target_proof: proof.clone(),
+            new_device_public_key: public_key.clone(),
+            client_nonce: proof.client_nonce.clone(),
+            display_name: None,
+            device_metadata: None,
+        };
+        for (elapsed_ms, ok) in [(-1, false), (0, true), (299999, true), (300000, false)] {
+            assert_eq!(
+                verify_device_pairing_create(
+                    &request,
+                    &account_fixture(),
+                    &challenge.gate_audience_uri,
+                    proof.issued_at + chrono::Duration::milliseconds(elapsed_ms)
+                )
+                .is_ok(),
+                ok
+            );
+        }
+        tampered.client_nonce = challenge.server_nonce.clone();
         assert!(
             verify_server_device_pairing_target_proof(
                 &public_key,
@@ -379,7 +436,11 @@ mod tests {
             arkret_wire::DidKey::new(format!("did:key:{multibase}")).unwrap(),
             NonEmptyString::new("hpke-public-key-fixture").unwrap(),
             vec![NonEmptyString::new("Ed25519").unwrap()],
-            Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
+            arkret_models_collaboration::device_pairing::PairingProofContext {
+                gate_audience_uri: "https://account.example".into(),
+                client_nonce: DevicePairingNonce::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
+                issued_at: "2026-11-01T00:00:00.000Z".parse().unwrap(),
+            },
         )
         .unwrap()
     }
@@ -401,20 +462,20 @@ mod tests {
                  {{\"account_id\":{{\
                  \"principal_id\":\"ak:did_core:webvh:z6mkfixture:alice.example\",\
                  \"station_id\":\"ak:did_core:webvh:z6mkfixture:station.example\"}},\
-                 \"algorithms\":[\"Ed25519\"],\"authorization_binding_kind\":\"accepted_device\",\
+                 \"algorithms\":[\"Ed25519\"],\"client_nonce\":\"AAAAAAAAAAAAAAAAAAAAAA\",\
                  \"device_id\":\"ak:device:01904100-0000-7000-8000-000000000009\",\
-                 \"device_key_algorithm\":\"Ed25519\",\"device_public_key_did\":\"{did_key}\",\
+                 \"device_public_key_did\":\"{did_key}\",\
+                 \"gate_audience_uri\":\"https://account.example\",\
                  \"hpke_key\":\"hpke-public-key-fixture\",\
-                 \"pairing_challenge_transcript_digest\":\"sha256:{}\"}}",
-                "a".repeat(64)
+                 \"issued_at\":\"2026-11-01T00:00:00.000Z\"}}"
             )
         );
 
         let attestation = sign_device_pairing_target_proof(unsigned, &signing_key).unwrap();
         verify_device_pairing_target_proof(&attestation).unwrap();
         let value = serde_json::to_value(&attestation).unwrap();
-        assert_eq!(value["device_key_algorithm"], "Ed25519");
-        assert_eq!(value["authorization_binding_kind"], "accepted_device");
+        assert!(value.get("device_key_algorithm").is_none());
+        assert!(value.get("authorization_binding_kind").is_none());
         assert!(value["device_signature"].is_string());
     }
 
@@ -447,7 +508,11 @@ mod tests {
             )
         ))
         .unwrap();
-        let digest = Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
+        let context = arkret_models_collaboration::device_pairing::PairingProofContext {
+            gate_audience_uri: "https://account.example".into(),
+            client_nonce: DevicePairingNonce::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
+            issued_at: "2026-11-01T00:00:00.000Z".parse().unwrap(),
+        };
         for algorithms in [
             Vec::new(),
             vec![
@@ -466,7 +531,7 @@ mod tests {
                     did_key.clone(),
                     NonEmptyString::new("hpke-public-key-fixture").unwrap(),
                     algorithms,
-                    digest.clone(),
+                    context.clone(),
                 )
                 .is_err()
             );

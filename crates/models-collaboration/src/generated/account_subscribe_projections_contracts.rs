@@ -10,11 +10,13 @@
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MemberRoster {
+    #[serde(rename = "members")]
     pub entries: Vec<MemberRosterEntry>,
-    pub limited: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_cursor: Option<Cursor>,
+    #[serde(rename = "has_more")]
+    pub limited: bool,
 }
 
 /// Counterpart: `account-subscribe-frame.schema.json#/$defs/member_roster_entry`.

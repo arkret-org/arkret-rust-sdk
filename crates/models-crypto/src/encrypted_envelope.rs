@@ -57,15 +57,15 @@ impl EventContentMaterial {
             ));
         }
         Ok(Self {
-            content_context: ContentContext {
-                root_context,
+            content_context: crate::ContentKdfContext {
                 root_ref: root_ref.clone(),
                 purpose: crate::ContentPurpose::EventBody,
                 encryption_scheme: EncryptedPayloadScheme::EpochContentAead,
                 encryption_algorithm: crate::ContentEncryptionAlgorithm::Aes128Gcm,
                 producer,
                 content_key_salt: content_key_salt.clone(),
-            },
+            }
+            .resolve(root_context)?,
             outer_event: Self::outer_event_for(event)?,
             protection: protection.clone(),
             key_commitment: key_commitment.clone(),
@@ -251,8 +251,7 @@ impl EventContentPreEncryptionHeader {
             .remove("ciphertext");
         Ok(canonical::canonical_json_bytes(&serde_json::json!({
             "outer_event": self.material.outer_event,
-            "envelope": metadata,
-            "content_context": self.material.content_context
+            "envelope": metadata
         }))?)
     }
 }
@@ -267,6 +266,7 @@ pub enum EncryptedEnvelopeEncryptionContext {
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         epoch: u64,
+        #[serde(rename = "group_state_event_id")]
         group_state_ref: EventId,
         content_key_salt: String,
         root_ref: Hash,
@@ -404,6 +404,7 @@ impl EncryptedEnvelope {
         struct Metadata<'a> {
             version: &'a str,
             content_type: &'a str,
+            #[serde(rename = "encryption_profile")]
             encryption_scheme: &'a EncryptedPayloadScheme,
             encryption_context: &'a EncryptedEnvelopeEncryptionContext,
         }
@@ -455,16 +456,16 @@ pub fn fixed_base64url_token(value: &str, expected_len: usize) -> bool {
     value.len() == expected_len && base64url_token(value)
 }
 
-/// `type/constraint_subkind` content-type token with restricted byte alphabet. Shared
+/// `type/subtype` content-type token with restricted byte alphabet. Shared
 /// wire-token validator (reused by `arkret-sdk`).
 pub fn content_type_token(value: &str) -> bool {
-    let Some((ty, constraint_subkind)) = value.split_once('/') else {
+    let Some((ty, subtype)) = value.split_once('/') else {
         return false;
     };
     !ty.is_empty()
-        && !constraint_subkind.is_empty()
+        && !subtype.is_empty()
         && ty.bytes().all(content_type_byte)
-        && constraint_subkind.bytes().all(content_type_byte)
+        && subtype.bytes().all(content_type_byte)
 }
 
 /// Admissible byte inside a [`content_type_token`] segment. Shared wire-token

@@ -203,43 +203,11 @@ mod active_series_state_tests {
 
 // A present optional member must carry a value: `null` is schema-invalid.
 
-/// A present tristate member is either `null` or a value.
-fn deserialize_present_nullable<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Option::<T>::deserialize(deserializer).map(Some)
-}
-
 fn deserialize_present_timestamp<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Error>
 where
     D: Deserializer<'de>,
 {
     arkret_canonical::serde_helpers::deserialize_canonical_timestamp(deserializer).map(Some)
-}
-
-fn deserialize_tristate_canonical_timestamp<'de, D>(
-    deserializer: D,
-) -> Result<Option<Option<DateTime<Utc>>>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp(deserializer)
-        .map(Some)
-}
-
-fn serialize_tristate_canonical_timestamp<S>(
-    value: &Option<Option<DateTime<Utc>>>,
-    serializer: S,
-) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp(
-        &value.flatten(),
-        serializer,
-    )
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -675,7 +643,7 @@ impl KeysBackupsDeleteChallenge {
     }
 
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_DELETE_V1
+        if self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_ERASE_V1
             || self.service_id != self.account_id.station_id
             || !is_canonical_backup_challenge(&self.challenge)
             || !(22..=128).contains(&self.challenge_id.as_str().len())

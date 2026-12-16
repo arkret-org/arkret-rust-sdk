@@ -33,53 +33,21 @@ fn pinned_fixture_key(key: &PublicKeyMaterial, method: &DidUrl) -> Result<()> {
 
 fn producer(case: &Value) -> (Event, AgentProducerEvidence, DateTime<Utc>) {
     let ev = &case["evidence"];
-    let mut evidence: AgentProducerEvidence = serde_json::from_value(json!({
+    // The ASRE vectors pin the runtime key only. Give this issuer a distinct
+    // unresolved lookup reference and assert below that it confers no endpoint authority.
+    let reference = arkret_canonical::sha256_digest(
+        case["authenticated_signer_evidence"]["verification_method"]
+            .as_str()
+            .unwrap(),
+    );
+    let evidence: AgentProducerEvidence = serde_json::from_value(json!({
+        "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:{reference}"),
         "agent_authority_state_evidence": ev,
         "authenticated_signer_evidence": case["authenticated_signer_evidence"],
         "controller_account_gate_attestation": case["controller_account_gate_attestation"],
         "authority_resolution": ev["state"]["authority_bundle"]["signer_histories"][0],
     }))
     .unwrap();
-    let station_seed = arkret_canonical::base64url_decode(
-        FIXTURE["station_test_key"]["private_key_seed"]
-            .as_str()
-            .unwrap(),
-    )
-    .unwrap();
-    let station_key =
-        ed25519_dalek::SigningKey::from_bytes(station_seed.as_slice().try_into().unwrap());
-    if let Some(state) = evidence.agent_authority_state_evidence.state.as_mut() {
-        for commit in &mut state.commits {
-            let body = arkret_canonical::unsigned_value(commit, &["signature"]).unwrap();
-            commit.signature = arkret_signatures::detached_object::sign_detached_object(
-                &body,
-                arkret_wire::DetachedSignatureContext::StreamCommit,
-                commit.signature.verification_method.clone(),
-                commit.signature.created_at,
-                &station_key,
-            )
-            .unwrap();
-        }
-        let new_digest = state.digest().unwrap();
-        evidence.agent_authority_state_evidence.state_digest = new_digest.clone();
-        evidence
-            .agent_authority_state_evidence
-            .attestation
-            .state_digest = new_digest;
-        let signing_bytes = evidence
-            .agent_authority_state_evidence
-            .attestation
-            .signing_bytes()
-            .unwrap();
-        evidence
-            .agent_authority_state_evidence
-            .attestation
-            .proof
-            .jws = arkret_wire::NonEmptyString::new(
-            arkret_signatures::sign_ed25519_detached_jws(&station_key, &signing_bytes).unwrap(),
-        )
-        .unwrap();
-    }
     let event: Event = serde_json::from_value(case["producer_event"].clone()).unwrap();
     assert_eq!(case["target_event_id"], event.event_id.as_str());
     let at = serde_json::from_value(case["accepted_at"].clone()).unwrap();
@@ -104,6 +72,7 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
         let verified =
             verify_producer(&event, &evidence, station, at, None, pinned_fixture_key).unwrap();
         assert_eq!(verified.evidence(), &evidence);
+        assert!(verified.endpoint_authority().is_none());
         assert!(verified.matches_original(&event));
         let mut changed = event.clone();
         changed
@@ -275,7 +244,7 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
         "active_authorizations": [{
             "key_id": auth["payload"]["key_id"],
             "verification_method": auth["payload"]["verification_method"],
-            "authorized_event_ref": auth["event_id"]
+            "authorized_event_id": auth["event_id"]
         }],
         "current_signer_evidence": current(&cases[0]),
         "current_key_authorization": {"event": auth, "commit": source},
@@ -370,4 +339,84 @@ fn witness_sources_cannot_be_relabelled_reordered_or_omitted() {
         count += 1;
     }
     assert_eq!(count, 3);
+}
+
+#[test]
+fn portable_birth_uses_only_genesis_even_after_the_scope_expands() {
+    use arkret_signatures::agent::verify_agent_genesis_birth;
+    let state = &FIXTURE["cases"][0]["evidence"]["state"];
+    let initial = &state["pcr_genesis_event"];
+    let current = &state["key_authorization_event"]["payload"]["agent_key_scope"];
+    let substitution = arkret_canonical::canonical_sha256(&json!({
+        "kind":"ak.agent.requested_scope_commitment.v1",
+        "agent_id":initial["actor_id"]["account_id"]["principal_id"],
+        "controller_principal_id":initial["executed_by"]["account_id"]["principal_id"],
+        "requested_scope":current
+    }))
+    .unwrap();
+    assert_ne!(
+        substitution,
+        initial["payload"]["birth_anchor_assertion"]["requested_scope_digest"]
+    );
+    let cases = FIXTURE["birth_anchor_cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 9);
+    for case in cases {
+        let mut value = initial.clone();
+        let mutation = case["mutation"].as_str().unwrap();
+        match mutation {
+            "expanded_scope" => {}
+            "missing_digest" => {
+                value["payload"]["birth_anchor_assertion"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("requested_scope_digest");
+            }
+            "altered_digest" => {
+                value["payload"]["birth_anchor_assertion"]["requested_scope_digest"] =
+                    json!(arkret_canonical::sha256_digest(b"alien"))
+            }
+            "wrong_agent" => {
+                let alternate = "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH";
+                value["actor_id"]["account_id"]["principal_id"] =
+                    json!(format!("ak:did_core:{}", &alternate[4..]));
+                let head = arkret_canonical::sha256_digest(alternate.as_bytes());
+                value["payload"]["object"]["initial_resolution"] = json!({"did":alternate,"version_id":format!("synthetic-did-{head}"),"method_history_head":head});
+            }
+            "wrong_owner" => {
+                value["executed_by"]["account_id"]["principal_id"] =
+                    json!("ak:did_core:web:other.example")
+            }
+            "wrong_station" => {
+                let station = "ak:did_core:web:other.example";
+                for field in ["actor_id", "executed_by"] {
+                    value[field]["account_id"]["station_id"] = json!(station);
+                }
+                value["payload"]["object"]["governance_station_id"] = json!(station);
+            }
+            "wrong_salt" => {
+                value["payload"]["object"]["genesis_salt"] =
+                    json!(arkret_canonical::base64url_encode([1; 32]))
+            }
+            "current_scope_substitution" => {
+                value["payload"]["birth_anchor_assertion"]["requested_scope_digest"] =
+                    json!(substitution)
+            }
+            "altered_signature" => {
+                value["payload"]["birth_anchor_assertion"]["signature"] =
+                    json!(arkret_canonical::base64url_encode([0; 64]))
+            }
+            _ => panic!("unimplemented birth case: {mutation}"),
+        }
+        let mut event: Event = serde_json::from_value(value).unwrap();
+        // Recompute the content address so no negative case can pass by an unrelated ID error.
+        event
+            .refresh_content_bound_identity_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
+            .unwrap();
+        let result = verify_agent_genesis_birth(&event);
+        assert_eq!(
+            result.is_ok(),
+            case["expected"] == "accept",
+            "{mutation}: {result:?}"
+        );
+    }
 }

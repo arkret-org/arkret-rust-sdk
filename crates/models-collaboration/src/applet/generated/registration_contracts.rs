@@ -33,6 +33,7 @@ pub struct AppletDidMethodVersionEvidence {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub version_created_at: Option<DateTime<Utc>>,
+    #[serde(rename = "unversioned_refetch_performed")]
     pub unversioned_refetch: bool,
 }
 

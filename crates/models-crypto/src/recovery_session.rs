@@ -90,6 +90,26 @@ impl RecoverySession {
                 "recovery session schema is invalid".to_owned(),
             ));
         }
+        let bundle = &self.current_endpoint_auth_bundle;
+        bundle.validate_shape()?;
+        if bundle.account_id != self.account_id
+            || !bundle.capability_certificates.is_empty()
+            || bundle.generation_entries.last().is_none_or(|entry| {
+                entry.certificate.device_generation != self.current_device_generation_ref
+                    || entry
+                        .policy_updates
+                        .last()
+                        .map_or(&entry.certificate.initial_recovery_policy, |cert| {
+                            &cert.policy
+                        })
+                        .policy_revision
+                        != self.policy_revision
+            })
+        {
+            return Err(WireError::Protocol(
+                "Recovery session does not bind the complete frozen authorization prefix".into(),
+            ));
+        }
         if self.policy_revision == 0 || self.current_device_generation_ref == 0 {
             return Err(WireError::Protocol(
                 "recovery session policy version and device generation start at 1".to_owned(),
@@ -364,20 +384,34 @@ mod tests {
     }
 
     fn session_value() -> serde_json::Value {
+        // These separate KAT carriers exercise session shape only. They are
+        // not an authenticated chain and must never authorize a recovery.
+        use arkret_schema_conformance::spec_json_artifact;
+        let certificates = spec_json_artifact("fixtures/crypto-signature-fixture.json").unwrap();
+        let cert = &certificates["transcript_kats"]["ak.endpoint_auth.generation_anchor_pop.v1"]["carrier"];
+        let histories =
+            spec_json_artifact("fixtures/realm-actor-content-backup-fixture.json").unwrap();
+        let history = &histories["native_source"]["origin_resolution"]["method_history_evidence"];
         json!({
             "schema": "ak.schema.recovery_session.v1",
             "request_id": REQUEST_ID,
             "recovery_session_id": SESSION_ID,
             "session_grant_ref": session_grant_ref(),
             "session_grant_cnf_jkt": CNF_JKT,
-            "account_id": fixtures::account_id(),
+            "account_id": cert["account_id"],
             "requesting_device_id": DEVICE_ID,
             "requesting_device_public_key_did": DEVICE_KEY,
             "trust_domain": fixtures::TRUST_DOMAIN,
             "policy_id": fixtures::POLICY_ID,
             "policy_revision": 1,
             "identity_model": "pcr_policy",
-            "current_device_generation_ref": 3,
+            "current_device_generation": cert["device_generation"],
+            "current_endpoint_auth_bundle":{
+                "account_id":cert["account_id"],
+                "did_webvh_control_proof":history,
+                "generation_entries":[{"certificate":cert,"policy_updates":[]}],
+                "capability_certificates":[]
+            },
             "realm_stream_head": {
                 "stream_ref": {"kind": "realm", "realm_id": realm_id()},
                 "stream_position": 12,
@@ -400,6 +434,19 @@ mod tests {
             serde_json::from_value(value.clone()).expect("closed session");
         parsed.validate_shape().expect("valid session");
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
+
+        for member in ["policy_revision", "current_device_generation"] {
+            let mut mismatch = value.clone();
+            mismatch[member] = json!(2);
+            let parsed: RecoverySession = serde_json::from_value(mismatch).unwrap();
+            assert!(parsed.validate_shape().is_err());
+        }
+        let mut missing_bundle = value.clone();
+        missing_bundle
+            .as_object_mut()
+            .unwrap()
+            .remove("current_endpoint_auth_bundle");
+        assert!(serde_json::from_value::<RecoverySession>(missing_bundle).is_err());
 
         let mut unknown = value.clone();
         unknown
@@ -630,7 +677,7 @@ mod tests {
             "policy_revision": 1,
             "recovery_session_id": SESSION_ID,
             "identity_model": "pcr_policy",
-            "model_generation_ref": 4,
+            "device_generation": 4,
             "publication_authority_context_digest": digest(0xab),
             "challenge": CHALLENGE,
             "expires_at": "2026-08-01T00:15:00.000Z",
@@ -687,10 +734,7 @@ mod tests {
         assert!(serde_json::from_value::<DidRootRecoveryTranscript>(unknown).is_err());
 
         let mut missing = value;
-        missing
-            .as_object_mut()
-            .unwrap()
-            .remove("model_generation_ref");
+        missing.as_object_mut().unwrap().remove("device_generation");
         assert!(serde_json::from_value::<DidRootRecoveryTranscript>(missing).is_err());
     }
 
@@ -711,6 +755,24 @@ mod tests {
             .is_err()
         );
     }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InlineRecoveryProof {
+    pub kind: RecoveryProofKind,
+    pub client_nonce: Base64UrlString,
+    pub audience_id: DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub device_generation: u64,
+    pub publication_authority_context_digest: Hash,
+    pub verification_method: DidUrl,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: DateTime<Utc>,
+    pub signature: Base64UrlString,
 }
 
 include!("generated/recovery_session_contracts.rs");

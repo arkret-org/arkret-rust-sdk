@@ -20,18 +20,21 @@ pub struct CallParticipantMedia {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "audio_enabled")]
     pub audio: Option<bool>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "video_enabled")]
     pub video: Option<bool>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    #[serde(rename = "screen_share_enabled")]
     pub screen: Option<bool>,
 }
 
@@ -392,6 +395,7 @@ pub struct CallRecordingStartPayload {
     pub recording_id: CallRecordingId,
     pub capture_producer: CaptureProducer,
     pub capture_kind: RecordingCaptureKind,
+    #[serde(rename = "recording_media_kind")]
     pub mode: RecordingMode,
     pub visible_notice: VisibleCaptureNotice,
     pub capture_metadata: RecordingStartMetadata,
@@ -404,6 +408,7 @@ struct CallRecordingStartPayloadWire {
     recording_id: CallRecordingId,
     capture_producer: CaptureProducer,
     capture_kind: RecordingCaptureKind,
+    #[serde(rename = "recording_media_kind")]
     mode: RecordingMode,
     visible_notice: VisibleCaptureNotice,
     capture_metadata: RecordingStartMetadata,
@@ -703,6 +708,7 @@ pub struct CallRecordingRetention {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deletion_trigger: Option<CallRecordingDeletionTrigger>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "audit_locked")]
     pub audit_lock: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consent_confirmed: Option<bool>,
@@ -972,6 +978,7 @@ pub struct CallTranscriptArtifact {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "transcript_initiator_capability_grant_id")]
     pub transcript_initiator_capability_ref: Option<GrantId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
@@ -1921,9 +1928,9 @@ mod answer_invitation_tests {
             "holder_account_id": {"principal_id":"ak:did_core:web:bob.example","station_id":"ak:did_core:web:away.example"},
             "scope_ref":{"kind":"realm","realm_id":"ak:realm:AXhKITzz2LgqYwjEx7_O3gNJ1DFsB6563X_fKZ-Lqk1X"},
             "call_id":"ak:call:Ab5NM2EJKVnWjstBk6Hh6Q97zhPVFnxnEPiW4EnnDZji",
-            "media":{"audio":true,"video":true,"screen":false},
+            "media":{"audio_enabled":true,"video_enabled":true,"screen_share_enabled":false},
             "envelope_digest":format!("sha256:{}", "1".repeat(64)), "expires_at":"2026-11-29T00:01:00.000Z",
-            "proof":{"verification_method":"did:web:alice.example#device","jws":"fixture-inviter-signature"}
+            "proof":{"verification_method":"did:web:alice.example#device","signature":"fixture-inviter-signature"}
         });
         for rejected in [
             json!({"kind":"sidecar","realm_id":wire["scope_ref"]["realm_id"],"sidecar_id":format!("ak:sidecar:{}", "A".repeat(44))}),
@@ -1943,15 +1950,15 @@ mod answer_invitation_tests {
         assert_eq!(binding.expires_at, invitation.expires_at);
         assert_eq!(
             binding.invitation_digest,
-            "sha256:d793960363a8d34164cbb08e631cff55e17c800a405c374c8c3138fe86ec245d"
+            "sha256:205814bf2c656017d61a1c53e8fab564cfea6e4f1f7e59b9362ec3f2c46d7306"
         );
         assert_ne!(binding.invitation_digest, invitation.envelope_digest);
-        invitation.proof.jws.push('2');
+        invitation.proof.signature.push('2');
         assert_ne!(
             binding,
             CallAnswerInvitation::from_invitation(&invitation).unwrap()
         );
-        invitation.proof.jws.pop();
+        invitation.proof.signature.pop();
         invitation.holder_account_id = serde_json::from_value(account).unwrap();
         assert_ne!(
             binding,

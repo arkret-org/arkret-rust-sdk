@@ -31,7 +31,7 @@ fn grant_matches_every_accepted_request_binding_and_rejects_legacy_top_level_aut
     assert!(grant.validate_for_request(&other, &request).is_err());
 
     for pointer in [
-        "/recipient/authorization_event_ref",
+        "/recipient/authorization_event_id",
         "/recipient/signature_key_base64url",
         "/recipient/endpoint/device_id",
         "/recipient/actor_id/account_id/principal_id",
@@ -44,7 +44,7 @@ fn grant_matches_every_accepted_request_binding_and_rejects_legacy_top_level_aut
     ] {
         let mut changed = request_json.clone();
         *changed.pointer_mut(pointer).unwrap() = match pointer {
-            "/recipient/authorization_event_ref" => json!(grant.recipient_key_event_ref),
+            "/recipient/authorization_event_id" => json!(grant.recipient_key_event_ref),
             "/recipient/endpoint/device_id" => {
                 json!("ak:device:019a0000-0000-7000-8000-000000000099")
             }

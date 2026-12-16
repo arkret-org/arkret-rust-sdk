@@ -1,9 +1,6 @@
 //! Canonical KeyPackage write signatures.
 
-use arkret_models_crypto::{
-    KeyOperationSignature, KeyPackagesRevokeFields, KeyPackagesUploadFields,
-    RecipientMlsDurableReceipt, keypackages_revoke_signing_input, keypackages_upload_signing_input,
-};
+use arkret_models_crypto::{KeyOperationSignature, RecipientMlsDurableReceipt};
 use arkret_wire::{Base64UrlString, NonEmptyString};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -37,9 +34,7 @@ pub fn keypackage_signature_from_bytes(
         .map_err(|_| KeyPackageSignatureError::InvalidSignatureEncoding)?;
     Ok(KeyOperationSignature {
         kid,
-        signature_algorithm: Some(
-            NonEmptyString::new("Ed25519").expect("static algorithm is non-empty"),
-        ),
+        signature_algorithm: None,
         signature: Base64UrlString::new(URL_SAFE_NO_PAD.encode(signature))
             .expect("Ed25519 signature base64url is valid"),
     })
@@ -83,18 +78,6 @@ pub fn verify_keypackage_signing_input(
         .map_err(|_| KeyPackageSignatureError::VerificationFailed)
 }
 
-pub fn sign_keypackages_upload_request(
-    unsigned: &KeyPackagesUploadFields,
-    verification_method: &str,
-    signing_seed: &[u8; 32],
-) -> KeyPackageSignatureResult<KeyOperationSignature> {
-    sign_keypackage_signing_input(
-        signing_seed,
-        verification_method,
-        &keypackages_upload_signing_input(unsigned)?,
-    )
-}
-
 pub fn sign_keypackages_consume_request(
     unsigned: &RecipientMlsDurableReceipt,
     verification_method: &str,
@@ -110,18 +93,6 @@ pub fn sign_keypackages_consume_request(
         signing_seed,
         verification_method,
         &unsigned.canonical_signing_bytes()?,
-    )
-}
-
-pub fn sign_keypackages_revoke_request(
-    unsigned: &KeyPackagesRevokeFields,
-    verification_method: &str,
-    signing_seed: &[u8; 32],
-) -> KeyPackageSignatureResult<KeyOperationSignature> {
-    sign_keypackage_signing_input(
-        signing_seed,
-        verification_method,
-        &keypackages_revoke_signing_input(unsigned)?,
     )
 }
 

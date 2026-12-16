@@ -18,7 +18,7 @@ fn cases() -> Vec<Value> {
 fn frozen_human_sources_match_full_event_and_signing_bytes() {
     for case in cases() {
         let event: Event = serde_json::from_value(case["event"].clone()).unwrap();
-        let mut source: ContentBackupSourceAttestation =
+        let source: ContentBackupSourceAttestation =
             serde_json::from_value(case["attestation"].clone()).unwrap();
         let producer: ContentEndpoint = serde_json::from_value(case["producer"].clone()).unwrap();
         let destination = DidCoreId::new("ak:did_core:web:governor.example").unwrap();
@@ -31,8 +31,6 @@ fn frozen_human_sources_match_full_event_and_signing_bytes() {
             event.event_content_protections_digest().unwrap(),
             source.protections_digest
         );
-        source.event_original_digest =
-            arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&event).unwrap()).unwrap();
         event
             .validate_content_backup_source_binding(&source, &producer, &destination)
             .unwrap();
@@ -132,6 +130,7 @@ fn cross_station_check_cannot_skip_source_or_replace_local_root_checks() {
         arkret_event_draft::validate_cross_station_content_backup_sources(
             &[&event],
             None,
+            &[],
             std::slice::from_ref(&producer),
             &destination,
             now,
@@ -142,6 +141,7 @@ fn cross_station_check_cannot_skip_source_or_replace_local_root_checks() {
         arkret_event_draft::validate_cross_station_content_backup_sources(
             &[&event],
             Some(&[]),
+            &[],
             std::slice::from_ref(&producer),
             &destination,
             now,
@@ -153,6 +153,7 @@ fn cross_station_check_cannot_skip_source_or_replace_local_root_checks() {
             &[&event],
             None,
             &[],
+            &[],
             &destination,
             now,
         )
@@ -163,6 +164,7 @@ fn cross_station_check_cannot_skip_source_or_replace_local_root_checks() {
         arkret_event_draft::validate_cross_station_content_backup_sources(
             &[&event],
             None,
+            &[],
             std::slice::from_ref(&producer),
             local,
             now,
@@ -178,6 +180,7 @@ fn source_completeness_requires_an_actual_original() {
         arkret_event_draft::validate_cross_station_content_backup_sources(
             &[],
             None,
+            &[],
             &[],
             &destination,
             "2026-11-08T00:00:02.000Z".parse().unwrap(),
@@ -195,7 +198,7 @@ fn agent_realm_slots_keep_root_commitments_with_omitted_or_empty_sources() {
     shape["producer"]["endpoint"] = json!({"kind":"agent_runtime","verification_method":method});
     shape["event"]["producer_proof"]["verification_method"] = json!(method);
     for slot in ["encrypted_content", "encrypted_metadata"] {
-        shape["event"]["payload"][slot]["encryption_context"]["protection"]["backup_refs"] =
+        shape["event"]["payload"][slot]["encryption_context"]["protection"]["backup_ids"] =
             json!([]);
     }
     let event: Event = serde_json::from_value(shape["event"].clone()).unwrap();
@@ -205,6 +208,7 @@ fn agent_realm_slots_keep_root_commitments_with_omitted_or_empty_sources() {
         arkret_event_draft::validate_cross_station_content_backup_sources(
             &[&event],
             sources,
+            &[],
             std::slice::from_ref(&producer),
             &destination,
             "2026-11-08T00:00:02.000Z".parse().unwrap(),

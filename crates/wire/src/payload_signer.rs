@@ -26,5 +26,12 @@ pub trait PayloadSigner {
 
     fn verification_method_id(&self) -> &DidUrl;
 
+    /// Direct Ed25519 over a fully domain-separated protocol transcript.
+    fn sign_raw(&self, _bytes: &[u8]) -> Result<[u8; 64]> {
+        Err(crate::WireError::Protocol(
+            "raw Ed25519 signing is unavailable".into(),
+        ))
+    }
+
     fn sign_payload(&self, canonical_bytes: &[u8]) -> Result<PayloadSignature>;
 }

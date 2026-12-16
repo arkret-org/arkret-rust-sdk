@@ -144,6 +144,7 @@ pub enum RealmGhostMaterial {
 pub struct RealmGhostMaterialSignatureInput {
     pub realm_id: RealmId,
     pub realm_ghost_id: RealmGhostId,
+    #[serde(rename = "material_kind")]
     pub purpose: RealmActorMaterialPurpose,
     pub request_digest: Hash,
     pub request_nonce: String,

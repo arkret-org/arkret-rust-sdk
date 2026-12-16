@@ -13,6 +13,7 @@ pub struct StrandTrack {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub enabled: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "primary")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub is_primary: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -3,7 +3,7 @@
 use std::fs;
 
 use arkret_models_collaboration::exact_current_state::{
-    ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
+    CurrentPolicy, ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::{Value, json};
@@ -55,7 +55,7 @@ fn policy_outcome() -> Value {
     let policy = "ak:policy:0198ff00-0000-7000-8000-000000000001";
     value["current_state"]["selector"] = json!({"kind":"policy", "policy_id":policy});
     value["current_state"]["value"] = json!({
-        "schema":"ak.schema.policy.v1", "id":policy, "realm_id":value["effective_stream_head"]["stream_ref"]["realm_id"],
+        "realm_id":value["effective_stream_head"]["stream_ref"]["realm_id"],
         "policy_kind":"agent", "default_effect":"deny",
         "rules":[{"rule_id":"owned_join", "kind":"agent", "effect":"allow",
             "agent_target":{"kind":"all"}, "agent_operations":["join"]}],
@@ -66,7 +66,7 @@ fn policy_outcome() -> Value {
 }
 
 #[test]
-fn managed_policy_current_is_the_whole_document_in_its_realm_stream() {
+fn managed_policy_current_reconstructs_the_document_from_its_selector() {
     let value = policy_outcome();
     assert!(schema_accepts(
         "#/$defs/exact_current_state_read_response_body",
@@ -92,11 +92,28 @@ fn policy_current_rejects_submit_payload_wrappers_and_other_policy_identity() {
     ));
     assert!(serde_json::from_value::<ExactCurrentStateReadResponseBody>(wrapped).is_err());
     let request = serde_json::from_value(moderation_request(&value)).unwrap();
-    let mut wrong_id = value;
-    wrong_id["current_state"]["value"]["id"] =
-        json!("ak:policy:0198ff00-0000-7000-8000-000000000002");
+    let other = json!("ak:policy:0198ff00-0000-7000-8000-000000000002");
+    for (name, field) in [
+        ("id", other.clone()),
+        ("schema", json!("ak.schema.policy.v1")),
+        ("priority", Value::Null),
+    ] {
+        let mut extra = value.clone();
+        extra["current_state"]["value"][name] = field;
+        assert!(!schema_accepts(
+            "#/$defs/exact_current_state_read_response_body",
+            &extra
+        ));
+        assert!(serde_json::from_value::<ExactCurrentStateReadResponseBody>(extra).is_err());
+    }
+    let mut wrong_id = value.clone();
+    wrong_id["current_state"]["selector"]["policy_id"] = other.clone();
     let outcome: ExactCurrentStateReadResponseBody = serde_json::from_value(wrong_id).unwrap();
     assert!(outcome.validate_for_request(&request, 4).is_err());
+    let mut current: CurrentPolicy =
+        serde_json::from_value(value["current_state"].clone()).unwrap();
+    current.selector.policy_id = serde_json::from_value(other).unwrap();
+    assert!(serde_json::to_value(current).is_err());
 }
 
 #[test]
@@ -212,4 +229,35 @@ fn target_and_event_dot_are_validated_without_raw_json_carriers() {
     leading_zero["current_state"]["value"]["assertions"][0]["tag_id"] =
         json!("ak:event:AQJmSg1s9QyzppFeJL40dN92YVHZeLdBBt3UWHa9XNOD:00");
     assert!(serde_json::from_value::<ExactCurrentStateReadResponseBody>(leading_zero).is_err());
+}
+
+#[test]
+fn recovery_policy_projection_preserves_extensions_and_required_null_predecessor() {
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/key-backup-fixture.json").unwrap();
+    let mut body = fixture["schema_validation_cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "recovery_policy_trusted_recovery_service_valid")
+        .unwrap()["instance"]
+        .clone();
+    let fields = body.as_object_mut().unwrap();
+    assert_eq!(
+        fields.remove("schema").unwrap(),
+        "ak.schema.recovery_policy.v1"
+    );
+    let id = fields.remove("policy_id").unwrap();
+    fields.insert("x_note".into(), json!({"fixture":true}));
+    let mut current = policy_outcome()["current_state"].clone();
+    current["selector"]["policy_id"] = id;
+    current["value"] = body;
+    let restored: CurrentPolicy = serde_json::from_value(current.clone()).unwrap();
+    assert_eq!(restored.value.policy_id(), &restored.selector.policy_id);
+    assert_eq!(serde_json::to_value(restored).unwrap(), current);
+    current["value"]
+        .as_object_mut()
+        .unwrap()
+        .remove("supersedes_id");
+    assert!(serde_json::from_value::<CurrentPolicy>(current).is_err());
 }

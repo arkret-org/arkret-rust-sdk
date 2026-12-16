@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=24 features=10
+// Entries: operation_bundles=23 features=10
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -60,11 +60,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgeAppletCommandTransactionV1,
+                operation_id: ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1,
+                operation_id: ServiceOperationId::EdgeAppletProtocolResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -76,15 +76,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgeAppletReadProtocolMetadataV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::EdgeAppletRealmReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgeAppletThirdPartyLocationsReadListV1,
+                operation_id: ServiceOperationId::EdgeAppletThirdPartyLocationReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::EdgeAppletTransactionCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -93,7 +93,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         operation_bundle_id: "ak.operation_bundle.applet_service.service_resolution.v1",
         service_kind: ServiceKind::AppletService,
         members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::OpenServiceReadResolutionV1,
+            operation_id: ServiceOperationId::OpenServiceResolutionResourceGetV1,
             binding_kind: BindingKind::HttpJson,
         }],
     },
@@ -106,11 +106,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::FindDirectoryReadResolveRealmV1,
+                operation_id: ServiceOperationId::FindDirectoryRealmReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::FindDirectoryReadSearchRealmsV1,
+                operation_id: ServiceOperationId::FindDirectoryRealmReadSearchV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -120,11 +120,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::IdentityRegistry,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityCommandSubmitDidOperationV1,
+                operation_id: ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityDocumentResourceGetV1,
+                operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -143,11 +143,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id:
-                    ServiceOperationId::RootIdentityOrganizationRegistrationCommandRefreshV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id:
                     ServiceOperationId::RootIdentityOrganizationRegistrationCommandRevokeV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -156,15 +151,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::RootIdentityReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityReceiptsReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityRegistryReadDescribeV1,
+                operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -172,7 +167,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityServiceRegistrationResourceGetV1,
+                operation_id: ServiceOperationId::RootIdentityServiceRegistrationReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -190,11 +185,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::PushGateway,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgePushCommandApplyRegistrationV1,
+                operation_id: ServiceOperationId::EdgePushRegistrationCommandApplyV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenServiceReadResolutionV1,
+                operation_id: ServiceOperationId::OpenServiceResolutionResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -204,11 +199,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandAbandonIdentityCreationV1,
+                operation_id: ServiceOperationId::GateAccountErasureRequestCommandCreateV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandRequestErasureV1,
+                operation_id: ServiceOperationId::GateAccountIdentityCreationCommandAbandonV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -222,23 +217,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandIssueSecurityRotationApprovalV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandIssueSessionGrantV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandRefreshSessionGrantV1,
+                operation_id: ServiceOperationId::GateAccountAuthenticationHandoffExchangeCreateV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -246,19 +225,35 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountExchangeCreateHandoffV1,
+                operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityDocumentResourceGetV1,
+                operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountSessionGrantCommandRefreshV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::RootIdentityRegistryReadDescribeV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -268,15 +263,19 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandFinalizeDevicePairingV1,
+                operation_id: ServiceOperationId::GateAccountDevicePairingCommandClaimCodeV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandStageDevicePairingV1,
+                operation_id: ServiceOperationId::GateAccountDevicePairingCommandConfirmV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountReadClaimDevicePairingCodeV1,
+                operation_id: ServiceOperationId::GateAccountDevicePairingCommandCreateV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountDevicePairingCommandProposeV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -320,10 +319,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgeAppletCommandTransactionV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::EdgeAppletGhostReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -335,6 +330,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 operation_id: ServiceOperationId::EdgeAppletReadPingV1,
                 binding_kind: BindingKind::HttpJson,
             },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::EdgeAppletTransactionCommandSubmitV1,
+                binding_kind: BindingKind::HttpJson,
+            },
         ],
     },
     OperationBundleDescriptor {
@@ -342,19 +341,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
+                operation_id: ServiceOperationId::EdgeAppletAuthorityMaterialReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::PeerAppletConfigurationCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerRealmActorReadMaterialV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAppletAuthorityReadMaterialV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAppletBotCommandPrepareV1,
+                operation_id: ServiceOperationId::PeerRealmActorMaterialReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -370,15 +365,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAppletInstallCommandPrepareV1,
+                operation_id: ServiceOperationId::SelfAppletInstallReadPreviewV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAppletRevokeCommandPreviewV1,
+                operation_id: ServiceOperationId::SelfAppletRevokeReadPreviewV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfRealmActorReadMaterialV1,
+                operation_id: ServiceOperationId::SelfRealmActorMaterialReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -406,15 +401,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandPairDeviceV1,
+                operation_id: ServiceOperationId::GateAccountDevicePairingCommandApproveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandRevokeSessionV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::OpenIdentityReadResolutionV1,
+                operation_id: ServiceOperationId::GateAccountSessionGrantCommandRevokeV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -422,11 +413,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenRealmAuthorityReadBundleV1,
+                operation_id: ServiceOperationId::OpenPrincipalResolutionResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenServiceReadResolutionV1,
+                operation_id: ServiceOperationId::OpenRealmAuthorityBundleReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::OpenServiceResolutionResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -442,11 +437,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerCallInvitationReadAdmissionV1,
+                operation_id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerCallMediaExchangeIssueTokenV1,
+                operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -458,11 +453,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerConsentCommandPublishEffectsV1,
+                operation_id: ServiceOperationId::PeerConsentCommandRequestV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerConsentCommandRequestV1,
+                operation_id: ServiceOperationId::PeerConsentEffectCommandPublishV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -470,7 +465,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerContactsCommandSubmitV1,
+                operation_id: ServiceOperationId::PeerContactCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -494,11 +489,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerKeysKeypackagesCommandClaimV1,
+                operation_id: ServiceOperationId::PeerKeysKeypackageClaimReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerKeysKeypackagesReadClaimV1,
+                operation_id: ServiceOperationId::PeerKeysKeypackagesCommandClaimV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -506,23 +501,23 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerMlsCommandReconcileRecoveryScopeV1,
+                operation_id: ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerMlsReadClaimFinalityV1,
+                operation_id: ServiceOperationId::PeerMlsGroupStateMaterialReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerMlsReadGroupStateMaterialV1,
+                operation_id: ServiceOperationId::PeerMlsRecoveryScopeCommandReconcileV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerMlsReadRemovalTargetsV1,
+                operation_id: ServiceOperationId::PeerMlsRemovalTargetReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerMlsReadRosterAuthorityV1,
+                operation_id: ServiceOperationId::PeerMlsRosterAuthorityReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -535,6 +530,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::PeerSignalCommandRelayV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfAccountCurrentPrincipalResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -562,11 +561,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
+                operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfBlobCommandPresignV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -578,15 +581,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfBlobUploadCreateV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfCallInvitationCommandSendV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfCallMediaExchangeIssueTokenV1,
+                operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfCommittedEventDeliveryStatusResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -626,11 +629,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfContactCommandScopeUpdateV1,
+                operation_id: ServiceOperationId::SelfContactCommandTombstoneV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfContactCommandTombstoneV1,
+                operation_id: ServiceOperationId::SelfContactPrestateReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -638,11 +641,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfContactReadPrestateV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfCurrentPrincipalReadResolveV1,
+                operation_id: ServiceOperationId::SelfContactScopeCommandUpdateV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -666,15 +665,19 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfEndpointReconfirmationCommandRegisterV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfEventsReadDeliveryStatusV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfIdentityReadResolutionAuditV1,
+                operation_id: ServiceOperationId::SelfIdentityResolutionAuditReadListV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -686,10 +689,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfInviteLocatorCommandRotateV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfInviteReceivePolicyResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -698,15 +697,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
+                operation_id: ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
+                operation_id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                operation_id: ServiceOperationId::SelfKeysBackupsCommandEraseV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -734,7 +733,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysKeypackagesUploadCreateV1,
+                operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -742,19 +741,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMediaReadIceConfigV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfMediaServiceBindingReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsCommandIssueJoinReceiptV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsCommandReconcileRecoveryScopeV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -762,23 +749,27 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsReadGroupStateMaterialV1,
+                operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsReadRemovalTargetsV1,
+                operation_id: ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsReadRosterAuthorityV1,
+                operation_id: ServiceOperationId::SelfMlsRecoveryScopeCommandReconcileV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfMlsRemovalTargetReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfReadCursorReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfRealmReadStreamsV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -798,7 +789,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfRealmStateSnapshotReadManifestHeadV1,
+                operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfRealmStreamReadListV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfRtcIceConfigurationReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -833,19 +832,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 operation_id: ServiceOperationId::SelfStrandReadListV1,
                 binding_kind: BindingKind::HttpJson,
             },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfStrandWatchReadCurrentV1,
-                binding_kind: BindingKind::HttpJson,
-            },
         ],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.http_peer_watch_current.v1",
-        service_kind: ServiceKind::Station,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::PeerStrandWatchReadCurrentV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.invite_delivery.v1",
@@ -860,11 +847,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1,
+                operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
+                operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -874,39 +861,39 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiCommandNotifyV1,
+                operation_id: ServiceOperationId::OpenMimiIdentifierReadLookupV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiCommandProxyDownloadV1,
+                operation_id: ServiceOperationId::OpenMimiProviderDirectoryResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiCommandRequestConsentV1,
+                operation_id: ServiceOperationId::PeerMimiConsentCommandRequestV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiCommandSubmitMessageV1,
+                operation_id: ServiceOperationId::PeerMimiConsentCommandUpdateV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiCommandUpdateConsentV1,
+                operation_id: ServiceOperationId::PeerMimiKeyMaterialExchangeRequestV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiCommandUpdateRoomV1,
+                operation_id: ServiceOperationId::PeerMimiMediaCommandProxyDownloadV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiExchangeRequestKeyMaterialV1,
+                operation_id: ServiceOperationId::PeerMimiMessageCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiReadIdentifiersV1,
+                operation_id: ServiceOperationId::PeerMimiStrandCommandNotifyV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::OpenMimiReadProviderDirectoryV1,
+                operation_id: ServiceOperationId::PeerMimiStrandCommandUpdateV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -916,11 +903,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgePushCommandRegisterDeviceV1,
+                operation_id: ServiceOperationId::EdgePushDeviceRegistrationCommandRegisterV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::EdgePushCommandUnregisterDeviceV1,
+                operation_id: ServiceOperationId::EdgePushDeviceRegistrationCommandUnregisterV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -946,7 +933,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+                operation_id: ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -959,7 +946,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         operation_bundle_id: "ak.operation_bundle.station.snapshot_exact_read.v1",
         service_kind: ServiceKind::Station,
         members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::SelfRealmStateSnapshotReadByRefV1,
+            operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1,
             binding_kind: BindingKind::HttpJson,
         }],
     },
@@ -967,7 +954,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         operation_bundle_id: "ak.operation_bundle.station.tus_upload.v1",
         service_kind: ServiceKind::Station,
         members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::SelfBlobUploadCreateV1,
+            operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
             binding_kind: BindingKind::Tus,
         }],
     },
@@ -1027,7 +1014,7 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         defined_in: "zh/crypto-media/media-and-blob.md#21-可续传上传resumable-upload-bindingoptional-extension",
         service_kinds: &[],
         required_operation_pairs: &[OperationBindingPair {
-            operation_id: ServiceOperationId::SelfBlobUploadCreateV1,
+            operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
             binding_kind: BindingKind::Tus,
         }],
         required_profiles: &[],
@@ -1134,11 +1121,11 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         service_kinds: &[],
         required_operation_pairs: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfRealmStateSnapshotReadByRefV1,
+                operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfRealmStateSnapshotReadManifestHeadV1,
+                operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -1215,8 +1202,6 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.station.device_pairing_handoff_read.v1";
     pub const STATION_HTTP_CORE_ACTIVE_V1: &'static str =
         "ak.operation_bundle.station.http_core_active.v1";
-    pub const STATION_HTTP_PEER_WATCH_CURRENT_V1: &'static str =
-        "ak.operation_bundle.station.http_peer_watch_current.v1";
     pub const STATION_INVITE_DELIVERY_V1: &'static str =
         "ak.operation_bundle.station.invite_delivery.v1";
     pub const STATION_KEYPACKAGE_CLAIM_READ_V1: &'static str =

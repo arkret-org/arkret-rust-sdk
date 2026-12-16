@@ -13,12 +13,12 @@ async fn preparation_get_binds_registered_operation_path_and_closed_response() {
     let f = spec_json_artifact("fixtures/content-history-fixture.json").unwrap();
     let encoding = &f["recovery_preparation_encoding"];
     let authorization: arkret_wire::EventId =
-        serde_json::from_value(encoding["authorization_event_ref"].clone()).unwrap();
+        serde_json::from_value(encoding["authorization_event_id"].clone()).unwrap();
     let mut wrong_authorization = encoding["prepared"].clone();
     let mut other = authorization.to_string();
     let end = other.len();
     other.replace_range(end - 1.., "D");
-    wrong_authorization["replacement"]["authorization_event_ref"] = json!(other);
+    wrong_authorization["replacement"]["authorization_event_id"] = json!(other);
     let mut wrong_phase = encoding["prepared"].clone();
     wrong_phase["state"] = json!("pending");
     let mut explicit_null = encoding["pending"].clone();

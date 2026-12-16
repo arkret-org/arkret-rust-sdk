@@ -1,12 +1,11 @@
 use arkret_wire::{
     AccountDeviceRevocationGateRecord, DetachedSignatureAlgorithm, DeviceId, Did, DidCoreId,
-    DidUrl, EventId, Hash, PayloadProof, PcrGenesisUnit, RealmId, ReasonCode, RequestId, Result,
-    SchemaId, ServiceOperationId, SessionGrantId, TrustDomainId, WebOrigin, WireError, canonical,
-    project_did_to_core_id,
+    DidUrl, EventId, Hash, PcrGenesisUnit, RealmId, RequestId, Result, ServiceOperationId,
+    TrustDomainId, WebOrigin, WireError, canonical, project_did_to_core_id,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::artifacts_account::{
     DeviceSummaryStatus, DeviceSummaryVerificationSource, DeviceSummaryVerificationState,
@@ -172,6 +171,10 @@ pub struct AccountDeviceSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verification_source: Option<DeviceSummaryVerificationSource>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "authorized_event_id",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub authorized_event_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
@@ -410,28 +413,25 @@ fn account_handoff_proof_signing_bytes(value: &Value) -> Result<Vec<u8>> {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum AccountHandoffAllowedOperation {
-    #[serde(rename = "ak.gate.account.command.issue_did_binding_challenge.v1")]
-    IssueDidBindingChallenge,
-    #[serde(rename = "ak.gate.account.command.issue_identity_binding_challenge.v1")]
-    IssueIdentityBindingChallenge,
+    #[serde(rename = "ak.gate.account.read.onboarding.v1")]
+    ReadOnboarding,
     #[serde(rename = "ak.gate.account.command.register.v1")]
     Register,
-    #[serde(rename = "ak.gate.account.command.finalize_device_pairing.v1")]
-    FinalizeDevicePairing,
-    #[serde(rename = "ak.gate.account.command.issue_session_grant.v1")]
+    #[serde(rename = "ak.gate.account.device_pairing.command.create.v1")]
+    CreateDevicePairing,
+    #[serde(rename = "ak.gate.account.session_grant.command.issue.v1")]
     IssueSessionGrant,
-    #[serde(rename = "ak.gate.account.command.issue_recovery_completion_grant.v1")]
+    #[serde(rename = "ak.gate.account.recovery_completion_grant.command.issue.v1")]
     IssueRecoveryCompletionGrant,
-    #[serde(rename = "ak.gate.account.command.abandon_identity_creation.v1")]
+    #[serde(rename = "ak.gate.account.identity_creation.command.abandon.v1")]
     AbandonIdentityCreation,
 }
 
-pub const ACCOUNT_HANDOFF_ALLOWED_OPERATIONS: [AccountHandoffAllowedOperation; 7] = [
-    AccountHandoffAllowedOperation::IssueIdentityBindingChallenge,
-    AccountHandoffAllowedOperation::IssueDidBindingChallenge,
+pub const ACCOUNT_HANDOFF_ALLOWED_OPERATIONS: [AccountHandoffAllowedOperation; 6] = [
+    AccountHandoffAllowedOperation::ReadOnboarding,
     AccountHandoffAllowedOperation::AbandonIdentityCreation,
     AccountHandoffAllowedOperation::Register,
-    AccountHandoffAllowedOperation::FinalizeDevicePairing,
+    AccountHandoffAllowedOperation::CreateDevicePairing,
     AccountHandoffAllowedOperation::IssueSessionGrant,
     AccountHandoffAllowedOperation::IssueRecoveryCompletionGrant,
 ];
@@ -546,7 +546,6 @@ impl AccountOnboardingGoal {
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum IdentityCreationCommandKind {
-    IssueIdentityBindingChallenge,
     SubmitRegistration,
     ConfirmAbandonment,
 }
@@ -718,7 +717,7 @@ pub struct AccountHandoffResponseBody {
     pub account_handoff_grant: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
-    pub allowed_operations: [AccountHandoffAllowedOperation; 7],
+    pub allowed_operations: [AccountHandoffAllowedOperation; 6],
     pub binding: AccountHandoffBinding,
 }
 
@@ -828,7 +827,7 @@ pub struct IdentityAbandonmentResponseBody {
     pub abandoned_at: DateTime<Utc>,
 }
 
-/// Request body of `ak.gate.account.command.request_erasure.v1`
+/// Request body of `ak.gate.account.erasure_request.command.create.v1`
 /// (`POST /_arkret/gate/account/erasure-requests`; account-lifecycle.md
 /// section 8.1). Acceptance records the erasure intent only; it is neither
 /// the signed `erasure_pending` AccountStatusRecord nor a completion receipt.
@@ -892,65 +891,10 @@ impl AccountRequestErasureResponseBody {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct IdentityBindingChallengeRequestBody {
-    pub request_id: RequestId,
-    pub identity_creation_lease_id: String,
-    pub lease_fence: u64,
-    pub did: Did,
-    pub principal_registration_anchor: PrincipalRegistrationAnchor,
-    pub pcr_realm_id: RealmId,
-    pub realm_create_payload_digest: Hash,
-    pub founding_authorize_payload_digest: Hash,
-    pub initial_session_request_digest: Hash,
-}
-
-impl IdentityBindingChallengeRequestBody {
-    pub fn canonical_request_digest(&self) -> Result<Hash> {
-        self.principal_registration_anchor.validate()?;
-        if &self.did != self.principal_registration_anchor.did() {
-            return Err(WireError::Protocol(
-                "identity creation did is not the registration anchor did".to_owned(),
-            ));
-        }
-        Hash::new(canonical::canonical_sha256(self)?).map_err(Into::into)
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum IdentityBindingPurpose {
     AccountBindingAndPcrGenesis,
-}
-
-/// Request a durable single-use challenge for an already-published DID.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DidBindingChallengeRequestBody {
-    pub request_id: RequestId,
-    pub identity_creation_lease_id: String,
-    pub lease_fence: u64,
-    pub principal_id: DidCoreId,
-    pub did: Did,
-    pub principal_registration_anchor: PrincipalRegistrationAnchor,
-    pub pcr_realm_id: RealmId,
-    pub realm_create_payload_digest: Hash,
-    pub founding_authorize_payload_digest: Hash,
-    pub initial_session_request_digest: Hash,
-}
-
-impl DidBindingChallengeRequestBody {
-    pub fn canonical_request_digest(&self) -> Result<Hash> {
-        if project_did_to_core_id(&self.did)?.as_str() != self.principal_id.as_str() {
-            return Err(WireError::Protocol(
-                "published DID did does not project to principal_id".to_owned(),
-            ));
-        }
-        Hash::new(canonical::canonical_sha256(self)?).map_err(Into::into)
-    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -958,50 +902,6 @@ impl DidBindingChallengeRequestBody {
 #[serde(rename_all = "snake_case")]
 pub enum AccountDidBindingPurpose {
     AccountBindingForPublishedDid,
-}
-
-/// Account-Authority-derived pins and freshness evidence for an
-/// already-published DID. Callers copy this transcript verbatim before signing
-/// with the update key active at `did_version_id`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DidBindingChallengeResponseBody {
-    pub request_id: RequestId,
-    pub challenge_id: String,
-    pub challenge: String,
-    pub purpose: AccountDidBindingPurpose,
-    pub account_subject: Hash,
-    pub principal_id: DidCoreId,
-    pub did: Did,
-    pub did_version_id: String,
-    pub control_key_digest: Hash,
-    pub dpop_jkt: String,
-    pub audience_id: DidCoreId,
-    pub origin: WebOrigin,
-    pub trust_domain: TrustDomainId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-}
-
-impl DidBindingChallengeResponseBody {
-    pub fn validate(&self) -> Result<()> {
-        if self.challenge_id.is_empty()
-            || self.challenge.len() < 22
-            || self.did_version_id.is_empty()
-            || self.dpop_jkt.is_empty()
-            || self.expires_at <= self.issued_at
-            || self.expires_at - self.issued_at > chrono::Duration::seconds(300)
-            || project_did_to_core_id(&self.did)?.as_str() != self.principal_id.as_str()
-        {
-            return Err(WireError::Protocol(
-                "published-DID binding challenge violates the closed transcript".to_owned(),
-            ));
-        }
-        Ok(())
-    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -1016,8 +916,6 @@ pub enum AccountRegistrationControlProofKind {
 #[serde(deny_unknown_fields)]
 pub struct AccountRegistrationControlProof {
     pub proof_kind: AccountRegistrationControlProofKind,
-    pub challenge_id: String,
-    pub challenge: String,
     pub purpose: AccountDidBindingPurpose,
     pub request_canonical_digest: Hash,
     pub account_subject: Hash,
@@ -1037,10 +935,6 @@ pub struct AccountRegistrationControlProof {
     pub audience_id: DidCoreId,
     pub origin: WebOrigin,
     pub trust_domain: TrustDomainId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
     pub verification_method: DidUrl,
     pub signature_algorithm: DetachedSignatureAlgorithm,
     pub signature: String,
@@ -1057,12 +951,9 @@ impl AccountRegistrationControlProof {
             || self.lease_fence == 0
             || self.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
             || self.signature_algorithm != DetachedSignatureAlgorithm::Ed25519
-            || self.challenge.len() < 22
             || self.did_version_id.is_empty()
             || self.dpop_jkt.is_empty()
             || self.signature.is_empty()
-            || self.expires_at <= self.issued_at
-            || self.expires_at - self.issued_at > chrono::Duration::seconds(300)
             || project_did_to_core_id(&self.did)?.as_str() != self.principal_id.as_str()
             || controller != Some(self.did.as_str())
         {
@@ -1134,7 +1025,7 @@ pub fn standard_initial_session_grant_scope() -> Vec<String> {
 pub const RECOVERY_SESSION_GRANT_OPERATIONS: [&str; 10] = [
     ServiceOperationId::SELF_RECOVERY_POLICY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_CREATE_V1,
-    ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_SUBMIT_PROOF_V1,
+    ServiceOperationId::SELF_RECOVERY_SESSION_PROOF_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_COMMITTED_EVENT_READ_SCAN_V1,
     ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
@@ -1165,20 +1056,6 @@ impl InitialSessionGrantIntent {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct IdentityBindingChallengeResponseBody {
-    pub request_id: RequestId,
-    pub challenge_id: String,
-    pub challenge: String,
-    pub purpose: IdentityBindingPurpose,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum IdentityCreationControlProofKind {
@@ -1201,8 +1078,6 @@ impl IdentityCreationControlProofKind {
 #[serde(deny_unknown_fields)]
 pub struct IdentityCreationControlProof {
     pub proof_kind: IdentityCreationControlProofKind,
-    pub challenge_id: String,
-    pub challenge: String,
     pub purpose: IdentityBindingPurpose,
     pub account_subject: Hash,
     pub principal_id: DidCoreId,
@@ -1221,10 +1096,6 @@ pub struct IdentityCreationControlProof {
     pub audience_id: DidCoreId,
     pub origin: WebOrigin,
     pub trust_domain: TrustDomainId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
     pub verification_key_multibase: String,
     pub signature_algorithm: DetachedSignatureAlgorithm,
     pub signature: String,
@@ -1250,8 +1121,6 @@ impl IdentityCreationControlProof {
     fn unsigned_body(&self) -> UnsignedIdentityCreationControlProofBody {
         UnsignedIdentityCreationControlProofBody {
             proof_kind: self.proof_kind,
-            challenge_id: self.challenge_id.clone(),
-            challenge: self.challenge.clone(),
             purpose: self.purpose,
             account_subject: self.account_subject.clone(),
             principal_id: self.principal_id.clone(),
@@ -1270,8 +1139,6 @@ impl IdentityCreationControlProof {
             audience_id: self.audience_id.clone(),
             origin: self.origin.clone(),
             trust_domain: self.trust_domain.clone(),
-            issued_at: self.issued_at,
-            expires_at: self.expires_at,
             verification_key_multibase: self.verification_key_multibase.clone(),
             signature_algorithm: self.signature_algorithm,
         }
@@ -1282,8 +1149,6 @@ impl IdentityCreationControlProof {
 #[derive(Clone, Debug)]
 pub struct UnsignedIdentityCreationControlProofBody {
     pub proof_kind: IdentityCreationControlProofKind,
-    pub challenge_id: String,
-    pub challenge: String,
     pub purpose: IdentityBindingPurpose,
     pub account_subject: Hash,
     pub principal_id: DidCoreId,
@@ -1302,8 +1167,6 @@ pub struct UnsignedIdentityCreationControlProofBody {
     pub audience_id: DidCoreId,
     pub origin: WebOrigin,
     pub trust_domain: TrustDomainId,
-    pub issued_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
     pub verification_key_multibase: String,
     pub signature_algorithm: DetachedSignatureAlgorithm,
 }
@@ -1331,8 +1194,6 @@ impl UnsignedIdentityCreationControlProof {
         let body = self.body;
         let proof = IdentityCreationControlProof {
             proof_kind: body.proof_kind,
-            challenge_id: body.challenge_id,
-            challenge: body.challenge,
             purpose: body.purpose,
             account_subject: body.account_subject,
             principal_id: body.principal_id,
@@ -1351,8 +1212,6 @@ impl UnsignedIdentityCreationControlProof {
             audience_id: body.audience_id,
             origin: body.origin,
             trust_domain: body.trust_domain,
-            issued_at: body.issued_at,
-            expires_at: body.expires_at,
             verification_key_multibase: body.verification_key_multibase,
             signature_algorithm: body.signature_algorithm,
             signature: signature.into_string(),
@@ -1369,7 +1228,6 @@ fn validate_identity_creation_control_proof_body(
         || body.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
         || body.lease_fence == 0
         || body.did_version_id.is_empty()
-        || body.expires_at <= body.issued_at
         || body.signature_algorithm != DetachedSignatureAlgorithm::Ed25519
         || project_did_to_core_id(&body.did)?.as_str() != body.principal_id.as_str()
     {
@@ -1386,8 +1244,6 @@ fn identity_creation_control_proof_signing_bytes(
     validate_identity_creation_control_proof_body(body)?;
     let value = serde_json::json!({
         "proof_kind": body.proof_kind,
-        "challenge_id": &body.challenge_id,
-        "challenge": &body.challenge,
         "purpose": body.purpose,
         "account_subject": &body.account_subject,
         "principal_id": &body.principal_id,
@@ -1406,8 +1262,6 @@ fn identity_creation_control_proof_signing_bytes(
         "audience_id": &body.audience_id,
         "origin": &body.origin,
         "trust_domain": &body.trust_domain,
-        "issued_at": canonical::format_timestamp_canonical(body.issued_at),
-        "expires_at": canonical::format_timestamp_canonical(body.expires_at),
         "verification_key_multibase": &body.verification_key_multibase,
         "signature_algorithm": body.signature_algorithm,
     });
@@ -1625,163 +1479,24 @@ pub struct AccountBindingReceipt {
     pub registration_anchor_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
-    pub proof: PayloadProof,
-}
-
-#[derive(Serialize)]
-struct AccountBindingReceiptPayload<'a> {
-    binding_state: AccountBindingState,
-    binding_kind: AccountBindingKind,
-    account_authority_id: &'a DidCoreId,
-    account_subject: &'a Hash,
-    principal_id: &'a DidCoreId,
-    did: &'a Did,
-    did_version_id: &'a str,
-    control_key_digest: &'a Hash,
-    identity_creation_lease_id: &'a str,
-    lease_fence: u64,
-    operation_status: IdentityCreationOperationStatus,
-    registration_anchor_digest: &'a Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    issued_at: DateTime<Utc>,
-}
-
-#[derive(Serialize)]
-struct AccountBindingReceiptProofBinding<'a> {
-    context: &'static str,
-    payload_digest: &'a Hash,
-    account_authority_id: &'a DidCoreId,
-    account_subject: &'a Hash,
-    principal_id: &'a DidCoreId,
-    did: &'a Did,
-    did_version_id: &'a str,
-    control_key_digest: &'a Hash,
-    verification_method: &'a DidUrl,
-    created_at: String,
 }
 
 impl AccountBindingReceipt {
-    pub fn canonical_payload_digest(&self) -> Result<Hash> {
-        let payload = AccountBindingReceiptPayload {
-            binding_state: self.binding_state,
-            binding_kind: self.binding_kind,
-            account_authority_id: &self.account_authority_id,
-            account_subject: &self.account_subject,
-            principal_id: &self.principal_id,
-            did: &self.did,
-            did_version_id: &self.did_version_id,
-            control_key_digest: &self.control_key_digest,
-            identity_creation_lease_id: &self.identity_creation_lease_id,
-            lease_fence: self.lease_fence,
-            operation_status: self.operation_status,
-            registration_anchor_digest: &self.registration_anchor_digest,
-            issued_at: self.issued_at,
-        };
-        Hash::new(canonical::canonical_sha256(&payload)?).map_err(Into::into)
-    }
-
+    /// An authenticated registration response is local to the issuing connection.
     pub fn validate_shape(&self) -> Result<()> {
-        self.proof.validate_production()?;
-        self.validate_proof_binding_fields()
-    }
-
-    fn validate_proof_binding_fields(&self) -> Result<()> {
-        self.proof.unsigned().validate_production()?;
-        let proof_controller = self
-            .proof
-            .verification_method
-            .as_str()
-            .split_once('#')
-            .map(|(controller, _)| controller)
-            .ok_or_else(|| {
-                WireError::Protocol(
-                    "account binding receipt verification_method requires a fragment".to_owned(),
-                )
-            })?;
-        let proof_controller = project_did_to_core_id(&Did::new(proof_controller.to_owned())?)?;
-        let branch_valid = !self.identity_creation_lease_id.is_empty()
-            && self.lease_fence > 0
-            && (self.binding_kind != AccountBindingKind::PublishedDid
-                || self.operation_status == IdentityCreationOperationStatus::Accepted);
-        let expected_digest = self.canonical_payload_digest()?;
-        if !branch_valid
+        if self.identity_creation_lease_id.is_empty()
+            || self.lease_fence == 0
             || self.did_version_id.is_empty()
-            || project_did_to_core_id(&self.did)?.as_str() != self.principal_id.as_str()
-            || self.proof.created_at != self.issued_at
-            || self
-                .proof
-                .payload_digest
-                .as_ref()
-                .is_some_and(|digest| digest != &expected_digest)
-            || proof_controller != self.account_authority_id
+            || project_did_to_core_id(&self.did)? != self.principal_id
+            || (self.binding_kind == AccountBindingKind::PublishedDid
+                && self.operation_status != IdentityCreationOperationStatus::Accepted)
         {
             return Err(WireError::Protocol(
-                "account binding receipt proof does not bind the complete receipt".to_owned(),
+                "invalid registration binding metadata".into(),
             ));
         }
         Ok(())
     }
-
-    /// Canonical detached-JWS binding object for the Account Authority proof.
-    pub fn canonical_proof_binding_bytes(&self) -> Result<Vec<u8>> {
-        // The binding bytes are needed before the detached JWS exists. Validate
-        // the fully typed unsigned proof metadata and every receipt binding,
-        // but deliberately do not require the final signature at this stage.
-        self.validate_proof_binding_fields()?;
-        let payload_digest = self.canonical_payload_digest()?;
-        canonical::canonical_json_bytes(&AccountBindingReceiptProofBinding {
-            context: arkret_wire::ProofContextId::ACCOUNT_BINDING_RECEIPT_PROOF_V1,
-            payload_digest: &payload_digest,
-            account_authority_id: &self.account_authority_id,
-            account_subject: &self.account_subject,
-            principal_id: &self.principal_id,
-            did: &self.did,
-            did_version_id: &self.did_version_id,
-            control_key_digest: &self.control_key_digest,
-            verification_method: &self.proof.verification_method,
-            created_at: canonical::format_timestamp_canonical(self.proof.created_at),
-        })
-        .map_err(Into::into)
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum CursorRevokeScope {
-    ThisCursor,
-    SameDevice,
-    SameSession,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-/// Wire boundary: `service-operation-dtos.schema.json#/$defs/AccountCursorRevokeRequestBody`.
-#[serde(deny_unknown_fields)]
-pub struct AccountCursorRevokeRequestBody {
-    pub cursor: String,
-    pub reason_code: ReasonCode,
-    #[serde(default = "default_cursor_revoke_scope")]
-    pub revoke_scope: CursorRevokeScope,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-/// Wire boundary: `service-operation-dtos.schema.json#/$defs/AccountCursorRevokeResponseBody`.
-#[serde(deny_unknown_fields)]
-pub struct AccountCursorRevokeResponseBody {
-    pub revoked: bool,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
-    pub expires_at: Option<DateTime<Utc>>,
-}
-
-fn default_cursor_revoke_scope() -> CursorRevokeScope {
-    CursorRevokeScope::ThisCursor
 }
 
 #[cfg(test)]
@@ -1794,8 +1509,6 @@ mod account_data_tests {
     fn identity_creation_control_signature_covers_algorithm_and_excludes_signature() {
         let value = json!({
             "proof_kind": "did_webvh_inception_update_key",
-            "challenge_id": "challenge-identity-creation-1",
-            "challenge": "challenge-material-0123456789",
             "purpose": "account_binding_and_pcr_genesis",
             "account_subject": format!("sha256:{}", "1".repeat(64)),
             "principal_id": "ak:did_core:web:alice.example",
@@ -1814,8 +1527,6 @@ mod account_data_tests {
             "audience_id": "ak:did_core:web:authority.example",
             "origin": "https://client.example",
             "trust_domain": "ak:trust_domain:example.net",
-            "issued_at": "2026-09-19T00:00:00.000Z",
-            "expires_at": "2026-09-19T00:05:00.000Z",
             "verification_key_multibase": "z6Mkh6h1dMiHWPXNm45oJZhVjZVZJHhZ8cQSRg2WQ2Yh8wXH",
             "signature_algorithm": "Ed25519",
             "signature": "A".repeat(86)
@@ -1827,6 +1538,11 @@ mod account_data_tests {
         assert!(signing_bytes.contains("\"signature_algorithm\":\"Ed25519\""));
         assert!(!signing_bytes.contains("\"signature\":"));
 
+        for retired in ["challenge", "challenge_id", "issued_at", "expires_at"] {
+            let mut invalid = value.clone();
+            invalid[retired] = json!("retired");
+            assert!(serde_json::from_value::<IdentityCreationControlProof>(invalid).is_err());
+        }
         let mut missing_algorithm = value;
         missing_algorithm
             .as_object_mut()
@@ -1880,10 +1596,26 @@ mod account_data_tests {
         let summary: AccountDeviceSummary = serde_json::from_value(value.clone()).unwrap();
         assert!(summary.validate().is_err());
 
-        value["authorized_event_ref"] =
+        value["authorized_event_id"] =
             json!("ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e");
         let summary: AccountDeviceSummary = serde_json::from_value(value.clone()).unwrap();
         summary.validate().unwrap();
+
+        let mut survivor = value.clone();
+        survivor["verification_source"] = json!("reconfirmation");
+        let verified: AccountDeviceSummary = serde_json::from_value(survivor.clone()).unwrap();
+        verified.validate().unwrap();
+        assert_eq!(serde_json::to_value(&verified).unwrap(), survivor);
+        survivor["verification_state"] = json!("stale");
+        survivor["status"] = json!("generation_fenced");
+        let stale: AccountDeviceSummary = serde_json::from_value(survivor.clone()).unwrap();
+        stale.validate().unwrap();
+        survivor
+            .as_object_mut()
+            .unwrap()
+            .remove("verification_source");
+        let missing: AccountDeviceSummary = serde_json::from_value(survivor).unwrap();
+        assert!(missing.validate().is_err());
 
         let mut retired = value.clone();
         retired["signer_resolution_evidence_ref"] =
@@ -1901,13 +1633,13 @@ mod account_handoff_tests {
     use super::*;
 
     #[test]
-    fn account_binding_receipt_signing_transcript_accepts_unsigned_typed_proof_only() {
+    fn account_binding_receipt_rejects_portable_proofs() {
         let now = Utc::now();
         let authority_did = Did::new("did:webvh:z6mkaccountauthority:auth.example").unwrap();
         let authority_core_id = project_did_to_core_id(&authority_did).unwrap();
         let principal_did = Did::new("did:webvh:z6mkprincipal:example.com").unwrap();
         let principal_core_id = project_did_to_core_id(&principal_did).unwrap();
-        let mut receipt = AccountBindingReceipt {
+        let receipt = AccountBindingReceipt {
             binding_state: AccountBindingState::Bound,
             binding_kind: AccountBindingKind::IdentityCreation,
             account_authority_id: authority_core_id,
@@ -1921,24 +1653,11 @@ mod account_handoff_tests {
             operation_status: IdentityCreationOperationStatus::Accepted,
             registration_anchor_digest: Hash::new(format!("sha256:{}", "c".repeat(64))).unwrap(),
             issued_at: now,
-            proof: PayloadProof {
-                verification_method: DidUrl::new(
-                    "did:webvh:z6mkaccountauthority:auth.example#service-key-1".to_owned(),
-                )
-                .unwrap(),
-                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
-                created_at: now,
-                domain: None,
-                audience: None,
-                proof_purpose: None,
-                signature: None,
-                jws: Some(String::new()),
-            },
         };
-        receipt.proof.payload_digest = Some(receipt.canonical_payload_digest().unwrap());
-
-        receipt.canonical_proof_binding_bytes().unwrap();
-        assert!(receipt.validate_shape().is_err());
+        receipt.validate_shape().unwrap();
+        let mut value = serde_json::to_value(&receipt).unwrap();
+        value["proof"] = serde_json::json!({});
+        assert!(serde_json::from_value::<AccountBindingReceipt>(value).is_err());
     }
 
     fn realm_authority_handoff_request_body() -> AccountHandoffRequestBody {
@@ -2187,129 +1906,5 @@ mod account_handoff_tests {
                 .can_control_identity()
         );
         assert!(IdentityCreationRecoveryKeyState::ExistingValidatedDurable.can_control_identity());
-    }
-}
-
-pub const ACCOUNT_LIFECYCLE_PROOF_SCHEMA: &str = SchemaId::ACCOUNT_OPERATIONS_V1;
-
-/// Closed authorization factor set for the account lifecycle commands.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AccountLifecycleProofKind {
-    DidBoundSignature,
-    PairedDeviceProof,
-    PasskeyAssertion,
-    OidcCodeExchange,
-    AgentKeyProof,
-}
-
-// Field declaration order is byte-for-byte the properties order of
-// account-operations.schema.json#/$defs/account_lifecycle_proof.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AccountLifecycleProof {
-    pub proof_kind: AccountLifecycleProofKind,
-    pub challenge: String,
-    pub request_canonical_digest: Hash,
-    pub audience_id: DidCoreId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub verification_method: Option<DidUrl>,
-    pub signature: String,
-}
-
-/// Maximum issued lifetime of an account lifecycle proof, in seconds.
-pub const ACCOUNT_LIFECYCLE_PROOF_MAX_LIFETIME_SECONDS: i64 = 15 * 60;
-
-impl AccountLifecycleProof {
-    pub fn session_revoke_request_digest(
-        actor_id: &DidCoreId,
-        service_id: &DidCoreId,
-        session_device_id: &DeviceId,
-        target_session_grant_id: Option<&SessionGrantId>,
-        target_device_id: Option<&DeviceId>,
-        all_sessions: bool,
-    ) -> Result<Hash> {
-        let request = json!({
-            "schema": SchemaId::ACCOUNT_OPERATIONS_V1,
-            "operation": ServiceOperationId::GATE_ACCOUNT_COMMAND_REVOKE_SESSION_V1,
-            "actor_id": actor_id,
-            "service_id": service_id,
-            "session_device_id": session_device_id,
-            "target_session_grant_id": target_session_grant_id,
-            "target_device_id": target_device_id,
-            "all_sessions": all_sessions,
-        });
-        Ok(Hash::new(canonical::canonical_sha256(&request)?)?)
-    }
-
-    pub fn canonical_signing_bytes(&self) -> Result<Vec<u8>> {
-        let signing_input = json!({
-            "schema": ACCOUNT_LIFECYCLE_PROOF_SCHEMA,
-            "proof_kind": &self.proof_kind,
-            "challenge": &self.challenge,
-            "request_canonical_digest": &self.request_canonical_digest,
-            "audience_id": &self.audience_id,
-            "issued_at": arkret_canonical::format_timestamp_canonical(self.issued_at),
-            "expires_at": arkret_canonical::format_timestamp_canonical(self.expires_at),
-            "verification_method": &self.verification_method,
-        });
-        Ok(canonical::canonical_json_bytes(&signing_input)?)
-    }
-
-    pub fn validate_shape(&self) -> Result<()> {
-        if self.challenge.chars().count() < 16 {
-            return Err(WireError::Protocol(
-                "account lifecycle proof challenge is too short".to_owned(),
-            ));
-        }
-        if self.signature.is_empty() {
-            return Err(WireError::Protocol(
-                "account lifecycle proof requires a signature".to_owned(),
-            ));
-        }
-        if self.expires_at <= self.issued_at
-            || (self.expires_at - self.issued_at).num_seconds()
-                > ACCOUNT_LIFECYCLE_PROOF_MAX_LIFETIME_SECONDS
-        {
-            return Err(WireError::Protocol(
-                "account lifecycle proof lifetime exceeds the 15 minute ceiling".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-#[cfg(test)]
-mod cursor_revoke_response_contract_tests {
-    use serde_json::json;
-
-    use super::*;
-
-    #[test]
-    fn cursor_revoke_expiry_is_optional_canonical_and_non_null() {
-        let absent: AccountCursorRevokeResponseBody =
-            serde_json::from_value(json!({"revoked":true})).unwrap();
-        assert!(absent.expires_at.is_none());
-        assert_eq!(
-            serde_json::to_value(absent).unwrap(),
-            json!({"revoked":true})
-        );
-        let present = json!({"revoked":true,"expires_at":"2026-10-26T00:00:00.000Z"});
-        let parsed: AccountCursorRevokeResponseBody =
-            serde_json::from_value(present.clone()).unwrap();
-        assert!(parsed.expires_at.is_some());
-        assert_eq!(serde_json::to_value(parsed).unwrap(), present);
-        for invalid in [
-            json!({}),
-            json!({"revoked":true,"expires_at":null}),
-            json!({"revoked":true,"expires_at":"2026-10-26T00:00:00+00:00"}),
-            json!({"revoked":true,"unexpected":true}),
-        ] {
-            assert!(serde_json::from_value::<AccountCursorRevokeResponseBody>(invalid).is_err());
-        }
     }
 }

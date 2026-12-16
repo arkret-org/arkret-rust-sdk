@@ -1,13 +1,13 @@
 //! Device-pairing challenge and target-possession DTOs.
 
 use arkret_wire::{
-    AccountId, Base64UrlString, DeviceId, DidKey, EventAdmissionSubmission, EventId, Hash,
+    AccountId, Base64UrlString, DeviceId, DidKey, EventAdmissionSubmission, EventId,
     NonEmptyString, Result, WireError, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::events_payloads::{DeviceAuthorizationBindingKind, SignatureMaterial};
+use crate::events_payloads::SignatureMaterial;
 use crate::governance::agent_artifacts::{AgentGrantView, DeviceMetadata, PublicKey};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -132,6 +132,17 @@ impl From<DevicePairingNonce> for String {
     }
 }
 
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PairingProofContext {
+    pub gate_audience_uri: String,
+    pub client_nonce: DevicePairingNonce,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: DateTime<Utc>,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingTargetProof {
@@ -140,16 +151,11 @@ pub struct DevicePairingTargetProof {
     pub device_public_key_did: DidKey,
     pub hpke_key: NonEmptyString,
     pub algorithms: Vec<NonEmptyString>,
-    pub device_key_algorithm: DevicePairingTargetKeyAlgorithm,
-    pub authorization_binding_kind: DeviceAuthorizationBindingKind,
-    pub pairing_challenge_transcript_digest: Hash,
+    pub gate_audience_uri: String,
+    pub client_nonce: DevicePairingNonce,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: DateTime<Utc>,
     pub device_signature: SignatureMaterial,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DevicePairingTargetKeyAlgorithm {
-    #[serde(rename = "Ed25519")]
-    Ed25519,
 }
 
 #[derive(Clone, Debug)]
@@ -159,7 +165,7 @@ pub struct UnsignedDevicePairingTargetProof {
     device_public_key_did: DidKey,
     hpke_key: NonEmptyString,
     algorithms: Vec<NonEmptyString>,
-    pairing_challenge_transcript_digest: Hash,
+    context: PairingProofContext,
 }
 
 impl UnsignedDevicePairingTargetProof {
@@ -169,7 +175,7 @@ impl UnsignedDevicePairingTargetProof {
         device_public_key_did: DidKey,
         hpke_key: NonEmptyString,
         algorithms: Vec<NonEmptyString>,
-        pairing_challenge_transcript_digest: Hash,
+        context: PairingProofContext,
     ) -> Result<Self> {
         account_id.validate()?;
         if algorithms.is_empty()
@@ -187,7 +193,7 @@ impl UnsignedDevicePairingTargetProof {
             device_public_key_did,
             hpke_key,
             algorithms,
-            pairing_challenge_transcript_digest,
+            context,
         })
     }
 
@@ -198,7 +204,7 @@ impl UnsignedDevicePairingTargetProof {
             self.device_id.as_str(),
             self.device_public_key_did.as_str(),
             self.hpke_key.as_str(),
-            self.pairing_challenge_transcript_digest.as_str(),
+            &self.context,
         )
     }
 
@@ -209,28 +215,31 @@ impl UnsignedDevicePairingTargetProof {
             device_public_key_did: self.device_public_key_did,
             hpke_key: self.hpke_key,
             algorithms: self.algorithms,
-            device_key_algorithm: DevicePairingTargetKeyAlgorithm::Ed25519,
-            authorization_binding_kind: DeviceAuthorizationBindingKind::AcceptedDevice,
-            pairing_challenge_transcript_digest: self.pairing_challenge_transcript_digest,
+            gate_audience_uri: self.context.gate_audience_uri,
+            client_nonce: self.context.client_nonce,
+            issued_at: self.context.issued_at,
             device_signature,
         }
     }
 }
 
 impl DevicePairingTargetProof {
-    pub fn signing_input(&self) -> Result<Vec<u8>> {
-        if self.authorization_binding_kind != DeviceAuthorizationBindingKind::AcceptedDevice {
-            return Err(WireError::Protocol(
-                "pairing target attestation must use accepted_device binding".into(),
-            ));
+    pub fn context(&self) -> PairingProofContext {
+        PairingProofContext {
+            gate_audience_uri: self.gate_audience_uri.clone(),
+            client_nonce: self.client_nonce.clone(),
+            issued_at: self.issued_at,
         }
+    }
+
+    pub fn signing_input(&self) -> Result<Vec<u8>> {
         UnsignedDevicePairingTargetProof::new(
             self.account_id.clone(),
             self.device_id.clone(),
             self.device_public_key_did.clone(),
             self.hpke_key.clone(),
             self.algorithms.clone(),
-            self.pairing_challenge_transcript_digest.clone(),
+            self.context(),
         )?
         .signing_input()
     }
@@ -242,28 +251,25 @@ pub(crate) fn device_pairing_target_proof_signing_input(
     device_id: &str,
     device_public_key_did: &str,
     hpke_key: &str,
-    pairing_challenge_transcript_digest: &str,
+    context: &PairingProofContext,
 ) -> Result<Vec<u8>> {
     #[derive(Serialize)]
     struct SigningObject<'a> {
         account_id: &'a AccountId,
         algorithms: &'a [NonEmptyString],
-        authorization_binding_kind: DeviceAuthorizationBindingKind,
         device_id: &'a str,
-        device_key_algorithm: &'static str,
         device_public_key_did: &'a str,
         hpke_key: &'a str,
-        pairing_challenge_transcript_digest: &'a str,
+        #[serde(flatten)]
+        context: &'a PairingProofContext,
     }
     let object = SigningObject {
         account_id,
         algorithms,
-        authorization_binding_kind: DeviceAuthorizationBindingKind::AcceptedDevice,
         device_id,
-        device_key_algorithm: "Ed25519",
         device_public_key_did,
         hpke_key,
-        pairing_challenge_transcript_digest,
+        context,
     };
     let mut bytes = b"ak.device_authorize_accepted_device_possession_proof.v1\n".to_vec();
     bytes.extend(canonical::canonical_json_bytes(&object)?);
@@ -273,7 +279,11 @@ pub(crate) fn device_pairing_target_proof_signing_input(
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct DevicePairingStageRequestBody {
+pub struct DevicePairingCreateRequestBody {
+    pub device_id: DeviceId,
+    pub hpke_key: NonEmptyString,
+    pub algorithms: Vec<NonEmptyString>,
+    pub target_proof: DevicePairingTargetProof,
     pub new_device_public_key: PublicKey,
     pub client_nonce: DevicePairingNonce,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -285,7 +295,8 @@ pub struct DevicePairingStageRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct DevicePairingStageResponseBody {
+pub struct DevicePairingCreateResponseBody {
+    pub state: DevicePairingState,
     pub device_pairing_request_id: DevicePairingRequestId,
     pub pairing_code: DevicePairingCode,
     pub gate_audience_uri: String,
@@ -298,7 +309,7 @@ pub struct DevicePairingStageResponseBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingBootstrap {
-    pub arkret_base_url: String,
+    pub station_base_url: String,
     pub device_pairing_request_id: DevicePairingRequestId,
     pub pairing_code: DevicePairingCode,
     pub new_device_public_key: PublicKey,
@@ -317,27 +328,11 @@ pub struct DevicePairingBootstrap {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DevicePairingState {
-    Staged,
     ReadyForClaim,
+    CandidatePending,
+    CandidateSigned,
     Authorized,
     Expired,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DevicePairingFinalizeRequestBody {
-    pub device_pairing_request_id: DevicePairingRequestId,
-    pub pairing_code: DevicePairingCode,
-    pub target_proof: DevicePairingTargetProof,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DevicePairingFinalizeResponseBody {
-    pub device_pairing_request_id: DevicePairingRequestId,
-    pub state: DevicePairingState,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -370,15 +365,71 @@ pub struct DevicePairingStatusRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingStatusResponseBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub candidate: Option<arkret_wire::EndpointCapabilityProposal>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub candidate_digest: Option<arkret_wire::Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub candidate_pop_signature: Option<Base64UrlString>,
     pub state: DevicePairingState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: Option<EventId>,
 }
 
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DevicePairingProposeRequestBody {
+    pub device_pairing_request_id: DevicePairingRequestId,
+    pub pairing_code: DevicePairingCode,
+    pub candidate: arkret_wire::EndpointCapabilityProposal,
+}
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DevicePairingConfirmRequestBody {
+    pub device_pairing_request_id: DevicePairingRequestId,
+    pub pairing_code: DevicePairingCode,
+    pub candidate_digest: arkret_wire::Hash,
+    pub candidate_pop_signature: Base64UrlString,
+}
 impl DevicePairingStatusResponseBody {
     pub fn validate(&self) -> Result<()> {
+        let signed = self.state == DevicePairingState::CandidateSigned;
+        let exchange = signed || self.state == DevicePairingState::CandidatePending;
+        if self.candidate.is_some() != exchange
+            || self.candidate_digest.is_some() != exchange
+            || self.candidate_pop_signature.is_some() != signed
+        {
+            return Err(WireError::Protocol(
+                "unexpected candidate fields for pairing state".into(),
+            ));
+        }
+        if let (Some(candidate), Some(digest)) = (&self.candidate, &self.candidate_digest)
+            && (!matches!(
+                candidate.endpoint_subject,
+                arkret_wire::EndpointSubject::HumanDevice { .. }
+            ) || digest.as_str() != arkret_canonical::canonical_sha256(candidate)?)
+        {
+            return Err(WireError::Protocol(
+                "pairing candidate subject or digest mismatch".into(),
+            ));
+        }
         let authorized = self.state == DevicePairingState::Authorized;
         if authorized != self.device_id.is_some()
             || authorized != self.authorized_event_ref.is_some()
@@ -411,6 +462,7 @@ pub struct AccountDevicePairRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct AccountDevicePairResponseBody {
     pub device_id: DeviceId,
+    #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_grant: Option<AgentGrantView>,

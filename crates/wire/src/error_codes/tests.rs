@@ -35,9 +35,9 @@ fn unknown_reason_code_rejects_invalid_wire_syntax() {
 fn non_enumerating_not_found_is_bound_to_its_registered_operations() {
     use crate::{OperationSpecificError, ServiceOperationId};
     for operation in [
-        ServiceOperationId::PeerStrandWatchReadCurrentV1,
+        ServiceOperationId::PeerRealmActorMaterialReadResolveV1,
         ServiceOperationId::EdgeAppletGhostReadResolveV1,
-        ServiceOperationId::SelfRealmActorReadMaterialV1,
+        ServiceOperationId::SelfRealmActorMaterialReadResolveV1,
     ] {
         assert!(
             operation

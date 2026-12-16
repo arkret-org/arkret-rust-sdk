@@ -108,15 +108,14 @@ fn fresh_root_block_signs_only_the_real_ciphertext_and_opens_the_complete_frozen
                 32
             );
             let ciphertext = base64url_decode(value["ciphertext"].as_str().unwrap()).unwrap();
-            assert_eq!(
-                value["ciphertext_digest"],
-                arkret_canonical::sha256_digest(&ciphertext)
-            );
+            assert!(!ciphertext.is_empty());
+            assert!(value.get("ciphertext_digest").is_none());
             signed = bytes.to_vec();
             Ok(f.signing.sign(bytes).to_bytes().to_vec())
         })
         .unwrap();
     assert_eq!(signed, envelope.signing_payload_bytes().unwrap());
+    envelope.validate_ciphertext_digest().unwrap();
     assert_eq!(content_root_backup_info(&envelope).unwrap(), f.info);
     let bag = open_content_root_backup(&envelope, &f.private, |bytes, proof| {
         let signature =

@@ -26,7 +26,8 @@ use super::SignatureMaterial;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceReanchorPayload {
-    pub account_id: AccountId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
     pub recovery_authority_kind: RecoveryAuthorityKind,
     pub recovery_policy_id: PolicyId,
     pub recovery_policy_revision: u64,
@@ -41,7 +42,11 @@ pub struct DeviceReanchorPayload {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DeviceReanchorPayloadWire {
-    account_id: AccountId,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
     recovery_authority_kind: RecoveryAuthorityKind,
     recovery_policy_id: PolicyId,
     recovery_policy_revision: u64,
@@ -60,7 +65,7 @@ impl<'de> Deserialize<'de> for DeviceReanchorPayload {
     {
         let wire = DeviceReanchorPayloadWire::deserialize(deserializer)?;
         let payload = Self {
-            account_id: wire.account_id,
+            account_generation_cert: wire.account_generation_cert,
             recovery_authority_kind: wire.recovery_authority_kind,
             recovery_policy_id: wire.recovery_policy_id,
             recovery_policy_revision: wire.recovery_policy_revision,
@@ -77,6 +82,15 @@ impl<'de> Deserialize<'de> for DeviceReanchorPayload {
 
 impl DeviceReanchorPayload {
     pub fn validate(&self) -> Result<()> {
+        if !self
+            .account_generation_cert
+            .as_ref()
+            .is_some_and(|c| c.device_generation == self.new_device_generation)
+        {
+            return Err(WireError::Protocol(
+                "missing or mismatched reanchor generation certificate".into(),
+            ));
+        }
         if self.recovery_policy_revision == 0 {
             return Err(WireError::Protocol(
                 "device reanchor recovery_policy_revision must be at least 1".to_owned(),
@@ -109,12 +123,22 @@ mod device_reanchor_tests {
     use super::*;
 
     fn payload_value(authority_kind: &str) -> Value {
+        // A DTO shape test. Changing the generation invalidates the KAT
+        // signature, so this carrier must not be used as verified evidence.
+        let fixture =
+            arkret_schema_conformance::spec_json_artifact("fixtures/crypto-signature-fixture.json")
+                .unwrap();
+        let mut certificate =
+            fixture["transcript_kats"]["ak.endpoint_auth.generation_anchor_pop.v1"]["carrier"]
+                .clone();
+        certificate["device_generation"] = json!(8);
+        certificate["previous_generation_cert_digest"] =
+            json!(format!("sha256:{}", "c".repeat(64)));
+        certificate["previous_policy_digest"] = json!(format!("sha256:{}", "d".repeat(64)));
+
         let mut value = json!({
-            "account_id": {
-                "principal_id": "ak:did_core:webvh:z6mkholder",
-                "station_id": "ak:did_core:web:station.example"
-            },
-            "recovery_authority_kind": authority_kind,
+            "account_generation_cert":certificate,
+        "recovery_authority_kind": authority_kind,
             "recovery_policy_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
             "recovery_policy_revision": 3,
             "recovery_session_id": "ak:recovery_session:0198ff00-0000-7000-8000-00000000000c",
@@ -146,11 +170,24 @@ mod device_reanchor_tests {
     }
 
     #[test]
+    fn reanchor_requires_a_matching_generation_certificate() {
+        let mut value = payload_value("pcr_policy");
+        value["account_generation_cert"]["device_generation"] = json!(9);
+        assert!(serde_json::from_value::<DeviceReanchorPayload>(value.clone()).is_err());
+        value
+            .as_object_mut()
+            .unwrap()
+            .remove("account_generation_cert");
+        assert!(serde_json::from_value::<DeviceReanchorPayload>(value).is_err());
+    }
+
+    #[test]
     fn payload_requires_exactly_one_monotonic_generation_step() {
         for (previous, next) in [(0, 1), (7, 7), (7, 9), (u64::MAX, u64::MAX)] {
             let mut value = payload_value("pcr_policy");
             value["previous_device_generation"] = json!(previous);
             value["new_device_generation"] = json!(next);
+            value["account_generation_cert"]["device_generation"] = json!(next);
             assert!(serde_json::from_value::<DeviceReanchorPayload>(value).is_err());
         }
     }
@@ -179,7 +216,6 @@ mod device_reanchor_tests {
     #[test]
     fn unknown_or_missing_members_are_rejected() {
         for member in [
-            "account_id",
             "recovery_authority_kind",
             "recovery_policy_id",
             "recovery_policy_revision",
@@ -208,6 +244,7 @@ pub enum DeviceAuthorizationBindingKind {
     RegistrationAnchor,
     PcrRecovery,
     AcceptedDevice,
+    Reconfirmation,
     RealmManagedDelegation,
 }
 
@@ -216,6 +253,7 @@ impl DeviceAuthorizationBindingKind {
         match self {
             Self::RegistrationAnchor => DomainSeparationId::DEVICE_AUTHORIZE_POSSESSION_PROOF_V1,
             Self::PcrRecovery => DomainSeparationId::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1,
+            Self::Reconfirmation => DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
             Self::AcceptedDevice => {
                 DomainSeparationId::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
             }
@@ -308,8 +346,12 @@ pub enum DeviceAuthorizationScopes {
 #[derive(Clone, Debug, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceAuthorizePayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endpoint_capability_cert: Option<arkret_wire::EndpointCapabilityCert>,
     pub device_id: DeviceId,
-    pub device_public_key_did: NonEmptyString,
+    pub device_public_key_did: arkret_wire::DidKey,
     pub hpke_key: NonEmptyString,
     pub algorithms: Vec<NonEmptyString>,
     pub device_key_algorithm: NonEmptyString,
@@ -327,12 +369,15 @@ pub struct DeviceAuthorizePayload {
     pub authorization_binding_kind: DeviceAuthorizationBindingKind,
     /// PCR-local device generation accepted by the governing Station. This is
     /// never a DID `versionId`.
+    #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
     pub device_signature: SignatureMaterial,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_session_id: Option<RecoverySessionId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pairing_challenge_transcript_digest: Option<Hash>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applet_id: Option<AppletId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -344,8 +389,18 @@ pub struct DeviceAuthorizePayload {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DeviceAuthorizePayloadWire {
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    endpoint_capability_cert: Option<arkret_wire::EndpointCapabilityCert>,
     device_id: DeviceId,
-    device_public_key_did: NonEmptyString,
+    device_public_key_did: arkret_wire::DidKey,
     hpke_key: NonEmptyString,
     algorithms: Vec<NonEmptyString>,
     device_key_algorithm: NonEmptyString,
@@ -360,12 +415,18 @@ struct DeviceAuthorizePayloadWire {
     #[serde(default, deserialize_with = "deserialize_device_authorize_expiry")]
     expires_at: Option<Option<DateTime<Utc>>>,
     authorization_binding_kind: DeviceAuthorizationBindingKind,
+    #[serde(rename = "authorized_device_generation")]
     authorized_generation_ref: u64,
     device_signature: SignatureMaterial,
     #[serde(default)]
     recovery_session_id: Option<RecoverySessionId>,
     #[serde(default)]
     pairing_challenge_transcript_digest: Option<Hash>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_wire::serde_helpers::deserialize_non_null_optional"
+    )]
+    pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
     #[serde(default)]
     applet_id: Option<AppletId>,
     #[serde(
@@ -410,6 +471,8 @@ impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
     {
         let wire = DeviceAuthorizePayloadWire::deserialize(deserializer)?;
         let payload = Self {
+            account_generation_cert: wire.account_generation_cert,
+            endpoint_capability_cert: wire.endpoint_capability_cert,
             device_id: wire.device_id,
             device_public_key_did: wire.device_public_key_did,
             hpke_key: wire.hpke_key,
@@ -424,6 +487,7 @@ impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
             device_signature: wire.device_signature,
             recovery_session_id: wire.recovery_session_id,
             pairing_challenge_transcript_digest: wire.pairing_challenge_transcript_digest,
+            pairing_proof_context: wire.pairing_proof_context,
             applet_id: wire.applet_id,
             expected_control_commit_id: wire.expected_control_commit_id,
             expected_device_commit_id: wire.expected_device_commit_id,
@@ -439,6 +503,84 @@ impl DeviceAuthorizePayload {
     pub fn validate_wire_constraints(&self) -> std::result::Result<(), &'static str> {
         if self.device_key_algorithm.as_str() != "Ed25519" {
             return Err("device_authorize_device_key_algorithm_unsupported");
+        }
+        let generation = self.authorized_generation_ref;
+        let algorithms_match = |names: &[String]| {
+            names
+                .iter()
+                .map(String::as_str)
+                .eq(self.algorithms.iter().map(NonEmptyString::as_str))
+        };
+        match (
+            &self.authorization_binding_kind,
+            &self.account_generation_cert,
+            &self.endpoint_capability_cert,
+        ) {
+            (
+                DeviceAuthorizationBindingKind::RegistrationAnchor
+                | DeviceAuthorizationBindingKind::PcrRecovery,
+                Some(cert),
+                None,
+            ) if cert.anchor_device_id == self.device_id
+                && cert.device_generation == generation
+                && algorithms_match(&cert.anchor_algorithms)
+                && matches!(&self.authorized_by,DeviceOrPrincipalRef::Principal(p) if p==&cert.account_id.principal_id) =>
+                {}
+            (
+                DeviceAuthorizationBindingKind::AcceptedDevice
+                | DeviceAuthorizationBindingKind::Reconfirmation,
+                None,
+                Some(cert),
+            ) if cert.device_generation == generation
+                && cert.validate_shape().is_ok()
+                && matches!(&cert.endpoint_subject,arkret_wire::EndpointSubject::HumanDevice{device_id,algorithms,..} if device_id==&self.device_id&&algorithms_match(algorithms))
+                && matches!(&self.authorized_by,DeviceOrPrincipalRef::DeviceId(id) if id==&cert.issuer_device_id) =>
+                {}
+            (DeviceAuthorizationBindingKind::RealmManagedDelegation, None, None) => {}
+            _ => return Err("device_authorize_endpoint_authority_mismatch"),
+        }
+        // Signed endpoint material must match the exact device keys in the
+        // original Event, even when both credentials are independently valid.
+        let keys = if let Some(cert) = &self.account_generation_cert {
+            Some((&cert.anchor_signing_key, &cert.anchor_hpke_key))
+        } else if let Some(cert) = &self.endpoint_capability_cert {
+            let arkret_wire::EndpointSubject::HumanDevice {
+                signing_key,
+                hpke_key,
+                ..
+            } = &cert.endpoint_subject
+            else {
+                return Err("expected_human_device_endpoint");
+            };
+            if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation
+                && (cert.device_generation < 2
+                    || cert.not_before != self.not_before
+                    || self.expires_at != Some(Some(cert.expires_at))
+                    || !matches!(&self.device_signature,SignatureMaterial::NonEmptyString(sig) if sig.as_str()==cert.candidate_pop_signature.as_str()))
+            {
+                return Err("device_reconfirmation_authority_mismatch");
+            }
+            Some((signing_key, hpke_key))
+        } else {
+            None
+        };
+        if let Some((signing_key, hpke_key)) = keys {
+            let did = self
+                .device_public_key_did
+                .as_str()
+                .strip_prefix("did:key:")
+                .ok_or("invalid_endpoint_device_key")?;
+            let ed = arkret_canonical::decode_ed25519_multibase(did)
+                .map_err(|_| "invalid_endpoint_device_key")?;
+            let hpke = arkret_canonical::decode_multibase_base58btc(self.hpke_key.as_str())
+                .map_err(|_| "invalid_endpoint_hpke_key")?;
+            if arkret_canonical::base64url_encode(ed) != signing_key.as_str()
+                || hpke.len() != 34
+                || hpke[..2] != [0xec, 1]
+                || arkret_canonical::base64url_encode(&hpke[2..]) != hpke_key.as_str()
+            {
+                return Err("device_authorize_endpoint_key_mismatch");
+            }
         }
         if self.authorized_generation_ref == 0 {
             return Err("device_authorize_generation_ref_must_be_positive");
@@ -458,6 +600,8 @@ impl DeviceAuthorizePayload {
         }
         if (self.authorization_binding_kind == DeviceAuthorizationBindingKind::AcceptedDevice)
             != self.pairing_challenge_transcript_digest.is_some()
+            || self.pairing_proof_context.is_some()
+                != self.pairing_challenge_transcript_digest.is_some()
         {
             return Err("device_authorize_pairing_challenge_binding_mismatch");
         }
@@ -468,8 +612,11 @@ impl DeviceAuthorizePayload {
             ) if self.recovery_session_id.is_none() => {}
             (DeviceAuthorizationBindingKind::PcrRecovery, DeviceOrPrincipalRef::Principal(_))
                 if self.recovery_session_id.is_some() => {}
-            (DeviceAuthorizationBindingKind::AcceptedDevice, DeviceOrPrincipalRef::DeviceId(_))
-                if self.recovery_session_id.is_none() => {}
+            (
+                DeviceAuthorizationBindingKind::AcceptedDevice
+                | DeviceAuthorizationBindingKind::Reconfirmation,
+                DeviceOrPrincipalRef::DeviceId(_),
+            ) if self.recovery_session_id.is_none() => {}
             (
                 DeviceAuthorizationBindingKind::RealmManagedDelegation,
                 DeviceOrPrincipalRef::Principal(_),
@@ -540,7 +687,7 @@ impl DeviceAuthorizePayload {
             "device_public_key_did": self.device_public_key_did, "hpke_key": self.hpke_key,
             "algorithms": self.algorithms, "device_key_algorithm": self.device_key_algorithm,
             "authorized_by": self.authorized_by, "authorization_binding_kind": self.authorization_binding_kind,
-            "authorized_generation_ref": self.authorized_generation_ref,
+            "authorized_device_generation": self.authorized_generation_ref,
             "not_before": canonical::format_timestamp_canonical(self.not_before),
             "expires_at": self.expires_at.flatten().map(canonical::format_timestamp_canonical),
             "scopes": self.scopes, "applet_id": self.applet_id,
@@ -573,18 +720,38 @@ impl DeviceAuthorizePayload {
                 "Realm Device proof requires its full Realm ActorId, not an AccountId".into(),
             ));
         }
-        if self.authorization_binding_kind == DeviceAuthorizationBindingKind::AcceptedDevice {
-            let digest = self
-                .pairing_challenge_transcript_digest
+        if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation {
+            let cert = self
+                .endpoint_capability_cert
                 .as_ref()
-                .expect("validated");
+                .ok_or_else(|| WireError::Protocol("missing reconfirmation certificate".into()))?;
+            if &cert.account_id != subject_account_id {
+                return Err(WireError::Protocol(
+                    "reconfirmation account mismatch".into(),
+                ));
+            }
+            let mut bytes = self
+                .authorization_binding_kind
+                .possession_proof_context()
+                .as_bytes()
+                .to_vec();
+            bytes.push(b'\n');
+            bytes.extend(arkret_canonical::canonical_json_bytes(
+                &arkret_canonical::unsigned_value(
+                    cert,
+                    &["candidate_pop_signature", "issuer_signature"],
+                )?,
+            )?);
+            return Ok(bytes);
+        }
+        if self.authorization_binding_kind == DeviceAuthorizationBindingKind::AcceptedDevice {
             return crate::device_pairing::device_pairing_target_proof_signing_input(
                 subject_account_id,
                 &self.algorithms,
                 self.device_id.as_str(),
                 self.device_public_key_did.as_str(),
                 self.hpke_key.as_str(),
-                digest.as_str(),
+                self.pairing_proof_context.as_ref().expect("validated"),
             );
         }
         let expires_at = self.expires_at.as_ref().and_then(|value| value.as_ref());
@@ -596,7 +763,7 @@ impl DeviceAuthorizePayload {
             "algorithms": self.algorithms,
             "device_key_algorithm": self.device_key_algorithm,
             "authorized_by": authorized_by,
-            "authorized_generation_ref": self.authorized_generation_ref,
+            "authorized_device_generation": self.authorized_generation_ref,
             "not_before": canonical::format_timestamp_canonical(self.not_before),
             "expires_at": expires_at.copied().map(canonical::format_timestamp_canonical),
             "scopes": self.scopes,
@@ -813,18 +980,7 @@ mod device_authorize_tests {
     use super::*;
 
     fn registration_payload_value() -> Value {
-        json!({
-            "device_id": "ak:device:01964137-0000-7000-8000-000000000001",
-            "device_public_key_did": "did:key:z6Mki3devicepublickey",
-            "hpke_key": "z6LSdevicehpke",
-            "algorithms": ["Ed25519", "HPKE-X25519-HKDF-SHA256-AES128GCM"],
-            "device_key_algorithm": "Ed25519",
-            "authorized_by": "ak:did_core:webvh:z6mkcontroller",
-            "not_before": "2026-09-16T00:00:00.000Z",
-            "authorization_binding_kind": "registration_anchor",
-            "authorized_generation_ref": 1,
-            "device_signature": "c2lnbmF0dXJl"
-        })
+        arkret_schema_conformance::registration_authorization_example().unwrap()
     }
 
     #[test]
@@ -838,8 +994,8 @@ mod device_authorize_tests {
         );
 
         let account_id = AccountId::new(
-            DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
-            DidCoreId::new("ak:did_core:webvh:z6mkstation").unwrap(),
+            DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+            DidCoreId::new("ak:did_core:web:home.example").unwrap(),
         );
         let transcript = payload
             .device_possession_signature_input(&account_id)
@@ -847,7 +1003,7 @@ mod device_authorize_tests {
         let (_, body) =
             transcript.split_at(transcript.iter().position(|byte| *byte == b'\n').unwrap() + 1);
         let body: Value = serde_json::from_slice(body).unwrap();
-        assert_eq!(body["authorized_generation_ref"], json!(1));
+        assert_eq!(body["authorized_device_generation"], json!(1));
     }
 
     #[test]
@@ -866,7 +1022,7 @@ mod device_authorize_tests {
         let nullable: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(nullable.expires_at, Some(None));
         assert_eq!(serde_json::to_value(nullable).unwrap(), value);
-        for expiry in ["2026-09-17T00:00:00.000Z", "2026-09-17T00:00:00.123Z"] {
+        for expiry in ["2026-12-17T00:00:00.000Z", "2026-12-17T00:00:00.123Z"] {
             value["expires_at"] = json!(expiry);
             let finite: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
             assert_eq!(finite.expires_at, Some(Some(expiry.parse().unwrap())));
@@ -878,12 +1034,12 @@ mod device_authorize_tests {
     fn authorization_times_reject_noncanonical_wire_spelling() {
         for field in ["not_before", "expires_at"] {
             for invalid in [
-                "2026-09-17T00:00:00Z",
-                "2026-09-17T00:00:00.1Z",
-                "2026-09-17T00:00:00.123456Z",
-                "2026-09-17T00:00:00.123456789Z",
-                "2026-09-17T00:00:00.123+00:00",
-                "2026-09-17T00:00:00.123z",
+                "2026-12-17T00:00:00Z",
+                "2026-12-17T00:00:00.1Z",
+                "2026-12-17T00:00:00.123456Z",
+                "2026-12-17T00:00:00.123456789Z",
+                "2026-12-17T00:00:00.123+00:00",
+                "2026-12-17T00:00:00.123z",
                 "2026-02-30T00:00:00.123Z",
             ] {
                 let mut value = registration_payload_value();
@@ -899,11 +1055,11 @@ mod device_authorize_tests {
     #[test]
     fn possession_transcripts_bind_canonical_milliseconds_after_wire_roundtrip() {
         let account = AccountId::new(
-            DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
-            DidCoreId::new("ak:did_core:webvh:z6mkstation").unwrap(),
+            DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+            DidCoreId::new("ak:did_core:web:home.example").unwrap(),
         );
         for managed in [false, true] {
-            for expiry in ["2026-09-17T00:00:00.000Z", "2026-09-17T00:00:00.123Z"] {
+            for expiry in ["2026-12-17T00:00:00.000Z", "2026-12-17T00:00:00.123Z"] {
                 let mut value = registration_payload_value();
                 value["expires_at"] = json!(expiry);
                 let scopes = arkret_schema_conformance::spec_json_artifact(
@@ -918,6 +1074,10 @@ mod device_authorize_tests {
                     account.principal_id.clone(),
                 ));
                 if managed {
+                    value
+                        .as_object_mut()
+                        .unwrap()
+                        .remove("account_generation_cert");
                     value["authorization_binding_kind"] = json!("realm_managed_delegation");
                     value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
                     value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
@@ -930,7 +1090,7 @@ mod device_authorize_tests {
                 // payload and its proof must freeze the same millisecond.
                 if expiry.ends_with(".123Z") {
                     payload.expires_at =
-                        Some(Some("2026-09-17T00:00:00.123456789Z".parse().unwrap()));
+                        Some(Some("2026-12-17T00:00:00.123456789Z".parse().unwrap()));
                 }
                 let input = if managed {
                     payload
@@ -942,7 +1102,7 @@ mod device_authorize_tests {
                 let body: Value =
                     serde_json::from_slice(input.splitn(2, |byte| *byte == b'\n').nth(1).unwrap())
                         .unwrap();
-                assert_eq!(body["not_before"], "2026-09-16T00:00:00.000Z");
+                assert_eq!(body["not_before"], "2026-12-16T00:00:00.000Z");
                 assert_eq!(body["expires_at"], expiry);
                 let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
                 let mut registry =
@@ -1013,7 +1173,7 @@ mod device_authorize_tests {
         missing
             .as_object_mut()
             .unwrap()
-            .remove("authorized_generation_ref");
+            .remove("authorized_device_generation");
         assert!(serde_json::from_value::<DeviceAuthorizePayload>(missing).is_err());
 
         for invalid in [0, 2] {
@@ -1021,7 +1181,7 @@ mod device_authorize_tests {
             payload
                 .as_object_mut()
                 .unwrap()
-                .insert("authorized_generation_ref".to_owned(), json!(invalid));
+                .insert("authorized_device_generation".to_owned(), json!(invalid));
             assert!(
                 serde_json::from_value::<DeviceAuthorizePayload>(payload).is_err(),
                 "registration generation {invalid} must fail closed"
@@ -1032,25 +1192,37 @@ mod device_authorize_tests {
     #[test]
     fn only_the_accepted_device_target_proof_omits_the_generation_ref() {
         let account_id = AccountId::new(
-            DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
-            DidCoreId::new("ak:did_core:webvh:z6mkstation").unwrap(),
+            DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+            DidCoreId::new("ak:did_core:web:home.example").unwrap(),
         );
         let transcript = |generation: u64| {
             let mut value = registration_payload_value();
-            let object = value.as_object_mut().unwrap();
-            object.insert(
-                "authorized_by".to_owned(),
-                json!("ak:device:01964137-0000-7000-8000-000000000002"),
-            );
-            object.insert(
-                "authorization_binding_kind".to_owned(),
-                json!("accepted_device"),
-            );
-            object.insert(
-                "pairing_challenge_transcript_digest".to_owned(),
-                json!(format!("sha256:{}", "a".repeat(64))),
-            );
-            object.insert("authorized_generation_ref".to_owned(), json!(generation));
+            let vectors = arkret_schema_conformance::spec_json_artifact(
+                "fixtures/crypto-signature-fixture.json",
+            )
+            .unwrap();
+            let mut cert = vectors["transcript_kats"]["ak.endpoint_auth.endpoint_capability_cert.v1"]["carrier"].clone();
+            // The paired target signs prior to issuance. Only compare inputs;
+            // do not use the changed certificate as an authorization proof.
+            cert["device_generation"] = json!(generation);
+            value
+                .as_object_mut()
+                .unwrap()
+                .remove("account_generation_cert");
+            value["device_id"] = cert["endpoint_subject"]["device_id"].clone();
+            value["device_public_key_did"] =
+                json!("did:key:z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2");
+            value["authorized_by"] = cert["issuer_device_id"].clone();
+            value["endpoint_capability_cert"] = cert;
+            value["authorization_binding_kind"] = json!("accepted_device");
+            value["pairing_challenge_transcript_digest"] =
+                json!(format!("sha256:{}", "a".repeat(64)));
+            value["pairing_proof_context"] = json!({
+                "gate_audience_uri":"https://home.example/",
+                "client_nonce":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+                "issued_at":"2026-12-16T00:00:00.000Z"
+            });
+            value["authorized_device_generation"] = json!(generation);
             serde_json::from_value::<DeviceAuthorizePayload>(value)
                 .unwrap()
                 .device_possession_signature_input(&account_id)
@@ -1070,10 +1242,11 @@ mod device_authorize_tests {
         );
         let recovery_transcript = |generation: u64| {
             let mut value = recovery.clone();
+            value["account_generation_cert"]["device_generation"] = json!(generation);
             value
                 .as_object_mut()
                 .unwrap()
-                .insert("authorized_generation_ref".to_owned(), json!(generation));
+                .insert("authorized_device_generation".to_owned(), json!(generation));
             serde_json::from_value::<DeviceAuthorizePayload>(value)
                 .unwrap()
                 .device_possession_signature_input(&account_id)
@@ -1336,7 +1509,7 @@ mod managed_scope_tests {
             "device_public_key_did":"did:key:z6Mkdevice",
             "hpke_key":"z6LShpke", "algorithms":["Ed25519"], "device_key_algorithm":"Ed25519",
             "authorized_by":"ak:did_core:webvh:z6mkcontroller",
-            "authorization_binding_kind":"realm_managed_delegation", "authorized_generation_ref":1,
+            "authorization_binding_kind":"realm_managed_delegation", "authorized_device_generation":1,
             "expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32]),
             "expected_device_commit_id":null,
             "scopes":[{"effective_scope":scope,"actions":["ak.event.read"]}],

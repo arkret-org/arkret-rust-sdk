@@ -385,8 +385,106 @@ where
     }
 }
 
+/// Closed Relation state carried under a primary-conflict-domain selector.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelationStateValue {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub id: Option<RelationId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub effective_scope: Option<ScopeRef>,
+    pub to_ref: RelationEndpoint,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub rank: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub state: Option<RelationState>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    pub state_changed_at: Option<DateTime<Utc>>,
+    pub created_by: ActorId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub updated_by: Option<ActorId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+    )]
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
 impl Relation {
     pub const SCHEMA: &'static str = SchemaId::RELATION_V1;
+
+    /// Restore the object members owned by the Realm and the signed selector.
+    pub fn from_current_value(
+        value: &Value,
+        realm: &RealmId,
+        domain: &RelationPrimaryConflictDomain,
+    ) -> Result<Self> {
+        let mut complete = value.clone();
+        let object = complete
+            .as_object_mut()
+            .ok_or_else(|| WireError::Protocol("expected a Relation current object".into()))?;
+        for (name, source) in [
+            ("schema", Value::String(Self::SCHEMA.into())),
+            ("realm_id", serde_json::to_value(realm)?),
+            (
+                "relation_kind",
+                serde_json::to_value(&domain.relation_kind)?,
+            ),
+            ("from_ref", serde_json::to_value(&domain.from_ref)?),
+        ] {
+            if object.insert(name.into(), source).is_some() {
+                return Err(WireError::Protocol(format!(
+                    "repeated Relation current field {name}"
+                )));
+            }
+        }
+        let relation: Self = serde_json::from_value(complete)?;
+        if &relation.to_current_value(realm, domain)? != value {
+            return Err(WireError::Protocol(
+                "noncanonical Relation current value".into(),
+            ));
+        }
+        Ok(relation)
+    }
+
+    pub fn current_projection(
+        &self,
+        realm: &RealmId,
+        domain: &RelationPrimaryConflictDomain,
+    ) -> Result<RelationStateValue> {
+        Ok(serde_json::from_value(
+            self.to_current_value(realm, domain)?,
+        )?)
+    }
+
+    /// Encode the closed current-state value, distinct from a standalone Relation.
+    pub fn to_current_value(
+        &self,
+        realm: &RealmId,
+        domain: &RelationPrimaryConflictDomain,
+    ) -> Result<Value> {
+        self.validate_current_for_domain(realm, domain)?;
+        let mut value = serde_json::to_value(self)?;
+        let object = value
+            .as_object_mut()
+            .ok_or_else(|| WireError::Protocol("expected a Relation object".into()))?;
+        for key in ["schema", "realm_id", "relation_kind", "from_ref"] {
+            object.remove(key);
+        }
+        Ok(value)
+    }
 
     pub fn validate_current_for_domain(
         &self,

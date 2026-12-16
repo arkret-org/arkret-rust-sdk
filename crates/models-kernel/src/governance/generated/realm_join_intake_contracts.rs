@@ -32,6 +32,7 @@ pub struct PeerRealmJoinBootstrapRequestBody {
 pub struct OwnedAgentContentIntent {
     pub controller_account_id: AccountId,
     pub controller_membership_commit_id: StreamCommitId,
+    #[serde(rename = "agent_key_authorization_event_id")]
     pub agent_key_authorization_ref: arkret_wire::EventId,
     pub action: OwnedAgentContentAction,
     pub effective_scope: arkret_wire::ScopeRef,

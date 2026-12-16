@@ -23,8 +23,12 @@ pub fn material(
     kind: &str,
 ) -> EventContentMaterial {
     let f = fixture();
-    let mut context: ContentContext =
-        serde_json::from_value(f["kat"]["content_context"].clone()).unwrap();
+    let mut context: ContentContext = serde_json::from_value::<
+        arkret_models_crypto::ContentKdfContext,
+    >(f["kat"]["content_context"].clone())
+    .unwrap()
+    .resolve(serde_json::from_value(f["kat"]["root_context"].clone()).unwrap())
+    .unwrap();
     let data = serde_json::to_value(envelope).unwrap();
     context.root_context.effective_scope = scope.clone();
     context.root_context.epoch = envelope.encryption_context.epoch();

@@ -220,7 +220,7 @@ mod tests {
             "issued_at":"2026-11-14T12:00:00.000Z", "expires_at":"2026-11-14T12:05:00.000Z",
             "series_id":fixture["native_packet"]["series_id"],"ciphertext_digest":admission["ciphertext_digest"],
             "kind":if manager {"realm_actor_manager"}else{"realm_actor_device"},
-            "purpose":if manager {"archive_recovery"}else{"series_predecessor"},
+            "unlock_kind":if manager {"archive_recovery"}else{"series_predecessor"},
             "realm_actor_id":admission["realm_actor_id"], "effective_scope":admission["effective_scope"],
             "manager_ref":admission["manager_ref"],"recovery_ref":admission["recovery_ref"],"recipient_ref":admission["recipient_ref"],
             "envelope_digest":admission["envelope_digest"],

@@ -8,13 +8,12 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=35, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=68, aead_profiles=2
+// Entries: proof_contexts=32, exporter_labels=10, digest_suites=3, signature_algorithms=4,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=78, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
 pub enum ProofContextId {
-    AccountBindingReceiptProofV1,
     AccountHandoffAuthenticationProofV1,
     AccountStatusRecordProofV1,
     AccountStatusReplicationReceiptProofV1,
@@ -33,8 +32,6 @@ pub enum ProofContextId {
     JoinGateProofV1,
     KeyBackupDeleteProofV1,
     MimiContentMappingReceiptProofV1,
-    MimiIdentifierQueryOutcomeProofV1,
-    MimiIdentifierQueryRequestProofV1,
     MimiProviderDirectoryProofV1,
     MimiRequestConsentRequestProofV1,
     MimiUpdateConsentRequestProofV1,
@@ -53,7 +50,6 @@ pub enum ProofContextId {
 
 impl ProofContextId {
     pub const ALL: &'static [Self] = &[
-        Self::AccountBindingReceiptProofV1,
         Self::AccountHandoffAuthenticationProofV1,
         Self::AccountStatusRecordProofV1,
         Self::AccountStatusReplicationReceiptProofV1,
@@ -72,8 +68,6 @@ impl ProofContextId {
         Self::JoinGateProofV1,
         Self::KeyBackupDeleteProofV1,
         Self::MimiContentMappingReceiptProofV1,
-        Self::MimiIdentifierQueryOutcomeProofV1,
-        Self::MimiIdentifierQueryRequestProofV1,
         Self::MimiProviderDirectoryProofV1,
         Self::MimiRequestConsentRequestProofV1,
         Self::MimiUpdateConsentRequestProofV1,
@@ -90,8 +84,6 @@ impl ProofContextId {
         Self::SignalProofV1,
     ];
 
-    pub const ACCOUNT_BINDING_RECEIPT_PROOF_V1: &'static str =
-        "ak.account_binding_receipt_proof.v1";
     pub const ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1: &'static str =
         "ak.account_handoff_authentication_proof.v1";
     pub const ACCOUNT_STATUS_RECORD_PROOF_V1: &'static str = "ak.account_status_record_proof.v1";
@@ -116,10 +108,6 @@ impl ProofContextId {
     pub const KEY_BACKUP_DELETE_PROOF_V1: &'static str = "ak.key_backup_delete_proof.v1";
     pub const MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1: &'static str =
         "ak.mimi_content_mapping_receipt_proof.v1";
-    pub const MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1: &'static str =
-        "ak.mimi_identifier_query_outcome_proof.v1";
-    pub const MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1: &'static str =
-        "ak.mimi_identifier_query_request_proof.v1";
     pub const MIMI_PROVIDER_DIRECTORY_PROOF_V1: &'static str =
         "ak.mimi_provider_directory_proof.v1";
     pub const MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1: &'static str =
@@ -149,7 +137,6 @@ impl ProofContextId {
 
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::AccountBindingReceiptProofV1 => Self::ACCOUNT_BINDING_RECEIPT_PROOF_V1,
             Self::AccountHandoffAuthenticationProofV1 => {
                 Self::ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1
             }
@@ -176,8 +163,6 @@ impl ProofContextId {
             Self::JoinGateProofV1 => Self::JOIN_GATE_PROOF_V1,
             Self::KeyBackupDeleteProofV1 => Self::KEY_BACKUP_DELETE_PROOF_V1,
             Self::MimiContentMappingReceiptProofV1 => Self::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1,
-            Self::MimiIdentifierQueryOutcomeProofV1 => Self::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1,
-            Self::MimiIdentifierQueryRequestProofV1 => Self::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1,
             Self::MimiProviderDirectoryProofV1 => Self::MIMI_PROVIDER_DIRECTORY_PROOF_V1,
             Self::MimiRequestConsentRequestProofV1 => Self::MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1,
             Self::MimiUpdateConsentRequestProofV1 => Self::MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1,
@@ -209,7 +194,6 @@ impl ProofContextId {
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
-            Self::ACCOUNT_BINDING_RECEIPT_PROOF_V1 => Some(Self::AccountBindingReceiptProofV1),
             Self::ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1 => {
                 Some(Self::AccountHandoffAuthenticationProofV1)
             }
@@ -237,12 +221,6 @@ impl ProofContextId {
             Self::KEY_BACKUP_DELETE_PROOF_V1 => Some(Self::KeyBackupDeleteProofV1),
             Self::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1 => {
                 Some(Self::MimiContentMappingReceiptProofV1)
-            }
-            Self::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1 => {
-                Some(Self::MimiIdentifierQueryOutcomeProofV1)
-            }
-            Self::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1 => {
-                Some(Self::MimiIdentifierQueryRequestProofV1)
             }
             Self::MIMI_PROVIDER_DIRECTORY_PROOF_V1 => Some(Self::MimiProviderDirectoryProofV1),
             Self::MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1 => {
@@ -297,24 +275,34 @@ pub enum DomainSeparationId {
     ConsentCurrentReadV1,
     ContactComparisonPeerV1,
     ContactComparisonReaderV1,
+    ContactContactCurrentProofV1,
+    ContactContactLineageV1,
+    ContactGlareConcurrencyAttestationV1,
     ContactGlareUnconsumedSlotV1,
     ContactIntroductionApproverV1,
     ContactIntroductionCandidateV1,
     ContactNoOutgoingSlotV1,
-    ContactRequestAcceptanceCoreV1,
-    ContactRequestSourceCheckpointV1,
+    ContactNormalResponseAcceptanceReceiptV1,
+    ContactRejectAcceptanceReceiptV1,
+    ContactRequestAcceptanceReceiptV1,
     ControllerAccountGateV1,
     DeviceAuthorizeAcceptedDevicePossessionProofV1,
     DeviceAuthorizePossessionProofV1,
     DeviceAuthorizeRealmActorPossessionProofV1,
     DeviceAuthorizeRecoveryPossessionProofV1,
+    EndpointAuthAccountGenerationCertV1,
+    EndpointAuthCapabilityCandidatePopV1,
+    EndpointAuthEndpointCapabilityCertV1,
+    EndpointAuthGenerationAnchorPopV1,
+    EndpointAuthReconfirmationHolderV1,
+    EndpointAuthRecoveryPolicyCertV1,
     HttpMessageSignatureV1,
+    IdentityInlineRecoveryProofV1,
     IdentityRecoveryDevicePossessionV1,
     IdentityRecoveryPolicySignatureV1,
     IdentityRecoveryProofV1,
     IdentityRecoveryReceiptSignatureV1,
     IdentityCreationControlProofV1,
-    IdentityLinkV1,
     KeyTransparencyLeafV1,
     KeyTransparencyLogHeadV1,
     KeypackageClaimTerminalReceiptV1,
@@ -369,24 +357,34 @@ impl DomainSeparationId {
         Self::ConsentCurrentReadV1,
         Self::ContactComparisonPeerV1,
         Self::ContactComparisonReaderV1,
+        Self::ContactContactCurrentProofV1,
+        Self::ContactContactLineageV1,
+        Self::ContactGlareConcurrencyAttestationV1,
         Self::ContactGlareUnconsumedSlotV1,
         Self::ContactIntroductionApproverV1,
         Self::ContactIntroductionCandidateV1,
         Self::ContactNoOutgoingSlotV1,
-        Self::ContactRequestAcceptanceCoreV1,
-        Self::ContactRequestSourceCheckpointV1,
+        Self::ContactNormalResponseAcceptanceReceiptV1,
+        Self::ContactRejectAcceptanceReceiptV1,
+        Self::ContactRequestAcceptanceReceiptV1,
         Self::ControllerAccountGateV1,
         Self::DeviceAuthorizeAcceptedDevicePossessionProofV1,
         Self::DeviceAuthorizePossessionProofV1,
         Self::DeviceAuthorizeRealmActorPossessionProofV1,
         Self::DeviceAuthorizeRecoveryPossessionProofV1,
+        Self::EndpointAuthAccountGenerationCertV1,
+        Self::EndpointAuthCapabilityCandidatePopV1,
+        Self::EndpointAuthEndpointCapabilityCertV1,
+        Self::EndpointAuthGenerationAnchorPopV1,
+        Self::EndpointAuthReconfirmationHolderV1,
+        Self::EndpointAuthRecoveryPolicyCertV1,
         Self::HttpMessageSignatureV1,
+        Self::IdentityInlineRecoveryProofV1,
         Self::IdentityRecoveryDevicePossessionV1,
         Self::IdentityRecoveryPolicySignatureV1,
         Self::IdentityRecoveryProofV1,
         Self::IdentityRecoveryReceiptSignatureV1,
         Self::IdentityCreationControlProofV1,
-        Self::IdentityLinkV1,
         Self::KeyTransparencyLeafV1,
         Self::KeyTransparencyLogHeadV1,
         Self::KeypackageClaimTerminalReceiptV1,
@@ -442,6 +440,11 @@ impl DomainSeparationId {
     pub const CONSENT_CURRENT_READ_V1: &'static str = "ak.consent.current_read.v1";
     pub const CONTACT_COMPARISON_PEER_V1: &'static str = "ak.contact.comparison.peer.v1";
     pub const CONTACT_COMPARISON_READER_V1: &'static str = "ak.contact.comparison.reader.v1";
+    pub const CONTACT_CONTACT_CURRENT_PROOF_V1: &'static str =
+        "ak.contact.contact_current_proof.v1";
+    pub const CONTACT_CONTACT_LINEAGE_V1: &'static str = "ak.contact.contact_lineage.v1";
+    pub const CONTACT_GLARE_CONCURRENCY_ATTESTATION_V1: &'static str =
+        "ak.contact.glare_concurrency_attestation.v1";
     pub const CONTACT_GLARE_UNCONSUMED_SLOT_V1: &'static str =
         "ak.contact.glare_unconsumed_slot.v1";
     pub const CONTACT_INTRODUCTION_APPROVER_V1: &'static str =
@@ -449,10 +452,12 @@ impl DomainSeparationId {
     pub const CONTACT_INTRODUCTION_CANDIDATE_V1: &'static str =
         "ak.contact.introduction.candidate.v1";
     pub const CONTACT_NO_OUTGOING_SLOT_V1: &'static str = "ak.contact.no_outgoing_slot.v1";
-    pub const CONTACT_REQUEST_ACCEPTANCE_CORE_V1: &'static str =
-        "ak.contact.request_acceptance_core.v1";
-    pub const CONTACT_REQUEST_SOURCE_CHECKPOINT_V1: &'static str =
-        "ak.contact.request_source_checkpoint.v1";
+    pub const CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1: &'static str =
+        "ak.contact.normal_response_acceptance_receipt.v1";
+    pub const CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1: &'static str =
+        "ak.contact.reject_acceptance_receipt.v1";
+    pub const CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1: &'static str =
+        "ak.contact.request_acceptance_receipt.v1";
     pub const CONTROLLER_ACCOUNT_GATE_V1: &'static str = "ak.controller_account_gate.v1";
     pub const DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1: &'static str =
         "ak.device_authorize_accepted_device_possession_proof.v1";
@@ -462,7 +467,21 @@ impl DomainSeparationId {
         "ak.device_authorize_realm_actor_possession_proof.v1";
     pub const DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1: &'static str =
         "ak.device_authorize_recovery_possession_proof.v1";
+    pub const ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1: &'static str =
+        "ak.endpoint_auth.account_generation_cert.v1";
+    pub const ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1: &'static str =
+        "ak.endpoint_auth.capability_candidate_pop.v1";
+    pub const ENDPOINT_AUTH_ENDPOINT_CAPABILITY_CERT_V1: &'static str =
+        "ak.endpoint_auth.endpoint_capability_cert.v1";
+    pub const ENDPOINT_AUTH_GENERATION_ANCHOR_POP_V1: &'static str =
+        "ak.endpoint_auth.generation_anchor_pop.v1";
+    pub const ENDPOINT_AUTH_RECONFIRMATION_HOLDER_V1: &'static str =
+        "ak.endpoint_auth.reconfirmation_holder.v1";
+    pub const ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1: &'static str =
+        "ak.endpoint_auth.recovery_policy_cert.v1";
     pub const HTTP_MESSAGE_SIGNATURE_V1: &'static str = "ak.http_message_signature.v1";
+    pub const IDENTITY_INLINE_RECOVERY_PROOF_V1: &'static str =
+        "ak.identity.inline_recovery_proof.v1";
     pub const IDENTITY_RECOVERY_DEVICE_POSSESSION_V1: &'static str =
         "ak.identity.recovery_device_possession.v1";
     pub const IDENTITY_RECOVERY_POLICY_SIGNATURE_V1: &'static str =
@@ -472,7 +491,6 @@ impl DomainSeparationId {
         "ak.identity.recovery_receipt.signature.v1";
     pub const IDENTITY_CREATION_CONTROL_PROOF_V1: &'static str =
         "ak.identity_creation_control_proof.v1";
-    pub const IDENTITY_LINK_V1: &'static str = "ak.identity_link.v1";
     pub const KEY_TRANSPARENCY_LEAF_V1: &'static str = "ak.key_transparency_leaf.v1";
     pub const KEY_TRANSPARENCY_LOG_HEAD_V1: &'static str = "ak.key_transparency_log_head.v1";
     pub const KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
@@ -550,12 +568,20 @@ impl DomainSeparationId {
             Self::ConsentCurrentReadV1 => Self::CONSENT_CURRENT_READ_V1,
             Self::ContactComparisonPeerV1 => Self::CONTACT_COMPARISON_PEER_V1,
             Self::ContactComparisonReaderV1 => Self::CONTACT_COMPARISON_READER_V1,
+            Self::ContactContactCurrentProofV1 => Self::CONTACT_CONTACT_CURRENT_PROOF_V1,
+            Self::ContactContactLineageV1 => Self::CONTACT_CONTACT_LINEAGE_V1,
+            Self::ContactGlareConcurrencyAttestationV1 => {
+                Self::CONTACT_GLARE_CONCURRENCY_ATTESTATION_V1
+            }
             Self::ContactGlareUnconsumedSlotV1 => Self::CONTACT_GLARE_UNCONSUMED_SLOT_V1,
             Self::ContactIntroductionApproverV1 => Self::CONTACT_INTRODUCTION_APPROVER_V1,
             Self::ContactIntroductionCandidateV1 => Self::CONTACT_INTRODUCTION_CANDIDATE_V1,
             Self::ContactNoOutgoingSlotV1 => Self::CONTACT_NO_OUTGOING_SLOT_V1,
-            Self::ContactRequestAcceptanceCoreV1 => Self::CONTACT_REQUEST_ACCEPTANCE_CORE_V1,
-            Self::ContactRequestSourceCheckpointV1 => Self::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1,
+            Self::ContactNormalResponseAcceptanceReceiptV1 => {
+                Self::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1
+            }
+            Self::ContactRejectAcceptanceReceiptV1 => Self::CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1,
+            Self::ContactRequestAcceptanceReceiptV1 => Self::CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1,
             Self::ControllerAccountGateV1 => Self::CONTROLLER_ACCOUNT_GATE_V1,
             Self::DeviceAuthorizeAcceptedDevicePossessionProofV1 => {
                 Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
@@ -567,7 +593,22 @@ impl DomainSeparationId {
             Self::DeviceAuthorizeRecoveryPossessionProofV1 => {
                 Self::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1
             }
+            Self::EndpointAuthAccountGenerationCertV1 => {
+                Self::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1
+            }
+            Self::EndpointAuthCapabilityCandidatePopV1 => {
+                Self::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1
+            }
+            Self::EndpointAuthEndpointCapabilityCertV1 => {
+                Self::ENDPOINT_AUTH_ENDPOINT_CAPABILITY_CERT_V1
+            }
+            Self::EndpointAuthGenerationAnchorPopV1 => Self::ENDPOINT_AUTH_GENERATION_ANCHOR_POP_V1,
+            Self::EndpointAuthReconfirmationHolderV1 => {
+                Self::ENDPOINT_AUTH_RECONFIRMATION_HOLDER_V1
+            }
+            Self::EndpointAuthRecoveryPolicyCertV1 => Self::ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1,
             Self::HttpMessageSignatureV1 => Self::HTTP_MESSAGE_SIGNATURE_V1,
+            Self::IdentityInlineRecoveryProofV1 => Self::IDENTITY_INLINE_RECOVERY_PROOF_V1,
             Self::IdentityRecoveryDevicePossessionV1 => {
                 Self::IDENTITY_RECOVERY_DEVICE_POSSESSION_V1
             }
@@ -577,7 +618,6 @@ impl DomainSeparationId {
                 Self::IDENTITY_RECOVERY_RECEIPT_SIGNATURE_V1
             }
             Self::IdentityCreationControlProofV1 => Self::IDENTITY_CREATION_CONTROL_PROOF_V1,
-            Self::IdentityLinkV1 => Self::IDENTITY_LINK_V1,
             Self::KeyTransparencyLeafV1 => Self::KEY_TRANSPARENCY_LEAF_V1,
             Self::KeyTransparencyLogHeadV1 => Self::KEY_TRANSPARENCY_LOG_HEAD_V1,
             Self::KeypackageClaimTerminalReceiptV1 => Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
@@ -659,13 +699,23 @@ impl DomainSeparationId {
             Self::CONSENT_CURRENT_READ_V1 => Some(Self::ConsentCurrentReadV1),
             Self::CONTACT_COMPARISON_PEER_V1 => Some(Self::ContactComparisonPeerV1),
             Self::CONTACT_COMPARISON_READER_V1 => Some(Self::ContactComparisonReaderV1),
+            Self::CONTACT_CONTACT_CURRENT_PROOF_V1 => Some(Self::ContactContactCurrentProofV1),
+            Self::CONTACT_CONTACT_LINEAGE_V1 => Some(Self::ContactContactLineageV1),
+            Self::CONTACT_GLARE_CONCURRENCY_ATTESTATION_V1 => {
+                Some(Self::ContactGlareConcurrencyAttestationV1)
+            }
             Self::CONTACT_GLARE_UNCONSUMED_SLOT_V1 => Some(Self::ContactGlareUnconsumedSlotV1),
             Self::CONTACT_INTRODUCTION_APPROVER_V1 => Some(Self::ContactIntroductionApproverV1),
             Self::CONTACT_INTRODUCTION_CANDIDATE_V1 => Some(Self::ContactIntroductionCandidateV1),
             Self::CONTACT_NO_OUTGOING_SLOT_V1 => Some(Self::ContactNoOutgoingSlotV1),
-            Self::CONTACT_REQUEST_ACCEPTANCE_CORE_V1 => Some(Self::ContactRequestAcceptanceCoreV1),
-            Self::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1 => {
-                Some(Self::ContactRequestSourceCheckpointV1)
+            Self::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1 => {
+                Some(Self::ContactNormalResponseAcceptanceReceiptV1)
+            }
+            Self::CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1 => {
+                Some(Self::ContactRejectAcceptanceReceiptV1)
+            }
+            Self::CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1 => {
+                Some(Self::ContactRequestAcceptanceReceiptV1)
             }
             Self::CONTROLLER_ACCOUNT_GATE_V1 => Some(Self::ControllerAccountGateV1),
             Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1 => {
@@ -680,7 +730,26 @@ impl DomainSeparationId {
             Self::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1 => {
                 Some(Self::DeviceAuthorizeRecoveryPossessionProofV1)
             }
+            Self::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1 => {
+                Some(Self::EndpointAuthAccountGenerationCertV1)
+            }
+            Self::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1 => {
+                Some(Self::EndpointAuthCapabilityCandidatePopV1)
+            }
+            Self::ENDPOINT_AUTH_ENDPOINT_CAPABILITY_CERT_V1 => {
+                Some(Self::EndpointAuthEndpointCapabilityCertV1)
+            }
+            Self::ENDPOINT_AUTH_GENERATION_ANCHOR_POP_V1 => {
+                Some(Self::EndpointAuthGenerationAnchorPopV1)
+            }
+            Self::ENDPOINT_AUTH_RECONFIRMATION_HOLDER_V1 => {
+                Some(Self::EndpointAuthReconfirmationHolderV1)
+            }
+            Self::ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1 => {
+                Some(Self::EndpointAuthRecoveryPolicyCertV1)
+            }
             Self::HTTP_MESSAGE_SIGNATURE_V1 => Some(Self::HttpMessageSignatureV1),
+            Self::IDENTITY_INLINE_RECOVERY_PROOF_V1 => Some(Self::IdentityInlineRecoveryProofV1),
             Self::IDENTITY_RECOVERY_DEVICE_POSSESSION_V1 => {
                 Some(Self::IdentityRecoveryDevicePossessionV1)
             }
@@ -692,7 +761,6 @@ impl DomainSeparationId {
                 Some(Self::IdentityRecoveryReceiptSignatureV1)
             }
             Self::IDENTITY_CREATION_CONTROL_PROOF_V1 => Some(Self::IdentityCreationControlProofV1),
-            Self::IDENTITY_LINK_V1 => Some(Self::IdentityLinkV1),
             Self::KEY_TRANSPARENCY_LEAF_V1 => Some(Self::KeyTransparencyLeafV1),
             Self::KEY_TRANSPARENCY_LOG_HEAD_V1 => Some(Self::KeyTransparencyLogHeadV1),
             Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1 => {
@@ -950,21 +1018,6 @@ pub struct MlsExtensionDescriptor {
 
 pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
     ProofContextDescriptor {
-        id: ProofContextId::AccountBindingReceiptProofV1,
-        context: "ak.account_binding_receipt_proof.v1",
-        object_family: "account_binding_receipt",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "account_authority_id",
-            "account_subject",
-            "principal_id",
-            "verification_method",
-            "created_at",
-        ],
-        schema_ref: "schemas/account-operations.schema.json#/$defs/account_binding_receipt",
-    },
-    ProofContextDescriptor {
         id: ProofContextId::AccountHandoffAuthenticationProofV1,
         context: "ak.account_handoff_authentication_proof.v1",
         object_family: "account_handoff_authentication",
@@ -1091,7 +1144,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "device_signing_key_did",
             "hpke_key",
             "device_authorize_event_id",
-            "authorized_generation_ref",
+            "authorized_device_generation",
             "device_status",
             "attested_at",
             "expires_at",
@@ -1216,7 +1269,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         id: ProofContextId::KeyBackupDeleteProofV1,
         context: "ak.key_backup_delete_proof.v1",
         object_family: "key_backup_delete_authority",
-        consumer_operation: Some("ak.self.keys.backups.command.delete.v1"),
+        consumer_operation: Some("ak.self.keys.backups.command.erase.v1"),
         binding_fields: &[
             "payload_digest",
             "operation",
@@ -1251,40 +1304,9 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "target_format",
             "original_envelope_digest",
             "mapped_operation_id",
-            "arkret_event_id",
+            "mapped_event_id",
         ],
         schema_ref: "schemas/mimi-interop.schema.json#/$defs/content_mapping_receipt",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::MimiIdentifierQueryOutcomeProofV1,
-        context: "ak.mimi_identifier_query_outcome_proof.v1",
-        object_family: "mimi_identifier_query_response_body",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "operation_id",
-            "verification_method",
-            "created_at",
-            "domain",
-            "audience",
-        ],
-        schema_ref: "schemas/mimi-operations.schema.json#/$defs/mimi_identifier_query_response_body",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::MimiIdentifierQueryRequestProofV1,
-        context: "ak.mimi_identifier_query_request_proof.v1",
-        object_family: "mimi_identifier_query_request",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "issuer?",
-            "operation_id",
-            "verification_method",
-            "created_at",
-            "domain",
-            "audience",
-        ],
-        schema_ref: "schemas/mimi-operations.schema.json#/$defs/mimi_identifier_query_request_body",
     },
     ProofContextDescriptor {
         id: ProofContextId::MimiProviderDirectoryProofV1,
@@ -1535,9 +1557,9 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         primitive: Some("ExpandWithLabel"),
         context_fields: &[
             "effective_scope",
-            "genesis_event_ref",
+            "genesis_event_id",
             "epoch",
-            "scheme",
+            "encryption_profile",
             "encryption_algorithm",
             "content_key_salt",
             "producer",
@@ -1555,10 +1577,9 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         label: "ak.content-v1",
         primitive: Some("ExpandWithLabel"),
         context_fields: &[
-            "root_context",
             "root_ref",
             "purpose",
-            "encryption_scheme",
+            "encryption_profile",
             "encryption_algorithm",
             "producer",
             "content_key_salt",
@@ -1573,12 +1594,12 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "effective_scope",
-            "genesis_event_ref",
+            "genesis_event_id",
             "epoch",
-            "group_state_ref",
+            "group_state_event_id",
             "cipher_suite",
-            "encryption_backup_strategy",
-            "backup_strategy_ref",
+            "encryption_backup_policy",
+            "backup_strategy_event_id",
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
@@ -1606,7 +1627,13 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         id: ExporterLabelId::RtcFrameKeyV1,
         label: "ak.rtc-frame-key/v1",
         primitive: Some("MLS-Exporter"),
-        context_fields: &["mode", "scope_ref", "call_id", "epoch_id", "endpoint"],
+        context_fields: &[
+            "frame_key_kind",
+            "scope_ref",
+            "call_id",
+            "epoch_id",
+            "endpoint",
+        ],
         output_bytes: "32",
         empty_context_forbidden: true,
         forbid_reuse_with: &["ak.rtc-recording-key/v1", "ak.rtc-transcript-key/v1"],
@@ -1655,7 +1682,7 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         context_fields: &[
             "actor_id",
             "endpoint",
-            "authorization_event_ref",
+            "authorization_event_id",
             "signature_key_base64url",
         ],
         output_bytes: "AEAD.Nk",

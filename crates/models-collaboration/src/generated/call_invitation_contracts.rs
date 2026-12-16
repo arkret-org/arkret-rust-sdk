@@ -13,8 +13,11 @@
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallInvitationMedia {
+    #[serde(rename = "audio_enabled")]
     pub audio: bool,
+    #[serde(rename = "video_enabled")]
     pub video: bool,
+    #[serde(rename = "screen_share_enabled")]
     pub screen: bool,
 }
 
@@ -24,7 +27,7 @@ pub struct CallInvitationMedia {
 #[serde(deny_unknown_fields)]
 pub struct CallInvitationProof {
     pub verification_method: String,
-    pub jws: String,
+    pub signature: String,
 }
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/admission_proof`.
@@ -33,7 +36,7 @@ pub struct CallInvitationProof {
 #[serde(deny_unknown_fields)]
 pub struct CallInvitationAdmissionProof {
     pub verification_method: String,
-    pub jws: String,
+    pub signature: String,
 }
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/voluntary_join_proof`.
@@ -42,7 +45,7 @@ pub struct CallInvitationAdmissionProof {
 #[serde(deny_unknown_fields)]
 pub struct CallVoluntaryJoinProof {
     pub verification_method: String,
-    pub jws: String,
+    pub signature: String,
 }
 
 /// Counterpart:
@@ -108,7 +111,6 @@ pub struct CallInvitationEnvelope {
     pub envelope_digest: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
-    pub proof: CallInvitationProof,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -117,6 +119,7 @@ pub struct CallInvitationEnvelope {
     #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub inviter_admission_generation: Option<u64>,
+    pub proof: CallInvitationProof,
 }
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/send_request_body`.
@@ -235,6 +238,7 @@ pub enum ConsentCurrentSelectorKind {
 #[serde(deny_unknown_fields)]
 pub struct ConsentCurrentSelector {
     pub kind: ConsentCurrentSelectorKind,
+    #[serde(rename = "peer_actor_id")]
     pub peer_id: arkret_wire::ActorId,
 }
 
@@ -254,7 +258,7 @@ pub struct CurrentConsent {
 #[serde(deny_unknown_fields)]
 pub struct ConsentCurrentReadProof {
     pub verification_method: arkret_wire::DidUrl,
-    pub jws: String,
+    pub signature: String,
 }
 
 /// Counterpart: `consent-operations.schema.json#/$defs/consent_current_read_request_body`.

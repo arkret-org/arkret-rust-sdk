@@ -704,6 +704,7 @@ impl AgentRuntimeHistoricalSignerFact {
 impl PeerStreamScanResponseBody {
     pub fn validate_for_request(&self, request: &arkret_wire::StreamScanRequestBody) -> Result<()> {
         arkret_wire::StreamScanResponseBody {
+            endpoint_auth_bundles: self.endpoint_auth_bundles.clone(),
             committed_events: self.committed_events.clone(),
             readable_floor: self.readable_floor.clone(),
             truncated: self.truncated,
@@ -909,10 +910,45 @@ pub enum OrdinaryRealmBootstrapUnitKind {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct OrdinaryRealmBootstrapUnitSubmission {
+pub struct OrdinaryRealmBootstrapJournalEntry {
     pub unit_kind: OrdinaryRealmBootstrapUnitKind,
     pub idempotency_key: UuidV7,
     pub events: Vec<EventAdmissionSubmission>,
+}
+
+/// Frozen local operation, including the idempotency identity. Use the HTTP projection for
+/// transport.
+pub type OrdinaryRealmBootstrapUnitSubmission = OrdinaryRealmBootstrapJournalEntry;
+
+// The journal retains request identity independently of the canonical HTTP
+// entity. Never serialize a journal entry as the entity or accept its header
+// inside the entity.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OrdinaryRealmBootstrapHttpBody {
+    pub unit_kind: OrdinaryRealmBootstrapUnitKind,
+    pub events: Vec<EventAdmissionSubmission>,
+}
+impl OrdinaryRealmBootstrapUnitSubmission {
+    pub fn http_body(&self) -> OrdinaryRealmBootstrapHttpBody {
+        OrdinaryRealmBootstrapHttpBody {
+            unit_kind: self.unit_kind,
+            events: self.events.clone(),
+        }
+    }
+}
+impl OrdinaryRealmBootstrapHttpBody {
+    pub fn into_submission(
+        self,
+        key: Option<UuidV7>,
+    ) -> Result<OrdinaryRealmBootstrapUnitSubmission> {
+        Ok(OrdinaryRealmBootstrapUnitSubmission {
+            unit_kind: self.unit_kind,
+            events: self.events,
+            idempotency_key: key
+                .ok_or_else(|| WireError::Protocol("missing Idempotency-Key".into()))?,
+        })
+    }
 }
 
 impl OrdinaryRealmBootstrapUnitSubmission {
@@ -967,10 +1003,45 @@ impl OrdinaryRealmBootstrapUnitSubmission {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct DirectConversationFoundingUnitSubmission {
+pub struct DirectConversationFoundingJournalEntry {
     pub unit_kind: DirectConversationFoundingUnitKind,
     pub idempotency_key: UuidV7,
     pub events: [EventAdmissionSubmission; 4],
+}
+
+/// Frozen local operation, including the idempotency identity. Use the HTTP projection for
+/// transport.
+pub type DirectConversationFoundingUnitSubmission = DirectConversationFoundingJournalEntry;
+
+// The journal retains request identity independently of the canonical HTTP
+// entity. Never serialize a journal entry as the entity or accept its header
+// inside the entity.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DirectConversationFoundingHttpBody {
+    pub unit_kind: DirectConversationFoundingUnitKind,
+    pub events: [EventAdmissionSubmission; 4],
+}
+impl DirectConversationFoundingUnitSubmission {
+    pub fn http_body(&self) -> DirectConversationFoundingHttpBody {
+        DirectConversationFoundingHttpBody {
+            unit_kind: self.unit_kind,
+            events: self.events.clone(),
+        }
+    }
+}
+impl DirectConversationFoundingHttpBody {
+    pub fn into_submission(
+        self,
+        key: Option<UuidV7>,
+    ) -> Result<DirectConversationFoundingUnitSubmission> {
+        Ok(DirectConversationFoundingUnitSubmission {
+            unit_kind: self.unit_kind,
+            events: self.events,
+            idempotency_key: key
+                .ok_or_else(|| WireError::Protocol("missing Idempotency-Key".into()))?,
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1021,6 +1092,7 @@ pub struct MembershipCompensationTerminalCertificate {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "join_commit_id")]
     pub join_commit_ref: Option<StreamCommitId>,
     pub delegation_id: MembershipCompensationDelegationRef,
     pub status: MembershipCompensationTerminalStatus,
@@ -1096,6 +1168,7 @@ impl MembershipCompensationUnitSubmission {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerAuthorityForwardCompensationRequestBody {
+    #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
     pub atomic_submission: MembershipCompensationUnitSubmission,
     #[serde(
@@ -1104,11 +1177,28 @@ pub struct PeerAuthorityForwardCompensationRequestBody {
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_service_resolutions"
+    )]
+    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 impl PeerAuthorityForwardCompensationRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.atomic_submission.validate()?;
+        validate_resolution_order(
+            &[],
+            self.producer_device_evidence.as_ref(),
+            &self.service_resolutions,
+        )?;
         let evidence = &self.atomic_submission.membership_compensation_evidence;
         let core = &evidence.delegation.core;
         let event = &self.atomic_submission.event_submission.event;
@@ -1128,7 +1218,8 @@ impl PeerAuthorityForwardCompensationRequestBody {
                 .as_ref()
                 .is_none_or(|p| p.verification_method != core.verification_method)
             || event.scope_ref.as_realm_scope() != Some(&core.resource_realm_id)
-            || event.payload.get("member_id") != Some(&serde_json::to_value(&core.subject_id)?)
+            || event.payload.get("member_actor_id")
+                != Some(&serde_json::to_value(&core.subject_id)?)
             || event
                 .payload
                 .get("membership")
@@ -1202,6 +1293,62 @@ pub enum SelfAuthoritySubmitRequestBody {
     OrdinaryRealmBootstrap(OrdinaryRealmBootstrapUnitSubmission),
     DirectConversationFounding(DirectConversationFoundingUnitSubmission),
     MembershipCompensation(MembershipCompensationUnitSubmission),
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SelfAuthoritySubmitHttpBody {
+    Event(Box<EventAdmissionSubmission>),
+    MlsCommit(Box<arkret_wire::MlsCommitHttpBody>),
+    OrdinaryRealmBootstrap(Box<OrdinaryRealmBootstrapHttpBody>),
+    DirectConversationFounding(Box<DirectConversationFoundingHttpBody>),
+    MembershipCompensation(Box<MembershipCompensationUnitSubmission>),
+}
+impl SelfAuthoritySubmitRequestBody {
+    pub fn http_idempotency_key(&self) -> Option<UuidV7> {
+        match self {
+            Self::MlsCommit(v) => Some(v.idempotency_key),
+            Self::OrdinaryRealmBootstrap(v) => Some(v.idempotency_key),
+            Self::DirectConversationFounding(v) => Some(v.idempotency_key),
+            _ => None,
+        }
+    }
+    pub fn http_body(&self) -> SelfAuthoritySubmitHttpBody {
+        match self {
+            Self::Event(v) => SelfAuthoritySubmitHttpBody::Event(Box::new(v.clone())),
+            Self::MlsCommit(v) => SelfAuthoritySubmitHttpBody::MlsCommit(Box::new(v.http_body())),
+            Self::OrdinaryRealmBootstrap(v) => {
+                SelfAuthoritySubmitHttpBody::OrdinaryRealmBootstrap(Box::new(v.http_body()))
+            }
+            Self::DirectConversationFounding(v) => {
+                SelfAuthoritySubmitHttpBody::DirectConversationFounding(Box::new(v.http_body()))
+            }
+            Self::MembershipCompensation(v) => {
+                SelfAuthoritySubmitHttpBody::MembershipCompensation(Box::new(v.clone()))
+            }
+        }
+    }
+}
+impl SelfAuthoritySubmitHttpBody {
+    pub fn into_submission(self, key: Option<UuidV7>) -> Result<SelfAuthoritySubmitRequestBody> {
+        let request = match self {
+            Self::Event(v) if key.is_none() => SelfAuthoritySubmitRequestBody::Event(*v),
+            Self::MlsCommit(v) => {
+                SelfAuthoritySubmitRequestBody::MlsCommit(v.into_submission(key)?)
+            }
+            Self::OrdinaryRealmBootstrap(v) => {
+                SelfAuthoritySubmitRequestBody::OrdinaryRealmBootstrap(v.into_submission(key)?)
+            }
+            Self::DirectConversationFounding(v) => {
+                SelfAuthoritySubmitRequestBody::DirectConversationFounding(v.into_submission(key)?)
+            }
+            Self::MembershipCompensation(v) if key.is_none() => {
+                SelfAuthoritySubmitRequestBody::MembershipCompensation(*v)
+            }
+            _ => return Err(WireError::Protocol("unexpected Idempotency-Key".into())),
+        };
+        request.validate()?;
+        Ok(request)
+    }
 }
 
 impl SelfAuthoritySubmitRequestBody {
@@ -1298,6 +1445,7 @@ pub use arkret_wire::{MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES, MlsGroupStateMate
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerAuthorityForwardEventRequestBody {
+    #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
     pub event_submission: EventAdmissionSubmission,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1310,6 +1458,12 @@ pub struct PeerAuthorityForwardEventRequestBody {
     pub content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_service_resolutions"
+    )]
+    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub producer_agent_evidence: Option<AgentProducerEvidence>,
     #[serde(
@@ -1318,6 +1472,12 @@ pub struct PeerAuthorityForwardEventRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub successor_device_evidence: Option<arkret_models_identity::AccountDeviceSignerEvidence>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 impl PeerAuthorityForwardEventRequestBody {
@@ -1368,8 +1528,11 @@ impl PeerAuthorityForwardEventRequestBody {
         mls_group_state_material: Option<MlsGroupStateMaterial>,
         content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_agent_evidence: AgentProducerEvidence,
+        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            endpoint_auth_bundles: Vec::new(),
+            service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
             event_submission,
             mls_group_state_material,
@@ -1390,8 +1553,11 @@ impl PeerAuthorityForwardEventRequestBody {
         mls_group_state_material: Option<MlsGroupStateMaterial>,
         content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
+        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            endpoint_auth_bundles: Vec::new(),
+            service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
             event_submission,
             mls_group_state_material,
@@ -1408,8 +1574,11 @@ impl PeerAuthorityForwardEventRequestBody {
         event_submission: EventAdmissionSubmission,
         producer_device_evidence: ForwardAccountDeviceSignerEvidence,
         successor_device_evidence: arkret_models_identity::AccountDeviceSignerEvidence,
+        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            endpoint_auth_bundles: Vec::new(),
+            service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
             event_submission,
             mls_group_state_material: None,
@@ -1473,6 +1642,12 @@ impl PeerAuthorityForwardEventRequestBody {
         crate::content_history::validate_backup_source_candidates(
             &[&self.event_submission.event],
             self.content_backup_sources.as_deref(),
+            &self.service_resolutions,
+        )?;
+        validate_resolution_order(
+            self.content_backup_sources.as_deref().unwrap_or_default(),
+            self.producer_device_evidence.as_ref(),
+            &self.service_resolutions,
         )?;
         let genesis = self.event_submission.event.kind == EventKind::MlsGenesis;
         match (&self.mls_group_state_material, genesis) {
@@ -1534,6 +1709,7 @@ pub struct MlsAddClaimSource {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerAuthorityForwardMlsRequestBody {
+    #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
     pub mls_submission: crate::content_history::PeerMlsCommitSubmission,
     pub mls_group_state_material: MlsGroupStateMaterial,
@@ -1557,10 +1733,103 @@ pub struct PeerAuthorityForwardMlsRequestBody {
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(
         default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_service_resolutions"
+    )]
+    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+    #[serde(
+        default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub producer_agent_evidence: Option<AgentProducerEvidence>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
+}
+// The journal retains request identity independently of the canonical HTTP
+// entity. Never serialize a journal entry as the entity or accept its header
+// inside the entity.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerAuthorityForwardMlsHttpBody {
+    #[serde(rename = "submission_kind")]
+    pub branch: AuthorityForwardBranch,
+    pub mls_submission:
+        arkret_wire::MlsCommitHttpBody<crate::content_history::ContentRecoverySource>,
+    pub mls_group_state_material: MlsGroupStateMaterial,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_add_claim_sources: Option<Vec<MlsAddClaimSource>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_service_resolutions"
+    )]
+    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub producer_agent_evidence: Option<AgentProducerEvidence>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
+}
+impl PeerAuthorityForwardMlsRequestBody {
+    pub fn http_body(&self) -> PeerAuthorityForwardMlsHttpBody {
+        PeerAuthorityForwardMlsHttpBody {
+            endpoint_auth_bundles: self.endpoint_auth_bundles.clone(),
+            branch: self.branch,
+            mls_submission: self.mls_submission.http_body(),
+            mls_group_state_material: self.mls_group_state_material.clone(),
+            mls_add_claim_sources: self.mls_add_claim_sources.clone(),
+            content_backup_sources: self.content_backup_sources.clone(),
+            producer_device_evidence: self.producer_device_evidence.clone(),
+            service_resolutions: self.service_resolutions.clone(),
+            producer_agent_evidence: self.producer_agent_evidence.clone(),
+        }
+    }
+}
+impl PeerAuthorityForwardMlsHttpBody {
+    pub fn into_submission(
+        self,
+        key: Option<UuidV7>,
+    ) -> Result<PeerAuthorityForwardMlsRequestBody> {
+        Ok(PeerAuthorityForwardMlsRequestBody {
+            endpoint_auth_bundles: self.endpoint_auth_bundles,
+            branch: self.branch,
+            mls_submission: self.mls_submission.into_submission(key)?,
+            mls_group_state_material: self.mls_group_state_material,
+            mls_add_claim_sources: self.mls_add_claim_sources,
+            content_backup_sources: self.content_backup_sources,
+            producer_device_evidence: self.producer_device_evidence,
+            service_resolutions: self.service_resolutions,
+            producer_agent_evidence: self.producer_agent_evidence,
+        })
+    }
 }
 
 impl PeerAuthorityForwardMlsRequestBody {
@@ -1569,8 +1838,11 @@ impl PeerAuthorityForwardMlsRequestBody {
         mls_group_state_material: MlsGroupStateMaterial,
         content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_agent_evidence: AgentProducerEvidence,
+        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            endpoint_auth_bundles: Vec::new(),
+            service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
             mls_submission,
             mls_group_state_material,
@@ -1589,8 +1861,11 @@ impl PeerAuthorityForwardMlsRequestBody {
         mls_group_state_material: MlsGroupStateMaterial,
         content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
+        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            endpoint_auth_bundles: Vec::new(),
+            service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
             mls_submission,
             mls_group_state_material,
@@ -1640,6 +1915,12 @@ impl PeerAuthorityForwardMlsRequestBody {
         crate::content_history::validate_backup_source_candidates(
             &[&self.mls_submission.commit_event],
             self.content_backup_sources.as_deref(),
+            &self.service_resolutions,
+        )?;
+        validate_resolution_order(
+            self.content_backup_sources.as_deref().unwrap_or_default(),
+            self.producer_device_evidence.as_ref(),
+            &self.service_resolutions,
         )?;
         self.mls_group_state_material.validate()?;
         if self
@@ -1695,8 +1976,15 @@ impl PeerAuthorityForwardMlsRequestBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerCommittedReplicationRequestBody {
+    #[serde(rename = "submission_kind")]
     pub branch: CommittedReplicationBranch,
     pub replications: Vec<CommittedEventSubmission>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1899,6 +2187,7 @@ pub enum CommittedEventReplicationOutcome {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerAuthorityForwardResponseBody {
+    #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
     pub response_body: ForwardedAuthorityResponseBody,
 }
@@ -1906,6 +2195,7 @@ pub struct PeerAuthorityForwardResponseBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerCommittedReplicationResponseBody {
+    #[serde(rename = "submission_kind")]
     pub branch: CommittedReplicationBranch,
     pub replication_outcomes: Vec<CommittedEventReplicationOutcome>,
 }
@@ -2025,6 +2315,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
                 .is_principal_control();
         match (&self.private_state, &self.handoff.private_state_digest) {
             (Some(manifest), Some(digest)) => {
+                manifest.validate_handoff(&self.handoff)?;
                 if digest.as_str() != arkret_canonical::canonical_sha256(manifest)? {
                     return Err(WireError::Protocol(
                         "handoff private_state manifest does not match signed private_state_digest"
@@ -2101,9 +2392,11 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
             || detached_signature_service_id(&self.snapshot.signature)?
                 != self.handoff.from_service_id
             || self.authority_bundle.realm_id != self.handoff.realm_id
-            || self.authority_bundle.current_generation != self.handoff.to_generation
-            || self.authority_bundle.current_service_id != self.handoff.to_service_id
-            || self.authority_bundle.realm_stream_head != *final_realm_head
+            || self.authority_bundle.current_assertion.current_generation
+                != self.handoff.to_generation
+            || self.authority_bundle.current_assertion.current_service_id
+                != self.handoff.to_service_id
+            || self.authority_bundle.current_assertion.realm_stream_head != *final_realm_head
             || self
                 .authority_bundle
                 .authority_transitions
@@ -2119,6 +2412,58 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
             ));
         }
         Ok(())
+    }
+}
+
+impl PrivateHandoffManifest {
+    pub fn validate(&self) -> Result<()> {
+        if !(22..=128).contains(&self.nonce.len())
+            || !self
+                .nonce
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+            || !self.state_digest.as_str().starts_with("sha256:")
+            || !self
+                .final_stream_heads_digest
+                .as_str()
+                .starts_with("sha256:")
+        {
+            return Err(WireError::Protocol(
+                "private handoff nonce or digest is invalid".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn digest(&self) -> Result<Hash> {
+        self.validate()?;
+        Ok(Hash::new(arkret_canonical::canonical_sha256(self)?)?)
+    }
+
+    pub fn validate_handoff(&self, handoff: &RealmAuthorityHandoff) -> Result<()> {
+        self.validate()?;
+        if self.realm_id != handoff.realm_id
+            || self.governance_generation != handoff.from_generation
+            || self.final_stream_heads_digest != handoff.final_stream_heads_digest
+            || handoff.private_state_digest.as_deref() != Some(self.digest()?.as_str())
+        {
+            return Err(WireError::Protocol(
+                "private handoff manifest differs from the signed frozen cut".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl From<ManagementPrivateHandoffManifest> for PrivateHandoffManifest {
+    fn from(value: ManagementPrivateHandoffManifest) -> Self {
+        Self {
+            realm_id: value.realm_id,
+            governance_generation: value.governance_generation,
+            final_stream_heads_digest: value.final_stream_heads_digest,
+            nonce: value.nonce,
+            state_digest: value.state_digest,
+        }
     }
 }
 
@@ -2251,13 +2596,127 @@ fn forward_business_bytes<T: Serialize>(body: &T, for_retry: bool) -> Result<Vec
     Ok(arkret_canonical::canonical_json_bytes(&value)?)
 }
 
+fn deserialize_service_resolutions<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<Vec<arkret_models_identity::AuthenticatedServiceResolution>, D::Error> {
+    let rows = Vec::deserialize(de)?;
+    if !(1..=3).contains(&rows.len()) {
+        return Err(serde::de::Error::custom(
+            "invalid service resolution table length",
+        ));
+    }
+    Ok(rows)
+}
+
+/// Bind a single authenticated service table to the evidence in first-use order.
+pub fn validate_resolution_order(
+    sources: &[crate::content_history::ContentBackupSource],
+    device: Option<&ForwardAccountDeviceSignerEvidence>,
+    rows: &[arkret_models_identity::AuthenticatedServiceResolution],
+) -> Result<()> {
+    if sources.len() > 2 {
+        return Err(WireError::Protocol("too many backup sources".into()));
+    }
+    validate_forward_resolution_order(
+        sources
+            .iter()
+            .map(|source| source.service_resolution_index)
+            .chain(device.map(|e| e.service_resolution_index)),
+        rows,
+    )
+}
+
+/// Verify a request-level dictionary against its exact sequence of first uses.
+pub fn validate_forward_resolution_order(
+    indices: impl IntoIterator<Item = u32>,
+    rows: &[arkret_models_identity::AuthenticatedServiceResolution],
+) -> Result<()> {
+    let mut next = 0;
+    for index in indices {
+        if index > next || index as usize >= rows.len() {
+            return Err(WireError::Protocol(
+                "invalid service resolution first-use order".into(),
+            ));
+        }
+        if index == next {
+            next += 1;
+        }
+    }
+    // A method-native verifier authenticates each boundary before acceptance.
+    // Distinct carriers cannot occupy two rows for the same claimed version.
+    for row in rows {
+        row.method_history_evidence.validate_shape()?;
+    }
+    if rows.len() != next as usize
+        || rows.iter().enumerate().any(|(i, row)| {
+            rows[..i].iter().any(|previous| {
+                previous.service_id == row.service_id
+                    && previous.method_history_evidence.boundary().to_version_id
+                        == row.method_history_evidence.boundary().to_version_id
+            })
+        })
+    {
+        return Err(WireError::Protocol(
+            "unused or duplicate service resolution".into(),
+        ));
+    }
+    Ok(())
+}
+
 fn forward_business_value<T: Serialize>(body: &T, for_retry: bool) -> Result<serde_json::Value> {
     let mut value = serde_json::to_value(body)?;
     let fields = value
         .as_object_mut()
         .ok_or_else(|| WireError::Protocol("authority forward body must be an object".into()))?;
+    if let Some(forward) = fields.get_mut("direct_conversation_founding_forward") {
+        let carrier = forward
+            .as_object_mut()
+            .ok_or_else(|| WireError::Protocol("invalid direct founding carrier".into()))?;
+        // The transport key belongs only to the local journal. Retry identity
+        // covers the complete HTTP entity, including all four attestations.
+        if let Some(unit) = carrier
+            .get_mut("unit")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            unit.remove("idempotency_key");
+        }
+        if !for_retry {
+            carrier.remove("producer_device_evidences");
+        }
+        return Ok(value);
+    }
+    if let Some(submission) = fields
+        .get_mut("mls_submission")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        submission.remove("idempotency_key");
+    }
+    if let Some(table) = fields.remove("service_resolutions") {
+        let rows = table
+            .as_array()
+            .ok_or_else(|| WireError::Protocol("expected service resolutions".into()))?;
+        if let Some(sources) = fields
+            .get_mut("content_backup_sources")
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            for source in sources {
+                let index = source
+                    .get("service_resolution_index")
+                    .and_then(serde_json::Value::as_u64)
+                    .and_then(|v| usize::try_from(v).ok())
+                    .ok_or_else(|| WireError::Protocol("missing backup resolution index".into()))?;
+                let resolution = rows.get(index).ok_or_else(|| {
+                    WireError::Protocol("out-of-range backup resolution index".into())
+                })?;
+                let fields = source
+                    .as_object_mut()
+                    .ok_or_else(|| WireError::Protocol("invalid backup source".into()))?;
+                fields.remove("service_resolution_index");
+                fields.insert("origin_resolution".into(), resolution.clone());
+            }
+        }
+    }
     fields.remove("producer_device_evidence");
-    fields.remove("atomic_producer_evidence");
     fields.remove("successor_device_evidence");
     if for_retry && fields.contains_key("mls_submission") {
         fields.remove("producer_agent_evidence");
@@ -2703,6 +3162,7 @@ impl RealmControlHistoricalSignerFact {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ForwardedAuthorityResponseBody {
+    DirectConversationFounding(Box<DirectConversationFoundingAcceptanceOutcome>),
     Ordinary(arkret_wire::AuthoritySubmitResponseBody),
 
     MembershipCompensation(MembershipCompensationAcceptanceOutcome),
@@ -2712,6 +3172,7 @@ impl ForwardedAuthorityResponseBody {
     pub fn validate_shape(&self) -> Result<()> {
         match self {
             Self::Ordinary(value) => value.validate_shape(),
+            Self::DirectConversationFounding(value) => value.validate(),
             Self::MembershipCompensation(value) => value.validate(),
         }
     }
@@ -2727,6 +3188,7 @@ pub enum ProjectHeadBranch {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectHeadQuery {
+    #[serde(rename = "query_kind")]
     pub branch: ProjectHeadBranch,
     pub request_nonce: String,
     pub realm_ids: Vec<RealmId>,
@@ -2783,6 +3245,7 @@ impl ProjectHead {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectHeadFreshness {
+    #[serde(rename = "query_kind")]
     pub branch: ProjectHeadBranch,
     pub request_nonce: String,
     pub destination_station_id: DidCoreId,
@@ -2866,6 +3329,16 @@ impl ProjectHeadFreshnessUnsigned {
             expires_at: self.expires_at,
             heads: self.heads,
             signature,
+        }
+    }
+}
+
+impl HistoricalProducerSignerFact {
+    pub fn user_bundle_id(&self) -> Option<&arkret_wire::EndpointAuthBundleId> {
+        match self {
+            Self::AccountDevice(f) => Some(&f.endpoint_auth_bundle_id),
+            Self::AgentRuntime(f) => Some(&f.endpoint_auth_bundle_id),
+            _ => None,
         }
     }
 }

@@ -157,6 +157,7 @@ impl AuthorityCommitStore for MemoryAuthorityCommitStore {
         let inner = self.inner.lock().expect("authority commit store poisoned");
         let Some(head_id) = inner.heads.get(&request.stream_ref) else {
             return Ok(StreamScanResponseBody {
+                endpoint_auth_bundles: Vec::new(),
                 committed_events: Vec::new(),
                 readable_floor: None,
                 truncated: false,
@@ -220,6 +221,7 @@ impl AuthorityCommitStore for MemoryAuthorityCommitStore {
             }));
         }
         Ok(StreamScanResponseBody {
+            endpoint_auth_bundles: Vec::new(),
             committed_events,
             readable_floor,
             truncated,

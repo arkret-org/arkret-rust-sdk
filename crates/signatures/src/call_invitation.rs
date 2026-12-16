@@ -7,22 +7,24 @@ use arkret_wire::{DidUrl, SignalEnvelope};
 use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 
-use crate::{
-    Ed25519DetachedJwsVerifier, Error, PublicKeyMaterial, Result, sign_ed25519_detached_jws,
-};
+use crate::{Error, PublicKeyMaterial, Result};
 
+fn sign_raw(key: &SigningKey, transcript: &[u8]) -> String {
+    use ed25519_dalek::Signer;
+    arkret_canonical::base64url_encode(key.sign(transcript).to_bytes())
+}
 pub fn sign_call_invitation(
     invitation: &mut CallInvitationEnvelope,
     key: &SigningKey,
 ) -> Result<()> {
-    invitation.proof.jws = sign_ed25519_detached_jws(key, &invitation.signature_input()?)?;
+    invitation.proof.signature = sign_raw(key, &invitation.signature_input()?);
     Ok(())
 }
 pub fn sign_consent_current_read(
     outcome: &mut arkret_models_collaboration::consent_operations::ConsentCurrentReadResponseBody,
     key: &SigningKey,
 ) -> Result<()> {
-    outcome.proof.jws = sign_ed25519_detached_jws(key, &outcome.signature_input()?)?;
+    outcome.proof.signature = sign_raw(key, &outcome.signature_input()?);
     Ok(())
 }
 pub fn verify_consent_current_read(
@@ -39,10 +41,13 @@ pub fn verify_consent_current_read(
         ));
     }
     outcome.validate_for_request(request, generation, now)?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(&outcome.proof.jws, &outcome.signature_input()?, key)
-        .map(|_| ())
-        .map_err(|error| Error::Protocol(error.to_string()))
+    crate::proof::verify_ed25519_raw_transcript_signature(
+        &outcome.signature_input()?,
+        &outcome.proof.signature,
+        key,
+    )
+    .map(|_| ())
+    .map_err(|error| Error::Protocol(error.to_string()))
 }
 
 /// The key must come from current verified producer authorization; a valid
@@ -57,17 +62,20 @@ pub fn verify_call_invitation(
     if invitation.expires_at <= now || envelope.expires_at <= now {
         return Err(Error::Protocol("call invitation expired".into()));
     }
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(&invitation.proof.jws, &invitation.signature_input()?, key)
-        .map(|_| ())
-        .map_err(|error| Error::Protocol(error.to_string()))
+    crate::proof::verify_ed25519_raw_transcript_signature(
+        &invitation.signature_input()?,
+        &invitation.proof.signature,
+        key,
+    )
+    .map(|_| ())
+    .map_err(|error| Error::Protocol(error.to_string()))
 }
 
 pub fn sign_call_invitation_admission(
     outcome: &mut CallInvitationAdmissionDecision,
     key: &SigningKey,
 ) -> Result<()> {
-    outcome.proof.jws = sign_ed25519_detached_jws(key, &outcome.signature_input()?)?;
+    outcome.proof.signature = sign_raw(key, &outcome.signature_input()?);
     Ok(())
 }
 
@@ -83,7 +91,7 @@ pub fn sign_call_voluntary_join(
             "token request has no voluntary intent".into(),
         ));
     };
-    context.proof.jws = sign_ed25519_detached_jws(key, &bytes)?;
+    context.proof.signature = sign_raw(key, &bytes);
     Ok(())
 }
 
@@ -106,13 +114,12 @@ pub fn verify_call_voluntary_join(
             "voluntary join names another authenticated device signer".into(),
         ));
     }
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            &context.proof.jws,
-            &request.voluntary_join_signing_bytes()?,
-            key,
-        )
-        .map_err(|error| Error::Protocol(error.to_string()))?;
+    crate::proof::verify_ed25519_raw_transcript_signature(
+        &request.voluntary_join_signing_bytes()?,
+        &context.proof.signature,
+        key,
+    )
+    .map_err(|error| Error::Protocol(error.to_string()))?;
     Ok(())
 }
 
@@ -133,9 +140,12 @@ pub fn verify_call_invitation_admission(
         ));
     }
     outcome.validate_for_request(request, generation, now)?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(&outcome.proof.jws, &outcome.signature_input()?, key)
-        .map_err(|error| Error::Protocol(error.to_string()))?;
+    crate::proof::verify_ed25519_raw_transcript_signature(
+        &outcome.signature_input()?,
+        &outcome.proof.signature,
+        key,
+    )
+    .map_err(|error| Error::Protocol(error.to_string()))?;
     Ok(outcome.admitted)
 }
 
@@ -165,12 +175,14 @@ mod tests {
             "sender_device_id":"ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb",
             "authority_commit_id":arkret_wire::StreamCommitId::from_digest([42;32]),
             "signal_class":"setup", "sent_at":"2026-10-14T08:00:00.000Z", "expires_at":"2026-10-14T08:01:00.000Z",
-            "encrypted_payload":{"scheme":arkret_wire::SIGNAL_AEAD_SCHEME,"key_ref":{"group_state_ref":"ak:event:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM"},"purpose":arkret_wire::SIGNAL_AEAD_PURPOSE,"aead_profile":"MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519","epoch":"7","nonce":"AAAAAAAAAAAAAAAA","ciphertext":"Q2lwaGVydGV4dFBsYWNlaG9sZGVy"},
-            "proof":{"kind":"detached_jws","verification_method":"did:web:alice.example#ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb","envelope_digest":format!("sha256:{}","0".repeat(64)),"jws":"AA..AA"}
+            "encrypted_payload":{"encryption_profile":arkret_wire::SIGNAL_AEAD_SCHEME,"key_ref":{"group_state_ref":"ak:event:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM"},"purpose":arkret_wire::SIGNAL_AEAD_PURPOSE,"aead_profile":"MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519","epoch":"7","nonce":"AAAAAAAAAAAAAAAA","ciphertext":"Q2lwaGVydGV4dFBsYWNlaG9sZGVy"},
+            "proof":{"verification_method":"did:web:alice.example#ak:device:01904100-0000-7000-8000-bbbbbbbbbbbb","signature":"A".repeat(86)}
         })).unwrap();
-        envelope.proof.envelope_digest = envelope.envelope_digest().unwrap();
-        envelope.proof.jws =
-            sign_ed25519_detached_jws(key, &envelope.proof_binding_bytes().unwrap()).unwrap();
+        use ed25519_dalek::Signer as _;
+        envelope.proof.signature = Some(arkret_canonical::base64url_encode(
+            key.sign(&envelope.proof_binding_bytes().unwrap())
+                .to_bytes(),
+        ));
         envelope.validate_structural().unwrap();
         envelope
     }
@@ -193,7 +205,7 @@ mod tests {
             expires_at: envelope.expires_at,
             proof: CallInvitationProof {
                 verification_method: envelope.proof.verification_method.to_string(),
-                jws: String::new(),
+                signature: String::new(),
             },
         };
         sign_call_invitation(&mut value, key).unwrap();
@@ -251,7 +263,7 @@ mod tests {
             expires_at: now() + chrono::Duration::seconds(30),
             proof: CallInvitationAdmissionProof {
                 verification_method: method.to_string(),
-                jws: String::new(),
+                signature: String::new(),
             },
         };
         sign_call_invitation_admission(&mut outcome, &signer).unwrap();
@@ -280,8 +292,7 @@ mod tests {
             .is_err()
         );
         let mut wrong = outcome.clone();
-        wrong.proof.jws =
-            sign_ed25519_detached_jws(&signer, &invitation.signature_input().unwrap()).unwrap();
+        wrong.proof.signature = sign_raw(&signer, &invitation.signature_input().unwrap());
         assert!(
             verify_call_invitation_admission(&wrong, &request, &method, &key, 4, now()).is_err()
         );
@@ -296,7 +307,7 @@ mod tests {
             screen: false,
         };
         let row: CurrentConsent = serde_json::from_value(json!({
-            "selector":{"kind":"consent","peer_id":peer},
+            "selector":{"kind":"consent","peer_actor_id":peer},
             "revision":{"commit_id":arkret_wire::StreamCommitId::from_digest([3;32]),"stream_position":1},
             "value":{"permissions":[{"consent_scope":"voice_call"}]}
         })).unwrap();

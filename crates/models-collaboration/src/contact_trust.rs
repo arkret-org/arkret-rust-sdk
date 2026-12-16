@@ -34,6 +34,7 @@ pub struct ContactVerificationDevice {
     pub verification_method: DidUrl,
     pub public_key_base64url: Base64UrlString,
     pub device_authorize_event_id: EventId,
+    #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
 }
 impl ContactVerificationDevice {

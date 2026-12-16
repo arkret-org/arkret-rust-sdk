@@ -8,10 +8,10 @@ use arkret_models_collaboration::agent_operations::{
 };
 use arkret_models_collaboration::governance::agent_participation::AgentParticipationResponseBody;
 use arkret_models_collaboration::sidecar_operations::{
-    SidecarEnsureRequestBody, SidecarEnsureResponseBody,
+    SidecarEnsureJournalEntry, SidecarEnsureResponseBody,
 };
 use arkret_models_identity::signer_key_operations::{
-    SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
+    SignerKeyQueryResponseBody, SignerKeyQueryResponseWire, SignerKeysQueryRequestBody,
 };
 use arkret_wire::{RealmId, ServiceOperationId as Operation};
 
@@ -19,7 +19,7 @@ use crate::request::bind;
 use crate::{Client, Error, Result};
 
 impl Client {
-    /// `POST /_arkret/self/signer-keys/query`
+    /// `POST /_arkret/self/signer-keys/resolve`
     /// (`ak.self.signer_keys.read.resolve.v1`).
     ///
     /// One surface for both questions the recipient Station can answer: which
@@ -40,23 +40,32 @@ impl Client {
         request.validate()?;
         let builder = self.operation_request(Operation::SelfSignerKeysReadResolveV1)?;
         let builder = self.canonical_json_body(builder, request)?;
-        let outcome: SignerKeyQueryResponseBody = self
+        let outcome: SignerKeyQueryResponseWire = self
             .send_json_limited(
                 builder,
                 arkret_models_identity::SELF_SIGNER_OUTCOME_MAX_BYTES,
             )
             .await?;
-        outcome.validate_for_request(request)?;
-        Ok(outcome)
+        Ok(outcome.bind(request)?)
     }
 
     /// `POST /_arkret/self/agents` (`ak.self.agent.command.provision.v1`).
     pub async fn agent_provision(
         &self,
         request: &VerifiedSubmission<AgentProvisionRequestBody>,
+        idempotency_key: &arkret_wire::IdempotencyKey,
     ) -> Result<AgentProvisionResponseBody> {
-        self.send_operation(Operation::SelfAgentCommandProvisionV1, request)
-            .await
+        arkret_signatures::agent::verify_agent_provision(request.wire())
+            .map_err(|error| Error::Protocol(error.to_string()))?;
+        let response: AgentProvisionResponseBody = self
+            .send_operation_with_options(
+                Operation::SelfAgentCommandProvisionV1,
+                request,
+                &crate::ClientRequestOptions::new().idempotency_key(idempotency_key.as_str()),
+            )
+            .await?;
+        response.validate_for_request(request.wire())?;
+        Ok(response)
     }
 
     /// `GET /_arkret/self/agents` (`ak.self.agent.read.list.v1`).
@@ -167,6 +176,8 @@ impl Client {
         target: &AgentRuntimeTargetConfig,
         connection: &AgentRuntimeConnectionConfig,
         local_key: &[u8; 32],
+        granted_actions: &[String],
+        pins: &arkret_wire::EndpointAuthPins,
     ) -> Result<AgentRuntimeSelfView> {
         connection.require_target(target)?;
         require_agent_station(self.base_url(), station, target)?;
@@ -174,6 +185,51 @@ impl Client {
             .read_runtime_projection(target.agent_account_id.principal_id.as_str())
             .await?;
         require_runtime_key(&view, connection, local_key)?;
+        let advertised = self.open_service_resolution(&station.service_id).await?;
+        let locator = &advertised.normalized_did_document.id;
+        if advertised.service_kind != "station"
+            || arkret_wire::project_did_to_core_id(locator)? != station.service_id
+        {
+            return Err(Error::Protocol(
+                "Agent authorization Station locator changed".into(),
+            ));
+        }
+        let resolution = self
+            .resolve_service_from_did(locator, arkret_wire::ServiceKind::Station)
+            .await?;
+        let now = chrono::Utc::now();
+        resolution.validate_shape(&station.service_id, now)?;
+        let commit = view.current_key_authorization.commit();
+        let signed_at = commit.signature.created_at;
+        if resolution.service_kind != "station" || signed_at > now || commit.committed_at > now {
+            return Err(Error::Protocol(
+                "invalid Agent authority Station or commit time".into(),
+            ));
+        }
+        let document = arkret_identity::authenticated_service_document_at(
+            &resolution,
+            &station.service_id,
+            signed_at,
+        )
+        .map_err(runtime_invalid)?;
+        let method = &commit.signature.verification_method;
+        arkret_identity::validate_verification_method_relationship(
+            &document,
+            method,
+            &document.id,
+            arkret_identity::DidVerificationRelationship::AssertionMethod,
+        )
+        .map_err(runtime_invalid)?;
+        let station_key = arkret_identity::public_key_material_from_document(&document, method)
+            .map_err(runtime_invalid)?;
+        arkret_signatures::detached_object::verify_detached_object_signature(
+            &commit.signature,
+            &arkret_canonical::unsigned_value(commit, &["signature"])?,
+            arkret_wire::DetachedSignatureContext::StreamCommit,
+            &station_key,
+        )
+        .map_err(runtime_invalid)?;
+        verify_runtime_authorization(&view, connection, local_key, granted_actions, pins, now)?;
         Ok(view)
     }
 
@@ -197,10 +253,14 @@ impl Client {
     /// (`ak.self.sidecar.command.ensure.v1`).
     pub async fn sidecar_ensure(
         &self,
-        request: &VerifiedSubmission<SidecarEnsureRequestBody>,
+        request: &VerifiedSubmission<SidecarEnsureJournalEntry>,
     ) -> Result<SidecarEnsureResponseBody> {
-        self.send_operation(Operation::SelfSidecarCommandEnsureV1, request)
-            .await
+        self.send_operation_with_options(
+            Operation::SelfSidecarCommandEnsureV1,
+            &request.http_body(),
+            &crate::ClientRequestOptions::new().idempotency_key(request.idempotency_key().as_str()),
+        )
+        .await
     }
 
     /// `GET /_arkret/self/sidecars/{realm_id}`
@@ -265,22 +325,178 @@ fn require_agent_station(
     Ok(())
 }
 
+fn runtime_invalid(error: impl std::fmt::Display) -> Error {
+    Error::Protocol(format!("Agent runtime authorization failed: {error}"))
+}
+
+fn verify_runtime_authorization(
+    view: &AgentRuntimeSelfView,
+    connection: &AgentRuntimeConnectionConfig,
+    local_key: &[u8; 32],
+    granted_actions: &[String],
+    pins: &arkret_wire::EndpointAuthPins,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<()> {
+    use arkret_models_collaboration::events_payloads::agent::AgentKeyAuthorizePayload;
+    use arkret_wire::{EndpointSubject, StreamRef};
+    let owner = &connection.controller_account_id;
+    let source = &view.current_key_authorization;
+    source.validate_shape()?;
+    let event = source
+        .reducer_input()
+        .ok_or_else(|| runtime_invalid("withheld key authorization"))?;
+    let commit = source.commit();
+    commit.validate_content_address()?;
+    let realm = &connection.principal_control_realm_id;
+    let suite = realm.digest_suite_code().digest_suite();
+    event.verify_event_id_matches_content_with_digest_suite(suite)?;
+    event.validate_proof_bindings_with_digest_suite(suite)?;
+    let payload = AgentKeyAuthorizePayload::try_from(event).map_err(runtime_invalid)?;
+    arkret_models_identity::agent_signer_evidence::AgentAuthorizedSigningKey::from_event(event)?;
+    let entry = &view.endpoint_auth_bundles[0];
+    let (leaf, parents) = entry
+        .bundle
+        .capability_certificates
+        .split_last()
+        .ok_or_else(|| runtime_invalid("missing runtime certificate"))?;
+    let issuer = event
+        .account_device_producer()?
+        .ok_or_else(|| runtime_invalid("controller device proof required"))?;
+    if entry.endpoint_auth_bundle_id != view.endpoint_auth_bundle_id
+        || event.event_id != view.authorized_event_ref
+        || commit.event_ref != event.event_id
+        || commit.commit_id != connection.authority_commit_id
+        || commit.stream_ref
+            != (StreamRef::Realm {
+                realm_id: realm.clone(),
+            })
+        || event.realm_id().as_ref() != Some(realm)
+        || event.actor_id.as_account_id() != Some(&connection.agent_account_id)
+        || event
+            .executed_by
+            .as_ref()
+            .and_then(arkret_wire::ActorId::as_account_id)
+            != Some(owner)
+        || event.authorization_ref.as_deref() != Some(realm.event_id().as_str())
+        || issuer.account_id != *owner
+        || issuer.device_id != leaf.issuer_device_id
+        || payload.accountable_principal_id != owner.principal_id
+        || payload.agent_id != connection.agent_account_id.principal_id
+        || payload.verification_method != connection.verification_method
+        || payload
+            .verification_method
+            .as_str()
+            .split_once('#')
+            .map(|(_, id)| id)
+            != Some(payload.key_id.as_str())
+        || payload.public_key.verification_method != payload.verification_method
+        || payload.public_key.key.as_str() != arkret_canonical::base64url_encode(local_key)
+        || payload.endpoint_capability_cert.as_ref() != Some(leaf)
+        || !payload
+            .audience
+            .iter()
+            .any(|a| a == connection.agent_account_id.station_id.as_str())
+        || payload.issued_at > now
+        || payload.expires_at.is_some_and(|t| t <= now)
+        || granted_actions.is_empty()
+        || granted_actions
+            .iter()
+            .any(|a| !payload.agent_key_scope.actions.contains(a))
+    {
+        return Err(runtime_invalid(
+            "mismatched owner, PCR, key, authority, audience or scope",
+        ));
+    }
+    let expected = EndpointSubject::OwnedAgentRuntime {
+        agent_id: payload.agent_id,
+        key_id: arkret_wire::AgentKeyId::new(payload.key_id.as_str())?,
+        verification_method: payload.verification_method,
+        signing_key: payload.public_key.key,
+        agent_key_scope_digest: arkret_wire::Hash::new(arkret_canonical::canonical_sha256(
+            &payload.agent_key_scope,
+        )?)?,
+    };
+    let verifier = arkret_identity::WebvhEndpointVerifier::new(entry, owner, now, pins)
+        .map_err(runtime_invalid)?;
+    arkret_signatures::endpoint_auth::verify_endpoint_auth_bundle(
+        entry, owner, &expected, now, &verifier,
+    )
+    .map_err(runtime_invalid)?;
+    let issuer_key = match parents.last().map(|cert| &cert.endpoint_subject) {
+        Some(EndpointSubject::HumanDevice { signing_key, .. }) => signing_key,
+        None => {
+            &entry
+                .bundle
+                .generation_entries
+                .last()
+                .ok_or_else(|| runtime_invalid("missing owner anchor"))?
+                .certificate
+                .anchor_signing_key
+        }
+        _ => {
+            return Err(runtime_invalid(
+                "runtime certificate requires a human issuer",
+            ));
+        }
+    };
+    let proof = event
+        .producer_proof
+        .as_ref()
+        .ok_or_else(|| runtime_invalid("missing authorization proof"))?;
+    let key = arkret_signatures::PublicKeyMaterial::Ed25519Raw {
+        bytes: arkret_canonical::base64url_decode(issuer_key.as_str()).map_err(runtime_invalid)?,
+    };
+    let bytes = arkret_signatures::EventProofBuilder::new()
+        .envelope_bytes(event)
+        .map_err(runtime_invalid)?;
+    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+        proof,
+        &bytes,
+        &event.actor_id,
+        &key,
+        suite,
+    )
+    .map_err(runtime_invalid)?;
+    let mut next = pins.clone();
+    next.advance(entry)?;
+    Ok(())
+}
+
 fn require_runtime_key(
     view: &AgentRuntimeSelfView,
     connection: &AgentRuntimeConnectionConfig,
     local_key: &[u8; 32],
 ) -> Result<()> {
-    let root = &view.current_signer_evidence.authenticated_signer_evidence;
+    require_runtime_evidence(
+        &view.agent_account_id,
+        &view.principal_control_realm_id,
+        &view.verification_method,
+        &view.authorized_event_ref,
+        &view.current_signer_evidence.authenticated_signer_evidence,
+        connection,
+        local_key,
+    )
+}
+
+fn require_runtime_evidence(
+    actor: &arkret_wire::AccountId,
+    realm: &RealmId,
+    method: &arkret_wire::DidUrl,
+    authorization: &arkret_wire::EventId,
+    root: &arkret_models_identity::AuthenticatedSignerResolutionEvidence,
+    connection: &AgentRuntimeConnectionConfig,
+    local_key: &[u8; 32],
+) -> Result<()> {
     root.validate()?;
     let jwk: arkret_signatures::jwk::JsonWebKey =
         serde_json::from_value(serde_json::to_value(&root.public_key_jwk)?)?;
     let raw = jwk
         .ed25519_x_for_verification()
         .and_then(|x| arkret_canonical::base64url_decode(x.as_str()).ok());
-    if view.agent_account_id != connection.agent_account_id
-        || view.principal_control_realm_id != connection.principal_control_realm_id
-        || view.verification_method != connection.verification_method
-        || view.authorized_event_ref != connection.authorized_event_ref
+    if actor != &connection.agent_account_id
+        || realm != &connection.principal_control_realm_id
+        || method != &connection.verification_method
+        || authorization != &connection.authorized_event_ref
         || root.authority_commit_id != connection.authority_commit_id
         || root.signer_kind != arkret_models_identity::AuthenticatedSignerKind::Agent
         || root.subject_id != connection.agent_account_id.principal_id
@@ -322,12 +538,110 @@ mod tests {
     use super::*;
 
     #[test]
+    fn owned_agent_chain_uses_independent_owner_scope_and_live_fences() {
+        use arkret_signatures::endpoint_auth::candidate::EndpointCapabilityProposal;
+        use arkret_signatures::endpoint_auth::{sign_endpoint_input, verify_endpoint_auth_bundle};
+        use arkret_test_kit::pcr_genesis::{HumanPcrFixtureInput, HumanPcrOriginalsFixture};
+        use arkret_wire::{Base64UrlString, DidCoreId, EndpointAuthPins, EndpointSubject};
+        let now = "2026-09-11T00:00:00Z"
+            .parse::<chrono::DateTime<chrono::Utc>>()
+            .unwrap();
+        let f = HumanPcrOriginalsFixture::webvh(HumanPcrFixtureInput {
+            station_id: &DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+            endpoint: &"https://station.example/".parse().unwrap(),
+            root_seed: [66; 32],
+            next_root_seed: [67; 32],
+            device_seed: [95; 32],
+            device_hpke_private_key: [68; 32],
+            device_id: arkret_wire::DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d")
+                .unwrap(),
+            genesis_salt: arkret_wire::GenesisSalt::new(
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            )
+            .unwrap(),
+            created_at: now - chrono::Duration::days(1),
+        })
+        .unwrap();
+        let key = ed25519_dalek::SigningKey::from_bytes(&[33; 32]);
+        let scope = json!({"actions":["ak.message.create"],"resources":[{"kind":"operation","operation":"ak.self.events.command.submit.v1"}]});
+        let subject = EndpointSubject::OwnedAgentRuntime {
+            agent_id: DidCoreId::new(
+                "ak:did_core:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
+            )
+            .unwrap(),
+            key_id: arkret_wire::AgentKeyId::new("runtime").unwrap(),
+            verification_method: arkret_wire::DidUrl::new(
+                "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#runtime",
+            )
+            .unwrap(),
+            signing_key: Base64UrlString::new(arkret_canonical::base64url_encode(
+                key.verifying_key().to_bytes(),
+            ))
+            .unwrap(),
+            agent_key_scope_digest: arkret_wire::Hash::new(
+                arkret_canonical::canonical_sha256(&scope).unwrap(),
+            )
+            .unwrap(),
+        };
+        let mut entry = f.endpoint_auth_bundle;
+        let anchor = &entry.bundle.generation_entries[0].certificate;
+        let proposal = EndpointCapabilityProposal {
+            account_id: f.account.clone(),
+            device_generation: anchor.device_generation,
+            delegation_depth: 1,
+            issuer_device_id: f.device_id.clone(),
+            endpoint_subject: subject.clone(),
+            not_before: now,
+            expires_at: now + chrono::Duration::hours(1),
+        };
+        let pop = sign_endpoint_input(&proposal.signing_input().unwrap(), &key.to_bytes()).unwrap();
+        let proof = proposal.clone().with_candidate_pop(pop).unwrap();
+        let issuer = sign_endpoint_input(
+            &proof.issuer_signing_input(&proposal, now).unwrap(),
+            &f.device_signing_key.to_bytes(),
+        )
+        .unwrap();
+        let certificate = proof
+            .finish(&proposal, now, &anchor.anchor_signing_key, issuer)
+            .unwrap();
+        entry.bundle.capability_certificates.push(certificate);
+        entry.endpoint_auth_bundle_id = entry.bundle.content_id().unwrap();
+        let verify = |subject: &EndpointSubject, at, pins: &EndpointAuthPins| {
+            let Ok(verifier) =
+                arkret_identity::WebvhEndpointVerifier::new(&entry, &f.account, at, pins)
+            else {
+                return false;
+            };
+            verify_endpoint_auth_bundle(&entry, &f.account, subject, at, &verifier).is_ok()
+        };
+        let mut pins = EndpointAuthPins::default();
+        assert!(verify(&subject, now, &pins));
+        pins.advance(&entry).unwrap();
+        assert!(!verify(&subject, proposal.expires_at, &pins));
+        let mut changed = subject.clone();
+        if let EndpointSubject::OwnedAgentRuntime {
+            agent_key_scope_digest,
+            ..
+        } = &mut changed
+        {
+            *agent_key_scope_digest = arkret_wire::Hash::new(
+                arkret_canonical::canonical_sha256(&json!({"actions":["ak.realm.manage"]}))
+                    .unwrap(),
+            )
+            .unwrap();
+        }
+        assert!(!verify(&changed, now, &pins));
+        pins.record_device_revocation(f.device_id);
+        assert!(!verify(&subject, now, &pins));
+    }
+
+    #[test]
     fn runtime_connection_binds_both_deliveries_and_the_local_key() {
         let agent = "z6MksUjeM2FVUnipsFW6Q4p9TZe6eXooex5LBzAWe988QSPG";
         let station_id = "ak:did_core:web:station.example";
         let target_json = json!({
             "station_base_url": "https://station.example/a/",
-            "auth_base_url": "https://account.example/b/",
+            "account_authority_base_url": "https://account.example/b/",
             "agent_account_id": {"principal_id":format!("ak:did_core:key:{agent}"),"station_id":station_id},
             "controller_account_id": {"principal_id":"ak:did_core:web:owner.example","station_id":station_id},
             "principal_control_realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
@@ -335,7 +649,7 @@ mod tests {
         let target: AgentRuntimeTargetConfig = serde_json::from_value(target_json.clone()).unwrap();
         let mut delivery = target_json.clone();
         delivery["verification_method"] = json!(format!("did:key:{agent}#runtime"));
-        delivery["authorized_event_ref"] =
+        delivery["authorized_event_id"] =
             json!("ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G");
         delivery["authority_commit_id"] = json!(arkret_wire::StreamCommitId::from_digest([7; 32]));
         let connection: AgentRuntimeConnectionConfig =
@@ -394,27 +708,37 @@ mod tests {
             "public_key_jwk":{"kty":"OKP","crv":"Ed25519","x":arkret_canonical::base64url_encode(local)},
             "resolved_at":"2026-09-16T00:00:00.000Z"
         })).unwrap();
-        let view: AgentRuntimeSelfView = serde_json::from_value(json!({
+        let legacy = json!({
             "projection_kind":"runtime_self", "agent_account_id":target.agent_account_id,
             "principal_control_realm_id":target.principal_control_realm_id,
             "verification_method":connection.verification_method,
-            "authorized_event_ref":connection.authorized_event_ref,
+            "authorized_event_id":connection.authorized_event_ref,
             "current_signer_evidence":{
                 "authenticated_signer_evidence":root
             }
-        }))
-        .unwrap();
-        require_runtime_key(&view, &connection, &local).unwrap();
-        assert!(require_runtime_key(&view, &connection, &[9; 32]).is_err());
-        let mut changed = view.clone();
-        changed.authorized_event_ref =
+        });
+        assert!(serde_json::from_value::<AgentRuntimeSelfView>(legacy).is_err());
+        let check = |authorization: &arkret_wire::EventId,
+                     root: &arkret_models_identity::AuthenticatedSignerResolutionEvidence,
+                     key: &[u8; 32]| {
+            require_runtime_evidence(
+                &target.agent_account_id,
+                &target.principal_control_realm_id,
+                &connection.verification_method,
+                authorization,
+                root,
+                &connection,
+                key,
+            )
+        };
+        check(&connection.authorized_event_ref, &root, &local).unwrap();
+        assert!(check(&connection.authorized_event_ref, &root, &[9; 32]).is_err());
+        let changed =
             arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [5; 32]);
-        assert!(require_runtime_key(&changed, &connection, &local).is_err());
-        let mut changed = view;
-        let evidence = &mut changed.current_signer_evidence;
-        evidence.authenticated_signer_evidence.authority_commit_id =
-            arkret_wire::StreamCommitId::from_digest([1; 32]);
-        assert!(require_runtime_key(&changed, &connection, &local).is_err());
+        assert!(check(&changed, &root, &local).is_err());
+        let mut changed = root;
+        changed.authority_commit_id = arkret_wire::StreamCommitId::from_digest([1; 32]);
+        assert!(check(&connection.authorized_event_ref, &changed, &local).is_err());
     }
 
     #[test]
@@ -461,31 +785,16 @@ mod tests {
 
     #[test]
     fn formal_historical_signer_key_response_decodes_for_the_client() {
-        let outcome: SignerKeyQueryResponseBody = serde_json::from_value(json!({
+        let bundle = arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "a".repeat(64)
+        ))
+        .unwrap();
+        let outcome: SignerKeyQueryResponseWire = serde_json::from_value(json!({
             "request_id": "ak:request:01904100-0000-7000-8000-000000000001",
             "stream_ref": {"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
-            "recipient_account_id": {
-                "principal_id": "ak:did_core:web:recipient.example",
-                "station_id": "ak:did_core:web:station.example"
-            },
             "resolutions": [{
-                "selector": {
-                    "verification_mode": "historical_event",
-                    "sender_kind": "agent",
-                    "actor": {
-                        "kind": "account",
-                        "account_id": {
-                            "principal_id": "ak:did_core:web:agent.example",
-                            "station_id": "ak:did_core:web:station.example"
-                        }
-                    },
-                    "verification_method": "did:web:agent.example#runtime-1",
-                    "committed_event_ref": {
-                        "event_id": "ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G",
-                        "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
-                        "stream_position": 12
-                    }
-                },
+                "principal_kind":"agent","endpoint_auth_bundle_id":bundle,
                 "status": "resolved",
                 "key": {
                     "public_key_base64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -509,17 +818,37 @@ mod tests {
         }))
         .expect("the formal Station response must decode before endpoint validation");
 
+        let request = SignerKeysQueryRequestBody {
+            known_endpoint_bundle_ids:vec![bundle],
+            request_id: outcome.request_id.clone(),
+            stream_ref: outcome.stream_ref.clone(),
+            recipient_account_id: Some(serde_json::from_value(json!({
+                "principal_id": "ak:did_core:web:recipient.example",
+                "station_id": "ak:did_core:web:station.example"
+            })).unwrap()),
+            recipient_actor_id: None,
+            queries: vec![serde_json::from_value(json!({
+                    "verification_mode": "historical_event",
+                    "sender_kind": "agent",
+                    "actor": {
+                        "kind": "account",
+                        "account_id": {
+                            "principal_id": "ak:did_core:web:agent.example",
+                            "station_id": "ak:did_core:web:station.example"
+                        }
+                    },
+                    "verification_method": "did:web:agent.example#runtime-1",
+                    "committed_event_ref": {
+                        "event_id": "ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G",
+                        "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+                        "stream_position": 12
+                    }
+                })).unwrap()],
+        };
+        let outcome = outcome.bind(&request).unwrap();
         assert_eq!(outcome.resolutions.len(), 1);
         assert!(outcome.resolutions[0].selector().is_historical());
         assert!(outcome.resolutions[0].accepted_at().is_some());
-
-        let request = SignerKeysQueryRequestBody {
-            request_id: outcome.request_id.clone(),
-            stream_ref: outcome.stream_ref.clone(),
-            recipient_account_id: outcome.recipient_account_id.clone(),
-            recipient_actor_id: outcome.recipient_actor_id.clone(),
-            queries: vec![outcome.resolutions[0].selector().clone()],
-        };
         outcome
             .validate_for_request(&request)
             .expect("the HTTP client must accept the schema-valid response for its exact request");

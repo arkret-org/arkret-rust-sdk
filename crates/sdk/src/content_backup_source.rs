@@ -9,7 +9,11 @@ use arkret_wire::WireError;
 /// observation window, plus the native issuer and governor acceptance checks.
 pub fn verify_content_backup_source_signature(
     source: &ContentBackupSource,
+    resolutions: &[arkret_models_identity::AuthenticatedServiceResolution],
 ) -> Result<(), WireError> {
+    let origin_resolution = resolutions
+        .get(source.service_resolution_index as usize)
+        .ok_or_else(|| WireError::Protocol("unknown backup source Service resolution".into()))?;
     let attestation = &source.attestation;
     let signing_bytes = attestation.signing_payload_bytes()?;
     let account = attestation
@@ -22,6 +26,6 @@ pub fn verify_content_backup_source_signature(
         attestation.attested_at,
         &attestation.signature,
         &signing_bytes,
-        &source.origin_resolution,
+        origin_resolution,
     )
 }

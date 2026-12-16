@@ -97,6 +97,7 @@ fn declared_special_kinds() -> BTreeSet<&'static str> {
         .copied()
         .chain([
             arkret_wire::SignerEvidenceRef::ID_KIND,
+            arkret_wire::EndpointAuthBundleId::ID_KIND,
             arkret_wire::MembershipCompensationDelegationRef::ID_KIND,
         ])
         .chain(
@@ -233,7 +234,7 @@ fn typed_id_kinds_match_the_generated_registries() {
     let declared_special_forms: BTreeSet<&str> = declared_special_kinds();
     assert_eq!(
         declared_special_forms.len(),
-        DECLARED_SPECIAL_FORM_ID_KINDS.len() + 5,
+        DECLARED_SPECIAL_FORM_ID_KINDS.len() + 6,
         "two special-form types claim the same registry kind; each kind must belong to exactly \
          one type"
     );
@@ -249,4 +250,19 @@ fn typed_id_kinds_match_the_generated_registries() {
         assert!(covered_special_forms.insert(profile_extension));
     }
     assert_eq!(covered_special_forms, registered_special_forms);
+}
+
+#[test]
+fn endpoint_bundle_requires_a_lowercase_full_sha256_digest() {
+    use arkret_wire::EndpointAuthBundleId;
+    let kind = EndpointAuthBundleId::ID_KIND;
+    assert!(accepts::<EndpointAuthBundleId>(&format!(
+        "ak:{kind}:sha256:{}",
+        "ab".repeat(32)
+    )));
+    for digest in ["AB".repeat(32), "ab".repeat(31), "ab".repeat(33)] {
+        assert!(!accepts::<EndpointAuthBundleId>(&format!(
+            "ak:{kind}:sha256:{digest}"
+        )));
+    }
 }

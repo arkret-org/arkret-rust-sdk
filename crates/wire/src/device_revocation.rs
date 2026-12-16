@@ -83,6 +83,7 @@ pub struct AccountDeviceRevocationPendingState {
     /// Reducer-derived accepted `ak.device.authorize` Event targeted by this
     /// proposal.
     pub target_device_authorize_event_id: EventId,
+    #[serde(rename = "target_device_generation")]
     pub target_device_generation_ref: u64,
     /// The complete accepted revoke Event identifier and the sole wire source
     /// of that Event digest. Consumers recover the digest from this identifier
@@ -110,6 +111,7 @@ pub struct AccountDeviceRevocationRejectedState {
     pub account_id: AccountId,
     pub device_id: DeviceId,
     pub target_device_authorize_event_id: EventId,
+    #[serde(rename = "target_device_generation")]
     pub target_device_generation_ref: u64,
     pub proposal_event_id: EventId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
@@ -129,6 +131,7 @@ pub struct AccountDeviceRevokedState {
     pub account_id: AccountId,
     pub device_id: DeviceId,
     pub target_device_authorize_event_id: EventId,
+    #[serde(rename = "target_device_generation")]
     pub target_device_generation_ref: u64,
     pub proposal_event_id: EventId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
@@ -435,6 +438,7 @@ pub struct AccountDeviceRevocationAdmissionRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_device_authorize_event_id: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "target_device_generation")]
     pub target_device_generation_ref: Option<u64>,
     pub action_class: DeviceRevocationDeniedAction,
     pub intent_digest: Hash,
@@ -1248,7 +1252,7 @@ mod tests {
             "account_id",
             "device_id",
             "target_device_authorize_event_id",
-            "target_device_generation_ref",
+            "target_device_generation",
             "proposal_event_id",
             "accepted_at",
             "acceptance_sequence",

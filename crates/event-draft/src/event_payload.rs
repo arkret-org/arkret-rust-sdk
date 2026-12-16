@@ -584,7 +584,7 @@ mod tests {
         .unwrap();
         let mut encrypted = fixture["kat"]["envelope"].clone();
         encrypted["encryption_context"]["epoch"] = json!("1");
-        encrypted["encryption_context"]["group_state_ref"] = json!(group_state_ref);
+        encrypted["encryption_context"]["group_state_event_id"] = json!(group_state_ref);
         encrypted["content_type"] = json!("application/vnd.arkret.message+json");
         encrypted["ciphertext"] = json!("b3BhcXVl");
         event.payload = serde_json::from_value(json!({
@@ -664,18 +664,7 @@ mod tests {
     }
 
     fn device_authorize_payload_value() -> Value {
-        json!({
-            "device_id": "ak:device:0198ff00-0000-7000-8000-000000000001",
-            "device_public_key_did": "did:key:z6MkfixtureDeviceKey",
-            "hpke_key": "z6LSfixtureHpkeKey",
-            "algorithms": ["ak.hpke_x25519_aead_chacha20poly1305.v1"],
-            "device_key_algorithm": "Ed25519",
-            "authorized_by": "ak:did_core:webvh:z6mkfixture:alice.example",
-            "authorized_generation_ref": 1,
-            "not_before": "2026-04-26T00:00:00.000Z",
-            "authorization_binding_kind": "registration_anchor",
-            "device_signature": "cGVuZGluZw"
-        })
+        arkret_schema_conformance::registration_authorization_example().unwrap()
     }
 
     #[test]
@@ -687,7 +676,7 @@ mod tests {
         let payload = event.as_device_authorize().unwrap();
         assert_eq!(
             payload.device_id.as_str(),
-            "ak:device:0198ff00-0000-7000-8000-000000000001"
+            "ak:device:019a0000-0000-7000-8000-000000000001"
         );
         assert_eq!(
             payload.authorization_binding_kind,
@@ -732,7 +721,7 @@ mod tests {
         let mut event = base_event();
         event.kind = EventKind::DeviceRevoke;
         event.payload = serde_json::from_value(json!({
-            "device_id": "ak:device:0198ff00-0000-7000-8000-000000000001",
+            "device_id": "ak:device:019a0000-0000-7000-8000-000000000001",
             "revoked_by": "ak:did_core:webvh:z6mkcontroller",
             "revoked_at": "2026-09-16T00:00:00.000Z",
             "reason": "device_lost"
@@ -742,7 +731,7 @@ mod tests {
         let payload = event.as_device_revoke().unwrap();
         assert_eq!(
             payload.device_id.as_str(),
-            "ak:device:0198ff00-0000-7000-8000-000000000001"
+            "ak:device:019a0000-0000-7000-8000-000000000001"
         );
         assert_eq!(payload.reason.as_str(), "device_lost");
         assert!(payload.proof.is_none());
@@ -757,15 +746,24 @@ mod tests {
     fn realm_authority_reset_binds_only_the_formal_closed_payload() {
         let mut event = base_event();
         event.kind = EventKind::RealmAuthorityReset;
+        event.scope_ref = ScopeRef::Realm {
+            realm_id: RealmId::new("ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5")
+                .unwrap(),
+        };
         event.payload = serde_json::from_value(json!({
-            "realm_id": "ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5",
             "expected_state_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         }))
         .unwrap();
 
         let typed = event.as_realm_authority_reset().unwrap();
+        assert!(
+            serde_json::to_value(typed)
+                .unwrap()
+                .get("realm_id")
+                .is_none()
+        );
         assert_eq!(
-            typed.realm_id.as_str(),
+            event.require_realm_id().unwrap().as_str(),
             "ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5"
         );
         validate_event_payload(
@@ -785,8 +783,8 @@ mod tests {
         let mut event = base_event();
         event.kind = EventKind::DeviceRevoke;
         event.payload = serde_json::from_value(json!({
-            "device_id": "ak:device:0198ff00-0000-7000-8000-000000000001",
-            "revoked_by": "ak:device:0198ff00-0000-7000-8000-000000000001",
+            "device_id": "ak:device:019a0000-0000-7000-8000-000000000001",
+            "revoked_by": "ak:device:019a0000-0000-7000-8000-000000000001",
             "revoked_at": "2026-09-16T00:00:00.000Z",
             "reason": "device_lost"
         }))

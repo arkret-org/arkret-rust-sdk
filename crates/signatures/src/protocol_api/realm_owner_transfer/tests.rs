@@ -18,6 +18,14 @@ fn original_successor_signature_uses_the_registered_context_and_real_ed25519() {
             .unwrap(),
     };
     verify_realm_owner_transfer_acceptance(&intent, &acceptance, &key).unwrap();
+    let mut retargeted = intent.clone();
+    retargeted.scope_ref = arkret_wire::ScopeRef::Realm {
+        realm_id: arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [109; 32],
+        )),
+    };
+    assert!(verify_realm_owner_transfer_acceptance(&retargeted, &acceptance, &key).is_err());
     let wrong = PublicKeyMaterial::Ed25519Raw {
         bytes: arkret_canonical::base64url_decode(
             sample["outer_signer_basis"]["public_key_base64url"]

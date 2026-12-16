@@ -9,16 +9,17 @@ use arkret_models_collaboration::consent_operations::{
     ConsentRequestRequestBody, ConsentRequestResponseBody,
 };
 use arkret_models_collaboration::contact_operations::{
-    ContactAcceptRequestBody, ContactCommitRequestBody, ContactOperationRequestBody,
-    ContactOperationResponseBody, ContactPage, ContactRejectRequestBody,
+    ContactAcceptRequestBody, ContactOperationRequestBody, ContactOperationResponseBody,
+    ContactPage, ContactPrestateRequestBody, ContactPrestateResponseBody, ContactRejectRequestBody,
     ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
 };
 use arkret_models_collaboration::device_pairing::{
     AccountDevicePairRequestBody, AccountDevicePairResponseBody, DevicePairingBootstrap,
     DevicePairingCodeClaimRequestBody, DevicePairingCodeClaimResponseBody,
-    DevicePairingFinalizeRequestBody, DevicePairingFinalizeResponseBody,
-    DevicePairingResolveRequestBody, DevicePairingStageRequestBody, DevicePairingStageResponseBody,
-    DevicePairingStatusRequestBody, DevicePairingStatusResponseBody,
+    DevicePairingConfirmRequestBody, DevicePairingCreateRequestBody,
+    DevicePairingCreateResponseBody, DevicePairingProposeRequestBody,
+    DevicePairingResolveRequestBody, DevicePairingStatusRequestBody,
+    DevicePairingStatusResponseBody,
 };
 use arkret_models_collaboration::direct_conversation::{
     DirectConversationResolveRequestBody, DirectConversationResolveResponseBody,
@@ -26,8 +27,8 @@ use arkret_models_collaboration::direct_conversation::{
 use arkret_models_collaboration::governance::invite_addressing::InviteReceivePolicy;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 use arkret_models_collaboration::session_grants::{
-    AgentSessionGrantProofInput, AgentSessionGrantSigningInput, RequestedAgentSessionGrantScope,
-    SessionGrantDpopBindingProof,
+    AgentSessionGrantProofInput, AgentSessionGrantSigningInput, AgentSessionGrantTarget,
+    RequestedAgentSessionGrantScope,
 };
 use arkret_models_collaboration::session_grants::{
     SessionGrantRefreshRequestBody, SessionGrantRequestBody, SessionGrantResponseBody,
@@ -58,15 +59,24 @@ type BoxAccountSubscribeFrameStream =
     std::pin::Pin<Box<dyn futures_util::Stream<Item = Result<AccountSubscribeFrame>>>>;
 
 impl Client {
-    // Contact prepare and commit each carry their own frozen phase key in
-    // both the canonical request and the HTTP header (Contact §2).
-    async fn send_contact_phase<T: serde::Serialize>(
+    pub async fn contact_prestate(
+        &self,
+        request: &ContactPrestateRequestBody,
+    ) -> Result<ContactPrestateResponseBody> {
+        let response: ContactPrestateResponseBody = self
+            .send_operation(Operation::SelfContactPrestateReadResolveV1, request)
+            .await?;
+        response.validate_for_request(request)?;
+        Ok(response)
+    }
+
+    async fn send_contact_command<T: serde::Serialize>(
         &self,
         operation: Operation,
         request: &T,
-        key: &arkret_wire::IdempotencyKey,
+        event_id: &arkret_wire::EventId,
     ) -> Result<ContactOperationResponseBody> {
-        let options = ClientRequestOptions::new().idempotency_key(key.as_str());
+        let options = ClientRequestOptions::new().idempotency_key(event_id.as_str());
         let builder = self.apply_request_options(self.operation_request(operation)?, &options)?;
         let builder = self.canonical_json_body(builder, request)?;
         if operation.descriptor().retry_safe == Some(true) {
@@ -80,43 +90,24 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactRejectRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactRejectRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactRejectRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        self.send_contact_phase(Operation::SelfContactCommandRejectV1, request, key)
-            .await
+        self.send_contact_command(
+            Operation::SelfContactCommandRejectV1,
+            request,
+            &request.signed_event.event_id,
+        )
+        .await
     }
 
     pub async fn contacts_scope_update(
         &self,
         request: &VerifiedSubmission<ContactScopeUpdateRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactScopeUpdateRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactScopeUpdateRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        self.send_contact_phase(Operation::SelfContactCommandScopeUpdateV1, request, key)
-            .await
-    }
-
-    /// Retry one frozen, verified Contact commit at its registered operation.
-    pub async fn submit_contact_event(
-        &self,
-        request: &VerifiedSubmission<ContactCommitRequestBody>,
-    ) -> Result<ContactOperationResponseBody> {
-        let operation = match request.signed_event.kind {
-            arkret_wire::EventKind::ContactRequested => Operation::SelfContactCommandRequestV1,
-            arkret_wire::EventKind::ContactAccepted => Operation::SelfContactCommandRespondV1,
-            arkret_wire::EventKind::ContactRejected => Operation::SelfContactCommandRejectV1,
-            arkret_wire::EventKind::ContactScopeUpdate => {
-                Operation::SelfContactCommandScopeUpdateV1
-            }
-            arkret_wire::EventKind::ContactTombstone => Operation::SelfContactCommandTombstoneV1,
-            _ => return Err(Error::Protocol("unregistered Contact commit Event".into())),
-        };
-        self.send_contact_phase(operation, request, &request.idempotency_key)
-            .await
+        self.send_contact_command(
+            Operation::SelfContactScopeCommandUpdateV1,
+            request,
+            &request.signed_event.event_id,
+        )
+        .await
     }
 
     pub async fn replace_invite_receive_policy(
@@ -189,14 +180,17 @@ impl AccountSubscribeFrameStream {
 
 impl Client {
     /// `POST /_arkret/gate/account/authentication-handoffs`
-    /// (`ak.gate.account.exchange.create_handoff.v1`): exchange an OIDC
+    /// (`ak.gate.account.authentication_handoff.exchange.create.v1`): exchange an OIDC
     /// authorization code for a short-lived DPoP-bound account handoff.
     pub async fn auth_create_account_handoff(
         &self,
         req: &AccountHandoffRequestBody,
     ) -> Result<AccountHandoffResponseBody> {
         let outcome: AccountHandoffResponseBody = self
-            .send_operation(Operation::GateAccountExchangeCreateHandoffV1, req)
+            .send_operation(
+                Operation::GateAccountAuthenticationHandoffExchangeCreateV1,
+                req,
+            )
             .await?;
         outcome.validate()?;
         Ok(outcome)
@@ -214,7 +208,7 @@ impl Client {
     }
 
     /// `POST /_arkret/gate/account/session-grants`
-    /// (`ak.gate.account.command.issue_session_grant.v1`): exchange a body-borne
+    /// (`ak.gate.account.session_grant.command.issue.v1`): exchange a body-borne
     /// passkey / OIDC / device / DID proof for a session grant. This is
     /// the only session-grant issuance path registered in the spec HTTP
     /// binding (`x-arkret-auth.proof_in_body: true`); challenge
@@ -225,18 +219,18 @@ impl Client {
     ) -> Result<SessionGrantResponseBody> {
         req.validate()
             .map_err(|error| Error::Protocol(error.to_string()))?;
-        self.post_protocol_replay_safe(Operation::GateAccountCommandIssueSessionGrantV1, req)
+        self.post_protocol_replay_safe(Operation::GateAccountSessionGrantCommandIssueV1, req)
             .await
     }
 
     /// `POST /_arkret/gate/account/session-grants/refresh`
-    /// (`ak.gate.account.command.refresh_session_grant.v1`): rotate a
+    /// (`ak.gate.account.session_grant.command.refresh.v1`): rotate a
     /// DPoP-bound session grant without changing the grant audience.
     pub async fn auth_refresh_session_grant(
         &self,
         req: &SessionGrantRefreshRequestBody,
     ) -> Result<SessionGrantResponseBody> {
-        self.post_protocol_replay_safe(Operation::GateAccountCommandRefreshSessionGrantV1, req)
+        self.post_protocol_replay_safe(Operation::GateAccountSessionGrantCommandRefreshV1, req)
             .await
     }
 
@@ -275,7 +269,7 @@ impl Client {
     ) -> Result<IdentityAbandonmentResponseBody> {
         request.validate()?;
         self.send_operation(
-            Operation::GateAccountCommandAbandonIdentityCreationV1,
+            Operation::GateAccountIdentityCreationCommandAbandonV1,
             request,
         )
         .await
@@ -285,42 +279,21 @@ impl Client {
         &self,
         request: &VerifiedSubmission<AccountDevicePairRequestBody>,
     ) -> Result<AccountDevicePairResponseBody> {
-        self.send_operation(Operation::GateAccountCommandPairDeviceV1, request)
+        self.send_operation(Operation::GateAccountDevicePairingCommandApproveV1, request)
             .await
     }
 
-    /// `POST /_arkret/gate/account/device-pairing/requests`
-    /// (`ak.gate.account.command.stage_device_pairing.v1`). Authenticated with
-    /// `Authorization: DPoP <account_handoff_grant>`: stages the candidate
-    /// device key and returns a short `device_pairing_request_id` + `pairing_code`.
-    pub async fn device_pairing_stage(
+    /// Create the pairing in a single target-signed request.
+    pub async fn device_pairing_create(
         &self,
-        request: &DevicePairingStageRequestBody,
-    ) -> Result<DevicePairingStageResponseBody> {
-        self.send_operation(Operation::GateAccountCommandStageDevicePairingV1, request)
+        request: &DevicePairingCreateRequestBody,
+    ) -> Result<DevicePairingCreateResponseBody> {
+        self.send_operation(Operation::GateAccountDevicePairingCommandCreateV1, request)
             .await
-    }
-
-    /// `POST /_arkret/gate/account/device-pairing/finalizations`
-    /// (`ak.gate.account.command.finalize_device_pairing.v1`). Authenticated
-    /// with `Authorization: DPoP <account_handoff_grant>` and a matching DPoP
-    /// proof: the staged candidate attaches its signed target proof and the
-    /// record moves one way from `staged` to `ready_for_claim`. This is the
-    /// only server-facing carrier of the target proof; the anonymous stage and
-    /// resolve surfaces MUST NOT receive it.
-    pub async fn auth_finalize_device_pairing(
-        &self,
-        request: &DevicePairingFinalizeRequestBody,
-    ) -> Result<DevicePairingFinalizeResponseBody> {
-        self.send_operation(
-            Operation::GateAccountCommandFinalizeDevicePairingV1,
-            request,
-        )
-        .await
     }
 
     /// `POST /_arkret/gate/account/device-pairing/code-claims`
-    /// (`ak.gate.account.read.claim_device_pairing_code.v1`). Authenticated,
+    /// (`ak.gate.account.device_pairing.command.claim_code.v1`). Authenticated,
     /// body-only: an accepted device of the account exchanges the eight-
     /// character code for the same bootstrap and byte-equivalent target proof
     /// the short-link resolve returns. Claiming authorizes nothing.
@@ -328,8 +301,11 @@ impl Client {
         &self,
         request: &DevicePairingCodeClaimRequestBody,
     ) -> Result<DevicePairingCodeClaimResponseBody> {
-        self.send_operation(Operation::GateAccountReadClaimDevicePairingCodeV1, request)
-            .await
+        self.send_operation(
+            Operation::GateAccountDevicePairingCommandClaimCodeV1,
+            request,
+        )
+        .await
     }
 
     /// `POST /_arkret/open/device-pairing/resolve`
@@ -360,34 +336,63 @@ impl Client {
         Ok(outcome)
     }
 
+    pub async fn device_pairing_propose(
+        &self,
+        request: &DevicePairingProposeRequestBody,
+        idempotency_key: &arkret_wire::IdempotencyKey,
+    ) -> Result<DevicePairingStatusResponseBody> {
+        let options = ClientRequestOptions::new().idempotency_key(idempotency_key.as_str());
+        let response: DevicePairingStatusResponseBody = self
+            .send_operation_with_options(
+                Operation::GateAccountDevicePairingCommandProposeV1,
+                request,
+                &options,
+            )
+            .await?;
+        response.validate()?;
+        if response.candidate.as_ref() != Some(&request.candidate) {
+            return Err(arkret_wire::WireError::Protocol(
+                "Station replaced pairing candidate".into(),
+            )
+            .into());
+        }
+        Ok(response)
+    }
+    pub async fn device_pairing_confirm(
+        &self,
+        request: &DevicePairingConfirmRequestBody,
+        idempotency_key: &arkret_wire::IdempotencyKey,
+    ) -> Result<DevicePairingStatusResponseBody> {
+        let options = ClientRequestOptions::new().idempotency_key(idempotency_key.as_str());
+        let response: DevicePairingStatusResponseBody = self
+            .send_operation_with_options(
+                Operation::GateAccountDevicePairingCommandConfirmV1,
+                request,
+                &options,
+            )
+            .await?;
+        response.validate()?;
+        if response.candidate_digest.as_ref() != Some(&request.candidate_digest)
+            || response.candidate_pop_signature.as_ref() != Some(&request.candidate_pop_signature)
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "Station replaced pairing confirmation".into(),
+            )
+            .into());
+        }
+        Ok(response)
+    }
     fn account_subscribe_parameters(
         &self,
         request: &AccountSubscribeParameters,
         accept: &str,
     ) -> Result<crate::request::PlannedRequest> {
         request.validate()?;
-        let mut builder = self
+        let builder = self
             .request_unbounded(Operation::SelfAccountStreamSubscribeV1)?
-            .header("accept", accept);
-        if let Some(after) = request.after.as_deref() {
-            builder = builder.query(&[("after", after)]);
-        }
-        if let Some(catchup) = request.catchup {
-            builder = builder.query(&[("catchup", catchup)]);
-        }
-        if let Some(replace) = request.replace_filter {
-            builder = builder.query(&[("replace_filter", replace)]);
-        }
-        if let Some(page) = &request.realm_list_parameters {
-            let encoded = String::from_utf8(arkret_canonical::canonical_json_bytes(page)?)
-                .map_err(|error| Error::Protocol(error.to_string()))?;
-            builder = builder.query(&[("realm_list_parameters", encoded)]);
-        }
-        if let Some(filter) = &request.filter {
-            let encoded = String::from_utf8(arkret_canonical::canonical_json_bytes(filter)?)
-                .map_err(|error| Error::Protocol(error.to_string()))?;
-            builder = builder.query(&[("filter", encoded)]);
-        }
+            .header("accept", accept)
+            .header("content-type", "application/json")
+            .body(arkret_canonical::canonical_json_bytes(request)?);
         Ok(builder)
     }
 
@@ -573,24 +578,24 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactOperationRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactOperationRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactOperationRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        self.send_contact_phase(Operation::SelfContactCommandRequestV1, request, key)
-            .await
+        self.send_contact_command(
+            Operation::SelfContactCommandRequestV1,
+            request,
+            &request.signed_event.event_id,
+        )
+        .await
     }
 
     pub async fn contacts_respond(
         &self,
         request: &VerifiedSubmission<ContactAcceptRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactAcceptRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactAcceptRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        self.send_contact_phase(Operation::SelfContactCommandRespondV1, request, key)
-            .await
+        self.send_contact_command(
+            Operation::SelfContactCommandRespondV1,
+            request,
+            &request.signed_event.event_id,
+        )
+        .await
     }
 
     pub async fn contacts_list(&self) -> Result<ContactPage> {
@@ -601,12 +606,12 @@ impl Client {
         &self,
         request: &VerifiedSubmission<ContactTombstoneRequestBody>,
     ) -> Result<ContactOperationResponseBody> {
-        let key = match &**request {
-            ContactTombstoneRequestBody::Prepare(body) => &body.idempotency_key,
-            ContactTombstoneRequestBody::Commit(body) => &body.idempotency_key,
-        };
-        self.send_contact_phase(Operation::SelfContactCommandTombstoneV1, request, key)
-            .await
+        self.send_contact_command(
+            Operation::SelfContactCommandTombstoneV1,
+            request,
+            &request.signed_event.event_id,
+        )
+        .await
     }
 
     /// Query-only resolver for the pair's single stable Direct Conversation.
@@ -642,6 +647,7 @@ mod tests {
 
             realm_list_parameters: None,
             replace_filter: None,
+            include_authority_signatures: None,
         }
     }
 
@@ -709,8 +715,10 @@ mod tests {
                 track_names: Vec::new(),
             },
             approval_evidence_refs: None,
-            dpop_binding_proof: SessionGrantDpopBindingProof {
-                proof_jwt: "holder.proof.jwt".to_owned(),
+            target: AgentSessionGrantTarget {
+                holder_jkt: "A".repeat(43),
+                issuer_id: arkret_wire::DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+                canonical_target_uri: "https://station.example/session-grants".to_owned(),
             },
             proof: AgentSessionGrantProofInput {
                 challenge: arkret_wire::base64url::base64url_encode([0u8; 16]),
@@ -1028,8 +1036,9 @@ mod tests {
                 })
                 .unwrap()
         };
-        assert_ne!(dpop(&first_headers), dpop(&second_headers));
-        assert_eq!(proof_calls.load(Ordering::SeqCst), 3);
+        assert_eq!(dpop(&first_headers), "outer-proof-0");
+        assert_eq!(dpop(&second_headers), "outer-proof-1");
+        assert_eq!(proof_calls.load(Ordering::SeqCst), 2);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1141,12 +1150,12 @@ mod tests {
     }
 
     #[test]
-    fn account_subscribe_query_preserves_canonical_empty_filter_and_false() {
+    fn account_subscribe_body_preserves_canonical_empty_filter_and_false() {
         let request = AccountSubscribeParameters {
             after: Some("ak:cursor:resume".to_owned()),
             filter: Some(
                 serde_json::from_value(
-                    serde_json::json!({"realm_ids":[],"lazy_load_members":false}),
+                    serde_json::json!({"realm_ids":[],"member_lazy_loading_requested":false}),
                 )
                 .unwrap(),
             ),
@@ -1159,17 +1168,20 @@ mod tests {
             .unwrap()
             .build()
             .unwrap();
-        let query = built
-            .url()
-            .query_pairs()
-            .collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(built.method(), reqwest::Method::POST);
+        assert!(built.url().query().is_none());
+        let body = built.body().unwrap().as_bytes().unwrap();
         assert_eq!(
-            query.get("filter").unwrap(),
-            "{\"lazy_load_members\":false,\"realm_ids\":[]}"
+            body,
+            arkret_canonical::canonical_json_bytes(&request).unwrap()
         );
-        assert_eq!(query.get("realm_list_parameters").unwrap(), "{}");
-        assert_eq!(query.get("replace_filter").unwrap(), "true");
-        assert!(!query.keys().any(|name| name.starts_with("filter.")));
+        let value: serde_json::Value = serde_json::from_slice(body).unwrap();
+        assert_eq!(value["filter_replaced"], true);
+        assert_eq!(value["realm_list_parameters"], serde_json::json!({}));
+        assert_eq!(
+            value["filter"],
+            serde_json::json!({"member_lazy_loading_requested":false,"realm_ids":[]})
+        );
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1299,8 +1311,8 @@ mod tests {
             let mut request_count = 0usize;
             for body in [
                 concat!(
-                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d1\",\"partial\":false}\n",
-                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d2\",\"partial\":false}\n",
+                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d1\"}\n",
+                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d2\"}\n",
                     "{\"kind\":\"dropped\",\"cursor\":\"ak:cursor:drop\",\"reconnect_after_ms\":500}\n"
                 ),
                 "{\"kind\":\"dropped\",\"cursor\":\"ak:cursor:drop\",\"reconnect_after_ms\":500}\n",
@@ -1331,6 +1343,7 @@ mod tests {
                 filter: None,
                 realm_list_parameters: None,
                 replace_filter: None,
+                include_authority_signatures: None,
             })
             .await
             .unwrap();
@@ -1345,6 +1358,7 @@ mod tests {
                 filter: None,
                 realm_list_parameters: None,
                 replace_filter: None,
+                include_authority_signatures: None,
             })
             .await;
         assert!(matches!(

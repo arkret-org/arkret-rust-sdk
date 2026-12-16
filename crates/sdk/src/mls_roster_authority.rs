@@ -140,7 +140,6 @@ pub fn verify_mls_recovery_roster_path(
             .map_err(roster_error)?;
     let request = MlsGroupStateMaterialRequestBody {
         effective_scope: commit_event.scope_ref.clone(),
-        mls_group_id: payload.mls_group_id()?,
         epoch: payload.base_epoch(),
         group_state_event_id: payload.base_group_state_ref().clone(),
         caller_actor_id: None,
@@ -154,7 +153,7 @@ pub fn verify_mls_recovery_roster_path(
     let mut public = arkret_mls::MlsPublicGroupTracker::from_accepted_external(
         &verified.group_info_bytes,
         &verified.ratchet_tree_bytes,
-        request.mls_group_id.as_str(),
+        request.effective_scope.canonical_mls_group_id()?.as_str(),
         request.epoch,
     )
     .map_err(roster_error)?;
@@ -175,6 +174,24 @@ pub fn verify_mls_recovery_roster_path(
             payload.governance_binding(),
         )
         .map_err(roster_error)?;
+    let MlsRosterRecord::Recovery {
+        producer_signer_fact,
+        recovery_source,
+        ..
+    } = record
+    else {
+        return Err(roster_error("missing recovery source"));
+    };
+    let replacement = &recovery_source.attestation.replacement;
+    if !public.leaves().map_err(roster_error)?.iter().any(|leaf| {
+        leaf.actor_id == replacement.actor_id
+            && leaf.signature_key.as_str() == replacement.signature_key_base64url
+            && leaf.endpoint_auth_bundle_id.as_ref() == producer_signer_fact.user_bundle_id()
+    }) {
+        return Err(roster_error(
+            "recovery leaf differs from the historical producer endpoint",
+        ));
+    }
     Ok(())
 }
 
@@ -239,14 +256,13 @@ pub struct MlsRemovalTargetsContext<'a> {
     pub covered_key_access_revision: u64,
 }
 
-/// Verify the signed projection against independently obtained current state.
+/// Check a projection obtained through an authenticated endpoint against
+/// independently obtained current state. It is not portable proof.
 /// The caller still checks that every returned leaf is occupied in this tree.
 pub fn verify_mls_removal_targets(
     response: &crate::MlsRemovalTargetsReadResponseBody,
     request: &crate::MlsRemovalTargetsReadRequestBody,
     expected: &MlsRemovalTargetsContext<'_>,
-    _resolution: &AuthenticatedServiceResolution,
-    _now: chrono::DateTime<chrono::Utc>,
 ) -> Result<(), WireError> {
     response.validate_for_request(request)?;
     if &response.governance_station_id != expected.station_id
@@ -472,7 +488,8 @@ fn verify_roster_page_set(
                 if !seen_claims.insert(claim_attestation.claim_id.as_str())
                     || sender_actor_id != &claim_attestation.requester_actor_id
                     || claim_attestation.intended_scope != first.manifest.effective_scope
-                    || claim_attestation.mls_group_id != first.manifest.mls_group_id
+                    || claim_attestation.mls_group_id
+                        != first.manifest.effective_scope.canonical_mls_group_id()?
                     || *record_epoch > first.manifest.target_epoch
                 {
                     return Err(WireError::Protocol(
@@ -512,7 +529,8 @@ fn verify_roster_page_set(
                     serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
                         .map_err(roster_error)?;
                 if commit_event.scope_ref != first.manifest.effective_scope
-                    || payload.mls_group_id()? != first.manifest.mls_group_id
+                    || payload.mls_group_id()?
+                        != first.manifest.effective_scope.canonical_mls_group_id()?
                     || payload.next_epoch() > first.manifest.target_epoch
                     || previous_add.as_ref().is_some_and(|(position, epoch, ..)| {
                         covering_commit.stream_position <= *position
@@ -560,7 +578,8 @@ pub fn verify_mls_claim_add_proposal(
     {
         let leaf = arkret_mls::verify_add_proposal_leaf_at(&wire, claim_attestation.claimed_at)
             .map_err(roster_error)?;
-        if leaf.actor_id != claim_attestation.actor_id
+        if leaf.endpoint_auth_bundle_id != claim_attestation.endpoint_auth_bundle_id
+            || leaf.actor_id != claim_attestation.actor_id
             || leaf.leaf_signature_key != claim_attestation.leaf_signature_key_base64url
         {
             return Err(roster_error("RFC leaf differs from the claimed endpoint"));
@@ -1069,7 +1088,6 @@ mod roster_bindings {
     ) -> MlsMemberGroupStateMaterialReadRequestBody {
         MlsMemberGroupStateMaterialReadRequestBody {
             effective_scope: request.effective_scope.clone(),
-            mls_group_id: request.mls_group_id.clone(),
             epoch: Default::default(),
             group_state_event_id: request.genesis_event_ref.clone(),
             caller_actor_id: request.caller_actor_id.clone(),
@@ -1101,7 +1119,7 @@ mod roster_bindings {
             serde_json::from_value(serde_json::to_value(&commit_event.payload)?)
                 .map_err(roster_error)?;
         if request.effective_scope != commit_event.scope_ref
-            || request.mls_group_id != payload.mls_group_id()?
+            || request.effective_scope.canonical_mls_group_id()? != payload.mls_group_id()?
             || request.target_epoch < payload.next_epoch()
         {
             return Err(roster_error(
@@ -1110,7 +1128,6 @@ mod roster_bindings {
         }
         let result = MlsMemberGroupStateMaterialReadRequestBody {
             effective_scope: request.effective_scope.clone(),
-            mls_group_id: request.mls_group_id.clone(),
             epoch: payload.base_epoch(),
             group_state_event_id: payload.base_group_state_ref().clone(),
             caller_actor_id: request.caller_actor_id.clone(),
@@ -1199,37 +1216,26 @@ mod roster_bindings {
         recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
     ) -> Result<(), String> {
         if group.scope() != &request.effective_scope
-            || group.group_id() != request.mls_group_id
+            || group.group_id()
+                != request
+                    .effective_scope
+                    .canonical_mls_group_id()
+                    .map_err(|error| error.to_string())?
             || group.epoch() != request.target_epoch
         {
             return Err("joined MLS group differs from the accepted roster cut".to_owned());
         }
+        let occupied = group
+            .occupied_endpoint_leaves()
+            .map_err(|error| error.to_string())?;
         let authorities = verified_roster_authorities(
             pages,
             request,
             material,
             recovery_material,
             request.target_epoch,
+            &occupied,
         )?;
-        let occupied = group
-            .active_author_leaves()
-            .into_iter()
-            .map(|leaf| {
-                let crate::mls::AuthorLeafCredential::Basic { identity } = leaf.credential else {
-                    return Err("occupied MLS leaf has no BasicCredential".to_owned());
-                };
-                let actor_id = crate::decode_mls_basic_credential_identity(&identity)
-                    .map_err(|error| format!("decode occupied MLS ActorId: {error}"))?;
-                let signature_key =
-                    crate::Base64UrlString::new(crate::base64url_encode(&leaf.signature_key))
-                        .map_err(|error| error.to_owned())?;
-                Ok(crate::mls::MlsPublicEndpointLeaf {
-                    leaf_index: leaf.leaf_index,
-                    actor_id,
-                    signature_key,
-                })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
         let bindings = match_occupied_leaf_authorities(&occupied, &authorities)?;
         group
             .install_verified_leaf_bindings(bindings)
@@ -1242,6 +1248,7 @@ mod roster_bindings {
         material: &MlsGroupStateMaterialResponseBody,
         recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
         through_epoch: u64,
+        occupied: &[crate::mls::MlsPublicEndpointLeaf],
     ) -> Result<Vec<MlsVerifiedLeafBinding>, String> {
         if through_epoch > request.target_epoch {
             return Err("content epoch exceeds the authorized roster target".to_owned());
@@ -1256,7 +1263,11 @@ mod roster_bindings {
         let genesis_leaves = crate::mls::MlsPublicGroupTracker::from_accepted_external(
             &bytes.group_info_bytes,
             &bytes.ratchet_tree_bytes,
-            request.mls_group_id.as_str(),
+            request
+                .effective_scope
+                .canonical_mls_group_id()
+                .map_err(|error| error.to_string())?
+                .as_str(),
             0,
         )
         .and_then(|tree| tree.leaves())
@@ -1266,6 +1277,7 @@ mod roster_bindings {
             .flat_map(|page| page.records.iter())
             .collect::<Vec<_>>();
         let MlsRosterRecord::Genesis {
+            committed_at,
             actor_id,
             leaf_signature_key_base64url,
             endpoint,
@@ -1281,6 +1293,37 @@ mod roster_bindings {
         {
             return Err("signed MLS Genesis leaf differs from RFC public tree".to_owned());
         }
+        let genesis_id = genesis_leaves[0].endpoint_auth_bundle_id.as_ref();
+        let mut entries = BTreeMap::new();
+        for page in pages {
+            let ids = page.records.iter().filter_map(|record| match record {
+                MlsRosterRecord::Genesis { .. } => genesis_id,
+                MlsRosterRecord::Add {
+                    claim_attestation, ..
+                } => claim_attestation.endpoint_auth_bundle_id.as_ref(),
+                MlsRosterRecord::Recovery {
+                    producer_signer_fact,
+                    ..
+                } => producer_signer_fact.user_bundle_id(),
+            });
+            arkret_wire::validate_endpoint_auth_dictionary(&page.endpoint_auth_bundles, ids)
+                .map_err(|e| e.to_string())?;
+            for entry in &page.endpoint_auth_bundles {
+                entries.insert(&entry.endpoint_auth_bundle_id, entry);
+            }
+        }
+        let mut authenticated = RosterEndpoints {
+            entries,
+            ..Default::default()
+        };
+        authenticated.verify(
+            actor_id,
+            endpoint,
+            leaf_signature_key_base64url,
+            genesis_id,
+            *committed_at,
+            true,
+        )?;
         let mut authorities = vec![authority_from_record(
             &request.effective_scope,
             actor_id,
@@ -1290,8 +1333,9 @@ mod roster_bindings {
         )?];
         let mut used_material = BTreeSet::new();
         for record in records.into_iter().skip(1) {
-            // The complete signed transcript was verified at the authorized
-            // read cut. Future authorizations cannot attribute an older leaf.
+            // Authenticate every returned endpoint at admission, including later
+            // joins in the signed transcript. Only the content prefix can
+            // attribute an occupied leaf or consume recovery material.
             let epoch = match record {
                 MlsRosterRecord::Add { epoch, .. } => *epoch,
                 MlsRosterRecord::Recovery { commit_event, .. } => {
@@ -1306,25 +1350,36 @@ mod roster_bindings {
                     return Err("signed MLS roster repeats Genesis".to_owned());
                 }
             };
-            if epoch > through_epoch {
-                continue;
-            }
+            let in_prefix = epoch <= through_epoch;
             if let MlsRosterRecord::Recovery {
                 commit_event,
+                producer_signer_fact,
+                covering_commit,
                 recovery_source,
                 ..
             } = record
             {
+                let replacement = &recovery_source.attestation.replacement;
+                let signature_key =
+                    crate::Base64UrlString::new(replacement.signature_key_base64url.clone())
+                        .map_err(str::to_owned)?;
+                authenticated.verify(
+                    &replacement.actor_id,
+                    &replacement.endpoint,
+                    &signature_key,
+                    producer_signer_fact.user_bundle_id(),
+                    covering_commit.committed_at,
+                    in_prefix,
+                )?;
+                if !in_prefix {
+                    continue;
+                }
                 let material = recovery_material
                     .get(&commit_event.event_id)
                     .ok_or_else(|| "recovery RFC base material is missing".to_owned())?;
                 verify_mls_recovery_roster_path(record, material)
                     .map_err(|error| format!("verify original recovery RFC path: {error}"))?;
                 used_material.insert(commit_event.event_id.clone());
-                let replacement = &recovery_source.attestation.replacement;
-                let signature_key =
-                    crate::Base64UrlString::new(replacement.signature_key_base64url.clone())
-                        .map_err(str::to_owned)?;
                 authorities.push(authority_from_record(
                     &request.effective_scope,
                     &replacement.actor_id,
@@ -1335,6 +1390,7 @@ mod roster_bindings {
                 continue;
             }
             let MlsRosterRecord::Add {
+                committed_at,
                 proposal_wire_base64url,
                 claim_attestation: attestation,
                 ..
@@ -1347,10 +1403,22 @@ mod roster_bindings {
             let proposal =
                 crate::mls::verify_add_proposal_leaf_at(&proposal_bytes, attestation.claimed_at)
                     .map_err(|error| format!("verify signed MLS Add Proposal: {error}"))?;
-            if proposal.actor_id != attestation.actor_id
+            if proposal.endpoint_auth_bundle_id != attestation.endpoint_auth_bundle_id
+                || proposal.actor_id != attestation.actor_id
                 || proposal.leaf_signature_key != attestation.leaf_signature_key_base64url
             {
                 return Err("signed MLS Add differs from its RFC KeyPackage leaf".to_owned());
+            }
+            authenticated.verify(
+                &attestation.actor_id,
+                &attestation.endpoint,
+                &attestation.leaf_signature_key_base64url,
+                attestation.endpoint_auth_bundle_id.as_ref(),
+                *committed_at,
+                in_prefix,
+            )?;
+            if !in_prefix {
+                continue;
             }
             authorities.push(authority_from_record(
                 &request.effective_scope,
@@ -1363,7 +1431,107 @@ mod roster_bindings {
         if used_material.len() != recovery_material.len() {
             return Err("recovery RFC material contains surplus records".to_owned());
         }
+        for leaf in occupied {
+            if authenticated
+                .leaves
+                .get(&(leaf.actor_id.clone(), leaf.signature_key.clone()))
+                != Some(&leaf.endpoint_auth_bundle_id)
+            {
+                return Err("occupied MLS leaf substituted its authorized bundle".into());
+            }
+        }
         Ok(authorities)
+    }
+
+    use arkret_wire::{
+        EndpointAuthBundleEntry, EndpointAuthBundleId, EndpointAuthPins, EndpointSubject,
+    };
+    #[derive(Default)]
+    struct RosterEndpoints<'a> {
+        entries: BTreeMap<&'a EndpointAuthBundleId, &'a EndpointAuthBundleEntry>,
+        histories: BTreeMap<arkret_wire::AccountId, Vec<EndpointAuthPins>>,
+        leaves: BTreeMap<(ActorId, crate::Base64UrlString), Option<EndpointAuthBundleId>>,
+    }
+    impl RosterEndpoints<'_> {
+        fn verify(
+            &mut self,
+            actor: &ActorId,
+            endpoint: &EndpointId,
+            key: &crate::Base64UrlString,
+            id: Option<&EndpointAuthBundleId>,
+            at: chrono::DateTime<chrono::Utc>,
+            in_prefix: bool,
+        ) -> Result<(), String> {
+            if let Some(account) = actor.as_account_id() {
+                let entry = id
+                    .and_then(|id| self.entries.get(id))
+                    .ok_or("missing MLS endpoint authorization")?;
+                let owner = &entry.bundle.account_id;
+                let expected = match entry.bundle.capability_certificates.last() {
+                    Some(cert) => cert.endpoint_subject.clone(),
+                    None => {
+                        let anchor = &entry
+                            .bundle
+                            .generation_entries
+                            .last()
+                            .ok_or("missing account generation")?
+                            .certificate;
+                        EndpointSubject::HumanDevice {
+                            device_id: anchor.anchor_device_id.clone(),
+                            signing_key: anchor.anchor_signing_key.clone(),
+                            hpke_key: anchor.anchor_hpke_key.clone(),
+                            algorithms: anchor.anchor_algorithms.clone(),
+                        }
+                    }
+                };
+                let matched = match (&expected, endpoint) {
+                    (
+                        EndpointSubject::HumanDevice { device_id, .. },
+                        EndpointId::Device { device_id: claimed },
+                    ) => owner == account && device_id == claimed,
+                    (
+                        EndpointSubject::OwnedAgentRuntime {
+                            agent_id,
+                            verification_method,
+                            ..
+                        },
+                        EndpointId::AgentRuntime {
+                            verification_method: claimed,
+                        },
+                    ) => {
+                        agent_id == &account.principal_id
+                            && owner.station_id == account.station_id
+                            && verification_method == claimed
+                    }
+                    _ => false,
+                };
+                if !matched || key != expected.signing_key() {
+                    return Err("MLS leaf differs from user authorization".into());
+                }
+                let histories = self.histories.entry(owner.clone()).or_default();
+                for pins in histories.iter() {
+                    pins.verify_historical_prefix(entry)
+                        .map_err(|e| e.to_string())?;
+                }
+                let mut pins = EndpointAuthPins::default();
+                let verifier =
+                    arkret_identity::WebvhEndpointVerifier::new_historical(entry, owner, at, &pins)
+                        .map_err(|e| e.to_string())?;
+                arkret_signatures::endpoint_auth::verify_endpoint_auth_bundle(
+                    entry, owner, &expected, at, &verifier,
+                )
+                .map_err(|e| e.to_string())?;
+                pins.advance(entry).map_err(|e| e.to_string())?;
+                histories.push(pins);
+            } else if id.is_some() {
+                return Err("Realm endpoint cannot carry a user bundle".into());
+            }
+            if in_prefix {
+                self.leaves
+                    .insert((actor.clone(), key.clone()), id.cloned());
+            }
+            Ok(())
+        }
     }
 
     fn authority_from_record(
@@ -1537,6 +1705,7 @@ mod roster_bindings {
 
         fn leaf(index: u32, key: &str) -> crate::mls::MlsPublicEndpointLeaf {
             crate::mls::MlsPublicEndpointLeaf {
+                endpoint_auth_bundle_id: None,
                 leaf_index: index,
                 actor_id: actor(),
                 signature_key: crate::Base64UrlString::new(key).unwrap(),
@@ -1618,30 +1787,14 @@ mod roster_bindings {
         }
 
         #[test]
-        fn verify_mls_removal_targets_accepts_call_scope_and_rejects_stale_or_forged() {
+        fn verify_mls_removal_targets_accepts_call_scope_and_rejects_stale_or_unbound() {
             use arkret_models_collaboration::mls_roster_authority::{
                 MlsRemovalTargetsReadRequestBody, MlsRemovalTargetsReadResponseBody,
             };
             use arkret_wire::{
-                AccountId, BlobRef, CallId, Did, DidCoreId, EndpointId, RealmId, ScopeRef,
+                AccountId, BlobRef, CallId, DidCoreId, EndpointId, RealmId, ScopeRef,
             };
-            use chrono::{Duration, Utc};
-            use ed25519_dalek::{Signer, SigningKey};
-
-            let now = Utc::now();
-            let keypair = SigningKey::from_bytes(&[55u8; 32]);
-            let multibase =
-                crate::ed25519_pubkey_to_did_key_multibase(keypair.verifying_key().as_bytes());
-            let did = Did::new(format!("did:key:{multibase}")).unwrap();
-            let station_id = arkret_wire::project_did_to_core_id(&did).unwrap();
-            let method_str = format!("{did}#{multibase}");
-            let resolution = arkret_identity::build_authenticated_did_key_service_resolution(
-                station_id.clone(),
-                "station".to_owned(),
-                did,
-                now,
-            )
-            .unwrap();
+            let station_id = DidCoreId::new("ak:did_core:web:station.example").unwrap();
             let realm_id =
                 RealmId::new("ak:realm:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ap0").unwrap();
             let call_id =
@@ -1673,7 +1826,7 @@ mod roster_bindings {
                 authorization_event_ref: auth_ref.clone(),
                 recovery_authorization_event_ref: None,
             };
-            let mut response = MlsRemovalTargetsReadResponseBody {
+            let response = MlsRemovalTargetsReadResponseBody {
                 effective_scope: scope,
                 genesis_event_ref: genesis,
                 current_mls_commit_event_ref: commit_ref,
@@ -1688,18 +1841,16 @@ mod roster_bindings {
                 removal_leaf_indices: vec![2],
                 governance_station_id: station_id.clone(),
                 governance_generation: 0,
-                issued_at: now - Duration::seconds(5),
-                expires_at: now + Duration::seconds(45),
-                signature: arkret_signatures::keypackages::keypackage_signature_from_bytes(
-                    &method_str,
-                    &[0u8; 64],
-                )
-                .unwrap(),
             };
-            let sig = keypair.sign(&response.signing_bytes().unwrap()).to_bytes();
-            response.signature =
-                arkret_signatures::keypackages::keypackage_signature_from_bytes(&method_str, &sig)
-                    .unwrap();
+            let mut obsolete = serde_json::to_value(&response).unwrap();
+            for field in ["signature", "issued_at", "expires_at"] {
+                obsolete[field] = serde_json::json!("retired");
+                assert!(
+                    serde_json::from_value::<MlsRemovalTargetsReadResponseBody>(obsolete.clone())
+                        .is_err()
+                );
+                obsolete.as_object_mut().unwrap().remove(field);
+            }
             let ctx = MlsRemovalTargetsContext {
                 station_id: &station_id,
                 governance_generation: 0,
@@ -1708,16 +1859,14 @@ mod roster_bindings {
                 current_key_access_revision: 5,
                 covered_key_access_revision: 4,
             };
-            verify_mls_removal_targets(&response, &request, &ctx, &resolution, now).unwrap();
+            verify_mls_removal_targets(&response, &request, &ctx).unwrap();
 
             let mut stale = ctx;
             stale.epoch = 4;
-            assert!(
-                verify_mls_removal_targets(&response, &request, &stale, &resolution, now).is_err()
-            );
+            assert!(verify_mls_removal_targets(&response, &request, &stale).is_err());
 
             let mut forged = response;
-            forged.removal_leaf_indices = vec![2, 3];
+            forged.authorization_event_ref = forged.genesis_event_ref.clone();
             assert!(
                 verify_mls_removal_targets(
                     &forged,
@@ -1730,8 +1879,6 @@ mod roster_bindings {
                         current_key_access_revision: 5,
                         covered_key_access_revision: 4,
                     },
-                    &resolution,
-                    now
                 )
                 .is_err()
             );

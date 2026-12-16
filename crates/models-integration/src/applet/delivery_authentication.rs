@@ -66,7 +66,7 @@ mod tests {
 
     fn record() -> AppletDeliveryAuthenticationRecord {
         serde_json::from_value(json!({
-            "operation_id": "ak.edge.applet.command.transaction.v1",
+            "operation_id": "ak.edge.applet.transaction.command.submit.v1",
             "direction": "applet_to_arkret_inbound",
             "source_id": "ak:did_core:web:applet.example",
             "destination_id": "ak:did_core:web:station.example",

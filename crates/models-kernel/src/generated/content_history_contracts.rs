@@ -18,7 +18,7 @@ pub struct ContentRecoverySource {
 #[serde(deny_unknown_fields)]
 pub struct ContentBackupSource {
     pub attestation: ContentBackupSourceAttestation,
-    pub origin_resolution: AuthenticatedServiceResolution,
+    pub service_resolution_index: u32,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_source`.

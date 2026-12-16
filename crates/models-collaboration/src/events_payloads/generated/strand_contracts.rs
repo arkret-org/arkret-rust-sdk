@@ -75,8 +75,8 @@ pub struct StrandMovePayload {
 #[serde(deny_unknown_fields)]
 pub struct StrandReorderPayload {
     pub board_space_id: SpaceId,
-    pub strand_id: StrandId,
     pub space_id: SpaceId,
+    pub strand_id: StrandId,
     pub rank: String,
     #[serde(
         default,
@@ -100,7 +100,6 @@ pub struct StrandReorderPayload {
 #[serde(deny_unknown_fields)]
 pub struct StrandWatchSetPayload {
     pub strand_id: StrandId,
-    pub watcher_actor_id: ActorId,
     #[serde(deserialize_with = "deserialize_required_watch_level")]
     pub level: Option<StrandWatchLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

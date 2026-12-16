@@ -50,7 +50,7 @@ fn formal_preparation_bytes_and_original_episode_remain_bound() {
         "/replacement/signature_key_base64url",
         "/replacement/endpoint/device_id",
         "/replacement/actor_id/account_id/station_id",
-        "/replacement/authorization_event_ref",
+        "/replacement/authorization_event_id",
         "/pcr_cut/stream_position",
         "/inventory_blob_ref",
     ] {
@@ -65,7 +65,7 @@ fn formal_preparation_bytes_and_original_episode_remain_bound() {
             "/replacement/actor_id/account_id/station_id" => {
                 json!("ak:did_core:webvh:z6mkotherstation")
             }
-            "/replacement/authorization_event_ref" => {
+            "/replacement/authorization_event_id" => {
                 json!("ak:event:AURERERERERERERERERERERERERERERERERERERERERE")
             }
             "/pcr_cut/stream_position" => json!(2),

@@ -97,7 +97,7 @@ pub struct AppletConfigurationExecutionIntent {
 #[serde(deny_unknown_fields)]
 pub struct AppletConfigurationSignature {
     pub verification_method: DidUrl,
-    pub jws: String,
+    pub signature: String,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -110,11 +110,12 @@ pub struct AppletConfigurationExecutionRequestBody {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    pub proof: AppletConfigurationSignature,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub authoring_request: Option<crate::AppletManagedActorAuthoringRequest>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -185,12 +186,6 @@ pub struct AppletConfigurationResponseBody {
     )]
     pub source_response_body: Option<AppletConfigurationExecutionResponseBody>,
     pub admission_status: AppletConfigurationAdmissionStatus,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub review_request_id: Option<RequestId>,
 }
 
 fn bounded<T: Serialize>(value: &T) -> Result<()> {
@@ -298,10 +293,11 @@ fn sign<T: Serialize, S: PayloadSigner + ?Sized>(
     {
         return Err(invalid("signer belongs to another Service"));
     }
-    let signature = signer.sign_payload(&transcript(value, domain)?)?;
     Ok(AppletConfigurationSignature {
-        verification_method: signature.verification_method,
-        jws: signature.jws,
+        verification_method: signer.verification_method_id().clone(),
+        signature: arkret_canonical::base64url_encode(
+            signer.sign_raw(&transcript(value, domain)?)?,
+        ),
     })
 }
 
@@ -310,8 +306,43 @@ impl AppletConfigurationExecutionRequestBody {
     /// authority chain. Old intent coordinates stay immutable across a lawful handoff.
     pub fn validate_at(&self, at: DateTime<Utc>) -> Result<()> {
         self.intent.validate()?;
-        if self.issued_at > at || self.expires_at <= at || self.issued_at >= self.expires_at {
-            return Err(invalid("execution request is outside its signed window"));
+        match (
+            &self.command,
+            &self.intent.selection,
+            &self.authoring_request,
+        ) {
+            (
+                AppletConfigurationCommand::Configure,
+                AppletConfigurationSelection::NewBot { display_name },
+                Some(request),
+            ) => {
+                request.validate_bindings()?;
+                let basis = request
+                    .basis
+                    .bot()
+                    .ok_or_else(|| invalid("expected Bot authoring basis"))?;
+                if request.issued_at > at
+                    || at >= request.expires_at
+                    || request.governance_station_id != self.governance_station_id
+                    || basis.request_id != self.intent.request_id
+                    || basis.applet_id != self.intent.applet_id
+                    || basis.service_id != self.intent.service_id
+                    || basis.effective_scope != self.intent.effective_scope
+                    || basis.registration_event_ref != self.intent.registration_ref.event_id
+                    || &basis.display_name != display_name
+                {
+                    return Err(invalid(
+                        "authoring request differs from configuration intent or validity window",
+                    ));
+                }
+            }
+            (
+                AppletConfigurationCommand::Configure,
+                AppletConfigurationSelection::NewBot { .. },
+                None,
+            ) => return Err(invalid("missing Bot authoring request")),
+            (_, _, Some(_)) => return Err(invalid("unexpected Bot authoring request")),
+            _ => {}
         }
         if self.governance_generation < self.intent.governance_generation {
             return Err(invalid("execution governance generation differs"));
@@ -338,7 +369,8 @@ impl AppletConfigurationExecutionResponseBody {
         if self.request_id != intent.request_id
             || self.intent_digest != intent.digest()?
             || self.service_id != intent.service_id
-            || !arkret_wire::is_compact_detached_jws(&self.proof.jws)
+            || !arkret_canonical::base64url_decode(&self.proof.signature)
+                .is_ok_and(|sig| sig.len() == 64)
             || crate::applet_models::verification_method_controller(
                 &self.proof.verification_method,
             )? != self.service_id

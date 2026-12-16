@@ -6,25 +6,14 @@ use std::collections::BTreeMap;
 
 use arkret_wire::serde_helpers::{canonical_timestamp, optional_canonical_timestamp};
 use arkret_wire::{
-    AccountId, ActorId, AppletId, DidCoreId, EncryptionProfile, EvaluationClass, EventId, Facet,
-    GrantId, Hash, HistoryAccess, RealmId, Result, SchemaId, WireError, WireResourceSelector,
-    XExtensionMap,
+    AccountId, ActorId, AppletId, DidCoreId, EncryptionProfile, EventId, Facet, GrantId, Hash,
+    HistoryAccess, RealmId, Result, SchemaId, WireError, WireResourceSelector, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::events_payloads::realm::GhostExternalNamespace;
-
-/// Approval workflow mode (`grant-constraint.schema.json` /
-/// `moderation.md`): when the approval gate runs relative to commit.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ApprovalWorkflowMode {
-    BeforeCommit,
-    AfterCommitReview,
-    ProposalThenApprove,
-}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -91,7 +80,6 @@ pub enum GrantConstraintEffect {
 pub enum GrantConstraintSubkind {
     Claim,
     Approval,
-    Accountability,
     Rate,
     Resource,
     Encryption,
@@ -416,8 +404,6 @@ pub struct GrantConstraint {
     pub constraint_kind: GrantConstraintKind,
     pub effect: GrantConstraintEffect,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub evaluation_class: Option<EvaluationClass>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub constraint_subkind: Option<GrantConstraintSubkind>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub applies_to_actions: Vec<String>,
@@ -433,8 +419,6 @@ pub struct GrantConstraint {
     pub max_duration_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_session_duration_ms: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expires_after_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message_edit_window_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -502,14 +486,10 @@ pub struct GrantConstraint {
     pub allowed_endpoints: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_authority_depth: Option<u64>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub authority_path_ids: Vec<DidCoreId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub authority_regrant_allowed: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_managed_actor_roles: Vec<ManagedActorRole>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub authority_scope: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applet_id: Option<AppletId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -548,8 +528,6 @@ pub struct GrantConstraint {
     pub resource_kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_required: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub approval_mode: Option<ApprovalWorkflowMode>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub approval_principal_ids: Vec<DidCoreId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -558,12 +536,6 @@ pub struct GrantConstraint {
     pub timeout_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_threshold: Option<GrantApprovalThreshold>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub accountability_required: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub guardian_approval_required: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub controller_approval_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub required_claims: Vec<GrantConstraintClaimRequirement>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -609,12 +581,34 @@ pub struct GrantConstraint {
 }
 
 impl GrantConstraint {
+    /// Reject grants that would require an approval on an action without
+    /// a registered evidence carrier, before persisting the grant.
+    pub fn validate_approval_actions(&self, actions: &[String]) -> Result<()> {
+        if self.approval_required != Some(true) {
+            return Ok(());
+        }
+        for action in actions {
+            if !self.applies_to_actions.is_empty() && !self.applies_to_actions.contains(action) {
+                continue;
+            }
+            if arkret_wire::CapabilityActionId::from_wire(action)
+                .and_then(arkret_schema::approval_evidence_carrier_for_action)
+                .is_none()
+            {
+                return Err(WireError::ProtocolCode {
+                    code: arkret_wire::ErrorCode::SchemaViolation,
+                    message: format!("approval_carrier_unregistered: {action}"),
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// Validate the scoped identifiers before using a directly constructed constraint.
     pub fn validate_identifiers(&self) -> Result<()> {
         if self.grantee_join_commit_id.is_some()
             && (self.constraint_kind != GrantConstraintKind::ScopeLimitation
                 || self.effect != GrantConstraintEffect::Allow
-                || self.evaluation_class != Some(EvaluationClass::RealmState)
                 || self.constraint_subkind.is_some()
                 || !self.applies_to_actions.is_empty())
         {
@@ -683,7 +677,6 @@ impl GrantConstraint {
             grantee_join_commit_id: None,
             constraint_kind,
             effect,
-            evaluation_class: None,
             constraint_subkind: None,
             applies_to_actions: Vec::new(),
             not_before: None,
@@ -691,7 +684,6 @@ impl GrantConstraint {
             recurrence: None,
             max_duration_ms: None,
             max_session_duration_ms: None,
-            expires_after_ms: None,
             message_edit_window_ms: None,
             message_redact_window_ms: None,
             redact_after_window_allowed: None,
@@ -724,10 +716,8 @@ impl GrantConstraint {
             allowed_data_labels: Vec::new(),
             allowed_endpoints: Vec::new(),
             max_authority_depth: None,
-            authority_path_ids: Vec::new(),
             authority_regrant_allowed: None,
             allowed_managed_actor_roles: Vec::new(),
-            authority_scope: None,
             applet_id: None,
             executed_by: None,
             registration_epoch: None,
@@ -745,14 +735,10 @@ impl GrantConstraint {
             max_resource_count: None,
             resource_kind: None,
             approval_required: None,
-            approval_mode: None,
             approval_principal_ids: Vec::new(),
             approval_relation: None,
             timeout_ms: None,
             approval_threshold: None,
-            accountability_required: None,
-            guardian_approval_required: None,
-            controller_approval_required: None,
             required_claims: Vec::new(),
             trusted_claim_issuer_ids: Vec::new(),
             claim_refresh_required: None,
@@ -792,7 +778,6 @@ impl GrantConstraint {
             GrantConstraintKind::AuthorityControl,
             GrantConstraintEffect::Allow,
         );
-        constraint.evaluation_class = Some(EvaluationClass::GrantLocal);
         constraint.constraint_subkind = Some(GrantConstraintSubkind::AppletAuthority);
         constraint.applet_id = Some(applet_id);
         constraint.executed_by = Some(executed_by);
@@ -803,6 +788,27 @@ impl GrantConstraint {
 
 #[cfg(test)]
 mod lookup_tests {
+    #[test]
+    fn retired_constraint_keys_are_rejected_even_on_valid_grants() {
+        let grant = GrantConstraint::authority_control(1, true);
+        for (field, value) in [
+            ("evaluation_class", serde_json::json!("grant_local")),
+            ("approval_mode", serde_json::json!("before_commit")),
+            ("expires_after_ms", serde_json::json!(3600)),
+            ("authority_path_ids", serde_json::json!([])),
+            ("authority_scope", serde_json::json!("same_scope")),
+            ("controller_approval_required", serde_json::json!(true)),
+            ("guardian_approval_required", serde_json::json!(true)),
+            ("accountability_required", serde_json::json!(true)),
+        ] {
+            let mut wire = serde_json::to_value(&grant).unwrap();
+            wire[field] = value;
+            assert!(
+                serde_json::from_value::<GrantConstraint>(wire).is_err(),
+                "{field}"
+            );
+        }
+    }
     use super::*;
 
     #[test]
@@ -863,6 +869,7 @@ pub enum IssuerAuthorityRef {
     /// result revision used at acceptance is Station-local state, not wire.
     RealmRoot {
         realm_id: RealmId,
+        #[serde(rename = "authority_event_id")]
         authority_event_ref: EventId,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -906,6 +913,7 @@ pub enum AuthorityRootRef {
     },
     RealmRoot {
         realm_id: RealmId,
+        #[serde(rename = "authority_event_id")]
         authority_event_ref: EventId,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -930,6 +938,7 @@ pub struct CapabilityGrant {
     pub schema: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub realm_id: Option<RealmId>,
+    #[serde(rename = "issuer_actor_id")]
     pub issuer_id: ActorId,
     pub subject: CapabilitySubject,
     pub actions: Vec<String>,
@@ -1026,6 +1035,9 @@ impl CapabilityGrant {
     /// Events or treating the original accepted source as current permission.
     pub fn validate_authority_shape(&self) -> Result<()> {
         self.validate_ghost_lookup_authority()?;
+        for constraint in &self.constraints {
+            constraint.validate_approval_actions(&self.actions)?;
+        }
         if !(1..=4).contains(&self.authority_depth) || self.issuer_authority_refs.is_empty() {
             return Err(WireError::Protocol(
                 "invalid capability authority depth or empty source".into(),
@@ -1160,6 +1172,26 @@ mod tests {
                 "{field}"
             );
         }
+    }
+
+    #[test]
+    fn approval_carrier_must_exist_for_each_affected_action() {
+        use arkret_wire::CapabilityActionId;
+        let mut constraint = GrantConstraint::new(
+            GrantConstraintKind::ClaimBased,
+            GrantConstraintEffect::Allow,
+        );
+        constraint.constraint_subkind = Some(GrantConstraintSubkind::Approval);
+        constraint.approval_required = Some(true);
+        let actions = [
+            CapabilityActionId::SpaceCreate.as_str().to_owned(),
+            CapabilityActionId::RealmNotificationAudit
+                .as_str()
+                .to_owned(),
+        ];
+        assert!(constraint.validate_approval_actions(&actions).is_err());
+        constraint.applies_to_actions.push(actions[0].clone());
+        constraint.validate_approval_actions(&actions).unwrap();
     }
 
     #[test]

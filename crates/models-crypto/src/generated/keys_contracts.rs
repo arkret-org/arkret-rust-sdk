@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -41,6 +42,7 @@ pub struct DeviceProjectionAttestationCore {
     pub device_signing_key_did: DidKey,
     pub hpke_key: NonEmptyString,
     pub device_authorize_event_id: EventId,
+    #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -51,6 +53,7 @@ pub struct DeviceProjectionAttestationCore {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub owner_transfer_acceptance_intent_digest: Option<Hash>,
+    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/verified_device_projection`.
@@ -74,6 +77,7 @@ pub struct VerifiedDeviceProjection {
     pub device_signing_key_did: DidKey,
     pub hpke_key: NonEmptyString,
     pub device_authorize_event_id: EventId,
+    #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -100,9 +104,11 @@ pub struct VerifiedDeviceProjection {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceKeyView {
+    #[serde(rename = "signer_evidence_id")]
     pub signer_evidence_ref: arkret_wire::SignerEvidenceRef,
     pub trust_algorithms: Vec<NonEmptyString>,
     pub device_projection: VerifiedDeviceProjection,
+    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/peer_device_key_view`.
@@ -118,9 +124,11 @@ pub struct DeviceKeyView {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerDeviceKeyView {
+    #[serde(rename = "signer_evidence_id")]
     pub signer_evidence_ref: arkret_wire::SignerEvidenceRef,
     pub trust_algorithms: Vec<NonEmptyString>,
     pub device_projection_attestation: DeviceProjectionAttestation,
+    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/query_account_device_entries/items`.
@@ -175,6 +183,7 @@ pub struct ForwardDeviceProjectionAttestationCore {
     pub device_signing_key_did: DidKey,
     pub hpke_key: NonEmptyString,
     pub device_authorize_event_id: EventId,
+    #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -183,6 +192,12 @@ pub struct ForwardDeviceProjectionAttestationCore {
     pub expires_at: DateTime<Utc>,
     pub authorization_window: DeviceAuthorizationWindow,
     pub event_authorization: AccountDeviceEventAuthorization,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub endpoint_auth_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/forward_device_projection_attestation`.

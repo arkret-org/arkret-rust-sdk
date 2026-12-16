@@ -95,8 +95,7 @@ impl AccountRealmView {
 
 /// One page of the frozen Realm list cut identified by `snapshot_cursor`.
 ///
-/// `next_cursor` presence is the *only* terminal signal; there is no separate
-/// `has_more` flag, because two sources for one fact can disagree. A page that
+/// The continuation cursor must agree with the has_more flag. A page that
 /// carries `next_cursor` must carry at least one item, or the caller could not
 /// make progress.
 // Field declaration order is byte-for-byte the `properties` order of
@@ -106,14 +105,21 @@ impl AccountRealmView {
 pub struct RealmListPage {
     pub snapshot_cursor: String,
     pub snapshot_revision: u64,
+    #[serde(rename = "realms")]
     pub items: Vec<AccountRealmView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_cursor: Option<String>,
+    pub has_more: bool,
 }
 
 impl RealmListPage {
     pub fn validate(&self) -> Result<()> {
         validate_stream_cursor(&self.snapshot_cursor, "snapshot cursor")?;
+        if self.has_more != self.next_cursor.is_some() {
+            return Err(protocol_error(
+                "Realm list continuation disagrees with has_more",
+            ));
+        }
         if self.items.len() > ACCOUNT_SYNC_MAX_COLLECTION_ITEMS {
             return Err(protocol_error("Realm list page exceeds 100 items"));
         }
@@ -312,7 +318,7 @@ mod tests {
         let value = json!({
             "snapshot_cursor": "ak:cursor:aaa",
             "snapshot_revision": 11,
-            "items": [item(realm_a())],
+            "has_more": true, "realms": [item(realm_a())],
             "next_cursor": "ak:cursor:bbb",
         });
         let page: RealmListPage = serde_json::from_value(value.clone()).unwrap();
@@ -326,7 +332,7 @@ mod tests {
         let page: RealmListPage = serde_json::from_value(json!({
             "snapshot_cursor": "ak:cursor:aaa",
             "snapshot_revision": 11,
-            "items": [],
+            "has_more": true, "realms": [],
             "next_cursor": "ak:cursor:bbb",
         }))
         .unwrap();
@@ -343,7 +349,7 @@ mod tests {
         let page: RealmListPage = serde_json::from_value(json!({
             "snapshot_cursor": "ak:cursor:aaa",
             "snapshot_revision": 11,
-            "items": [item(realm_a()), item(realm_a())],
+            "has_more": false, "realms": [item(realm_a()), item(realm_a())],
         }))
         .unwrap();
         assert!(page.validate().unwrap_err().to_string().contains("repeats"));

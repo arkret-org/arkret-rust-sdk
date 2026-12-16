@@ -41,6 +41,7 @@ pub struct MimiRoomUpdateResponseBody {
     pub accepted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(rename = "room_state_event_id")]
     pub room_state_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -129,7 +130,7 @@ impl MimiRequestConsentRequestBody {
     pub fn unsigned_proof_binding_bytes(&self, proof: &UnsignedPayloadProof) -> Result<Vec<u8>> {
         mimi_proof_binding_bytes(
             ProofContextId::MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1,
-            ServiceOperationId::OPEN_MIMI_COMMAND_REQUEST_CONSENT_V1,
+            ServiceOperationId::PEER_MIMI_CONSENT_COMMAND_REQUEST_V1,
             Some(serde_json::to_value(&self.requester_actor_id)?),
             vec![
                 (
@@ -290,7 +291,7 @@ impl MimiUpdateConsentRequestBody {
     ) -> Result<Vec<u8>> {
         mimi_proof_binding_bytes(
             ProofContextId::MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1,
-            ServiceOperationId::OPEN_MIMI_COMMAND_UPDATE_CONSENT_V1,
+            ServiceOperationId::PEER_MIMI_CONSENT_COMMAND_UPDATE_V1,
             Some(serde_json::to_value(&self.actor_id)?),
             vec![
                 ("consent_id", serde_json::to_value(&self.consent_id)?),
@@ -504,7 +505,7 @@ mod tests {
         );
         assert_eq!(
             transcript["operation_id"],
-            json!(ServiceOperationId::OPEN_MIMI_COMMAND_REQUEST_CONSENT_V1)
+            json!(ServiceOperationId::PEER_MIMI_CONSENT_COMMAND_REQUEST_V1)
         );
         assert_eq!(transcript["purpose"], json!("voice_call"));
         assert_eq!(
@@ -741,7 +742,7 @@ mod tests {
         );
         assert_eq!(
             transcript["operation_id"],
-            json!(ServiceOperationId::OPEN_MIMI_COMMAND_UPDATE_CONSENT_V1)
+            json!(ServiceOperationId::PEER_MIMI_CONSENT_COMMAND_UPDATE_V1)
         );
         assert_eq!(transcript["consent_id"], json!(body.consent_id));
         assert_eq!(transcript["decision"], json!("accept"));
@@ -756,6 +757,33 @@ mod tests {
                 .is_err()
         );
     }
+}
+
+fn deserialize_mimi_bundles<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<Vec<arkret_wire::EndpointAuthBundleEntry>, D::Error> {
+    let entries = Vec::<arkret_wire::EndpointAuthBundleEntry>::deserialize(de)?;
+    let [entry] = entries.as_slice() else {
+        return Err(serde::de::Error::custom(
+            "expected exactly one MIMI endpoint certificate bundle",
+        ));
+    };
+    entry
+        .validate_content_address()
+        .map_err(serde::de::Error::custom)?;
+    Ok(entries)
+}
+
+fn deserialize_mimi_resolutions<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<arkret_models_identity::AuthenticatedServiceResolution>, D::Error> {
+    let rows = Vec::deserialize(deserializer)?;
+    if !(1..=2).contains(&rows.len()) {
+        return Err(serde::de::Error::custom(
+            "MIMI service_resolutions requires one or two entries",
+        ));
+    }
+    Ok(rows)
 }
 
 impl MimiSubmitMessageRequestBody {
@@ -810,6 +838,76 @@ impl MimiSubmitMessageRequestBody {
                 "cross-Station MIMI request requires producer evidence",
             ));
         }
+        if !remote && !self.endpoint_auth_bundles.is_empty() {
+            return Err(invalid("unexpected local endpoint bundle"));
+        }
+        if remote {
+            let required = self
+                .producer_device_evidence
+                .as_ref()
+                .and_then(|e| {
+                    e.device_projection_attestation
+                        .attestation
+                        .endpoint_auth_bundle_id
+                        .as_ref()
+                })
+                .or_else(|| {
+                    self.producer_agent_evidence
+                        .as_ref()
+                        .map(|e| &e.endpoint_auth_bundle_id)
+                })
+                .ok_or_else(|| invalid("missing user endpoint reference"))?;
+            if !self.endpoint_auth_bundles.is_empty() {
+                arkret_wire::validate_endpoint_auth_dictionary(
+                    &self.endpoint_auth_bundles,
+                    [required],
+                )?;
+            }
+            let producer =
+                arkret_models_kernel::authority_commit::validate_producer_device_evidence_presence(
+                    event,
+                    self.producer_device_evidence.as_ref(),
+                )?;
+            if let (Some(device), Some(evidence)) =
+                (producer, self.producer_device_evidence.as_ref())
+            {
+                evidence.validate_binding(
+                    &device.account_id,
+                    &device.device_id,
+                    &self.service_resolutions,
+                )?;
+            }
+        }
+        if self.service_resolutions.iter().any(|r| {
+            r.service_kind != "station"
+                || &r.service_id != source
+                || arkret_wire::project_did_to_core_id(&r.normalized_did_document.id)
+                    .as_ref()
+                    .ok()
+                    != Some(source)
+        }) || self
+            .content_backup_source
+            .as_ref()
+            .is_some_and(|s| &s.attestation.destination_service_id != governor)
+            || self.producer_device_evidence.is_some() == self.service_resolutions.is_empty()
+        {
+            return Err(invalid(
+                "MIMI forwarding evidence differs from the authenticated Station pair",
+            ));
+        }
+        let sources = self.content_backup_source.as_slice();
+        arkret_models_kernel::authority_commit::validate_resolution_order(
+            sources,
+            self.producer_device_evidence.as_ref(),
+            &self.service_resolutions,
+        )?;
+        if remote {
+            arkret_models_kernel::content_history::validate_backup_source_candidates(
+                &[event],
+                Some(sources),
+                &self.service_resolutions,
+            )?;
+        }
         let is_device = self.producer_agent_evidence.is_none();
         let slot = event
             .payload
@@ -852,6 +950,7 @@ pub struct MimiContentMappingReceipt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub mimi_message_id: Option<String>,
+    #[serde(rename = "mapped_event_id")]
     pub arkret_event_id: EventId,
     #[serde(
         default,
@@ -935,7 +1034,7 @@ impl MimiSubmitMessageResponseBody {
     }
 }
 
-/// Closed request for `ak.open.mimi.read.identifiers.v1`.
+/// Closed request for `ak.open.mimi.identifier.read.lookup.v1`.
 /// `mimi-operations.schema.json#/$defs/mimi_identifier_query_request_body`.
 // Field order matches the schema properties and therefore the canonical body.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -950,12 +1049,6 @@ pub struct MimiIdentifierQueryRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub privacy_profile: Option<NonEmptyString>,
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_nonempty_identifier_query_proofs"
-    )]
-    pub proofs: Vec<PayloadProof>,
 }
 
 fn deserialize_identifier_query_identifiers<'de, D>(
@@ -973,21 +1066,6 @@ where
     Ok(identifiers)
 }
 
-fn deserialize_nonempty_identifier_query_proofs<'de, D>(
-    deserializer: D,
-) -> std::result::Result<Vec<PayloadProof>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let proofs = Vec::<PayloadProof>::deserialize(deserializer)?;
-    if proofs.is_empty() {
-        return Err(serde::de::Error::custom(
-            "present MIMI identifier query proofs must be non-empty",
-        ));
-    }
-    Ok(proofs)
-}
-
 impl MimiIdentifierQueryRequestBody {
     pub fn validate(&self) -> Result<()> {
         if !(1..=1000).contains(&self.identifiers.len()) {
@@ -997,70 +1075,9 @@ impl MimiIdentifierQueryRequestBody {
         }
         Ok(())
     }
-
-    pub fn unsigned_payload(&self) -> Result<Value> {
-        self.validate()?;
-        mimi_unsigned_body_without_proofs(self)
-    }
-
-    pub fn payload_digest(&self) -> Result<Hash> {
-        mimi_payload_digest(&self.unsigned_payload()?)
-    }
-
-    pub fn proof_binding_bytes(&self, proof: &PayloadProof) -> Result<Vec<u8>> {
-        proof.validate_production()?;
-        self.unsigned_proof_binding_bytes(&proof.unsigned())
-    }
-
-    pub fn unsigned_proof_binding_bytes(&self, proof: &UnsignedPayloadProof) -> Result<Vec<u8>> {
-        mimi_proof_binding_bytes(
-            ProofContextId::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1,
-            ServiceOperationId::OPEN_MIMI_READ_IDENTIFIERS_V1,
-            self.requester_id.as_ref().map(|id| serde_json::json!(id)),
-            Vec::new(),
-            &self.payload_digest()?,
-            proof,
-        )
-    }
 }
 
-// Counterpart for
-// `mimi-operations.schema.json#/$defs/mimi_identifier_query_response_body`.
-//
-// The outcome is a proof-carrying object: its registered proof context is
-// `ak.mimi_identifier_query_outcome_proof.v1`, and the signed transcript is
-// the canonical body with `proofs` removed.
-// Field declaration order is byte-for-byte the properties order of
-// mimi-operations.schema.json#/$defs/mimi_identifier_query_response_body.
-
-impl MimiIdentifierQueryResponseBody {
-    pub fn unsigned_payload(&self) -> Result<Value> {
-        mimi_unsigned_body_without_proofs(self)
-    }
-
-    pub fn payload_digest(&self) -> Result<Hash> {
-        mimi_payload_digest(&self.unsigned_payload()?)
-    }
-
-    pub fn proof_binding_bytes(&self, proof: &PayloadProof) -> Result<Vec<u8>> {
-        proof.validate_production()?;
-        self.unsigned_proof_binding_bytes(&proof.unsigned())
-    }
-
-    /// Construct the signing preimage before a signature exists.
-    pub fn unsigned_proof_binding_bytes(&self, proof: &UnsignedPayloadProof) -> Result<Vec<u8>> {
-        mimi_proof_binding_bytes(
-            ProofContextId::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1,
-            ServiceOperationId::OPEN_MIMI_READ_IDENTIFIERS_V1,
-            None,
-            Vec::new(),
-            &self.payload_digest()?,
-            proof,
-        )
-    }
-}
-
-/// Closed request for `ak.open.mimi.command.proxy_download.v1`.
+/// Closed request for `ak.peer.mimi.media.command.proxy_download.v1`.
 /// `mimi-operations.schema.json#/$defs/mimi_proxy_download_request_body`.
 // The schema's `asset_ref` anyOf accepts a typed BlobRef or an ordinary
 // non-empty opaque provider reference; NonEmptyString preserves both branches.
@@ -1084,7 +1101,7 @@ pub struct MimiProxyDownloadRequestBody {
 // Counterpart for
 // `mimi-operations.schema.json#/$defs/mimi_proxy_download_response_body`.
 //
-// Operation `ak.open.mimi.command.proxy_download.v1`. `download_ref` is the
+// Operation `ak.peer.mimi.media.command.proxy_download.v1`. `download_ref` is the
 // provider's own opaque handle; the SDK never interprets it as a URL or as a
 // typed Arkret identifier.
 // Field declaration order is byte-for-byte the properties order of
@@ -1092,8 +1109,7 @@ pub struct MimiProxyDownloadRequestBody {
 
 #[cfg(test)]
 mod mimi_relay_tests {
-    use arkret_wire::{AccountId, DidCoreId, DidUrl};
-    use chrono::TimeZone;
+    use arkret_wire::{AccountId, DidCoreId};
     use serde_json::json;
 
     use super::*;
@@ -1110,43 +1126,11 @@ mod mimi_relay_tests {
     }
 
     #[test]
-    fn identifier_query_request_is_closed_and_binds_its_request_context() {
+    fn identifier_query_request_rejects_proofs_and_unknown_members() {
         let value = identifier_query_request_value();
         let body: MimiIdentifierQueryRequestBody = serde_json::from_value(value.clone()).unwrap();
         body.validate().unwrap();
         assert_eq!(serde_json::to_value(&body).unwrap(), value);
-        let proof = PayloadProof {
-            verification_method: DidUrl::new("did:web:provider.example#key-1").unwrap(),
-            payload_digest: Some(body.payload_digest().unwrap()),
-            created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
-            domain: Some(ProofContextId::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1.to_owned()),
-            audience: Some(arkret_wire::Audience::Single(
-                "ak:did_core:web:station.example".to_owned(),
-            )),
-            proof_purpose: None,
-            signature: None,
-            jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
-        };
-        let transcript = String::from_utf8(body.proof_binding_bytes(&proof).unwrap()).unwrap();
-        assert!(transcript.contains(ProofContextId::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1));
-        assert!(transcript.contains(ServiceOperationId::OPEN_MIMI_READ_IDENTIFIERS_V1));
-        assert!(transcript.contains("ak:did_core:web:provider.example"));
-
-        let mut anonymous = body;
-        anonymous.requester_id = None;
-        anonymous.proofs.push(proof.clone());
-        let digest_with_proof = anonymous.payload_digest().unwrap();
-        anonymous.proofs.clear();
-        assert_eq!(anonymous.payload_digest().unwrap(), digest_with_proof);
-        let mut anonymous_proof = proof;
-        anonymous_proof.payload_digest = Some(digest_with_proof);
-        let unsigned_transcript = String::from_utf8(
-            anonymous
-                .unsigned_proof_binding_bytes(&anonymous_proof.unsigned())
-                .unwrap(),
-        )
-        .unwrap();
-        assert!(!unsigned_transcript.contains("\"issuer\""));
 
         let mut unknown = value.clone();
         unknown["unregistered"] = json!(true);
@@ -1203,7 +1187,7 @@ mod mimi_relay_tests {
 
     fn submit_outcome_value() -> Value {
         json!({
-            "event_ref": EVENT,
+            "event_id": EVENT,
             "delivery": {
                 "status": "partial",
                 "delivered_to_ids": ["ak:did_core:web:provider.example"]
@@ -1221,7 +1205,7 @@ mod mimi_relay_tests {
                 "target_format": "ak.message.create",
                 "original_envelope_digest": DIGEST,
                 "mapped_operation_id": "example",
-                "arkret_event_id": EVENT,
+                "mapped_event_id": EVENT,
                 "proof": {
                     "verification_method": "did:web:provider.example#notary-key",
                     "payload_digest": DIGEST,
@@ -1240,7 +1224,16 @@ mod mimi_relay_tests {
     }
 
     #[test]
-    fn only_sender_endpoint_and_original_submission_are_required() {
+    fn resolution_dictionary_must_be_omitted_instead_of_empty_or_null() {
+        for supplied in [Value::Null, json!([]), json!([{}, {}, {}])] {
+            let mut request = submit_body_value();
+            request["service_resolutions"] = supplied;
+            assert!(serde_json::from_value::<MimiSubmitMessageRequestBody>(request).is_err());
+        }
+    }
+
+    #[test]
+    fn only_original_submission_is_required_for_a_local_device() {
         let mut missing = submit_body_value();
         missing.as_object_mut().unwrap().remove("event_submission");
         assert!(
@@ -1341,7 +1334,7 @@ mod mimi_relay_tests {
     }
 
     #[test]
-    fn identifier_outcome_round_trips_and_binds_its_own_proof_context() {
+    fn identifier_outcome_round_trips_and_rejects_retired_proofs() {
         let outcome: MimiIdentifierQueryResponseBody =
             serde_json::from_value(identifier_outcome_value()).unwrap();
         assert_eq!(outcome.matches.len(), 1);
@@ -1350,46 +1343,9 @@ mod mimi_relay_tests {
             identifier_outcome_value()
         );
 
-        let proof = PayloadProof {
-            verification_method: DidUrl::new("did:web:provider.example#key-1").unwrap(),
-            payload_digest: Some(outcome.payload_digest().unwrap()),
-            created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
-            domain: Some(ProofContextId::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1.to_owned()),
-            audience: Some(arkret_wire::Audience::Single(
-                "ak:did_core:web:station.example".to_owned(),
-            )),
-            proof_purpose: None,
-            signature: None,
-            jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
-        };
-        let bytes = outcome.proof_binding_bytes(&proof).unwrap();
-        let transcript = String::from_utf8(bytes).unwrap();
-        assert!(transcript.contains(ProofContextId::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1));
-        assert!(transcript.contains(ServiceOperationId::OPEN_MIMI_READ_IDENTIFIERS_V1));
-    }
-
-    #[test]
-    fn the_identifier_outcome_transcript_excludes_its_own_proofs() {
-        let mut outcome: MimiIdentifierQueryResponseBody =
-            serde_json::from_value(identifier_outcome_value()).unwrap();
-        let without_proofs = outcome.payload_digest().unwrap();
-        outcome.proofs.push(PayloadProof {
-            verification_method: DidUrl::new("did:web:provider.example#key-1").unwrap(),
-            payload_digest: Some(without_proofs.clone()),
-            created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
-            domain: None,
-            audience: None,
-            proof_purpose: None,
-            signature: None,
-            jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
-        });
-        assert_eq!(outcome.payload_digest().unwrap(), without_proofs);
-        assert!(
-            !outcome.unsigned_payload().unwrap()["matches"]
-                .as_array()
-                .unwrap()
-                .is_empty()
-        );
+        let mut invalid = identifier_outcome_value();
+        invalid["proofs"] = json!([]);
+        assert!(serde_json::from_value::<MimiIdentifierQueryResponseBody>(invalid).is_err());
     }
 
     #[test]

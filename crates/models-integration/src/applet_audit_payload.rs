@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use arkret_wire::{AppletId, NonEmptyString, RealmId};
+use arkret_wire::{AppletId, NonEmptyString};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

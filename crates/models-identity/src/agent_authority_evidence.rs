@@ -16,11 +16,12 @@ use crate::{
 
 pub const AGENT_AUTHORITY_EVIDENCE_MAX_CANONICAL_BYTES: usize = 262144;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentRuntimePublicKey {
     pub kty: NonEmptyString,
-    pub kid: NonEmptyString,
+    pub verification_method: DidUrl,
     pub algorithm: NonEmptyString,
     pub key: Base64UrlString,
 }
@@ -89,15 +90,18 @@ pub struct AgentAcceptedAuthorityBundle {
 #[serde(untagged, deny_unknown_fields)]
 pub enum AgentSignerDependency {
     AccountDevice {
+        #[serde(rename = "signer_resolution_evidence_id")]
         signer_resolution_evidence_ref: SignerEvidenceRef,
-        account_device_signer_evidence: AccountDeviceSignerEvidence,
+        account_device_signer_evidence: Box<AccountDeviceSignerEvidence>,
     },
     Service {
+        #[serde(rename = "signer_resolution_evidence_id")]
         signer_resolution_evidence_ref: SignerEvidenceRef,
-        authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence,
-        service_resolution: AuthenticatedServiceResolution,
+        authenticated_signer_evidence: Box<AuthenticatedSignerResolutionEvidence>,
+        service_resolution: Box<AuthenticatedServiceResolution>,
     },
     Agent {
+        #[serde(rename = "signer_resolution_evidence_id")]
         signer_resolution_evidence_ref: SignerEvidenceRef,
         agent_evidence: Box<AgentProducerEvidence>,
     },
@@ -157,8 +161,10 @@ pub struct AgentAuthorityState {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentProducerBinding {
+    #[serde(rename = "event_id")]
     pub event_ref: EventId,
     pub accepted_commit_id: StreamCommitId,
+    #[serde(rename = "signer_resolution_evidence_id")]
     pub signer_resolution_evidence_ref: SignerEvidenceRef,
 }
 
@@ -242,6 +248,7 @@ impl AgentAuthorityStateEvidence {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentProducerEvidence {
+    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
     pub authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub agent_authority_state_evidence: AgentAuthorityStateEvidence,
@@ -355,7 +362,8 @@ impl AgentAuthorityState {
             || authorized.issued_at != binding.issued_at
             || authorized.expires_at != binding.expires_at
             || binding.agent_id != self.agent_id
-            || binding.public_key.kid.as_str() != binding.verification_method.as_str()
+            || binding.public_key.verification_method.as_str()
+                != binding.verification_method.as_str()
             || binding.public_key.kty != authorized.public_key.kty
             || binding.public_key.algorithm != authorized.public_key.algorithm
             || binding.public_key.key != authorized.public_key.key

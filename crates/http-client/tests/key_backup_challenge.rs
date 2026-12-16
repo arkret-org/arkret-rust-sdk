@@ -16,7 +16,7 @@ fn challenge(delete: bool) -> Value {
     let now = chrono::Utc::now();
     let mut value = json!({
         "challenge_id":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "operation": if delete {"ak.self.keys.backups.command.delete.v1"} else {"ak.self.keys.backups.command.unlock.v1"},
+        "operation": if delete {"ak.self.keys.backups.command.erase.v1"} else {"ak.self.keys.backups.command.unlock.v1"},
         "account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"},
         "backup_id":BACKUP, "audience":null, "service_id":"ak:did_core:web:station.example",
         "request_id":"ak:request:01964137-0000-7000-8000-000000000002",
@@ -62,9 +62,9 @@ fn server(mut value: Value, delete: bool) -> (Client, std::thread::JoinHandle<()
         };
         let head = String::from_utf8_lossy(&wire[..boundary]).to_ascii_lowercase();
         let suffix = if delete {
-            "delete-challenge"
+            "delete-challenges"
         } else {
-            "unlock-challenge"
+            "unlock-challenges"
         };
         assert!(
             head.starts_with(

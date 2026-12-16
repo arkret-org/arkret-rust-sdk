@@ -321,6 +321,7 @@ pub struct ServiceDescribe {
     /// When `true` the service is in development
     /// mode; receivers MUST refuse to advertise `verified_profiles`
     /// and SHOULD warn on connection.
+    #[serde(rename = "development_only")]
     pub development_mode: bool,
     /// Required closed inline rate-limit policy. Wire shape per
     /// `service-describe.schema.json#/properties/rate_limit_policy`.
@@ -820,7 +821,8 @@ mod tests {
             .push("ak.operation_bundle.station.applet.v1".to_owned());
         station.supported_operation_bundles.sort();
         station.validate().unwrap();
-        for operation in [ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1] {
+        {
+            let operation = ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1;
             assert!(
                 applet
                     .select_transport_binding(operation, &[BindingKind::HttpJson])
@@ -828,7 +830,9 @@ mod tests {
             );
             assert!(!station.supports_operation(operation));
         }
-        assert!(station.supports_operation(ServiceOperationId::EdgeAppletCommandTransactionV1));
+        assert!(
+            station.supports_operation(ServiceOperationId::EdgeAppletTransactionCommandSubmitV1)
+        );
         applet
             .supported_operation_bundles
             .push("ak.operation_bundle.station.applet.v1".to_owned());
@@ -845,13 +849,13 @@ mod tests {
         let description = station_account_authority_description();
 
         assert!(description.supports_operation_binding(
-            ServiceOperationId::OpenServiceReadResolutionV1,
+            ServiceOperationId::OpenServiceResolutionResourceGetV1,
             BindingKind::HttpJson,
         ));
         assert!(
             description
                 .select_transport_binding(
-                    ServiceOperationId::OpenServiceReadResolutionV1,
+                    ServiceOperationId::OpenServiceResolutionResourceGetV1,
                     &[BindingKind::HttpJson],
                 )
                 .is_some()
@@ -1039,11 +1043,9 @@ mod tests {
 
         description.validate().unwrap();
         assert!(description.supports_operation(ServiceOperationId::FindDirectoryReadDescribeV1));
+        assert!(description.supports_operation(ServiceOperationId::FindDirectoryRealmReadSearchV1));
         assert!(
-            description.supports_operation(ServiceOperationId::FindDirectoryReadSearchRealmsV1)
-        );
-        assert!(
-            description.supports_operation(ServiceOperationId::FindDirectoryReadResolveRealmV1)
+            description.supports_operation(ServiceOperationId::FindDirectoryRealmReadResolveV1)
         );
     }
 
@@ -1213,7 +1215,9 @@ pub struct EgressNetworkPolicy {
     pub allowed_cidrs: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_private_exceptions: Vec<EgressPrivateException>,
+    #[serde(rename = "dns_rebind_protection_enabled")]
     pub dns_rebind_protection: bool,
+    #[serde(rename = "redirect_recheck_required")]
     pub redirect_recheck: bool,
 }
 
@@ -1283,6 +1287,7 @@ pub struct EgressPrivateException {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ports: Vec<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "development_only")]
     pub development_mode_only: Option<bool>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,

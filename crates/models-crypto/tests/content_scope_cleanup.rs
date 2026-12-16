@@ -39,7 +39,7 @@ fn formal_retirement_codec_preserves_the_original_bytes_and_closed_states() {
         );
         assert!(original["retirement_proof"]["epoch"].is_string());
         validate(&f, original).unwrap();
-        for member in ["winning_commit", "root_refs", "backup_refs"] {
+        for member in ["winning_commit", "root_refs", "backup_ids"] {
             let mut disclosed = original.clone();
             disclosed[member] = json!([]);
             assert!(serde_json::from_value::<ContentScopeCleanup>(disclosed).is_err());
@@ -79,7 +79,7 @@ fn retirement_binding_rejects_cross_subject_scope_state_and_inventory_substituti
     changed["retirement_proof"]["state"] = json!("terminated");
     assert!(validate(&f, &changed).is_err());
     let mut changed = original.clone();
-    changed["retirement_proof"]["genesis_event_ref"] = json!(arkret_wire::EventId::from_digest(
+    changed["retirement_proof"]["genesis_event_id"] = json!(arkret_wire::EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [91; 32],
     ));
@@ -92,17 +92,17 @@ fn rekeyed_result_requires_zero_old_leaves_and_unique_references() {
     let retired = &f["scope_retirement"]["results"]["removed"];
     let original = json!({
         "state":"rekeyed", "effective_scope":retired["retirement_proof"]["effective_scope"],
-        "genesis_event_ref":retired["retirement_proof"]["genesis_event_ref"],
+        "genesis_event_id":retired["retirement_proof"]["genesis_event_id"],
         "winning_commit":retired["retirement_proof"]["scope_cut"],
         "remaining_old_leaf_count":0,
         "root_refs":[f["kat"]["content_context"]["root_ref"]],
-        "backup_refs":f["kat"]["envelope"]["encryption_context"]["protection"]["backup_refs"],
+        "backup_ids":f["kat"]["envelope"]["encryption_context"]["protection"]["backup_ids"],
     });
     validate(&f, &original).unwrap();
-    for field in ["root_refs", "backup_refs"] {
+    for field in ["root_refs", "backup_ids"] {
         let mut changed = original.clone();
         changed[field] = json!([]);
-        assert_eq!(validate(&f, &changed).is_ok(), field == "backup_refs");
+        assert_eq!(validate(&f, &changed).is_ok(), field == "backup_ids");
         changed[field] = json!([original[field][0], original[field][0]]);
         assert!(validate(&f, &changed).is_err());
     }
@@ -176,7 +176,8 @@ fn formal_cleanup_signing_domains_and_two_projection_roles_remain_separate() {
                 canonical_json_bytes(&response).unwrap(),
                 canonical_json_bytes(&value).unwrap()
             );
-            for pointer in ["/attestor_signing_key/proof_digest"] {
+            {
+                let pointer = "/attestor_signing_key/proof_digest";
                 let mut changed = value.clone();
                 *changed.pointer_mut(pointer).unwrap() =
                     json!(format!("sha256:{}", "08".repeat(32)));
@@ -225,10 +226,10 @@ fn predecessor_associations_are_required_ordered_and_signed_but_outside_stable_i
     missing
         .as_object_mut()
         .unwrap()
-        .remove("predecessor_authorization_event_refs");
+        .remove("predecessor_authorization_event_ids");
     assert!(serde_json::from_value::<ContentRecoveryScopeCleanupAuthorization>(missing).is_err());
     let mut null = original.clone();
-    null["predecessor_authorization_event_refs"] = Value::Null;
+    null["predecessor_authorization_event_ids"] = Value::Null;
     assert!(serde_json::from_value::<ContentRecoveryScopeCleanupAuthorization>(null).is_err());
     let mut refs = [111, 112].map(|byte| {
         arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [byte; 32])

@@ -79,12 +79,13 @@ impl TryFrom<&str> for BackupKind {
 #[serde(deny_unknown_fields)]
 pub struct KeyBackupSourceCommitRef {
     pub stream_commit_id: StreamCommitId,
+    #[serde(rename = "device_generation")]
     pub device_generation_ref: u64,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self")]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(try_from = "KeyBackupEnvelopeWire")]
 pub struct KeyBackup {
     pub backup_id: BackupId,
     pub actor_id: ActorId,
@@ -101,6 +102,7 @@ pub struct KeyBackup {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "secret_storage_mixed")]
     pub mixed_secret_storage: Option<bool>,
     pub backup_version: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -176,34 +178,328 @@ pub struct KeyBackup {
     pub extra: XExtensionMap,
 }
 
-impl Serialize for KeyBackup {
-    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        KeyBackup::serialize(self, serializer)
+/// Exact stored and signed envelope. Derived metadata is reconstructed from
+/// the profile and canonical ciphertext. It is never supplied by the peer.
+#[derive(Clone, Serialize, Deserialize)]
+struct KeyBackupEnvelopeWire {
+    backup_id: BackupId,
+    actor_id: ActorId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    device_id: Option<DeviceId>,
+    /// Absence defaults to false; an explicit false remains a signed member.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[serde(rename = "secret_storage_mixed")]
+    mixed_secret_storage: Option<bool>,
+    backup_version: String,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    created_at: DateTime<Utc>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    updated_at: Option<DateTime<Utc>>,
+    /// Outer None is absent; Some(None) preserves an explicit signed null.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+    )]
+    expires_at: Option<Option<DateTime<Utc>>>,
+    encryption: KeyBackupEncryption,
+    #[serde(
+        serialize_with = "serialize_nonempty_contents",
+        deserialize_with = "deserialize_nonempty_contents"
+    )]
+    contents: Vec<SecretStorageContentIndex>,
+    ciphertext: Base64UrlString,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    plaintext_commitment: Option<Hash>,
+    signature_proof: KeyBackupSignatureProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    retention: Option<KeyBackupRetention>,
+    series_id: BackupSeriesId,
+    series_sequence: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    supersedes_id: Option<BackupId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    supersedes_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    source_commit_ref: Option<KeyBackupSourceCommitRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    recovery_policy_ref: Option<RecoveryPolicyRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
+    #[serde(default, flatten)]
+    extra: XExtensionMap,
+}
+
+/// Exact PUT entity. The authenticated route is the only source of backup_id.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct KeyBackupUpload {
+    actor_id: ActorId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    device_id: Option<DeviceId>,
+    /// Absence defaults to false; an explicit false remains a signed member.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[serde(rename = "secret_storage_mixed")]
+    mixed_secret_storage: Option<bool>,
+    backup_version: String,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    created_at: DateTime<Utc>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    updated_at: Option<DateTime<Utc>>,
+    /// Outer None is absent; Some(None) preserves an explicit signed null.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+    )]
+    expires_at: Option<Option<DateTime<Utc>>>,
+    encryption: KeyBackupEncryption,
+    #[serde(
+        serialize_with = "serialize_nonempty_contents",
+        deserialize_with = "deserialize_nonempty_contents"
+    )]
+    contents: Vec<SecretStorageContentIndex>,
+    ciphertext: Base64UrlString,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    plaintext_commitment: Option<Hash>,
+    signature_proof: KeyBackupSignatureProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    retention: Option<KeyBackupRetention>,
+    series_id: BackupSeriesId,
+    series_sequence: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    supersedes_id: Option<BackupId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    supersedes_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    source_commit_ref: Option<KeyBackupSourceCommitRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    recovery_policy_ref: Option<RecoveryPolicyRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
+    #[serde(default, flatten)]
+    extra: XExtensionMap,
+}
+
+impl KeyBackupUpload {
+    pub fn bind_path(self, backup_id: BackupId) -> Result<KeyBackup> {
+        let backup = KeyBackup::try_from(KeyBackupEnvelopeWire {
+            backup_id,
+            actor_id: self.actor_id,
+            device_id: self.device_id,
+            mixed_secret_storage: self.mixed_secret_storage,
+            backup_version: self.backup_version,
+            created_at: self.created_at,
+            updated_at: self.updated_at,
+            expires_at: self.expires_at,
+            encryption: self.encryption,
+            contents: self.contents,
+            ciphertext: self.ciphertext,
+            plaintext_commitment: self.plaintext_commitment,
+            signature_proof: self.signature_proof,
+            retention: self.retention,
+            series_id: self.series_id,
+            series_sequence: self.series_sequence,
+            supersedes_id: self.supersedes_id,
+            supersedes_digest: self.supersedes_digest,
+            source_commit_ref: self.source_commit_ref,
+            recovery_policy_ref: self.recovery_policy_ref,
+            authorization_binding: self.authorization_binding,
+            extra: self.extra,
+        })?;
+        backup.validate()?;
+        Ok(backup)
     }
 }
 
-impl<'de> Deserialize<'de> for KeyBackup {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
-        let value = Value::deserialize(deserializer)?;
-        let native = value
-            .get("actor_id")
-            .and_then(|v| v.get("kind"))
-            .and_then(Value::as_str)
-            == Some("realm");
-        if native
-            && value
-                .as_object()
-                .is_some_and(|object| object.contains_key("expires_at"))
-        {
-            return Err(D::Error::custom(
-                "native root backups forbid expires_at, including null",
-            ));
+impl KeyBackup {
+    pub fn upload_for_path(&self, backup_id: &BackupId) -> Result<KeyBackupUpload> {
+        if &self.backup_id != backup_id {
+            return protocol("key backup path differs from the signed envelope");
         }
-        // Serde's remote-Self derive supplies the exact same field decoder,
-        // without introducing a second wire DTO or changing nullable legacy fields.
-        let record = KeyBackup::deserialize(value).map_err(D::Error::custom)?;
-        if native {
-            record.validate().map_err(D::Error::custom)?;
+        self.validate()?;
+        Ok(KeyBackupUpload {
+            actor_id: self.actor_id.clone(),
+            device_id: self.device_id.clone(),
+            mixed_secret_storage: self.mixed_secret_storage,
+            backup_version: self.backup_version.clone(),
+            created_at: self.created_at,
+            updated_at: self.updated_at,
+            expires_at: self.expires_at,
+            encryption: self.encryption.clone(),
+            contents: self.contents.clone(),
+            ciphertext: self.ciphertext.clone(),
+            plaintext_commitment: self.plaintext_commitment.clone(),
+            signature_proof: self.signature_proof.clone(),
+            retention: self.retention.clone(),
+            series_id: self.series_id.clone(),
+            series_sequence: self.series_sequence,
+            supersedes_id: self.supersedes_id.clone(),
+            supersedes_digest: self.supersedes_digest.clone(),
+            source_commit_ref: self.source_commit_ref.clone(),
+            recovery_policy_ref: self.recovery_policy_ref.clone(),
+            authorization_binding: self.authorization_binding.clone(),
+            extra: self.extra.clone(),
+        })
+    }
+}
+
+impl Serialize for KeyBackup {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        self.domain_separation
+            .validate()
+            .map_err(S::Error::custom)?;
+        self.validate_ciphertext_digest()
+            .map_err(S::Error::custom)?;
+        KeyBackupEnvelopeWire {
+            backup_id: self.backup_id.clone(),
+            actor_id: self.actor_id.clone(),
+            device_id: self.device_id.clone(),
+            mixed_secret_storage: self.mixed_secret_storage,
+            backup_version: self.backup_version.clone(),
+            created_at: self.created_at,
+            updated_at: self.updated_at,
+            expires_at: self.expires_at,
+            encryption: self.encryption.clone(),
+            contents: self.contents.clone(),
+            ciphertext: self.ciphertext.clone(),
+            plaintext_commitment: self.plaintext_commitment.clone(),
+            signature_proof: self.signature_proof.clone(),
+            retention: self.retention.clone(),
+            series_id: self.series_id.clone(),
+            series_sequence: self.series_sequence,
+            supersedes_id: self.supersedes_id.clone(),
+            supersedes_digest: self.supersedes_digest.clone(),
+            source_commit_ref: self.source_commit_ref.clone(),
+            recovery_policy_ref: self.recovery_policy_ref.clone(),
+            authorization_binding: self.authorization_binding.clone(),
+            extra: self.extra.clone(),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl TryFrom<KeyBackupEnvelopeWire> for KeyBackup {
+    type Error = WireError;
+    fn try_from(wire: KeyBackupEnvelopeWire) -> Result<Self> {
+        let ciphertext = arkret_canonical::base64url_decode(wire.ciphertext.as_str())
+            .map_err(|error| WireError::Protocol(error.to_string()))?;
+        if arkret_canonical::base64url_encode(&ciphertext) != wire.ciphertext.as_str() {
+            return protocol("key backup ciphertext must be canonical Base64URL");
+        }
+        let record = Self {
+            backup_kind: BackupKind::SecretStorage,
+            domain_separation: KeyBackupDomainSeparation::default(),
+            ciphertext_digest: Hash::new(arkret_canonical::sha256_digest(&ciphertext))
+                .map_err(|error| WireError::Protocol(error.to_string()))?,
+            backup_id: wire.backup_id,
+            actor_id: wire.actor_id,
+            device_id: wire.device_id,
+            mixed_secret_storage: wire.mixed_secret_storage,
+            backup_version: wire.backup_version,
+            created_at: wire.created_at,
+            updated_at: wire.updated_at,
+            expires_at: wire.expires_at,
+            encryption: wire.encryption,
+            contents: wire.contents,
+            ciphertext: wire.ciphertext,
+            plaintext_commitment: wire.plaintext_commitment,
+            signature_proof: wire.signature_proof,
+            retention: wire.retention,
+            series_id: wire.series_id,
+            series_sequence: wire.series_sequence,
+            supersedes_id: wire.supersedes_id,
+            supersedes_digest: wire.supersedes_digest,
+            source_commit_ref: wire.source_commit_ref,
+            recovery_policy_ref: wire.recovery_policy_ref,
+            authorization_binding: wire.authorization_binding,
+            extra: wire.extra,
+        };
+        if matches!(record.actor_id, ActorId::Realm { .. }) {
+            if record.expires_at.is_some() {
+                return protocol("native root backups forbid expires_at, including null");
+            }
+            record.validate()?;
         }
         Ok(record)
     }
@@ -400,13 +696,14 @@ impl KeyBackup {
             return protocol("key backup timestamps are inconsistent");
         }
         self.domain_separation.validate()?;
+        self.validate_ciphertext_digest()?;
         for item in &self.contents {
             item.validate()?;
         }
         Ok(())
     }
 
-    /// Verify the immutable ciphertext against its signed SHA-256 address.
+    /// Verify the locally derived address before using it for a challenge or receipt.
     pub fn validate_ciphertext_digest(&self) -> Result<()> {
         let ciphertext = arkret_canonical::base64url_decode(self.ciphertext.as_str())
             .map_err(|error| WireError::Protocol(error.to_string()))?;
@@ -590,6 +887,7 @@ pub enum KeyBackupRecipientMethod {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KeyBackupEncryption {
+    #[serde(rename = "recipient_kind")]
     pub recipient_method: KeyBackupRecipientMethod,
     #[serde(
         default,
@@ -708,15 +1006,21 @@ pub struct KeyBackupDomainSeparation {
     pub aead_aad_extensions: XExtensionMap,
 }
 
+impl Default for KeyBackupDomainSeparation {
+    fn default() -> Self {
+        Self {
+            subdomain: "key_backup".into(),
+            aead_aad_extensions: XExtensionMap::default(),
+        }
+    }
+}
+
 impl KeyBackupDomainSeparation {
     pub fn validate(&self) -> Result<()> {
-        if self.subdomain.is_empty()
-            || self.subdomain.len() > 64
-            || !self.subdomain.bytes().enumerate().all(|(i, b)| {
-                b.is_ascii_lowercase() || (i > 0 && (b.is_ascii_digit() || b == b'_'))
-            })
-        {
-            return protocol("invalid key backup subdomain");
+        if self.subdomain != "key_backup" || !self.aead_aad_extensions.is_empty() {
+            return protocol(
+                "v1 key backup requires the fixed key_backup subdomain and closed AAD",
+            );
         }
         Ok(())
     }
@@ -988,6 +1292,7 @@ enum StorageIndexWire {
         call_id: arkret_wire::CallId,
         recording_id: arkret_wire::CallRecordingId,
         capture_kind: crate::RecordingCaptureKind,
+        #[serde(rename = "start_event_id")]
         start_event_ref: EventId,
         call_group_state_ref: crate::EncryptedAttachmentGroupStateRef,
     },
@@ -1116,6 +1421,7 @@ pub struct KeyBackupSignatureProof {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "agent_authorization_event_id")]
     pub agent_authorization_event_ref: Option<EventId>,
 }
 
@@ -1156,6 +1462,7 @@ pub struct KeyBackupRetention {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "legal_hold_active")]
     pub legal_hold: Option<bool>,
     #[serde(default, flatten)]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]

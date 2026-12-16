@@ -12,7 +12,6 @@
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmOwnerTransferPayload {
-    pub realm_id: RealmId,
     pub expected_state_digest: Hash,
     pub patch: RealmOwnerTransferPatch,
     pub successor_acceptance: DetachedObjectSignature,
@@ -23,8 +22,10 @@ pub struct RealmOwnerTransferPayload {
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/birth_anchor_assertion`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[serde(remote = "Self")]
 pub struct BirthAnchorAssertion {
     pub signature_algorithm: String,
+    pub requested_scope_digest: Hash,
     pub signature: Base64UrlString,
 }
 
@@ -33,6 +34,7 @@ pub struct BirthAnchorAssertion {
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_create_payload`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[serde(remote = "Self")]
 pub struct RealmCreatePayload {
     pub object: RealmGenesis,
     #[serde(
@@ -68,7 +70,6 @@ pub struct RealmFreezePayload {
 pub struct RealmOrganizationPayload {
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub statement_id: String,
-    pub realm_id: RealmId,
     pub organization_id: DidCoreId,
     pub relationship: RealmOrganizationRelationship,
     pub status: RealmOrganizationStatus,
@@ -105,7 +106,6 @@ pub struct RealmOrganizationPayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmAuthorityResetPayload {
-    pub realm_id: RealmId,
     pub expected_state_digest: Hash,
 }
 

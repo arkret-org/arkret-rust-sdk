@@ -232,11 +232,27 @@ impl OwnStationDeviceSnapshot {
 #[cfg(not(target_arch = "wasm32"))]
 pub trait OwnStationDeviceSource: Send + Sync {
     fn snapshot(&self) -> Result<OwnStationDeviceSnapshot>;
+    /// Hosts retaining endpoint history must load the owner's independent
+    /// high-water mark here. Storage failures must propagate, never reset.
+    fn endpoint_auth_pins(
+        &self,
+        _owner: &arkret_wire::AccountId,
+    ) -> Result<arkret_wire::EndpointAuthPins> {
+        Ok(arkret_wire::EndpointAuthPins::default())
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
 pub trait OwnStationDeviceSource {
     fn snapshot(&self) -> Result<OwnStationDeviceSnapshot>;
+    /// Hosts retaining endpoint history must load the owner's independent
+    /// high-water mark here. Storage failures must propagate, never reset.
+    fn endpoint_auth_pins(
+        &self,
+        _owner: &arkret_wire::AccountId,
+    ) -> Result<arkret_wire::EndpointAuthPins> {
+        Ok(arkret_wire::EndpointAuthPins::default())
+    }
 }
 
 /// A successful request from one captured native endpoint. No public
@@ -277,6 +293,17 @@ pub struct OwnStationDeviceClient {
 }
 
 impl OwnStationDeviceClient {
+    /// Load the historical verification fence from this same live session.
+    pub fn endpoint_auth_pins(
+        &self,
+        owner: &arkret_wire::AccountId,
+    ) -> Result<arkret_wire::EndpointAuthPins> {
+        self.check_context()?;
+        let pins = self.source.endpoint_auth_pins(owner)?;
+        self.check_context()?;
+        Ok(pins)
+    }
+
     pub fn new(client: Client, source: Arc<dyn OwnStationDeviceSource>) -> Result<Self> {
         let context = source.snapshot()?;
         context.check_window()?;
@@ -746,7 +773,7 @@ impl OwnStationDeviceClient {
             .client
             .send_operation(
                 bind(
-                    Operation::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                    Operation::SelfKeysBackupUnlockChallengeCommandIssueV1,
                     backup_id,
                 )?,
                 request,

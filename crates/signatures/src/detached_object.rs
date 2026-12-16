@@ -9,8 +9,8 @@
 //! The transcript has two layers and both are mandatory:
 //!
 //! 1. `signed_digest` is the SHA-256 of the RFC 8785/JCS bytes of the body **without** its
-//!    signature member. It is the only thing tying a signature to a body, which is why a verifier
-//!    recomputes it instead of trusting the carried value.
+//!    signature members. For a commit, handoff or snapshot, the same digest also determines the
+//!    content address. Its own ID must be removed and checked against that digest.
 //! 2. `signature` is Ed25519 over the context wire string, a newline, then the JCS bytes of the
 //!    signature object minus `signature`. That covers the context, the algorithm, the verification
 //!    method, `signed_digest` and `created_at` at once, so a signature cannot be lifted into
@@ -50,6 +50,45 @@ pub fn detached_object_signed_digest<T: Serialize>(unsigned_body: &T) -> Result<
     Hash::new(canonical::canonical_sha256(unsigned_body)?).map_err(Into::into)
 }
 
+/// Derive the binding digest from the host with only its signatures removed.
+/// In the four content-addressed contexts, encoding §3.3 requires the full
+/// typed ID and the signature to commit to the same JCS core. Always rederive
+/// that ID, including its type and suite. Other contexts retain every field.
+pub fn detached_object_context_digest<T: Serialize>(
+    unsigned_body: &T,
+    context: DetachedSignatureContext,
+) -> Result<Hash> {
+    use DetachedSignatureContext as Context;
+    let member = match context {
+        Context::StreamCommit => "commit_id",
+        Context::RealmAuthorityHandoffOld | Context::RealmAuthorityHandoffNewAcceptance => {
+            "handoff_id"
+        }
+        Context::RealmSnapshot => "snapshot_id",
+        _ => return detached_object_signed_digest(unsigned_body),
+    };
+    let mut core = canonical::unsigned_value(unsigned_body, &[])?;
+    let supplied = core
+        .as_object_mut()
+        .and_then(|object| object.remove(member));
+    let bytes = canonical::canonical_json_bytes(&core)?;
+    let digest = canonical::sha256_bytes(&bytes);
+    let expected = match context {
+        Context::StreamCommit => arkret_wire::StreamCommitId::from_digest(digest).to_string(),
+        Context::RealmAuthorityHandoffOld | Context::RealmAuthorityHandoffNewAcceptance => {
+            arkret_wire::RealmAuthorityHandoffId::from_digest(digest).to_string()
+        }
+        Context::RealmSnapshot => arkret_wire::RealmSnapshotId::from_digest(digest).to_string(),
+        _ => unreachable!("non-addressed contexts were handled above"),
+    };
+    if supplied.as_ref().and_then(|value| value.as_str()) != Some(expected.as_str()) {
+        return Err(Error::Protocol(format!(
+            "invalid detached object {member}: expected the canonical content address"
+        )));
+    }
+    Hash::new(canonical::sha256_digest(&bytes)).map_err(Into::into)
+}
+
 /// The exact bytes `signature` is computed over.
 pub fn detached_object_signing_bytes(
     context: DetachedSignatureContext,
@@ -85,7 +124,7 @@ pub fn sign_detached_object<T: Serialize>(
     created_at: DateTime<Utc>,
     signing_key: &SigningKey,
 ) -> Result<DetachedObjectSignature> {
-    let signed_digest = detached_object_signed_digest(unsigned_body)?;
+    let signed_digest = detached_object_context_digest(unsigned_body, context)?;
     let bytes =
         detached_object_signing_bytes(context, &verification_method, &signed_digest, created_at)?;
     let signature = signing_key.sign(&bytes);
@@ -108,7 +147,7 @@ pub fn verify_detached_object_signature<T: Serialize>(
     expected_context: DetachedSignatureContext,
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
-    let signed_digest = detached_object_signed_digest(unsigned_body)?;
+    let signed_digest = detached_object_context_digest(unsigned_body, expected_context)?;
     let bytes = detached_object_signing_bytes(
         expected_context,
         &signature.verification_method,
@@ -147,10 +186,67 @@ mod tests {
         "2026-09-16T00:00:00.000Z".parse().unwrap()
     }
 
+    fn addressed_body(context: DetachedSignatureContext) -> serde_json::Value {
+        let mut body = json!({"stream_position": 4});
+        let digest = canonical::sha256_bytes(canonical::canonical_json_bytes(&body).unwrap());
+        match context {
+            DetachedSignatureContext::StreamCommit => {
+                body["commit_id"] = json!(arkret_wire::StreamCommitId::from_digest(digest))
+            }
+            DetachedSignatureContext::RealmAuthorityHandoffOld
+            | DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance => {
+                body["handoff_id"] =
+                    json!(arkret_wire::RealmAuthorityHandoffId::from_digest(digest))
+            }
+            DetachedSignatureContext::RealmSnapshot => {
+                body["snapshot_id"] = json!(arkret_wire::RealmSnapshotId::from_digest(digest))
+            }
+            _ => panic!("only four content-addressed contexts"),
+        }
+        body
+    }
+
+    #[test]
+    fn only_verified_content_addresses_can_be_omitted_from_the_digest() {
+        let signing_key = key(31);
+        let core = json!({"stream_position":4});
+        for (context, member) in [
+            (DetachedSignatureContext::StreamCommit, "commit_id"),
+            (
+                DetachedSignatureContext::RealmAuthorityHandoffOld,
+                "handoff_id",
+            ),
+            (
+                DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance,
+                "handoff_id",
+            ),
+            (DetachedSignatureContext::RealmSnapshot, "snapshot_id"),
+        ] {
+            let mut body = addressed_body(context);
+            assert_eq!(
+                detached_object_context_digest(&body, context).unwrap(),
+                detached_object_signed_digest(&core).unwrap()
+            );
+            let signature =
+                sign_detached_object(&body, context, method(), created_at(), &signing_key).unwrap();
+            verify_detached_object_signature(&signature, &body, context, &public(&signing_key))
+                .unwrap();
+            assert!(detached_object_context_digest(&core, context).is_err());
+            body[member] = json!(arkret_wire::StreamCommitId::from_digest([7; 32]));
+            assert!(
+                sign_detached_object(&body, context, method(), created_at(), &signing_key).is_err()
+            );
+            assert!(
+                verify_detached_object_signature(&signature, &body, context, &public(&signing_key))
+                    .is_err()
+            );
+        }
+    }
+
     #[test]
     fn a_sealed_body_verifies_under_its_own_context() {
         let signing_key = key(11);
-        let body = json!({"commit_id": "ak:stream_commit:1", "stream_position": 4});
+        let body = addressed_body(DetachedSignatureContext::StreamCommit);
         let signature = sign_detached_object(
             &body,
             DetachedSignatureContext::StreamCommit,
@@ -172,7 +268,7 @@ mod tests {
     #[test]
     fn a_signature_does_not_survive_a_body_mutation() {
         let signing_key = key(13);
-        let body = json!({"commit_id": "ak:stream_commit:1", "stream_position": 4});
+        let body = addressed_body(DetachedSignatureContext::RealmSnapshot);
         let signature = sign_detached_object(
             &body,
             DetachedSignatureContext::RealmSnapshot,
@@ -182,7 +278,8 @@ mod tests {
         )
         .unwrap();
 
-        let mutated = json!({"commit_id": "ak:stream_commit:1", "stream_position": 5});
+        let mut mutated = body;
+        mutated["stream_position"] = json!(5);
         let error = verify_detached_object_signature(
             &signature,
             &mutated,
@@ -198,7 +295,7 @@ mod tests {
     #[test]
     fn a_signature_cannot_be_lifted_into_another_context() {
         let signing_key = key(17);
-        let body = json!({"realm_id": "ak:realm:1"});
+        let body = addressed_body(DetachedSignatureContext::RealmAuthorityHandoffOld);
         let signature = sign_detached_object(
             &body,
             DetachedSignatureContext::RealmAuthorityHandoffOld,
@@ -269,7 +366,7 @@ mod tests {
     #[test]
     fn another_authority_key_does_not_verify() {
         let signing_key = key(29);
-        let body = json!({"realm_id": "ak:realm:1"});
+        let body = addressed_body(DetachedSignatureContext::StreamCommit);
         let signature = sign_detached_object(
             &body,
             DetachedSignatureContext::StreamCommit,

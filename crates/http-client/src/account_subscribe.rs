@@ -151,6 +151,7 @@ mod tests {
 
             realm_list_parameters: None,
             replace_filter: None,
+            include_authority_signatures: None,
         }
     }
 
@@ -205,7 +206,6 @@ mod tests {
                 .push(frame(serde_json::json!({
                     "kind": "delta",
                     "cursor": "ak:cursor:delta",
-                    "partial": false,
                 })))
                 .unwrap()
         );
@@ -283,7 +283,7 @@ mod tests {
                 "notifications": {"deltas": [{
                     "id": notification_id,
                     "action": "remove",
-                    "data": {"reason": "expired"}
+                    "data": {"reason_code": "expired"}
                 }]}
             })))
             .unwrap();
@@ -347,7 +347,6 @@ mod tests {
                 .push(frame(serde_json::json!({
                     "kind": "delta",
                     "cursor": "ak:cursor:delta-1",
-                    "partial": false,
                 })))
                 .unwrap()
         );
@@ -356,7 +355,6 @@ mod tests {
                 .push(frame(serde_json::json!({
                     "kind": "delta",
                     "cursor": "ak:cursor:delta-2",
-                    "partial": false,
                 })))
                 .unwrap()
         );

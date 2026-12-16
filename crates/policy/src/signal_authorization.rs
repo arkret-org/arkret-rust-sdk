@@ -131,6 +131,7 @@ fn allows(
 fn controller_allows(
     operation: &AuthorizationOperation<'_>,
     agent: &arkret_models_collaboration::SignalAgentProductAuthority,
+    controller: &arkret_models_collaboration::signal_delivery::CurrentSignalController<'_>,
     profile_actions: &[String],
     sent_at: DateTime<Utc>,
 ) -> bool {
@@ -141,7 +142,7 @@ fn controller_allows(
         },
         agent.controller_grants.iter(),
     );
-    let current = evaluate_grants(operation, agent.current_controller_grants.iter());
+    let current = evaluate_grants(operation, controller.grants.iter());
     if original.is_refusal() || current.is_refusal() {
         return false;
     }
@@ -152,7 +153,14 @@ fn controller_allows(
             .any(|action| operation.actions.contains(&action.as_str()))
     };
     (role(&agent.historical_controller_owner_actions) || !original.unreserved().is_empty())
-        && (role(&agent.current_controller_owner_actions) || !current.unreserved().is_empty())
+        && (role(controller.owner_actions) || !current.unreserved().is_empty())
+}
+
+/// Split the authenticated envelope time from the receiver evaluation time.
+#[derive(Clone, Copy, Debug)]
+pub struct SignalPolicyTimes {
+    pub sent_at: DateTime<Utc>,
+    pub now: DateTime<Utc>,
 }
 
 /// Both actions are mandatory. No network call, history replay, quota write or
@@ -162,14 +170,14 @@ pub fn message_stream_allowed(
     sender: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
-    now: DateTime<Utc>,
+    times: SignalPolicyTimes,
 ) -> bool {
     strand_actions_allowed(
         authority,
         sender,
         scope,
         strand,
-        now,
+        times,
         &[
             CapabilityActionId::MESSAGE_STREAM_SEND,
             CapabilityActionId::MESSAGE_CREATE,
@@ -185,14 +193,14 @@ pub fn typing_allowed(
     sender: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
-    now: DateTime<Utc>,
+    times: SignalPolicyTimes,
 ) -> bool {
     strand_actions_allowed(
         authority,
         sender,
         scope,
         strand,
-        now,
+        times,
         &[CapabilityActionId::TYPING_BROADCAST],
         None,
     )
@@ -206,7 +214,7 @@ pub fn typing_visible(
     recipient: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
-    now: DateTime<Utc>,
+    times: SignalPolicyTimes,
 ) -> bool {
     let Some(realm) = scope.as_realm_scope() else {
         return false;
@@ -222,16 +230,19 @@ pub fn typing_visible(
         actor: recipient,
         actions: &[CapabilityActionId::STRAND_READ],
         target: &target,
-        at: now,
+        at: times.now,
         facts: &facts,
+    };
+    let Some(current_policies) = authority.current_product_policies() else {
+        return false;
     };
     product_policies_allow(
         &authority.historical_product_policies,
         &AuthorizationOperation {
-            at: authority.sent_at,
+            at: times.sent_at,
             ..operation
         },
-    ) && product_policies_allow(&authority.current_product_policies, &operation)
+    ) && product_policies_allow(current_policies, &operation)
 }
 
 /// Exact Call scope permission at the signed Signal basis and current cut.
@@ -239,7 +250,7 @@ pub fn call_invitation_allowed(
     authority: &RealmSignalProductAuthority,
     sender: &ActorId,
     scope: &ScopeRef,
-    now: DateTime<Utc>,
+    times: SignalPolicyTimes,
 ) -> bool {
     let target = match scope {
         ScopeRef::Realm { realm_id } => WireResourceSelector::realm(realm_id.clone()),
@@ -255,7 +266,7 @@ pub fn call_invitation_allowed(
         scope,
         &target,
         &facts,
-        now,
+        times,
         &[CapabilityActionId::CALL_SIGNAL_SEND],
     )
 }
@@ -265,7 +276,7 @@ fn strand_actions_allowed(
     sender: &ActorId,
     scope: &ScopeRef,
     strand: &StrandId,
-    now: DateTime<Utc>,
+    times: SignalPolicyTimes,
     required_actions: &[&str],
     object_kind: Option<&str>,
 ) -> bool {
@@ -285,7 +296,7 @@ fn strand_actions_allowed(
         scope,
         &target,
         &facts,
-        now,
+        times,
         required_actions,
     )
 }
@@ -296,41 +307,46 @@ fn resource_actions_allowed(
     scope: &ScopeRef,
     target: &WireResourceSelector,
     facts: &OperationFacts,
-    now: DateTime<Utc>,
+    times: SignalPolicyTimes,
     required_actions: &[&str],
 ) -> bool {
     let Some(realm) = scope.as_realm_scope() else {
         return false;
     };
+    let Some(current_grants) = authority.current_grants() else {
+        return false;
+    };
+    let Some(current_policies) = authority.current_product_policies() else {
+        return false;
+    };
     if authority.current_realm_head.stream_ref != (arkret_wire::StreamRef::Realm { realm_id: realm.clone() })
-        || arkret_wire::StreamRef::from_scope(scope, None).ok().as_ref() != Some(&authority.current_scope_head.stream_ref)
-        || authority.grants.iter().chain(&authority.current_grants).any(|g| !matches!(&g.subject, arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(actor) if actor == sender)) { return false; }
+        || authority.grants.iter().chain(current_grants).any(|g| !matches!(&g.subject, arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(actor) if actor == sender)) { return false; }
     for &action in required_actions {
         let actions = [action];
         let operation = AuthorizationOperation {
             actor: sender,
             actions: &actions,
             target,
-            at: now,
+            at: times.now,
             facts,
         };
         if !allows(
             &operation,
             &authority.grants,
-            &authority.current_grants,
+            current_grants,
             &authority.owner_actions,
             &authority.profile_actions,
-            authority.sent_at,
+            times.sent_at,
         ) {
             return false;
         }
         if !product_policies_allow(
             &authority.historical_product_policies,
             &AuthorizationOperation {
-                at: authority.sent_at,
+                at: times.sent_at,
                 ..operation
             },
-        ) || !product_policies_allow(&authority.current_product_policies, &operation)
+        ) || !product_policies_allow(current_policies, &operation)
         {
             return false;
         }
@@ -351,29 +367,34 @@ fn resource_actions_allowed(
                 actor: &controller,
                 ..operation
             };
+            let Some(current_controller) = authority.current_controller() else {
+                return false;
+            };
             if !controller_allows(
                 &controller_operation,
                 agent,
+                &current_controller,
                 &authority.profile_actions,
-                authority.sent_at,
+                times.sent_at,
             ) {
                 return false;
             }
             if !product_policies_allow(
                 &authority.historical_product_policies,
                 &AuthorizationOperation {
-                    at: authority.sent_at,
+                    at: times.sent_at,
                     ..controller_operation
                 },
-            ) || !product_policies_allow(
-                &authority.current_product_policies,
-                &controller_operation,
-            ) {
+            ) || !product_policies_allow(current_policies, &controller_operation)
+            {
                 return false;
             }
             for (policies, at) in [
-                (&agent.historical_management_policies, authority.sent_at),
-                (&agent.current_management_policies, now),
+                (
+                    agent.historical_management_policies.as_slice(),
+                    times.sent_at,
+                ),
+                (current_controller.policies, times.now),
             ] {
                 let management_operation = AuthorizationOperation { at, ..operation };
                 let Ok(actions) = crate::agent_content_ceiling::agent_management_actions(
@@ -515,15 +536,21 @@ mod tests {
     fn at() -> DateTime<Utc> {
         "2026-10-13T15:00:00.000Z".parse().unwrap()
     }
+    fn times() -> SignalPolicyTimes {
+        SignalPolicyTimes {
+            sent_at: at(),
+            now: at(),
+        }
+    }
     fn material() -> RealmSignalProductAuthority {
         let sender = actor("ak:did_core:web:station-a.example");
         let grant: CapabilityGrant = serde_json::from_value(serde_json::json!({
             "id": arkret_wire::GrantId::from_event_id(&arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7;32])),
-            "schema":"ak.schema.capability.v1", "realm_id":REALM, "issuer_id":sender, "subject":sender,
+            "schema":"ak.schema.capability.v1", "realm_id":REALM, "issuer_actor_id":sender, "subject":sender,
             "actions":[CapabilityActionId::MESSAGE_STREAM_SEND, CapabilityActionId::MESSAGE_CREATE],
             "resources":[{"kind":"strand", "realm_id":REALM, "strand_id":STRAND}],
-            "issuer_authority_refs":[{"kind":"realm_root", "realm_id":REALM, "authority_event_ref":arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[8;32]), "authority_generation":"0"}],
-            "authority_root_ref":{"kind":"realm_root", "realm_id":REALM, "authority_event_ref":arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[8;32]), "authority_generation":"0"},
+            "issuer_authority_refs":[{"kind":"realm_root", "realm_id":REALM, "authority_event_id":arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[8;32]), "authority_generation":"0"}],
+            "authority_root_ref":{"kind":"realm_root", "realm_id":REALM, "authority_event_id":arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[8;32]), "authority_generation":"0"},
             "authority_depth":1, "issued_at":"2026-10-01T00:00:00.000Z", "status":"active"
         })).unwrap();
         let head = CommitStreamHead {
@@ -534,14 +561,12 @@ mod tests {
             stream_position: 9,
         };
         RealmSignalProductAuthority {
-            authority_commit_id: head.commit_id.clone(),
-            current_realm_head: head.clone(),
-            current_scope_head: head,
-            sent_at: at(),
+            current_matches_historical: None,
+            current_realm_head: head,
             grants: vec![grant.clone()],
-            current_grants: vec![grant],
+            current_grants: Some(vec![grant]),
             historical_product_policies: vec![],
-            current_product_policies: vec![],
+            current_product_policies: Some(vec![]),
             owner_actions: vec![],
             profile_actions: vec![],
             agent: None,
@@ -555,7 +580,7 @@ mod tests {
                 realm_id: REALM.parse().unwrap(),
             },
             &STRAND.parse().unwrap(),
-            at(),
+            times(),
         )
     }
     fn policy(
@@ -612,42 +637,41 @@ mod tests {
             realm_id: REALM.parse().unwrap(),
         };
         let mut evidence = material();
-        evidence.current_scope_head.stream_ref = StreamRef::from_scope(&scope, None).unwrap();
         evidence.grants[0].actions = vec![CapabilityActionId::CALL_SIGNAL_SEND.into()];
         evidence.grants[0].resources = vec![WireResourceSelector::realm(
             scope.require_realm_id().unwrap().clone(),
         )];
-        evidence.current_grants = evidence.grants.clone();
+        evidence.current_grants = Some(evidence.grants.clone());
         let gate = |evidence: &RealmSignalProductAuthority| {
-            call_invitation_allowed(evidence, &sender, &scope, at())
+            call_invitation_allowed(evidence, &sender, &scope, times())
         };
         assert!(gate(&evidence));
         assert!(!call_invitation_allowed(
             &evidence,
             &actor("ak:did_core:web:station-b.example"),
             &scope,
-            at()
+            times()
         ));
         let mut denied = evidence.clone();
         denied.grants.clear();
         assert!(!gate(&denied));
         let mut denied = evidence.clone();
-        denied.current_grants.clear();
+        denied.current_grants.as_mut().unwrap().clear();
         assert!(!gate(&denied));
         let mut denied = evidence.clone();
-        denied.current_grants[0].id = arkret_wire::GrantId::from_event_id(
+        denied.current_grants.as_mut().unwrap()[0].id = arkret_wire::GrantId::from_event_id(
             &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [22; 32]),
         );
         assert!(!gate(&denied));
         let mut denied = evidence.clone();
-        denied.current_grants[0].resources = vec![WireResourceSelector::realm(
+        denied.current_grants.as_mut().unwrap()[0].resources = vec![WireResourceSelector::realm(
             arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [23; 32],
             )),
         )];
         assert!(!gate(&denied));
-        evidence.current_product_policies.push(policy(
+        evidence.current_product_policies.as_mut().unwrap().push(policy(
             serde_json::json!([{"rule_id":"deny_call","kind":"action","effect":"deny","actions":[CapabilityActionId::CALL_SIGNAL_SEND]}]), "allow",
         ));
         assert!(!gate(&evidence));
@@ -657,7 +681,7 @@ mod tests {
     fn typing_product_policy_priority_and_parent_restrictions_do_not_grant_authority() {
         let mut evidence = material();
         evidence.grants[0].actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
-        evidence.current_grants = evidence.grants.clone();
+        evidence.current_grants = Some(evidence.grants.clone());
         let gate = |evidence: &RealmSignalProductAuthority| {
             typing_allowed(
                 evidence,
@@ -666,7 +690,7 @@ mod tests {
                     realm_id: REALM.parse().unwrap(),
                 },
                 &STRAND.parse().unwrap(),
-                at(),
+                times(),
             )
         };
         for effect in ["deny", "quarantine", "require_review"] {
@@ -676,40 +700,46 @@ mod tests {
             );
             for historical in [true, false] {
                 evidence.historical_product_policies.clear();
-                evidence.current_product_policies.clear();
+                evidence.current_product_policies.as_mut().unwrap().clear();
                 if historical {
                     evidence.historical_product_policies.push(deny.clone());
                 } else {
-                    evidence.current_product_policies.push(deny.clone());
+                    evidence
+                        .current_product_policies
+                        .as_mut()
+                        .unwrap()
+                        .push(deny.clone());
                 }
                 assert!(!gate(&evidence), "{effect} historical={historical}");
             }
         }
         evidence.historical_product_policies.clear();
-        evidence.current_product_policies = vec![policy(
+        evidence.current_product_policies = Some(vec![policy(
             serde_json::json!([
                 {"rule_id":"lower_deny","kind":"action","effect":"deny","priority":1,"actions":[CapabilityActionId::TYPING_BROADCAST]},
                 {"rule_id":"higher_allow","kind":"action","effect":"allow","priority":2,"actions":[CapabilityActionId::TYPING_BROADCAST]}
             ]),
             "deny",
-        )];
+        )]);
         assert!(gate(&evidence));
-        evidence.current_product_policies[0].rules[0].priority = 2;
+        evidence.current_product_policies.as_mut().unwrap()[0].rules[0].priority = 2;
         assert!(!gate(&evidence));
-        evidence.current_product_policies[0].rules.reverse();
+        evidence.current_product_policies.as_mut().unwrap()[0]
+            .rules
+            .reverse();
         assert!(!gate(&evidence));
-        evidence.current_product_policies[0].rules[0].priority = 3;
+        evidence.current_product_policies.as_mut().unwrap()[0].rules[0].priority = 3;
         assert!(gate(&evidence));
-        let allow = evidence.current_product_policies[0].clone();
+        let allow = evidence.current_product_policies.as_mut().unwrap()[0].clone();
         evidence.historical_product_policies = vec![policy(
             serde_json::json!([{"rule_id":"parent_deny","kind":"resource","effect":"deny","resources":[{"kind":"realm","realm_id":REALM}]}]),
             "allow",
         )];
         assert!(!gate(&evidence));
         evidence.historical_product_policies.clear();
-        evidence.current_product_policies = vec![allow];
+        evidence.current_product_policies = Some(vec![allow]);
         evidence.grants.clear();
-        evidence.current_grants.clear();
+        evidence.current_grants.as_mut().unwrap().clear();
         assert!(!gate(&evidence));
     }
 
@@ -725,34 +755,35 @@ mod tests {
                     realm_id: REALM.parse().unwrap(),
                 },
                 &STRAND.parse().unwrap(),
-                at(),
+                times(),
             )
         };
         let mut unknown = policy(
             serde_json::json!([{"rule_id":"unknown","kind":"action","effect":"deny","actions":[CapabilityActionId::TYPING_BROADCAST],"conditions":{"private_quota":true}}]),
             "allow",
         );
-        evidence.current_product_policies = vec![unknown.clone()];
+        evidence.current_product_policies = Some(vec![unknown.clone()]);
         assert!(!gate(&evidence));
         unknown.rules[0].actions = Some(vec![CapabilityActionId::MESSAGE_CREATE.into()]);
-        evidence.current_product_policies = vec![unknown];
+        evidence.current_product_policies = Some(vec![unknown]);
         assert!(gate(&evidence));
         let targeted = policy(
             serde_json::json!([{"rule_id":"other_target","kind":"resource","effect":"deny","resources":[{"kind":"strand","realm_id":REALM,"resource_ref":"ak:strand:Aa-h0nYxlvhQk1U9H0yQTY4hZEVTz0be75pj6U70n7qy"}]}]),
             "allow",
         );
-        evidence.current_product_policies = vec![targeted];
+        evidence.current_product_policies = Some(vec![targeted]);
         assert!(gate(&evidence));
-        evidence.current_product_policies[0].rules[0]
+        evidence.current_product_policies.as_mut().unwrap()[0].rules[0]
             .resources
             .as_mut()
             .unwrap()[0]
             .resource_ref = Some(STRAND.into());
         assert!(!gate(&evidence));
-        evidence.current_product_policies[0].expires_at = Some(at());
+        evidence.current_product_policies.as_mut().unwrap()[0].expires_at = Some(at());
         assert!(gate(&evidence));
-        evidence.current_product_policies[0].expires_at = None;
-        evidence.current_product_policies[0].not_before = Some(at() + chrono::Duration::seconds(1));
+        evidence.current_product_policies.as_mut().unwrap()[0].expires_at = None;
+        evidence.current_product_policies.as_mut().unwrap()[0].not_before =
+            Some(at() + chrono::Duration::seconds(1));
         assert!(gate(&evidence));
     }
 
@@ -760,19 +791,25 @@ mod tests {
     fn typing_broadcast_cannot_override_target_read_visibility_policy() {
         let mut evidence = material();
         evidence.profile_actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
-        evidence.current_product_policies = vec![policy(
+        evidence.current_product_policies = Some(vec![policy(
             serde_json::json!([{"rule_id":"hide_target","kind":"action","effect":"deny","actions":[CapabilityActionId::STRAND_READ]}]),
             "allow",
-        )];
+        )]);
         let sender = actor("ak:did_core:web:station-a.example");
         let scope = ScopeRef::Realm {
             realm_id: REALM.parse().unwrap(),
         };
         let strand = STRAND.parse().unwrap();
-        assert!(typing_allowed(&evidence, &sender, &scope, &strand, at()));
-        assert!(!typing_visible(&evidence, &sender, &scope, &strand, at()));
-        evidence.current_product_policies.clear();
-        assert!(typing_visible(&evidence, &sender, &scope, &strand, at()));
+        assert!(typing_allowed(&evidence, &sender, &scope, &strand, times()));
+        assert!(!typing_visible(
+            &evidence,
+            &sender,
+            &scope,
+            &strand,
+            times()
+        ));
+        evidence.current_product_policies.as_mut().unwrap().clear();
+        assert!(typing_visible(&evidence, &sender, &scope, &strand, times()));
     }
 
     #[test]
@@ -786,22 +823,22 @@ mod tests {
                     realm_id: REALM.parse().unwrap(),
                 },
                 &STRAND.parse().unwrap(),
-                at(),
+                times(),
             )
         };
         assert!(!gate(&evidence));
         evidence.grants[0].actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
-        evidence.current_grants = evidence.grants.clone();
+        evidence.current_grants = Some(evidence.grants.clone());
         assert!(gate(&evidence));
-        evidence.current_grants.clear();
+        evidence.current_grants.as_mut().unwrap().clear();
         assert!(!gate(&evidence));
-        evidence.current_grants = evidence.grants.clone();
-        evidence.current_grants[0].id = arkret_wire::GrantId::from_event_id(
+        evidence.current_grants = Some(evidence.grants.clone());
+        evidence.current_grants.as_mut().unwrap()[0].id = arkret_wire::GrantId::from_event_id(
             &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [12; 32]),
         );
         assert!(!gate(&evidence));
         evidence.grants.clear();
-        evidence.current_grants.clear();
+        evidence.current_grants.as_mut().unwrap().clear();
         evidence.owner_actions = vec![CapabilityActionId::MESSAGE_CREATE.into()];
         assert!(!gate(&evidence));
         evidence.profile_actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
@@ -821,9 +858,9 @@ mod tests {
             evidence.grants = vec![negative.clone()];
             assert!(!gate(&evidence));
             evidence.grants.clear();
-            evidence.current_grants = vec![negative.clone()];
+            evidence.current_grants = Some(vec![negative.clone()]);
             assert!(!gate(&evidence));
-            evidence.current_grants.clear();
+            evidence.current_grants.as_mut().unwrap().clear();
         }
     }
 
@@ -832,14 +869,14 @@ mod tests {
         use arkret_models_collaboration::SignalAgentProductAuthority;
         let mut evidence = material();
         evidence.grants[0].actions = vec![CapabilityActionId::TYPING_BROADCAST.into()];
-        evidence.current_grants = evidence.grants.clone();
+        evidence.current_grants = Some(evidence.grants.clone());
         let controller = AccountId::new(
             "ak:did_core:web:controller.example".parse().unwrap(),
             "ak:did_core:web:station-a.example".parse().unwrap(),
         );
         let mut grant = evidence.grants[0].clone();
         grant.subject = CapabilitySubject::Actor(ActorId::account(controller.clone()));
-        evidence.agent = Some(SignalAgentProductAuthority { controller_account_id:controller, controller_grants:vec![grant.clone()], current_controller_grants:vec![grant], historical_controller_owner_actions:vec![], current_controller_owner_actions:vec![], historical_management_policies:vec![], current_management_policies:vec![], key_scope:serde_json::from_value(serde_json::json!({"actions":[CapabilityActionId::TYPING_BROADCAST],"resources":[{"kind":"realm","realm_id":REALM}]})).unwrap() });
+        evidence.agent = Some(SignalAgentProductAuthority { controller_account_id:controller, controller_grants:vec![grant.clone()], current_controller_grants:Some(vec![grant]), historical_controller_owner_actions:vec![], current_controller_owner_actions:Some(vec![]), historical_management_policies:vec![], current_management_policies:Some(vec![]), key_scope:serde_json::from_value(serde_json::json!({"actions":[CapabilityActionId::TYPING_BROADCAST],"resources":[{"kind":"realm","realm_id":REALM}]})).unwrap() });
         let gate = |evidence: &RealmSignalProductAuthority| {
             typing_allowed(
                 evidence,
@@ -848,15 +885,21 @@ mod tests {
                     realm_id: REALM.parse().unwrap(),
                 },
                 &STRAND.parse().unwrap(),
-                at(),
+                times(),
             )
         };
         assert!(gate(&evidence));
-        evidence.agent.as_mut().unwrap().current_controller_grants[0].id =
-            arkret_wire::GrantId::from_event_id(&arkret_wire::EventId::from_digest(
-                arkret_canonical::DigestSuite::Sha256,
-                [13; 32],
-            ));
+        evidence
+            .agent
+            .as_mut()
+            .unwrap()
+            .current_controller_grants
+            .as_mut()
+            .unwrap()[0]
+            .id = arkret_wire::GrantId::from_event_id(&arkret_wire::EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [13; 32],
+        ));
         assert!(
             gate(&evidence),
             "an equivalent live controller source need not preserve its old parent ID"
@@ -867,6 +910,8 @@ mod tests {
             .as_mut()
             .unwrap()
             .current_controller_grants
+            .as_mut()
+            .unwrap()
             .clear();
         assert!(!gate(&evidence));
         evidence = valid.clone();
@@ -886,7 +931,7 @@ mod tests {
         assert!(!gate(&evidence));
         let agent = evidence.agent.as_mut().unwrap();
         agent.current_management_policies =
-            std::mem::take(&mut agent.historical_management_policies);
+            Some(std::mem::take(&mut agent.historical_management_policies));
         assert!(!gate(&evidence));
     }
 
@@ -904,7 +949,7 @@ mod tests {
                 realm_id: REALM.parse().unwrap()
             },
             &STRAND.parse().unwrap(),
-            at()
+            times()
         ));
         assert!(!message_stream_allowed(
             &evidence,
@@ -915,16 +960,16 @@ mod tests {
             &"ak:strand:Aa-h0nYxlvhQk1U9H0yQTY4hZEVTz0be75pj6U70n7qy"
                 .parse()
                 .unwrap(),
-            at()
+            times()
         ));
     }
     #[test]
     fn revoked_source_cannot_be_replaced_by_a_new_grant() {
         let mut evidence = material();
-        evidence.current_grants.clear();
+        evidence.current_grants.as_mut().unwrap().clear();
         assert!(!allowed(&evidence));
         evidence.current_grants = material().current_grants;
-        evidence.current_grants[0].id = arkret_wire::GrantId::from_event_id(
+        evidence.current_grants.as_mut().unwrap()[0].id = arkret_wire::GrantId::from_event_id(
             &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [11; 32]),
         );
         assert!(!allowed(&evidence));
@@ -945,7 +990,7 @@ mod tests {
                 let grant = if historical {
                     &mut evidence.grants[0]
                 } else {
-                    &mut evidence.current_grants[0]
+                    &mut evidence.current_grants.as_mut().unwrap()[0]
                 };
                 let mut unknown =
                     GrantConstraint::new(GrantConstraintKind::ScopeLimitation, effect);
@@ -965,7 +1010,7 @@ mod tests {
         );
         let mut controller_grant = evidence.grants[0].clone();
         controller_grant.subject = CapabilitySubject::Actor(ActorId::account(controller.clone()));
-        evidence.agent = Some(SignalAgentProductAuthority { controller_account_id:controller, controller_grants:vec![controller_grant.clone()], current_controller_grants:vec![controller_grant], historical_controller_owner_actions:vec![], current_controller_owner_actions:vec![], historical_management_policies:vec![], current_management_policies:vec![], key_scope:serde_json::from_value(serde_json::json!({"actions":[CapabilityActionId::MESSAGE_STREAM_SEND, CapabilityActionId::MESSAGE_CREATE],"resources":[{"kind":"realm","realm_id":REALM}]})).unwrap() });
+        evidence.agent = Some(SignalAgentProductAuthority { controller_account_id:controller, controller_grants:vec![controller_grant.clone()], current_controller_grants:Some(vec![controller_grant]), historical_controller_owner_actions:vec![], current_controller_owner_actions:Some(vec![]), historical_management_policies:vec![], current_management_policies:Some(vec![]), key_scope:serde_json::from_value(serde_json::json!({"actions":[CapabilityActionId::MESSAGE_STREAM_SEND, CapabilityActionId::MESSAGE_CREATE],"resources":[{"kind":"realm","realm_id":REALM}]})).unwrap() });
         assert!(allowed(&evidence));
         let valid = evidence.clone();
         evidence
@@ -999,7 +1044,13 @@ mod tests {
                     .unwrap()
                     .historical_management_policies
             } else {
-                &mut evidence.agent.as_mut().unwrap().current_management_policies
+                evidence
+                    .agent
+                    .as_mut()
+                    .unwrap()
+                    .current_management_policies
+                    .as_mut()
+                    .unwrap()
             };
             policies.push(deny.clone());
             assert!(!allowed(&evidence));
@@ -1014,6 +1065,8 @@ mod tests {
                 .as_mut()
                 .unwrap()
                 .current_management_policies
+                .as_mut()
+                .unwrap()
                 .clear();
         }
         evidence
@@ -1021,19 +1074,21 @@ mod tests {
             .as_mut()
             .unwrap()
             .current_controller_grants
+            .as_mut()
+            .unwrap()
             .clear();
         assert!(!allowed(&evidence));
         evidence.profile_actions = vec![CapabilityActionId::MESSAGE_CREATE.into()];
         assert!(!allowed(&evidence));
         evidence.agent.as_mut().unwrap().current_controller_grants =
-            evidence.agent.as_ref().unwrap().controller_grants.clone();
+            Some(evidence.agent.as_ref().unwrap().controller_grants.clone());
         assert!(allowed(&evidence));
         evidence.agent.as_mut().unwrap().key_scope.actions.pop();
         assert!(!allowed(&evidence));
         evidence.agent = None;
         evidence.profile_actions.clear();
         evidence.grants.clear();
-        evidence.current_grants.clear();
+        evidence.current_grants.as_mut().unwrap().clear();
         evidence.owner_actions = vec![CapabilityActionId::MESSAGE_CREATE.into()];
         assert!(!allowed(&evidence));
     }

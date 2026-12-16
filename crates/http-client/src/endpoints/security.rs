@@ -14,6 +14,24 @@ use crate::request::bind;
 use crate::{Client, Error, Result, reject_path_segment};
 
 impl Client {
+    /// Request a short-lived approval from the authenticated Account Authority gate.
+    pub async fn issue_security_rotation_approval(
+        &self,
+        request: &arkret_models_crypto::SecurityRotationApprovalRequestBody,
+    ) -> Result<arkret_models_crypto::SecurityRotationAaApproval> {
+        request
+            .validate(chrono::Utc::now())
+            .map_err(Error::Protocol)?;
+        let approval = self
+            .send_operation(
+                Operation::GateAccountSecurityRotationApprovalCommandIssueV1,
+                request,
+            )
+            .await?;
+        request.validate_response(&approval)?;
+        Ok(approval)
+    }
+
     pub async fn create_security_transaction(
         &self,
         request: &VerifiedSubmission<SecurityTransactionCreateRequestBody>,
@@ -89,13 +107,18 @@ impl Client {
         request: &SecurityTransactionContinueRequestBody,
     ) -> Result<SecurityTransaction> {
         reject_path_segment(transaction_id.as_str())?;
+        let approval = &request.aa_rotation_approval;
+        approval.validate_structural()?;
+        if &approval.transaction_id!=transaction_id || approval.purpose!=arkret_models_crypto::SecurityRotationAaApprovalPurpose::SecurityRotationContinueIrreversiblePrefix {
+            return Err(Error::Protocol("continuation requires approval for the requested transaction".into()));
+        }
         let path = bind(
             Operation::SelfSecurityTransactionCommandContinueV1,
             transaction_id.as_str(),
         )?;
         let outcome: SecurityTransaction = self.send_operation(path, request).await?;
         outcome.validate_structural()?;
-        if !matches!(&outcome, SecurityTransaction::SecurityRotation(_))
+        if !matches!(&outcome, SecurityTransaction::SecurityRotation(resource) if resource.prepared_plan_digest == approval.prepared_plan_digest && resource.account_id==approval.account_id && resource.authorizing_device_id==approval.authorizing_device_id)
             || outcome.transaction_id() != transaction_id
         {
             return Err(Error::Protocol(
@@ -112,7 +135,7 @@ impl Client {
         request.validate_structural()?;
         let outcome: IssueRecoveryCompletionGrantResponseBody = self
             .send_operation(
-                Operation::GateAccountCommandIssueRecoveryCompletionGrantV1,
+                Operation::GateAccountRecoveryCompletionGrantCommandIssueV1,
                 request,
             )
             .await?;

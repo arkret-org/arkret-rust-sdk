@@ -634,7 +634,7 @@ mod tests {
             value["source_commit_ref"],
             json!({
                 "stream_commit_id": record.source_commit_ref.as_ref().unwrap().stream_commit_id,
-                "device_generation_ref": 3,
+                "device_generation": 3,
             })
         );
 
@@ -661,7 +661,7 @@ mod tests {
                 .stream_commit_id
                 .as_str()
         );
-        assert_eq!(unsigned["source_commit_ref"]["device_generation_ref"], 3);
+        assert_eq!(unsigned["source_commit_ref"]["device_generation"], 3);
         assert!(unsigned.get("source_ref").is_none());
         assert!(unsigned["signature_proof"].get("signature").is_none());
     }
@@ -693,7 +693,7 @@ mod tests {
                 },
                 "stream_position": 1
             },
-            "device_generation_ref": 3
+            "device_generation": 3
         });
         assert!(serde_json::from_value::<KeyBackupActiveSeries>(old_nested.clone()).is_err());
 

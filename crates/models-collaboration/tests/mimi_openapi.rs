@@ -11,13 +11,22 @@ fn mimi_request_registers_live_dto_and_resolvable_nested_references() {
         serde_json::to_value(MimiSubmitMessageRequestBody::to_schema(&mut components)).unwrap();
     let doc = json!({"schema": root, "components": components});
     let schema = resolve(&doc["schema"], &doc);
-    for key in ["sender_actor_id", "sender_endpoint", "event_submission"] {
-        assert!(
-            schema["required"].as_array().unwrap().contains(&json!(key)),
-            "{key}"
-        );
+    assert_eq!(schema["required"], json!(["event_submission"]));
+    let fields = schema["properties"].as_object().unwrap();
+    for field in [
+        "event_submission",
+        "mls_group_id",
+        "content_backup_source",
+        "producer_device_evidence",
+        "producer_agent_evidence",
+        "endpoint_auth_bundles",
+        "service_resolutions",
+    ] {
+        assert!(fields.contains_key(field), "{field}");
     }
-    assert!(schema["properties"]["event_submission"].is_object());
+    assert_eq!(fields.len(), 7);
+    assert!(!fields.contains_key("sender_actor_id"));
+    assert!(!fields.contains_key("sender_endpoint"));
     fn check(node: &Value, doc: &Value) {
         match node {
             Value::Object(entries) => {

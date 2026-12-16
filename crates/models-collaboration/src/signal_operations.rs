@@ -36,6 +36,7 @@ pub enum SignalBatchItemOutcome {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignalBatchSubmitResponseBody {
+    #[serde(rename = "outcomes")]
     pub results: Vec<SignalBatchItemOutcome>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub server_received_at: DateTime<Utc>,

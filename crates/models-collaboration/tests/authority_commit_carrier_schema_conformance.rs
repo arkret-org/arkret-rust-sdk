@@ -82,37 +82,12 @@ where
     assert_eq!(serde_json::to_value(parsed).unwrap(), value);
 }
 
-fn normalize_approval_proof(approval: &mut Value) {
-    if let Some(proof) = approval.get_mut("proof").and_then(Value::as_object_mut)
-        && let Some(sig) = proof.remove("signature")
-    {
-        proof.insert("kind".to_owned(), json!("detached_jws"));
-        proof.insert(
-            "jws".to_owned(),
-            json!(format!(
-                "{}..{}",
-                arkret_wire::ED25519_DETACHED_JWS_HEADER,
-                sig.as_str().unwrap()
-            )),
-        );
-    }
-}
-
 fn approved_event_submission() -> Value {
     let fixture_path = artifacts_dir()
         .join("fixtures")
         .join("approval-signature-kat-fixture.json");
     let fixture: Value = serde_json::from_str(&fs::read_to_string(fixture_path).unwrap()).unwrap();
-    let mut submission = fixture["event_id_invariance"]["submission_with_evidence"].clone();
-    if let Some(approvals) = submission
-        .get_mut("approval_signatures")
-        .and_then(Value::as_array_mut)
-    {
-        for approval in approvals {
-            normalize_approval_proof(approval);
-        }
-    }
-    submission
+    fixture["event_id_invariance"]["submission_with_evidence"].clone()
 }
 
 #[test]
@@ -131,7 +106,7 @@ fn event_submission_sidecar_and_both_endpoint_unions_reuse_one_shape() {
     assert_schema_and_serde::<PeerAuthoritySubmitRequestBody>(
         "authority-commit-operations.schema.json",
         "#/$defs/peer_submit_request_body",
-        json!({"branch": "authority_forward", "event_submission": submission}),
+        json!({"submission_kind": "authority_forward", "event_submission": submission}),
     );
 
     let approval = approved_event_submission()["approval_signatures"][0].clone();
@@ -159,7 +134,7 @@ fn direct_conversation_dependency_problem_is_closed() {
 #[test]
 fn peer_registered_unit_rejection_has_no_open_or_cross_branch_form() {
     let value = json!({
-        "branch": "registered_atomic_unit",
+        "submission_kind": "registered_atomic_unit",
         "outcome": {
             "unit_kind": "direct_conversation_founding",
             "status": "rejected",
@@ -180,7 +155,7 @@ fn peer_registered_unit_rejection_has_no_open_or_cross_branch_form() {
     assert!(serde_json::from_value::<PeerAuthoritySubmitResponseBody>(mixed).is_err());
 
     let cross_branch = json!({
-        "branch": "committed_replication",
+        "submission_kind": "committed_replication",
         "unit": {"unit_kind": "direct_conversation_founding"}
     });
     assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(cross_branch).is_err());
@@ -193,7 +168,7 @@ fn empty_approval_sidecar_and_unknown_union_members_fail_closed() {
     let parsed: EventAdmissionSubmission = serde_json::from_value(submission).unwrap();
     assert!(parsed.validate().is_err());
 
-    let unknown = json!({"branch": "future_branch", "event_submission": {}});
+    let unknown = json!({"submission_kind": "future_branch", "event_submission": {}});
     assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(unknown).is_err());
 }
 
@@ -205,8 +180,8 @@ fn source_commit_for(submission: &Value) -> Value {
         "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         "stream_ref": event["scope_ref"],
         "stream_position": 0,
-        "previous_commit_ref": null,
-        "event_ref": event["event_id"],
+        "previous_commit_id": null,
+        "event_id": event["event_id"],
         "governance_generation": "0",
         "authority_ref": event["event_id"],
         "committed_at": "2026-09-20T00:00:00.000Z",
@@ -266,7 +241,7 @@ fn committed_replication_keeps_event_and_commit_but_omits_private_approval() {
         })
     ));
     let peer: PeerAuthoritySubmitRequestBody = serde_json::from_value(json!({
-        "branch": "committed_replication",
+        "submission_kind": "committed_replication",
         "replications": [leaked]
     }))
     .unwrap();
@@ -291,7 +266,7 @@ fn replicated_mls_commit_requires_only_its_immutable_genesis_ref() {
     validate_fragment(PEER_SCHEMA, "#/$defs/committed_event_submission", &item);
 
     let mut missing = item;
-    missing.as_object_mut().unwrap().remove("genesis_event_ref");
+    missing.as_object_mut().unwrap().remove("genesis_event_id");
     assert!(schema_rejects(
         PEER_SCHEMA,
         "#/$defs/committed_event_submission",
@@ -304,8 +279,7 @@ fn replicated_mls_commit_requires_only_its_immutable_genesis_ref() {
     );
 
     let mut non_commit = replication_item();
-    non_commit["genesis_event_ref"] =
-        json!("ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB");
+    non_commit["genesis_event_id"] = json!("ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB");
     assert!(schema_rejects(
         PEER_SCHEMA,
         "#/$defs/committed_event_submission",
@@ -320,12 +294,12 @@ fn replicated_mls_commit_requires_only_its_immutable_genesis_ref() {
 
 fn replication_request(count: usize) -> Value {
     json!({
-        "branch": "committed_replication",
+        "submission_kind": "committed_replication",
         "replications": (0..count).map(|index| {
             let mut item = replication_item();
             item["source_commit"]["stream_position"] = json!(index);
             if index > 0 {
-                item["source_commit"]["previous_commit_ref"] =
+                item["source_commit"]["previous_commit_id"] =
                     json!("ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4");
             }
             item
@@ -362,7 +336,7 @@ fn committed_replication_carries_only_source_submission_and_commit() {
     ));
 
     let mut wrong_event_ref = request.clone();
-    wrong_event_ref["replications"][0]["source_commit"]["event_ref"] =
+    wrong_event_ref["replications"][0]["source_commit"]["event_id"] =
         json!("ak:event:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0");
     serde_json::from_value::<PeerAuthoritySubmitRequestBody>(wrong_event_ref)
         .unwrap()
@@ -399,7 +373,7 @@ fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates(
 
     // Duplicate (stream_ref, stream_position)
     let dup = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
-        "branch": "committed_replication",
+        "submission_kind": "committed_replication",
         "replications": [item0.clone(), item0]
     }))
     .unwrap();
@@ -407,7 +381,7 @@ fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates(
 
     // Non-increasing (decreasing) stream_position within the same stream_ref
     let regressed = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
-        "branch": "committed_replication",
+        "submission_kind": "committed_replication",
         "replications": [item1, item0]
     }))
     .unwrap();
@@ -421,7 +395,7 @@ fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates(
     other_stream0["source_commit"]["stream_ref"] =
         json!({"kind": "realm", "realm_id": other_realm});
     let interleaved = serde_json::from_value::<PeerAuthoritySubmitRequestBody>(json!({
-        "branch": "committed_replication",
+        "submission_kind": "committed_replication",
         "replications": [item0, other_stream0, item1]
     }))
     .unwrap();
@@ -431,7 +405,7 @@ fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates(
 #[test]
 fn committed_replication_outcomes_are_same_order_rows_without_echo() {
     let outcome = json!({
-        "branch": "committed_replication",
+        "submission_kind": "committed_replication",
         "replication_outcomes": [
             {"status": "stored"},
             {"status": "duplicate"},
@@ -457,10 +431,11 @@ fn committed_replication_outcomes_are_same_order_rows_without_echo() {
         json!({"status": "stored", "reason_code": "dependency_missing"}),
         json!({"status": "accepted"}),
     ] {
-        let value = json!({"branch": "committed_replication", "replication_outcomes": [row]});
+        let value =
+            json!({"submission_kind": "committed_replication", "replication_outcomes": [row]});
         assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitResponseBody>(fragment, &value);
     }
-    let empty = json!({"branch": "committed_replication", "replication_outcomes": []});
+    let empty = json!({"submission_kind": "committed_replication", "replication_outcomes": []});
     assert!(schema_rejects(PEER_SCHEMA, fragment, &empty));
     serde_json::from_value::<PeerAuthoritySubmitResponseBody>(empty)
         .unwrap()
@@ -471,6 +446,12 @@ fn committed_replication_outcomes_are_same_order_rows_without_echo() {
 const DEVICE_FRAGMENT: &str = "ak:device:0196419b-0000-7000-8000-000000000001";
 
 fn producer_device_evidence() -> ForwardAccountDeviceSignerEvidence {
+    evidence_and_resolution().0
+}
+fn evidence_and_resolution() -> (
+    ForwardAccountDeviceSignerEvidence,
+    AuthenticatedServiceResolution,
+) {
     let did = Did::new("did:web:station.example").unwrap();
     let document: DidDocument = serde_json::from_value(json!({
         "id": did,
@@ -489,72 +470,87 @@ fn producer_device_evidence() -> ForwardAccountDeviceSignerEvidence {
         digest.as_str().trim_start_matches("sha256:")
     );
     let at = Utc.with_ymd_and_hms(2026, 9, 24, 0, 0, 0).unwrap();
-    ForwardAccountDeviceSignerEvidence {
-        device_projection_attestation: ForwardDeviceProjectionAttestation {
-            attestation: ForwardDeviceProjectionAttestationCore {
-                account_id: AccountId::new(
-                    DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-                    arkret_wire::project_did_to_core_id(&did).unwrap(),
-                ),
-                device_id: DeviceId::new(DEVICE_FRAGMENT).unwrap(),
-                device_signing_key_did: DidKey::new(
-                    "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuVkhY7g94pVQyG98x",
-                )
-                .unwrap(),
-                hpke_key: NonEmptyString::new("hpke-1").unwrap(),
-                device_authorize_event_id: EventId::new(
-                    "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
-                )
-                .unwrap(),
-                event_authorization: arkret_models_crypto::AccountDeviceEventAuthorization {
-                    event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [41; 32]),
-                    verification_method: DidUrl::new(format!(
-                        "did:webvh:z6mkfixture:alice.example#{DEVICE_FRAGMENT}"
-                    ))
-                    .unwrap(),
-                    destination_service_id: DidCoreId::new("ak:did_core:web:governor.example")
+    (
+        ForwardAccountDeviceSignerEvidence {
+            device_projection_attestation: ForwardDeviceProjectionAttestation {
+                attestation: ForwardDeviceProjectionAttestationCore {
+                    endpoint_auth_bundle_id: Some(
+                        arkret_wire::EndpointAuthBundleId::new(format!(
+                            "ak:endpoint_bundle:sha256:{}",
+                            "c".repeat(64)
+                        ))
                         .unwrap(),
-                    forward_body_digest: arkret_wire::Hash::new(
-                        arkret_canonical::canonical_sha256(&json!({"fixture":true})).unwrap(),
+                    ),
+                    account_id: AccountId::new(
+                        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+                        arkret_wire::project_did_to_core_id(&did).unwrap(),
+                    ),
+                    device_id: DeviceId::new(DEVICE_FRAGMENT).unwrap(),
+                    device_signing_key_did: DidKey::new(
+                        "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuVkhY7g94pVQyG98x",
                     )
                     .unwrap(),
-                    authorization_ref: arkret_wire::CommittedEventRef {
-                        event_id: EventId::new(
-                            "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
+                    hpke_key: NonEmptyString::new("hpke-1").unwrap(),
+                    device_authorize_event_id: EventId::new(
+                        "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
+                    )
+                    .unwrap(),
+                    event_authorization: arkret_models_crypto::AccountDeviceEventAuthorization {
+                        event_id: EventId::from_digest(
+                            arkret_canonical::DigestSuite::Sha256,
+                            [41; 32],
+                        ),
+                        verification_method: DidUrl::new(format!(
+                            "did:webvh:z6mkfixture:alice.example#{DEVICE_FRAGMENT}"
+                        ))
+                        .unwrap(),
+                        destination_service_id: DidCoreId::new("ak:did_core:web:governor.example")
+                            .unwrap(),
+                        forward_body_digest: arkret_wire::Hash::new(
+                            arkret_canonical::canonical_sha256(&json!({"fixture":true})).unwrap(),
                         )
                         .unwrap(),
-                        commit_id: arkret_wire::StreamCommitId::from_digest([42; 32]),
-                        stream_ref: arkret_wire::StreamRef::Realm {
-                            realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
-                                arkret_canonical::DigestSuite::Sha256,
-                                [43; 32],
-                            )),
+                        authorization_ref: arkret_wire::CommittedEventRef {
+                            event_id: EventId::new(
+                                "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
+                            )
+                            .unwrap(),
+                            commit_id: arkret_wire::StreamCommitId::from_digest([42; 32]),
+                            stream_ref: arkret_wire::StreamRef::Realm {
+                                realm_id: arkret_wire::RealmId::from_event_id(
+                                    &EventId::from_digest(
+                                        arkret_canonical::DigestSuite::Sha256,
+                                        [43; 32],
+                                    ),
+                                ),
+                            },
+                            stream_position: 2,
                         },
-                        stream_position: 2,
+                        revision: arkret_wire::CurrentRevision {
+                            commit_id: arkret_wire::StreamCommitId::from_digest([44; 32]),
+                            stream_position: 3,
+                        },
+                        governance_generation: 0,
+                        accepted_at: at,
                     },
-                    revision: arkret_wire::CurrentRevision {
-                        commit_id: arkret_wire::StreamCommitId::from_digest([44; 32]),
-                        stream_position: 3,
+                    authorized_generation_ref: 1,
+                    device_status: DeviceStatus::Active,
+                    authorization_window: DeviceAuthorizationWindow {
+                        not_before: at,
+                        expires_at: None,
                     },
-                    governance_generation: 0,
-                    accepted_at: at,
+                    attested_at: at,
+                    expires_at: at + chrono::Duration::minutes(5),
                 },
-                authorized_generation_ref: 1,
-                device_status: DeviceStatus::Active,
-                authorization_window: DeviceAuthorizationWindow {
-                    not_before: at,
-                    expires_at: None,
+                proof: ProtocolSignature {
+                    verification_method: DidUrl::new("did:web:station.example#signing-1").unwrap(),
+                    created_at: at,
+                    jws: "eyJhbGciOiJFZDI1NTE5In0..AA".to_owned(),
                 },
-                attested_at: at,
-                expires_at: at + chrono::Duration::minutes(5),
             },
-            proof: ProtocolSignature {
-                verification_method: DidUrl::new("did:web:station.example#signing-1").unwrap(),
-                created_at: at,
-                jws: "eyJhbGciOiJFZDI1NTE5In0..AA".to_owned(),
-            },
+            service_resolution_index: 0,
         },
-        service_resolution: AuthenticatedServiceResolution {
+        AuthenticatedServiceResolution {
             service_id: arkret_wire::project_did_to_core_id(&did).unwrap(),
             service_kind: "station".to_owned(),
             method_history_evidence: ResolutionMethodHistoryEvidence::DidWebDocument {
@@ -573,7 +569,7 @@ fn producer_device_evidence() -> ForwardAccountDeviceSignerEvidence {
             },
             normalized_did_document: document,
         },
-    }
+    )
 }
 
 /// The fixture Account submission re-signed (structurally) under `fragment`.
@@ -590,9 +586,10 @@ fn submission_signed_with(fragment: &str) -> Value {
 }
 
 fn forward(submission: &Value, evidence: Option<&Value>) -> Value {
-    let mut value = json!({"branch": "authority_forward", "event_submission": submission});
+    let mut value = json!({"submission_kind": "authority_forward", "event_submission": submission});
     if let Some(evidence) = evidence {
         value["producer_device_evidence"] = evidence.clone();
+        value["service_resolutions"] = json!([evidence_and_resolution().1]);
     }
     value
 }
@@ -629,7 +626,11 @@ fn human_device_producer_requires_producer_device_evidence() {
     assert_eq!(serde_json::to_value(&parsed).unwrap(), carried);
     assert_member_order(
         &serde_json::to_string(&parsed).unwrap(),
-        &["branch", "event_submission", "producer_device_evidence"],
+        &[
+            "submission_kind",
+            "event_submission",
+            "producer_device_evidence",
+        ],
     );
     let PeerAuthoritySubmitRequestBody::AuthorityForwardEvent(request) = parsed else {
         panic!("authority_forward Event branch expected");
@@ -643,7 +644,7 @@ fn human_device_producer_requires_producer_device_evidence() {
 
     let submission: EventAdmissionSubmission = serde_json::from_value(human).unwrap();
     assert_eq!(
-        PeerAuthorityForwardEventRequestBody::new(submission.clone(), None, None, None)
+        PeerAuthorityForwardEventRequestBody::new(submission.clone(), None, None, None, vec![])
             .unwrap_err()
             .error_code(),
         Some(ErrorCode::SchemaViolation)
@@ -653,6 +654,7 @@ fn human_device_producer_requires_producer_device_evidence() {
         None,
         None,
         Some(producer_device_evidence()),
+        vec![evidence_and_resolution().1],
     )
     .unwrap();
 }
@@ -713,8 +715,7 @@ fn mls_approval_supplement_matches_normative_transcript() {
     let short_unit: MlsCommitSubmission = serde_json::from_value(body.clone()).unwrap();
     let short_digest = arkret_canonical::canonical_sha256(&short_unit).unwrap();
     let comparison_digest = mls_approval_comparison_digest(&short_unit).unwrap();
-    let mut approval_sig = approval["approval_signature"].clone();
-    normalize_approval_proof(&mut approval_sig);
+    let approval_sig = approval["approval_signature"].clone();
     body["idempotency_key"] = approval["supplement_key"].clone();
     body["approval_signatures"] = json!([approval_sig]);
     let accepted_unit: MlsCommitSubmission = serde_json::from_value(body).unwrap();
@@ -751,6 +752,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
         material.clone(),
         None,
         None,
+        vec![],
     )
     .unwrap_err();
     assert_eq!(error.error_code(), Some(ErrorCode::SchemaViolation));
@@ -759,6 +761,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
         material.clone(),
         None,
         Some(evidence.clone()),
+        vec![evidence_and_resolution().1],
     )
     .unwrap();
     PeerAuthoritySubmitRequestBody::AuthorityForwardMls(request.clone())
@@ -767,7 +770,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
     assert_member_order(
         &serde_json::to_string(&request).unwrap(),
         &[
-            "branch",
+            "submission_kind",
             "mls_submission",
             "mls_group_state_material",
             "producer_device_evidence",
@@ -796,7 +799,8 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
             account_key.clone().for_origin_forward(None),
             material.clone(),
             None,
-            None
+            None,
+            vec![],
         )
         .unwrap_err()
         .error_code(),
@@ -807,7 +811,8 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
             account_key.for_origin_forward(None),
             material,
             None,
-            Some(evidence)
+            Some(evidence),
+            vec![evidence_and_resolution().1],
         )
         .unwrap_err()
         .error_code(),
@@ -824,7 +829,7 @@ fn producer_device_evidence_exists_only_on_authority_forward() {
     assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitRequestBody>(fragment, &replication);
 
     let unit = json!({
-        "branch": "registered_atomic_unit",
+        "submission_kind": "registered_atomic_unit",
         "unit": {"unit_kind": "direct_conversation_founding"},
         "producer_device_evidence": evidence
     });
@@ -957,8 +962,7 @@ fn clear_forwarding_accepts_an_explicit_empty_source_list_without_normalizing_it
 
 #[test]
 fn backup_sources_reject_present_null_on_forward_carriers() {
-    let mut single =
-        json!({"branch":"authority_forward", "event_submission":approved_event_submission()});
+    let mut single = json!({"submission_kind":"authority_forward", "event_submission":approved_event_submission()});
     assert!(serde_json::from_value::<PeerAuthorityForwardEventRequestBody>(single.clone()).is_ok());
     single["content_backup_sources"] = Value::Null;
     assert!(schema_rejects(
@@ -987,7 +991,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     let pending: arkret_models_crypto::ContentRecoveryPreparation =
         serde_json::from_value(fixture["recovery_preparation_encoding"]["pending"].clone())
             .unwrap();
-    let origin = producer_device_evidence().service_resolution;
+    let origin = evidence_and_resolution().1;
     let mut replacement = pending.replacement.clone();
     let mut account = replacement.actor_id.as_account_id().unwrap().clone();
     account.station_id = origin.service_id.clone();
@@ -1030,7 +1034,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     );
     let mut event = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.mls.commit", scope.clone(), resource,
-        json!({"base_group_state_ref":base,"previous_epoch":"1","commit_base64url":arkret_canonical::base64url_encode(wire),"recovery_binding":binding}), at,
+        json!({"base_group_state_event_id":base,"previous_epoch":"1","commit_base64url":arkret_canonical::base64url_encode(wire),"recovery_binding":binding}), at,
     ).unwrap();
     event.executed_by = Some(controller.clone());
     event.authorization_ref = Some(pending.pcr_cut.event_id.clone().into());
@@ -1053,11 +1057,11 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     event
         .verify_producer_proof_self_consistency(arkret_canonical::DigestSuite::Sha256)
         .unwrap();
-    let mut unsigned = json!({"event_ref":event.event_id,"replacement":replacement,"effective_scope":scope,"base_group_state_ref":base,"previous_epoch":"1","inventory_digest":inventory_digest,"verification_method":method,"attested_at":"2026-11-08T00:00:01.000Z","expires_at":"2026-11-08T00:05:01.000Z"});
+    let mut unsigned = json!({"event_id":event.event_id,"replacement":replacement,"effective_scope":scope,"base_group_state_event_id":base,"previous_epoch":"1","inventory_digest":inventory_digest,"verification_method":method,"attested_at":"2026-11-08T00:00:01.000Z","expires_at":"2026-11-08T00:05:01.000Z"});
     let mut bytes = b"ak.mls.recovery_source.v1\n".to_vec();
     bytes.extend(arkret_canonical::canonical_json_bytes(&unsigned).unwrap());
     let signature = ed25519_dalek::SigningKey::from_bytes(&[93; 32]).sign(&bytes);
-    unsigned["signature"] = json!({"kid":"did:web:station.example#signing-1","signature_algorithm":"Ed25519","signature":arkret_canonical::base64url_encode(signature.to_bytes())});
+    unsigned["signature"] = json!({"verification_method":"did:web:station.example#signing-1","signature":arkret_canonical::base64url_encode(signature.to_bytes())});
     let source = ContentRecoverySource {
         attestation: serde_json::from_value::<ContentRecoverySourceAttestation>(unsigned).unwrap(),
         origin_resolution: origin,
@@ -1067,6 +1071,11 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     let mut authorization = pending.pcr_cut;
     authorization.event_id = replacement.authorization_event_ref.clone();
     let fact = AccountDeviceHistoricalSignerFact {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "c".repeat(64)
+        ))
+        .unwrap(),
         event_id: event.event_id.clone(),
         actor: controller,
         device_id: match replacement.endpoint {
@@ -1274,7 +1283,7 @@ fn remote_membership_compensation_uses_the_original_conditional_delegation() {
     assert_eq!(serde_json::to_value(&body).unwrap(), *original);
     for status in ["committed", "duplicate"] {
         let mut reply = serde_json::json!({
-            "branch": "authority_forward",
+            "submission_kind": "authority_forward",
             "response_body": {
                 "unit_kind": "membership_compensation",
                 "status": status,
@@ -1324,7 +1333,7 @@ fn compensated_replication_requires_original_public_fact_and_hides_the_opening()
             .is_err()
     );
     let ordinary: PeerAuthoritySubmitRequestBody = serde_json::from_value(json!({
-        "branch": "committed_replication", "replications": [original["committed_event"]]
+        "submission_kind": "committed_replication", "replications": [original["committed_event"]]
     }))
     .unwrap();
     assert!(ordinary.validate().is_err());
@@ -1340,7 +1349,7 @@ fn private_compensation_opening_matches_governor_commitment() {
     let case = &fixture["compensation_replica"];
     let mut opening: MembershipCompensationOpening = serde_json::from_value(json!({
         "nonce": case["private_nonce"],
-        "join_commit_ref": joined["accepted_join_ref"],
+        "join_commit_id": joined["accepted_join_ref"],
         "member_event": fixture["reserved_member_event"],
         "mls_join_admission_receipt": joined["claim"]["mls_join_admission_receipt"],
         "compensation_submission": joined["compensation_forward"]["atomic_submission"],
@@ -1348,22 +1357,27 @@ fn private_compensation_opening_matches_governor_commitment() {
     .unwrap();
     opening
         .mls_join_admission_receipt
-        .commitment
         .reservation
         .join_event_envelope_digest =
         arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&opening.member_event).unwrap())
             .unwrap();
     let res_digest = arkret_wire::Hash::new(
-        arkret_canonical::canonical_sha256(
-            &opening.mls_join_admission_receipt.commitment.reservation,
-        )
-        .unwrap(),
+        arkret_canonical::canonical_sha256(&opening.mls_join_admission_receipt.reservation)
+            .unwrap(),
     )
     .unwrap();
     let delegation = &mut opening
         .compensation_submission
         .membership_compensation_evidence
         .delegation;
+    opening
+        .mls_join_admission_receipt
+        .commitment
+        .reservation_digest = res_digest.clone();
+    opening.mls_join_admission_receipt.receipt.commitment_digest = arkret_wire::Hash::new(
+        arkret_canonical::canonical_sha256(&opening.mls_join_admission_receipt.commitment).unwrap(),
+    )
+    .unwrap();
     delegation.core.reservation_digest = Some(res_digest);
     delegation.delegation_id = arkret_wire::MembershipCompensationDelegationRef::new(format!(
         "ak:membership_compensation_delegation:{}",
@@ -1392,6 +1406,20 @@ fn private_compensation_opening_matches_governor_commitment() {
         .compensation_submission
         .membership_compensation_evidence
         .terminal_certificate
-        .certified_at = opening.mls_join_admission_receipt.issued_at;
+        .certified_at = opening.mls_join_admission_receipt.receipt.issued_at;
     assert!(opening.basis_digest().is_err());
+}
+
+#[test]
+fn direct_founding_resolution_dictionary_is_exact_and_in_first_use_order() {
+    use arkret_models_collaboration::authority_commit::validate_forward_resolution_order;
+    let (_, row) = evidence_and_resolution();
+    let one = std::slice::from_ref(&row);
+    validate_forward_resolution_order([0, 0, 0, 0], one).unwrap();
+    assert!(validate_forward_resolution_order([0, 0, 0, 0], &[]).is_err());
+    assert!(validate_forward_resolution_order([0, 0, 1, 0], one).is_err());
+    let duplicate = [row.clone(), row];
+    assert!(validate_forward_resolution_order([0, 1, 0, 0], &duplicate).is_err());
+    assert!(validate_forward_resolution_order([0, 0, 0, 0], &duplicate).is_err());
+    assert!(validate_forward_resolution_order([1, 0, 0, 1], &duplicate).is_err());
 }

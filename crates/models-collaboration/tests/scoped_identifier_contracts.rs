@@ -94,7 +94,7 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
     let key_bytes = ed25519_dalek::SigningKey::from_bytes(&[8; 32])
         .verifying_key()
         .to_bytes();
-    let public_key = json!({"kty":"OKP","kid":method,"algorithm":"Ed25519","key":arkret_canonical::base64url_encode(key_bytes)});
+    let public_key = json!({"kty":"OKP","verification_method":method,"algorithm":"Ed25519","key":arkret_canonical::base64url_encode(key_bytes)});
     let authorize = json!({
         "agent_id":"ak:did_core:web:agent.example","key_id":"runtime-key",
         "verification_method":method,"public_key":public_key,
@@ -104,8 +104,9 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
         "expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32])
     });
     let revoke = json!({"agent_id":"ak:did_core:web:agent.example","key_id":"runtime-key","revoked_by":"ak:did_core:web:controller.example","revoked_at":"2026-11-12T00:00:00.000Z"});
-    let state = json!({"key_id":"runtime-key","verification_method":method,"authorized_event_ref":event_id});
-    let supersession = json!({"key_id":"runtime-key","authorized_event_ref":event_id});
+    let state =
+        json!({"key_id":"runtime-key","verification_method":method,"authorized_event_id":event_id});
+    let supersession = json!({"key_id":"runtime-key","authorized_event_id":event_id});
     let selector = json!({"kind":"agent_key","agent_id":"ak:did_core:web:agent.example","agent_key_id":"runtime-key"});
     for literal in [
         "runtime-key".to_owned(),
@@ -117,7 +118,7 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
         let parsed: AgentKeyAuthorizePayload = serde_json::from_value(body).unwrap();
         assert_eq!(parsed.key_id.as_str(), literal);
         assert_eq!(parsed.verification_method.as_str(), method);
-        assert_eq!(parsed.public_key.kid.as_str(), method);
+        assert_eq!(parsed.public_key.verification_method.as_str(), method);
         let mut body = revoke.clone();
         body["key_id"] = json!(literal);
         assert!(serde_json::from_value::<AgentKeyRevokePayload>(body).is_ok());

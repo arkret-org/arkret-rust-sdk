@@ -12,8 +12,6 @@
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct RealmLinkPage {
-    pub realm_id: RealmId,
-    pub direction: RealmLinkDirection,
     pub links: Vec<RealmLinkView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -57,7 +55,6 @@ pub struct RealmAliasTombstonePayload {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct RealmOrganizationRelationshipPage {
-    pub realm_id: RealmId,
     pub relationships: Vec<RealmOrganizationRelationshipView>,
     pub declared_organization_hint_ids: Vec<DidCoreId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

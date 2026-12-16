@@ -1,4 +1,4 @@
-//! Blob object and upload-receipt wire shapes.
+//! Blob object and upload response wire shapes.
 
 pub use arkret_models_crypto::encrypted_attachment::{
     AttachmentContentKeyContext, AttachmentContentKeySalt, EncryptedAttachment,
@@ -7,7 +7,7 @@ pub use arkret_models_crypto::encrypted_attachment::{
     StreamEncryptionScheme, WholeFileEncryptedAttachment, WholeFileEncryptionAlgorithm,
     WholeFileEncryptionScheme,
 };
-use arkret_wire::{ActorId, BlobId, BlobRef, DidCoreId, DidUrl, Hash, SchemaId};
+use arkret_wire::{ActorId, BlobId, BlobRef, Hash, SchemaId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +24,7 @@ pub enum BlobStorageEncryptionScheme {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BlobStorageEncryption {
+    #[serde(rename = "encryption_profile")]
     pub scheme: BlobStorageEncryptionScheme,
 }
 
@@ -34,18 +35,6 @@ where
     D: serde::Deserializer<'de>,
 {
     Option::<BlobStorageEncryption>::deserialize(deserializer)
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct UploadReceipt {
-    pub blob_ref: BlobRef,
-    pub size_bytes: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub received_at: DateTime<Utc>,
-    pub issuer_id: DidCoreId,
-    pub signature: SignatureValue,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -128,8 +117,6 @@ pub struct BlobUploadResponseBody {
     pub size_bytes: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub media_type: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub upload_receipt: Option<UploadReceipt>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -156,56 +143,6 @@ pub struct BlobPresignResponseBody {
     pub purpose: Option<String>,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BlobPresignAccessScope {
-    pub method: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub byte_range: Option<[u64; 2]>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BlobPresignPayload {
-    pub scheme: String,
-    pub blob_ref: BlobRef,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub scope_ref: Option<arkret_wire::ScopeRef>,
-    pub issuer_id: DidCoreId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    pub purpose: String,
-    pub nonce: String,
-    pub access_scope: BlobPresignAccessScope,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub audience_hint: Option<DidCoreId>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BlobPresignDetachedJwsProof {
-    pub kind: String,
-    pub kid: String,
-    pub jws: String,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BlobPresignEnvelope {
-    pub payload: BlobPresignPayload,
-    pub proof: BlobPresignDetachedJwsProof,
-}
-
 #[cfg(test)]
 mod storage_encryption_tests {
     use serde_json::json;
@@ -223,12 +160,12 @@ mod storage_encryption_tests {
             json!(null)
         );
         for scheme in ["ak.blob.whole_file_aead.v1", "ak.blob.stream_aead.v1"] {
-            body["encryption"] = json!({"scheme": scheme});
+            body["encryption"] = json!({"encryption_profile": scheme});
             assert!(serde_json::from_value::<BlobUploadMetadata>(body.clone()).is_ok());
         }
         for invalid in [
-            json!({"scheme": "unknown"}),
-            json!({"scheme": "ak.blob.stream_aead.v1", "key_ref": "private"}),
+            json!({"encryption_profile": "unknown"}),
+            json!({"encryption_profile": "ak.blob.stream_aead.v1", "key_ref": "private"}),
         ] {
             body["encryption"] = invalid;
             assert!(serde_json::from_value::<BlobUploadMetadata>(body.clone()).is_err());
@@ -238,5 +175,3 @@ mod storage_encryption_tests {
         assert!(serde_json::from_value::<BlobUploadMetadata>(body).is_err());
     }
 }
-
-include!("generated/blob_contracts.rs");

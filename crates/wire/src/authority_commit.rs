@@ -227,6 +227,7 @@ pub enum StreamCommitAuthorityRef {
 pub struct CalendarMetadataContext {
     pub source: CommittedEventRef,
     pub event_kind: crate::EventKind,
+    #[serde(rename = "signer_actor_id")]
     pub signer_id: ActorId,
     pub payload_digest: Hash,
 }
@@ -515,6 +516,10 @@ pub struct RealmAuthorityCurrentAssertion {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub current_generation: u64,
     pub current_service_id: DidCoreId,
+    #[serde(
+        rename = "last_handoff_id",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable"
+    )]
     pub last_handoff_ref: Option<RealmAuthorityHandoffId>,
     pub realm_stream_head: CommitStreamHead,
     pub nonce: Base64UrlString,
@@ -562,16 +567,10 @@ pub struct RealmAuthorityBundle {
     )]
     pub producer_signer_fact: Option<Value>,
     pub authority_transitions: Vec<RealmAuthorityTransition>,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub current_generation: u64,
-    pub current_service_id: DidCoreId,
     /// Authenticated service resolution is owned by `arkret-models-identity`;
     /// this wire crate preserves its closed JSON carrier without adding a
     /// reverse dependency.
     pub current_route_record: Value,
-    pub realm_stream_head: CommitStreamHead,
-    #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
-    pub bundle_issued_at: DateTime<Utc>,
     pub current_assertion: RealmAuthorityCurrentAssertion,
 }
 
@@ -774,7 +773,10 @@ impl RealmAuthorityBundle {
                 "only an Org bundle carries its one original Genesis fact".into(),
             ));
         }
-        governance.validate_current(&self.current_service_id, self.current_generation)?;
+        governance.validate_current(
+            &self.current_assertion.current_service_id,
+            self.current_assertion.current_generation,
+        )?;
         if !self.authority_transitions.is_empty() {
             governance.require_transferable()?;
         }
@@ -792,15 +794,11 @@ impl RealmAuthorityBundle {
                 != StreamCommitAuthorityRef::GenesisOrChangeEvent(
                     self.genesis_event.event_id.clone(),
                 )
-            || self.realm_stream_head.stream_ref
+            || self.current_assertion.realm_stream_head.stream_ref
                 != (StreamRef::Realm {
                     realm_id: self.realm_id.clone(),
                 })
-            || self.current_assertion.realm_id != self.realm_id
-            || self.current_assertion.current_generation != self.current_generation
-            || self.current_assertion.current_service_id != self.current_service_id
-            || self.current_assertion.realm_stream_head != self.realm_stream_head
-            || self.bundle_issued_at >= self.current_assertion.expires_at
+            || self.current_assertion.signature.created_at >= self.current_assertion.expires_at
         {
             return Err(WireError::Protocol(
                 "authority bundle genesis, current head, or assertion binding mismatch".to_owned(),
@@ -832,8 +830,8 @@ impl RealmAuthorityBundle {
             expected_service = Some(transition.handoff.to_service_id.clone());
             last_handoff = Some(transition.handoff.handoff_id.clone());
         }
-        if self.current_generation != expected_generation
-            || expected_service.as_ref() != Some(&self.current_service_id)
+        if self.current_assertion.current_generation != expected_generation
+            || expected_service.as_ref() != Some(&self.current_assertion.current_service_id)
             || self.current_assertion.last_handoff_ref != last_handoff
         {
             return Err(WireError::Protocol(
@@ -855,7 +853,7 @@ impl RealmAuthorityBundle {
         self.validate_shape()?;
         if self.realm_id != request.realm_id
             || self.current_assertion.nonce != request.nonce
-            || self.bundle_issued_at > now
+            || self.current_assertion.signature.created_at > now
             || self.current_assertion.expires_at <= now
         {
             return Err(WireError::Protocol(
@@ -898,6 +896,7 @@ pub struct RealmSnapshotHistoryBasis {
     pub account_id: AccountId,
     pub stream_ref: StreamRef,
     pub anchor_position: u64,
+    #[serde(rename = "anchor_commit_id")]
     pub anchor_commit_ref: StreamCommitId,
     pub accepted_dependency_refs: Vec<CommittedEventRef>,
 }
@@ -916,6 +915,7 @@ pub struct RealmStateSnapshot {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
+    #[serde(rename = "snapshot_kind")]
     pub purpose: RealmSnapshotPurpose,
     #[serde(
         default,
@@ -1114,9 +1114,11 @@ pub enum EndpointId {
 pub struct MlsWelcomeDelivery {
     pub welcome_id: MlsWelcomeDeliveryId,
     pub effective_scope: ScopeRef,
+    #[serde(rename = "commit_event_id")]
     pub commit_event_ref: EventId,
     pub recipient_actor_id: ActorId,
     pub recipient_endpoint: EndpointId,
+    #[serde(rename = "keypackage_claim_id")]
     pub keypackage_claim_ref: KeypackageClaimId,
     pub ciphertext_base64url: Base64UrlString,
     pub producer_proof: DetachedObjectSignature,
@@ -1364,7 +1366,7 @@ impl EventAdmissionSubmission {
         if self
             .mls_join_admission_receipt
             .as_ref()
-            .is_some_and(|r| r.commitment.reservation.post_join_claim_max_count.is_some())
+            .is_some_and(|r| r.reservation.post_join_claim_max_count.is_some())
             != self.membership_compensation_delegation.is_some()
         {
             return Err(WireError::Protocol(
@@ -1373,7 +1375,8 @@ impl EventAdmissionSubmission {
             ));
         }
         if let Some(receipt) = &self.mls_join_admission_receipt {
-            let r = &receipt.commitment.reservation;
+            receipt.validate_linkage()?;
+            let r = &receipt.reservation;
             r.verify_member_event(&self.event)?;
             if let Some(d) = &self.membership_compensation_delegation {
                 d.validate_content_address()?;
@@ -1459,7 +1462,7 @@ pub struct ReadCursorPosition {
 // `read-cursor-operations.schema.json#/$defs/read_cursor_marker`.
 pub struct ReadCursorMarker {
     pub realm_id: RealmId,
-    pub actor_id: ActorId,
+
     pub device_id: DeviceId,
     pub read_scope: ReadCursorScope,
     pub position: ReadCursorPosition,
@@ -1701,18 +1704,11 @@ pub fn validate_approval_timestamp(
     Ok(())
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ApprovalSignatureProofKind {
-    #[serde(rename = "detached_jws")]
-    DetachedJws,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ApprovalSignatureProof {
-    pub kind: ApprovalSignatureProofKind,
     pub verification_method: DidUrl,
-    pub jws: String,
+    pub signature: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1755,9 +1751,11 @@ impl ApprovalSignature {
                 "approval operation target has no registered evidence carrier".into(),
             ));
         }
-        if !crate::is_compact_detached_jws(&self.proof.jws) {
+        if !crate::base64url::base64url_decode(&self.proof.signature).is_ok_and(|bytes| {
+            bytes.len() == 64 && crate::base64url::base64url_encode(bytes) == self.proof.signature
+        }) {
             return Err(WireError::Protocol(
-                "approval proof must be compact detached JWS".into(),
+                "approval proof must be a canonical bare Ed25519 signature".into(),
             ));
         }
         arkret_canonical::canonical::validate_timestamp_canonical(
@@ -1832,7 +1830,7 @@ impl PcrGenesisUnit {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, bound(deserialize = "Source: Deserialize<'de>"))]
-pub struct MlsCommitSubmission<Source = NoRecoverySource> {
+pub struct MlsCommitJournalEntry<Source = NoRecoverySource> {
     pub commit_event: Event,
     pub welcomes: Vec<MlsWelcomeDelivery>,
     pub idempotency_key: UuidV7,
@@ -1854,6 +1852,62 @@ pub struct MlsCommitSubmission<Source = NoRecoverySource> {
         deserialize_with = "deserialize_present_approval_signatures"
     )]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
+}
+
+/// Frozen local operation, including the idempotency identity. Use the HTTP projection for
+/// transport.
+pub type MlsCommitSubmission<Source = NoRecoverySource> = MlsCommitJournalEntry<Source>;
+
+// The journal retains request identity independently of the canonical HTTP
+// entity. Never serialize a journal entry as the entity or accept its header
+// inside the entity.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, bound(deserialize = "Source: Deserialize<'de>"))]
+pub struct MlsCommitHttpBody<Source = NoRecoverySource> {
+    pub commit_event: Event,
+    pub welcomes: Vec<MlsWelcomeDelivery>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub recovery_source: Option<Source>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_approval_signatures"
+    )]
+    pub approval_signatures: Option<Vec<ApprovalSignature>>,
+}
+impl<Source: Clone> MlsCommitSubmission<Source> {
+    pub fn http_body(&self) -> MlsCommitHttpBody<Source> {
+        MlsCommitHttpBody {
+            commit_event: self.commit_event.clone(),
+            welcomes: self.welcomes.clone(),
+            recovery_source: self.recovery_source.clone(),
+            mls_group_state_material: self.mls_group_state_material.clone(),
+            approval_signatures: self.approval_signatures.clone(),
+        }
+    }
+}
+impl<Source> MlsCommitHttpBody<Source> {
+    pub fn into_submission(self, key: Option<UuidV7>) -> Result<MlsCommitSubmission<Source>> {
+        Ok(MlsCommitSubmission {
+            commit_event: self.commit_event,
+            welcomes: self.welcomes,
+            recovery_source: self.recovery_source,
+            mls_group_state_material: self.mls_group_state_material,
+            approval_signatures: self.approval_signatures,
+            idempotency_key: key
+                .ok_or_else(|| WireError::Protocol("missing Idempotency-Key".into()))?,
+        })
+    }
 }
 
 /// Client submissions cannot carry a Station-issued recovery source.
@@ -2271,6 +2325,7 @@ pub enum CurrentSelector {
         actor_id: ActorId,
     },
     MemberIdentityUpdates {
+        #[serde(rename = "member_actor_id")]
         member_id: ActorId,
         segment: MemberIdentitySegment,
     },
@@ -2303,6 +2358,7 @@ pub enum CurrentSelector {
         strand_id: StrandId,
     },
     Rsvp {
+        #[serde(rename = "event_strand_id")]
         event_ref: StrandId,
         occurrence: Option<String>,
         responder_actor_id: ActorId,
@@ -2340,6 +2396,7 @@ pub enum CurrentSelector {
         call_id: CallId,
     },
     Consent {
+        #[serde(rename = "peer_actor_id")]
         peer_id: ActorId,
     },
     CallFocus {
@@ -2570,6 +2627,7 @@ enum FlatCurrentSelector {
         actor_id: ActorId,
     },
     MemberIdentityUpdates {
+        #[serde(rename = "member_actor_id")]
         member_id: ActorId,
         segment: MemberIdentitySegment,
     },
@@ -2597,6 +2655,7 @@ enum FlatCurrentSelector {
         strand_id: StrandId,
     },
     Rsvp {
+        #[serde(rename = "event_strand_id")]
         event_ref: StrandId,
         occurrence: Option<String>,
         responder_actor_id: ActorId,
@@ -2631,6 +2690,7 @@ enum FlatCurrentSelector {
         call_id: CallId,
     },
     Consent {
+        #[serde(rename = "peer_actor_id")]
         peer_id: ActorId,
     },
     CallFocus {
@@ -3200,7 +3260,7 @@ impl<'de> Deserialize<'de> for CurrentSelector {
 /// identities and never coalesce.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "branch", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(tag = "target_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PolicyActionSelector {
     PolicyRef {
         policy_id: PolicyId,
@@ -3300,8 +3360,10 @@ pub struct MemberStateValue {
 #[serde(deny_unknown_fields)]
 pub struct MlsGroupValue {
     pub effective_scope: ScopeRef,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
     pub cipher_suite: crate::NonEmptyString,
+    #[serde(rename = "current_mls_commit_event_id")]
     pub current_mls_commit_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
@@ -3667,6 +3729,12 @@ impl CommittedEventRef {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StreamScanResponseBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "crate::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<crate::EndpointAuthBundleEntry>,
     pub committed_events: Vec<CommittedEventView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub readable_floor: Option<ReadableFloor>,
@@ -3686,6 +3754,7 @@ pub enum ReadableFloorReason {
 pub struct ReadableFloor {
     pub oldest_position: u64,
     pub floor_commit_id: StreamCommitId,
+    #[serde(rename = "floor_reason_code")]
     pub floor_reason: ReadableFloorReason,
 }
 
@@ -3825,15 +3894,72 @@ impl StreamScanResponseBody {
     }
 }
 
-/// Maximum rows in one `ak.self.realm.read.streams.v1` page.
+/// Maximum rows in one `ak.self.realm_stream.read.list.v1` page.
 pub const REALM_STREAM_LIST_MAX_ITEMS: usize = 500;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RealmStreamKind {
+    Realm,
+    RealmControl,
+}
+
+impl RealmStreamView {
+    pub fn stream_ref(&self, realm: &RealmId) -> StreamRef {
+        match self.stream_kind {
+            RealmStreamKind::Realm => StreamRef::Realm {
+                realm_id: realm.clone(),
+            },
+            RealmStreamKind::RealmControl => StreamRef::RealmControl {
+                realm_id: realm.clone(),
+            },
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SnapshotHeadRequestBody {
+    pub stream_ref: StreamRef,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub include_authority_signatures: Option<bool>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EffectiveGrantsRequestBody {
+    pub realm_id: RealmId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub subject_actor_id: Option<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serde_helpers::optional_canonical_timestamp"
+    )]
+    pub evaluation_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceRegistrationResolveRequestBody {
+    pub service_kind: crate::ServiceKind,
+    pub public_base_url: String,
+}
 
 impl RealmStreamPage {
     /// Check the page invariants of the closed schema and its operation:
     /// rows belong to the Realm, are strictly ordered by the unsigned bytes of
     /// RFC 8785 JCS(stream_ref), carry an established head, and `has_more`
     /// agrees with the continuation cursor.
-    pub fn validate(&self) -> Result<()> {
+    pub fn validate(&self, realm_id: &RealmId) -> Result<()> {
         if self.streams.len() > REALM_STREAM_LIST_MAX_ITEMS {
             return Err(WireError::Protocol(format!(
                 "realm stream list carries more than {REALM_STREAM_LIST_MAX_ITEMS} rows"
@@ -3856,7 +3982,7 @@ impl RealmStreamPage {
                 ));
             }
         }
-        Self::validate_rows(&self.realm_id, &self.streams)
+        Self::validate_rows(realm_id, &self.streams)
     }
 
     /// Validate an internal full discovery cut before it is divided into wire
@@ -3864,11 +3990,6 @@ impl RealmStreamPage {
     pub fn validate_rows(realm_id: &RealmId, streams: &[RealmStreamView]) -> Result<()> {
         let mut previous: Option<Vec<u8>> = None;
         for row in streams {
-            if row.stream_ref.realm_id() != Some(realm_id) {
-                return Err(WireError::Protocol(
-                    "realm stream list row belongs to another Realm".to_owned(),
-                ));
-            }
             if row.next_position == 0 {
                 return Err(WireError::Protocol(
                     "realm stream list row has no established Commit chain".to_owned(),
@@ -3883,7 +4004,7 @@ impl RealmStreamPage {
                     "realm stream list readable_floor is outside the stream".to_owned(),
                 ));
             }
-            let key = arkret_canonical::canonical::canonical_json_bytes(&row.stream_ref)?;
+            let key = arkret_canonical::canonical::canonical_json_bytes(&row.stream_ref(realm_id))?;
             if previous.as_ref().is_some_and(|previous| previous >= &key) {
                 return Err(WireError::Protocol(
                     "realm stream list rows must be strictly ordered by JCS(stream_ref)".to_owned(),

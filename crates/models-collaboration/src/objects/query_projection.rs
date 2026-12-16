@@ -159,6 +159,7 @@ pub struct StrandView {
     /// `ak.realm.set_default_strand`. A stale pointer never resolves to `true`
     /// because the reducer rejects `set_default_strand` against a
     /// non-existent Strand.
+    #[serde(rename = "default_strand")]
     pub is_default: bool,
 }
 
@@ -242,7 +243,7 @@ mod projection_row_tests {
             "created_at": "2026-08-14T00:00:00.000Z",
             "updated_by": actor_value(),
             "updated_at": "2026-08-15T00:00:02.000Z",
-            "is_default": true
+            "default_strand": true
         })
     }
 
@@ -306,7 +307,7 @@ mod projection_row_tests {
         assert_rejects_unknown_member::<StrandView>(strand_row_value());
         assert_rejects_each_omitted_required_member::<StrandView>(
             strand_row_value(),
-            &["strand_id", "realm_id", "state", "is_default"],
+            &["strand_id", "realm_id", "state", "default_strand"],
         );
     }
 
@@ -341,7 +342,6 @@ mod projection_row_tests {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SpacePage {
-    pub realm_id: RealmId,
     pub spaces: Vec<SpaceView>,
     pub total_count: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -350,7 +350,7 @@ pub struct SpacePage {
 }
 
 impl SpacePage {
-    pub fn validate(&self) -> Result<()> {
+    pub fn validate(&self, realm_id: &RealmId) -> Result<()> {
         validate_projection_page(
             self.spaces.len(),
             self.total_count,
@@ -358,7 +358,7 @@ impl SpacePage {
             self.next_cursor.is_some(),
         )?;
         for row in &self.spaces {
-            if row.realm_id != self.realm_id {
+            if &row.realm_id != realm_id {
                 return Err(WireError::Protocol(
                     "projection space row belongs to another Realm".to_owned(),
                 ));
@@ -375,7 +375,6 @@ impl SpacePage {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct StrandPage {
-    pub realm_id: RealmId,
     pub strands: Vec<StrandView>,
     pub total_count: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -384,7 +383,7 @@ pub struct StrandPage {
 }
 
 impl StrandPage {
-    pub fn validate(&self) -> Result<()> {
+    pub fn validate(&self, realm_id: &RealmId) -> Result<()> {
         validate_projection_page(
             self.strands.len(),
             self.total_count,
@@ -393,7 +392,7 @@ impl StrandPage {
         )?;
         for row in &self.strands {
             row.validate()?;
-            if row.realm_id != self.realm_id {
+            if &row.realm_id != realm_id {
                 return Err(WireError::Protocol(
                     "projection strand row belongs to another Realm".to_owned(),
                 ));
@@ -434,9 +433,11 @@ mod projection_list_tests {
 
     use super::*;
 
+    fn realm() -> RealmId {
+        RealmId::new("ak:realm:ARQRpvtCGBgQfVQzTK4_Hgbg0D0HSnc3gPCvXOQUICir").unwrap()
+    }
     fn empty_list_value(rows_field: &str) -> Value {
         json!({
-            "realm_id": "ak:realm:ARQRpvtCGBgQfVQzTK4_Hgbg0D0HSnc3gPCvXOQUICir",
             rows_field: [],
             "total_count": 0,
             "has_more": false
@@ -447,7 +448,7 @@ mod projection_list_tests {
     fn projection_lists_round_trip_and_reject_unknown_members() {
         let spaces = empty_list_value("spaces");
         let parsed: SpacePage = serde_json::from_value(spaces.clone()).expect("closed space list");
-        parsed.validate().expect("terminal empty page");
+        parsed.validate(&realm()).expect("terminal empty page");
         assert_eq!(serde_json::to_value(&parsed).unwrap(), spaces);
 
         let mut unknown = spaces;
@@ -459,15 +460,15 @@ mod projection_list_tests {
 
         let spaces: SpacePage =
             serde_json::from_value(empty_list_value("spaces")).expect("closed space list");
-        spaces.validate().expect("terminal empty page");
+        spaces.validate(&realm()).expect("terminal empty page");
         let strands: StrandPage =
             serde_json::from_value(empty_list_value("strands")).expect("closed strand list");
-        strands.validate().expect("terminal empty page");
+        strands.validate(&realm()).expect("terminal empty page");
     }
 
     #[test]
     fn projection_lists_require_every_schema_member() {
-        for required in ["realm_id", "spaces", "total_count", "has_more"] {
+        for required in ["spaces", "total_count", "has_more"] {
             let mut missing = empty_list_value("spaces");
             missing.as_object_mut().unwrap().remove(required);
             assert!(
@@ -486,7 +487,7 @@ mod projection_list_tests {
             .insert("has_more".to_owned(), json!(true));
         let parsed: SpacePage = serde_json::from_value(claims_more).expect("closed space list");
         assert!(
-            parsed.validate().is_err(),
+            parsed.validate(&realm()).is_err(),
             "has_more without next_cursor names no resume point"
         );
 
@@ -497,7 +498,7 @@ mod projection_list_tests {
             .insert("total_count".to_owned(), json!(3));
         let parsed: SpacePage = serde_json::from_value(undercounts).expect("closed space list");
         assert!(
-            parsed.validate().is_ok(),
+            parsed.validate(&realm()).is_ok(),
             "an exhausted continuation can follow previously counted rows"
         );
     }

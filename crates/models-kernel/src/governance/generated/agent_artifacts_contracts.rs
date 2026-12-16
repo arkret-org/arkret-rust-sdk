@@ -38,6 +38,7 @@ pub struct AgentKeyAuthorizationState {
     #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
     pub key_id: NonEmptyString,
     pub verification_method: DidUrl,
+    #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
@@ -54,7 +55,7 @@ pub struct AgentKeyAuthorizationState {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct PublicKey {
     pub kty: NonEmptyString,
-    pub kid: NonEmptyString,
+    pub device_id: arkret_wire::DeviceId,
     pub algorithm: NonEmptyString,
     pub key: Base64UrlString,
     #[serde(default, skip_serializing_if = "Option::is_none")]

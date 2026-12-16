@@ -347,19 +347,31 @@ impl HistoricalSignerKeyQuerySender {
 pub struct SignerKeysQueryRequestBody {
     pub request_id: RequestId,
     pub stream_ref: StreamRef,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    /// Supplied by the authenticated invocation, never on the wire.
+    #[serde(skip)]
     pub recipient_account_id: Option<AccountId>,
     pub queries: Vec<SignerKeyQuerySelector>,
     #[serde(
         default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "known_bundle_ids"
     )]
+    pub known_endpoint_bundle_ids: Vec<arkret_wire::EndpointAuthBundleId>,
+    /// Supplied by the authenticated invocation, never on the wire.
+    #[serde(skip)]
     pub recipient_actor_id: Option<ActorId>,
+}
+
+fn known_bundle_ids<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Vec<arkret_wire::EndpointAuthBundleId>, D::Error> {
+    let ids = Vec::<arkret_wire::EndpointAuthBundleId>::deserialize(d)?;
+    if ids.is_empty() || ids.iter().collect::<BTreeSet<_>>().len() != ids.len() {
+        return Err(serde::de::Error::custom(
+            "cached endpoint bundle IDs must be nonempty and unique",
+        ));
+    }
+    Ok(ids)
 }
 
 impl SignerKeysQueryRequestBody {
@@ -370,6 +382,18 @@ impl SignerKeysQueryRequestBody {
             self.recipient_actor_id.as_ref(),
             &self.stream_ref,
         )?;
+        if self
+            .known_endpoint_bundle_ids
+            .iter()
+            .collect::<BTreeSet<_>>()
+            .len()
+            != self.known_endpoint_bundle_ids.len()
+        {
+            return Err(self_signer_error(
+                ErrorCode::SchemaViolation,
+                "duplicate known endpoint bundle ID",
+            ));
+        }
         if self.queries.is_empty() || self.queries.len() > MAX_SIGNER_KEY_QUERIES {
             return Err(self_signer_error(
                 ErrorCode::SchemaViolation,
@@ -657,6 +681,7 @@ pub enum SignerKeyResolution {
         compensation_basis_digest: arkret_wire::Hash,
     },
     CompensationDeviceResolved {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
         accepted_at: DateTime<Utc>,
@@ -667,15 +692,22 @@ pub enum SignerKeyResolution {
         key: CurrentDeviceSigningKey,
         accepted_at: DateTime<Utc>,
     },
+    CurrentRealmDeviceResolved {
+        selector: SignerKeyQuerySelector,
+        key: CurrentDeviceSigningKey,
+    },
     CurrentDeviceResolved {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: CurrentDeviceSigningKey,
     },
     CurrentResolved {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
     },
     HistoricalResolved {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
         accepted_at: DateTime<Utc>,
@@ -699,9 +731,31 @@ pub enum SignerKeyResolution {
 }
 
 impl SignerKeyResolution {
+    pub fn endpoint_auth_bundle_id(&self) -> Option<&arkret_wire::EndpointAuthBundleId> {
+        match self {
+            Self::CurrentDeviceResolved {
+                endpoint_auth_bundle_id,
+                ..
+            }
+            | Self::CurrentResolved {
+                endpoint_auth_bundle_id,
+                ..
+            }
+            | Self::HistoricalResolved {
+                endpoint_auth_bundle_id,
+                ..
+            }
+            | Self::CompensationDeviceResolved {
+                endpoint_auth_bundle_id,
+                ..
+            } => Some(endpoint_auth_bundle_id),
+            _ => None,
+        }
+    }
     pub fn selector(&self) -> &SignerKeyQuerySelector {
         match self {
             Self::HistoricalRealmDeviceResolved { selector, .. }
+            | Self::CurrentRealmDeviceResolved { selector, .. }
             | Self::CurrentDeviceResolved { selector, .. }
             | Self::CurrentResolved { selector, .. }
             | Self::HistoricalResolved { selector, .. }
@@ -717,6 +771,7 @@ impl SignerKeyResolution {
         match self {
             Self::CurrentResolved { key, .. } | Self::HistoricalResolved { key, .. } => Some(key),
             Self::HistoricalRealmDeviceResolved { .. }
+            | Self::CurrentRealmDeviceResolved { .. }
             | Self::CurrentDeviceResolved { .. }
             | Self::HistoricalServiceResolved { .. }
             | Self::HistoricalCallServiceResolved { .. }
@@ -743,6 +798,7 @@ impl SignerKeyResolution {
             | Self::CompensationDeviceResolved { accepted_at, .. }
             | Self::CompensationStationResolved { accepted_at, .. } => Some(*accepted_at),
             Self::HistoricalRealmDeviceResolved { .. }
+            | Self::CurrentRealmDeviceResolved { .. }
             | Self::CurrentDeviceResolved { .. }
             | Self::CurrentResolved { .. }
             | Self::Unavailable { .. } => None,
@@ -772,12 +828,21 @@ impl SignerKeyResolution {
                 key.validate()
             }
 
-            Self::CurrentDeviceResolved { selector, key } => {
+            Self::CurrentRealmDeviceResolved { selector, key } => {
+                if !matches!(selector, SignerKeyQuerySelector::CurrentRealmDevice { .. }) {
+                    return Err(self_signer_error(
+                        ErrorCode::SchemaViolation,
+                        "current Realm key requires the current Realm device selector",
+                    ));
+                }
+                key.validate()
+            }
+            Self::CurrentDeviceResolved { selector, key, .. } => {
                 if !matches!(
                     selector,
                     SignerKeyQuerySelector::CurrentAdmission {
                         sender: CurrentSignerKeyQuerySender::AccountDevice { .. }
-                    } | SignerKeyQuerySelector::CurrentRealmDevice { .. }
+                    }
                 ) {
                     return Err(self_signer_error(
                         ErrorCode::SchemaViolation,
@@ -786,7 +851,7 @@ impl SignerKeyResolution {
                 }
                 key.validate()
             }
-            Self::CurrentResolved { selector, key } => {
+            Self::CurrentResolved { selector, key, .. } => {
                 if !matches!(
                     selector,
                     SignerKeyQuerySelector::CurrentAdmission {
@@ -859,6 +924,11 @@ enum SignerKeyQueryStatus {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SignerKeyQueryResultWire {
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    endpoint_auth_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
     selector: SignerKeyQuerySelector,
     status: SignerKeyQueryStatus,
     #[serde(default)]
@@ -898,6 +968,8 @@ struct CanonicalAcceptedAt(
 
 #[derive(Serialize)]
 struct SignerKeyQueryResultWireRef<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    endpoint_auth_bundle_id: Option<&'a arkret_wire::EndpointAuthBundleId>,
     selector: &'a SignerKeyQuerySelector,
     status: SignerKeyQueryStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -931,6 +1003,7 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
@@ -939,18 +1012,14 @@ impl Serialize for SignerKeyResolution {
                 }
             }
 
-            Self::CurrentDeviceResolved { selector, key } => {
-                if !matches!(
-                    selector,
-                    SignerKeyQuerySelector::CurrentAdmission {
-                        sender: CurrentSignerKeyQuerySender::AccountDevice { .. }
-                    } | SignerKeyQuerySelector::CurrentRealmDevice { .. }
-                ) {
+            Self::CurrentRealmDeviceResolved { selector, key } => {
+                if !matches!(selector, SignerKeyQuerySelector::CurrentRealmDevice { .. }) {
                     return Err(serde::ser::Error::custom(
-                        "human current key requires a current account_device selector",
+                        "current Realm key requires the current Realm device selector",
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: None,
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
@@ -958,7 +1027,27 @@ impl Serialize for SignerKeyResolution {
                     compensation_basis_digest: None,
                 }
             }
-            Self::CurrentResolved { selector, key } => {
+            Self::CurrentDeviceResolved { selector, key, .. } => {
+                if !matches!(
+                    selector,
+                    SignerKeyQuerySelector::CurrentAdmission {
+                        sender: CurrentSignerKeyQuerySender::AccountDevice { .. }
+                    }
+                ) {
+                    return Err(serde::ser::Error::custom(
+                        "human current key requires a current account_device selector",
+                    ));
+                }
+                SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    selector,
+                    status: SignerKeyQueryStatus::Resolved,
+                    key: Some(QueryKeyWireRef::Device(key)),
+                    accepted_at: None,
+                    compensation_basis_digest: None,
+                }
+            }
+            Self::CurrentResolved { selector, key, .. } => {
                 if !matches!(
                     selector,
                     SignerKeyQuerySelector::CurrentAdmission {
@@ -970,6 +1059,7 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
@@ -981,6 +1071,7 @@ impl Serialize for SignerKeyResolution {
                 selector,
                 key,
                 accepted_at,
+                ..
             } => {
                 if !selector.is_historical()
                     || matches!(
@@ -999,6 +1090,7 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
@@ -1022,6 +1114,7 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Service(key)),
@@ -1045,6 +1138,7 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::CallService(key)),
@@ -1069,6 +1163,7 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
@@ -1081,6 +1176,7 @@ impl Serialize for SignerKeyResolution {
                 key,
                 accepted_at,
                 compensation_basis_digest,
+                ..
             } => {
                 if !matches!(
                     selector,
@@ -1093,6 +1189,7 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
@@ -1101,6 +1198,7 @@ impl Serialize for SignerKeyResolution {
                 }
             }
             Self::Unavailable { selector } => SignerKeyQueryResultWireRef {
+                endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                 selector,
                 status: SignerKeyQueryStatus::Unavailable,
                 key: None,
@@ -1118,6 +1216,21 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
         D: serde::Deserializer<'de>,
     {
         let wire = SignerKeyQueryResultWire::deserialize(deserializer)?;
+        if wire.endpoint_auth_bundle_id.is_some()
+            && (matches!(wire.status, SignerKeyQueryStatus::Unavailable)
+                || !matches!(
+                    wire.selector,
+                    SignerKeyQuerySelector::CurrentAdmission { .. }
+                        | SignerKeyQuerySelector::HistoricalEvent {
+                            sender: HistoricalSignerKeyQuerySender::AccountDevice { .. }
+                                | HistoricalSignerKeyQuerySender::Agent { .. }
+                        }
+                ))
+        {
+            return Err(serde::de::Error::custom(
+                "unexpected endpoint authorization bundle ID",
+            ));
+        }
         if let WireField::Present(compensation_basis_digest) = wire.compensation_basis_digest {
             let WireField::Present(CanonicalAcceptedAt(accepted_at)) = wire.accepted_at else {
                 return Err(serde::de::Error::custom(
@@ -1132,6 +1245,11 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
                         sender: HistoricalSignerKeyQuerySender::AccountDevice { .. },
                     },
                 ) => Ok(Self::CompensationDeviceResolved {
+                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                        serde::de::Error::custom(
+                            "user signer lacks an endpoint authorization bundle ID",
+                        )
+                    })?,
                     selector: wire.selector,
                     key,
                     accepted_at,
@@ -1158,6 +1276,20 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
             (
                 SignerKeyQueryStatus::Resolved,
                 WireField::Present(QueryKeyWire::Device(key)),
+                WireField::Missing,
+            ) if matches!(
+                wire.selector,
+                SignerKeyQuerySelector::CurrentRealmDevice { .. }
+            ) =>
+            {
+                Ok(Self::CurrentRealmDeviceResolved {
+                    selector: wire.selector,
+                    key,
+                })
+            }
+            (
+                SignerKeyQueryStatus::Resolved,
+                WireField::Present(QueryKeyWire::Device(key)),
                 WireField::Present(CanonicalAcceptedAt(accepted_at)),
             ) if matches!(
                 wire.selector,
@@ -1179,10 +1311,15 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
                 wire.selector,
                 SignerKeyQuerySelector::CurrentAdmission {
                     sender: CurrentSignerKeyQuerySender::AccountDevice { .. }
-                } | SignerKeyQuerySelector::CurrentRealmDevice { .. }
+                }
             ) =>
             {
                 Ok(Self::CurrentDeviceResolved {
+                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                        serde::de::Error::custom(
+                            "user signer lacks an endpoint authorization bundle ID",
+                        )
+                    })?,
                     selector: wire.selector,
                     key,
                 })
@@ -1199,6 +1336,11 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
             ) =>
             {
                 Ok(Self::CurrentResolved {
+                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                        serde::de::Error::custom(
+                            "user signer lacks an endpoint authorization bundle ID",
+                        )
+                    })?,
                     selector: wire.selector,
                     key,
                 })
@@ -1220,6 +1362,11 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
                 ) =>
             {
                 Ok(Self::HistoricalResolved {
+                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                        serde::de::Error::custom(
+                            "user signer lacks an endpoint authorization bundle ID",
+                        )
+                    })?,
                     selector: wire.selector,
                     key,
                     accepted_at,
@@ -1274,24 +1421,371 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// Unbound response rows are meaningful only in the order of one frozen request.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SignerKeyResolutionWire {
+    Unavailable {},
+    Resolved(Box<ResolvedKeyWire>),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "principal_kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ResolvedKeyWire {
+    CurrentRealmDevice {
+        key: CurrentDeviceSigningKey,
+    },
+    CurrentAgent {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        key: ResolvedSignerKey,
+    },
+    CurrentDevice {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        key: CurrentDeviceSigningKey,
+    },
+    Account {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        key: ResolvedSignerKey,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        accepted_at: DateTime<Utc>,
+    },
+    Agent {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        key: ResolvedSignerKey,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        accepted_at: DateTime<Utc>,
+    },
+    HistoricalService {
+        key: ServiceHistoricalSigningKey,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        accepted_at: DateTime<Utc>,
+    },
+    HistoricalCallService {
+        key: CallServiceHistoricalSigningKey,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        accepted_at: DateTime<Utc>,
+    },
+    HistoricalRealmDevice {
+        key: CurrentDeviceSigningKey,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        accepted_at: DateTime<Utc>,
+    },
+    CompensationAccountDevice {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        key: ResolvedSignerKey,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        accepted_at: DateTime<Utc>,
+        compensation_basis_digest: arkret_wire::Hash,
+    },
+    CompensationService {
+        key: CurrentDeviceSigningKey,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        accepted_at: DateTime<Utc>,
+        compensation_basis_digest: arkret_wire::Hash,
+    },
+}
+
+impl SignerKeyResolutionWire {
+    pub fn bind(self, selector: SignerKeyQuerySelector) -> Result<SignerKeyResolution> {
+        let resolution = match self {
+            Self::Unavailable {} => SignerKeyResolution::Unavailable { selector },
+            Self::Resolved(row) => match *row {
+                ResolvedKeyWire::CurrentRealmDevice { key } => {
+                    SignerKeyResolution::CurrentRealmDeviceResolved { selector, key }
+                }
+                ResolvedKeyWire::CurrentAgent {
+                    endpoint_auth_bundle_id,
+                    key,
+                } => SignerKeyResolution::CurrentResolved {
+                    endpoint_auth_bundle_id,
+                    selector,
+                    key,
+                },
+                ResolvedKeyWire::CurrentDevice {
+                    endpoint_auth_bundle_id,
+                    key,
+                } => SignerKeyResolution::CurrentDeviceResolved {
+                    endpoint_auth_bundle_id,
+                    selector,
+                    key,
+                },
+                ResolvedKeyWire::Account {
+                    endpoint_auth_bundle_id,
+                    key,
+                    accepted_at,
+                } if matches!(
+                    &selector,
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::AccountDevice { .. }
+                    }
+                ) =>
+                {
+                    SignerKeyResolution::HistoricalResolved {
+                        endpoint_auth_bundle_id,
+                        selector,
+                        key,
+                        accepted_at,
+                    }
+                }
+                ResolvedKeyWire::Agent {
+                    endpoint_auth_bundle_id,
+                    key,
+                    accepted_at,
+                } if matches!(
+                    &selector,
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::Agent { .. }
+                    }
+                ) =>
+                {
+                    SignerKeyResolution::HistoricalResolved {
+                        endpoint_auth_bundle_id,
+                        selector,
+                        key,
+                        accepted_at,
+                    }
+                }
+                ResolvedKeyWire::HistoricalService { key, accepted_at } => {
+                    SignerKeyResolution::HistoricalServiceResolved {
+                        selector,
+                        key,
+                        accepted_at,
+                    }
+                }
+                ResolvedKeyWire::HistoricalCallService { key, accepted_at } => {
+                    SignerKeyResolution::HistoricalCallServiceResolved {
+                        selector,
+                        key,
+                        accepted_at,
+                    }
+                }
+                ResolvedKeyWire::HistoricalRealmDevice { key, accepted_at } => {
+                    SignerKeyResolution::HistoricalRealmDeviceResolved {
+                        selector,
+                        key,
+                        accepted_at,
+                    }
+                }
+                ResolvedKeyWire::CompensationAccountDevice {
+                    endpoint_auth_bundle_id,
+                    key,
+                    accepted_at,
+                    compensation_basis_digest,
+                } => SignerKeyResolution::CompensationDeviceResolved {
+                    endpoint_auth_bundle_id,
+                    selector,
+                    key,
+                    accepted_at,
+                    compensation_basis_digest,
+                },
+                ResolvedKeyWire::CompensationService {
+                    key,
+                    accepted_at,
+                    compensation_basis_digest,
+                } => SignerKeyResolution::CompensationStationResolved {
+                    selector,
+                    key,
+                    accepted_at,
+                    compensation_basis_digest,
+                },
+                _ => {
+                    return Err(self_signer_error(
+                        ErrorCode::StateMismatch,
+                        "signer principal kind does not match its selector",
+                    ));
+                }
+            },
+        };
+        arkret_canonical::canonical_json_bytes(&resolution)?;
+        Ok(resolution)
+    }
+}
+
+impl TryFrom<&SignerKeyResolution> for SignerKeyResolutionWire {
+    type Error = arkret_wire::WireError;
+
+    fn try_from(value: &SignerKeyResolution) -> Result<Self> {
+        let resolved = match value {
+            SignerKeyResolution::CurrentRealmDeviceResolved { key, .. } => {
+                ResolvedKeyWire::CurrentRealmDevice { key: key.clone() }
+            }
+            SignerKeyResolution::Unavailable { .. } => return Ok(Self::Unavailable {}),
+            SignerKeyResolution::CurrentResolved {
+                endpoint_auth_bundle_id,
+                key,
+                ..
+            } => ResolvedKeyWire::CurrentAgent {
+                endpoint_auth_bundle_id: endpoint_auth_bundle_id.clone(),
+                key: key.clone(),
+            },
+            SignerKeyResolution::CurrentDeviceResolved {
+                endpoint_auth_bundle_id,
+                key,
+                ..
+            } => ResolvedKeyWire::CurrentDevice {
+                endpoint_auth_bundle_id: endpoint_auth_bundle_id.clone(),
+                key: key.clone(),
+            },
+            SignerKeyResolution::HistoricalResolved {
+                endpoint_auth_bundle_id,
+                key,
+                accepted_at,
+                ..
+            } if matches!(
+                value.selector(),
+                SignerKeyQuerySelector::HistoricalEvent {
+                    sender: HistoricalSignerKeyQuerySender::AccountDevice { .. }
+                }
+            ) =>
+            {
+                ResolvedKeyWire::Account {
+                    endpoint_auth_bundle_id: endpoint_auth_bundle_id.clone(),
+                    key: key.clone(),
+                    accepted_at: *accepted_at,
+                }
+            }
+            SignerKeyResolution::HistoricalResolved {
+                endpoint_auth_bundle_id,
+                key,
+                accepted_at,
+                ..
+            } if matches!(
+                value.selector(),
+                SignerKeyQuerySelector::HistoricalEvent {
+                    sender: HistoricalSignerKeyQuerySender::Agent { .. }
+                }
+            ) =>
+            {
+                ResolvedKeyWire::Agent {
+                    endpoint_auth_bundle_id: endpoint_auth_bundle_id.clone(),
+                    key: key.clone(),
+                    accepted_at: *accepted_at,
+                }
+            }
+            SignerKeyResolution::HistoricalServiceResolved {
+                key, accepted_at, ..
+            } => ResolvedKeyWire::HistoricalService {
+                key: key.clone(),
+                accepted_at: *accepted_at,
+            },
+            SignerKeyResolution::HistoricalCallServiceResolved {
+                key, accepted_at, ..
+            } => ResolvedKeyWire::HistoricalCallService {
+                key: key.clone(),
+                accepted_at: *accepted_at,
+            },
+            SignerKeyResolution::HistoricalRealmDeviceResolved {
+                key, accepted_at, ..
+            } => ResolvedKeyWire::HistoricalRealmDevice {
+                key: key.clone(),
+                accepted_at: *accepted_at,
+            },
+            SignerKeyResolution::CompensationDeviceResolved {
+                endpoint_auth_bundle_id,
+                key,
+                accepted_at,
+                compensation_basis_digest,
+                ..
+            } => ResolvedKeyWire::CompensationAccountDevice {
+                endpoint_auth_bundle_id: endpoint_auth_bundle_id.clone(),
+                key: key.clone(),
+                accepted_at: *accepted_at,
+                compensation_basis_digest: compensation_basis_digest.clone(),
+            },
+            SignerKeyResolution::CompensationStationResolved {
+                key,
+                accepted_at,
+                compensation_basis_digest,
+                ..
+            } => ResolvedKeyWire::CompensationService {
+                key: key.clone(),
+                accepted_at: *accepted_at,
+                compensation_basis_digest: compensation_basis_digest.clone(),
+            },
+            SignerKeyResolution::HistoricalResolved { .. } => {
+                return Err(self_signer_error(
+                    ErrorCode::SchemaViolation,
+                    "no registered successful signer result for this selector",
+                ));
+            }
+        };
+        Ok(Self::Resolved(Box::new(resolved)))
+    }
+}
+
+fn serialize_bound_rows<S: serde::Serializer>(
+    rows: &[SignerKeyResolution],
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    use serde::ser::SerializeSeq;
+    let mut seq = serializer.serialize_seq(Some(rows.len()))?;
+    for row in rows {
+        seq.serialize_element(
+            &SignerKeyResolutionWire::try_from(row).map_err(serde::ser::Error::custom)?,
+        )?;
+    }
+    seq.end()
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignerKeyQueryResponseWire {
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
+    pub request_id: RequestId,
+    pub stream_ref: StreamRef,
+    pub resolutions: Vec<SignerKeyResolutionWire>,
+}
+
+impl SignerKeyQueryResponseWire {
+    pub fn bind(self, request: &SignerKeysQueryRequestBody) -> Result<SignerKeyQueryResponseBody> {
+        request.validate()?;
+        if self.request_id != request.request_id
+            || self.stream_ref != request.stream_ref
+            || self.resolutions.len() != request.queries.len()
+        {
+            return Err(self_signer_error(
+                ErrorCode::StateMismatch,
+                "signer result does not match frozen query",
+            ));
+        }
+        let bound = SignerKeyQueryResponseBody {
+            endpoint_auth_bundles: self.endpoint_auth_bundles,
+            request_id: self.request_id,
+            stream_ref: self.stream_ref,
+            recipient_account_id: request.recipient_account_id.clone(),
+            recipient_actor_id: request.recipient_actor_id.clone(),
+            resolutions: self
+                .resolutions
+                .into_iter()
+                .zip(request.queries.iter().cloned())
+                .map(|(result, selector)| result.bind(selector))
+                .collect::<Result<Vec<_>>>()?,
+        };
+        bound.validate_for_request(request)?;
+        Ok(bound)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SignerKeyQueryResponseBody {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     pub request_id: RequestId,
     pub stream_ref: StreamRef,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    /// Supplied by the authenticated invocation, never on the wire.
+    #[serde(skip)]
     pub recipient_account_id: Option<AccountId>,
+    #[serde(serialize_with = "serialize_bound_rows")]
     pub resolutions: Vec<SignerKeyResolution>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    /// Supplied by the authenticated invocation, never on the wire.
+    #[serde(skip)]
     pub recipient_actor_id: Option<ActorId>,
 }
 
@@ -1335,17 +1829,23 @@ impl SignerKeyQueryResponseBody {
                 "signer-key outcome does not match its request",
             ));
         }
-        let asked: BTreeSet<Vec<u8>> = request
-            .queries
+        let cached = request
+            .known_endpoint_bundle_ids
             .iter()
-            .map(arkret_canonical::canonical_json_bytes)
-            .collect::<std::result::Result<_, _>>()?;
-        let answered: BTreeSet<Vec<u8>> = self
+            .collect::<BTreeSet<_>>();
+        arkret_wire::validate_endpoint_auth_dictionary(
+            &self.endpoint_auth_bundles,
+            self.resolutions
+                .iter()
+                .filter_map(SignerKeyResolution::endpoint_auth_bundle_id)
+                .filter(|id| !cached.contains(*id)),
+        )?;
+        if !self
             .resolutions
             .iter()
-            .map(|result| arkret_canonical::canonical_json_bytes(result.selector()))
-            .collect::<std::result::Result<_, _>>()?;
-        if asked != answered {
+            .map(SignerKeyResolution::selector)
+            .eq(&request.queries)
+        {
             return Err(self_signer_error(
                 ErrorCode::StateMismatch,
                 "signer-key outcome must answer every exact selector once",
@@ -1551,17 +2051,26 @@ mod tests {
     }
 
     #[test]
-    fn historical_resolved_result_requires_only_its_registered_timestamp_shape() {
+    fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
+        let bundle_id = format!("ak:endpoint_bundle:sha256:{}", "ab".repeat(32));
         let selector = historical_agent_selector(committed_ref(12, 0x11));
         let key = resolved_key(committed_ref(7, 0x22), 15);
         let value = json!({
             "selector": selector,
             "status": "resolved",
+            "endpoint_auth_bundle_id": bundle_id,
             "key": key,
             "accepted_at": "2026-09-20T00:00:00.000Z",
         });
         let result: SignerKeyResolution = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(result).unwrap(), value);
+
+        let mut unbound = value.clone();
+        unbound
+            .as_object_mut()
+            .unwrap()
+            .remove("endpoint_auth_bundle_id");
+        assert!(serde_json::from_value::<SignerKeyResolution>(unbound).is_err());
 
         let mut missing = value.clone();
         missing.as_object_mut().unwrap().remove("accepted_at");
@@ -1574,6 +2083,7 @@ mod tests {
         let explicit_null = json!({
             "selector": historical_agent_selector(committed_ref(12, 0x11)),
             "status": "resolved",
+            "endpoint_auth_bundle_id": bundle_id,
             "key": resolved_key(committed_ref(7, 0x22), 15),
             "accepted_at": null,
         });
@@ -1582,6 +2092,7 @@ mod tests {
         let current_with_timestamp = json!({
             "selector": device_selector(),
             "status": "resolved",
+            "endpoint_auth_bundle_id": bundle_id,
             "key": resolved_key(committed_ref(7, 0x22), 15),
             "accepted_at": "2026-09-20T00:00:00.000Z",
         });
@@ -1626,6 +2137,11 @@ mod tests {
         let target = committed_ref(12, 0x11);
         let authorization = committed_ref(7, 0x22);
         let result = SignerKeyResolution::HistoricalResolved {
+            endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+                "ak:endpoint_bundle:sha256:{}",
+                "ac".repeat(32)
+            ))
+            .unwrap(),
             selector: historical_agent_selector(target),
             key: resolved_key(authorization, 15),
             accepted_at: accepted_at(),
@@ -1680,6 +2196,11 @@ mod tests {
             realm_id: foreign_realm,
         };
         SignerKeyResolution::HistoricalResolved {
+            endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+                "ak:endpoint_bundle:sha256:{}",
+                "ac".repeat(32)
+            ))
+            .unwrap(),
             selector: historical_agent_selector(committed_ref(12, 0x11)),
             key: resolved_key(foreign_authorization, 15),
             accepted_at: accepted_at(),
@@ -1740,6 +2261,7 @@ mod tests {
     #[test]
     fn an_outcome_answers_every_exact_selector_once() {
         let request = SignerKeysQueryRequestBody {
+            known_endpoint_bundle_ids: Vec::new(),
             request_id: RequestId::new("ak:request:01904100-0000-7000-8000-000000000001").unwrap(),
             stream_ref: StreamRef::Realm {
                 realm_id: realm_id(),
@@ -1751,6 +2273,7 @@ mod tests {
         request.validate().unwrap();
 
         let outcome = SignerKeyQueryResponseBody {
+            endpoint_auth_bundles: Vec::new(),
             request_id: request.request_id.clone(),
             stream_ref: StreamRef::Realm {
                 realm_id: realm_id(),

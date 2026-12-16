@@ -1,5 +1,6 @@
 //! Agent runtime pairing and requested-scope DTOs.
 
+pub use arkret_models_identity::AgentRuntimePublicKey;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     Base64UrlString, Did, DidCoreId, DidUrl, EventAdmissionSubmission, Hash, NonEmptyString,
@@ -11,7 +12,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::events_payloads::agent::{AgentKeyAuthorizePayloadRuntimeAttestation, AgentKeyScope};
-use crate::governance::agent_artifacts::PublicKey;
 
 pub const AGENT_RUNTIME_KEY_POSSESSION_PROOF_CONTEXT: &str =
     "ak.proof.agent_runtime_key_possession.v1";
@@ -236,13 +236,12 @@ pub fn agent_runtime_key_binding_digest(
     agent_id: &DidCoreId,
     pairing_request_id: &OpaqueLocalId,
     verification_method: &DidUrl,
-    public_key: &PublicKey,
+    public_key: &AgentRuntimePublicKey,
     runtime_attestation: Option<&AgentKeyAuthorizePayloadRuntimeAttestation>,
 ) -> Result<Hash> {
     if public_key.kty.as_str() != "OKP"
         || public_key.algorithm.as_str() != "Ed25519"
-        || public_key.kid.as_str() != verification_method.as_str()
-        || public_key.key_digest.is_some()
+        || public_key.verification_method.as_str() != verification_method.as_str()
     {
         return Err(WireError::Protocol(
             "Agent runtime public key does not match the closed Ed25519 profile".into(),
@@ -300,7 +299,7 @@ impl AgentRuntimeKeyPossessionProof {
         agent_id: &DidCoreId,
         pairing_request_id: &OpaqueLocalId,
         verification_method: &DidUrl,
-        public_key: &PublicKey,
+        public_key: &AgentRuntimePublicKey,
         expected_binding_digest: &Hash,
         pairing_code: &str,
         pairing_expires_at: DateTime<Utc>,
@@ -308,8 +307,7 @@ impl AgentRuntimeKeyPossessionProof {
     ) -> Result<Vec<u8>> {
         if public_key.kty.as_str() != "OKP"
             || public_key.algorithm.as_str() != "Ed25519"
-            || public_key.key_digest.is_some()
-            || public_key.kid.as_str() != verification_method.as_str()
+            || public_key.verification_method.as_str() != verification_method.as_str()
             || &self.verification_method != verification_method
             || &self.challenge != pairing_request_id
             || self.runtime_key_binding_digest != *expected_binding_digest
@@ -478,7 +476,7 @@ pub struct AgentRuntimeApprovalRequestBody {
     pub pairing_request_id: OpaqueLocalId,
     pub agent_id: DidCoreId,
     pub verification_method: DidUrl,
-    pub public_key: PublicKey,
+    pub public_key: AgentRuntimePublicKey,
     pub proof_of_possession: AgentRuntimeKeyPossessionProof,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,

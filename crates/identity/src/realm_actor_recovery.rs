@@ -309,8 +309,10 @@ pub fn verify_realm_actor_recovery_publication(
         receipt,
         entries,
         records,
-        &begin.next_resolution.method_history_head,
-        &begin.next_resolution.version_id,
+        (
+            &begin.next_resolution.method_history_head,
+            &begin.next_resolution.version_id,
+        ),
     )?;
     if let Some(recipient) = &begin.next_content_backup_recipient {
         crate::validate_realm_actor_content_backup_recipient_for_actor(

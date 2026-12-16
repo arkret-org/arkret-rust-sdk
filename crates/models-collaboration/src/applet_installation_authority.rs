@@ -850,7 +850,7 @@ mod authority_material_current_tests {
         grant["authority_depth"] = json!(1);
         grant["issuer_authority_refs"] = json!([{
             "kind":"realm_root", "realm_id":grant["realm_id"], "authority_generation":"0",
-            "authority_event_ref":arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [80; 32])
+            "authority_event_id":arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [80; 32])
         }]);
         grant["authority_root_ref"] = grant["issuer_authority_refs"][0].clone();
         grant["subject"] = json!(arkret_wire::ActorId::service(

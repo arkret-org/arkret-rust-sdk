@@ -6,7 +6,7 @@ use arkret_models_identity::{
 };
 use arkret_wire::{
     AppletId, Did, DidCoreId, DidUrl, EventKind, Hash, PayloadSigner, ProfileId, Result, SchemaId,
-    WireError, XExtensionMap, canonical, proof_kind,
+    WireError, XExtensionMap, canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -404,6 +404,7 @@ struct AppletDidMethodVersionEvidenceWire {
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
     version_created_at: Option<DateTime<Utc>>,
+    #[serde(rename = "unversioned_refetch_performed")]
     unversioned_refetch: bool,
 }
 
@@ -500,7 +501,9 @@ pub struct AppletRegistrationEpochDerivedRegistration {
     pub base_url: String,
     pub protocols: Vec<String>,
     pub namespaces: AppletWireNamespaces,
+    #[serde(rename = "events_subscribed")]
     pub receive_events: bool,
+    #[serde(rename = "signals_subscribed")]
     pub receive_signals: bool,
     pub rate_limited: bool,
     pub requested_scopes: Vec<String>,
@@ -534,7 +537,9 @@ pub struct AppletRegistrationPayload {
     pub claimed_profiles: Vec<String>,
     pub protocols: Vec<String>,
     pub namespaces: AppletWireNamespaces,
+    #[serde(rename = "events_subscribed")]
     pub receive_events: bool,
+    #[serde(rename = "signals_subscribed")]
     pub receive_signals: bool,
     pub rate_limited: bool,
     pub requested_scopes: Vec<String>,
@@ -555,8 +560,6 @@ pub struct AppletRegistrationPayload {
     /// top-level required fields.
     pub manifest: AppletRegistrationManifest,
     pub proof: DetachedProof,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -585,7 +588,9 @@ struct AppletRegistrationPayloadWire {
     claimed_profiles: Vec<String>,
     protocols: Vec<String>,
     namespaces: AppletWireNamespaces,
+    #[serde(rename = "events_subscribed")]
     receive_events: bool,
+    #[serde(rename = "signals_subscribed")]
     receive_signals: bool,
     rate_limited: bool,
     requested_scopes: Vec<String>,
@@ -593,8 +598,6 @@ struct AppletRegistrationPayloadWire {
     webhook_signature_policy: WebhookSignaturePolicy,
     manifest: AppletRegistrationManifest,
     proof: DetachedProof,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: DateTime<Utc>,
 }
 
 impl<'de> Deserialize<'de> for AppletRegistrationPayload {
@@ -620,7 +623,6 @@ impl<'de> Deserialize<'de> for AppletRegistrationPayload {
             webhook_signature_policy: wire.webhook_signature_policy,
             manifest: wire.manifest,
             proof: wire.proof,
-            created_at: wire.created_at,
         })
     }
 }
@@ -1277,7 +1279,9 @@ pub struct AppletPackage {
     pub endpoint_policy: AppletEndpointPolicy,
     /// HTTP message signature key ref / accepted algorithms.
     pub webhook_signature_policy: WebhookSignaturePolicy,
+    #[serde(rename = "events_subscribed")]
     pub receive_events: bool,
+    #[serde(rename = "signals_subscribed")]
     pub receive_signals: bool,
     pub rate_limited: bool,
     /// Max transaction events / payload bytes / rate-limit hint
@@ -1406,14 +1410,14 @@ impl AppletPackage {
         Ok(())
     }
 
-    /// Canonical SHA256 over the package with `package_digest` **and**
-    /// `proof` cleared, so the digest never depends on itself or the
-    /// signature.
+    /// Package identity is independent of both the derived epoch and the outer proof.
     pub fn compute_package_digest(&self) -> Result<Hash> {
         self.validate_package_id()?;
-        let mut bare = self.clone();
-        bare.package_digest = None;
-        bare.proof = None;
+        let mut bare = serde_json::to_value(self)?;
+        let fields = bare.as_object_mut().expect("package object");
+        for name in ["proof", "package_digest", "registration_epoch"] {
+            fields.remove(name);
+        }
         Hash::new(canonical::canonical_sha256(&bare)?).map_err(Into::into)
     }
 
@@ -1433,22 +1437,43 @@ impl AppletPackage {
         verification_method: &DidUrl,
     ) -> Result<()> {
         self.validate_package_id()?;
-        let mut unsigned = self.clone();
-        unsigned.proof = None;
-        let canonical_bytes = canonical::canonical_json_bytes(&unsigned)?;
-        let payload_digest = Hash::new(canonical::sha256_digest(&canonical_bytes))?;
-        let signature = signer.sign_payload(&canonical_bytes)?;
-        self.proof = Some(DetachedProof {
-            kind: proof_kind::DETACHED_JWS.to_owned(),
-            verification_method: verification_method.to_owned(),
-            payload_digest,
+        if signer.verification_method_id() != verification_method {
+            return Err(WireError::Protocol(
+                "package signer does not match verification method".into(),
+            ));
+        }
+        let mut proof = DetachedProof {
+            verification_method: verification_method.clone(),
             created_at: Utc::now(),
             domain: None,
             audience: None,
-            jws: signature.jws,
-            extra: XExtensionMap::default(),
-        });
+            signature: String::new(),
+        };
+        proof.signature = arkret_canonical::base64url_encode(
+            signer.sign_raw(&self.package_proof_transcript(&proof)?)?,
+        );
+        self.proof = Some(proof);
         Ok(())
+    }
+
+    /// Recompute the complete publisher binding from the original package.
+    pub fn package_proof_transcript(&self, proof: &DetachedProof) -> Result<Vec<u8>> {
+        let mut unsigned = self.clone();
+        unsigned.proof = None;
+        let context = arkret_wire::ProofContextId::APPLET_PACKAGE_PROOF_V1;
+        let mut binding = serde_json::to_value(proof)?;
+        binding
+            .as_object_mut()
+            .expect("proof object")
+            .remove("signature");
+        binding["context"] = context.into();
+        binding["payload_digest"] = arkret_canonical::canonical_sha256(&unsigned)?.into();
+        binding["applet_id"] = serde_json::to_value(&self.applet_id)?;
+        binding["controller_principal_id"] = serde_json::to_value(&self.controller_principal_id)?;
+        let mut bytes = context.as_bytes().to_vec();
+        bytes.push(b'\n');
+        bytes.extend(canonical::canonical_json_bytes(&binding)?);
+        Ok(bytes)
     }
 
     /// Validate the digest-stamped, signed package against the spec §1a required
@@ -1594,7 +1619,6 @@ impl AppletPackage {
                         .to_owned(),
                 )
             })?,
-            created_at: self.created_at,
         })
     }
 }

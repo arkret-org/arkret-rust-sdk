@@ -197,6 +197,7 @@ pub const POLL_CLOSE_MLS_CONTENT_TYPE: &str = "application/vnd.arkret.poll-close
 pub enum PollClosePayload {
     Plaintext {
         strand_id: arkret_wire::StrandId,
+        #[serde(rename = "poll_message_id")]
         poll_ref: MessageId,
     },
     Encrypted {
@@ -242,6 +243,7 @@ fn deserialize_poll_close_envelope<'de, D: serde::Deserializer<'de>>(
 #[serde(deny_unknown_fields)]
 pub struct PollClosePlaintext {
     pub kind: PollCloseContentKind,
+    #[serde(rename = "poll_message_id")]
     pub poll_ref: MessageId,
 }
 

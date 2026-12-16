@@ -100,7 +100,7 @@ impl Client {
         Ok(())
     }
 
-    /// Send a batch of encrypted Signal envelopes (`POST /_arkret/self/signal`, 1..=64 items).
+    /// Send a batch of encrypted Signal envelopes (`POST /_arkret/self/signals`, 1..=64 items).
     pub async fn signal_send_batch(
         &self,
         batch: &SignalBatchSubmitRequestBody,
@@ -126,6 +126,9 @@ impl Client {
         for envelope in &batch.signals {
             envelope.validate_structural()?;
         }
+        if arkret_canonical::canonical_json_bytes(batch)?.len() > 1_048_576 {
+            return Err(Error::Protocol("Signal batch exceeds 1 MiB".into()));
+        }
         let request = self.canonical_json_body(
             self.operation_request(Operation::SelfSignalCommandSendV1)?,
             batch,
@@ -145,7 +148,34 @@ impl Client {
             .to_owned();
         let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
         let start_to_full_response = started.elapsed();
-        let outcome = serde_json::from_slice(&body)?;
+        let outcome: SignalBatchSubmitResponseBody = serde_json::from_slice(&body)?;
+        if outcome.results.len() != batch.signals.len() {
+            return Err(Error::Protocol(
+                "Signal batch outcome count mismatch".into(),
+            ));
+        }
+        for (item, envelope) in outcome.results.iter().zip(&batch.signals) {
+            let digest = envelope.envelope_digest()?;
+            match item {
+                SignalBatchItemOutcome::Accepted {
+                    accepted: true,
+                    scope_ref,
+                    envelope_digest,
+                    ..
+                }
+                | SignalBatchItemOutcome::Rejected {
+                    accepted: false,
+                    scope_ref,
+                    envelope_digest,
+                    ..
+                } if *scope_ref == envelope.scope_ref && *envelope_digest == digest => (),
+                _ => {
+                    return Err(Error::Protocol(
+                        "Signal batch outcome does not match the submitted envelope".into(),
+                    ));
+                }
+            }
+        }
         Ok((
             outcome,
             SignalSendTransportObservation {
@@ -300,7 +330,7 @@ mod tests {
             .unwrap()
             .build()
             .unwrap();
-        assert_eq!(request.url().path(), "/_arkret/self/signal/subscribe");
+        assert_eq!(request.url().path(), "/_arkret/self/signals/subscribe");
         assert!(request.url().query().is_none());
         assert_eq!(
             request.headers().get("accept").unwrap(),

@@ -20,9 +20,6 @@ use arkret_models_collaboration::event_query::{
 use arkret_models_collaboration::exact_current_state::{
     ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
-use arkret_models_collaboration::strand_watch_operations::{
-    StrandWatchCurrentRequestBody, StrandWatchCurrentResponseBody,
-};
 use arkret_models_collaboration::sync_frames::committed_event_subscribe::{
     CommittedEventStreamTrace, CommittedEventSubscribeFrame,
 };
@@ -65,6 +62,7 @@ pub struct CommittedEventSubscribeOptions {
     actor_ids: Vec<ActorId>,
     after: Option<String>,
     catchup: bool,
+    include_authority_signatures: Option<bool>,
 }
 
 impl CommittedEventSubscribeOptions {
@@ -95,6 +93,12 @@ impl CommittedEventSubscribeOptions {
     #[must_use]
     pub const fn catchup(mut self, catchup: bool) -> Self {
         self.catchup = catchup;
+        self
+    }
+
+    #[must_use]
+    pub const fn include_authority_signatures(mut self, include: bool) -> Self {
+        self.include_authority_signatures = Some(include);
         self
     }
 
@@ -346,6 +350,7 @@ impl Client {
     ) -> Result<StreamScanResponseBody> {
         let mut cursor = after_position;
         let mut collected = StreamScanResponseBody {
+            endpoint_auth_bundles: Vec::new(),
             committed_events: Vec::new(),
             readable_floor: None,
             truncated: false,
@@ -369,6 +374,21 @@ impl Client {
                     ));
                 }
                 collected.readable_floor = Some(floor);
+            }
+            for row in page.endpoint_auth_bundles {
+                match collected.endpoint_auth_bundles.binary_search_by(|cached| {
+                    cached
+                        .endpoint_auth_bundle_id
+                        .cmp(&row.endpoint_auth_bundle_id)
+                }) {
+                    Ok(at) if collected.endpoint_auth_bundles[at] != row => {
+                        return Err(Error::Protocol(
+                            "stream page endpoint bundle conflict".into(),
+                        ));
+                    }
+                    Ok(_) => {}
+                    Err(at) => collected.endpoint_auth_bundles.insert(at, row),
+                }
             }
             collected.committed_events.extend(page.committed_events);
             match (page.truncated, last_position) {
@@ -400,12 +420,15 @@ impl Client {
         event_id: &EventId,
     ) -> Result<EventDeliveryStatusResponseBody> {
         reject_path_segment(event_id.as_str())?;
-        let path = bind(Operation::SelfEventsReadDeliveryStatusV1, event_id)?;
+        let path = bind(
+            Operation::SelfCommittedEventDeliveryStatusResourceGetV1,
+            event_id,
+        )?;
         self.send_json(self.operation_request(path)?).await
     }
 
     /// Fetch the authority-signed typed snapshot manifest for one Realm
-    /// (`ak.self.realm_state_snapshot.read.manifest_head.v1`).
+    /// (`ak.self.realm_state_snapshot.head.read.resolve.v1`).
     ///
     /// This is the bootstrap materialization: a signed set of typed current
     /// results plus one head per visible stream. It is not a replay container
@@ -416,13 +439,15 @@ impl Client {
         &self,
         stream_ref: &StreamRef,
     ) -> Result<RealmStateSnapshot> {
-        let builder = self
-            .operation_request(Operation::SelfRealmStateSnapshotReadManifestHeadV1)?
-            .query(&[(
-                "stream_ref",
-                arkret_canonical::canonical::canonical_json_string(stream_ref)?,
-            )]);
-        let snapshot: RealmStateSnapshot = self.send_json(builder).await?;
+        let snapshot: RealmStateSnapshot = self
+            .send_operation(
+                Operation::SelfRealmStateSnapshotHeadReadResolveV1,
+                &arkret_wire::SnapshotHeadRequestBody {
+                    stream_ref: stream_ref.clone(),
+                    include_authority_signatures: None,
+                },
+            )
+            .await?;
         if snapshot.current_state_entries.iter().any(|entry| {
             matches!(
                 entry,
@@ -513,30 +538,13 @@ impl Client {
     ) -> Result<crate::request::PlannedRequest> {
         reject_path_segment(snapshot_id.as_str())?;
         let path = bind(
-            Operation::SelfRealmStateSnapshotReadByRefV1,
+            Operation::SelfRealmStateSnapshotResourceGetV1,
             snapshot_id.as_str(),
         )?;
         Ok(self.operation_request(path)?.query(&[(
             "stream_ref",
             arkret_canonical::canonical::canonical_json_string(stream_ref)?,
         )]))
-    }
-
-    /// Read one exact watch cell from the governing Station's durable typed
-    /// reducer. A written clear returns `Current` with `value: Cleared(())`,
-    /// distinct from `NeverWritten`.
-    pub async fn strand_watch_current(
-        &self,
-        request: &StrandWatchCurrentRequestBody,
-    ) -> Result<StrandWatchCurrentResponseBody> {
-        request.validate()?;
-        let outcome: StrandWatchCurrentResponseBody = self
-            .send_operation(Operation::SelfStrandWatchReadCurrentV1, request)
-            .await?;
-        outcome
-            .validate_for_request(request)
-            .map_err(|error| Error::Protocol(error.to_owned()))?;
-        Ok(outcome)
     }
 
     /// Read one exact Relation primary-domain or moderation-target current
@@ -572,24 +580,20 @@ impl Client {
             reqwest::header::ACCEPT,
             reqwest::header::HeaderValue::from_static("application/x-ndjson"),
         );
-        let mut builder = self
+        let parameters =
+            arkret_models_collaboration::sync_frames::websocket::WebSocketEventsOpenParameters {
+                stream_refs: (!options.stream_refs.is_empty()).then(|| options.stream_refs.clone()),
+                actor_ids: (!options.actor_ids.is_empty()).then(|| options.actor_ids.clone()),
+                after: options.after.clone(),
+                catchup: options.catchup.then_some(true),
+                include_authority_signatures: options.include_authority_signatures,
+            };
+        parameters.validate()?;
+        let builder = self
             .request_unbounded(Operation::SelfCommittedEventStreamSubscribeV1)?
-            .headers(accept);
-        for stream_ref in &options.stream_refs {
-            builder = builder.query(&[(
-                "stream_refs",
-                arkret_canonical::canonical::canonical_json_string(stream_ref)?,
-            )]);
-        }
-        for actor_id in options.encoded_actor_ids()? {
-            builder = builder.query(&[("actor_ids", actor_id)]);
-        }
-        if let Some(after) = options.after.as_deref() {
-            builder = builder.query(&[("after", after)]);
-        }
-        if options.catchup {
-            builder = builder.query(&[("catchup", true)]);
-        }
+            .headers(accept)
+            .header("content-type", "application/json")
+            .body(arkret_canonical::canonical_json_bytes(&parameters)?);
         crate::client_internals::validate_request_builder(&builder)?;
         Ok(builder)
     }
@@ -662,7 +666,11 @@ impl Client {
             };
         Ok(CommittedEventSubscribeFrameStream {
             inner,
-            trace: CommittedEventStreamTrace::new(options.catchup, options.after.clone()),
+            trace: CommittedEventStreamTrace::for_selection(
+                options.catchup,
+                options.after.clone(),
+                options.stream_refs.clone(),
+            ),
             failed: false,
         })
     }
@@ -704,7 +712,7 @@ mod tests {
         assert_eq!(
             request.url().path(),
             format!(
-                "/_arkret/self/realm-state-snapshot/{}",
+                "/_arkret/self/realm-state-snapshots/{}",
                 snapshot_id.as_str()
             )
         );
@@ -756,7 +764,7 @@ mod tests {
     }
 
     #[test]
-    fn subscribe_request_carries_the_ndjson_selector_query() {
+    fn subscribe_request_carries_the_ndjson_selector_body() {
         let options = CommittedEventSubscribeOptions::new()
             .stream(StreamRef::Realm { realm_id: realm(1) })
             .stream(StreamRef::Realm { realm_id: realm(2) })
@@ -771,10 +779,13 @@ mod tests {
             request.url().path(),
             "/_arkret/self/committed-events/subscribe"
         );
-        let query = request.url().query().unwrap();
-        assert_eq!(query.matches("stream_refs=").count(), 2);
-        assert!(query.contains("after=ak%3Acursor%3Aabc"));
-        assert!(query.contains("catchup=true"));
+        assert_eq!(request.method(), reqwest::Method::POST);
+        assert!(request.url().query().is_none());
+        let body: serde_json::Value =
+            serde_json::from_slice(request.body().unwrap().as_bytes().unwrap()).unwrap();
+        assert_eq!(body["stream_refs"].as_array().unwrap().len(), 2);
+        assert_eq!(body["after"], "ak:cursor:abc");
+        assert_eq!(body["catchup_requested"], true);
         assert_eq!(
             request.headers().get("accept").unwrap(),
             "application/x-ndjson"
@@ -782,7 +793,7 @@ mod tests {
     }
 
     #[test]
-    fn repeated_actor_query_preserves_each_complete_identity_as_jcs() {
+    fn actor_selection_body_preserves_each_complete_identity_as_jcs() {
         let actor = |station: &str| {
             ActorId::account(arkret_wire::AccountId::new(
                 "ak:did_core:web:alice.example".parse().unwrap(),
@@ -799,25 +810,15 @@ mod tests {
             .unwrap()
             .build()
             .unwrap();
-        let actors: Vec<_> = request
-            .url()
-            .query_pairs()
-            .filter(|(name, _)| name == "actor_ids")
-            .map(|(_, value)| value.into_owned())
-            .collect();
+        assert!(request.url().query().is_none());
+        let body = request.body().unwrap().as_bytes().unwrap();
         assert_eq!(
-            actors,
-            vec![
-                String::from_utf8(arkret_canonical::canonical_json_bytes(&first).unwrap()).unwrap(),
-                String::from_utf8(arkret_canonical::canonical_json_bytes(&second).unwrap())
-                    .unwrap(),
-            ]
+            body,
+            arkret_canonical::canonical_json_bytes(
+                &serde_json::json!({"actor_ids":[first,second]})
+            )
+            .unwrap()
         );
-        assert!(request.url().query().unwrap().contains("%7B"));
-        assert_ne!(actors[0], actors[1]);
-        for (encoded, expected) in actors.iter().zip([first.clone(), second]) {
-            assert_eq!(serde_json::from_str::<ActorId>(encoded).unwrap(), expected);
-        }
         assert!(
             CommittedEventSubscribeOptions::new()
                 .actor(first.clone())
@@ -844,6 +845,7 @@ mod tests {
     async fn terminal_frame_stops_local_iteration() {
         let frames = vec![
             Ok(CommittedEventSubscribeFrame {
+                stream_heads: None,
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
                 stream_ref: None,
                 cursor: None,
@@ -851,6 +853,7 @@ mod tests {
                 reconnect_after_ms: None,
             }),
             Ok(CommittedEventSubscribeFrame {
+                stream_heads: None,
                 kind: CommittedEventSubscribeFrameKind::ResyncRequired,
                 stream_ref: None,
                 cursor: None,
@@ -858,6 +861,7 @@ mod tests {
                 reconnect_after_ms: Some(1_000),
             }),
             Ok(CommittedEventSubscribeFrame {
+                stream_heads: None,
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
                 stream_ref: None,
                 cursor: None,

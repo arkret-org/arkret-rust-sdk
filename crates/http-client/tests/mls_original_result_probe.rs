@@ -68,12 +68,14 @@ fn original() -> (PeerAuthoritySubmitRequestBody, ProducerVerificationContext) {
     };
     let request =
         PeerAuthoritySubmitRequestBody::AuthorityForwardMls(PeerAuthorityForwardMlsRequestBody {
+            endpoint_auth_bundles: Vec::new(),
             branch: AuthorityForwardBranch::AuthorityForward,
             mls_submission: submission.for_origin_forward(None),
             mls_group_state_material: MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
             mls_add_claim_sources: None,
             content_backup_sources: None,
             producer_device_evidence: None,
+            service_resolutions: vec![],
             producer_agent_evidence: None,
         });
     (request, context)
@@ -128,7 +130,12 @@ fn pure_probe_keeps_verified_producer_and_immutable_original_boundaries() {
 async fn verified_original_probe_uses_the_standard_typed_peer_http_endpoint() {
     let (request, context) = original();
     let verified = VerifiedSubmission::verify(request, |_| Ok(context.clone())).unwrap();
-    let expected = arkret_canonical::canonical_json_bytes(&verified).unwrap();
+    let expected = arkret_canonical::canonical_json_bytes(&verified.http_body()).unwrap();
+    let key = verified
+        .http_idempotency_key()
+        .unwrap()
+        .as_uuid()
+        .to_string();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let base = format!("http://{address}/");
@@ -171,6 +178,14 @@ async fn verified_original_probe_uses_the_standard_typed_peer_http_endpoint() {
                 .filter_map(|line| line.split_once(':'))
                 .map(|(key, value)| (key.to_ascii_lowercase(), value.trim().to_owned()))
                 .collect();
+            assert_eq!(
+                headers
+                    .iter()
+                    .filter(|(name, _)| name == "idempotency-key")
+                    .map(|(_, value)| value)
+                    .collect::<Vec<_>>(),
+                vec![&key]
+            );
             let length: usize = headers
                 .iter()
                 .find(|(key, _)| key == "content-length")
@@ -195,7 +210,7 @@ async fn verified_original_probe_uses_the_standard_typed_peer_http_endpoint() {
                 &public,
                 &SignatureVerificationPolicy::for_scenario(
                     HttpSignatureScenario::ServiceToServiceV1,
-                    &["content-digest"],
+                    &["content-digest", "idempotency-key"],
                 )
                 .unwrap(),
                 chrono::Utc::now().timestamp(),
@@ -229,6 +244,7 @@ async fn verified_original_probe_uses_the_standard_typed_peer_http_endpoint() {
     let sent = server.await.unwrap();
     assert_eq!(sent, expected);
     let sent: serde_json::Value = serde_json::from_slice(&sent).unwrap();
+    assert!(sent["mls_submission"].get("idempotency_key").is_none());
     assert!(sent.get("producer_device_evidence").is_none());
     assert!(sent.get("producer_agent_evidence").is_none());
 }

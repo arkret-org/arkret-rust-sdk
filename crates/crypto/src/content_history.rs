@@ -148,7 +148,7 @@ pub fn derive_content_key(
             "content root commitment mismatch".to_owned(),
         ));
     }
-    let context_hash = Sha256::digest(canonical_json_bytes(context)?);
+    let context_hash = Sha256::digest(canonical_json_bytes(&context.kdf_context())?);
     let key = Zeroizing::new(crate::mls_exporter::mls_expand_with_label(
         root.expose(),
         CONTENT_KEY_LABEL,
@@ -162,7 +162,7 @@ pub fn derive_content_key(
 
 pub fn content_key_commitment(context: &ContentContext, key: &[u8; 16]) -> Result<Hash> {
     context.validate()?;
-    crate::key_commitment::content_key_commitment_sha256(context, key)
+    crate::key_commitment::content_key_commitment_sha256(&context.kdf_context(), key)
 }
 
 pub fn derive_attachment_content_key(
@@ -276,6 +276,7 @@ pub fn open_content_from_granted_key(
 struct GrantHeader<'a> {
     recipient: &'a arkret_models_crypto::ContentEndpoint,
     recipient_hpke_key_base64url: &'a str,
+    #[serde(rename = "recipient_key_event_id")]
     recipient_key_event_ref: &'a arkret_wire::EventId,
     history_cut: &'a arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

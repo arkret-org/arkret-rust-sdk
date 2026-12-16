@@ -10,13 +10,13 @@ use arkret_models_collaboration::authority_commit::{
 };
 #[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 use arkret_models_collaboration::contact_operations::{
-    ContactAcceptRequestBody, ContactCommitRequestBody, ContactOperationRequestBody,
-    ContactRejectRequestBody, ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
+    ContactAcceptRequestBody, ContactOperationRequestBody, ContactRejectRequestBody,
+    ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
 };
 #[cfg(feature = "extension-submission")]
 use arkret_models_collaboration::message_authoring::MessageSubmitRequestBody;
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
-use arkret_models_collaboration::sidecar_operations::SidecarEnsureRequestBody;
+use arkret_models_collaboration::sidecar_operations::SidecarEnsureJournalEntry;
 #[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 use arkret_models_integration::{
     AppletInstallRequestBody, AppletRevokeRequestBody, AppletTransactionRequestBody,
@@ -66,30 +66,29 @@ fn canonical_shape<T: serde::Serialize>(request: &T) -> arkret_wire::Result<()> 
 
 #[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
-    ContactCommitRequestBody,
-    self,
-    vec![&self.signed_event],
-    canonical_shape(self)
-);
-#[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
-request!(
     ContactRejectRequestBody,
     self,
-    match self {
-        Self::Prepare(_) => Vec::new(),
-        Self::Commit(value) => vec![&value.signed_event],
-    },
-    canonical_shape(self)
+    vec![&self.signed_event],
+    if self.signed_event.kind == arkret_wire::EventKind::ContactRejected {
+        canonical_shape(self)
+    } else {
+        Err(arkret_wire::WireError::Protocol(
+            "Contact event kind differs from command".into(),
+        ))
+    }
 );
 #[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactScopeUpdateRequestBody,
     self,
-    match self {
-        Self::Prepare(_) => Vec::new(),
-        Self::Commit(value) => vec![&value.signed_event],
-    },
-    canonical_shape(self)
+    vec![&self.signed_event],
+    if self.signed_event.kind == arkret_wire::EventKind::ContactScopeUpdate {
+        canonical_shape(self)
+    } else {
+        Err(arkret_wire::WireError::Protocol(
+            "Contact event kind differs from command".into(),
+        ))
+    }
 );
 
 request!(
@@ -149,15 +148,15 @@ request!(
 request!(
     AgentProvisionRequestBody,
     self,
-    match self {
-        Self::Prepare(_) => Vec::new(),
-        Self::Commit(value) => vec![&value.provision_event.event],
-    },
-    canonical_shape(self)
+    vec![&self.provision_event.event, &self.genesis_event.event],
+    {
+        self.validate()?;
+        canonical_shape(self)
+    }
 );
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 request!(
-    SidecarEnsureRequestBody,
+    SidecarEnsureJournalEntry,
     self,
     vec![&self.create_event, &self.main_strand_event],
     self.validate_shape()
@@ -166,31 +165,40 @@ request!(
 request!(
     ContactOperationRequestBody,
     self,
-    match self {
-        Self::Prepare(_) => Vec::new(),
-        Self::Commit(value) => vec![&value.signed_event],
-    },
-    canonical_shape(self)
+    vec![&self.signed_event],
+    if self.signed_event.kind == arkret_wire::EventKind::ContactRequested {
+        canonical_shape(self)
+    } else {
+        Err(arkret_wire::WireError::Protocol(
+            "Contact event kind differs from command".into(),
+        ))
+    }
 );
 #[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactAcceptRequestBody,
     self,
-    match self {
-        Self::Prepare(_) => Vec::new(),
-        Self::Commit(value) => vec![&value.signed_event],
-    },
-    canonical_shape(self)
+    vec![&self.signed_event],
+    if self.signed_event.kind == arkret_wire::EventKind::ContactAccepted {
+        canonical_shape(self)
+    } else {
+        Err(arkret_wire::WireError::Protocol(
+            "Contact event kind differs from command".into(),
+        ))
+    }
 );
 #[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
 request!(
     ContactTombstoneRequestBody,
     self,
-    match self {
-        Self::Prepare(_) => Vec::new(),
-        Self::Commit(value) => vec![&value.signed_event],
-    },
-    canonical_shape(self)
+    vec![&self.signed_event],
+    if self.signed_event.kind == arkret_wire::EventKind::ContactTombstone {
+        canonical_shape(self)
+    } else {
+        Err(arkret_wire::WireError::Protocol(
+            "Contact event kind differs from command".into(),
+        ))
+    }
 );
 request!(
     AccountRegisterRequestBody,
@@ -280,6 +288,13 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
         match self {
             Self::AuthorityForwardEvent(value) => vec![&value.event_submission.event],
             Self::AuthorityForwardMls(value) => vec![&value.mls_submission.commit_event],
+            Self::AuthorityForwardDirectConversation(value) => value
+                .direct_conversation_founding_forward
+                .unit
+                .events
+                .iter()
+                .map(|row| &row.event)
+                .collect(),
             Self::AuthorityForwardCompensation(value) => {
                 vec![&value.atomic_submission.event_submission.event]
             }
@@ -306,7 +321,9 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
         match self {
             Self::AuthorityForwardEvent(_) => Vec::new(),
             Self::AuthorityForwardMls(_) => Vec::new(),
-            Self::AuthorityForwardCompensation(_) => Vec::new(),
+            Self::AuthorityForwardCompensation(_) | Self::AuthorityForwardDirectConversation(_) => {
+                Vec::new()
+            }
 
             Self::CommittedReplication(value) => value
                 .replications

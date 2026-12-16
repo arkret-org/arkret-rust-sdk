@@ -87,11 +87,6 @@ struct AccountDataSetPayloadWire {
     encrypted_payload: Option<BTreeMap<String, Value>>,
     #[serde(default)]
     tombstone: Option<bool>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp"
-    )]
-    updated_at: Option<DateTime<Utc>>,
 }
 
 impl<'de> Deserialize<'de> for AccountDataSetPayload {
@@ -111,7 +106,6 @@ impl<'de> Deserialize<'de> for AccountDataSetPayload {
             body: wire.body,
             encrypted_payload: wire.encrypted_payload,
             tombstone: wire.tombstone.unwrap_or(false),
-            updated_at: wire.updated_at,
         };
         payload.validate().map_err(de::Error::custom)?;
         Ok(payload)

@@ -27,6 +27,7 @@ pub struct MediaIceConfigurationRequestBody {
     pub call_id: CallId,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
+    #[serde(rename = "ice_transport_kind")]
     pub mode: MediaIceMode,
 }
 
@@ -153,18 +154,21 @@ pub struct CallMediaDesiredMedia {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "audio_enabled")]
     pub audio: Option<bool>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "video_enabled")]
     pub video: Option<bool>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "screen_share_enabled")]
     pub screen: Option<bool>,
 }
 
@@ -183,6 +187,7 @@ pub struct CallMediaTokenExchangeRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "delegated_grant_ids")]
     pub capability_refs: Option<Vec<GrantId>>,
     #[serde(
         default,
@@ -202,6 +207,41 @@ pub struct PeerCallMediaTokenRequestBody {
     pub nonce: String,
     pub endpoint_signer: MediaEndpointSigner,
     pub request: CallMediaTokenExchangeRequestBody,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub consent_admission_cut: Option<ConsentAdmissionCut>,
+}
+
+/// A caller Station's bounded decision for one signed peer invocation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConsentAdmissionCut {
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub evaluated_at: DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: DateTime<Utc>,
+}
+
+impl ConsentAdmissionCut {
+    pub fn validate(
+        &self,
+        now: DateTime<Utc>,
+        invitation_expires_at: DateTime<Utc>,
+    ) -> arkret_wire::Result<()> {
+        if self.evaluated_at > now
+            || self.expires_at <= now
+            || self.expires_at > invitation_expires_at
+            || self.expires_at - self.evaluated_at > chrono::Duration::seconds(10)
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "media consent cut is outside its invitation or admission window".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Closed media backend registry used by both focus selection and token exchange.
@@ -214,8 +254,11 @@ pub use crate::events_payloads::call::ParticipantBinding as CallMediaParticipant
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ArkretNativeMediaPermissions {
+    #[serde(rename = "audio_enabled")]
     pub audio: bool,
+    #[serde(rename = "video_enabled")]
     pub video: bool,
+    #[serde(rename = "screen_share_enabled")]
     pub screen: bool,
 }
 
@@ -236,22 +279,15 @@ pub struct ArkretNativeMediaTokenPayload {
     pub media: ArkretNativeMediaPermissions,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum ArkretNativeMediaSignatureAlgorithm {
-    #[serde(rename = "Ed25519")]
-    Ed25519,
-}
-
 /// Closed object token used only by the `arkret_native` backend binding.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ArkretNativeMediaBackendToken {
+    #[serde(rename = "verification_method")]
     pub kid: DidUrl,
     pub payload: ArkretNativeMediaTokenPayload,
     pub signature: String,
-    pub signature_algorithm: ArkretNativeMediaSignatureAlgorithm,
 }
 
 /// Wire token shape. The containing outcome validates this structural branch
@@ -309,7 +345,24 @@ impl TryFrom<CallMediaTokenExchangeOutcomeWire> for CallMediaTokenExchangeRespon
 
     fn try_from(value: CallMediaTokenExchangeOutcomeWire) -> Result<Self, Self::Error> {
         match (&value.backend_kind, &value.backend_token) {
-            (MediaBackendKind::ArkretNative, MediaBackendToken::ArkretNative(_)) => {}
+            (MediaBackendKind::ArkretNative, MediaBackendToken::ArkretNative(token)) => {
+                let payload = &token.payload;
+                if payload.call_id != value.call_id
+                    || payload.focus_id != value.focus_id
+                    || payload.participant_id != value.participant_id
+                    || payload.expires_at != value.expires_at
+                    || payload.issued_at >= payload.expires_at
+                    || payload.media.audio != value.media.audio
+                    || payload.media.video != value.media.video
+                    || payload.media.screen != value.media.screen
+                    || !arkret_canonical::base64url_decode(&token.signature).is_ok_and(|bytes| {
+                        bytes.len() == 64
+                            && arkret_canonical::base64url_encode(bytes) == token.signature
+                    })
+                {
+                    return Err("native media token does not bind the exchange result");
+                }
+            }
             (MediaBackendKind::ArkretNative, MediaBackendToken::Opaque(_)) => {
                 return Err("arkret_native backend_token must be the typed object branch");
             }
@@ -433,5 +486,32 @@ impl CallMediaTokenExchangeResponseBody {
                 .map_err(|error| arkret_wire::WireError::Protocol(error.into()))?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod admission_tests {
+    use super::*;
+
+    #[test]
+    fn consent_cut_is_bounded_by_invitation_and_ten_seconds() {
+        let at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let expires = at + chrono::Duration::seconds(10);
+        let mut cut = ConsentAdmissionCut {
+            evaluated_at: at,
+            expires_at: expires,
+        };
+        cut.validate(at, expires).unwrap();
+        assert!(cut.validate(expires, expires).is_err());
+        assert!(
+            cut.validate(at, expires - chrono::Duration::milliseconds(1))
+                .is_err()
+        );
+        assert!(
+            cut.validate(at - chrono::Duration::milliseconds(1), expires)
+                .is_err()
+        );
+        cut.expires_at += chrono::Duration::milliseconds(1);
+        assert!(cut.validate(at, cut.expires_at).is_err());
     }
 }

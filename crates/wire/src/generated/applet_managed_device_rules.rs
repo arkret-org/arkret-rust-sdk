@@ -45,8 +45,8 @@ pub const fn applet_managed_device_scope_rule(
             CapabilityActionId::SelfBlobResourceHeadV1,
             CapabilityActionId::ObjectReadContent,
         ]),
-        ServiceOperationId::SelfBlobUploadCreateV1 => {
-            ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::SelfBlobUploadCreateV1])
+        ServiceOperationId::SelfBlobCommandUploadV1 => {
+            ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::SelfBlobCommandUploadV1])
         }
         ServiceOperationId::SelfDeviceMessagesCommandAckV1 => {
             ManagedDeviceScopeRule::DeviceControl(
@@ -67,21 +67,21 @@ pub const fn applet_managed_device_scope_rule(
         ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1 => {
             ManagedDeviceScopeRule::DeviceControl(ManagedDeviceControl::OwnExactKeypackageRevoke)
         }
-        ServiceOperationId::SelfKeysKeypackagesReadClaimV1 => {
+        ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
-        ServiceOperationId::SelfKeysKeypackagesUploadCreateV1 => {
+        ServiceOperationId::SelfKeysKeypackagesCommandUploadV1 => {
             ManagedDeviceScopeRule::DeviceControl(
                 ManagedDeviceControl::OwnScopeBoundKeypackageUpload,
             )
         }
-        ServiceOperationId::SelfMlsReadGroupStateMaterialV1 => {
+        ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
-        ServiceOperationId::SelfMlsReadRemovalTargetsV1 => {
+        ServiceOperationId::SelfMlsRemovalTargetReadResolveV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
-        ServiceOperationId::SelfMlsReadRosterAuthorityV1 => {
+        ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
         ServiceOperationId::SelfSignerKeysReadResolveV1 => {
@@ -99,18 +99,20 @@ pub const fn applet_managed_device_scope_rule(
         ServiceOperationId::SelfCommittedEventStreamSubscribeV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
-        ServiceOperationId::SelfRealmStateSnapshotReadByRefV1 => {
+        ServiceOperationId::SelfRealmStateSnapshotResourceGetV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
-        ServiceOperationId::SelfRealmStateSnapshotReadManifestHeadV1 => {
+        ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1 => {
             ManagedDeviceScopeRule::AllActions(&[CapabilityActionId::EventRead])
         }
         ServiceOperationId::SelfEventsCommandSubmitV1 => {
             ManagedDeviceScopeRule::SubmittedBusinessActions
         }
-        ServiceOperationId::SelfRealmActorReadMaterialV1 => ManagedDeviceScopeRule::DeviceControl(
-            ManagedDeviceControl::OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead,
-        ),
+        ServiceOperationId::SelfRealmActorMaterialReadResolveV1 => {
+            ManagedDeviceScopeRule::DeviceControl(
+                ManagedDeviceControl::OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead,
+            )
+        }
         ServiceOperationId::SelfKeysBackupsResourceReplaceV1 => {
             ManagedDeviceScopeRule::AllActionsAndControl {
                 actions: &[CapabilityActionId::SelfKeysBackupsResourceReplaceV1],
@@ -123,9 +125,9 @@ pub const fn applet_managed_device_scope_rule(
                 control: ManagedDeviceControl::NativeRootBackup,
             }
         }
-        ServiceOperationId::SelfKeysBackupsCommandIssueUnlockChallengeV1 => {
+        ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1 => {
             ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupsCommandIssueUnlockChallengeV1],
+                actions: &[CapabilityActionId::SelfKeysBackupUnlockChallengeCommandIssueV1],
                 control: ManagedDeviceControl::NativeRootBackup,
             }
         }
@@ -135,7 +137,7 @@ pub const fn applet_managed_device_scope_rule(
                 control: ManagedDeviceControl::NativeRootBackup,
             }
         }
-        ServiceOperationId::SelfKeysKeypackagesReadDisposalV1 => {
+        ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1 => {
             ManagedDeviceScopeRule::DeviceControl(ManagedDeviceControl::OwnExactKeypackageDisposal)
         }
         _ => return None,

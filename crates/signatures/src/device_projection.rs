@@ -11,7 +11,7 @@
 //!
 //! v1 resolves that the other way round: the origin Station signs the
 //! exact device projection, and that signature is the whole closure. PCR
-//! material stays behind `ak.self.identity.read.resolution_audit.v1`.
+//! material stays behind `ak.self.identity.resolution_audit.read.list.v1`.
 
 use arkret_models_crypto::{
     DeviceProjectionAttestation, DeviceProjectionAttestationCore, DeviceStatus,
@@ -362,6 +362,11 @@ mod tests {
     fn core() -> DeviceProjectionAttestationCore {
         let attested_at = Utc.with_ymd_and_hms(2026, 8, 15, 0, 0, 0).unwrap();
         DeviceProjectionAttestationCore {
+            endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+                "ak:endpoint_bundle:sha256:{}",
+                "a".repeat(64)
+            ))
+            .unwrap(),
             account_id: arkret_wire::AccountId::new(
                 DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
                 DidCoreId::new("ak:did_core:webvh:z6mkfixtureps").unwrap(),

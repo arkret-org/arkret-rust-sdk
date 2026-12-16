@@ -112,7 +112,7 @@ pub fn select_applet_management(
 ) -> Result<AppletManagementDecision, AppletManagementError> {
     let policies = policies.ok_or(AppletManagementError::IncompleteCurrent)?;
     let scoped_publication = context.operation == AppletPolicyOperation::Execute
-        && context.device_control == Some(ServiceOperationId::SelfKeysKeypackagesUploadCreateV1)
+        && context.device_control == Some(ServiceOperationId::SelfKeysKeypackagesCommandUploadV1)
         && context.content_action.is_none();
     let resources = context
         .resources
@@ -516,7 +516,7 @@ mod tests {
             managed_actor_id: Some(&actor),
             operation: AppletPolicyOperation::Execute,
             content_action: None,
-            device_control: Some(ServiceOperationId::SelfKeysKeypackagesUploadCreateV1),
+            device_control: Some(ServiceOperationId::SelfKeysKeypackagesCommandUploadV1),
             resources: Some(&resources),
             at: Utc::now(),
         };
@@ -534,7 +534,7 @@ mod tests {
             evaluate_applet_management(Some(&[]), &context),
             Err(AppletManagementError::InvalidOperationContext)
         );
-        context.device_control = Some(ServiceOperationId::SelfKeysKeypackagesUploadCreateV1);
+        context.device_control = Some(ServiceOperationId::SelfKeysKeypackagesCommandUploadV1);
         context.content_action = Some(CapabilityActionId::MessageCreate);
         assert_eq!(
             evaluate_applet_management(Some(&[]), &context),
@@ -548,7 +548,7 @@ mod tests {
         );
         context.device_control = None;
         for operation in [
-            ServiceOperationId::SelfBlobUploadCreateV1,
+            ServiceOperationId::SelfBlobCommandUploadV1,
             ServiceOperationId::SelfBlobResourceGetV1,
             ServiceOperationId::SelfBlobResourceHeadV1,
             ServiceOperationId::SelfBlobCommandPresignV1,

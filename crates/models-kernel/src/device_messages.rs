@@ -252,8 +252,7 @@ pub struct DeviceMessagesGetResponseBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_cursor: Option<String>,
     pub has_more: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limited: Option<bool>,
+
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lost: Option<bool>,
 }
@@ -345,7 +344,6 @@ mod tests {
             acknowledgement_token: None,
             next_cursor: None,
             has_more: false,
-            limited: None,
             lost: None,
         };
         outcome

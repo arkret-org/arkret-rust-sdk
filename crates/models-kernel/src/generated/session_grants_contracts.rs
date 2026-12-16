@@ -10,12 +10,13 @@
 pub struct AgentSessionGrantRequestBody {
     pub principal_id: DidCoreId,
     pub requested_scope: Vec<String>,
+    #[serde(rename = "agent_key_authorization_event_id")]
     pub agent_key_authorization_ref: EventId,
     pub agent_scope_request: RequestedAgentSessionGrantScope,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "approval_evidence_event_ids")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub approval_evidence_refs: Option<Vec<EventId>>,
-    pub dpop_binding_proof: SessionGrantDpopBindingProof,
     pub proof: AgentSessionGrantProof,
 }
 
@@ -51,5 +52,10 @@ pub struct AgentSessionGrantProof {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     pub verification_method: DidUrl,
+    pub holder_jkt: String,
+    pub issuer_id: DidCoreId,
+    pub operation_id: String,
+    pub http_method: String,
+    pub canonical_target_uri: String,
     pub signature: String,
 }

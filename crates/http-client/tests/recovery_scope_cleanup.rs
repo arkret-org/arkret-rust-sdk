@@ -45,7 +45,7 @@ fn server(body: Value, request: Value) -> (String, std::thread::JoinHandle<()>) 
             bytes.extend_from_slice(&buffer[..count]);
         };
         let headers = String::from_utf8_lossy(&bytes[..end]).to_ascii_lowercase();
-        assert!(headers.starts_with("post /_arkret/self/mls/recovery-scope-cleanup http/1.1"));
+        assert!(headers.starts_with("post /_arkret/self/mls/recovery-scopes/reconcile http/1.1"));
         assert!(headers.contains("authorization: dpop cleanup-session"));
         assert!(headers.contains("dpop: cleanup-proof"));
         let length = headers
@@ -108,7 +108,7 @@ async fn cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_discl
                     assert_eq!(
                         ServiceOperationId::from_http_request(&request.method, target.path())
                             .map(ServiceOperationId::as_str),
-                        Some(ServiceOperationId::SELF_MLS_COMMAND_RECONCILE_RECOVERY_SCOPE_V1)
+                        Some(ServiceOperationId::SELF_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1)
                     );
                     Ok("cleanup-proof".into())
                 },

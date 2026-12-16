@@ -218,7 +218,7 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
         .is_err()
     );
     snapshot.visible_stream_heads[0].stream_ref = stream;
-    snapshot.retention_and_history_floor.stream_floors[0].stream_ref = sibling.clone();
+    snapshot.retention_and_history_floor.stream_floors[0].stream_ref = sibling;
     assert!(
         own.check_snapshot_scope(
             &StreamRef::Realm {

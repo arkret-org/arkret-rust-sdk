@@ -125,7 +125,7 @@ pub struct PreparedInception {
     /// attached.
     #[zeroize(skip)]
     pub log_entry: Value,
-    /// Typed request body for `ak.root.identity.command.submit_did_operation.v1`.
+    /// Typed request body for `ak.root.identity.did_operation.command.submit.v1`.
     #[zeroize(skip)]
     pub submit_body: DidOperationSubmitRequestBody,
     /// Multibase ed25519 **public** key for the DID's verification method.
@@ -3082,9 +3082,10 @@ mod historical_verification_tests {
             agent_document_value(did, "https://station.example/", &controller, None).unwrap();
         let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
         let contract: Value = serde_json::from_slice(
-            &std::fs::read(artifacts.join("registry/did-document-contract-registry.json")).unwrap(),
+            &std::fs::read(artifacts.join("registry/contract-registry.json")).unwrap(),
         )
         .unwrap();
+        let contract = &contract["did_document_contract_registry"];
         let service_types: Vec<&str> = contract["arkret_service_types"]
             .as_array()
             .unwrap()

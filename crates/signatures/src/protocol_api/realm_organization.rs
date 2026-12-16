@@ -31,10 +31,11 @@ use crate::{Error, Result};
 /// `organization_id` DID document; this helper does not check that binding —
 /// the verifier does.
 pub fn realm_organization_statement_sign(
+    realm_id: &arkret_wire::RealmId,
     payload: &RealmOrganizationPayload,
     signing_key: &SigningKey,
 ) -> Result<RealmOrganizationPayload> {
-    let signing_bytes = realm_organization_statement_signing_bytes(payload)?;
+    let signing_bytes = realm_organization_statement_signing_bytes(realm_id, payload)?;
     let signature = signing_key.sign(&signing_bytes);
     let proof = NonEmptyString::new(base64url_encode(signature.to_bytes()))
         .map_err(|reason| Error::Protocol(reason.to_owned()))?;
@@ -77,7 +78,6 @@ mod tests {
     fn payload() -> RealmOrganizationPayload {
         RealmOrganizationPayload {
             statement_id: "org-stmt-1".to_owned(),
-            realm_id: realm_id(),
             organization_id: org_principal(),
             relationship: RealmOrganizationRelationship::Owner,
             status: RealmOrganizationStatus::Active,
@@ -117,7 +117,8 @@ mod tests {
         let signing_key = SigningKey::from_bytes(&[7u8; 32]);
         let verifying_key = signing_key.verifying_key();
 
-        let signed = realm_organization_statement_sign(&payload(), &signing_key).expect("sign ok");
+        let signed = realm_organization_statement_sign(&realm_id(), &payload(), &signing_key)
+            .expect("sign ok");
 
         let proof_b64 = match &signed.authorization.proof {
             SignatureMaterial::NonEmptyString(value) => value.clone(),
@@ -127,8 +128,8 @@ mod tests {
         let signature =
             ed25519_dalek::Signature::from_slice(&sig_bytes).expect("64-byte signature");
 
-        let signing_bytes =
-            realm_organization_statement_signing_bytes(&signed).expect("signing bytes");
+        let signing_bytes = realm_organization_statement_signing_bytes(&realm_id(), &signed)
+            .expect("signing bytes");
         verifying_key
             .verify_strict(&signing_bytes, &signature)
             .expect("verify_strict must pass");
@@ -137,7 +138,8 @@ mod tests {
     #[test]
     fn proof_is_unpadded_url_safe_base64() {
         let signing_key = SigningKey::from_bytes(&[9u8; 32]);
-        let signed = realm_organization_statement_sign(&payload(), &signing_key).unwrap();
+        let signed =
+            realm_organization_statement_sign(&realm_id(), &payload(), &signing_key).unwrap();
         let proof = match &signed.authorization.proof {
             SignatureMaterial::NonEmptyString(value) => value.clone(),
             SignatureMaterial::Variant1(_) => unreachable!(),
@@ -155,9 +157,9 @@ mod tests {
     fn signing_does_not_mutate_input_except_proof() {
         let signing_key = SigningKey::from_bytes(&[3u8; 32]);
         let original = payload();
-        let signed = realm_organization_statement_sign(&original, &signing_key).unwrap();
+        let signed =
+            realm_organization_statement_sign(&realm_id(), &original, &signing_key).unwrap();
         assert_eq!(signed.statement_id, original.statement_id);
-        assert_eq!(signed.realm_id, original.realm_id);
         assert_eq!(
             signed.authorization.verification_method,
             original.authorization.verification_method
@@ -187,10 +189,12 @@ mod tests {
                     }
                     _ => input.revokes_statement_id = Some(literal.clone()),
                 }
-                let signed = realm_organization_statement_sign(&input, &signing_key);
+                let signed = realm_organization_statement_sign(&realm_id(), &input, &signing_key);
                 if arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_err() {
                     assert!(signed.is_err());
-                    assert!(realm_organization_statement_signing_bytes(&input).is_err());
+                    assert!(
+                        realm_organization_statement_signing_bytes(&realm_id(), &input).is_err()
+                    );
                     continue;
                 }
                 if !arkret_canonical::canonical::is_nfc(&literal) {
@@ -200,7 +204,8 @@ mod tests {
                     continue;
                 }
                 let signed = signed.unwrap();
-                let bytes = realm_organization_statement_signing_bytes(&signed).unwrap();
+                let bytes =
+                    realm_organization_statement_signing_bytes(&realm_id(), &signed).unwrap();
                 let transcript: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
                 assert_eq!(transcript[field], literal);
                 let SignatureMaterial::NonEmptyString(proof) = &signed.authorization.proof else {

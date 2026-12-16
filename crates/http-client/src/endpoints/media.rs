@@ -56,13 +56,13 @@ impl Client {
         &self,
         request: &MediaIceConfigurationRequestBody,
     ) -> Result<MediaIceConfigurationResponseBody> {
-        self.send_operation(Operation::SelfMediaReadIceConfigV1, request)
+        self.send_operation(Operation::SelfRtcIceConfigurationReadResolveV1, request)
             .await
     }
 
     /// AKP-0010 — exchange a committed `session_focus` for a backend media
     /// token + `participant_binding` via
-    /// `ak.self.call.media.exchange.issue_token.v1` (`POST /_arkret/self/rtc/token`,
+    /// `ak.self.call.media_token.exchange.issue.v1` (`POST /_arkret/self/rtc/token`,
     /// `media-service-binding.md` §3).
     ///
     /// Returns the raw signed outcome; callers MUST verify the response against
@@ -75,7 +75,7 @@ impl Client {
         request: &CallMediaTokenExchangeRequestBody,
     ) -> Result<CallMediaTokenExchangeResponseBody> {
         request.validate()?;
-        self.send_operation(Operation::SelfCallMediaExchangeIssueTokenV1, request)
+        self.send_operation(Operation::SelfCallMediaTokenExchangeIssueV1, request)
             .await
     }
 }

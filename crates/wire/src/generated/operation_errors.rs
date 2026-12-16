@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=190
+// Entries: operations=188
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -21,17 +21,7 @@ impl ServiceOperationId {
 
 pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::AppletRegistrationUnauthorized),
-        OperationSpecificError::Reason(ReasonCode::AppletNamespaceMismatch),
-        OperationSpecificError::Reason(ReasonCode::QueueFull),
-        OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
-        OperationSpecificError::Code(ErrorCode::AppletRevoked),
-    ],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -45,8 +35,15 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[],
     &[],
     &[
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::PushTokenInvalid),
+        OperationSpecificError::Code(ErrorCode::AppletRegistrationUnauthorized),
+        OperationSpecificError::Reason(ReasonCode::AppletNamespaceMismatch),
+        OperationSpecificError::Reason(ReasonCode::QueueFull),
+        OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
+        OperationSpecificError::Code(ErrorCode::AppletRevoked),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::PushGatewayUnreachable),
@@ -62,6 +59,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::PushTokenInvalid),
     ],
     &[OperationSpecificError::Code(ErrorCode::PushTokenUnknown)],
+    &[
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::PushTokenInvalid),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+    ],
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
@@ -71,15 +73,51 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
+    &[],
+    &[
+        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeExpired),
+        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeAlreadyConsumed),
+        OperationSpecificError::Reason(ReasonCode::AccountBindingPrincipalMismatch),
+        OperationSpecificError::Reason(ReasonCode::CrossDomainReplayRejected),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::FoundingDeviceCommitmentMismatch),
+        OperationSpecificError::Reason(ReasonCode::IdentityCreationLeaseFenced),
+        OperationSpecificError::Reason(ReasonCode::InitialSessionRequestMismatch),
+        OperationSpecificError::Reason(ReasonCode::PcrGenesisConflict),
+        OperationSpecificError::Reason(ReasonCode::PcrGenesisUnitInvalid),
+        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
+        OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
+        OperationSpecificError::Code(ErrorCode::DeviceRevoked),
+        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
+        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+    ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Code(ErrorCode::ReauthenticationRequired),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
+    &[
+        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Reason(ReasonCode::IdentityCreationLeaseFenced),
         OperationSpecificError::Reason(ReasonCode::IdentityCreationAlreadyAccepted),
     ],
-    &[
-        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
-        OperationSpecificError::Code(ErrorCode::NotFound),
-    ],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -120,12 +158,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceGenerationFenced),
         OperationSpecificError::Code(ErrorCode::PolicyDenied),
     ],
-    &[],
-    &[
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
     &[
         OperationSpecificError::Code(ErrorCode::GrantAlreadyConsumed),
         OperationSpecificError::Code(ErrorCode::SessionLoggedOut),
@@ -141,102 +173,26 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceGenerationFenced),
     ],
     &[
-        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeExpired),
-        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeAlreadyConsumed),
-        OperationSpecificError::Reason(ReasonCode::AccountBindingPrincipalMismatch),
-        OperationSpecificError::Reason(ReasonCode::CrossDomainReplayRejected),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Reason(ReasonCode::FoundingDeviceCommitmentMismatch),
-        OperationSpecificError::Reason(ReasonCode::IdentityCreationLeaseFenced),
-        OperationSpecificError::Reason(ReasonCode::InitialSessionRequestMismatch),
-        OperationSpecificError::Reason(ReasonCode::PcrGenesisConflict),
-        OperationSpecificError::Reason(ReasonCode::PcrGenesisUnitInvalid),
-        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
-        OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
-        OperationSpecificError::Code(ErrorCode::DeviceRevoked),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::ReauthenticationRequired),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::SessionGrantNotFound),
         OperationSpecificError::Code(ErrorCode::SessionRevokeSelectorConflict),
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::SessionGrantReplayIndeterminate),
     ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
     &[
-        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
     ],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::KeyTransparencyProofMissing),
     ],
-    &[],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-        OperationSpecificError::Reason(ReasonCode::EgressPolicyDenied),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-        OperationSpecificError::Code(ErrorCode::MimiE2eeBoundaryUnmarked),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
-        OperationSpecificError::Code(ErrorCode::MimiRoomBindingEventInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-        OperationSpecificError::Code(ErrorCode::ClaimFailed),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
-        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
-        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
-        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
-    ],
-    &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[OperationSpecificError::Reason(ReasonCode::ServiceRouteFork)],
     &[
@@ -269,8 +225,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[OperationSpecificError::Code(ErrorCode::DuplicateConflict)],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -346,20 +302,62 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::ClaimFailed),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::ClaimFailed),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
     ],
     &[OperationSpecificError::Code(
         ErrorCode::KeyTransparencyProofMissing,
     )],
     &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Code(ErrorCode::ClaimFailed),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Reason(ReasonCode::EgressPolicyDenied),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Code(ErrorCode::MimiE2eeBoundaryUnmarked),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Reason(ReasonCode::MimiDraftUnsupported),
+        OperationSpecificError::Code(ErrorCode::MimiRoomBindingEventInvalid),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
     &[],
     &[
@@ -369,6 +367,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::LimitExceeded),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::NotFound),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
@@ -407,10 +411,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     &[],
     &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::UnsupportedDidMethod),
         OperationSpecificError::Code(ErrorCode::DidAlreadyExists),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -435,21 +435,16 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::UnsupportedOrganizationRegistrationScope),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::DidNotFound),
+        OperationSpecificError::Code(ErrorCode::OrganizationRegistrationRevoked),
+        OperationSpecificError::Code(ErrorCode::OrganizationRegistrationStale),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::DidNotFound),
         OperationSpecificError::Code(ErrorCode::UnsupportedOrganizationRegistrationScope),
     ],
-    &[
-        OperationSpecificError::Code(ErrorCode::DidNotFound),
-        OperationSpecificError::Code(ErrorCode::OrganizationRegistrationChallengeInvalid),
-        OperationSpecificError::Code(ErrorCode::OrganizationRegistrationControlProofInvalid),
-        OperationSpecificError::Code(ErrorCode::OrganizationRegistrationQuorumNotMet),
-        OperationSpecificError::Code(ErrorCode::OrganizationRegistrationRevoked),
-        OperationSpecificError::Code(ErrorCode::OrganizationRegistrationStale),
-    ],
     &[OperationSpecificError::Code(ErrorCode::DidNotFound)],
     &[OperationSpecificError::Code(ErrorCode::DidNotFound)],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::CurrentDidAuthorityUnavailable),
         OperationSpecificError::Code(ErrorCode::DidNotFound),
@@ -462,7 +457,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
-    &[],
     &[
         OperationSpecificError::Code(ErrorCode::ServiceIdentityProviderUnavailable),
         OperationSpecificError::Code(ErrorCode::ServiceRegistrationDenied),
@@ -471,6 +465,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::ServiceIdentityProviderUnavailable),
         OperationSpecificError::Code(ErrorCode::DidNotFound),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
+        OperationSpecificError::Code(ErrorCode::LimitExceeded),
     ],
     &[OperationSpecificError::Code(
         ErrorCode::SourceRefsUnverifiable,
@@ -511,8 +510,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[],
-    &[],
     &[
         OperationSpecificError::Code(ErrorCode::AppletE2eeJoinUnauthorized),
         OperationSpecificError::Code(ErrorCode::AppletInstallPlanMismatch),
@@ -563,28 +560,28 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RoutingUnlinkabilityPresignForbidden),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::BlobExpired),
-        OperationSpecificError::Code(ErrorCode::BlobPresignInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
-        OperationSpecificError::Code(ErrorCode::CursorExpired),
-        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::RevisionStale),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::BlobExpired),
-        OperationSpecificError::Code(ErrorCode::BlobPresignInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
-        OperationSpecificError::Code(ErrorCode::CursorExpired),
-        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::RevisionStale),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::BlobQuotaExceeded),
         OperationSpecificError::Code(ErrorCode::UnsupportedMediaPolicy),
         OperationSpecificError::Code(ErrorCode::BlobDigestMismatch),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::BlobExpired),
+        OperationSpecificError::Code(ErrorCode::BlobPresignInvalid),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::RevisionStale),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::BlobExpired),
+        OperationSpecificError::Code(ErrorCode::BlobPresignInvalid),
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::RevisionStale),
     ],
     &[],
     &[
@@ -599,6 +596,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::TokenIssuerUnauthorised),
         OperationSpecificError::Reason(ReasonCode::UnknownFocusType),
     ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
@@ -637,22 +635,17 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
-        OperationSpecificError::Code(ErrorCode::ContactScopeStale),
-        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::SourceRefsUnverifiable),
         OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
-    &[OperationSpecificError::Code(ErrorCode::CursorInvalid)],
     &[],
+    &[OperationSpecificError::Code(ErrorCode::CursorInvalid)],
     &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
-        OperationSpecificError::Code(ErrorCode::LimitExceeded),
+        OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
+        OperationSpecificError::Code(ErrorCode::ContactScopeStale),
+        OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -674,6 +667,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DirectConversationUnavailable),
     ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
         OperationSpecificError::Code(ErrorCode::AppletE2eeJoinUnauthorized),
         OperationSpecificError::Reason(ReasonCode::ApprovalCarrierUnregistered),
@@ -728,8 +723,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentKeyScopeReauthorizationRequired),
         OperationSpecificError::Reason(ReasonCode::PollCloseNotCreator),
         OperationSpecificError::Code(ErrorCode::AuthoringRequestExpired),
+        OperationSpecificError::Code(ErrorCode::AccountGenerationEquivocation),
+        OperationSpecificError::Code(ErrorCode::EndpointDelegationParentRevoked),
+        OperationSpecificError::Code(ErrorCode::RecoveryPolicyEquivocation),
+        OperationSpecificError::Code(ErrorCode::EndpointAuthorizationInvalid),
     ],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
         OperationSpecificError::Code(ErrorCode::ParamInvalid),
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -739,21 +737,20 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RateLimited),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[],
     &[],
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::ChallengeExpired),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Reason(ReasonCode::RecoveryEvidenceUnbound),
@@ -777,6 +774,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::UnsupportedAeadProfile),
         OperationSpecificError::Code(ErrorCode::UnsupportedHpkeSuite),
     ],
+    &[OperationSpecificError::Code(ErrorCode::KeypackageUnknown)],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::ClaimFailed),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
@@ -790,21 +789,22 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::KeypackageAlreadyConsumed),
         OperationSpecificError::Code(ErrorCode::KeypackageUnknown),
     ],
-    &[OperationSpecificError::Code(ErrorCode::KeypackageUnknown)],
-    &[],
     &[],
     &[OperationSpecificError::Code(
         ErrorCode::KeyTransparencyProofMissing,
     )],
     &[
-        OperationSpecificError::Code(ErrorCode::IceConfigDenied),
-        OperationSpecificError::Code(ErrorCode::TurnCredentialExpired),
-        OperationSpecificError::Reason(ReasonCode::MediaServiceBindingUncovered),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
         OperationSpecificError::Code(ErrorCode::LimitExceeded),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+    ],
+    &[
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+        OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
@@ -818,14 +818,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-        OperationSpecificError::Code(ErrorCode::NotFound),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
@@ -839,12 +831,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-    ],
-    &[
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
-        OperationSpecificError::Code(ErrorCode::CursorExpired),
-        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -882,6 +868,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RealmStateSnapshotUnavailable),
         OperationSpecificError::Code(ErrorCode::RealmStateSnapshotAuthorityUnverified),
     ],
+    &[
+        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+    ],
     &[],
     &[OperationSpecificError::Code(
         ErrorCode::RecoveryPolicyMismatch,
@@ -898,6 +890,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RecoverySessionNotPending),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Code(ErrorCode::IceConfigDenied),
+        OperationSpecificError::Code(ErrorCode::TurnCredentialExpired),
+        OperationSpecificError::Reason(ReasonCode::MediaServiceBindingUncovered),
+    ],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
@@ -947,10 +944,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
-    ],
-    &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
     ],
     &[],
 ];

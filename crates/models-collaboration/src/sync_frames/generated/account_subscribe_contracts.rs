@@ -38,6 +38,7 @@ pub struct AccountFilter {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
         skip_serializing_if = "Option::is_none"
     )]
+    #[serde(rename = "member_lazy_loading_requested")]
     pub lazy_load_members: Option<bool>,
     #[serde(
         default,

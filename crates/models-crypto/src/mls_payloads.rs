@@ -26,6 +26,7 @@ use crate::mls_envelopes::MlsCommitEnvelope;
 pub struct MlsGovernanceBindingPayload {
     effective_scope: ScopeRef,
     #[serde(deserialize_with = "deserialize_present_nullable")]
+    #[serde(rename = "base_group_state_event_id")]
     base_group_state_ref: Option<EventId>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -494,6 +495,7 @@ fn schema_violation_error(message: impl Into<String>) -> WireError {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MlsCommitPayload {
+    #[serde(rename = "base_group_state_event_id")]
     base_group_state_ref: EventId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -519,6 +521,7 @@ pub struct MlsCommitPayload {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MlsCommitPayloadWire {
+    #[serde(rename = "base_group_state_event_id")]
     base_group_state_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     previous_epoch: u64,

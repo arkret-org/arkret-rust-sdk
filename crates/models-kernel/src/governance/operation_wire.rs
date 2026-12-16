@@ -453,6 +453,7 @@ pub struct Invite {
     /// locator tokens MUST NOT appear in durable Realm events.
     pub introduction_evidence_digest: Hash,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(rename = "capability_grant_ids")]
     pub capability_grant_refs: Vec<GrantId>,
     pub state: InviteState,
     /// Required by `invite.schema.json` — every invite carries a hard expiry.

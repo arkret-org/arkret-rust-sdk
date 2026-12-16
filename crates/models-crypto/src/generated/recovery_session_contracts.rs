@@ -39,6 +39,12 @@ pub struct RecoverySessionCreateRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub expected_recovery_policy_ref: Option<RecoveryPolicyRef>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub recovery_proof: Option<InlineRecoveryProof>,
 }
 
 /// Counterpart: `recovery-session.schema.json#/$defs/recovery_device_possession_transcript`.
@@ -184,6 +190,7 @@ pub struct DidRootRecoveryTranscript {
     pub policy_revision: u64,
     pub recovery_session_id: RecoverySessionId,
     pub identity_model: RecoveryIdentityModel,
+    #[serde(rename = "device_generation")]
     pub model_generation_ref: u64,
     pub publication_authority_context_digest: Hash,
     pub challenge: Base64UrlString,
@@ -228,6 +235,7 @@ pub struct RecoverySession {
     pub policy_id: PolicyId,
     pub policy_revision: u64,
     pub identity_model: RecoveryIdentityModel,
+    #[serde(rename = "current_device_generation")]
     pub current_device_generation_ref: u64,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub realm_stream_head: CommitStreamHead,
@@ -250,6 +258,7 @@ pub struct RecoverySession {
     pub created_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: DateTime<Utc>,
+    pub current_endpoint_auth_bundle: arkret_wire::EndpointAuthBundle,
 }
 
 /// Counterpart: `recovery-session.schema.json#/$defs/generic_recovery_transcript`.
@@ -273,6 +282,7 @@ pub struct GenericRecoveryTranscript {
     pub policy_revision: u64,
     pub recovery_session_id: RecoverySessionId,
     pub identity_model: RecoveryIdentityModel,
+    #[serde(rename = "device_generation")]
     pub model_generation_ref: u64,
     pub publication_authority_context_digest: Hash,
     pub challenge: Base64UrlString,

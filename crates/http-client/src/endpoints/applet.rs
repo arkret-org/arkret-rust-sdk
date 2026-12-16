@@ -147,15 +147,16 @@ impl Client {
         subject: &arkret_wire::ActorId,
     ) -> Result<arkret_models_collaboration::governance::authorization::EffectiveGrantSnapshot>
     {
-        let actor = String::from_utf8(arkret_canonical::canonical_json_bytes(subject)?)
-            .map_err(|error| crate::Error::Protocol(error.to_string()))?;
-        let request = self
-            .operation_request(Operation::SelfAuthzGrantsReadEffectiveV1)?
-            .query(&[
-                ("realm_id", realm.as_str()),
-                ("subject_actor_id", actor.as_str()),
-            ]);
-        self.send_json(request).await
+        subject.validate()?;
+        self.send_operation(
+            Operation::SelfAuthzEffectiveGrantReadResolveV1,
+            &arkret_wire::EffectiveGrantsRequestBody {
+                realm_id: realm.clone(),
+                subject_actor_id: Some(subject.clone()),
+                evaluation_at: None,
+            },
+        )
+        .await
     }
 
     pub async fn realm_actor_material(
@@ -168,7 +169,7 @@ impl Client {
     ) -> Result<arkret_identity::VerifiedRealmActorMaterial> {
         request.validate()?;
         let outcome: arkret_models_integration::RealmActorMaterialResponseBody = self
-            .send_operation(Operation::SelfRealmActorReadMaterialV1, request)
+            .send_operation(Operation::SelfRealmActorMaterialReadResolveV1, request)
             .await?;
         outcome.validate_for_request(request, requester, chrono::Utc::now())?;
         let mut material_keys = MaterialCommitKeys {
@@ -237,7 +238,7 @@ impl Client {
         let (source, _) = self.service_signature_identity.as_ref().ok_or_else(|| {
             crate::Error::Protocol("Applet authority material requires a Service signer".into())
         })?;
-        let material: arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialResponseBody = self.send_operation(bind(Operation::SelfAppletAuthorityReadMaterialV1, applet_id)?,
+        let material: arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialResponseBody = self.send_operation(bind(Operation::EdgeAppletAuthorityMaterialReadResolveV1, applet_id)?,
             request,
         ).await?;
         material.validate_for_request(applet_id, request)?;
@@ -321,32 +322,6 @@ impl Client {
         Ok(self)
     }
 
-    pub async fn applet_bot_prepare(
-        &self,
-        applet_id: &arkret_wire::AppletId,
-        request: &arkret_models_integration::AppletBotPrepareRequestBody,
-    ) -> Result<arkret_models_integration::AppletBotPrepareResponseBody> {
-        request.validate()?;
-        let (source, destination) = self.service_signature_identity.as_ref().ok_or_else(|| {
-            crate::Error::Protocol("Bot prepare requires a Service signer".into())
-        })?;
-        if source != &request.service_id {
-            return Err(crate::Error::Protocol("Bot prepare source mismatch".into()));
-        }
-        let response: arkret_models_integration::AppletBotPrepareResponseBody = self
-            .send_operation(
-                bind(Operation::SelfAppletBotCommandPrepareV1, applet_id)?,
-                request,
-            )
-            .await?;
-        response.validate_for_request(applet_id, request)?;
-        if destination != &response.authoring_request.governance_station_id {
-            return Err(crate::Error::Protocol(
-                "Bot prepare Station mismatch".into(),
-            ));
-        }
-        Ok(response)
-    }
     pub async fn applet_ping(&self) -> Result<AppletPingResponseBody> {
         self.get_operation(Operation::EdgeAppletReadPingV1).await
     }
@@ -360,8 +335,10 @@ impl Client {
         &self,
         request: &AppletInstallPrepareRequestBody,
     ) -> Result<AppletInstallPrepareResponseBody> {
-        request.authoring_request_basis.validate()?;
-        self.send_operation(Operation::SelfAppletInstallCommandPrepareV1, request)
+        request
+            .install_intent
+            .validate_for(&request.applet_package)?;
+        self.send_operation(Operation::SelfAppletInstallReadPreviewV1, request)
             .await
     }
 
@@ -385,7 +362,7 @@ impl Client {
         applet_id: &arkret_wire::AppletId,
         request: &AppletRevokePreviewRequestBody,
     ) -> Result<AppletRevokePreviewResponseBody> {
-        let path = bind(Operation::SelfAppletRevokeCommandPreviewV1, applet_id)?;
+        let path = bind(Operation::SelfAppletRevokeReadPreviewV1, applet_id)?;
         self.send_operation(path, request).await
     }
 
@@ -413,7 +390,7 @@ impl Client {
     ) -> Result<AppletTransactionResponseBody> {
         let options = ClientRequestOptions::new().idempotency_key(idempotency_key);
         self.send_operation_with_options(
-            Operation::EdgeAppletCommandTransactionV1,
+            Operation::EdgeAppletTransactionCommandSubmitV1,
             request,
             &options,
         )
@@ -437,7 +414,7 @@ impl Client {
         }
         let body = arkret_canonical::canonical::canonical_json_bytes(request)?;
         let builder = self
-            .service_request(Operation::EdgeAppletCommandTransactionV1)?
+            .service_request(Operation::EdgeAppletTransactionCommandSubmitV1)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source_id.as_str())
             .header(
                 crate::HEADER_DESTINATION_SERVICE_ID,
@@ -467,18 +444,14 @@ impl Client {
                 "Applet lookup requires a Realm ActorId".into(),
             ));
         }
-        let mut encoded = String::new();
-        for byte in arkret_canonical::canonical_json_bytes(actor_id)? {
-            if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
-                encoded.push(char::from(byte));
-            } else {
-                use std::fmt::Write as _;
-                let _ = write!(&mut encoded, "%{byte:02X}");
-            }
-        }
-        let path = bind(Operation::EdgeAppletActorReadResolveV1, encoded)?;
+        let body = arkret_models_integration::AppletActorResolveRequestBody {
+            actor_id: actor_id.clone(),
+        };
         let request = self
-            .service_request(path)?
+            .canonical_json_body(
+                self.service_request(Operation::EdgeAppletActorReadResolveV1)?,
+                &body,
+            )?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
         let outcome: AppletActorView = self
@@ -550,7 +523,7 @@ impl Client {
         protocol: &str,
     ) -> Result<AppletProtocolMetadata> {
         reject_path_segment(protocol)?;
-        let path = bind(Operation::EdgeAppletReadProtocolMetadataV1, protocol)?;
+        let path = bind(Operation::EdgeAppletProtocolResourceGetV1, protocol)?;
         let request = self
             .service_request(path)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
@@ -670,10 +643,10 @@ mod native_retry_tests {
         let address = listener.local_addr().unwrap();
         let expected = metadata.clone();
         let receiver = tokio::spawn(async move {
-            let path = "/_arkret/self/realm-actors/material";
+            let path = "/_arkret/self/realm-actors/material/resolve";
             let target = format!("http://{address}{path}");
             let policy = SignatureVerificationPolicy::for_scenario(
-                HttpSignatureScenario::RealmActorControlV1,
+                HttpSignatureScenario::RealmActorDirectV1,
                 &["content-digest", "idempotency-key"],
             )
             .unwrap();
@@ -778,7 +751,7 @@ mod native_retry_tests {
         }
         let result: Value = client
             .send_operation_with_options(
-                Operation::SelfRealmActorReadMaterialV1,
+                Operation::SelfRealmActorMaterialReadResolveV1,
                 &body,
                 &ClientRequestOptions::new().idempotency_key("exact-control-query"),
             )
@@ -1063,9 +1036,9 @@ mod native_retry_tests {
         getrandom::fill(&mut entropy).unwrap();
         let id = arkret_canonical::base64url_encode(entropy);
         let mut body:KeyPackagesClaimRequestBody=serde_json::from_value(json!({
-            "claim_request_id":id,"target_actor_id":metadata.actor_id,"requester_actor_id":metadata.actor_id,"intended_scope":scope,"mls_group_id":scope.canonical_mls_group_id().unwrap(),"claim_purpose":"realm_membership","required_capabilities":["ak.content.v1"],
+            "claim_request_id":id,"target_actor_id":metadata.actor_id,"requester_actor_id":metadata.actor_id,"intended_scope":scope,"mls_group_id":scope.canonical_mls_group_id().unwrap(),"claim_kind":"realm_membership","required_capabilities":["ak.content.v1"],
             "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::minutes(1)),"target_device_ids":[device],"service_binding":{"source_id":station,"destination_id":station},
-            "requester_authorization":{"kind":"realm_device","verification_method":method,"requester_device_id":device,"device_authorize_event_id":authorization,"signed_at":arkret_canonical::format_timestamp_canonical(at),"signature":{"kid":method,"signature_algorithm":"Ed25519","signature":"AA"}}
+            "requester_authorization":{"kind":"realm_device","verification_method":method,"requester_device_id":device,"device_authorize_event_id":authorization,"signed_at":arkret_canonical::format_timestamp_canonical(at),"signature":{"verification_method":method,"signature":"AA"}}
         })).unwrap();
         let input = arkret_models_crypto::keypackage_claim_authorization_signing_bytes(
             &body.unsigned_request(),

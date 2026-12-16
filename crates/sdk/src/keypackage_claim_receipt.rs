@@ -73,7 +73,9 @@ pub fn verify_mls_join_receipt_signature(
     receipt: &arkret_wire::MlsJoinAdmissionReceipt,
     authenticated_resolution: &AuthenticatedServiceResolution,
 ) -> Result<(), WireError> {
-    let r = &receipt.commitment.reservation;
+    receipt.validate_linkage()?;
+    let r = &receipt.reservation;
+    let receipt = &receipt.receipt;
     if receipt.issued_at < r.issued_at
         || receipt.issued_at >= r.expires_at
         || r.committer

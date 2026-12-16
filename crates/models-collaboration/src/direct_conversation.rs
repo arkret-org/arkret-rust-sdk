@@ -212,7 +212,6 @@ pub fn direct_conversation_watch_admits(
         return false;
     };
     event.kind == EventKind::StrandWatchSet
-        && payload.watcher_actor_id == event.actor_id
         && [main_strand_id, &payload.strand_id].iter().all(|id| {
             strands.get(*id).is_some_and(|strand| {
                 strand.id.as_ref() == Some(*id)
@@ -336,6 +335,7 @@ pub struct DirectConversationCoordinates {
     pub realm_id: RealmId,
     pub main_strand_id: StrandId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "binding_event_id")]
     pub binding_event_ref: Option<EventId>,
 }
 
@@ -415,7 +415,7 @@ mod tests {
             "next_founding_input": {
                 "founding_authority_evidence": {
                     "kind": "controller_agent",
-                    "agent_provision_ref": "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
+                    "agent_provision_event_id": "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
                     "controller_binding_digest": format!("sha256:{}", "3".repeat(64))
                 }
             }
@@ -441,9 +441,9 @@ mod tests {
                 "pair_key": format!("sha256:{}", "6".repeat(64)),
                 "realm_id": "ak:realm:Af-BcSQlU1OLsK_s3qms1wnA0sSHd7tqhZUbndr27MIr",
                 "main_strand_id": "ak:strand:AZ-m1WoJMcvcmuv8zYbD6W7EWy8CWdxsoD-QYgNkHZp3",
-                "binding_event_ref": "ak:event:AamoRNGFU65QceSF_1sOMBzEncXa6v055qULEAVWcDYs"
+                "binding_event_id": "ak:event:AamoRNGFU65QceSF_1sOMBzEncXa6v055qULEAVWcDYs"
             },
-            "group_state_ref": "ak:event:AamoRNGFU65QceSF_1sOMBzEncXa6v055qULEAVWcDYs",
+            "group_state_event_id": "ak:event:AamoRNGFU65QceSF_1sOMBzEncXa6v055qULEAVWcDYs",
             "send_blockers": []
         });
         let parsed: DirectConversationResolveResponseBody =
@@ -453,7 +453,7 @@ mod tests {
 
         let mut legacy = current;
         let coordinates = legacy["coordinates"].as_object_mut().unwrap();
-        let value = coordinates.remove("binding_event_ref").unwrap();
+        let value = coordinates.remove("binding_event_id").unwrap();
         coordinates.insert("binding_ref".to_owned(), value);
         assert!(serde_json::from_value::<DirectConversationResolveResponseBody>(legacy).is_err());
     }
@@ -507,13 +507,16 @@ pub enum DirectConversationResolveResponseBody {
         coordinates: DirectConversationCoordinates,
         authorization_basis: DirectConversationAuthorizationBasis,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(rename = "group_state_event_id")]
         group_state_ref: Option<EventId>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(rename = "initial_exact_pair_group_state_event_id")]
         initial_exact_pair_group_state_ref: Option<EventId>,
         peer_mls_admission: DirectConversationPeerMlsAdmission,
     },
     Found {
         coordinates: DirectConversationCoordinates,
+        #[serde(rename = "group_state_event_id")]
         group_state_ref: EventId,
         send_blockers: Vec<DirectConversationSendBlocker>,
     },
@@ -521,6 +524,7 @@ pub enum DirectConversationResolveResponseBody {
         coordinates: DirectConversationCoordinates,
         blockers: Vec<DirectConversationSendBlocker>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(rename = "group_state_event_id")]
         group_state_ref: Option<EventId>,
     },
     TemporarilyUnavailable {
@@ -630,7 +634,8 @@ mod resolve_material_tests {
         let parse =
             |value| serde_json::from_value::<DirectConversationResolveResponseBody>(value).unwrap();
         assert!(!parse(value.clone()).provisional_history_send_allowed());
-        value["group_state_ref"] = json!("ak:event:AWgGCEbMHnelRQfzqg1C_onV9Ej_FdpdAZyM_JoFgAd3");
+        value["group_state_event_id"] =
+            json!("ak:event:AWgGCEbMHnelRQfzqg1C_onV9Ej_FdpdAZyM_JoFgAd3");
         for admission in ["missing", "pending", "repair_required"] {
             value["peer_mls_admission"] = json!(admission);
             let outcome = parse(value.clone());
@@ -638,7 +643,7 @@ mod resolve_material_tests {
             assert!(outcome.provisional_history_send_allowed());
         }
         value["peer_mls_admission"] = json!("durable");
-        value["initial_exact_pair_group_state_ref"] = value["group_state_ref"].clone();
+        value["initial_exact_pair_group_state_event_id"] = value["group_state_event_id"].clone();
         let outcome = parse(value);
         outcome.validate_shape().unwrap();
         assert!(!outcome.provisional_history_send_allowed());

@@ -92,7 +92,7 @@ impl Client {
     /// The trusted Account Authority descriptor names the parent of the
     /// registered session issuance endpoint, including any deployment mount.
     pub(crate) fn account_gate_path() -> Result<&'static str> {
-        ServiceOperationId::GateAccountCommandIssueSessionGrantV1
+        ServiceOperationId::GateAccountSessionGrantCommandIssueV1
             .descriptor()
             .http_path
             .rsplit_once('/')
@@ -194,6 +194,15 @@ impl Client {
         let method = crate::request::http_method(operation);
         let url = self.base_url.join(path.trim_start_matches('/'))?;
         reject_query_auth_in_url(&url)?;
+        // These commands prove possession inside their canonical bodies. Their
+        // gate/self namespace must not leak the caller's current session or
+        // substitute transport credentials for the holder proof.
+        let include_auth = include_auth
+            && !matches!(
+                operation,
+                ServiceOperationId::GateAccountDevicePairingCommandConfirmV1
+                    | ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1
+            );
         let builder = self.authenticated_builder(operation, method, url, include_auth)?;
         #[cfg(not(target_arch = "wasm32"))]
         let builder = match self.default_timeout.filter(|_| bounded) {
@@ -250,7 +259,7 @@ impl Client {
             if let Some((metadata, destination)) = &self.realm_actor_control_signature_identity {
                 let scenario =
                     arkret_signatures::http_signature::http_signature_scenario_descriptor(
-                        HttpSignatureScenario::RealmActorControlV1,
+                        HttpSignatureScenario::RealmActorDirectV1,
                     );
                 if !scenario.operations.contains(&operation.as_str()) {
                     return Err(Error::Protocol(
@@ -600,21 +609,19 @@ impl Client {
             );
         }
         let mut applicable_conditionals = Vec::new();
-        if body_digest.is_some() && scenario != HttpSignatureScenario::MimiProviderV1 {
+        if body_digest.is_some() {
             applicable_conditionals.push("content-digest");
         }
         if request.headers().contains_key(HEADER_IDEMPOTENCY_KEY) {
             applicable_conditionals.push("idempotency-key");
         }
-        if scenario == HttpSignatureScenario::MimiProviderV1
-            && request.headers().contains_key("mimi-room-uri")
-        {
-            applicable_conditionals.push("mimi-room-uri");
-        }
-        if scenario == HttpSignatureScenario::MimiProviderV1
-            && request.headers().contains_key(HEADER_IDEMPOTENCY_KEY)
-        {
-            for component in ["source-trust-domain", "destination-trust-domain"] {
+        if scenario == HttpSignatureScenario::ServiceToServiceV1 {
+            for component in [
+                "source-trust-domain",
+                "destination-trust-domain",
+                "provider-id",
+                "mimi-room-uri",
+            ] {
                 if request.headers().contains_key(component) {
                     applicable_conditionals.push(component);
                 }
@@ -675,11 +682,23 @@ impl Client {
         builder: RequestBuilder,
         signature_scenario: Option<HttpSignatureScenario>,
     ) -> Result<reqwest::Request> {
+        self.sign_http_attempt(builder, signature_scenario, false)
+    }
+
+    fn sign_http_attempt(
+        &self,
+        builder: RequestBuilder,
+        signature_scenario: Option<HttpSignatureScenario>,
+        retry: bool,
+    ) -> Result<reqwest::Request> {
         let mut request = builder.build().map_err(transport_error)?;
         // The inner operation proof and canonical body remain immutable across
         // exact replay. DPoP is an outer per-HTTP-attempt proof and may carry a
         // fresh jti/iat while binding the same method, target and access token.
-        if request.headers().contains_key("DPoP")
+        // The builder already contains the first proof. A clone may reuse
+        // the body, but must replace that proof on every retry.
+        if retry
+            && request.headers().contains_key("DPoP")
             && let Some(Auth::Dpop(auth)) = &self.auth
         {
             let proof = auth.proof_for(request.method(), request.url())?;
@@ -730,7 +749,7 @@ impl Client {
             if self.realm_actor_control_signature_identity.is_some()
                 && request.headers().contains_key(control_header)
             {
-                Some(HttpSignatureScenario::RealmActorControlV1)
+                Some(HttpSignatureScenario::RealmActorDirectV1)
             } else if request
                 .headers()
                 .contains_key(arkret_models_integration::AppletManagedDeviceMetadata::HEADER)
@@ -797,7 +816,7 @@ impl Client {
             let attempt = builder.builder.try_clone().ok_or_else(|| {
                 Error::Protocol("retryable request could not be cloned".to_owned())
             })?;
-            let request = self.build_signed_request(attempt, signature_scenario)?;
+            let request = self.sign_http_attempt(attempt, signature_scenario, attempts > 0)?;
             if attempts > 0 {
                 key.reserve()?;
             }
@@ -853,7 +872,11 @@ impl Client {
 }
 
 fn is_http_message_signature_surface(path: &str) -> bool {
-    path.starts_with("/_arkret/self/") || path.starts_with("/_arkret/root/")
+    (path.starts_with("/_arkret/self/") || path.starts_with("/_arkret/root/"))
+        && path
+            != ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1
+                .descriptor()
+                .http_path
 }
 
 fn request_authority(url: &Url) -> Result<String> {

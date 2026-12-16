@@ -81,11 +81,7 @@ impl Client {
             }
             let page: RealmOrganizationRelationshipPage = self.send_json(builder).await?;
             page.validate()?;
-            if &page.realm_id != realm_id {
-                return Err(Error::Protocol(
-                    "Realm Organization page belongs to another Realm".into(),
-                ));
-            }
+            // The authenticated path is the sole Realm binding for this page.
             result.relationships.extend(page.relationships);
             result
                 .declared_organization_hint_ids

@@ -121,7 +121,7 @@ fn public_state_and_payload_case_requires_field_for_field_equality() {
     let state_scope: ScopeRef =
         serde_json::from_value(case["station_public_state"]["effective_scope"].clone()).unwrap();
     let state_base: EventId =
-        serde_json::from_value(case["station_public_state"]["base_group_state_ref"].clone())
+        serde_json::from_value(case["station_public_state"]["base_group_state_event_id"].clone())
             .unwrap();
     let public_state = MlsGovernanceBindingPublicState::new(
         state_scope,

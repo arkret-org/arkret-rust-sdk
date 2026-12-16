@@ -2331,7 +2331,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         kind: event_kind_str::AUDIT_ERASURE_RECEIPT,
         category: EventRegistryCategory::Audit,
         wire_scope: EventWireScope::DurableEvent,
-        admission: None,
+        admission: Some("service_attested"),
         payload_schema_ref: Some(
             "schemas/event-payload.schema.json#/$defs/erasure_receipt_payload",
         ),

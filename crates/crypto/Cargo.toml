@@ -13,6 +13,7 @@ version.workspace = true
 
 [features]
 default = []
+test-support = ["hpke", "dep:ed25519-dalek", "arkret-signatures/webvh", "arkret-signatures/signer"]
 # MLS exporter, deterministic sender nonces and receiver replay tracking.
 # Pulls in HKDF-SHA256 and constant-time comparison;
 # kept behind a feature so the bare `arkret-crypto` types crate stays light.

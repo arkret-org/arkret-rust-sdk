@@ -2,6 +2,7 @@
 
 use arkret_canonical::DigestSuite;
 use arkret_identity::build_authenticated_webvh_service_resolution;
+use arkret_models_collaboration::events_payloads::agent::AgentKeyScope;
 use arkret_models_crypto::{
     DeviceAuthorizationWindow, DeviceProjectionAttestation, DeviceProjectionAttestationCore,
     DeviceStatus,
@@ -98,6 +99,11 @@ fn account(station: &Station) -> AccountId {
 fn core(station: &Station) -> DeviceProjectionAttestationCore {
     let attested_at = station.registered_at + Duration::seconds(10);
     DeviceProjectionAttestationCore {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "c".repeat(64)
+        ))
+        .unwrap(),
         account_id: account(station),
         device_id: DeviceId::new(DEVICE).unwrap(),
         device_signing_key_did: device_key_did(),
@@ -188,7 +194,7 @@ fn commit(
         "commit_id": StreamCommitId::from_digest([0;32]),
         "stream_ref": {"kind":"realm", "realm_id":event.require_realm_id().unwrap()},
         "stream_position":previous.map_or(0,|p|p.stream_position+1),
-        "previous_commit_ref":previous.map(|p|&p.commit_id), "event_ref":event.event_id,
+        "previous_commit_id":previous.map(|p|&p.commit_id), "event_id":event.event_id,
         "governance_generation":"0","authority_ref":genesis.event_id,"committed_at":at,
         "signature":{"verification_method":station.method,"created_at":at,"signature":"AA"}
     }))
@@ -225,16 +231,40 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         station.service_id.clone(),
     );
     assert_ne!(agent.principal_id, controller.principal_id);
+    let salt =
+        arkret_wire::GenesisSalt::new("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA").unwrap();
+    let scope: AgentKeyScope = serde_json::from_value(json!({
+        "actions": ["ak.event.read", "ak.self.committed_event.stream.subscribe.v1"],
+        "resources": [{
+            "kind": "operation",
+            "operation": "ak.self.committed_event.stream.subscribe.v1"
+        }]
+    }))
+    .unwrap();
+    let digest = arkret_signatures::agent::agent_requested_scope_digest(
+        &agent.principal_id,
+        &controller.principal_id,
+        &scope,
+    )
+    .unwrap();
+    let assertion = arkret_signatures::agent::sign_agent_birth_anchor(
+        &SigningKey::from_bytes(&[89; 32]),
+        &agent.principal_id,
+        &controller,
+        &salt,
+        &digest,
+    )
+    .unwrap();
     let mut genesis = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.realm.create",
         ScopeRef::RealmGenesis,
         ActorId::account(agent.clone()),
-        json!({"object": {
-          "schema":"ak.schema.realm_genesis.v1","purpose":"agent_control","genesis_salt":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        json!({"birth_anchor_assertion":assertion,"object": {
+          "schema":"ak.schema.realm_genesis.v1","purpose":"agent_control","genesis_salt":salt,
           "initial_resolution":{"did":agent_did,"method_history_head":head,"version_id":format!("synthetic-did-{head}")},
           "trust_domain":"ak:trust_domain:station.example","security_class":"high_assurance","governance_station_id":station.service_id,
           "initial_join_rule":"closed","initial_history_access":"since_join",
-          "initial_encryption_backup_strategy":"ak.encryption_backup.epoch_content_roots.v1",
+          "initial_encryption_backup_policy":"ak.encryption_backup.epoch_content_roots.v1",
           "initial_discoverability":"secret"
         }}),
         at,
@@ -267,7 +297,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         ActorId::account(agent.clone()),
         json!({
             "agent_id":agent.principal_id,"key_id":"runtime-key","verification_method":runtime,
-            "public_key":{"kty":"OKP","kid":runtime,"algorithm":"Ed25519","key":encoded},
+            "public_key":{"kty":"OKP","verification_method":runtime,"algorithm":"Ed25519","key":encoded},
             "accountable_principal_id":controller.principal_id,
             "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":genesis.require_realm_id().unwrap()}]},
             "audience":["station.example"],"expected_control_commit_id":first.commit_id,"issued_at":arkret_canonical::format_timestamp_canonical(issued)
@@ -356,7 +386,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         },
         signer_dependencies: vec![AgentSignerDependency::AccountDevice {
             signer_resolution_evidence_ref: reference,
-            account_device_signer_evidence: device,
+            account_device_signer_evidence: Box::new(device),
         }],
         producer_bindings: bindings,
     };
@@ -386,6 +416,13 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     )
     .unwrap();
     let leaf = AgentProducerEvidence {
+        // This fixture exercises the Station proof in isolation. Its unknown
+        // user reference must never satisfy bind_endpoint_authority.
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "0".repeat(64)
+        ))
+        .unwrap(),
         authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence {
             signer_kind: AuthenticatedSignerKind::Agent,
             subject_id: agent.principal_id.clone(),

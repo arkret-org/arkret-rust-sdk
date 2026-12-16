@@ -421,73 +421,6 @@ impl OrganizationRegistrationEnsureRequestBody {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct OrganizationRegistrationRefreshRequestBody {
-    pub organization_id: DidCoreId,
-    pub organization_did: Did,
-    pub challenge_id: String,
-    pub version_id: String,
-    pub log_head_digest: Hash,
-    pub control_proof: OrganizationControlProof,
-}
-
-impl OrganizationRegistrationRefreshRequestBody {
-    pub fn validate(&self) -> Result<()> {
-        self.control_proof.validate()?;
-        if self.version_id.is_empty()
-            || project_did_to_core_id(&self.organization_did)?.as_str()
-                != self.organization_id.as_str()
-            || arkret_wire::OrganizationRegistrationChallengeId::new(&self.challenge_id).is_err()
-        {
-            return Err(WireError::Protocol(
-                "organization registration refresh has an invalid challenge or version".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn validate_for_challenge_at(
-        &self,
-        challenge: &OrganizationRegistrationChallenge,
-        current_local_admin_subject: &DidCoreId,
-        current_scopes: &[OrganizationRegistrationScope],
-        now: DateTime<Utc>,
-    ) -> std::result::Result<(), OrganizationRegistrationValidationError> {
-        self.validate()
-            .map_err(OrganizationRegistrationValidationError::Request)?;
-        let challenge_request = OrganizationRegistrationChallengeRequestBody {
-            organization_id: self.organization_id.clone(),
-            organization_did: self.organization_did.clone(),
-            local_admin_subject_id: current_local_admin_subject.clone(),
-            requested_scopes: current_scopes.to_vec(),
-        };
-        challenge
-            .validate_for_at(&challenge_request, now)
-            .map_err(OrganizationRegistrationValidationError::Challenge)?;
-        if self.challenge_id != challenge.challenge_id {
-            return Err(OrganizationRegistrationValidationError::Challenge(
-                WireError::Protocol(
-                    "organization registration refresh challenge_id mismatch".to_owned(),
-                ),
-            ));
-        }
-        self.control_proof.validate_challenge_bindings(
-            challenge,
-            &self.version_id,
-            &self.log_head_digest,
-        )
-    }
-
-    pub fn canonical_request_digest(&self) -> Result<Hash> {
-        self.validate()?;
-        Ok(Hash::new(arkret_canonical::canonical::canonical_sha256(
-            self,
-        )?)?)
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(rename_all = "snake_case")]
@@ -1108,18 +1041,6 @@ mod tests {
                     }
                 })
                 .is_ok(),
-                "OrganizationRegistrationRefreshRequestBody" => serde_json::from_value::<
-                    OrganizationRegistrationRefreshRequestBody,
-                >(instance)
-                .and_then(|body| {
-                    if schema_only_valid {
-                        Ok(())
-                    } else {
-                        body.validate()
-                            .map_err(|error| serde_json::Error::io(std::io::Error::other(error)))
-                    }
-                })
-                .is_ok(),
                 "OrganizationControlProof" => {
                     serde_json::from_value::<OrganizationControlProof>(instance)
                         .and_then(|proof| {
@@ -1224,57 +1145,6 @@ mod tests {
                 OrganizationControlProofKind::ResolvedVerificationMethod,
                 _
             ))
-        ));
-    }
-
-    #[test]
-    fn refresh_binds_the_current_admin_and_scopes_with_typed_failures() {
-        let (ensure, challenge) = bound_ensure();
-        let request = OrganizationRegistrationRefreshRequestBody {
-            organization_id: ensure.organization_id,
-            organization_did: ensure.organization_did,
-            challenge_id: ensure.challenge_id,
-            version_id: ensure.version_id,
-            log_head_digest: ensure.log_head_digest,
-            control_proof: ensure.control_proof,
-        };
-        assert!(
-            request
-                .validate_for_challenge_at(
-                    &challenge,
-                    &ensure.local_admin_subject_id,
-                    &ensure.requested_scopes,
-                    challenge.created_at
-                )
-                .is_ok()
-        );
-        let other = core("did:webvh:zAttacker:attacker.example");
-        assert!(matches!(
-            request.validate_for_challenge_at(
-                &challenge,
-                &other,
-                &ensure.requested_scopes,
-                challenge.created_at
-            ),
-            Err(OrganizationRegistrationValidationError::Challenge(_))
-        ));
-        assert!(matches!(
-            request.validate_for_challenge_at(
-                &challenge,
-                &ensure.local_admin_subject_id,
-                &[OrganizationRegistrationScope::OrganizationRealmEndorse],
-                challenge.created_at
-            ),
-            Err(OrganizationRegistrationValidationError::Challenge(_))
-        ));
-        assert!(matches!(
-            request.validate_for_challenge_at(
-                &challenge,
-                &ensure.local_admin_subject_id,
-                &ensure.requested_scopes,
-                challenge.expires_at
-            ),
-            Err(OrganizationRegistrationValidationError::Challenge(_))
         ));
     }
 }

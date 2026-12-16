@@ -16,7 +16,7 @@ fn key_ceiling_preserves_content_boundary_and_mandatory_controller_review() {
     let ceiling: AgentKeyScope = serde_json::from_value(json!({
         "actions":["ak.event.read","ak.message.create"],
         "resources":[{"kind":"realm","realm_id":realm}],
-        "constraints":[{"constraint_kind":"claim_based","constraint_subkind":"approval","effect":"allow","controller_approval_required":true}]
+        "constraints":[{"constraint_kind":"claim_based","constraint_subkind":"approval","effect":"allow","approval_required":true,"approval_relation":"controller"}]
     })).unwrap();
     let mut narrowed = ceiling.clone();
     narrowed.actions = vec!["ak.event.read".to_owned()];

@@ -22,10 +22,12 @@ pub struct ContactAcceptedPayload {
     )]
     pub version: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "predecessor_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub predecessor_event_ref: Option<EventId>,
     pub peer: ContactPeer,
     pub contact_round_id: Hash,
+    #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
     pub request_acceptance_receipt_digest: Hash,
     pub granted_to_peer_scopes: Vec<ContactScope>,
@@ -47,9 +49,11 @@ pub struct ContactRejectedPayload {
     )]
     pub version: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "predecessor_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub predecessor_event_ref: Option<EventId>,
     pub peer: ContactPeer,
+    #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
     pub request_acceptance_receipt_digest: Hash,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -73,6 +77,7 @@ pub struct ContactRequestedPayload {
     )]
     pub version: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "predecessor_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub predecessor_event_ref: Option<EventId>,
     pub peer: ContactPeer,
@@ -100,6 +105,7 @@ pub struct ContactTombstonedPayload {
         deserialize_with = "deserialize_contact_version"
     )]
     pub version: u64,
+    #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: EventId,
     pub peer: ContactPeer,
     pub contact_round_id: Hash,

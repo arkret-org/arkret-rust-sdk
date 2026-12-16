@@ -113,6 +113,7 @@ impl SignalClass {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignalEncryptedPayload {
+    #[serde(rename = "encryption_profile")]
     pub scheme: String,
     /// MLS group whose exporter produced the content key. It is also what
     /// fixes which ciphersuite `aead_profile` must equal.
@@ -264,7 +265,10 @@ impl SignalAeadBinding<'_> {
             "expires_at".to_owned(),
             Value::String(canonical::format_timestamp_canonical(self.expires_at)),
         );
-        object.insert("scheme".to_owned(), Value::String(self.scheme.to_owned()));
+        object.insert(
+            "encryption_profile".to_owned(),
+            Value::String(self.scheme.to_owned()),
+        );
         // `encoding.md` §10.1 requires every AEAD-bearing envelope to bind at
         // least key_ref, nonce, purpose and aead_profile. They are also the
         // canonical nonce-derivation context, so omitting them would leave a
@@ -290,9 +294,7 @@ impl SignalAeadBinding<'_> {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignalProof {
-    pub kind: String,
     pub verification_method: DidUrl,
-    pub envelope_digest: Hash,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -305,7 +307,18 @@ pub struct SignalProof {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub audience: Option<Audience>,
-    pub jws: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub signature: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub jws: Option<String>,
 }
 
 /// Encrypted-only broadcast Signal envelope.
@@ -392,7 +405,7 @@ impl SignalEnvelope {
         );
         object.insert(
             "envelope_digest".to_owned(),
-            Value::String(self.proof.envelope_digest.as_str().to_owned()),
+            Value::String(self.envelope_digest()?.as_str().to_owned()),
         );
         object.insert(
             "sender_actor_id".to_owned(),
@@ -449,7 +462,6 @@ impl SignalEnvelope {
             || !b64_chars(&payload.nonce)
             || payload.ciphertext.len() < 22
             || !b64_chars(&payload.ciphertext)
-            || self.proof.kind != crate::proof_kind::DETACHED_JWS
         {
             return Err(invalid());
         }
@@ -466,8 +478,10 @@ impl SignalEnvelope {
         {
             return Err(invalid());
         }
-        if !crate::is_compact_detached_jws(&self.proof.jws) {
-            return Err(invalid());
+        match (&self.proof.signature, &self.proof.jws) {
+            (Some(sig), None) if sig.len() == 86 && b64_chars(sig) => (),
+            (None, Some(jws)) if crate::is_compact_detached_jws(jws) => (),
+            _ => return Err(invalid()),
         }
         if canonical::canonical_json_bytes(self)?.len() > MAX_SIGNAL_ENVELOPE_BYTES {
             return Err(WireError::ProtocolCode {
@@ -518,11 +532,6 @@ impl SignalEnvelope {
         {
             return Err(WireError::Protocol(
                 "signal proof verification_method does not match the sender endpoint".to_owned(),
-            ));
-        }
-        if self.proof.envelope_digest != self.envelope_digest()? {
-            return Err(WireError::Protocol(
-                "signal proof envelope_digest does not match the envelope".to_owned(),
             ));
         }
         Ok(())
@@ -628,7 +637,6 @@ mod tests {
 
     use super::*;
     use crate::AccountId;
-    use crate::primitives::proof_kind;
 
     fn realm() -> RealmId {
         RealmId::new("ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI").unwrap()
@@ -736,7 +744,6 @@ mod tests {
         agent.sender_device_id = None;
         agent.proof.verification_method =
             DidUrl::new("did:webvh:z6mkfixture:alice.example#runtime-key").unwrap();
-        agent.proof.envelope_digest = agent.envelope_digest().unwrap();
         agent.validate_structural().unwrap();
         assert_eq!(agent.sender_endpoint(), SignalSenderEndpoint::Agent);
 
@@ -778,7 +785,7 @@ mod tests {
 
     #[test]
     fn proof_optional_fields_reject_explicit_null_without_normalizing_signed_bytes() {
-        for field in ["domain", "audience"] {
+        for field in ["domain", "audience", "signature", "jws"] {
             let mut value = serde_json::to_value(envelope(SignalClass::Session, 30)).unwrap();
             value["proof"][field] = Value::Null;
             assert!(serde_json::from_value::<SignalEnvelope>(value).is_err());
@@ -787,17 +794,16 @@ mod tests {
 
     #[test]
     fn relay_shape_does_not_promote_one_item_rejection_into_a_batch_oracle() {
-        let mut bad = envelope(SignalClass::Session, 31);
-        bad.proof.envelope_digest = Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
+        let bad = envelope(SignalClass::Session, 121);
         let mut request = SignalRelayRequestBody {
             realm_id: realm(),
             signals: vec![bad],
         };
         request.validate().unwrap();
         assert!(request.signals[0].validate_structural().is_err());
-        request.signals[0].proof.kind = "unknown".to_owned();
+        request.signals[0].proof.signature = Some("unknown".to_owned());
         assert!(request.validate().is_err());
-        request.signals[0].proof.kind = proof_kind::DETACHED_JWS.to_owned();
+        request.signals[0].proof.signature = Some("A".repeat(86));
         request.signals[0].encrypted_payload.nonce = "not base64".to_owned();
         assert!(request.validate().is_err());
         let mut value = serde_json::to_value(envelope(SignalClass::Session, 30)).unwrap();
@@ -858,14 +864,33 @@ mod tests {
     }
 
     #[test]
+    fn proof_shape_excludes_mirrored_digest_and_conflicting_signature_carriers() {
+        let signal = envelope(SignalClass::Session, 30);
+        let mut wire = serde_json::to_value(&signal).unwrap();
+        assert!(wire["encrypted_payload"]["encryption_profile"].is_string());
+        assert!(wire["proof"].get("envelope_digest").is_none());
+        wire["proof"]["envelope_digest"] =
+            serde_json::to_value(signal.envelope_digest().unwrap()).unwrap();
+        assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
+        let mut conflicting = signal;
+        conflicting.proof.jws = Some("AA..AA".into());
+        assert!(conflicting.validate_structural().is_err());
+        conflicting.proof.jws = None;
+        conflicting.proof.signature = None;
+        assert!(conflicting.validate_structural().is_err());
+    }
+
+    #[test]
     fn mutating_any_header_member_breaks_the_envelope_digest() {
         let baseline = envelope(SignalClass::Session, 30);
         baseline.validate_structural().unwrap();
 
-        let mut retimed = baseline;
+        let mut retimed = baseline.clone();
         retimed.expires_at = sent_at() + Duration::seconds(20);
-        let err = retimed.validate_structural().unwrap_err();
-        assert!(err.to_string().contains("envelope_digest"), "{err}");
+        assert_ne!(
+            baseline.proof_binding_bytes().unwrap(),
+            retimed.proof_binding_bytes().unwrap()
+        );
     }
 
     #[test]
@@ -929,10 +954,8 @@ mod tests {
         assert_eq!(encoded.len(), MAX_SIGNAL_CIPHERTEXT_CHARS);
         let mut signal = envelope(SignalClass::Session, 30);
         signal.encrypted_payload.ciphertext = encoded;
-        signal.proof.envelope_digest = signal.envelope_digest().unwrap();
         signal.validate_structural().unwrap();
         signal.encrypted_payload.ciphertext.push('A');
-        signal.proof.envelope_digest = signal.envelope_digest().unwrap();
         assert!(
             signal
                 .validate_structural()

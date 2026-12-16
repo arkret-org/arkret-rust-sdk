@@ -98,6 +98,7 @@ impl RsvpResponseClass {
 pub struct CalendarRsvpWinner {
     pub source_event_digest: Hash,
     /// Schedule revision checkpoint this responder signed into the entry.
+    #[serde(rename = "schedule_basis_event_ids")]
     pub schedule_basis_refs: Vec<EventId>,
     /// Present only when the response axis resolved.
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -55,9 +55,11 @@ pub struct AgentControllerMembershipBinding {
     /// Exact controller `ak.member.state` join Event that establishes the bound
     /// membership generation. A later rejoin has another Event id and never
     /// revives this binding.
+    #[serde(rename = "controller_membership_generation_event_id")]
     pub controller_membership_generation_ref: EventId,
     /// Present only on an explicit controller-membership-ended cleanup Event.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "controller_terminal_event_id")]
     pub controller_terminal_event_ref: Option<EventId>,
 }
 
@@ -93,6 +95,7 @@ pub struct AgentCleanupRecord {
     pub schema: AgentMembershipCascadeSchema,
     pub realm_id: RealmId,
     pub controller_account_id: AccountId,
+    #[serde(rename = "controller_membership_generation_event_id")]
     pub controller_membership_generation_ref: EventId,
     pub initiator_actor_id: ActorId,
     pub controller_terminal_event_id: EventId,
@@ -140,6 +143,7 @@ impl AgentCleanupRecord {
             schema: AgentMembershipCascadeSchema,
             realm_id: &'a RealmId,
             controller_account_id: &'a AccountId,
+            #[serde(rename = "controller_membership_generation_event_id")]
             controller_membership_generation_ref: &'a EventId,
             initiator_actor_id: &'a ActorId,
             controller_terminal_event_id: &'a EventId,
@@ -493,7 +497,7 @@ mod tests {
             "schema",
             "realm_id",
             "controller_account_id",
-            "controller_membership_generation_ref",
+            "controller_membership_generation_event_id",
             "initiator_actor_id",
             "controller_terminal_event_id",
             "expected_agent_ids",
@@ -577,7 +581,7 @@ mod tests {
         missing
             .as_object_mut()
             .unwrap()
-            .remove("controller_membership_generation_ref");
+            .remove("controller_membership_generation_event_id");
         assert!(serde_json::from_value::<AgentControllerMembershipBinding>(missing).is_err());
     }
 

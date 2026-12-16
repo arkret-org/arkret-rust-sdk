@@ -89,8 +89,8 @@ fn invite_commit_for(event: &Value) -> Value {
         "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         "stream_ref": event["scope_ref"],
         "stream_position": 0,
-        "previous_commit_ref": null,
-        "event_ref": event["event_id"],
+        "previous_commit_id": null,
+        "event_id": event["event_id"],
         "governance_generation": "0",
         "authority_ref": event["event_id"],
         "committed_at": "2026-09-20T00:00:00.000Z",
@@ -128,35 +128,12 @@ fn delivery_body() -> Value {
                 "station_id": "ak:did_core:web:station-b.example"
             }
         },
-        "introduction_evidence": {"kind": "explicit_address"},
-        "idempotency_key": "invite-delivery-0001"
+        "introduction_evidence": {"kind": "explicit_address"}
     })
 }
 
 fn sdk_parse(value: &Value) -> Result<InviteDeliveryRequestBody, serde_json::Error> {
-    let mut normalized = value.clone();
-    if let Some(address) = normalized
-        .get_mut("invite_address")
-        .and_then(Value::as_object_mut)
-        && !address.contains_key("service_resolution")
-    {
-        address.insert(
-            "service_resolution".to_owned(),
-            json!({
-                "resolution_url": "https://station-b.example/.well-known/did.json"
-            }),
-        );
-    }
-    serde_json::from_value(normalized)
-}
-
-fn strip_sdk_invite_address_service_resolution(value: &mut Value) {
-    if let Some(address) = value
-        .get_mut("invite_address")
-        .and_then(Value::as_object_mut)
-    {
-        address.remove("service_resolution");
-    }
+    serde_json::from_value(value.clone())
 }
 
 fn sdk_accepts(value: &Value) -> bool {
@@ -171,8 +148,7 @@ fn delivery_body_matches_the_published_schema_member_for_member() {
     let body = sdk_parse(&value).expect("SDK accepts the canonical body");
     body.validate_minimal()
         .expect("canonical body passes wire-local checks");
-    let mut roundtripped = serde_json::to_value(&body).unwrap();
-    strip_sdk_invite_address_service_resolution(&mut roundtripped);
+    let roundtripped = serde_json::to_value(&body).unwrap();
     assert_eq!(roundtripped, value);
 
     let published = published_top_level();
@@ -222,10 +198,10 @@ fn unknown_members_are_refused_by_schema_and_sdk() {
 #[test]
 fn invite_commit_must_address_the_invite_event_on_its_realm_stream() {
     let mut other_event = delivery_body();
-    other_event["invite_commit"]["event_ref"] =
+    other_event["invite_commit"]["event_id"] =
         json!("ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRC");
     other_event["invite_commit"]["authority_ref"] =
-        other_event["invite_commit"]["event_ref"].clone();
+        other_event["invite_commit"]["event_id"].clone();
     assert!(sdk_parse(&other_event).is_ok());
     assert!(!sdk_accepts(&other_event), "commit for another Event");
 
@@ -292,21 +268,23 @@ fn authority_locator_hints_follow_the_closed_array_contract() {
 }
 
 #[test]
-fn idempotency_key_is_bounded_like_the_schema() {
-    let mut longest = delivery_body();
-    longest["idempotency_key"] = json!("k".repeat(256));
-    assert!(schema_accepts(&longest));
-    assert!(sdk_accepts(&longest));
-
-    let mut too_long = delivery_body();
-    too_long["idempotency_key"] = json!("k".repeat(257));
-    assert!(!schema_accepts(&too_long));
-    assert!(!sdk_accepts(&too_long));
-
-    let mut empty = delivery_body();
-    empty["idempotency_key"] = json!("");
-    assert!(!schema_accepts(&empty));
-    assert!(!sdk_accepts(&empty));
+fn idempotency_is_an_http_header_and_cannot_appear_in_the_body() {
+    for key in [
+        "",
+        "invite-delivery-0001",
+        &"k".repeat(256),
+        &"k".repeat(257),
+    ] {
+        let mut invalid = delivery_body();
+        invalid["idempotency_key"] = json!(key);
+        assert!(!schema_accepts(&invalid));
+        assert!(sdk_parse(&invalid).is_err());
+    }
+    let mut legacy = delivery_body();
+    legacy["invite_address"]["service_resolution"] =
+        json!({"resolution_url":"https://station-b.example/.well-known/did.json"});
+    assert!(!schema_accepts(&legacy));
+    assert!(sdk_parse(&legacy).is_err());
 }
 
 #[test]
@@ -385,6 +363,11 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
         .unwrap()
         .unwrap();
     let fact = AccountDeviceHistoricalSignerFact {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "c".repeat(64)
+        ))
+        .unwrap(),
         event_id: body.invite_event.event_id.clone(),
         actor: body.invite_event.actual_signer().clone(),
         device_id: producer.device_id,
@@ -450,8 +433,7 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
             .is_err(),
         "closed shape cannot replace exact cryptographic admission binding"
     );
-    let mut value = serde_json::to_value(&body).unwrap();
-    strip_sdk_invite_address_service_resolution(&mut value);
+    let value = serde_json::to_value(&body).unwrap();
     assert!(schema_accepts(&value));
     let serialized: OrderedKeys =
         serde_json::from_str(&serde_json::to_string(&body).unwrap()).unwrap();

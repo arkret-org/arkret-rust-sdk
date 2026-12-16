@@ -46,14 +46,18 @@ impl ContentBackupSource {
         actual_producer: &ContentEndpoint,
         destination: &arkret_wire::DidCoreId,
         registered_protections_digest: &Hash,
+        resolutions: &[AuthenticatedServiceResolution],
     ) -> Result<()> {
         let source = &self.attestation;
         source.validate()?;
         let account = actual_producer.actor_id.as_account_id().ok_or_else(|| {
             WireError::Protocol("backup source requires an actual Account producer".to_owned())
         })?;
-        if self.origin_resolution.service_id != account.station_id
-            || self.origin_resolution.service_kind != "station"
+        let origin_resolution = resolutions
+            .get(self.service_resolution_index as usize)
+            .ok_or_else(|| WireError::Protocol("unknown backup service resolution".into()))?;
+        if origin_resolution.service_id != account.station_id
+            || origin_resolution.service_kind != "station"
         {
             return Err(WireError::Protocol(
                 "backup source is not the actual owning Station".to_owned(),
@@ -70,9 +74,10 @@ impl ContentBackupSource {
 
 /// Candidate integrity only. Native admission independently enforces complete
 /// registered-slot coverage, issuer qualification, signature and destination.
-pub(crate) fn validate_backup_source_candidates(
+pub fn validate_backup_source_candidates(
     events: &[&Event],
     sources: Option<&[ContentBackupSource]>,
+    resolutions: &[AuthenticatedServiceResolution],
 ) -> Result<()> {
     let sources = sources.unwrap_or_default();
     let mut required = Vec::new();
@@ -101,11 +106,14 @@ pub(crate) fn validate_backup_source_candidates(
             .actor_id
             .as_account_id()
             .expect("validated Account producer");
-        if declared.event_original_digest.as_str() != arkret_canonical::canonical_sha256(event)?
+        let origin_resolution = resolutions
+            .get(source.service_resolution_index as usize)
+            .ok_or_else(|| WireError::Protocol("unknown backup service resolution".into()))?;
+        if !declared.matches_producer_proof(event)?
             || declared.effective_scope != event.scope_ref
             || &declared.producer.actor_id != event.executed_by.as_ref().unwrap_or(&event.actor_id)
-            || source.origin_resolution.service_id != account.station_id
-            || source.origin_resolution.service_kind != "station"
+            || origin_resolution.service_id != account.station_id
+            || origin_resolution.service_kind != "station"
         {
             return Err(WireError::Protocol(
                 "backup-source candidate differs from original bytes".to_owned(),
@@ -120,9 +128,11 @@ pub type PeerMlsCommitSubmission = arkret_wire::MlsCommitSubmission<ContentRecov
 
 #[derive(Serialize)]
 struct UnsignedRecoverySourceAttestation<'a> {
+    #[serde(rename = "event_id")]
     event_ref: &'a arkret_wire::EventId,
     replacement: &'a ContentEndpoint,
     effective_scope: &'a arkret_wire::ScopeRef,
+    #[serde(rename = "base_group_state_event_id")]
     base_group_state_ref: &'a arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     previous_epoch: u64,
@@ -189,7 +199,7 @@ impl ContentRecoverySource {
             || &source.replacement.actor_id != event.actual_signer()
             || source.effective_scope != event.scope_ref
             || source.base_group_state_ref != binding.base_group_state_ref
-            || event.payload.get("base_group_state_ref")
+            || event.payload.get("base_group_state_event_id")
                 != Some(&serde_json::to_value(&source.base_group_state_ref)?)
             || event
                 .payload

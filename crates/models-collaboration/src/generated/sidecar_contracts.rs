@@ -77,6 +77,7 @@ pub struct SidecarSourceTrackRef {
 #[serde(deny_unknown_fields)]
 pub struct SidecarParticipantAuthorityAgent {
     pub agent_account_id: AccountId,
+    #[serde(rename = "agent_join_event_id")]
     pub agent_join_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -96,6 +97,7 @@ pub struct SidecarMlsContext {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub epoch: u64,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
     pub current_controller_device_ready: bool,
 }
@@ -192,6 +194,7 @@ pub struct SidecarEventExchangeBinding {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub request_event_id: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "exchange_completed")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub completes_exchange: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -234,6 +237,7 @@ pub struct SidecarEffectiveEndpoint {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub admission_generation: u64,
     pub endpoint: arkret_wire::EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
     pub history_floor: u64,
 }

@@ -35,7 +35,9 @@ fn server(body: Value) -> (Client, std::thread::JoinHandle<Vec<u8>>) {
         };
         let head = String::from_utf8_lossy(&wire[..boundary]).to_ascii_lowercase();
         assert!(
-            head.starts_with("post /_arkret/gate/account/recovery-session-grants/issue http/1.1")
+            head.starts_with(
+                "post /_arkret/gate/account/recovery-completion-grants/issue http/1.1"
+            )
         );
         let length: usize = head
             .lines()

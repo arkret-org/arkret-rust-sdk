@@ -35,7 +35,7 @@ fn main() {
         "backup_id": envelope["backup_id"],
         "backup_kind": envelope["backup_kind"],
         "created_at": created_at,
-        "recipient_method": envelope["encryption"]["recipient_method"],
+        "recipient_kind": envelope["encryption"]["recipient_kind"],
         "schema": arkret_wire::SchemaId::KEY_BACKUP_V1,
         "series_id": envelope["series_id"],
         "series_sequence": envelope["series_sequence"],

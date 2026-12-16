@@ -251,7 +251,13 @@ pub fn verify_ed25519_signal_proof(
     let binding_bytes = envelope
         .proof_binding_bytes()
         .map_err(|err| VerifierError::Encoding(format!("signal proof binding object: {err}")))?;
-    verify_detached_jws_over(&envelope.proof.jws, &binding_bytes, public_key)
+    verify_ed25519_raw_transcript_signature(
+        &binding_bytes,
+        envelope.proof.signature.as_deref().ok_or_else(|| {
+            VerifierError::Binding("Ed25519 Signal requires a raw signature".to_owned())
+        })?,
+        public_key,
+    )
 }
 
 fn verify_ed25519_detached_jws_proof_inner(
@@ -596,6 +602,11 @@ mod ed25519_jws {
 
         pub fn verifying_key(&self) -> VerifyingKey {
             self.signing_key.verifying_key()
+        }
+
+        /// Sign a complete domain-separated transcript directly, with no JOSE header.
+        pub fn sign_raw_base64url(&self, transcript: &[u8]) -> String {
+            base64url_encode(ed25519_dalek::Signer::sign(&self.signing_key, transcript).to_bytes())
         }
 
         /// Produce a generic detached JWS over caller-supplied bytes.

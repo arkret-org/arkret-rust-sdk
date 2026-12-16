@@ -62,11 +62,11 @@ fn fixture() -> (
     .unwrap();
     let resources = vec![effect_scope.clone()];
     let body = json!({
-        "schema":"ak.schema.capability.v1","realm_id":realm,"issuer_id":service,"subject":service,
+        "schema":"ak.schema.capability.v1","realm_id":realm,"issuer_actor_id":service,"subject":service,
         "actions":["ak.message.create"],"resources":resources,
         "constraints":[GrantConstraint::applet_authority(applet.clone(), service.clone(), format!("sha256:{}","4".repeat(64)).parse().unwrap())],
         "issued_at":arkret_canonical::format_timestamp_canonical(now),
-        "issuer_authority_refs":[{"kind":"realm_root","realm_id":realm,"authority_event_ref":root,"authority_generation":"0"}],
+        "issuer_authority_refs":[{"kind":"realm_root","realm_id":realm,"authority_event_id":root,"authority_generation":"0"}],
     });
     let grant = SignedEventFixtureBuilder::new(
         "ak.capability.grant",

@@ -38,7 +38,6 @@ impl RealmOwnerTransferPayload {
             scope_ref: scope_ref.clone(),
             actor_id: actor_id.clone(),
             payload_without_successor_acceptance: RealmOwnerTransferUnsignedPayload {
-                realm_id: self.realm_id.clone(),
                 expected_state_digest: self.expected_state_digest.clone(),
                 patch: self.patch.clone(),
             },
@@ -225,7 +224,76 @@ impl RealmPolicyBundlePayload {
     }
 }
 
+impl BirthAnchorAssertion {
+    fn validate_shape(&self) -> Result<()> {
+        if self.signature_algorithm != "Ed25519"
+            || self.requested_scope_digest.digest_suite()? != arkret_canonical::DigestSuite::Sha256
+            || !arkret_canonical::base64url_decode(self.signature.as_str()).is_ok_and(|sig| {
+                sig.len() == 64
+                    && arkret_canonical::base64url_encode(sig) == self.signature.as_str()
+            })
+        {
+            return Err(WireError::Protocol(
+                "invalid Ed25519 Agent birth anchor".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for BirthAnchorAssertion {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_shape().map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+impl<'de> Deserialize<'de> for BirthAnchorAssertion {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        value.validate_shape().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
+impl Serialize for RealmCreatePayload {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_birth_carrier()
+            .map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+impl<'de> Deserialize<'de> for RealmCreatePayload {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        value
+            .validate_birth_carrier()
+            .map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
 impl RealmCreatePayload {
+    fn validate_birth_carrier(&self) -> Result<()> {
+        if (self.object.purpose == RealmPurpose::AgentControl)
+            != self.birth_anchor_assertion.is_some()
+        {
+            return Err(WireError::Protocol(
+                "only Agent PCR genesis requires a birth anchor".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn new(object: RealmGenesis) -> Self {
         Self {
             object,
@@ -293,7 +361,7 @@ pub enum FoundingDeviceHpkeKeyAlgorithm {
 pub struct FoundingDeviceDescriptor {
     pub descriptor_version: u8,
     pub device_id: DeviceId,
-    pub device_public_key_did: NonEmptyString,
+    pub device_public_key_did: DidKey,
     pub device_key_algorithm: FoundingDeviceKeyAlgorithm,
     pub device_key_purpose: FoundingDeviceKeyPurpose,
     pub hpke_key: NonEmptyString,
@@ -369,6 +437,7 @@ pub struct RealmGenesis {
     pub governance_station_id: DidCoreId,
     pub initial_join_rule: JoinRule,
     pub initial_history_access: HistoryAccess,
+    #[serde(rename = "initial_encryption_backup_policy")]
     pub initial_encryption_backup_strategy: EncryptionBackupStrategy,
     pub initial_discoverability: Discoverability,
     #[serde(
@@ -702,6 +771,7 @@ impl RealmOrganizationPayload {
 /// `organization_id` DID document (`authorization.verification_method`); the
 /// verifier resolves that document and checks the signature.
 pub fn realm_organization_statement_signing_bytes(
+    realm_id: &RealmId,
     payload: &RealmOrganizationPayload,
 ) -> Result<Vec<u8>> {
     payload.validate()?;
@@ -709,7 +779,7 @@ pub fn realm_organization_statement_signing_bytes(
     let transcript = OrganizationStatementTranscript {
         kind: ORGANIZATION_STATEMENT_TRANSCRIPT_KIND,
         statement_id: &payload.statement_id,
-        realm_id: &payload.realm_id,
+        realm_id,
         organization_id: &payload.organization_id,
         relationship: &payload.relationship,
         status: &payload.status,

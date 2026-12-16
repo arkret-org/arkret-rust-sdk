@@ -24,7 +24,7 @@ pub fn structural_signal_envelope_at(
     sent_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
 ) -> crate::SignalEnvelope {
-    let mut envelope = crate::SignalEnvelope {
+    crate::SignalEnvelope {
         scope_ref,
         sender_actor_id,
         sender_device_id: Some(sender_device_id),
@@ -44,16 +44,13 @@ pub fn structural_signal_envelope_at(
             ciphertext: "Q2lwaGVydGV4dFBsYWNlaG9sZGVy".to_owned(),
         },
         proof: crate::SignalProof {
-            kind: crate::primitives::proof_kind::DETACHED_JWS.to_owned(),
             verification_method,
-            envelope_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
             domain: None,
             audience: None,
-            jws: "a..b".to_owned(),
+            signature: Some("A".repeat(86)),
+            jws: None,
         },
-    };
-    envelope.proof.envelope_digest = envelope.envelope_digest().unwrap();
-    envelope
+    }
 }
 
 /// Structural storage-test Commit. Its artificial ID/digest/signature must

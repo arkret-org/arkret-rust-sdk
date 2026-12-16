@@ -168,6 +168,23 @@ impl ServiceIdentityFixture {
         })
     }
 
+    /// Sign the domain-prefixed Contact transcript produced by the SDK.
+    pub fn sign_contact(
+        &self,
+        bytes: &[u8],
+        at: DateTime<Utc>,
+    ) -> arkret_wire::Result<arkret_wire::DetachedObjectSignature> {
+        use ed25519_dalek::Signer as _;
+        Ok(arkret_wire::DetachedObjectSignature {
+            verification_method: self.verification_method.clone(),
+            created_at: at,
+            signature: arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(
+                self.signing_key.sign(bytes).to_bytes(),
+            ))
+            .map_err(|e| arkret_wire::WireError::Protocol(e.to_owned()))?,
+        })
+    }
+
     pub fn sign(&self, bytes: &[u8], at: DateTime<Utc>) -> arkret_wire::Result<ProtocolSignature> {
         Ok(ProtocolSignature {
             verification_method: self.verification_method.clone(),

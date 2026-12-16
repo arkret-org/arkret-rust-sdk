@@ -34,7 +34,7 @@ fn alternate_carrier_membership_is_typed() {
         BindingKind::Websocket,
     ));
     assert!(operation_binding_is_registered(
-        ServiceOperationId::SelfBlobUploadCreateV1,
+        ServiceOperationId::SelfBlobCommandUploadV1,
         BindingKind::Tus,
     ));
     assert!(!operation_binding_is_registered(
@@ -50,7 +50,7 @@ fn station_http_core_current_advertises_service_resolution() {
 
     assert_eq!(bundle.service_kind, ServiceKind::Station);
     assert!(bundle.contains(
-        ServiceOperationId::OpenServiceReadResolutionV1,
+        ServiceOperationId::OpenServiceResolutionResourceGetV1,
         BindingKind::HttpJson,
     ));
 }
@@ -95,13 +95,21 @@ fn current_station_bundles_have_exact_optional_members() {
         operation_bundle_descriptor("ak.operation_bundle.station.account_gate_pairing_current.v1")
             .unwrap();
     assert_eq!(pairing.service_kind, ServiceKind::Station);
-    assert_eq!(pairing.members.len(), 3);
+    assert_eq!(pairing.members.len(), 4);
     assert!(pairing.contains(
-        ServiceOperationId::GateAccountCommandFinalizeDevicePairingV1,
+        ServiceOperationId::GateAccountDevicePairingCommandConfirmV1,
+        BindingKind::HttpJson
+    ));
+    assert!(pairing.contains(
+        ServiceOperationId::GateAccountDevicePairingCommandProposeV1,
+        BindingKind::HttpJson
+    ));
+    assert!(pairing.contains(
+        ServiceOperationId::GateAccountDevicePairingCommandCreateV1,
         BindingKind::HttpJson,
     ));
     assert!(pairing.contains(
-        ServiceOperationId::GateAccountReadClaimDevicePairingCodeV1,
+        ServiceOperationId::GateAccountDevicePairingCommandClaimCodeV1,
         BindingKind::HttpJson,
     ));
 }

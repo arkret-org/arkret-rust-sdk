@@ -13,7 +13,7 @@ version.workspace = true
 
 [features]
 default = []
-test-utils = []
+test-utils = ["arkret-crypto/test-support"]
 extension-call = ["dep:arkret-models-collaboration", "arkret-crypto/call-recording"]
 
 [dependencies]
@@ -54,10 +54,11 @@ openmls = { workspace = true }
 openmls = { workspace = true, features = ["js"] }
 
 [dev-dependencies]
+arkret-test-kit = { workspace = true }
 arkret-models-collaboration = { workspace = true }
 arkret-signatures = { workspace = true, features = ["signer"] }
 arkret-wire = { workspace = true, features = ["test-support"] }
-arkret-crypto = { workspace = true, features = ["hpke", "identity-root"] }
+arkret-crypto = { workspace = true, features = ["hpke", "identity-root", "test-support"] }
 arkret-schema-conformance = { workspace = true }
 # Spec fixture tests load the private-kdf artifact from the explicit spec checkout.
 arkret-schema = { workspace = true }

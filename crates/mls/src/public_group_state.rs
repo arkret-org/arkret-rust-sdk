@@ -20,6 +20,7 @@ use crate::{MlsError as Error, Result};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsPublicEndpointLeaf {
+    pub endpoint_auth_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
     pub leaf_index: u32,
     pub actor_id: ActorId,
     pub signature_key: Base64UrlString,
@@ -45,6 +46,7 @@ pub struct MlsVerifiedConsumedProposal {
 /// tree before assigning a leaf index or installing an authority binding.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MlsVerifiedAddProposalLeaf {
+    pub endpoint_auth_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
     pub actor_id: ActorId,
     pub leaf_signature_key: Base64UrlString,
     pub key_package_bytes: Vec<u8>,
@@ -81,7 +83,7 @@ fn verify_add_leaf(
         ));
     };
     let key_package_bytes = add.tls_serialize_detached().map_err(mls_error)?;
-    let (actor_id, signature_key) =
+    let (actor_id, signature_key, endpoint_auth_bundle_id) =
         verified_key_package_actor_and_signature_key(&key_package_bytes, at)?;
     if signature_key.len() != 32 {
         return Err(Error::Protocol(
@@ -91,6 +93,7 @@ fn verify_add_leaf(
     let leaf_signature_key = Base64UrlString::new(base64url_encode(signature_key))
         .map_err(|error| Error::Protocol(error.to_owned()))?;
     Ok(MlsVerifiedAddProposalLeaf {
+        endpoint_auth_bundle_id,
         actor_id,
         leaf_signature_key,
         key_package_bytes,
@@ -299,12 +302,16 @@ fn build_public_tracker(
     })
 }
 
-fn public_leaves(public_group: &PublicGroup) -> Result<Vec<MlsPublicEndpointLeaf>> {
+pub(crate) fn public_leaves(public_group: &PublicGroup) -> Result<Vec<MlsPublicEndpointLeaf>> {
     let mut leaves = public_group
         .members()
         .map(|member| {
             let actor_id = decode_leaf_credential(member.credential.serialized_content())?;
+            let node = public_group
+                .leaf(member.index)
+                .ok_or_else(|| Error::Protocol("missing occupied MLS leaf".into()))?;
             Ok(MlsPublicEndpointLeaf {
+                endpoint_auth_bundle_id: crate::identity::endpoint_bundle_id(node)?,
                 leaf_index: member.index.u32(),
                 actor_id,
                 signature_key: Base64UrlString::new(base64url_encode(

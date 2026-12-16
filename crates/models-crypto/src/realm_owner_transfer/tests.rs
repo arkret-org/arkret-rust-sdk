@@ -38,8 +38,6 @@ fn the_exact_author_scope_root_and_successor_are_all_signed() {
     let sample = source();
     let intent: RealmOwnerTransferAcceptanceIntent =
         serde_json::from_value(sample["unsigned_projection"].clone()).unwrap();
-    let acceptance: DetachedObjectSignature =
-        serde_json::from_value(sample["acceptance"].clone()).unwrap();
     let baseline_digest = intent.digest().unwrap();
     let mut other = intent.clone();
     other
@@ -61,12 +59,12 @@ fn the_exact_author_scope_root_and_successor_are_all_signed() {
     assert_ne!(other.digest().unwrap(), baseline_digest);
     let mut other = intent;
     other.scope_ref = ScopeRef::Realm {
-        realm_id: RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+        realm_id: arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
             [109; 32],
         )),
     };
-    assert!(other.validate_acceptance(&acceptance).is_err());
+    assert_ne!(other.digest().unwrap(), baseline_digest);
 }
 
 #[test]

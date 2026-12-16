@@ -75,7 +75,9 @@ pub enum ContactIntroductionEvidence {
     },
     SharedRealm {
         realm_id: RealmId,
+        #[serde(rename = "requester_member_event_id")]
         requester_member_ref: EventId,
+        #[serde(rename = "target_member_event_id")]
         target_member_ref: EventId,
     },
     HandleClaim {

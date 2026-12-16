@@ -28,7 +28,8 @@ pub struct MlsGroupStateMaterial {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmStreamView {
-    pub stream_ref: StreamRef,
+    pub stream_kind: RealmStreamKind,
+    #[serde(rename = "head_commit_id")]
     pub head_commit_ref: StreamCommitId,
     pub next_position: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -42,7 +43,6 @@ pub struct RealmStreamView {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmStreamPage {
-    pub realm_id: RealmId,
     pub streams: Vec<RealmStreamView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -50,13 +50,12 @@ pub struct RealmStreamPage {
     pub has_more: bool,
 }
 
-/// Counterpart: `service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitRequestBody`.
 /// Request of `ak.self.actor_private_events.command.submit.v1`: one
 /// caller-signed Event of a registered actor-private kind.
 ///
 /// Spec: `service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitRequestBody`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(transparent)]
 pub struct ActorPrivateEventSubmitRequestBody {
     pub event: Event,
 }
@@ -70,6 +69,7 @@ pub struct RealmAuthorityRootValue {
     pub controller_epoch: u64,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub authority_generation: u64,
+    #[serde(rename = "authority_event_id")]
     pub authority_event_ref: EventId,
 }
 
@@ -86,20 +86,21 @@ pub struct RealmAuthorityHandoff {
     pub from_service_id: DidCoreId,
     pub to_service_id: DidCoreId,
     pub final_stream_heads_digest: Hash,
+    #[serde(rename = "snapshot_id")]
     pub snapshot_ref: RealmSnapshotId,
+    #[serde(rename = "change_event_id")]
     pub change_event_ref: EventId,
     pub change_commit_id: StreamCommitId,
-    pub old_authority_signature: DetachedObjectSignature,
-    pub new_authority_acceptance_signature: DetachedObjectSignature,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub mls_admission_floor_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub private_state_digest: Option<String>,
+    pub old_authority_signature: DetachedObjectSignature,
+    pub new_authority_acceptance_signature: DetachedObjectSignature,
 }
 
 /// Counterpart: `stream-commit.schema.json`.
@@ -107,12 +108,14 @@ pub struct RealmAuthorityHandoff {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StreamCommit {
+    #[serde(rename = "event_id")]
+    pub event_ref: EventId,
     pub commit_id: StreamCommitId,
     pub stream_ref: StreamRef,
     pub stream_position: u64,
+    #[serde(rename = "previous_commit_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub previous_commit_ref: Option<StreamCommitId>,
-    pub event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,

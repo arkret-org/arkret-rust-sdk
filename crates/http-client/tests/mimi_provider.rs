@@ -53,12 +53,12 @@ fn key_material_request_at(
         "requester_account_id":AccountId::new(core("alice"),core("source")),
         "target_device_ids":["ak:device:0198ff00-0000-7000-8000-000000000002"],
         "intended_scope":scope(), "mls_group_id":scope().canonical_mls_group_id().unwrap(),
-        "claim_purpose":"realm_membership", "required_capabilities":["mimi.content.v1"],
+        "claim_kind":"realm_membership", "required_capabilities":["mimi.content.v1"],
         "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::minutes(5)),
         "service_binding":{"source_id":core("source"),"destination_id":core("destination")},
         "requester_authorization":{"kind":"device","verification_method":method,"requester_device_id":device,
             "device_authorize_event_id":EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[2;32]),
-            "signed_at":arkret_canonical::format_timestamp_canonical(at),"signature":{"kid":method,"signature":"AA"}}
+            "signed_at":arkret_canonical::format_timestamp_canonical(at),"signature":{"verification_method":method,"signature":"AA"}}
     })).unwrap();
     let input = arkret_models_crypto::keypackage_claim_authorization_signing_bytes(
         &request.unsigned_request(),
@@ -158,7 +158,10 @@ struct Captured {
 }
 impl Captured {
     fn verify(&self, room: bool) -> bool {
-        let conditions = if room { vec!["mimi-room-uri"] } else { vec![] };
+        let mut conditions = vec!["content-digest", "provider-id"];
+        if room {
+            conditions.push("mimi-room-uri");
+        }
         verify_signed_http_message(
             "POST",
             &format!("{}{}", self.base.trim_end_matches('/'), self.path),
@@ -170,7 +173,7 @@ impl Captured {
             &self.body,
             &SigningKey::from_bytes(&[9; 32]).verifying_key(),
             &SignatureVerificationPolicy::for_scenario(
-                HttpSignatureScenario::MimiProviderV1,
+                HttpSignatureScenario::ServiceToServiceV1,
                 &conditions,
             )
             .unwrap(),
@@ -432,7 +435,7 @@ async fn room_signature_authenticates_destination_namespace_and_exact_body() {
 #[tokio::test]
 async fn exact_consent_retry_retains_caller_event_and_checks_response_binding() {
     let request = update_consent();
-    let response = json!({"consent_id":request.consent_id,"decision":"accept","updated_at":"2026-10-20T00:00:00.000Z","event_ref":request.consent_event.event.event_id});
+    let response = json!({"consent_id":request.consent_id,"decision":"accept","updated_at":"2026-10-20T00:00:00.000Z","event_id":request.consent_event.event.event_id});
     let (client, handle) = server(vec![(503, json!({})), (200, response.clone())]);
     client.mimi_update_consent(&request).await.unwrap();
     let captured = handle.join().unwrap();
@@ -446,7 +449,7 @@ async fn exact_consent_retry_retains_caller_event_and_checks_response_binding() 
         ),
         ("decision", json!("deny")),
         (
-            "event_ref",
+            "event_id",
             json!(EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [6; 32]
@@ -566,7 +569,7 @@ async fn malformed_successes_are_rejected() {
     assert_eq!(handle.join().unwrap().len(), 1);
     let (client, handle) = server(vec![(
         200,
-        json!({"accepted":true,"room_state_ref":EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[6;32])}),
+        json!({"accepted":true,"room_state_event_id":EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[6;32])}),
     )]);
     assert!(matches!(
         client

@@ -8,6 +8,12 @@ const RESPONSES_0: &[HttpResponseDescriptor] = &[
         required_headers: &[],
     },
     HttpResponseDescriptor {
+        status: 400,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
         status: 401,
         problem_body: true,
         headers: &[],
@@ -21,6 +27,24 @@ const RESPONSES_0: &[HttpResponseDescriptor] = &[
     },
     HttpResponseDescriptor {
         status: 404,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 413,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 415,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 422,
         problem_body: true,
         headers: &[],
         required_headers: &[],
@@ -503,7 +527,7 @@ const RESPONSES_9: &[HttpResponseDescriptor] = &[
         required_headers: &[],
     },
     HttpResponseDescriptor {
-        status: 404,
+        status: 410,
         problem_body: true,
         headers: &[],
         required_headers: &[],
@@ -567,6 +591,18 @@ const RESPONSES_10: &[HttpResponseDescriptor] = &[
     },
     HttpResponseDescriptor {
         status: 403,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 404,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 409,
         problem_body: true,
         headers: &[],
         required_headers: &[],
@@ -641,19 +677,7 @@ const RESPONSES_11: &[HttpResponseDescriptor] = &[
         required_headers: &[],
     },
     HttpResponseDescriptor {
-        status: 404,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
         status: 409,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 410,
         problem_body: true,
         headers: &[],
         required_headers: &[],
@@ -691,7 +715,7 @@ const RESPONSES_11: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
         status: 503,
         problem_body: true,
-        headers: &[],
+        headers: &["Retry-After"],
         required_headers: &[],
     },
 ];
@@ -710,6 +734,174 @@ const RESPONSES_12: &[HttpResponseDescriptor] = &[
         required_headers: &[],
     },
     HttpResponseDescriptor {
+        status: 404,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 413,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 415,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 422,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 500,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+];
+
+const RESPONSES_13: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &["Cache-Control"],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 400,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 404,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 422,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 500,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+const RESPONSES_14: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 400,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 413,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 415,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 422,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 500,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+];
+
+const RESPONSES_15: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &["Cache-Control"],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 404,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 500,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+const RESPONSES_16: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
         status: 401,
         problem_body: true,
         headers: &[],
@@ -722,198 +914,6 @@ const RESPONSES_12: &[HttpResponseDescriptor] = &[
         required_headers: &[],
     },
     HttpResponseDescriptor {
-        status: 409,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 413,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 415,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 422,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 500,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-const RESPONSES_13: &[HttpResponseDescriptor] = &[
-    HttpResponseDescriptor {
-        status: 200,
-        problem_body: false,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 400,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 404,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 413,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 415,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 422,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 500,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-];
-
-const RESPONSES_14: &[HttpResponseDescriptor] = &[
-    HttpResponseDescriptor {
-        status: 200,
-        problem_body: false,
-        headers: &["Cache-Control"],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 400,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 404,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 422,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 500,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-const RESPONSES_15: &[HttpResponseDescriptor] = &[
-    HttpResponseDescriptor {
-        status: 200,
-        problem_body: false,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 400,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 413,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 415,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 422,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 500,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-];
-
-const RESPONSES_16: &[HttpResponseDescriptor] = &[
-    HttpResponseDescriptor {
-        status: 200,
-        problem_body: false,
-        headers: &["Cache-Control"],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
         status: 404,
         problem_body: true,
         headers: &[],
@@ -934,7 +934,7 @@ const RESPONSES_16: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
         status: 503,
         problem_body: true,
-        headers: &["Retry-After"],
+        headers: &[],
         required_headers: &[],
     },
 ];
@@ -1460,12 +1460,6 @@ const RESPONSES_24: &[HttpResponseDescriptor] = &[
         required_headers: &[],
     },
     HttpResponseDescriptor {
-        status: 400,
-        problem_body: true,
-        headers: &[],
-        required_headers: &[],
-    },
-    HttpResponseDescriptor {
         status: 401,
         problem_body: true,
         headers: &[],
@@ -1904,6 +1898,57 @@ const RESPONSES_31: &[HttpResponseDescriptor] = &[
         required_headers: &[],
     },
     HttpResponseDescriptor {
+        status: 401,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 403,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 404,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 413,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 500,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    },
+];
+
+const RESPONSES_32: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &[],
+        required_headers: &[],
+    },
+    HttpResponseDescriptor {
         status: 400,
         problem_body: true,
         headers: &[],
@@ -1977,7 +2022,7 @@ const RESPONSES_31: &[HttpResponseDescriptor] = &[
     },
 ];
 
-const RESPONSES_32: &[HttpResponseDescriptor] = &[
+const RESPONSES_33: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
         status: 200,
         problem_body: false,
@@ -2046,7 +2091,7 @@ const RESPONSES_32: &[HttpResponseDescriptor] = &[
     },
 ];
 
-const RESPONSES_33: &[HttpResponseDescriptor] = &[
+const RESPONSES_34: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
         status: 200,
         problem_body: false,
@@ -2115,7 +2160,7 @@ const RESPONSES_33: &[HttpResponseDescriptor] = &[
     },
 ];
 
-const RESPONSES_34: &[HttpResponseDescriptor] = &[
+const RESPONSES_35: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
         status: 200,
         problem_body: false,
@@ -2172,7 +2217,7 @@ const RESPONSES_34: &[HttpResponseDescriptor] = &[
     },
 ];
 
-const RESPONSES_35: &[HttpResponseDescriptor] = &[
+const RESPONSES_36: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
         status: 200,
         problem_body: false,
@@ -2229,7 +2274,7 @@ const RESPONSES_35: &[HttpResponseDescriptor] = &[
     },
 ];
 
-const RESPONSES_36: &[HttpResponseDescriptor] = &[
+const RESPONSES_37: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
         status: 200,
         problem_body: false,
@@ -2279,126 +2324,124 @@ impl ServiceOperationId {
     pub fn http_responses(self) -> &'static [HttpResponseDescriptor] {
         match self.as_str() {
             "ak.edge.applet.actor.read.resolve.v1" => RESPONSES_0,
-            "ak.edge.applet.command.transaction.v1" => RESPONSES_1,
+            "ak.edge.applet.transaction.command.submit.v1" => RESPONSES_1,
             "ak.edge.applet.configuration.command.execute.v1" => RESPONSES_2,
             "ak.edge.applet.read.describe.v1" => RESPONSES_3,
             "ak.edge.applet.read.ping.v1" => RESPONSES_4,
-            "ak.edge.applet.read.protocol_metadata.v1" => RESPONSES_3,
+            "ak.edge.applet.protocol.resource.get.v1" => RESPONSES_3,
             "ak.edge.applet.realm.read.resolve.v1" => RESPONSES_4,
-            "ak.edge.applet.third_party_locations.read.list.v1" => RESPONSES_5,
+            "ak.edge.applet.third_party_location.read.resolve.v1" => RESPONSES_5,
             "ak.edge.applet.ghost.read.resolve.v1" => RESPONSES_6,
-            "ak.edge.push.command.apply_registration.v1" => RESPONSES_1,
+            "ak.edge.push.registration.command.apply.v1" => RESPONSES_1,
             "ak.edge.push.command.notify.v1" => RESPONSES_2,
-            "ak.edge.push.command.register_device.v1" => RESPONSES_7,
-            "ak.edge.push.command.unregister_device.v1" => RESPONSES_8,
+            "ak.edge.push.device_registration.command.register.v1" => RESPONSES_7,
+            "ak.edge.push.device_registration.command.unregister.v1" => RESPONSES_8,
             "ak.find.directory.read.describe.v1" => RESPONSES_3,
-            "ak.find.directory.read.resolve_realm.v1" => RESPONSES_9,
-            "ak.find.directory.read.search_realms.v1" => RESPONSES_10,
-            "ak.gate.account.command.abandon_identity_creation.v1" => RESPONSES_1,
-            "ak.gate.account.command.finalize_device_pairing.v1" => RESPONSES_9,
-            "ak.gate.account.command.issue_recovery_completion_grant.v1" => RESPONSES_1,
-            "ak.gate.account.command.issue_session_grant.v1" => RESPONSES_11,
+            "ak.find.directory.realm.read.resolve.v1" => RESPONSES_0,
+            "ak.find.directory.realm.read.search.v1" => RESPONSES_9,
+            "ak.gate.account.identity_creation.command.abandon.v1" => RESPONSES_1,
+            "ak.gate.account.recovery_completion_grant.command.issue.v1" => RESPONSES_1,
+            "ak.gate.account.session_grant.command.issue.v1" => RESPONSES_10,
             "ak.gate.account.command.logout.v1" => RESPONSES_7,
-            "ak.gate.account.command.pair_device.v1" => RESPONSES_12,
-            "ak.gate.account.command.issue_recovery_policy_approval.v1" => RESPONSES_7,
-            "ak.gate.account.command.issue_security_rotation_approval.v1" => RESPONSES_7,
-            "ak.gate.account.command.refresh_session_grant.v1" => RESPONSES_11,
+            "ak.gate.account.device_pairing.command.approve.v1" => RESPONSES_11,
+            "ak.gate.account.recovery_policy_approval.command.issue.v1" => RESPONSES_7,
+            "ak.gate.account.security_rotation_approval.command.issue.v1" => RESPONSES_7,
+            "ak.gate.account.session_grant.command.refresh.v1" => RESPONSES_10,
             "ak.gate.account.command.register.v1" => RESPONSES_1,
-            "ak.gate.account.command.request_erasure.v1" => RESPONSES_1,
-            "ak.gate.account.command.revoke_session.v1" => RESPONSES_2,
-            "ak.gate.account.exchange.create_handoff.v1" => RESPONSES_1,
-            "ak.gate.account.read.claim_device_pairing_code.v1" => RESPONSES_9,
+            "ak.gate.account.erasure_request.command.create.v1" => RESPONSES_1,
+            "ak.gate.account.session_grant.command.revoke.v1" => RESPONSES_2,
+            "ak.gate.account.authentication_handoff.exchange.create.v1" => RESPONSES_1,
+            "ak.gate.account.device_pairing.command.claim_code.v1" => RESPONSES_0,
+            "ak.gate.account.device_pairing.command.propose.v1" => RESPONSES_0,
             "ak.gate.account.read.onboarding.v1" => RESPONSES_4,
-            "ak.gate.account.command.stage_device_pairing.v1" => RESPONSES_7,
-            "ak.open.device_pairing.read.resolve.v1" => RESPONSES_13,
-            "ak.open.device_pairing.read.status.v1" => RESPONSES_13,
-            "ak.open.identity.read.resolution.v1" => RESPONSES_14,
-            "ak.open.invite_locator.read.resolve.v1" => RESPONSES_15,
-            "ak.open.mimi.command.notify.v1" => RESPONSES_7,
-            "ak.open.mimi.command.proxy_download.v1" => RESPONSES_7,
-            "ak.open.mimi.command.request_consent.v1" => RESPONSES_7,
-            "ak.open.mimi.command.submit_message.v1" => RESPONSES_7,
-            "ak.open.mimi.command.update_consent.v1" => RESPONSES_9,
-            "ak.open.mimi.command.update_room.v1" => RESPONSES_7,
-            "ak.open.mimi.exchange.request_key_material.v1" => RESPONSES_1,
-            "ak.open.mimi.read.identifiers.v1" => RESPONSES_7,
-            "ak.open.mimi.read.provider_directory.v1" => RESPONSES_3,
-            "ak.open.realm_authority.read.bundle.v1" => RESPONSES_13,
-            "ak.open.service.read.resolution.v1" => RESPONSES_16,
+            "ak.gate.account.device_pairing.command.create.v1" => RESPONSES_1,
+            "ak.open.device_pairing.read.resolve.v1" => RESPONSES_12,
+            "ak.open.device_pairing.read.status.v1" => RESPONSES_12,
+            "ak.gate.account.device_pairing.command.confirm.v1" => RESPONSES_12,
+            "ak.open.principal.resolution.resource.get.v1" => RESPONSES_13,
+            "ak.open.invite_locator.read.resolve.v1" => RESPONSES_14,
+            "ak.peer.mimi.strand.command.notify.v1" => RESPONSES_7,
+            "ak.peer.mimi.media.command.proxy_download.v1" => RESPONSES_7,
+            "ak.peer.mimi.consent.command.request.v1" => RESPONSES_1,
+            "ak.peer.mimi.message.command.submit.v1" => RESPONSES_7,
+            "ak.peer.mimi.consent.command.update.v1" => RESPONSES_0,
+            "ak.peer.mimi.strand.command.update.v1" => RESPONSES_7,
+            "ak.peer.mimi.key_material.exchange.request.v1" => RESPONSES_1,
+            "ak.open.mimi.identifier.read.lookup.v1" => RESPONSES_7,
+            "ak.open.mimi.provider_directory.resource.get.v1" => RESPONSES_3,
+            "ak.open.realm_authority_bundle.read.resolve.v1" => RESPONSES_12,
+            "ak.open.service.resolution.resource.get.v1" => RESPONSES_15,
             "ak.peer.account_status.command.submit.v1" => RESPONSES_1,
-            "ak.peer.account_status.read.resolve.v1" => RESPONSES_9,
+            "ak.peer.account_status.read.resolve.v1" => RESPONSES_0,
             "ak.peer.applet.configuration.command.submit.v1" => RESPONSES_2,
             "ak.peer.call.invitation.command.relay.v1" => RESPONSES_7,
-            "ak.peer.call.invitation.read.admission.v1" => RESPONSES_7,
-            "ak.peer.call.media.exchange.issue_token.v1" => RESPONSES_7,
+            "ak.peer.call.invitation_admission.read.resolve.v1" => RESPONSES_7,
+            "ak.peer.call.media_token.exchange.issue.v1" => RESPONSES_7,
             "ak.peer.committed_event.read.scan.v1" => RESPONSES_7,
-            "ak.peer.consent.command.proxy.v1" => RESPONSES_9,
+            "ak.peer.consent.command.proxy.v1" => RESPONSES_0,
             "ak.peer.consent.command.request.v1" => RESPONSES_1,
-            "ak.peer.consent.command.publish_effects.v1" => RESPONSES_9,
+            "ak.peer.consent.effect.command.publish.v1" => RESPONSES_0,
             "ak.peer.consent.read.current.v1" => RESPONSES_7,
-            "ak.peer.contacts.command.submit.v1" => RESPONSES_1,
+            "ak.peer.contact.command.submit.v1" => RESPONSES_1,
             "ak.peer.erasure_receipt.command.submit.v1" => RESPONSES_1,
-            "ak.peer.erasure_receipt.resource.get.v1" => RESPONSES_0,
+            "ak.peer.erasure_receipt.resource.get.v1" => RESPONSES_16,
             "ak.peer.events.command.submit.v1" => RESPONSES_17,
             "ak.peer.invites.command.submit.v1" => RESPONSES_1,
             "ak.peer.keys.keypackages.command.claim.v1" => RESPONSES_1,
-            "ak.peer.keys.keypackages.read.claim.v1" => RESPONSES_1,
+            "ak.peer.keys.keypackage_claim.read.resolve.v1" => RESPONSES_1,
             "ak.peer.keys.read.lookup.v1" => RESPONSES_7,
-            "ak.peer.mls.command.reconcile_recovery_scope.v1" => RESPONSES_2,
-            "ak.peer.mls.read.claim_finality.v1" => RESPONSES_7,
-            "ak.peer.mls.read.group_state_material.v1" => RESPONSES_2,
-            "ak.peer.mls.read.removal_targets.v1" => RESPONSES_9,
-            "ak.peer.mls.read.roster_authority.v1" => RESPONSES_18,
-            "ak.peer.realm_actor.read.material.v1" => RESPONSES_2,
+            "ak.peer.mls.recovery_scope.command.reconcile.v1" => RESPONSES_2,
+            "ak.peer.mls.claim_finality.read.resolve.v1" => RESPONSES_7,
+            "ak.peer.mls.group_state_material.read.resolve.v1" => RESPONSES_2,
+            "ak.peer.mls.removal_target.read.resolve.v1" => RESPONSES_0,
+            "ak.peer.mls.roster_authority.read.resolve.v1" => RESPONSES_18,
+            "ak.peer.realm_actor.material.read.resolve.v1" => RESPONSES_2,
             "ak.peer.realm_authority.command.handoff.v1" => RESPONSES_1,
             "ak.peer.realm_join.read.bootstrap.v1" => RESPONSES_19,
-            "ak.peer.realm_join.read.preview.v1" => RESPONSES_9,
+            "ak.peer.realm_join.read.preview.v1" => RESPONSES_0,
             "ak.peer.signal.command.relay.v1" => RESPONSES_20,
-            "ak.peer.strand.watch.read.current.v1" => RESPONSES_9,
-            "ak.root.identity.command.submit_did_operation.v1" => RESPONSES_1,
-            "ak.root.identity.document.resource.get.v1" => RESPONSES_21,
+            "ak.root.identity.did_operation.command.submit.v1" => RESPONSES_1,
+            "ak.root.identity.document.read.resolve.v1" => RESPONSES_21,
             "ak.root.identity.log.read.list.v1" => RESPONSES_21,
             "ak.root.identity.organization_registration.command.ensure.v1" => RESPONSES_22,
             "ak.root.identity.organization_registration.command.prepare.v1" => RESPONSES_23,
-            "ak.root.identity.organization_registration.command.refresh.v1" => RESPONSES_22,
             "ak.root.identity.organization_registration.command.revoke.v1" => RESPONSES_23,
             "ak.root.identity.organization_registration.resource.get.v1" => RESPONSES_24,
             "ak.root.identity.read.resolve.v1" => RESPONSES_18,
-            "ak.root.identity.receipts.read.list.v1" => RESPONSES_25,
+            "ak.root.identity.receipt.read.list.v1" => RESPONSES_25,
             "ak.self.recovery_policy.resource.get.v1" => RESPONSES_5,
             "ak.self.recovery_session.command.create.v1" => RESPONSES_1,
-            "ak.self.recovery_session.command.submit_proof.v1" => RESPONSES_26,
-            "ak.self.recovery_session.resource.get.v1" => RESPONSES_0,
-            "ak.root.identity.registry.read.describe.v1" => RESPONSES_3,
-            "ak.root.identity.service_registration.command.ensure.v1" => RESPONSES_12,
-            "ak.root.identity.service_registration.resource.get.v1" => RESPONSES_24,
+            "ak.self.recovery_session.proof.command.submit.v1" => RESPONSES_26,
+            "ak.self.recovery_session.resource.get.v1" => RESPONSES_16,
+            "ak.root.identity.read.describe.v1" => RESPONSES_3,
+            "ak.root.identity.service_registration.command.ensure.v1" => RESPONSES_11,
+            "ak.root.identity.service_registration.read.resolve.v1" => RESPONSES_23,
             "ak.self.account.read.viewer.v1" => RESPONSES_4,
             "ak.self.account.stream.subscribe.v1" => RESPONSES_27,
             "ak.self.account_data.read.list.v1" => RESPONSES_25,
-            "ak.self.account_data.resource.get.v1" => RESPONSES_0,
+            "ak.self.account_data.resource.get.v1" => RESPONSES_16,
             "ak.self.actor_private_events.command.submit.v1" => RESPONSES_1,
-            "ak.self.actor_profile.read.resolve.v1" => RESPONSES_9,
+            "ak.self.actor_profile.read.resolve.v1" => RESPONSES_0,
             "ak.self.agent.command.provision.v1" => RESPONSES_1,
             "ak.self.agent.participation.resource.get.v1" => RESPONSES_4,
             "ak.self.agent.read.list.v1" => RESPONSES_25,
-            "ak.self.agent.resource.get.v1" => RESPONSES_0,
+            "ak.self.agent.resource.get.v1" => RESPONSES_16,
             "ak.self.sidecar.command.ensure.v1" => RESPONSES_1,
             "ak.self.sidecar.read.list.v1" => RESPONSES_25,
-            "ak.self.sidecar.resource.get.v1" => RESPONSES_0,
-            "ak.self.applet.authority.read.material.v1" => RESPONSES_7,
-            "ak.self.applet.bot.command.prepare.v1" => RESPONSES_7,
+            "ak.self.sidecar.resource.get.v1" => RESPONSES_16,
+            "ak.edge.applet.authority_material.read.resolve.v1" => RESPONSES_7,
             "ak.self.applet.command.install.v1" => RESPONSES_1,
             "ak.self.applet.command.revoke.v1" => RESPONSES_2,
             "ak.self.applet.configuration.command.submit.v1" => RESPONSES_2,
-            "ak.self.applet.install.command.prepare.v1" => RESPONSES_1,
-            "ak.self.applet.revoke.command.preview.v1" => RESPONSES_2,
-            "ak.self.authz.grants.read.effective.v1" => RESPONSES_5,
+            "ak.self.applet.install.read.preview.v1" => RESPONSES_1,
+            "ak.self.applet.revoke.read.preview.v1" => RESPONSES_2,
+            "ak.self.authz.effective_grant.read.resolve.v1" => RESPONSES_7,
             "ak.self.blob.command.presign.v1" => RESPONSES_18,
             "ak.self.blob.resource.get.v1" => RESPONSES_28,
             "ak.self.blob.resource.head.v1" => RESPONSES_29,
-            "ak.self.blob.upload.create.v1" => RESPONSES_30,
+            "ak.self.blob.command.upload.v1" => RESPONSES_30,
             "ak.self.call.invitation.command.send.v1" => RESPONSES_7,
-            "ak.self.call.media.exchange.issue_token.v1" => RESPONSES_1,
+            "ak.self.call.media_token.exchange.issue.v1" => RESPONSES_1,
             "ak.self.committed_event.read.scan.v1" => RESPONSES_7,
             "ak.self.committed_event.resource.get.v1" => RESPONSES_6,
             "ak.self.committed_event.stream.subscribe.v1" => RESPONSES_27,
@@ -2408,66 +2451,66 @@ impl ServiceOperationId {
             "ak.self.contact.command.reject.v1" => RESPONSES_2,
             "ak.self.contact.command.request.v1" => RESPONSES_1,
             "ak.self.contact.command.respond.v1" => RESPONSES_2,
-            "ak.self.contact.command.scope_update.v1" => RESPONSES_1,
+            "ak.self.contact.scope.command.update.v1" => RESPONSES_1,
             "ak.self.contact.command.tombstone.v1" => RESPONSES_1,
             "ak.self.contact.read.list.v1" => RESPONSES_5,
-            "ak.self.contact.read.prestate.v1" => RESPONSES_7,
-            "ak.self.current_principal.read.resolve.v1" => RESPONSES_9,
-            "ak.self.current_state.read.exact.v1" => RESPONSES_9,
+            "ak.self.contact.prestate.read.resolve.v1" => RESPONSES_7,
+            "ak.self.account.current_principal.resource.get.v1" => RESPONSES_31,
+            "ak.self.current_state.read.exact.v1" => RESPONSES_0,
             "ak.self.device_messages.command.ack.v1" => RESPONSES_7,
             "ak.self.device_messages.command.send.v1" => RESPONSES_1,
             "ak.self.device_messages.read.list.v1" => RESPONSES_25,
             "ak.self.direct_conversation.read.resolve.v1" => RESPONSES_1,
-            "ak.self.events.command.submit.v1" => RESPONSES_31,
-            "ak.self.events.read.delivery_status.v1" => RESPONSES_0,
-            "ak.self.identity.read.resolution_audit.v1" => RESPONSES_32,
-            "ak.self.invite_locator.command.issue.v1" => RESPONSES_33,
-            "ak.self.invite_locator.command.revoke.v1" => RESPONSES_9,
-            "ak.self.invite_locator.command.rotate.v1" => RESPONSES_32,
+            "ak.self.events.command.submit.v1" => RESPONSES_32,
+            "ak.self.committed_event.delivery_status.resource.get.v1" => RESPONSES_16,
+            "ak.self.identity.resolution_audit.read.list.v1" => RESPONSES_33,
+            "ak.self.invite_locator.command.issue.v1" => RESPONSES_34,
+            "ak.self.invite_locator.command.revoke.v1" => RESPONSES_0,
             "ak.self.invite_receive_policy.resource.get.v1" => RESPONSES_4,
             "ak.self.invite_receive_policy.resource.replace.v1" => RESPONSES_7,
             "ak.self.invites.command.dispatch.v1" => RESPONSES_1,
-            "ak.self.keys.backups.command.issue_delete_challenge.v1" => RESPONSES_9,
-            "ak.self.keys.backups.command.issue_unlock_challenge.v1" => RESPONSES_7,
-            "ak.self.keys.backups.command.unlock.v1" => RESPONSES_9,
-            "ak.self.keys.backups.read.list.v1" => RESPONSES_34,
-            "ak.self.keys.backups.command.delete.v1" => RESPONSES_2,
+            "ak.self.keys.backup.delete_challenge.command.issue.v1" => RESPONSES_0,
+            "ak.self.keys.backup.unlock_challenge.command.issue.v1" => RESPONSES_7,
+            "ak.self.keys.backups.command.unlock.v1" => RESPONSES_0,
+            "ak.self.keys.backups.read.list.v1" => RESPONSES_35,
+            "ak.self.keys.backups.command.erase.v1" => RESPONSES_2,
             "ak.self.keys.backups.resource.replace.v1" => RESPONSES_7,
             "ak.self.keys.keypackages.command.claim.v1" => RESPONSES_1,
             "ak.self.keys.keypackages.command.consume.v1" => RESPONSES_2,
             "ak.self.keys.keypackages.command.revoke.v1" => RESPONSES_2,
-            "ak.self.keys.keypackages.read.claim.v1" => RESPONSES_9,
-            "ak.self.keys.keypackages.read.disposal.v1" => RESPONSES_7,
-            "ak.self.keys.keypackages.upload.create.v1" => RESPONSES_7,
+            "ak.self.keys.keypackage_claim.read.resolve.v1" => RESPONSES_0,
+            "ak.self.keys.keypackage_disposal.read.resolve.v1" => RESPONSES_7,
+            "ak.self.keys.keypackages.command.upload.v1" => RESPONSES_7,
             "ak.self.keys.read.lookup.v1" => RESPONSES_7,
-            "ak.self.media.read.ice_config.v1" => RESPONSES_7,
-            "ak.self.media_service_binding.read.resolve.v1" => RESPONSES_9,
-            "ak.self.mls.command.issue_join_receipt.v1" => RESPONSES_1,
-            "ak.self.mls.command.reconcile_recovery_scope.v1" => RESPONSES_2,
-            "ak.self.mls.content_recovery.resource.get.v1" => RESPONSES_0,
-            "ak.self.mls.read.group_state_material.v1" => RESPONSES_9,
-            "ak.self.mls.read.removal_targets.v1" => RESPONSES_9,
-            "ak.self.mls.read.roster_authority.v1" => RESPONSES_18,
+            "ak.self.rtc.ice_configuration.read.resolve.v1" => RESPONSES_7,
+            "ak.self.media_service_binding.read.resolve.v1" => RESPONSES_0,
+            "ak.self.mls.join_receipt.command.issue.v1" => RESPONSES_1,
+            "ak.self.mls.recovery_scope.command.reconcile.v1" => RESPONSES_2,
+            "ak.self.mls.content_recovery.resource.get.v1" => RESPONSES_16,
+            "ak.self.mls.group_state_material.read.resolve.v1" => RESPONSES_0,
+            "ak.self.mls.removal_target.read.resolve.v1" => RESPONSES_0,
+            "ak.self.mls.roster_authority.read.resolve.v1" => RESPONSES_18,
             "ak.self.read_cursor.read.list.v1" => RESPONSES_25,
-            "ak.self.realm.read.streams.v1" => RESPONSES_35,
-            "ak.self.realm_actor.read.material.v1" => RESPONSES_2,
+            "ak.self.realm_stream.read.list.v1" => RESPONSES_36,
+            "ak.self.realm_actor.material.read.resolve.v1" => RESPONSES_2,
             "ak.self.realm_join.command.prepare.v1" => RESPONSES_17,
-            "ak.self.realm_join.read.preview.v1" => RESPONSES_9,
+            "ak.self.realm_join.read.preview.v1" => RESPONSES_0,
             "ak.self.realm_link.read.list.v1" => RESPONSES_25,
             "ak.self.realm_organization.read.list.v1" => RESPONSES_25,
-            "ak.self.realm_state_snapshot.read.by_ref.v1" => RESPONSES_5,
-            "ak.self.realm_state_snapshot.read.manifest_head.v1" => RESPONSES_5,
+            "ak.self.realm_state_snapshot.resource.get.v1" => RESPONSES_5,
+            "ak.self.realm_state_snapshot.head.read.resolve.v1" => RESPONSES_7,
             "ak.self.security_transaction.command.continue.v1" => RESPONSES_2,
             "ak.self.security_transaction.command.create.v1" => RESPONSES_1,
-            "ak.self.security_transaction.resource.get.v1" => RESPONSES_0,
+            "ak.self.security_transaction.resource.get.v1" => RESPONSES_16,
             "ak.self.signal.command.send.v1" => RESPONSES_7,
             "ak.self.signal.stream.subscribe.v1" => RESPONSES_4,
-            "ak.self.signer_keys.read.resolve.v1" => RESPONSES_9,
+            "ak.self.signer_keys.read.resolve.v1" => RESPONSES_0,
             "ak.self.space.read.list.v1" => RESPONSES_25,
             "ak.self.strand.read.list.v1" => RESPONSES_25,
-            "ak.self.strand.watch.read.current.v1" => RESPONSES_9,
-            "ak.server.read.describe.v1" => RESPONSES_36,
-            "ak.peer.current_state.read.exact.v1" => RESPONSES_9,
+            "ak.server.read.describe.v1" => RESPONSES_37,
+            "ak.peer.current_state.read.exact.v1" => RESPONSES_0,
+            "ak.self.endpoint_reconfirmation.command.register.v1" => RESPONSES_0,
+            "ak.self.endpoint_reconfirmation.command.exchange.v1" => RESPONSES_12,
             _ => &[],
         }
     }
@@ -2475,11 +2518,26 @@ impl ServiceOperationId {
     /// Published carrier for operations using the idempotency-key mechanism.
     pub fn idempotency_carrier(self) -> Option<IdempotencyCarrier> {
         match self.as_str() {
-            "ak.edge.applet.command.transaction.v1" => {
+            "ak.edge.applet.transaction.command.submit.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.edge.push.command.notify.v1" => Some(IdempotencyCarrier::Header("Idempotency-Key")),
-            "ak.open.mimi.exchange.request_key_material.v1" => {
+            "ak.gate.account.device_pairing.command.claim_code.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.gate.account.device_pairing.command.propose.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.gate.account.device_pairing.command.create.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.gate.account.device_pairing.command.confirm.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.peer.mimi.consent.command.request.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.peer.mimi.key_material.exchange.request.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.peer.account_status.command.submit.v1" => {
@@ -2488,20 +2546,23 @@ impl ServiceOperationId {
             "ak.peer.consent.command.request.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
-            "ak.peer.contacts.command.submit.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+            "ak.peer.contact.command.submit.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.peer.erasure_receipt.command.submit.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.peer.invites.command.submit.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.peer.keys.keypackages.command.claim.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
+            "ak.self.agent.command.provision.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
             "ak.self.sidecar.command.ensure.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.self.applet.command.install.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
@@ -2509,32 +2570,44 @@ impl ServiceOperationId {
             "ak.self.applet.command.revoke.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
-            "ak.self.blob.upload.create.v1" => Some(IdempotencyCarrier::Header("Idempotency-Key")),
+            "ak.self.blob.command.upload.v1" => Some(IdempotencyCarrier::Header("Idempotency-Key")),
             "ak.self.consent.command.request.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.self.contact.command.reject.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.self.contact.command.request.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.self.contact.command.respond.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
-            "ak.self.contact.command.scope_update.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+            "ak.self.contact.scope.command.update.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.self.contact.command.tombstone.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.self.device_messages.command.send.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
+            "ak.self.invite_locator.command.issue.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
             "ak.self.invites.command.dispatch.v1" => {
-                Some(IdempotencyCarrier::Body("/idempotency_key"))
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             "ak.self.keys.backups.resource.replace.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.self.keys.keypackages.command.claim.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.self.endpoint_reconfirmation.command.register.v1" => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            "ak.self.endpoint_reconfirmation.command.exchange.v1" => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             _ => None,

@@ -90,6 +90,7 @@ pub struct RecoveryCompletionAttestation {
     pub terminal_receipt_id: ReceiptId,
     pub terminal_receipt_digest: Hash,
     pub replacement_device_id: DeviceId,
+    #[serde(rename = "new_device_generation")]
     pub new_model_generation_ref: u64,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub completed_at: DateTime<Utc>,
@@ -275,7 +276,7 @@ fn recovery_completion_attestation_signing_bytes(
         "replacement_device_id": &body.replacement_device_id,
         "reanchor_event_ref": &body.reanchor_event_ref,
         "device_authorization_event_ref": &body.device_authorization_event_ref,
-        "new_model_generation_ref": &body.new_model_generation_ref,
+        "new_device_generation": &body.new_model_generation_ref,
         "completed_at": crate::canonical::format_timestamp_canonical(body.completed_at),
     });
     Ok(arkret_canonical::canonical::canonical_json_bytes(&value)?)

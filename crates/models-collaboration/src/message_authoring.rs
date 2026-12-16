@@ -18,6 +18,7 @@ use crate::objects::strand::MessageMetadata;
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MessageEncryptionContext {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    #[serde(rename = "encryption_profile")]
     pub scheme: EncryptedPayloadScheme,
     pub effective_scope: ScopeRef,
     pub sender_domain: String,

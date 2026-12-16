@@ -47,7 +47,18 @@ pub fn require_key_scope_content_ceiling(
     let verdict = if resources.is_empty() {
         crate::grant_evaluation::evaluate_constraint_ceiling(operation, &scope.constraints)
     } else if resources.iter().any(|resource| {
-        crate::grant_evaluation::resource_selector_covers(resource, operation.target)
+        // Agent key ceilings permit an omitted exact Actor. A grant's own
+        // selector still requires a concrete, fully validated Actor identity.
+        let actor_ceiling = resource.kind == arkret_wire::ResourceSelectorKind::Actor
+            && resource.actor_id.is_none()
+            && operation.target.kind == resource.kind
+            && operation.target.actor_id.is_some()
+            && resource
+                .realm_id
+                .as_ref()
+                .is_none_or(|id| operation.target.realm_id.as_ref() == Some(id));
+        actor_ceiling
+            || crate::grant_evaluation::resource_selector_covers(resource, operation.target)
             || event_projection_scope_covers(resource, operation)
     }) {
         // The collection qualifies this Event projection's resource ceiling.
@@ -198,7 +209,6 @@ pub fn key_scope_content_selector(
         policy_id: None,
         invite_id: None,
         blob_ref: None,
-        match_scope: None,
     };
     if selector.schema_ref.as_ref().is_some_and(String::is_empty) {
         return Err(unavailable("Agent schema ceiling reference is empty"));

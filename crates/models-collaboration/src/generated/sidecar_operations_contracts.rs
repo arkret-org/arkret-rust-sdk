@@ -10,6 +10,8 @@
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarStreamHead {
+    #[serde(rename = "create_event_id")]
     pub create_event_ref: EventId,
+    #[serde(rename = "authority_event_ids")]
     pub authority_refs: Vec<EventId>,
 }

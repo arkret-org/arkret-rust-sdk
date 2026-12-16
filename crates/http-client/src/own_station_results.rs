@@ -21,10 +21,10 @@ use arkret_models_collaboration::mls_roster_authority::{
 };
 use arkret_models_crypto::{KeyPackagesClaimQueryRequestBody, KeyPackagesClaimResponseBody};
 use arkret_models_discovery::StationConnectionBinding;
+use arkret_models_identity::CurrentPrincipalResponseBody;
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
 };
-use arkret_models_identity::{CurrentPrincipalRequestBody, CurrentPrincipalResponseBody};
 use arkret_wire::{
     AccountId, CommittedEventView, DidCoreId, EventId, RealmId, RealmSnapshotId,
     RealmStateSnapshot, RealmStreamPage, ServiceOperationId as Operation, SessionGrantRef,
@@ -41,11 +41,21 @@ pub use consent_current::ConsentCurrentReadAuthority;
 #[cfg(not(target_arch = "wasm32"))]
 pub trait OwnStationSessionSource: Send + Sync {
     fn snapshot(&self) -> Result<OwnStationSessionSnapshot>;
+    /// Hosts retaining endpoint history must load the owner's independent
+    /// high-water mark here. Storage failures must propagate, never reset.
+    fn endpoint_auth_pins(&self, _owner: &AccountId) -> Result<arkret_wire::EndpointAuthPins> {
+        Ok(arkret_wire::EndpointAuthPins::default())
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
 pub trait OwnStationSessionSource {
     fn snapshot(&self) -> Result<OwnStationSessionSnapshot>;
+    /// Hosts retaining endpoint history must load the owner's independent
+    /// high-water mark here. Storage failures must propagate, never reset.
+    fn endpoint_auth_pins(&self, _owner: &AccountId) -> Result<arkret_wire::EndpointAuthPins> {
+        Ok(arkret_wire::EndpointAuthPins::default())
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -216,6 +226,14 @@ impl Client {
 }
 
 impl OwnStationStateClient {
+    /// Load the historical verification fence from this same live session.
+    pub fn endpoint_auth_pins(&self, owner: &AccountId) -> Result<arkret_wire::EndpointAuthPins> {
+        self.check_session()?;
+        let pins = self.source.endpoint_auth_pins(owner)?;
+        self.check_session()?;
+        Ok(pins)
+    }
+
     /// Preserve this captured host/session fence through ordinary transport
     /// adapters. Cloning must not re-capture a replacement or ABA session.
     pub fn http_client(&self) -> Result<Client> {
@@ -291,12 +309,11 @@ impl OwnStationStateClient {
     /// live session. The result is not historical producer or read authority.
     pub async fn current_principal(
         &self,
-        request: &CurrentPrincipalRequestBody,
-    ) -> Result<BoundOwnStationResponse<CurrentPrincipalRequestBody, CurrentPrincipalResponseBody>>
-    {
+        request: &AccountId,
+    ) -> Result<BoundOwnStationResponse<AccountId, CurrentPrincipalResponseBody>> {
         self.check_session()?;
         request.validate()?;
-        if &request.account_id != self.session.account_id() {
+        if request != self.session.account_id() {
             return Err(protocol(
                 "current principal request belongs to another complete Account",
             ));
@@ -768,12 +785,9 @@ mod tests {
             .unwrap();
         let client =
             OwnStationStateClient::new(raw, captured.binding.clone(), source.clone()).unwrap();
-        let request = CurrentPrincipalRequestBody {
-            request_id: arkret_wire::RequestId::new_v7_at(1_790_000_000_001),
-            account_id: captured.account_id().clone(),
-        };
+        let request = captured.account_id().clone();
         let mut foreign_request = request.clone();
-        foreign_request.account_id.station_id =
+        foreign_request.station_id =
             DidCoreId::new("ak:did_core:web:other-station.example").unwrap();
         assert!(
             client
@@ -788,7 +802,6 @@ mod tests {
             [71; 32],
         ));
         let outcome = serde_json::json!({
-            "request_id":request.request_id,"account_id":request.account_id,
             "principal_control_realm_id":root,
             "resolution_projection": {
                 "did":"did:web:alice.example", "method_history_head":format!("sha256:{}", "11".repeat(32)),
@@ -803,7 +816,7 @@ mod tests {
                 let mut bytes = vec![0; 8192];
                 let count = stream.read(&mut bytes).await.unwrap();
                 let wire = String::from_utf8_lossy(&bytes[..count]);
-                assert!(wire.contains("/_arkret/self/account/current-principal"));
+                assert!(wire.starts_with("GET /_arkret/self/account/current-principal HTTP/"));
                 assert!(
                     wire.to_ascii_lowercase()
                         .contains("authorization: bearer session-token")
@@ -811,8 +824,8 @@ mod tests {
                 let mut reply = outcome.clone();
                 match variant {
                     "other_account" => {
-                        reply["account_id"]["station_id"] =
-                            serde_json::json!("ak:did_core:web:other-station.example")
+                        reply["resolution_projection"]["did"] =
+                            serde_json::json!("did:web:other.example")
                     }
                     "other_request" => {
                         reply["request_id"] = serde_json::to_value(

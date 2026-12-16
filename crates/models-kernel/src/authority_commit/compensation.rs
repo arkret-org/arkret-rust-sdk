@@ -110,6 +110,7 @@ impl MembershipCompensationSignerFact {
 #[serde(deny_unknown_fields)]
 pub struct MembershipCompensationOpening {
     pub nonce: Base64UrlString,
+    #[serde(rename = "join_commit_id")]
     pub join_commit_ref: StreamCommitId,
     pub member_event: Event,
     pub mls_join_admission_receipt: arkret_wire::MlsJoinAdmissionReceipt,
@@ -133,7 +134,7 @@ impl MembershipCompensationOpening {
         let core = &delegation.core;
         let cert = &evidence.terminal_certificate;
         let reduction = &unit.event_submission.event;
-        let reservation = &self.mls_join_admission_receipt.commitment.reservation;
+        let reservation = &self.mls_join_admission_receipt.reservation;
         let mut admission = EventAdmissionSubmission::new(self.member_event.clone());
         admission.mls_join_admission_receipt =
             Some(Box::new(self.mls_join_admission_receipt.clone()));
@@ -161,7 +162,8 @@ impl MembershipCompensationOpening {
                 != Some(delegation.delegation_id.as_str())
             || reduction.kind != EventKind::MemberState
             || reduction.payload.get("membership").and_then(|m| m.as_str()) != Some("leave")
-            || reduction.payload.get("member_id") != Some(&serde_json::to_value(&core.subject_id)?)
+            || reduction.payload.get("member_actor_id")
+                != Some(&serde_json::to_value(&core.subject_id)?)
             || cert.issuer_id != reservation.issuer_station_id
             || cert.proof.created_at != cert.certified_at
             || cert.certified_at < reservation.expires_at

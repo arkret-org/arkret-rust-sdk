@@ -77,11 +77,11 @@ impl Client {
         if replay_safe {
             self.send_json_protocol_replay_safe_for_scenario(
                 builder,
-                HttpSignatureScenario::MimiProviderV1,
+                HttpSignatureScenario::ServiceToServiceV1,
             )
             .await
         } else {
-            self.send_json_for_scenario(builder, HttpSignatureScenario::MimiProviderV1)
+            self.send_json_for_scenario(builder, HttpSignatureScenario::ServiceToServiceV1)
                 .await
         }
     }
@@ -97,7 +97,7 @@ impl Client {
             request.proof_binding_bytes(proof)?;
         }
         self.mimi_post(
-            Operation::OpenMimiCommandRequestConsentV1,
+            Operation::PeerMimiConsentCommandRequestV1,
             request,
             false,
             false,
@@ -114,7 +114,7 @@ impl Client {
         request.signature_binding_bytes()?;
         let outcome: MimiUpdateConsentResponseBody = self
             .mimi_post(
-                Operation::OpenMimiCommandUpdateConsentV1,
+                Operation::PeerMimiConsentCommandUpdateV1,
                 request,
                 false,
                 true,
@@ -170,7 +170,7 @@ impl Client {
         }
         let builder = self
             .canonical_json_body(
-                self.service_request(Operation::OpenMimiExchangeRequestKeyMaterialV1)?,
+                self.service_request(Operation::PeerMimiKeyMaterialExchangeRequestV1)?,
                 request,
             )?
             .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
@@ -189,7 +189,7 @@ impl Client {
         let outcome: PeerKeyPackagesClaimQueryResponseBody = self
             .send_json_protocol_replay_safe_for_scenario(
                 builder,
-                HttpSignatureScenario::MimiProviderV1,
+                HttpSignatureScenario::ServiceToServiceV1,
             )
             .await?;
         outcome
@@ -223,7 +223,7 @@ impl Client {
         request.validate()?;
         let outcome: MimiRoomUpdateResponseBody = self
             .mimi_post(
-                bind(Operation::OpenMimiCommandUpdateRoomV1, room_id)?,
+                bind(Operation::PeerMimiStrandCommandUpdateV1, room_id)?,
                 request,
                 true,
                 false,
@@ -250,7 +250,7 @@ impl Client {
     ) -> Result<MimiNotifyResponseBody> {
         crate::reject_path_segment(room_id)?;
         self.mimi_post(
-            bind(Operation::OpenMimiCommandNotifyV1, room_id)?,
+            bind(Operation::PeerMimiStrandCommandNotifyV1, room_id)?,
             request,
             true,
             false,
@@ -264,7 +264,12 @@ impl Client {
     ) -> Result<MimiIdentifierQueryResponseBody> {
         request.validate()?;
         let outcome: MimiIdentifierQueryResponseBody = self
-            .mimi_post(Operation::OpenMimiReadIdentifiersV1, request, false, false)
+            .mimi_post(
+                Operation::OpenMimiIdentifierReadLookupV1,
+                request,
+                false,
+                false,
+            )
             .await?;
         // The contract binds every commitment, without imposing response order.
         let mut expected: Vec<_> = request
@@ -309,7 +314,7 @@ impl Client {
             .ok_or_else(|| Error::Protocol("MIMI room required".into()))?;
         let builder = self
             .canonical_json_body(
-                self.service_request(bind(Operation::OpenMimiCommandSubmitMessageV1, strand_id)?)?,
+                self.service_request(bind(Operation::PeerMimiMessageCommandSubmitV1, strand_id)?)?,
                 request,
             )?
             .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
@@ -319,7 +324,7 @@ impl Client {
         let outcome: MimiSubmitMessageResponseBody = self
             .send_json_protocol_replay_safe_for_scenario(
                 builder,
-                HttpSignatureScenario::MimiProviderV1,
+                HttpSignatureScenario::ServiceToServiceV1,
             )
             .await?;
         outcome.validate()?;
@@ -380,7 +385,7 @@ impl Client {
         request: &MimiProxyDownloadRequestBody,
     ) -> Result<MimiProxyDownloadResponseBody> {
         self.mimi_post(
-            Operation::OpenMimiCommandProxyDownloadV1,
+            Operation::PeerMimiMediaCommandProxyDownloadV1,
             request,
             false,
             false,
@@ -426,7 +431,7 @@ impl Client {
         provider_id: Option<&MimiUri>,
         features: &[String],
     ) -> Result<ProviderDirectory> {
-        let mut builder = self.public_request(Operation::OpenMimiReadProviderDirectoryV1)?;
+        let mut builder = self.public_request(Operation::OpenMimiProviderDirectoryResourceGetV1)?;
         if let Some(provider_id) = provider_id {
             builder = builder.query(&[("provider_id", provider_id.as_str())]);
         }

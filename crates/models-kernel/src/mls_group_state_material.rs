@@ -1,7 +1,7 @@
 //! Closed request/response models for the public MLS group-state material query.
 
 use arkret_canonical::base64url::base64url_decode;
-use arkret_wire::{ActorId, Base64UrlString, BlobRef, EventId, Hash, MlsGroupId, ScopeRef};
+use arkret_wire::{ActorId, Base64UrlString, BlobRef, EventId, Hash, ScopeRef};
 use serde::{Deserialize, Serialize};
 
 use crate::internal_prelude::{Result, WireError};
@@ -14,7 +14,6 @@ pub const MLS_GROUP_STATE_MATERIAL_MIN_RESPONSE_BYTES: u32 = 1024;
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MlsGroupStateMaterialRequestBody {
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
@@ -22,6 +21,7 @@ pub struct MlsGroupStateMaterialRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caller_actor_id: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "target_commit_event_id")]
     pub target_commit_event_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
@@ -85,12 +85,12 @@ impl MlsGroupStateMaterialRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MlsMemberGroupStateMaterialReadRequestBody {
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
     pub group_state_event_id: EventId,
     pub caller_actor_id: ActorId,
+    #[serde(rename = "target_commit_event_id")]
     pub target_commit_event_ref: EventId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -109,7 +109,6 @@ impl MlsMemberGroupStateMaterialReadRequestBody {
     pub fn as_peer_request(&self) -> MlsGroupStateMaterialRequestBody {
         MlsGroupStateMaterialRequestBody {
             effective_scope: self.effective_scope.clone(),
-            mls_group_id: self.mls_group_id.clone(),
             epoch: self.epoch,
             group_state_event_id: self.group_state_event_id.clone(),
             caller_actor_id: Some(self.caller_actor_id.clone()),
@@ -127,7 +126,6 @@ impl MlsMemberGroupStateMaterialReadRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MlsGroupStateMaterialResponseBody {
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
@@ -153,7 +151,8 @@ impl MlsGroupStateMaterialResponseBody {
     ) -> Result<ValidatedMlsGroupStateMaterial> {
         request.validate()?;
         if self.effective_scope != request.effective_scope
-            || self.mls_group_id != request.mls_group_id
+            || self.effective_scope.canonical_mls_group_id()?
+                != request.effective_scope.canonical_mls_group_id()?
             || self.epoch != request.epoch
             || self.group_state_event_id != request.group_state_event_id
             || self.group_info_ref != request.group_info_ref
@@ -240,7 +239,6 @@ mod tests {
                 "kind": "realm",
                 "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"
             },
-            "mls_group_id": "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R4",
             "epoch": "0",
             "group_state_event_id": "ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ape",
             "caller_actor_id": {
@@ -250,7 +248,7 @@ mod tests {
                     "station_id": "ak:did_core:web:bob-station.example"
                 }
             },
-            "target_commit_event_ref": "ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ape",
+            "target_commit_event_id": "ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ape",
             "target_epoch": "0",
             "group_info_ref": "ak:blob:sha256:1111111111111111111111111111111111111111111111111111111111111111",
             "ratchet_tree_ref": "ak:blob:sha256:2222222222222222222222222222222222222222222222222222222222222222"
@@ -268,7 +266,6 @@ mod tests {
         request.as_peer_request().validate().unwrap();
         let roster = crate::mls_roster_authority::MlsRosterAuthorityReadRequestBody {
             effective_scope: request.effective_scope.clone(),
-            mls_group_id: request.mls_group_id.clone(),
             genesis_event_ref: request.group_state_event_id.clone(),
             target_commit_event_ref: request.target_commit_event_ref.clone(),
             target_epoch: request.target_epoch,
@@ -312,7 +309,7 @@ mod tests {
         );
 
         let mut wrong_genesis_cut = value.clone();
-        wrong_genesis_cut["target_commit_event_ref"] =
+        wrong_genesis_cut["target_commit_event_id"] =
             json!("ak:event:AfZbqEPRJlRM-xYwGIXrxWkwgHYHegqlBXpFrtofzYJM");
         let wrong: MlsMemberGroupStateMaterialReadRequestBody =
             serde_json::from_value(wrong_genesis_cut).unwrap();

@@ -186,7 +186,7 @@ impl IdentityPayloadCarrier {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MemberIdentityUpdatePayload {
-    pub realm_id: RealmId,
+    #[serde(rename = "member_actor_id")]
     pub member_id: ActorId,
     pub segment: MemberIdentitySegment,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -224,6 +224,14 @@ impl MemberIdentityUpdatesValue {
         member_id: &ActorId,
         segment: MemberIdentitySegment,
     ) -> Result<()> {
+        if member_id
+            .as_realm_actor_id()
+            .is_some_and(|actor| &actor.realm_id != realm_id)
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "member identity actor belongs to another Realm".into(),
+            ));
+        }
         let mut dots = BTreeSet::new();
         for assertion in &self.assertions {
             let event_id = assertion.tag_id.strip_suffix(":0").ok_or_else(|| {
@@ -240,10 +248,7 @@ impl MemberIdentityUpdatesValue {
             let payload: MemberIdentityUpdatePayload =
                 serde_json::from_value(assertion.value.clone())
                     .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
-            if &payload.realm_id != realm_id
-                || &payload.member_id != member_id
-                || payload.segment != segment
-            {
+            if &payload.member_id != member_id || payload.segment != segment {
                 return Err(arkret_wire::WireError::Protocol(
                     "member identity assertion differs from its exact selector".to_owned(),
                 ));
@@ -468,7 +473,6 @@ mod tests {
         let digest_a = Hash::new(carrier_a.carrier_sha256().unwrap()).unwrap();
 
         let payload_a = MemberIdentityUpdatePayload {
-            realm_id: fake_realm(),
             member_id: fake_actor("alice"),
             segment: MemberIdentitySegment::MemberIdentity,
             replaces: vec![],
@@ -476,7 +480,6 @@ mod tests {
             expected_state_digest: None,
         };
         let payload_b = MemberIdentityUpdatePayload {
-            realm_id: fake_realm(),
             member_id: fake_actor("alice"),
             segment: MemberIdentitySegment::MemberIdentity,
             replaces: vec![MemberIdentityReplacementRef {
@@ -508,7 +511,6 @@ mod tests {
         };
 
         let payload_a = MemberIdentityUpdatePayload {
-            realm_id: fake_realm(),
             member_id: fake_actor("alice"),
             segment: MemberIdentitySegment::MemberIdentity,
             replaces: vec![],
@@ -516,7 +518,6 @@ mod tests {
             expected_state_digest: None,
         };
         let payload_b = MemberIdentityUpdatePayload {
-            realm_id: fake_realm(),
             member_id: fake_actor("alice"),
             segment: MemberIdentitySegment::MemberIdentity,
             replaces: vec![MemberIdentityReplacementRef {
@@ -569,14 +570,21 @@ mod tests {
             DidCoreId::new("ak:did_core:web:identity.example").unwrap(),
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         ));
-        let raw = serde_json::json!({"realm_id":realm,"member_id":actor,"segment":"member_identity",
+        let raw = serde_json::json!({"member_actor_id":actor,"segment":"member_identity",
             "replaces":[],"identity_payload":{"member_identity":sample_identity("Unverified")}});
         let value = serde_json::json!({"assertions":[{"tag_id":format!("{}:0",fake_event_ref("raw-current")),"value":raw}]});
         let parsed: MemberIdentityUpdatesValue = serde_json::from_value(value.clone()).unwrap();
         parsed
             .validate_for_tuple(&realm, &actor, MemberIdentitySegment::MemberIdentity)
             .unwrap();
-        assert_eq!(serde_json::to_value(parsed).unwrap(), value);
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
+        let mut mirrored = parsed;
+        mirrored.assertions[0].value["realm_id"] = serde_json::json!(realm);
+        assert!(
+            mirrored
+                .validate_for_tuple(&realm, &actor, MemberIdentitySegment::MemberIdentity)
+                .is_err()
+        );
     }
 
     #[test]
@@ -591,7 +599,7 @@ mod tests {
             principal,
             DidCoreId::new("ak:did_core:web:second.example").unwrap(),
         ));
-        let raw = serde_json::json!({"realm_id":realm,"member_id":first,"segment":"member_identity","identity_payload":{"member_identity":sample_identity("Unverified")}});
+        let raw = serde_json::json!({"member_actor_id":first,"segment":"member_identity","identity_payload":{"member_identity":sample_identity("Unverified")}});
         let assertion = serde_json::json!({"tag_id":format!("{}:0",fake_event_ref("selector-current")),"value":raw});
         let parsed: MemberIdentityUpdatesValue =
             serde_json::from_value(serde_json::json!({"assertions":[assertion]})).unwrap();
@@ -612,8 +620,11 @@ mod tests {
                 .is_err()
         );
         let mut alias = assertion;
-        alias["value"]["actor_id"] = alias["value"]["member_id"].take();
-        alias["value"].as_object_mut().unwrap().remove("member_id");
+        alias["value"]["actor_id"] = alias["value"]["member_actor_id"].take();
+        alias["value"]
+            .as_object_mut()
+            .unwrap()
+            .remove("member_actor_id");
         let invalid: MemberIdentityUpdatesValue =
             serde_json::from_value(serde_json::json!({"assertions":[alias]})).unwrap();
         assert!(

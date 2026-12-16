@@ -194,7 +194,10 @@ fn method_controller(method: &str) -> Option<Did> {
 /// Event returns its original outcome before this check runs, so an expired
 /// evidence object never turns a committed Event into a failure.
 pub fn verify_forwarded_account_device_producer(
-    evidence: &ForwardAccountDeviceSignerEvidence,
+    (evidence, resolutions): (
+        &ForwardAccountDeviceSignerEvidence,
+        &[arkret_models_identity::AuthenticatedServiceResolution],
+    ),
     event: &Event,
     source_service_id: &DidCoreId,
     destination_service_id: &DidCoreId,
@@ -202,6 +205,9 @@ pub fn verify_forwarded_account_device_producer(
     digest_suite: DigestSuite,
     now: DateTime<Utc>,
 ) -> Result<AccountDeviceProducer> {
+    let resolution = resolutions
+        .get(evidence.service_resolution_index as usize)
+        .ok_or_else(|| signature_invalid("unknown service resolution"))?;
     let producer = event.account_device_producer()?.ok_or_else(|| {
         rejected(
             ErrorCode::SchemaViolation,
@@ -241,14 +247,14 @@ pub fn verify_forwarded_account_device_producer(
         ));
     }
 
-    if &evidence.service_resolution.service_id != station_id {
+    if &resolution.service_id != station_id {
         return Err(signature_invalid(
             "producer device evidence Service resolution names another Station",
         ));
     }
     let attester = method_controller(attestation.proof.verification_method.as_str())
         .ok_or_else(|| signature_invalid("attestation proof method has no DID controller"))?;
-    if attester != evidence.service_resolution.normalized_did_document.id
+    if attester != resolution.normalized_did_document.id
         || arkret_wire::project_did_to_core_id(&attester).ok().as_ref() != Some(station_id)
     {
         return Err(signature_invalid(
@@ -261,7 +267,7 @@ pub fn verify_forwarded_account_device_producer(
         ));
     }
     let document = crate::service_resolution_evidence::authenticated_service_document_at(
-        &evidence.service_resolution,
+        resolution,
         station_id,
         core.attested_at,
     )
@@ -361,7 +367,10 @@ impl VerifiedAccountDeviceHistoricalSignerFact {
 }
 
 pub fn verify_forwarded_account_device_signer_fact(
-    evidence: &ForwardAccountDeviceSignerEvidence,
+    (evidence, resolutions): (
+        &ForwardAccountDeviceSignerEvidence,
+        &[arkret_models_identity::AuthenticatedServiceResolution],
+    ),
     event: &Event,
     source_service_id: &DidCoreId,
     destination_service_id: &DidCoreId,
@@ -370,7 +379,7 @@ pub fn verify_forwarded_account_device_signer_fact(
     now: DateTime<Utc>,
 ) -> Result<VerifiedAccountDeviceHistoricalSignerFact> {
     verify_forwarded_account_device_producer(
-        evidence,
+        (evidence, resolutions),
         event,
         source_service_id,
         destination_service_id,
@@ -392,6 +401,10 @@ pub fn verify_forwarded_account_device_signer_fact(
         .ed25519_bytes()
         .map_err(|error| signature_invalid(error.to_string()))?;
     let fact = arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact {
+        endpoint_auth_bundle_id: core
+            .endpoint_auth_bundle_id
+            .clone()
+            .ok_or_else(|| signature_invalid("forwarded device lacks endpoint authorization"))?,
         event_id: event.event_id.clone(),
         actor: event.actual_signer().clone(),
         device_id: core.device_id.clone(),

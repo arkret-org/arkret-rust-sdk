@@ -291,8 +291,8 @@ impl Patch {
     ///
     /// - `set` — replaces or creates the leaf. Missing **intermediate** object segments are
     ///   created, which `strand-and-message.md` §4.6/§4.8 requires (a `discussion` track that does
-    ///   not exist yet is created by `tracks.discussion.enabled` + `tracks.discussion.is_primary`
-    ///   in one patch). An intermediate that exists but is not a JSON object is a type mismatch and
+    ///   not exist yet is created by `tracks.discussion.enabled` + `tracks.discussion.primary` in
+    ///   one patch). An intermediate that exists but is not a JSON object is a type mismatch and
     ///   fails.
     /// - `unset` — removes an **existing** leaf. Nothing is auto-created and an absent path fails
     ///   rather than becoming a silent no-op.
@@ -977,12 +977,12 @@ mod tests {
     #[test]
     fn apply_set_creates_missing_intermediate_objects() {
         // strand-and-message.md §4.6/§4.8: switching to a `discussion` track
-        // that does not exist yet writes `enabled` + `is_primary` in one patch.
-        let prestate = json!({"tracks": {"synthesis": {"is_primary": true}}});
+        // that does not exist yet writes `enabled` + `primary` in one patch.
+        let prestate = json!({"tracks": {"synthesis": {"primary": true}}});
         let patch = patch_of(&[
             ("tracks.discussion.enabled", PatchOp::set(json!(true))),
-            ("tracks.discussion.is_primary", PatchOp::set(json!(true))),
-            ("tracks.synthesis.is_primary", PatchOp::set(json!(false))),
+            ("tracks.discussion.primary", PatchOp::set(json!(true))),
+            ("tracks.synthesis.primary", PatchOp::set(json!(false))),
         ]);
 
         let post = patch.apply(&prestate).unwrap();
@@ -991,8 +991,8 @@ mod tests {
             post,
             json!({
                 "tracks": {
-                    "synthesis": {"is_primary": false},
-                    "discussion": {"enabled": true, "is_primary": true}
+                    "synthesis": {"primary": false},
+                    "discussion": {"enabled": true, "primary": true}
                 }
             })
         );
@@ -1000,15 +1000,15 @@ mod tests {
 
     #[test]
     fn apply_is_independent_of_wire_entry_order() {
-        let prestate = json!({"tracks": {"synthesis": {"is_primary": true}}});
+        let prestate = json!({"tracks": {"synthesis": {"primary": true}}});
         let forward: Patch = serde_json::from_str(
-            r#"{"tracks.discussion.is_primary":{"$op":"set","value":true},
-                "tracks.synthesis.is_primary":{"$op":"set","value":false}}"#,
+            r#"{"tracks.discussion.primary":{"$op":"set","value":true},
+                "tracks.synthesis.primary":{"$op":"set","value":false}}"#,
         )
         .unwrap();
         let reversed: Patch = serde_json::from_str(
-            r#"{"tracks.synthesis.is_primary":{"$op":"set","value":false},
-                "tracks.discussion.is_primary":{"$op":"set","value":true}}"#,
+            r#"{"tracks.synthesis.primary":{"$op":"set","value":false},
+                "tracks.discussion.primary":{"$op":"set","value":true}}"#,
         )
         .unwrap();
 

@@ -110,7 +110,7 @@ fn sidecar_binding_encodes_members_in_schema_map_key_order() {
         "previous_epoch",
         "effective_scope",
         "key_access_revision",
-        "base_group_state_ref",
+        "base_group_state_event_id",
         "participant_authority_digest",
     ];
     let positions = order
@@ -176,12 +176,12 @@ fn binding_members_reject_null_or_absent_spellings() {
     )
     .unwrap();
     let value = serde_json::to_value(&realm).unwrap();
-    assert_eq!(value["base_group_state_ref"], Value::Null);
+    assert_eq!(value["base_group_state_event_id"], Value::Null);
     let mut absent_base = value.clone();
     absent_base
         .as_object_mut()
         .unwrap()
-        .remove("base_group_state_ref");
+        .remove("base_group_state_event_id");
     assert!(serde_json::from_value::<MlsGovernanceBindingPayload>(absent_base).is_err());
     for member in ["participant_authority_digest", "authority_stream_head"] {
         let mut null_member = value.clone();

@@ -86,6 +86,8 @@ pub fn verify_recovery_receipt(
         .ok_or_else(|| {
             Error::Protocol("Recovery authorize payload lacks device possession proof".into())
         })?;
+    // Candidate possession precedes issuance of the generation certificate.
+    possession.remove("account_generation_cert");
     possession.insert(
         "account_id".into(),
         serde_json::to_value(&receipt.account_id)?,

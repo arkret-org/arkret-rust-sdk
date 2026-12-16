@@ -1204,8 +1204,6 @@
         "schemas/time.schema.json"
       ],
       "provides": [
-        "RecoveryKeyEntry",
-        "RecoveryKeyAgreementEntry",
         "RecoveryPolicyRef",
         "RecoveryPolicySummary",
         "RecoveryPolicySetPayload",
@@ -1692,6 +1690,7 @@
         "AuthorityRealmAuthorityHandoffRequestBody",
         "CommittedEventSubmission",
         "ManagementPrivateHandoffManifest",
+        "PrivateHandoffManifest",
         "RealmDeviceHistoricalSignerFactKind",
         "RealmDeviceHistoricalSignerFact",
         "RealmControlHistoricalSignerFactKind",
@@ -1884,25 +1883,6 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/objects/generated/profiles_contracts.rs"
-      ],
-      "owner": "arkret-models-collaboration",
-      "mode": "closed-schema-model",
-      "artifacts": [
-        "schemas/common-ids.schema.json",
-        "schemas/identity-link.schema.json",
-        "schemas/policy.schema.json",
-        "schemas/strand.schema.json",
-        "schemas/time.schema.json"
-      ],
-      "provides": [
-        "IdentityLink",
-        "IdentityLinkProof"
-      ]
-    },
-    {
-      "generator": "closed-models",
-      "outputs": [
         "crates/models-identity/src/generated/authenticated_signer_resolution_evidence_contracts.rs"
       ],
       "owner": "arkret-models-identity",
@@ -1954,20 +1934,6 @@
         "schemas/time.schema.json"
       ],
       "provides": []
-    },
-    {
-      "generator": "closed-models",
-      "outputs": [
-        "crates/models-collaboration/src/objects/generated/blob_contracts.rs"
-      ],
-      "owner": "arkret-models-collaboration",
-      "mode": "closed-schema-model",
-      "artifacts": [
-        "schemas/blob-operations.schema.json"
-      ],
-      "provides": [
-        "SignatureValue"
-      ]
     },
     {
       "generator": "rejected-profile-markers",
@@ -2151,7 +2117,7 @@
         "ContentEndpoint",
         "ContentPurpose",
         "ContentEncryptionAlgorithm",
-        "ContentContext",
+        "ContentKdfContext",
         "ContentRootItemKind",
         "ContentRootBackupEntry",
         "HistoryKeySelector",
@@ -2416,6 +2382,40 @@
       ],
       "provides": [
         "SidecarParticipantAuthorityPreimage"
+      ]
+    },
+    {
+      "generator": "closed-models",
+      "outputs": [
+        "crates/wire/src/generated/endpoint_auth_contracts.rs"
+      ],
+      "owner": "arkret-wire",
+      "mode": "closed-schema-model",
+      "artifacts": [
+        "schemas/account-operations.schema.json",
+        "schemas/common-ids.schema.json",
+        "schemas/endpoint-auth-bundle.schema.json",
+        "schemas/event-payload.schema.json",
+        "schemas/identity-resolution.schema.json",
+        "schemas/recovery-policy.schema.json",
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
+      ],
+      "provides": [
+        "RecoveryKeyEntry",
+        "RecoveryKeyAgreementEntry",
+        "EndpointCapabilityCert",
+        "EndpointRecoveryPolicyCore",
+        "EndpointAuthorityProof",
+        "RecoveryPolicyCert",
+        "AccountGenerationCert",
+        "EndpointGenerationEntry",
+        "EndpointAuthBundle",
+        "EndpointAuthBundleEntry",
+        "EndpointCapabilityProposal",
+        "EndpointReconfirmationRegisterRequestBody",
+        "EndpointReconfirmationExchangeRequestBody",
+        "EndpointReconfirmationResponseBody"
       ]
     }
   ]

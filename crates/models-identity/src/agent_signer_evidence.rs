@@ -300,7 +300,8 @@ impl AgentAuthorizedSigningKey {
         arkret_wire::validate_agent_key_identifier(agent_key_id.as_str())?;
         let verification_method: DidUrl = serde_json::from_value(field("verification_method")?)?;
         let key = field("public_key")?;
-        if key.get("kid").and_then(Value::as_str) != Some(verification_method.as_str())
+        if key.get("verification_method").and_then(Value::as_str)
+            != Some(verification_method.as_str())
             || key.get("kty").and_then(Value::as_str) != Some("OKP")
             || key.get("algorithm").and_then(Value::as_str) != Some("Ed25519")
             || key.as_object().is_none_or(|key| key.len() != 4)

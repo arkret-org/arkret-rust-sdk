@@ -17,7 +17,12 @@ fn original_material_preserves_complete_outer_event_and_rejects_coordinate_subst
 
     let fixture = support::fixture();
     let context: ContentContext =
-        serde_json::from_value(fixture["kat"]["content_context"].clone()).unwrap();
+        serde_json::from_value::<arkret_models_crypto::ContentKdfContext>(
+            fixture["kat"]["content_context"].clone(),
+        )
+        .unwrap()
+        .resolve(serde_json::from_value(fixture["kat"]["root_context"].clone()).unwrap())
+        .unwrap();
     let envelope: EncryptedEnvelope =
         serde_json::from_value(fixture["kat"]["envelope"].clone()).unwrap();
     let mut wire = fixture["kat"]["outer_event"].clone();
@@ -28,8 +33,8 @@ fn original_material_preserves_complete_outer_event_and_rejects_coordinate_subst
         EventContentMaterial::from_original(
             original,
             &envelope,
-            context.root_context,
-            context.producer,
+            context.root_context.clone(),
+            context.producer.clone(),
         )
     };
     let initial = reconstruct(&original, context.clone()).unwrap();
@@ -163,7 +168,7 @@ fn encrypted_envelope_round_trip_matches_closed_schema_and_authenticated_header(
 #[test]
 fn human_content_requires_its_backup_dependency_when_binding_the_verified_producer() {
     let mut wire = serde_json::to_value(envelope(4, false)).unwrap();
-    wire["encryption_context"]["protection"]["backup_refs"] = json!([]);
+    wire["encryption_context"]["protection"]["backup_ids"] = json!([]);
     assert!(schema_accepts(&wire));
     let decoded: EncryptedEnvelope = serde_json::from_value(wire).unwrap();
     decoded.validate().unwrap();

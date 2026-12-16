@@ -133,6 +133,7 @@ pub struct PolicyServerSelector {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "subdomains_matched")]
     pub match_subdomains: Option<bool>,
     #[serde(
         default,

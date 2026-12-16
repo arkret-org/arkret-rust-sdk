@@ -61,13 +61,13 @@ pub struct DirectorySearchRealmsRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub limit: Option<u8>,
+    pub cursor: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub cursor: Option<String>,
+    pub limit: Option<u8>,
 }
 
 /// Counterpart: `directory-operations.schema.json#/$defs/directory_realm_search_response_body`.
@@ -76,13 +76,13 @@ pub struct DirectorySearchRealmsRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct DirectoryRealmSearchResponseBody {
     pub realms: Vec<PublicRealmDirectoryEntry>,
-    pub has_more: bool,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub next_cursor: Option<String>,
+    pub has_more: bool,
 }
 
 /// Counterpart: `directory-operations.schema.json#/$defs/directory_resolve_realm_request_body`.

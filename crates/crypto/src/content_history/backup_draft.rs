@@ -129,13 +129,13 @@ impl RealmActorContentRootBackupDraft {
             crate::hpke::seal_x25519_chacha20poly1305(&recipient_public, &plaintext, &info, &aad)?;
         let sealed = base64url_decode(sealed)?;
         let mut value = json!({"backup_id":self.backup_id,"actor_id":actor_id,"device_id":self.author.device_id,
-            "backup_kind":BackupKind::SecretStorage,"backup_version":"kb_content_roots",
+            "backup_version":"kb_content_roots",
             "created_at":arkret_canonical::format_timestamp_canonical(self.created_at),
-            "encryption":{"recipient_method":"realm_actor_recovery","recipient_key_ref":recipient.key_agreement_ref,
+            "encryption":{"recipient_kind":"realm_actor_recovery","recipient_key_ref":recipient.key_agreement_ref,
                 "hpke_suite":arkret_wire::HPKE_SUITE_X25519_CHACHA20POLY1305_V1,
                 "aead":{"name":"chacha20_poly1305","enc":base64url_encode(&sealed[..32])}},
-            "domain_separation":self.domain_separation,"contents":contents,
-            "ciphertext":base64url_encode(&sealed[32..]),"ciphertext_digest":arkret_canonical::sha256_digest(&sealed[32..]),
+            "contents":contents,
+            "ciphertext":base64url_encode(&sealed[32..]),
             "series_id":series_id,"series_sequence":self.series_sequence,"authorization_binding":self.prepare_input.authorization_binding,
             "signature_proof":{"device_id":self.author.device_id,"verification_method":self.author.verification_method,
                 "signature_algorithm":"Ed25519","device_authorize_event_id":self.author.device_authorize_event_id}});
@@ -322,7 +322,7 @@ impl ContentRootBackupDraft {
                     None,
                     None,
                     json!({"verification_method":verification_method,
-                    "signature_algorithm":"Ed25519", "agent_authorization_event_ref":authorization_event_ref}),
+                    "signature_algorithm":"Ed25519", "agent_authorization_event_id":authorization_event_ref}),
                 )
             }
         };
@@ -360,16 +360,16 @@ impl ContentRootBackupDraft {
         let sealed = base64url_decode(sealed)?;
         let mut value = json!({
             "backup_id":self.backup_id,"actor_id":self.actor_id,
-            "backup_kind":BackupKind::SecretStorage,"backup_version":"kb_content_roots",
+            "backup_version":"kb_content_roots",
             "created_at":arkret_canonical::format_timestamp_canonical(self.created_at),
-            "encryption":{"recipient_method":KeyBackupRecipientMethod::RecoveryPublicKey,
+            "encryption":{"recipient_kind":KeyBackupRecipientMethod::RecoveryPublicKey,
                 "hpke_suite":arkret_wire::HPKE_SUITE_X25519_CHACHA20POLY1305_V1,
                 "recipient_key_ref":self.recipient_key_ref,
                 "aead":{"name":arkret_models_crypto::KeyBackupAeadName::Chacha20Poly1305,
                     "enc":base64url_encode(&sealed[..32])}},
-            "domain_separation":self.domain_separation,"contents":contents,
+            "contents":contents,
             "ciphertext":base64url_encode(&sealed[32..]),
-            "ciphertext_digest":arkret_canonical::sha256_digest(&sealed[32..]),
+
             "signature_proof":signature_header,"series_id":self.series_id,
             "series_sequence":self.series_sequence,"recovery_policy_ref":self.recovery_policy_ref,
         });

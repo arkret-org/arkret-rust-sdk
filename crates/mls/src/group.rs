@@ -325,6 +325,8 @@ struct OpenMlsStateSnapshot {
     epoch: u64,
     actor_id: ActorId,
     endpoint: MlsEndpointIdentity,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    endpoint_auth_bundle: Option<arkret_wire::EndpointAuthBundleEntry>,
     profile: ArkretMlsIdentityProfile,
     signer_public_key: String,
     storage_entries: BTreeMap<String, String>,
@@ -888,6 +890,10 @@ impl ArkretMlsGroup {
     /// [`Self::member_principal_ids`] this does NOT dedupe — duplicate
     /// credential identities must stay visible so
     /// callers can verify identity and key bindings against the exact winning state.
+    pub fn occupied_endpoint_leaves(&self) -> Result<Vec<crate::MlsPublicEndpointLeaf>> {
+        crate::public_group_state::public_leaves(self.group.public_group())
+    }
+
     pub fn active_author_leaves(&self) -> Vec<crate::AuthorLeaf> {
         self.group
             .members()
@@ -952,6 +958,7 @@ impl ArkretMlsGroup {
             epoch: self.epoch(),
             actor_id: self.identity.actor_id.clone(),
             endpoint: self.identity.endpoint.clone(),
+            endpoint_auth_bundle: self.identity.endpoint_auth_bundle.clone(),
             profile: self.identity.profile().clone(),
             signer_public_key: encode(self.identity.signer.public()),
             storage_entries: snapshot_provider_storage(&self.identity.provider)?,
@@ -1042,6 +1049,7 @@ impl ArkretMlsGroup {
             identity: ArkretMlsIdentity {
                 actor_id: record.actor_id.clone(),
                 endpoint: record.endpoint.clone(),
+                endpoint_auth_bundle: snapshot.endpoint_auth_bundle,
                 profile: snapshot.profile,
                 provider,
                 signer,

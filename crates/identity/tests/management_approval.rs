@@ -39,8 +39,8 @@ fn native_approver() -> (Ed25519DetachedJwsSigner, Did, NativeIdentityControlKey
 }
 
 fn sign(signature: &mut ApprovalSignature, signer: &Ed25519DetachedJwsSigner) {
-    signature.proof.jws =
-        signer.sign_detached_jws(&approval_signature_signing_bytes(signature).unwrap());
+    signature.proof.signature =
+        signer.sign_raw_base64url(&approval_signature_signing_bytes(signature).unwrap());
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         "ak.member.state",
         scope.clone(),
         controller.clone(),
-        json!({"member_id":producer,"membership":"join"}),
+        json!({"member_actor_id":producer,"membership":"join"}),
         at,
     )
     .unwrap();
@@ -108,9 +108,8 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
             nonce: "ABCDEFGHIJKLMNOPQRSTUV".into(),
         },
         proof: ApprovalSignatureProof {
-            kind: ApprovalSignatureProofKind::DetachedJws,
             verification_method: control.method().clone(),
-            jws: String::new(),
+            signature: String::new(),
         },
     };
     sign(&mut signature, &signer);
@@ -134,7 +133,7 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         Err(ApprovalEventVerificationError::Binding)
     ));
     wrong = signature.clone();
-    wrong.proof.jws.push('X');
+    wrong.proof.signature.push('X');
     assert!(matches!(
         verify(&wrong, &binding),
         Err(ApprovalEventVerificationError::Signature)
@@ -226,9 +225,8 @@ fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
             nonce: "ABCDEFGHIJKLMNOPQRSTUW".into(),
         },
         proof: ApprovalSignatureProof {
-            kind: ApprovalSignatureProofKind::DetachedJws,
             verification_method: control.method().clone(),
-            jws: String::new(),
+            signature: String::new(),
         },
     };
     sign(&mut signature, &signer);

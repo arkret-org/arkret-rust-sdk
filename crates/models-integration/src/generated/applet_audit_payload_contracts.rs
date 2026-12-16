@@ -13,7 +13,6 @@
 #[serde(deny_unknown_fields)]
 pub struct AppletBridgeErrorPayload {
     pub applet_id: AppletId,
-    pub realm_id: RealmId,
     pub failed_transaction_ref: String,
     pub error_class: AppletBridgeErrorClass,
     pub error_code: NonEmptyString,

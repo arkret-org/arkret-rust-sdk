@@ -77,9 +77,11 @@ fn unlock_proof_kat_opens_to_the_declared_canonical_plaintext() {
         format!("sha256:{}", hex(&Sha256::digest(&ciphertext_and_tag))),
         str_field(transcript, "ciphertext_digest")
     );
+    assert!(envelope.get("ciphertext_digest").is_none());
+    let record: arkret_models_crypto::KeyBackup = serde_json::from_value(envelope.clone()).unwrap();
     assert_eq!(
-        envelope["ciphertext_digest"].as_str(),
-        transcript["ciphertext_digest"].as_str()
+        record.ciphertext_digest.as_str(),
+        str_field(transcript, "ciphertext_digest")
     );
 
     let nonce = nonce.into();

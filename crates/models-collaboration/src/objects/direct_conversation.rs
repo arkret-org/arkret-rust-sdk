@@ -232,7 +232,7 @@ pub enum DirectConversationFoundingAuthority {
     ///
     /// The caller must first validate the root round and its exact request and normal-response
     /// acceptance evidence. Current online status does not select or replace the founder;
-    /// an offline founder retains authority and there is no timeout takeover.
+    /// either participant may submit to this same governance Station.
     Normal { request_author_actor_id: ActorId },
     /// Concurrent requests from both sides. The caller supplies the signed Event author ActorId
     /// of `requests[0]` after validating strict full request_event_ref wire-byte order and
@@ -246,7 +246,7 @@ pub enum DirectConversationFoundingAuthority {
     ControllerOwnedAgent { controller_actor_id: ActorId },
 }
 
-/// Derive the sole ActorId allowed to author the founding unit for `participants`.
+/// Derive the static founder whose Station owns the unique founding slot.
 ///
 /// `participants` is the unordered pair; ordering of the argument does not matter.
 pub fn direct_conversation_founder(
@@ -304,14 +304,22 @@ pub fn direct_conversation_founder(
 
 /// Whether `actor` may author the founding unit for `participants` under `authority`.
 ///
-/// Callers MUST NOT fall back to "whoever asked first" or to a timeout: waiting never grants create
-/// authority to the non-founder.
+/// Contact consent admits either member of the pair. The static founder
+/// still fixes the sole governance Station. An owned Agent cannot create
+/// a new control conversation on its controller's behalf.
 pub fn direct_conversation_may_found(
     actor: &ActorId,
     participants: [ActorId; 2],
     authority: &DirectConversationFoundingAuthority,
 ) -> Result<bool> {
-    Ok(direct_conversation_founder(participants, authority)? == *actor)
+    let static_founder = direct_conversation_founder(participants.clone(), authority)?;
+    Ok(match authority {
+        DirectConversationFoundingAuthority::ControllerOwnedAgent { .. } => {
+            static_founder == *actor
+        }
+        DirectConversationFoundingAuthority::Normal { .. }
+        | DirectConversationFoundingAuthority::Glare { .. } => participants.contains(actor),
+    })
 }
 
 /// Closed XOR authorization evidence for one Direct Conversation founding
@@ -338,6 +346,7 @@ pub enum DirectConversationFoundingAuthorityEvidence {
         /// Complete identity of the accepted Agent provision Event. Its digest
         /// is decoded from this suite-tagged full-digest EventId; no parallel
         /// `agent_provision_digest` is carried.
+        #[serde(rename = "agent_provision_event_id")]
         agent_provision_ref: EventId,
         controller_binding_digest: Hash,
     },
@@ -399,7 +408,7 @@ impl DirectConversationFoundingAuthorityEvidence {
         }
     }
 
-    /// The pair and the sole ActorId allowed to author the founding unit.
+    /// The pair and the static founder whose Station governs the founding slot.
     ///
     /// The founder comes from the pair's **root** Contact round, so a
     /// tombstone/recontact cycle can never flip it. The `controller_agent`
@@ -470,7 +479,7 @@ mod founding_authority_evidence_tests {
     fn controller_agent_value() -> serde_json::Value {
         json!({
             "kind": "controller_agent",
-            "agent_provision_ref": EVENT,
+            "agent_provision_event_id": EVENT,
             "controller_binding_digest": digest('1')
         })
     }
@@ -508,7 +517,11 @@ mod founding_authority_evidence_tests {
 
     #[test]
     fn branches_reject_each_omitted_required_member() {
-        for member in ["kind", "agent_provision_ref", "controller_binding_digest"] {
+        for member in [
+            "kind",
+            "agent_provision_event_id",
+            "controller_binding_digest",
+        ] {
             let mut missing = controller_agent_value();
             missing.as_object_mut().unwrap().remove(member);
             assert!(
@@ -542,7 +555,7 @@ mod founding_authority_evidence_tests {
         );
 
         let unregistered_branch =
-            json!({"kind": "unregistered_branch", "agent_provision_ref": EVENT});
+            json!({"kind": "unregistered_branch", "agent_provision_event_id": EVENT});
         assert!(
             serde_json::from_value::<DirectConversationFoundingAuthorityEvidence>(
                 unregistered_branch

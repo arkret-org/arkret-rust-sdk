@@ -64,7 +64,7 @@ pub enum KeysBackupsIssueUnlockChallengeResponseBody {
 }
 
 /// Counterpart:
-/// `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/1/properties/purpose`.
+/// `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/1/properties/query_kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum KeysBackupsListQueryOneOf1Purpose {
@@ -77,12 +77,13 @@ pub enum KeysBackupsListQueryOneOf1Purpose {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorBackupHeadQuery {
+    #[serde(rename = "query_kind")]
     pub purpose: KeysBackupsListQueryOneOf1Purpose,
     pub realm_actor_id: arkret_wire::RealmActorId,
 }
 
 /// Counterpart:
-/// `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/2/properties/purpose`.
+/// `keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/2/properties/query_kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum KeysBackupsListQueryOneOf2Purpose {
@@ -95,6 +96,7 @@ pub enum KeysBackupsListQueryOneOf2Purpose {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorArchiveInventoryQuery {
+    #[serde(rename = "query_kind")]
     pub purpose: KeysBackupsListQueryOneOf2Purpose,
     pub realm_actor_id: arkret_wire::RealmActorId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -151,7 +153,7 @@ pub enum RealmActorBackupMetadataBackupKind {
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/realm_actor_backup_metadata/properties/encryption/
-/// properties/recipient_method`.
+/// properties/recipient_kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupMetadataEncryptionRecipientMethod {
@@ -175,6 +177,7 @@ pub enum RealmActorBackupMetadataEncryptionHpkeSuite {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorBackupMetadataEncryption {
+    #[serde(rename = "recipient_kind")]
     pub recipient_method: RealmActorBackupMetadataEncryptionRecipientMethod,
     pub recipient_key_ref: arkret_wire::DidUrl,
     pub hpke_suite: RealmActorBackupMetadataEncryptionHpkeSuite,
@@ -214,7 +217,7 @@ pub struct RealmActorBackupMetadata {
 
 /// Counterpart:
 /// `keys-operations.schema.json#/$defs/realm_actor_backup_series_head_response_body/properties/
-/// purpose`.
+/// query_kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupSeriesHeadResponseBodyPurpose {
@@ -227,6 +230,7 @@ pub enum RealmActorBackupSeriesHeadResponseBodyPurpose {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorBackupSeriesHeadResponseBody {
+    #[serde(rename = "query_kind")]
     pub purpose: RealmActorBackupSeriesHeadResponseBodyPurpose,
     pub realm_actor_id: arkret_wire::RealmActorId,
     pub effective_scope: arkret_wire::ScopeRef,
@@ -256,7 +260,7 @@ pub enum RealmActorBackupUnlockChallengeKind {
 }
 
 /// Counterpart:
-/// `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/purpose`.
+/// `keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/unlock_kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupUnlockChallengePurpose {
@@ -285,6 +289,7 @@ pub struct RealmActorBackupUnlockChallenge {
     pub series_id: arkret_wire::BackupSeriesId,
     pub ciphertext_digest: arkret_wire::Hash,
     pub kind: RealmActorBackupUnlockChallengeKind,
+    #[serde(rename = "unlock_kind")]
     pub purpose: RealmActorBackupUnlockChallengePurpose,
     pub realm_actor_id: arkret_wire::RealmActorId,
     pub effective_scope: arkret_wire::ScopeRef,
@@ -396,6 +401,7 @@ pub struct RealmActorBackupPutResponseBody {
 pub struct RealmActorBackupIssueUnlockChallengeRequestBody {
     pub request_id: arkret_wire::RequestId,
     pub kind: RealmActorBackupUnlockChallengeKind,
+    #[serde(rename = "unlock_kind")]
     pub purpose: RealmActorBackupUnlockChallengePurpose,
     pub realm_actor_id: arkret_wire::RealmActorId,
     pub effective_scope: arkret_wire::ScopeRef,
@@ -431,6 +437,7 @@ pub struct RealmActorDeviceKeyBackupUnlockProof {
     pub recipient_ref: arkret_wire::CommittedEventRef,
     pub device_authorize_event_id: arkret_wire::EventId,
     pub device_generation: u64,
+    #[serde(rename = "unlock_kind")]
     pub purpose: RealmActorBackupUnlockChallengePurpose,
     pub envelope_digest: arkret_wire::Hash,
 }
@@ -461,6 +468,7 @@ pub struct RealmActorManagerKeyBackupUnlockProof {
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub recipient_ref: arkret_wire::CommittedEventRef,
+    #[serde(rename = "unlock_kind")]
     pub purpose: RealmActorBackupUnlockChallengePurpose,
     pub envelope_digest: arkret_wire::Hash,
 }
@@ -527,6 +535,7 @@ pub struct SidecarBackupPrepareQuery {
 #[serde(deny_unknown_fields)]
 pub struct SidecarCapturePrepareQuery {
     pub realm_id: arkret_wire::RealmId,
+    #[serde(rename = "start_event_id")]
     pub start_event_ref: arkret_wire::EventId,
 }
 
@@ -536,6 +545,7 @@ pub struct SidecarCapturePrepareQuery {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarCaptureSeriesContextResponseBody {
     pub realm_id: arkret_wire::RealmId,
+    #[serde(rename = "start_event_id")]
     pub start_event_ref: arkret_wire::EventId,
     pub series_id: arkret_wire::BackupSeriesId,
     pub series_sequence: u64,

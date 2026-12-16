@@ -108,6 +108,7 @@ impl ForwardAccountDeviceSignerEvidence {
         &self,
         account_id: &AccountId,
         device_id: &DeviceId,
+        resolutions: &[AuthenticatedServiceResolution],
     ) -> arkret_wire::Result<()> {
         let attested = &self.device_projection_attestation.attestation;
         attested.validate_event_authorization()?;
@@ -116,7 +117,10 @@ impl ForwardAccountDeviceSignerEvidence {
                 "account-device signer evidence addresses another account or device".into(),
             ));
         }
-        if self.service_resolution.service_id != account_id.station_id {
+        let resolution = resolutions
+            .get(self.service_resolution_index as usize)
+            .ok_or_else(|| WireError::Protocol("missing forwarded service resolution".into()))?;
+        if resolution.service_id != account_id.station_id {
             return Err(WireError::Protocol(
                 "account-device signer evidence has another origin Station".into(),
             ));
@@ -130,7 +134,7 @@ impl ForwardAccountDeviceSignerEvidence {
             .and_then(|(did, fragment)| (!fragment.is_empty()).then_some(did))
             .ok_or_else(|| WireError::Protocol("attestation proof method has no fragment".into()))
             .and_then(|did| Ok(arkret_wire::Did::new(did.to_owned())?))?;
-        if method_did != self.service_resolution.normalized_did_document.id
+        if method_did != resolution.normalized_did_document.id
             || arkret_wire::project_did_to_core_id(&method_did)? != account_id.station_id
         {
             return Err(WireError::Protocol(
@@ -194,6 +198,11 @@ mod tests {
         AccountDeviceSignerEvidence {
             device_projection_attestation: DeviceProjectionAttestation {
                 attestation: DeviceProjectionAttestationCore {
+                    endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+                        "ak:endpoint_bundle:sha256:{}",
+                        "b".repeat(64)
+                    ))
+                    .unwrap(),
                     account_id: AccountId::new(
                         DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
                         arkret_wire::project_did_to_core_id(&did).unwrap(),

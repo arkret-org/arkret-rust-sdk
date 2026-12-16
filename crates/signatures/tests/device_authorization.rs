@@ -10,10 +10,9 @@ use serde_json::{Value, json};
 
 #[test]
 fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
-    let key = SigningKey::from_bytes(&[141; 32]);
     let account = AccountId::new(
-        DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
-        DidCoreId::new("ak:did_core:webvh:z6mkstation").unwrap(),
+        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+        DidCoreId::new("ak:did_core:web:home.example").unwrap(),
     );
     let scopes =
         arkret_schema_conformance::spec_json_artifact("fixtures/applet-device-scope-fixture.json")
@@ -25,29 +24,45 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
         "pcr_recovery",
         "realm_managed_delegation",
     ] {
-        for expiry in ["2026-09-17T00:00:00.000Z", "2026-09-17T00:00:00.123Z"] {
-            let mut value = json!({
-                "device_id":"ak:device:01964137-0000-7000-8000-000000000001",
-                "device_public_key_did":format!("did:key:{}", arkret_canonical::ed25519_pubkey_to_did_key_multibase(key.verifying_key().as_bytes())),
-                "hpke_key":"z6LSdevicehpke", "algorithms":["Ed25519"], "device_key_algorithm":"Ed25519",
-                "authorized_by":account.principal_id, "not_before":"2026-09-16T00:00:00.000Z", "expires_at":expiry,
-                "authorization_binding_kind":branch, "authorized_generation_ref":1, "device_signature":"AA"
-            });
+        for expiry in ["2026-12-17T00:00:00.000Z", "2026-12-17T00:00:00.123Z"] {
+            let mut value =
+                arkret_schema_conformance::registration_authorization_example().unwrap();
+            let mut account = account.clone();
+            let mut key = SigningKey::from_bytes(&[2; 32]);
+            value["authorization_binding_kind"] = json!(branch);
             let managed = branch == "realm_managed_delegation";
             if managed {
+                value
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("account_generation_cert");
                 value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
                 value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
                 value["expected_control_commit_id"] =
                     json!(arkret_wire::StreamCommitId::from_digest([42; 32]));
                 value["expected_device_commit_id"] = Value::Null;
             } else if branch == "pcr_recovery" {
-                value["authorized_generation_ref"] = json!(2);
-                value["recovery_session_id"] =
-                    json!("ak:recovery_session:01964137-0000-7000-8000-000000000003");
+                let vectors = arkret_schema_conformance::spec_json_artifact(
+                    "fixtures/security-transaction-resilience-fixture.json",
+                )
+                .unwrap();
+                let case = vectors["schema_validation_cases"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|case| case["name"] == "single_submit_recovery_receipt")
+                    .unwrap();
+                value = case["instance"]["recovery_unit"]["events"][1]["event"]["payload"].clone();
+                account =
+                    serde_json::from_value(value["account_generation_cert"]["account_id"].clone())
+                        .unwrap();
+                key = SigningKey::from_bytes(&std::array::from_fn(|i| (i + 1) as u8));
             }
+            value["not_before"] = json!("2026-12-16T00:00:00.000Z");
+            value["expires_at"] = json!(expiry);
             let mut payload: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
             if expiry.ends_with(".123Z") {
-                payload.expires_at = Some(Some("2026-09-17T00:00:00.123456789Z".parse().unwrap()));
+                payload.expires_at = Some(Some("2026-12-17T00:00:00.123456789Z".parse().unwrap()));
             }
             let input = if managed {
                 payload
@@ -59,7 +74,7 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
             let body: Value =
                 serde_json::from_slice(input.splitn(2, |byte| *byte == b'\n').nth(1).unwrap())
                     .unwrap();
-            assert_eq!(body["not_before"], "2026-09-16T00:00:00.000Z");
+            assert_eq!(body["not_before"], "2026-12-16T00:00:00.000Z");
             assert_eq!(body["expires_at"], expiry);
             payload.device_signature = serde_json::from_value(json!(
                 arkret_canonical::base64url_encode(key.sign(&input).to_bytes())

@@ -31,6 +31,7 @@
 
 pub mod authority_objects;
 pub mod contact;
+pub mod endpoint_auth;
 pub mod hlc;
 pub mod keys;
 pub mod media_ice;

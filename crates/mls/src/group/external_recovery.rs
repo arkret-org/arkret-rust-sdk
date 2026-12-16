@@ -88,7 +88,6 @@ impl PreparedMlsRecoveryExternalCommit {
         }
         let request = MlsGroupStateMaterialRequestBody {
             effective_scope: current.effective_scope.clone(),
-            mls_group_id: current.effective_scope.canonical_mls_group_id()?,
             epoch: current.epoch,
             group_state_event_id: accepted_base.event.event_id.clone(),
             caller_actor_id: None,
@@ -102,7 +101,8 @@ impl PreparedMlsRecoveryExternalCommit {
         validate_replacement_identity(&identity, recovery)?;
         verify_current(current, binding)?;
         let provider = &identity.provider;
-        let raw_group_id = GroupId::from_slice(&decode(request.mls_group_id.as_str())?);
+        let group_id = request.effective_scope.canonical_mls_group_id()?;
+        let raw_group_id = GroupId::from_slice(&decode(group_id.as_str())?);
         if MlsGroup::load(provider.storage(), &raw_group_id)
             .map_err(mls_error)?
             .is_some()
@@ -135,7 +135,7 @@ impl PreparedMlsRecoveryExternalCommit {
             .leaf_node_parameters(
                 LeafNodeParameters::builder()
                     .with_capabilities(arkret_openmls_capabilities())
-                    .with_extensions(keypackage_capabilities_leaf_extensions()?)
+                    .with_extensions(identity.bound_leaf_extensions()?)
                     .build(),
             )
             .load_psks(provider.storage())
@@ -157,7 +157,7 @@ impl PreparedMlsRecoveryExternalCommit {
             base_group_info: bytes.group_info_bytes,
             base_ratchet_tree: bytes.ratchet_tree_bytes,
             commit: MlsCommitEnvelope {
-                group_id: request.mls_group_id.clone(),
+                group_id: group_id.clone(),
                 epoch: binding.next_epoch(),
                 commit: encode(&wire),
                 commit_digest: Hash::new(canonical::sha256_digest(&wire))?,
@@ -170,7 +170,7 @@ impl PreparedMlsRecoveryExternalCommit {
             identity,
             group,
             scope: current.effective_scope.clone(),
-            group_id: request.mls_group_id,
+            group_id,
             installed_recovery: Some(evidence.clone()),
             content_roots: BTreeMap::new(),
             leaf_bindings: BTreeMap::new(),

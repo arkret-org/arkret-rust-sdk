@@ -19,7 +19,6 @@ pub struct RealmOwnerTransferPatch {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmOwnerTransferUnsignedPayload {
-    pub realm_id: RealmId,
     pub expected_state_digest: Hash,
     pub patch: RealmOwnerTransferPatch,
 }

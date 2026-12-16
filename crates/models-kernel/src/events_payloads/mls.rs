@@ -167,8 +167,6 @@ pub struct MlsGenesisPayload {
     pub ratchet_tree_ref: BlobRef,
     pub creator_leaf_authority: MlsGenesisCreatorLeafAuthority,
     pub governance_binding: MlsGovernanceBindingPayload,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
 }
 
 impl MlsGenesisPayload {
@@ -203,6 +201,7 @@ impl MlsGenesisPayload {
 pub struct MlsGenesisCreatorLeafAuthority {
     pub leaf_signature_key_base64url: Base64UrlString,
     pub endpoint: EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
 }
 

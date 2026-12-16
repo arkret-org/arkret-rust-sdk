@@ -140,6 +140,7 @@ pub struct Cursor {
     ///
     /// Issuing-service internal field — clients MUST NOT read or depend on
     /// it (`conformance-vectors.md`: cursor opacity).
+    #[serde(rename = "cursor_kind")]
     pub purpose: CursorPurpose,
     /// Cursor generation instant in the canonical Arkret millisecond profile.
     ///
@@ -548,7 +549,7 @@ mod tests {
 
     #[test]
     fn cursor_decode_at_rejects_missing_millisecond_fraction() {
-        let json = br#"{"v":"1","purpose":"stream","issued_at":"2026-07-18T12:34:56.000Z","expires_at":"2026-07-18T13:34:56.000Z","h":"ABCDEFGHIJKLMNOPQRSTUV"}"#;
+        let json = br#"{"v":"1","cursor_kind":"stream","issued_at":"2026-07-18T12:34:56.000Z","expires_at":"2026-07-18T13:34:56.000Z","h":"ABCDEFGHIJKLMNOPQRSTUV"}"#;
         let encoded = format!(
             "ak:cursor:{}",
             arkret_canonical::base64url::base64url_encode(json)
@@ -594,7 +595,7 @@ mod tests {
         let encode_with_handle = |handle: &str| {
             let json = arkret_canonical::canonical::canonical_json_bytes(&serde_json::json!({
                 "v": "1",
-                "purpose": "stream",
+                "cursor_kind": "stream",
                 "issued_at": "2026-07-18T12:34:56.789Z",
                 "expires_at": "2026-07-18T13:34:56.789Z",
                 "h": handle,
@@ -634,7 +635,7 @@ mod tests {
 
     #[test]
     fn cursor_decode_rejects_duplicate_json_key() {
-        let json = br#"{"v":"1","v":"1","purpose":"stream","issued_at":"2026-06-06T00:00:00.000Z","expires_at":"2099-12-31T00:00:00.000Z","h":"ABCDEFGHIJKLMNOPQRSTUV"}"#;
+        let json = br#"{"v":"1","v":"1","cursor_kind":"stream","issued_at":"2026-06-06T00:00:00.000Z","expires_at":"2099-12-31T00:00:00.000Z","h":"ABCDEFGHIJKLMNOPQRSTUV"}"#;
         let encoded = format!(
             "ak:cursor:{}",
             arkret_canonical::base64url::base64url_encode(json)
@@ -647,7 +648,7 @@ mod tests {
 
     #[test]
     fn cursor_decode_rejects_additional_properties() {
-        let json = br#"{"v":"1","purpose":"stream","issued_at":"2099-12-30T23:59:59.000Z","expires_at":"2099-12-31T23:59:59.000Z","h":"abcdefghijklmnopqrstuv","compression":"none"}"#;
+        let json = br#"{"v":"1","cursor_kind":"stream","issued_at":"2099-12-30T23:59:59.000Z","expires_at":"2099-12-31T23:59:59.000Z","h":"abcdefghijklmnopqrstuv","compression":"none"}"#;
         let encoded = format!(
             "ak:cursor:{}",
             arkret_canonical::base64url::base64url_encode(json)
@@ -709,7 +710,7 @@ mod tests {
 
     #[test]
     fn core_cursor_rejects_inline_positions() {
-        let json = br#"{"v":"1","purpose":"stream","issued_at":"2026-06-06T00:00:00.000Z","expires_at":"2026-06-07T00:00:00.000Z","h":"ABCDEFGHIJKLMNOPQRSTUV","s":{}}"#;
+        let json = br#"{"v":"1","cursor_kind":"stream","issued_at":"2026-06-06T00:00:00.000Z","expires_at":"2026-06-07T00:00:00.000Z","h":"ABCDEFGHIJKLMNOPQRSTUV","s":{}}"#;
         let encoded = format!(
             "ak:cursor:{}",
             arkret_canonical::base64url::base64url_encode(json)

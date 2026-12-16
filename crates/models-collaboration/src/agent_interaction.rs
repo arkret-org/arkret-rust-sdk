@@ -69,13 +69,14 @@ mod tests {
     #[test]
     fn closed_mode_payload_rejects_null_partial_and_extra_authority() {
         let account = json!({"principal_id":"ak:did_core:web:agent.example", "station_id":"ak:did_core:web:station.example"});
-        let value = json!({"agent_account_id":account, "controller_account_id":account, "interaction_mode":"public"});
+        let value = json!({"agent_account_id":account, "interaction_mode":"public"});
         assert!(serde_json::from_value::<AgentInteractionSetPayload>(value.clone()).is_ok());
         for (key, field) in [
             ("expected_revision", serde_json::Value::Null),
             ("expected_commit_id", serde_json::Value::Null),
             ("interaction_mode", json!("unknown")),
             ("scope_ref", json!({})),
+            ("controller_account_id", account),
             (
                 "agent_account_id",
                 json!({"principal_id":"ak:did_core:web:agent.example"}),

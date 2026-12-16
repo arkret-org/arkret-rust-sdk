@@ -8,7 +8,7 @@
 use arkret_wire::{ApprovalSignature, ApprovalTarget, CapabilityActionId, Event, WireError};
 use chrono::{DateTime, Utc};
 
-use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
+use crate::PublicKeyMaterial;
 
 /// Distinguishes a stale binding from a bad proof without guessing a wire
 /// error code before the caller's ingress and authority policy are known.
@@ -118,9 +118,12 @@ pub fn verify_event_approval_signature_with_verified_controller(
     }
     let signing_bytes = approval_signature_signing_bytes(signature)
         .map_err(|error| ApprovalEventVerificationError::Canonical(error.to_string()))?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(&signature.proof.jws, &signing_bytes, approver_public_key)
-        .map_err(|_| ApprovalEventVerificationError::Signature)
+    crate::proof::verify_ed25519_raw_transcript_signature(
+        &signing_bytes,
+        &signature.proof.signature,
+        approver_public_key,
+    )
+    .map_err(|_| ApprovalEventVerificationError::Signature)
 }
 
 /// Immutable private review ledger coordinates resolved independently of the signature.
@@ -272,22 +275,20 @@ pub fn verify_operation_approval_signature_with_verified_controller(
     {
         return Err(ApprovalEventVerificationError::Binding);
     }
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            &signature.proof.jws,
-            &approval_signature_signing_bytes(signature)
-                .map_err(|e| ApprovalEventVerificationError::Canonical(e.to_string()))?,
-            approver_public_key,
-        )
-        .map_err(|_| ApprovalEventVerificationError::Signature)
+    crate::proof::verify_ed25519_raw_transcript_signature(
+        &approval_signature_signing_bytes(signature)
+            .map_err(|e| ApprovalEventVerificationError::Canonical(e.to_string()))?,
+        &signature.proof.signature,
+        approver_public_key,
+    )
+    .map_err(|_| ApprovalEventVerificationError::Signature)
 }
 
 #[cfg(test)]
 mod tests {
     use arkret_wire::{
-        ApprovalContext, ApprovalSignatureInput, ApprovalSignatureProof,
-        ApprovalSignatureProofKind, Did, DidCoreId, DidUrl, EventId, Hash, ProducerEventProof,
-        RealmId, ScopeRef, test_support,
+        ApprovalContext, ApprovalSignatureInput, ApprovalSignatureProof, Did, DidCoreId, DidUrl,
+        EventId, Hash, ProducerEventProof, RealmId, ScopeRef, test_support,
     };
     use chrono::TimeZone;
     use serde_json::json;
@@ -347,13 +348,12 @@ mod tests {
         let mut signature = ApprovalSignature {
             input,
             proof: ApprovalSignatureProof {
-                kind: ApprovalSignatureProofKind::DetachedJws,
                 verification_method: method,
-                jws: String::new(),
+                signature: String::new(),
             },
         };
-        signature.proof.jws =
-            signer.sign_detached_jws(&approval_signature_signing_bytes(&signature).unwrap());
+        signature.proof.signature =
+            signer.sign_raw_base64url(&approval_signature_signing_bytes(&signature).unwrap());
         assert!(
             verify_event_approval_signature(
                 &signature,

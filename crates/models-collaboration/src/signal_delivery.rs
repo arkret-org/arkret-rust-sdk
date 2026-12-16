@@ -54,6 +54,7 @@ pub enum SidecarSignalSender {
         effective: bool,
         reply_allowed: bool,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        #[serde(rename = "project_expires_at")]
         project_valid_until: chrono::DateTime<chrono::Utc>,
         key_scope: Vec<SidecarSignalAction>,
     },
@@ -117,19 +118,31 @@ impl SidecarSignalProductAuthority {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmSignalProductAuthority {
-    pub authority_commit_id: StreamCommitId,
     pub current_realm_head: CommitStreamHead,
-    pub current_scope_head: CommitStreamHead,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub sent_at: chrono::DateTime<chrono::Utc>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_matches_historical: Option<bool>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub grants: Vec<CapabilityGrant>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub current_grants: Vec<CapabilityGrant>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_grants: Option<Vec<CapabilityGrant>>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub historical_product_policies: Vec<Policy>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub current_product_policies: Vec<Policy>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_product_policies: Option<Vec<Policy>>,
     pub owner_actions: Vec<String>,
     pub profile_actions: Vec<String>,
     #[serde(
@@ -149,14 +162,35 @@ pub struct SignalAgentProductAuthority {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub controller_grants: Vec<CapabilityGrant>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub current_controller_grants: Vec<CapabilityGrant>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_controller_grants: Option<Vec<CapabilityGrant>>,
     pub historical_controller_owner_actions: Vec<String>,
-    pub current_controller_owner_actions: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_controller_owner_actions: Option<Vec<String>>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub historical_management_policies: Vec<Policy>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub current_management_policies: Vec<Policy>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_management_policies: Option<Vec<Policy>>,
     pub key_scope: AgentKeyScope,
+}
+
+pub struct CurrentSignalController<'a> {
+    pub grants: &'a [CapabilityGrant],
+    pub owner_actions: &'a [String],
+    pub policies: &'a [Policy],
 }
 
 impl PartialEq for RealmSignalProductAuthority {
@@ -167,16 +201,96 @@ impl PartialEq for RealmSignalProductAuthority {
 
 impl RealmSignalProductAuthority {
     pub const MAX_CANONICAL_BYTES: usize = 32 * 1024;
+    pub fn current_controller(&self) -> Option<CurrentSignalController<'_>> {
+        let agent = self.agent.as_ref()?;
+        let same = self.current_matches_historical == Some(true);
+        Some(CurrentSignalController {
+            grants: agent
+                .current_controller_grants
+                .as_deref()
+                .or_else(|| same.then_some(agent.controller_grants.as_slice()))?,
+            owner_actions: agent
+                .current_controller_owner_actions
+                .as_deref()
+                .or_else(|| same.then_some(agent.historical_controller_owner_actions.as_slice()))?,
+            policies: agent
+                .current_management_policies
+                .as_deref()
+                .or_else(|| same.then_some(agent.historical_management_policies.as_slice()))?,
+        })
+    }
+
+    fn cuts_equal(&self) -> Result<bool> {
+        fn same<T: Serialize>(a: &[T], b: &[T]) -> Result<bool> {
+            Ok(arkret_canonical::canonical_json_bytes(&a)?
+                == arkret_canonical::canonical_json_bytes(&b)?)
+        }
+        let missing = || WireError::Protocol("missing current Signal cut".into());
+        if !same(&self.grants, self.current_grants().ok_or_else(missing)?)?
+            || !same(
+                &self.historical_product_policies,
+                self.current_product_policies().ok_or_else(missing)?,
+            )?
+        {
+            return Ok(false);
+        }
+        if let Some(agent) = &self.agent {
+            let current = self.current_controller().ok_or_else(missing)?;
+            return Ok(same(&agent.controller_grants, current.grants)?
+                && same(
+                    &agent.historical_controller_owner_actions,
+                    current.owner_actions,
+                )?
+                && same(&agent.historical_management_policies, current.policies)?);
+        }
+        Ok(true)
+    }
+
+    pub fn compact_current_if_equal(&mut self) -> Result<()> {
+        if self.cuts_equal()? {
+            self.current_matches_historical = Some(true);
+            self.current_grants = None;
+            self.current_product_policies = None;
+            if let Some(agent) = self.agent.as_mut() {
+                agent.current_controller_grants = None;
+                agent.current_controller_owner_actions = None;
+                agent.current_management_policies = None;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn current_grants(&self) -> Option<&[CapabilityGrant]> {
+        self.current_grants.as_deref().or_else(|| {
+            (self.current_matches_historical == Some(true)).then_some(self.grants.as_slice())
+        })
+    }
+
+    pub fn current_product_policies(&self) -> Option<&[Policy]> {
+        self.current_product_policies.as_deref().or_else(|| {
+            (self.current_matches_historical == Some(true))
+                .then_some(self.historical_product_policies.as_slice())
+        })
+    }
+
     pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
         let realm_id = envelope.scope_ref.require_realm_id()?;
         let realm_stream = StreamRef::Realm {
             realm_id: realm_id.clone(),
         };
-        let scope_stream = StreamRef::from_scope(&envelope.scope_ref, None)?;
-        if self.sent_at != envelope.sent_at
-            || self.authority_commit_id != envelope.authority_commit_id
-            || self.current_realm_head.stream_ref != realm_stream
-            || self.current_scope_head.stream_ref != scope_stream
+        let current_grants = self
+            .current_grants()
+            .ok_or_else(|| WireError::Protocol("missing current product grants".into()))?;
+        let current_policies = self
+            .current_product_policies()
+            .ok_or_else(|| WireError::Protocol("missing current product policies".into()))?;
+        if self.current_matches_historical == Some(true) && !self.cuts_equal()? {
+            return Err(WireError::Protocol(
+                "contradictory current product authority".into(),
+            ));
+        }
+        if self.current_realm_head.stream_ref != realm_stream
+            || StreamRef::from_scope(&envelope.scope_ref, None)? != realm_stream
             || (self.agent.is_some() != envelope.sender_device_id.is_none())
             || arkret_canonical::canonical_json_bytes(self)?.len() > Self::MAX_CANONICAL_BYTES
         {
@@ -226,10 +340,10 @@ impl RealmSignalProductAuthority {
             Ok(())
         }
         validate_grants(&self.grants, realm_id, &envelope.sender_actor_id)?;
-        validate_grants(&self.current_grants, realm_id, &envelope.sender_actor_id)?;
+        validate_grants(current_grants, realm_id, &envelope.sender_actor_id)?;
         for policies in [
-            &self.historical_product_policies,
-            &self.current_product_policies,
+            self.historical_product_policies.as_slice(),
+            current_policies,
         ] {
             if policies.len() > 64
                 || policies.iter().any(|policy| {
@@ -246,22 +360,20 @@ impl RealmSignalProductAuthority {
                 ));
             }
         }
-        if scope_stream == realm_stream && self.current_realm_head != self.current_scope_head {
-            return Err(WireError::Protocol(
-                "Signal product Realm heads differ".into(),
-            ));
-        }
         if let Some(agent) = &self.agent {
+            let current = self.current_controller().ok_or_else(|| {
+                WireError::Protocol("missing current controller authority".into())
+            })?;
             let controller = ActorId::account(agent.controller_account_id.clone());
             if controller == envelope.sender_actor_id
                 || agent.historical_controller_owner_actions.len() > 1
-                || agent.current_controller_owner_actions.len() > 1
+                || current.owner_actions.len() > 1
                 || agent.key_scope.actions.is_empty()
                 || agent.key_scope.resources.is_empty()
                 || agent
                     .historical_controller_owner_actions
                     .iter()
-                    .chain(&agent.current_controller_owner_actions)
+                    .chain(current.owner_actions)
                     .any(|a| !matches!(a.as_str(), CapabilityActionId::MESSAGE_CREATE))
             {
                 return Err(WireError::Protocol(
@@ -269,10 +381,10 @@ impl RealmSignalProductAuthority {
                 ));
             }
             validate_grants(&agent.controller_grants, realm_id, &controller)?;
-            validate_grants(&agent.current_controller_grants, realm_id, &controller)?;
+            validate_grants(current.grants, realm_id, &controller)?;
             for policies in [
-                &agent.historical_management_policies,
-                &agent.current_management_policies,
+                agent.historical_management_policies.as_slice(),
+                current.policies,
             ] {
                 if policies.len() > 64
                     || policies.iter().any(|p| {
@@ -303,7 +415,6 @@ fn station_key_error(code: ErrorCode, message: &str) -> WireError {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignalDeliveryAuthority {
-    pub recipient_account_id: AccountId,
     pub key: StationSigningKey,
     #[serde(
         default,
@@ -320,8 +431,27 @@ pub struct SignalDeliveryAuthority {
 }
 
 impl SignalDeliveryAuthority {
+    pub fn validate_for_recipient(
+        &self,
+        envelope: &SignalEnvelope,
+        recipient: &AccountId,
+    ) -> Result<()> {
+        recipient.validate()?;
+        self.validate_for_envelope(envelope)?;
+        if self
+            .call_invitation
+            .as_ref()
+            .is_some_and(|invitation| &invitation.holder_account_id != recipient)
+        {
+            return Err(station_key_error(
+                ErrorCode::SchemaViolation,
+                "call invitation holder differs from the authenticated Signal recipient",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate_for_envelope(&self, envelope: &SignalEnvelope) -> Result<()> {
-        self.recipient_account_id.validate()?;
         self.key.validate()?;
         if self.key.actor != envelope.sender_actor_id
             || self.key.verification_method != envelope.proof.verification_method
@@ -333,12 +463,6 @@ impl SignalDeliveryAuthority {
         }
         if let Some(invitation) = &self.call_invitation {
             invitation.validate_for_envelope(envelope)?;
-            if invitation.holder_account_id != self.recipient_account_id {
-                return Err(station_key_error(
-                    ErrorCode::SchemaViolation,
-                    "call invitation holder differs from the Signal recipient",
-                ));
-            }
         }
         if let Some(authority) = &self.product_authority {
             authority.validate_for_envelope(envelope)?;
@@ -366,6 +490,7 @@ pub enum SignalStreamFrame {
         roster_join_commit_id: StreamCommitId,
         actor_id: ActorId,
         endpoint: EndpointId,
+        #[serde(rename = "authorization_event_id")]
         authorization_event_ref: EventId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         call_key_access_revision: u64,
@@ -373,6 +498,7 @@ pub enum SignalStreamFrame {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         issued_at: chrono::DateTime<chrono::Utc>,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        #[serde(rename = "authority_expires_at")]
         authority_valid_until: chrono::DateTime<chrono::Utc>,
     },
     Heartbeat,
@@ -504,24 +630,29 @@ mod tests {
             stream_position: 7,
         };
         let product = RealmSignalProductAuthority {
-            authority_commit_id: envelope.authority_commit_id.clone(),
-            current_realm_head: head.clone(),
-            current_scope_head: head,
-            sent_at: envelope.sent_at,
+            current_realm_head: head,
+            current_matches_historical: None,
             grants: vec![],
-            current_grants: vec![],
+            current_grants: Some(vec![]),
             historical_product_policies: vec![],
-            current_product_policies: vec![],
+            current_product_policies: Some(vec![]),
             owner_actions: vec![],
             profile_actions: vec![],
             agent: None,
         };
         product.validate_for_envelope(&envelope).unwrap();
-        for field in ["historical_product_policies", "current_product_policies"] {
-            let mut missing = serde_json::to_value(&product).unwrap();
-            missing.as_object_mut().unwrap().remove(field);
-            assert!(serde_json::from_value::<RealmSignalProductAuthority>(missing).is_err());
-        }
+        let mut compact = product.clone();
+        compact.current_product_policies = None;
+        compact.current_grants = None;
+        assert!(compact.validate_for_envelope(&envelope).is_err());
+        compact.current_matches_historical = Some(true);
+        compact.validate_for_envelope(&envelope).unwrap();
+        let mut missing = serde_json::to_value(&compact).unwrap();
+        missing
+            .as_object_mut()
+            .unwrap()
+            .remove("historical_product_policies");
+        assert!(serde_json::from_value::<RealmSignalProductAuthority>(missing).is_err());
         let mut typing_profile = product.clone();
         typing_profile.profile_actions = vec![
             CapabilityActionId::MESSAGE_CREATE.into(),
@@ -533,16 +664,16 @@ mod tests {
         let mut wrong_role = product.clone();
         wrong_role.owner_actions = vec![CapabilityActionId::MESSAGE_STREAM_SEND.into()];
         assert!(wrong_role.validate_for_envelope(&envelope).is_err());
-        let mut wrong = product.clone();
-        wrong.authority_commit_id = StreamCommitId::from_digest([0xbb; 32]);
-        assert!(wrong.validate_for_envelope(&envelope).is_err());
-        let mut wrong = product.clone();
-        wrong.sent_at += Duration::milliseconds(1);
-        assert!(wrong.validate_for_envelope(&envelope).is_err());
-        let mut wrong = product.clone();
-        wrong.current_scope_head.commit_id = StreamCommitId::from_digest([0xbb; 32]);
-        assert!(wrong.validate_for_envelope(&envelope).is_err());
-        for field in ["parent_realm_authority_commit_id", "agent"] {
+        for field in [
+            "parent_realm_authority_commit_id",
+            "agent",
+            "authority_commit_id",
+            "current_scope_head",
+            "sent_at",
+            "current_matches_historical",
+            "current_grants",
+            "current_product_policies",
+        ] {
             let mut value = serde_json::to_value(&product).unwrap();
             value[field] = serde_json::Value::Null;
             assert!(serde_json::from_value::<RealmSignalProductAuthority>(value).is_err());
@@ -562,7 +693,6 @@ mod tests {
         let authority = SignalDeliveryAuthority {
             call_invitation: None,
             product_authority: None,
-            recipient_account_id: envelope.sender_actor_id.as_account_id().unwrap().clone(),
             key: StationSigningKey {
                 actor: envelope.sender_actor_id.clone(),
                 verification_method: envelope.proof.verification_method.clone(),
@@ -583,6 +713,24 @@ mod tests {
         assert!(serde_json::from_value::<SignalDeliveryAuthority>(malformed).is_err());
         let signal = SignalStreamFrame::signal(envelope, authority);
         signal.validate().unwrap();
+        use crate::sync_frames::websocket::{WebSocketDataPayload, WebSocketServerFrame};
+        let websocket = WebSocketServerFrame::Data {
+            channel_id: "signals".into(),
+            payload: WebSocketDataPayload::Signal(Box::new(signal.clone())),
+        };
+        let encoded = serde_json::to_value(&websocket).unwrap();
+        assert_eq!(
+            encoded["payload"],
+            serde_json::to_value(&signal).unwrap()["envelope"]
+        );
+        assert_eq!(
+            encoded["delivery_authority"],
+            serde_json::to_value(&signal).unwrap()["delivery_authority"]
+        );
+        let decoded: WebSocketServerFrame = serde_json::from_value(encoded.clone()).unwrap();
+        assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
+        let old = serde_json::json!({"kind":"data","channel_id":"signals","payload":&signal});
+        assert!(serde_json::from_value::<WebSocketServerFrame>(old).is_err());
         assert_eq!(
             serde_json::to_value(signal).unwrap()["kind"],
             serde_json::json!("signal")

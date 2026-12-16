@@ -11,6 +11,7 @@
 pub struct EncryptedEnvelope {
     pub version: String,
     pub content_type: String,
+    #[serde(rename = "encryption_profile")]
     pub encryption_scheme: EncryptedPayloadScheme,
     pub encryption_context: EncryptedEnvelopeEncryptionContext,
     pub ciphertext: String,

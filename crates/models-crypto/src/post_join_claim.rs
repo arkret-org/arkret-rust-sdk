@@ -1,15 +1,11 @@
 //! Bind the complete winning admission receipt to the participant's signed request.
-use arkret_wire::{EndpointId, Hash};
+use arkret_wire::EndpointId;
 
 use crate::{KeyPackagesClaimRequestBody, PeerKeyPackageRequesterAuthorization};
 
 impl KeyPackagesClaimRequestBody {
-    pub fn matches_join_receipt(
-        &self,
-        receipt: &arkret_wire::MlsJoinAdmissionReceipt,
-        digest: &Hash,
-    ) -> bool {
-        let reservation = &receipt.commitment.reservation;
+    pub fn matches_join_receipt(&self, receipt: &arkret_wire::MlsJoinAdmissionReceipt) -> bool {
+        let reservation = &receipt.reservation;
         let PeerKeyPackageRequesterAuthorization::Device {
             verification_method,
             requester_device_id,
@@ -39,23 +35,23 @@ impl KeyPackagesClaimRequestBody {
             && verification_method == &reservation.committer.verification_method
             && device_authorize_event_id == &reservation.committer.authorization_event_ref
             && self.intended_scope == reservation.effective_scope
-            && self.mls_group_id == reservation.mls_group_id
+            && reservation
+                .effective_scope
+                .canonical_mls_group_id()
+                .ok()
+                .as_ref()
+                == Some(&self.mls_group_id)
             && self.intended_scope.as_realm_scope() == Some(&reservation.realm_id)
             && reservation.post_join_claim_max_count == Some(1)
             && receipt.commitment.claim_attestation.is_none()
-            && reservation.issued_at <= receipt.issued_at
-            && receipt.issued_at < reservation.expires_at
-            && arkret_canonical::canonical_sha256(receipt)
-                .is_ok_and(|value| value == digest.as_str())
+            && reservation.issued_at <= receipt.receipt.issued_at
+            && receipt.receipt.issued_at < reservation.expires_at
+            && receipt.validate_linkage().is_ok()
     }
 }
 
 impl KeyPackagesClaimRequestBody {
-    pub(crate) fn matches_leaf_allocation(
-        &self,
-        grant: &arkret_wire::MlsLeafAllocation,
-        digest: &Hash,
-    ) -> bool {
+    pub(crate) fn matches_leaf_allocation(&self, grant: &arkret_wire::MlsLeafAllocation) -> bool {
         let Some(target) = grant.target.actor_id.as_account_id() else {
             return false;
         };
@@ -113,8 +109,7 @@ impl KeyPackagesClaimRequestBody {
             && self.target_device_ids.as_slice() == std::slice::from_ref(device_id)
             && self.target_membership_commit_id.as_ref() == Some(&grant.target_membership_commit_id)
             && self.intended_scope == grant.effective_scope
-            && self.mls_group_id == grant.mls_group_id
-            && arkret_canonical::canonical_sha256(grant)
-                .is_ok_and(|actual| actual == digest.as_str())
+            && grant.effective_scope.canonical_mls_group_id().ok().as_ref()
+                == Some(&self.mls_group_id)
     }
 }

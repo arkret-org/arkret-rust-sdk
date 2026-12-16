@@ -66,23 +66,10 @@ pub struct AgentPcrCreateEventInput {
 ///
 /// The Event has no predecessor. The governance Station later puts it at
 /// position zero of that Realm's independent commit stream.
-pub fn build_agent_pcr_create(
-    input: AgentPcrCreateEventInput,
-) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
-    author_agent_genesis(input, None)
-}
-
 /// Include the birth proof before computing any content-derived identifiers.
 pub fn build_owned_agent_genesis(
     input: AgentPcrCreateEventInput,
     assertion: arkret_models_collaboration::events_payloads::BirthAnchorAssertion,
-) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
-    author_agent_genesis(input, Some(assertion))
-}
-
-fn author_agent_genesis(
-    input: AgentPcrCreateEventInput,
-    assertion: Option<arkret_models_collaboration::events_payloads::BirthAnchorAssertion>,
 ) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
     let controller = input.executed_by.as_account_id().ok_or_else(|| {
         WireError::Protocol("Agent PCR create executor must be the controller account".to_owned())
@@ -97,7 +84,7 @@ fn author_agent_genesis(
         ));
     }
     let mut payload = build_agent_pcr_create_payload(input.payload)?;
-    payload.birth_anchor_assertion = assertion;
+    payload.birth_anchor_assertion = Some(assertion);
     crate::author_event::<arkret_wire::event_spec::RealmCreate>(
         ScopeRef::RealmGenesis,
         agent,

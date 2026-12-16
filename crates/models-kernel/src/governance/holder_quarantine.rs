@@ -278,6 +278,7 @@ impl<'de> Deserialize<'de> for HolderQuarantineEntry {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct HolderQuarantineInvalidation {
+    #[serde(rename = "reason_code")]
     pub reason: HolderQuarantineInvalidationReason,
     pub peer_actor_id: ActorId,
     pub consent_scope: HolderQuarantineInvalidationScope,

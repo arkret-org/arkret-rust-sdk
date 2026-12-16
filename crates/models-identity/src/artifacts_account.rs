@@ -39,6 +39,8 @@ pub enum DeviceSummaryVerificationSource {
     Genesis,
     /// Accepted-device pairing or re-verification ceremony.
     PairingCode,
+    /// Accepted dual-signed survivor authorization in a newer generation.
+    Reconfirmation,
     /// Replacement device of an accepted recovery unit.
     Recovery,
 }
@@ -66,7 +68,9 @@ pub fn validate_device_summary_evidence(
     // checkpoint exists. `stale` keeps the source of the checkpoint it used to
     // hold, `unresolved` never had one.
     match verification_state {
-        DeviceSummaryVerificationState::Verified if verification_source.is_none() => {
+        DeviceSummaryVerificationState::Verified | DeviceSummaryVerificationState::Stale
+            if verification_source.is_none() =>
+        {
             return Err(WireError::Protocol(
                 "verified device summary requires a verification_source".to_owned(),
             ));

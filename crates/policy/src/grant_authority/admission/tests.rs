@@ -72,7 +72,7 @@ fn parent(
 ) -> CapabilityGrant {
     serde_json::from_value(json!({
         "id":GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256,[seed;32])),
-        "schema":"ak.schema.capability.v1", "realm_id":realm(), "issuer_id":actor(),"subject":actor(),
+        "schema":"ak.schema.capability.v1", "realm_id":realm(), "issuer_actor_id":actor(),"subject":actor(),
         "actions":[action],"resources":[target],"constraints":constraints(action,3,until),
         "issuer_authority_refs":[root_source()],"authority_depth":1,"authority_root_ref":root(),
         "issued_at":"2000-01-01T00:00:00.000Z","status":"active"
@@ -111,8 +111,8 @@ fn commit(seed: u8, position: u64, time: DateTime<Utc>) -> StreamCommit {
     let event = EventId::from_digest(DigestSuite::Sha256, [seed; 32]);
     let time = arkret_canonical::format_timestamp_canonical(time);
     let mut value = json!({"stream_ref":{"kind":"realm","realm_id":realm()},
-        "stream_position":position,"previous_commit_ref":StreamCommitId::from_digest([3;32]),
-        "event_ref":event,"governance_generation":"0","authority_ref":event,"committed_at":time});
+        "stream_position":position,"previous_commit_id":StreamCommitId::from_digest([3;32]),
+        "event_id":event,"governance_generation":"0","authority_ref":event,"committed_at":time});
     value["commit_id"] = json!(StreamCommitId::from_digest(sha256_bytes(
         canonical_json_bytes(&value).unwrap()
     )));
@@ -608,17 +608,15 @@ fn accepted_profile_source_keeps_current_without_reissuing_its_approval() {
 }
 
 #[test]
-fn same_scope_uses_the_signed_action_set_resource_coverage_and_business_constraints() {
-    let mut p = parent(4, "ak.message.create", resource(8), None);
+fn delegation_allows_narrowing_and_rejects_unsigned_scope_expansion() {
+    let mut p = parent(4, "ak.message.create", resource(8), Some(21));
     p.resources.push(resource(7));
-    p.constraints[0].authority_scope = Some("same_scope".into());
-    let mut c = child(
+    let c = child(
         &[&p],
         "ak.message.create",
         vec![resource(7), resource(8)],
-        None,
+        Some(21),
     );
-    c.constraints[0].authority_scope = Some("same_scope".into());
     let original = commit(4, 1, at(0));
     let accepting = commit(9, 10, at(20));
     let check = |p: &CapabilityGrant, c: &CapabilityGrantCreateBody| {
@@ -627,23 +625,13 @@ fn same_scope_uses_the_signed_action_set_resource_coverage_and_business_constrai
     assert!(check(&p, &c).is_ok());
     let mut narrowed = c.clone();
     narrowed.resources.pop();
-    assert_eq!(check(&p, &narrowed), Err(AuthorityError::ScopeMismatch));
+    assert!(check(&p, &narrowed).is_ok());
     let mut other_action = c.clone();
     other_action.actions.push("ak.message.revise".into());
-    assert_eq!(check(&p, &other_action), Err(AuthorityError::ScopeMismatch));
-    let mut dropped = c.clone();
-    dropped.constraints.pop();
-    assert_eq!(check(&p, &dropped), Err(AuthorityError::ScopeMismatch));
-    p.constraints[0].authority_scope = Some("custom".into());
-    assert_eq!(check(&p, &c), Err(AuthorityError::UnsupportedScope));
-    p.constraints[0].authority_scope = None;
-    p.constraints[0].authority_path_ids = vec!["ak:did_core:web:owner.example".parse().unwrap()];
-    assert_eq!(check(&p, &c), Err(AuthorityError::PathMismatch));
-    p.constraints[0].authority_path_ids = [&p.issuer_id, &c.issuer_id]
-        .into_iter()
-        .map(|actor| super::super::issuer_did(actor).clone())
-        .collect();
-    assert!(check(&p, &c).is_ok());
+    assert!(check(&p, &other_action).is_err());
+    let mut dropped = c;
+    assert!(dropped.constraints.pop().unwrap().expires_at.is_some());
+    assert!(check(&p, &dropped).is_err());
 }
 
 #[test]

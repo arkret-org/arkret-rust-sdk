@@ -301,7 +301,7 @@ impl VaultBinding {
             Value::Array(item_kinds.into_iter().map(Value::String).collect()),
         );
         aad.insert(
-            "recipient_method".to_owned(),
+            "recipient_kind".to_owned(),
             serde_json::to_value(self.recipient_method)
                 .map_err(|error| KeyBackupError::Canonical(error.to_string()))?,
         );
@@ -1041,7 +1041,7 @@ mod tests {
             backup_id: "ak:backup:01964137-0000-7000-8000-000000000000"
                 .parse()
                 .unwrap(),
-            subdomain: "recovery_vault".to_owned(),
+            subdomain: "key_backup".to_owned(),
             actor_id: ActorId::account(arkret_wire::AccountId::new(
                 "ak:did_core:webvh:z6mkfixture".parse().unwrap(),
                 "ak:did_core:web:station.example".parse().unwrap(),
@@ -1169,7 +1169,7 @@ mod tests {
             Some(DEVICE.parse().unwrap()),
             BackupKind::SecretStorage,
             "kb_1",
-            "recovery_vault",
+            "key_backup",
             kek,
             items(),
             &auth(),
@@ -1333,7 +1333,20 @@ mod tests {
         );
         let transcript = String::from_utf8(signed[0].clone()).unwrap();
         assert!(!transcript.contains("\"signature\""));
-        assert!(transcript.contains("\"ciphertext_digest\""));
+        for key in ["ciphertext_digest", "domain_separation", "backup_kind"] {
+            let mut wire = serde_json::to_value(&envelope).unwrap();
+            assert!(wire.get(key).is_none());
+            wire[key] = serde_json::json!("retired");
+            assert!(serde_json::from_value::<KeyBackup>(wire).is_err());
+        }
+        let upload = envelope.upload_for_path(&envelope.backup_id).unwrap();
+        let mut wire = serde_json::to_value(&upload).unwrap();
+        assert!(wire.get("backup_id").is_none());
+        let restored = upload.bind_path(envelope.backup_id.clone()).unwrap();
+        assert_eq!(restored, envelope);
+        assert_eq!(restored.signing_payload_bytes().unwrap(), signed[0]);
+        wire["backup_id"] = serde_json::json!(envelope.backup_id);
+        assert!(serde_json::from_value::<arkret_models_crypto::KeyBackupUpload>(wire).is_err());
         assert!(transcript.contains("\"device_authorize_event_id\""));
     }
 
@@ -1367,15 +1380,11 @@ mod tests {
             assert!(decrypt_key_backup_envelope(PASSPHRASE, &tampered).is_err());
         }
 
-        // `subdomain` is deliberately NOT an AAD member: §7.2 binds it through
-        // the HKDF `info` (`arkret-key-backup/<backup_kind>/<subdomain>/v1`),
-        // so rewriting it yields the same AAD but a different AEAD key.
-        let mut rebranded = envelope.clone();
+        // The v1 profile admits a single HKDF domain and closed AAD.
+        let mut rebranded = envelope;
         rebranded.domain_separation.subdomain = "other_vault".to_owned();
-        assert_eq!(
-            key_backup_aead_aad(&rebranded).unwrap(),
-            key_backup_aead_aad(&envelope).unwrap()
-        );
+        assert!(rebranded.validate().is_err());
+        assert!(serde_json::to_value(&rebranded).is_err());
         assert!(decrypt_key_backup_envelope(PASSPHRASE, &rebranded).is_err());
     }
 
@@ -1408,7 +1417,7 @@ mod tests {
                 ),
                 BackupKind::SecretStorage,
                 "kb_1",
-                "recovery_vault",
+                "key_backup",
                 &kek,
                 items(),
                 &auth(),
@@ -1427,7 +1436,9 @@ mod tests {
         let mut tampered = envelope.clone();
         tampered.ciphertext_digest = Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
         let error = decrypt_key_backup_envelope(PASSPHRASE, &tampered).unwrap_err();
-        assert!(error.to_string().contains("ciphertext_digest mismatch"));
+        assert!(
+            matches!(error, KeyBackupError::InvalidInput(message) if message.contains("backup ciphertext does not match its canonical SHA-256 address"))
+        );
 
         // Rewriting both ciphertext and its digest still fails on the AEAD tag.
         let mut swapped = envelope;
@@ -1582,7 +1593,7 @@ mod tests {
             canonical["source_commit_ref"],
             json!({
                 "stream_commit_id": source_commit_ref().stream_commit_id,
-                "device_generation_ref": 4
+                "device_generation": 4
             })
         );
 
@@ -1611,12 +1622,12 @@ mod tests {
                 },
                 "stream_position": 7
             },
-            "device_generation_ref": 4
+            "device_generation": 4
         });
         assert!(serde_json::from_value::<KeyBackup>(full_committed_ref).is_err());
 
         let mut string_generation = canonical;
-        string_generation["source_commit_ref"]["device_generation_ref"] = json!("4");
+        string_generation["source_commit_ref"]["device_generation"] = json!("4");
         assert!(serde_json::from_value::<KeyBackup>(string_generation).is_err());
 
         let mut zero_generation = successor;
@@ -1629,7 +1640,7 @@ mod tests {
     }
 
     #[test]
-    fn aad_extensions_enter_the_binding_and_cannot_shadow_fixed_members() {
+    fn custom_aad_extensions_are_rejected_before_signing() {
         let kek = derive_vault_kek_with_salt(PASSPHRASE, &[7u8; VAULT_SALT_LEN]).unwrap();
         let seen = std::cell::RefCell::new(Vec::new());
         let sign = recording_signer(&seen);
@@ -1638,7 +1649,7 @@ mod tests {
             .insert("x_vault_profile".to_owned(), serde_json::json!("household"))
             .unwrap();
 
-        let envelope = build_key_backup_envelope_with_extensions(
+        let attempted = build_key_backup_envelope_with_extensions(
             "ak:backup:01964137-0000-7000-8000-000000000003"
                 .parse()
                 .unwrap(),
@@ -1646,24 +1657,16 @@ mod tests {
             Some(DEVICE.parse().unwrap()),
             BackupKind::SecretStorage,
             "kb_1",
-            "recovery_vault",
+            "key_backup",
             extensions,
             &kek,
             items(),
             &auth(),
             &sign,
             Some(source_commit_ref()),
-        )
-        .unwrap();
-
-        let aad = String::from_utf8(key_backup_aead_aad(&envelope).unwrap()).unwrap();
-        assert!(aad.contains(r#""x_vault_profile":"household""#));
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &envelope).is_ok());
-
-        // Dropping the extension changes the AAD, so the envelope no longer opens.
-        let mut stripped = envelope;
-        stripped.domain_separation.aead_aad_extensions = XExtensionMap::default();
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &stripped).is_err());
+        );
+        assert!(attempted.is_err());
+        assert!(seen.borrow().is_empty());
     }
 
     #[test]
@@ -1680,7 +1683,7 @@ mod tests {
                 Some(DEVICE.parse().unwrap()),
                 BackupKind::SecretStorage,
                 "kb_1",
-                "recovery_vault",
+                "key_backup",
                 &kek,
                 Vec::new(),
                 &auth(),

@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use arkret_wire::{ActorId, Cursor, DidCoreId, EventId, RealmId, WireError};
+use arkret_wire::{ActorId, Cursor, DidCoreId, RealmId, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -235,7 +235,6 @@ where
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct EventDeliveryStatusResponseBody {
-    pub event_id: EventId,
     #[serde(
         deserialize_with = "deserialize_event_delivery_targets",
         serialize_with = "serialize_event_delivery_targets"
@@ -255,11 +254,9 @@ mod event_delivery_status_tests {
 
     use super::*;
 
-    const EVENT: &str = "ak:event:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9";
-
     fn outcome_value() -> Value {
         json!({
-            "event_id": EVENT,
+
             "targets": [
                 {
                     "target_id": "A_frozen_target_0001",
@@ -320,7 +317,7 @@ mod event_delivery_status_tests {
             .collect::<Vec<_>>();
         assert!(
             serde_json::from_value::<EventDeliveryStatusResponseBody>(json!({
-                "event_id": EVENT,
+
                 "targets": targets
             }))
             .is_err()

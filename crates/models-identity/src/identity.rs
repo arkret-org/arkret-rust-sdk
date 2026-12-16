@@ -4,7 +4,7 @@ use arkret_wire::{Did, Hash, NonEmptyString, Result, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::artifacts_device_identity::{IdentityReceipt, IdentityReceiptEvidence};
+use crate::artifacts_device_identity::IdentityReceipt;
 
 /// Closed DID method name used by method-adapter dispatch.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -274,7 +274,7 @@ pub struct IdentityReceiptListResponseBody {
         feature = "openapi",
         salvo(schema(value_type = Vec<serde_json::Value>))
     )]
-    pub receipts: Vec<IdentityReceiptEvidence>,
+    pub receipts: Vec<IdentityReceipt>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub threshold_met: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -290,6 +290,7 @@ pub struct IdentityLogListResponseBody {
     pub did: Did,
     pub method: DidMethodUri,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "native_history_supported")]
     pub native_history: Option<bool>,
     #[cfg_attr(
         feature = "openapi",

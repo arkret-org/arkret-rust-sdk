@@ -1,8 +1,7 @@
 use arkret_models_collaboration::governance::invite_addressing::{
     InviteDeliveryResponseBody, InviteLocatorIssueRequestBody, InviteLocatorIssueResponseBody,
     InviteLocatorResolveRequestBody, InviteLocatorRevokeRequestBody,
-    InviteLocatorRevokeResponseBody, InviteLocatorRotateRequestBody, PrincipalLocator,
-    SelfInviteDispatchRequestBody,
+    InviteLocatorRevokeResponseBody, PrincipalLocator, SelfInviteDispatchRequestBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
 
@@ -33,15 +32,6 @@ impl Client {
             .await
     }
 
-    pub async fn rotate_invite_locator(
-        &self,
-        request: &InviteLocatorRotateRequestBody,
-    ) -> Result<InviteLocatorIssueResponseBody> {
-        request.validate_minimal()?;
-        self.send_operation(Operation::SelfInviteLocatorCommandRotateV1, request)
-            .await
-    }
-
     /// Revoke one owned locator; retries retain the first revocation timestamp.
     pub async fn revoke_invite_locator(
         &self,
@@ -59,13 +49,26 @@ impl Client {
         Ok(outcome)
     }
 
-    /// Dispatch an already accepted Event by its immutable identifier.
+    /// Dispatch an accepted invitation or submit the original signed invitation.
     pub async fn dispatch_invite(
         &self,
         request: &SelfInviteDispatchRequestBody,
+        idempotency_key: &str,
     ) -> Result<InviteDeliveryResponseBody> {
         request.validate_minimal()?;
-        self.send_operation(Operation::SelfInvitesCommandDispatchV1, request)
+        if idempotency_key.trim().is_empty() || idempotency_key.len() > 256 {
+            return Err(crate::Error::Protocol(
+                "invalid invite idempotency key".into(),
+            ));
+        }
+        crate::client_internals::validate_header_value(
+            crate::HEADER_IDEMPOTENCY_KEY,
+            idempotency_key,
+        )?;
+        let builder = self
+            .operation_request(Operation::SelfInvitesCommandDispatchV1)?
+            .header(crate::HEADER_IDEMPOTENCY_KEY, idempotency_key);
+        self.send_json(self.canonical_json_body(builder, request)?)
             .await
     }
 }

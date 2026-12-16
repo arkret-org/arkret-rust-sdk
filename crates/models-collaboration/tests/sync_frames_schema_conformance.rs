@@ -18,7 +18,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use arkret_models_collaboration::sync_frames::account_subscribe::{
-    AccountFilter, AccountSubscribeFrame, RealmDetailBaseline, RealmSyncEntry, RealmSyncEventState,
+    AccountFilter, AccountSubscribeFrame, RealmDetailBaseline, RealmSyncEntry,
 };
 use arkret_models_collaboration::sync_frames::account_sync::{
     AccountSubscribeRealmSummary, AccountSubscribeUnreadCounts, RealmStreamWindow,
@@ -393,7 +393,7 @@ fn subscription_cursor_suffix_length_matches_live_schema_across_frame_types() {
         );
 
         let page: RealmListPage = serde_json::from_value(json!({
-            "snapshot_cursor": cursor, "snapshot_revision": 1, "items": [],
+            "snapshot_cursor": cursor, "snapshot_revision": 1, "has_more": false, "realms": [],
         }))
         .unwrap();
         assert_eq!(page.validate().is_ok(), valid);
@@ -414,7 +414,7 @@ fn realm_list_page_matches_its_schema_shape_and_order() {
         json!({
             "snapshot_cursor": "ak:cursor:abc",
             "snapshot_revision": 31,
-            "items": [account_realm_view(REALM_A)],
+            "has_more": true, "realms": [account_realm_view(REALM_A)],
             "next_cursor": "ak:cursor:def",
         }),
     );
@@ -566,19 +566,10 @@ fn window_start_e2ee_epoch_matches_its_schema_order() {
         key_ref: "ak:mls:epoch:4".to_owned(),
     };
     epoch.validate().unwrap();
-    // `e2ee_epoch` is stream-local and nullable, so the schema spells it as a
-    // `oneOf` whose second branch is the object.
     assert_field_order(
         &epoch,
         ACCOUNT_FRAME,
-        &[
-            "$defs",
-            "realm_stream_window",
-            "properties",
-            "e2ee_epoch",
-            "oneOf",
-            "1",
-        ],
+        &["$defs", "realm_stream_window", "properties", "e2ee_epoch"],
     );
 }
 
@@ -636,7 +627,7 @@ fn account_current_state_matches_its_schema_shape_and_order() {
             "entries": [{
                 "selector": {"kind": "realm_profile"},
                 "revision": {"commit_id": COMMIT_A, "stream_position": 12},
-                "value": {"schema": "ak.schema.realm_profile.v1", "title": "Design"},
+                "value": {"title": "Design"},
             }],
         }),
     );
@@ -649,7 +640,7 @@ fn account_current_state_refuses_two_values_for_one_selector() {
     let entry = json!({
         "selector": {"kind": "realm_profile"},
         "revision": {"commit_id": COMMIT_A, "stream_position": 12},
-        "value": {"schema": "ak.schema.realm_profile.v1", "title": "Design"},
+        "value": {"title": "Design"},
     });
     let current: AccountStateView = serde_json::from_value(json!({
         "realm_id": REALM_A,
@@ -712,7 +703,7 @@ fn account_frame_field_order_matches_the_schema() {
         "kind": "delta",
         "cursor": "ak:cursor:abc",
         "realms": {},
-        "to_device": {"deliveries": []},
+        "to_device": {"deliveries": [], "has_more": false},
         "device_lists": {"changed_ids": [], "left_ids": []},
         "account_data": {"events": []},
         "notifications": {"deltas": []},
@@ -720,7 +711,7 @@ fn account_frame_field_order_matches_the_schema() {
         "realm_list": {
             "snapshot_cursor": "ak:cursor:abc",
             "snapshot_revision": 1,
-            "items": [],
+            "has_more": false, "realms": [],
         },
         "realm_list_changes": {"upserts": [], "removals": []},
         "baseline": {
@@ -751,7 +742,7 @@ fn realm_sync_entry_field_order_matches_the_schema() {
         streams: Some(vec![
             serde_json::from_value::<RealmStreamWindow>(json!({
                 "stream_ref": {"kind": "realm", "realm_id": REALM_A},
-                "head_commit_ref": COMMIT_A,
+                "head_commit_id": COMMIT_A,
                 "next_position": 1,
                 "limited": false,
                 "max_window_event_count": 20,
@@ -780,11 +771,12 @@ fn realm_sync_entry_field_order_matches_the_schema() {
         ),
         account_data: Some(serde_json::from_value(json!({"events": []})).unwrap()),
         summary: Some(serde_json::from_value(json!({"joined_member_count": 1})).unwrap()),
-        member_roster: Some(json!({"entries": [], "limited": false})),
+        member_roster: Some(
+            serde_json::from_value(json!({"members": [], "has_more": false})).unwrap(),
+        ),
         unread_notifications: Some(
             serde_json::from_value(json!({"notification_count": 0})).unwrap(),
         ),
-        event_states: None,
         baseline: Some(
             serde_json::from_value(json!({
                 "snapshot_cursor": "ak:cursor:abc",
@@ -812,14 +804,19 @@ fn realm_sync_entry_field_order_matches_the_schema() {
 }
 
 #[test]
-fn realm_sync_event_state_round_trips_through_serde() {
+fn account_sync_rejects_retired_partial_and_event_state_carriers() {
     let raw = json!({
         "event_id": EVENT_A,
         "event_state": "fork_quarantine",
         "event_state_reason_code": "conflicting_commit",
     });
-    let state: RealmSyncEventState = serde_json::from_value(raw.clone()).unwrap();
-    assert_eq!(serde_json::to_value(&state).unwrap(), raw);
+    assert!(serde_json::from_value::<RealmSyncEntry>(json!({"event_states": [raw]})).is_err());
+    assert!(
+        serde_json::from_value::<AccountSubscribeFrame>(
+            json!({"kind":"delta", "cursor":"ak:cursor:abc","partial":true})
+        )
+        .is_err()
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -829,6 +826,7 @@ fn realm_sync_event_state_round_trips_through_serde() {
 #[test]
 fn events_frame_top_level_order_matches_the_schema() {
     let frame = CommittedEventSubscribeFrame {
+        stream_heads: None,
         kind: CommittedEventSubscribeFrameKind::Dropped,
         stream_ref: Some(arkret_wire::StreamRef::Realm {
             realm_id: REALM_A.parse().unwrap(),
@@ -840,7 +838,7 @@ fn events_frame_top_level_order_matches_the_schema() {
     frame.validate().unwrap();
     let expected = members_at(&schema_text(EVENTS_FRAME), &["properties"])
         .into_iter()
-        .filter(|key| key != "payload")
+        .filter(|key| key != "payload" && key != "stream_heads")
         .collect::<Vec<_>>();
     assert_eq!(declaration_order(&frame), expected);
 }
@@ -975,12 +973,7 @@ fn websocket_welcome_limits_match_the_schema_order() {
         &["$defs", "welcome", "properties"],
     )
     .into_iter()
-    .filter(|key| {
-        !matches!(
-            key.as_str(),
-            "kind" | "connection_id" | "authentication_expires_at"
-        )
-    })
+    .filter(|key| !matches!(key.as_str(), "kind" | "authentication_expires_at"))
     .collect::<Vec<_>>();
     assert_eq!(declaration_order(&limits), expected);
 }
@@ -989,7 +982,6 @@ fn websocket_welcome_limits_match_the_schema_order() {
 fn websocket_welcome_frame_validates_against_the_schema() {
     let value = json!({
         "kind": "welcome",
-        "connection_id": "conn-00000000000000000001",
         "max_frame_bytes": 65536,
         "max_channel_count": 4,
         "max_connection_pending_bytes": 1048576,
@@ -1030,7 +1022,8 @@ fn websocket_events_open_parameters_match_their_schema_shape_and_order() {
         "stream_refs": [{"kind":"realm","realm_id":REALM_A}],
         "actor_ids": [actor("ak:did_core:web:alice.example")],
         "after": "ak:cursor:abc",
-        "catchup": true,
+        "catchup_requested": true,
+        "include_authority_signatures": false,
     });
     validate_fragment(WEBSOCKET_FRAME, "#/$defs/events_open_parameters", &value);
     let parameters: WebSocketEventsOpenParameters = serde_json::from_value(value.clone()).unwrap();
@@ -1038,8 +1031,8 @@ fn websocket_events_open_parameters_match_their_schema_shape_and_order() {
     assert_eq!(serde_json::to_value(&parameters).unwrap(), value);
     assert_field_order(
         &parameters,
-        WEBSOCKET_FRAME,
-        &["$defs", "events_open_parameters"],
+        EVENTS_FRAME,
+        &["$defs", "events_subscribe_parameters"],
     );
 }
 
@@ -1052,6 +1045,7 @@ fn websocket_account_open_parameters_keep_the_wait_for_branch_order() {
         wait_for: Some("ak:cursor:def".to_owned()),
         realm_list_parameters: Some(serde_json::from_value(json!({"limit": 20})).unwrap()),
         replace_filter: Some(true),
+        include_authority_signatures: Some(false),
     };
     parameters.validate().unwrap();
     // `account_open_parameters` is a `oneOf` array, so the branch cannot be
@@ -1091,7 +1085,7 @@ fn full_account_filter() -> Value {
             {"kind": "realm", "realm_id": REALM_B},
         ],
         "max_window_event_count": 100,
-        "lazy_load_members": false,
+        "member_lazy_loading_requested": false,
         "include_redundant_members": true,
     })
 }
@@ -1249,4 +1243,42 @@ fn websocket_signal_channel_takes_no_parameters() {
     let frame: WebSocketClientFrame = serde_json::from_value(value.clone()).unwrap();
     frame.validate().unwrap();
     assert_eq!(serde_json::to_value(&frame).unwrap(), value);
+}
+
+#[test]
+fn events_subscription_boundaries_bind_exact_selection_and_resume() {
+    let stream = arkret_wire::StreamRef::Realm {
+        realm_id: REALM_A.parse().unwrap(),
+    };
+    let checkpoint = |realm| -> CommittedEventSubscribeFrame {
+        serde_json::from_value(json!({"kind":"checkpoint","cursor":"ak:cursor:abc",
+            "stream_heads":[realm_stream_head(realm)]}))
+        .unwrap()
+    };
+    let mut valid = CommittedEventStreamTrace::for_selection(false, None, vec![stream.clone()]);
+    valid.push(&checkpoint(REALM_A)).unwrap();
+    assert_eq!(valid.resume_cursor(), Some("ak:cursor:abc"));
+    assert!(valid.push(&checkpoint(REALM_A)).is_err());
+
+    for (after, streams, realm) in [
+        (None, vec![stream.clone()], REALM_B),
+        (None, Vec::new(), REALM_A),
+        (
+            Some("ak:cursor:prev".to_owned()),
+            vec![stream.clone()],
+            REALM_A,
+        ),
+    ] {
+        let mut trace =
+            CommittedEventStreamTrace::for_selection(after.is_some(), after.clone(), streams);
+        assert!(trace.push(&checkpoint(realm)).is_err());
+        assert_eq!(trace.resume_cursor(), after.as_deref());
+    }
+    let mut missing = checkpoint(REALM_A);
+    missing.stream_heads = None;
+    let mut explicit = CommittedEventStreamTrace::for_selection(false, None, vec![stream]);
+    assert!(explicit.push(&missing).is_err());
+    let mut actors_only = CommittedEventStreamTrace::for_selection(false, None, Vec::new());
+    actors_only.push(&missing).unwrap();
+    actors_only.finish().unwrap();
 }

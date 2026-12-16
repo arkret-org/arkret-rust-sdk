@@ -1,16 +1,12 @@
 //! Deployment-governed organization registration, independent of Account onboarding.
 use arkret_models_identity::{
     OrganizationRegistrationChallenge, OrganizationRegistrationChallengeRequestBody,
-    OrganizationRegistrationEnsureRequestBody, OrganizationRegistrationRefreshRequestBody,
-    OrganizationRegistrationResponseBody, OrganizationRegistrationRevokeRequestBody,
-    OrganizationRegistrationStatus,
+    OrganizationRegistrationEnsureRequestBody, OrganizationRegistrationResponseBody,
+    OrganizationRegistrationRevokeRequestBody, OrganizationRegistrationStatus,
 };
 use arkret_wire::{DidCoreId, ServiceOperationId as Operation};
 
 use crate::{Client, Error, Result};
-
-#[cfg(test)]
-const BASE: &str = "/_arkret/root/identity/organization-registrations";
 
 impl Client {
     pub async fn organization_registration_prepare(
@@ -64,48 +60,15 @@ impl Client {
         &self,
         organization: &DidCoreId,
     ) -> Result<OrganizationRegistrationResponseBody> {
-        let builder = self
-            .operation_request(Operation::RootIdentityOrganizationRegistrationResourceGetV1)?
-            .query(&[("organization_id", organization.as_str())]);
+        crate::reject_path_segment(organization.as_str())?;
+        let target = crate::request::bind(
+            Operation::RootIdentityOrganizationRegistrationResourceGetV1,
+            organization.as_str(),
+        )?;
+        let builder = self.operation_request(target)?;
         let outcome: OrganizationRegistrationResponseBody = self.send_json(builder).await?;
         validate_organization(&outcome, organization)?;
         require_existing(&outcome)?;
-        Ok(outcome)
-    }
-
-    pub async fn organization_registration_refresh(
-        &self,
-        request: &OrganizationRegistrationRefreshRequestBody,
-    ) -> Result<OrganizationRegistrationResponseBody> {
-        request.validate()?;
-        let outcome: OrganizationRegistrationResponseBody = self
-            .send_operation(
-                Operation::RootIdentityOrganizationRegistrationCommandRefreshV1,
-                request,
-            )
-            .await?;
-        validate_organization(&outcome, &request.organization_id)?;
-        require_existing(&outcome)?;
-        let receipt = &outcome.registration_receipt;
-        if receipt.organization_did != request.organization_did
-            || receipt.version_id != request.version_id
-            || receipt.log_head_digest != request.log_head_digest
-            || receipt.status != OrganizationRegistrationStatus::Active
-        {
-            return Err(Error::Protocol(
-                "organization refresh response differs from request".into(),
-            ));
-        }
-        // The refresh proof binds the current beneficiary even though it is
-        // deliberately absent from the refresh wire body.
-        request.control_proof.validate_transcript_bindings(
-            &request.challenge_id,
-            &request.organization_id,
-            &request.organization_did,
-            &receipt.local_admin_subject_id,
-            &request.version_id,
-            &request.log_head_digest,
-        )?;
         Ok(outcome)
     }
 
@@ -265,7 +228,7 @@ mod tests {
                 accepted
             );
             let request = capture.await.unwrap().to_ascii_lowercase();
-            assert!(request.starts_with("get /_arkret/root/identity/organization-registrations?organization_id=ak%3adid_core%3aweb%3aorganization.example "));
+            assert!(request.starts_with("get /_arkret/root/identity/organization-registrations/ak:did_core:web:organization.example "));
             assert!(!request.contains("arkret-operation:"));
         }
     }
@@ -289,12 +252,10 @@ mod tests {
                     .is_ok(),
                 status == OrganizationRegistrationStatus::Revoked
             );
-            assert!(
-                capture
-                    .await
-                    .unwrap()
-                    .starts_with(&format!("POST {BASE}/revoke "))
-            );
+            assert!(capture.await.unwrap().starts_with(&format!(
+                "POST {} ",
+                "/_arkret/root/identity/organization-registrations/revoke"
+            )));
         }
     }
 
@@ -373,12 +334,10 @@ mod tests {
                     .is_ok(),
                 variant == 0
             );
-            assert!(
-                capture
-                    .await
-                    .unwrap()
-                    .starts_with(&format!("POST {BASE}/ensure "))
-            );
+            assert!(capture.await.unwrap().starts_with(&format!(
+                "POST {} ",
+                "/_arkret/root/identity/organization-registrations/ensure"
+            )));
         }
     }
 }

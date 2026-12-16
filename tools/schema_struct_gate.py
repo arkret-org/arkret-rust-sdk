@@ -364,6 +364,26 @@ def adapter_struct(adapter: str, item: RustStruct, source_root: Path) -> RustStr
     return parse_struct(path, matches[0], source, masked, source_root)
 
 
+def transparent_struct(target: RustStruct, item: RustStruct, source_root: Path) -> RustStruct:
+    """Resolve only a derived single-field transparent wrapper to its actual carrier."""
+    source = (source_root / item.file).read_text(encoding="utf-8")
+    masked = mask_non_code(source)
+    declaration = re.search(r'\bpub\s+struct\s+' + re.escape(item.name) + r'\s*\{', masked)
+    if not declaration:
+        raise ValueError("transparent wrapper declaration missing")
+    attrs = preceding_attributes(source, declaration.start(), masked)
+    serde = " ".join(SERDE_RE.findall(attrs)).strip()
+    if serde != "transparent" or custom_serializer(item, source_root) is not None:
+        raise ValueError("transparent wrapper must derive serialization with serde(transparent)")
+    opening = declaration.end() - 1
+    body = masked[opening + 1:matching_brace(masked, opening)]
+    if not re.fullmatch(r'\s*(?:pub\s+)?\w+\s*:\s*' + re.escape(target.name) + r'\s*,?\s*', body):
+        raise ValueError("transparent wrapper must contain exactly its named carrier")
+    if target.fields is None or not target.serializable or custom_serializer(target, source_root):
+        raise ValueError("transparent carrier must have directly comparable serialized fields")
+    return target
+
+
 def validate(
     registry_path: Path = DEFAULT_REGISTRY,
     spec_root: Path = DEFAULT_SPEC_ROOT,
@@ -411,6 +431,13 @@ def validate(
             errors.append(f"registered Rust struct no longer exists: {rust_type}")
             continue
         serializer = custom_serializer(item, source_root)
+        if 'transparent_carrier' in entry:
+            try:
+                target = structs[entry['transparent_carrier']]
+                item = transparent_struct(target, item, source_root)
+            except (ValueError, KeyError) as error:
+                errors.append(f'transparent representation for {rust_type}: {error}')
+                continue
         if 'wire_adapter' in entry:
             try:
                 item = adapter_struct(entry['wire_adapter'], item, source_root)

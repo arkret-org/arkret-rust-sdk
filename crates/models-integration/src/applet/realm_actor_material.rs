@@ -116,6 +116,7 @@ pub enum RealmActorRequestStatus {
         proposal_ref: CommittedEventRef,
         device_id: arkret_wire::DeviceId,
         authorization_ref: CommittedEventRef,
+        #[serde(rename = "authorized_device_generation")]
         authorized_generation_ref: u64,
         state: RealmActorDeviceRevocationState,
         #[serde(
@@ -169,6 +170,7 @@ pub enum RealmActorMaterial {
 pub struct RealmActorMaterialResponseBody {
     pub realm_id: RealmId,
     pub actor_id: ActorId,
+    #[serde(rename = "material_kind")]
     pub purpose: RealmActorMaterialPurpose,
     pub request_digest: Hash,
     pub request_nonce: String,
@@ -191,6 +193,7 @@ pub struct RealmActorMaterialResponseBody {
 pub struct RealmActorMaterialSignatureInput {
     pub realm_id: RealmId,
     pub actor_id: ActorId,
+    #[serde(rename = "material_kind")]
     pub purpose: RealmActorMaterialPurpose,
     pub request_digest: Hash,
     pub request_nonce: String,
@@ -745,13 +748,13 @@ mod revoke_tests {
         });
         let value = json!({"status":"device_revoke","proposal_ref":source,
             "device_id":"ak:device:00000000-0000-7000-8000-000000000001",
-            "authorization_ref":source,"authorized_generation_ref":1,"state":"pending","decided_at":null});
+            "authorization_ref":source,"authorized_device_generation":1,"state":"pending","decided_at":null});
         let parsed: RealmActorRequestStatus = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), value);
         for field in [
             "decided_at",
             "authorization_ref",
-            "authorized_generation_ref",
+            "authorized_device_generation",
         ] {
             let mut missing = value.clone();
             missing.as_object_mut().unwrap().remove(field);

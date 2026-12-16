@@ -53,9 +53,11 @@ impl From<AttachmentContentKeySalt> for String {
 #[serde(deny_unknown_fields)]
 pub struct AttachmentContentKeyContext {
     pub effective_scope: ScopeRef,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
+    #[serde(rename = "encryption_profile")]
     pub scheme: String,
     pub encryption_algorithm: String,
     pub content_key_salt: AttachmentContentKeySalt,
@@ -235,7 +237,7 @@ pub struct WholeFileEncryptedAttachment {
     pub blob_ref: BlobRef,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = bool)))]
     pub encrypted: EncryptedAttachmentMarker,
-    #[serde(default)]
+    #[serde(rename = "encryption_profile")]
     pub scheme: WholeFileEncryptionScheme,
     pub encryption_algorithm: WholeFileEncryptionAlgorithm,
     pub key_ref: EncryptedAttachmentKeyRef,
@@ -269,6 +271,7 @@ pub struct StreamEncryptedAttachment {
     pub blob_ref: BlobRef,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = bool)))]
     pub encrypted: EncryptedAttachmentMarker,
+    #[serde(rename = "encryption_profile")]
     pub scheme: StreamEncryptionScheme,
     pub encryption_algorithm: StreamEncryptionAlgorithm,
     pub key_ref: EncryptedAttachmentKeyRef,
@@ -418,7 +421,7 @@ mod geometry_tests {
         );
         assert_eq!(digest, case["proof_hash"]);
         let alias = EncryptedAttachmentGroupStateRef::Digest(Hash::new(digest).unwrap());
-        assert_eq!(alias.event_id().unwrap().as_str(), case["event_ref"]);
+        assert_eq!(alias.event_id().unwrap().as_str(), case["event_id"]);
     }
 
     #[test]

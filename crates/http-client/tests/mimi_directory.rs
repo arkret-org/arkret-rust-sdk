@@ -56,7 +56,7 @@ fn directory() -> ProviderDirectory {
             "protocol_draft":"draft-ietf-mimi-protocol-06","content_draft":"draft-ietf-mimi-content-08",
             "room_policy_draft":"draft-ietf-mimi-room-policy-03","identifier_draft":"draft-kohbrok-mimi-identifiers-01",
             "base_url":"https://provider.example/_arkret/open/mimi","provider_id":"mimi://provider.example",
-            "endpoints":[{"endpoint_id":"notify","relative_path":"/_arkret/open/mimi/strands/{strand_id}/notify"}],
+            "endpoints":[{"endpoint_id":"notify","relative_path":"/_arkret/peer/mimi/strands/{strand_id}/notify"}],
             "features":["notify"],"mls_cipher_suites":["MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519"],
             "content_profiles":["application/mimi-content"],"room_policy_components":["membership"]
         },
@@ -84,7 +84,7 @@ fn full_binding_accepts_and_derives_only_registered_root_relative_urls() {
         url.origin().ascii_serialization(),
         "https://provider.example"
     );
-    assert!(url.path().starts_with("/_arkret/open/mimi/strands/"));
+    assert!(url.path().starts_with("/_arkret/peer/mimi/strands/"));
     assert!(url.path().ends_with("/notify"));
     assert!(verified.endpoint("unregistered").is_none());
     let binding: serde_json::Value =

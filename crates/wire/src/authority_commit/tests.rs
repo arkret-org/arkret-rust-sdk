@@ -36,8 +36,9 @@ fn approval_shape_fixture() -> ApprovalSignature {
             "approved_at":"2026-09-30T00:00:00.000Z",
             "nonce":"ABCDEFGHIJKLMNOPQRSTUV"
         },
-        "proof":{"kind":"detached_jws","verification_method":"did:web:approver.example#key","jws":"AA..AA"}
-    })).unwrap()
+        "proof":{"verification_method":"did:web:approver.example#key","signature":"A".repeat(86)}
+    }))
+    .unwrap()
 }
 
 #[test]
@@ -87,7 +88,7 @@ fn approval_shape_validates_nonce_character_boundaries_and_registered_primitives
     assert!(approval.validate().is_err());
     for jws in ["", "AA.AA.AA", "AA..", "..AA", "AA..AA.AA", "AA=..AA"] {
         let mut approval = approval_shape_fixture();
-        approval.proof.jws = jws.into();
+        approval.proof.signature = jws.into();
         assert!(approval.validate().is_err(), "{jws}");
     }
     let mut approval = approval_shape_fixture();
@@ -133,7 +134,7 @@ fn approval_operation_shape_accepts_creation_carriers_without_opening_other_oper
         };
         approval.validate().unwrap();
         for unregistered_carrier in [
-            crate::ServiceOperationId::SELF_APPLET_BOT_COMMAND_PREPARE_V1,
+            crate::ServiceOperationId::SELF_APPLET_INSTALL_READ_PREVIEW_V1,
             crate::ServiceOperationId::SELF_APPLET_COMMAND_INSTALL_V1,
         ] {
             approval.input.operation = unregistered_carrier.into();
@@ -153,7 +154,7 @@ fn approval_shape_closed_carriers_reject_missing_extra_and_invalid_ids() {
             "missing {field}"
         );
     }
-    for field in ["kind", "verification_method", "jws"] {
+    for field in ["verification_method", "signature"] {
         let mut invalid = value.clone();
         invalid["proof"].as_object_mut().unwrap().remove(field);
         assert!(
@@ -419,7 +420,7 @@ fn policy_current_selectors_round_trip_exact_closed_branches() {
                     action: PolicyActionName::new("ak.message.send").unwrap(),
                 },
             },
-            json!({"kind":"policy_action","branch":"policy_ref","policy_id":policy_id,"action":"ak.message.send"}),
+            json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy_id,"action":"ak.message.send"}),
         ),
         (
             CurrentSelector::PolicyAction {
@@ -427,7 +428,7 @@ fn policy_current_selectors_round_trip_exact_closed_branches() {
                     action_id: RealmPolicyActionId::new("local_approval").unwrap(),
                 },
             },
-            json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval"}),
+            json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval"}),
         ),
     ];
     for (selector, wire) in cases {
@@ -445,15 +446,16 @@ fn policy_current_selectors_reject_missing_mixed_and_unknown_fields() {
     for invalid in [
         json!({"kind":"policy"}),
         json!({"kind":"policy","policy_id":policy,"action":"ak.message.send"}),
-        json!({"kind":"policy_action","branch":"policy_ref","policy_id":policy}),
-        json!({"kind":"policy_action","branch":"policy_ref","policy_id":policy,"action":"ak.message.send","action_id":"local_approval"}),
-        json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval","policy_id":policy}),
-        json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval","action":"ak.message.send"}),
-        json!({"kind":"policy_action","branch":"realm_action","action_id":"ak:policy:typed"}),
-        json!({"kind":"policy_action","branch":"realm_action","action_id":""}),
-        json!({"kind":"policy_action","branch":"policy_ref","policy_id":policy,"action":"ak.Message.Send"}),
-        json!({"kind":"policy_action","branch":"policy_ref","policy_id":policy,"action":"ak.message..send"}),
-        json!({"kind":"policy_action","branch":"other","action_id":"local_approval"}),
+        json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval"}),
+        json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy}),
+        json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy,"action":"ak.message.send","action_id":"local_approval"}),
+        json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval","policy_id":policy}),
+        json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval","action":"ak.message.send"}),
+        json!({"kind":"policy_action","target_kind":"realm_action","action_id":"ak:policy:typed"}),
+        json!({"kind":"policy_action","target_kind":"realm_action","action_id":""}),
+        json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy,"action":"ak.Message.Send"}),
+        json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy,"action":"ak.message..send"}),
+        json!({"kind":"policy_action","target_kind":"other","action_id":"local_approval"}),
     ] {
         assert!(
             serde_json::from_value::<CurrentSelector>(invalid.clone()).is_err(),
@@ -573,6 +575,22 @@ fn rsvp_current_selector_round_trips_the_closed_subject() {
         DidCoreId::new("ak:did_core:web:member.example").unwrap(),
         DidCoreId::new("ak:did_core:web:station.example").unwrap(),
     ));
+    let updates = CurrentSelector::MemberIdentityUpdates {
+        member_id: responder_actor_id.clone(),
+        segment: MemberIdentitySegment::MemberIdentity,
+    };
+    let wire = json!({"kind":"member_identity_updates","member_actor_id":responder_actor_id,"segment":"member_identity"});
+    assert_eq!(serde_json::to_value(&updates).unwrap(), wire);
+    assert_eq!(
+        serde_json::from_value::<CurrentSelector>(wire).unwrap(),
+        updates
+    );
+    for legacy in [
+        json!({"kind":"member_identity_updates","member_id":responder_actor_id,"segment":"member_identity"}),
+        json!({"kind":"rsvp","event_ref":event_ref,"occurrence":null,"responder_actor_id":responder_actor_id}),
+    ] {
+        assert!(serde_json::from_value::<CurrentSelector>(legacy).is_err());
+    }
     for occurrence in [None, Some("2026-09-28".to_owned())] {
         let selector = CurrentSelector::Rsvp {
             event_ref: event_ref.clone(),
@@ -581,7 +599,7 @@ fn rsvp_current_selector_round_trips_the_closed_subject() {
         };
         let wire = json!({
             "kind": "rsvp",
-            "event_ref": event_ref,
+            "event_strand_id": event_ref,
             "occurrence": occurrence,
             "responder_actor_id": responder_actor_id,
         });
@@ -592,9 +610,9 @@ fn rsvp_current_selector_round_trips_the_closed_subject() {
         );
     }
     for invalid in [
-        json!({"kind":"rsvp","event_ref":event_ref,"responder_actor_id":responder_actor_id}),
-        json!({"kind":"rsvp","event_ref":event_ref,"occurrence":null}),
-        json!({"kind":"rsvp","event_ref":event_ref,"occurrence":null,"responder_actor_id":responder_actor_id,"extra":true}),
+        json!({"kind":"rsvp","event_strand_id":event_ref,"responder_actor_id":responder_actor_id}),
+        json!({"kind":"rsvp","event_strand_id":event_ref,"occurrence":null}),
+        json!({"kind":"rsvp","event_strand_id":event_ref,"occurrence":null,"responder_actor_id":responder_actor_id,"extra":true}),
     ] {
         assert!(
             serde_json::from_value::<CurrentSelector>(invalid.clone()).is_err(),
@@ -1015,7 +1033,33 @@ fn relation_current_carrier_reuses_the_exact_primary_domain_and_closed_value() {
     else {
         panic!("expected the registered Relation carrier")
     };
-    let relation: crate::relation::Relation = serde_json::from_value(value.clone()).unwrap();
+    let realm: RealmId = serde_json::from_value(
+        fixture["valid_outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == "authorized_relation_present_snapshot_carrier")
+            .unwrap()["value"]["effective_stream_head"]["stream_ref"]["realm_id"]
+            .clone(),
+    )
+    .unwrap();
+    let relation =
+        crate::relation::Relation::from_current_value(&value, &realm, &primary_conflict_domain)
+            .unwrap();
+    assert_eq!(
+        relation
+            .to_current_value(&realm, &primary_conflict_domain)
+            .unwrap(),
+        value
+    );
+    assert!(
+        crate::relation::Relation::from_current_value(
+            &serde_json::to_value(&relation).unwrap(),
+            &realm,
+            &primary_conflict_domain
+        )
+        .is_err()
+    );
     relation
         .validate_current_for_domain(&relation.realm_id, &primary_conflict_domain)
         .unwrap();
@@ -1027,7 +1071,10 @@ fn relation_current_carrier_reuses_the_exact_primary_domain_and_closed_value() {
     }
     let mut invalid = value;
     invalid["extra"] = Value::Null;
-    assert!(serde_json::from_value::<crate::relation::Relation>(invalid).is_err());
+    assert!(
+        crate::relation::Relation::from_current_value(&invalid, &realm, &primary_conflict_domain)
+            .is_err()
+    );
     let mut changed = relation.clone();
     changed.to_ref = crate::relation::RelationEndpoint::Actor(ActorId::account(AccountId::new(
         DidCoreId::new("ak:did_core:web:other.example").unwrap(),
@@ -1069,11 +1116,11 @@ fn current_selector_openapi_shape_uses_flat_branch_fields() {
     let action_branches =
         &components["schemas"]["arkret_wire.authority_commit.PolicyActionSelector"]["oneOf"];
     assert_eq!(
-        action_branches[0]["properties"]["branch"]["enum"][0],
+        action_branches[0]["properties"]["target_kind"]["enum"][0],
         "policy_ref"
     );
     assert_eq!(
-        action_branches[1]["properties"]["branch"]["enum"][0],
+        action_branches[1]["properties"]["target_kind"]["enum"][0],
         "realm_action"
     );
     for (kind, fields) in [
@@ -1162,6 +1209,7 @@ fn scan_without_after_position_starts_at_that_streams_genesis() {
         limit: 10,
     };
     let outcome = StreamScanResponseBody {
+        endpoint_auth_bundles: Vec::new(),
         committed_events: vec![CommittedEventView::Full(sidecar_item(1))],
         readable_floor: None,
         truncated: false,
@@ -1307,6 +1355,7 @@ fn before_scan_requires_descending_chain_and_verifiable_floor() {
         floor_reason: ReadableFloorReason::MembershipJoin,
     };
     let outcome = StreamScanResponseBody {
+        endpoint_auth_bundles: Vec::new(),
         committed_events: rows.to_vec(),
         readable_floor: Some(floor.clone()),
         truncated: false,
@@ -1330,6 +1379,7 @@ fn before_scan_requires_descending_chain_and_verifiable_floor() {
         ..request
     };
     let forward_page = StreamScanResponseBody {
+        endpoint_auth_bundles: Vec::new(),
         committed_events: rows.into_iter().rev().collect(),
         readable_floor: Some(floor),
         truncated: true,
@@ -1416,9 +1466,7 @@ fn realm_stream_list_enforces_identity_floor_and_continuation() {
         .parse()
         .unwrap();
     let realm_row = RealmStreamView {
-        stream_ref: StreamRef::Realm {
-            realm_id: realm_id.clone(),
-        },
+        stream_kind: RealmStreamKind::Realm,
         head_commit_ref: head.clone(),
         next_position: 3,
         readable_floor: Some(ReadableFloor {
@@ -1428,12 +1476,11 @@ fn realm_stream_list_enforces_identity_floor_and_continuation() {
         }),
     };
     let page = RealmStreamPage {
-        realm_id,
         streams: vec![realm_row.clone()],
         next_cursor: None,
         has_more: false,
     };
-    page.validate().unwrap();
+    page.validate(&realm_id).unwrap();
     let wire = serde_json::to_value(&page).unwrap();
     assert!(wire.get("next_cursor").is_none());
     assert_eq!(
@@ -1446,15 +1493,15 @@ fn realm_stream_list_enforces_identity_floor_and_continuation() {
 
     let mut dangling = page.clone();
     dangling.has_more = true;
-    assert!(dangling.validate().is_err());
+    assert!(dangling.validate(&realm_id).is_err());
     dangling.next_cursor = Some("ak:cursor:AAAAAAAAAAAAAAAAAAAAAA".to_owned());
-    dangling.validate().unwrap();
+    dangling.validate(&realm_id).unwrap();
     dangling.next_cursor = Some("cursor".to_owned());
-    assert!(dangling.validate().is_err());
+    assert!(dangling.validate(&realm_id).is_err());
 
     let mut empty_chain = page.clone();
     empty_chain.streams[0].next_position = 0;
-    assert!(empty_chain.validate().is_err());
+    assert!(empty_chain.validate(&realm_id).is_err());
 
     let mut floor_past_head = page.clone();
     floor_past_head.streams[0].readable_floor = Some(ReadableFloor {
@@ -1462,17 +1509,19 @@ fn realm_stream_list_enforces_identity_floor_and_continuation() {
         floor_commit_id: head,
         floor_reason: ReadableFloorReason::MembershipJoin,
     });
-    assert!(floor_past_head.validate().is_err());
+    assert!(floor_past_head.validate(&realm_id).is_err());
 
     let mut duplicated = page.clone();
     duplicated.streams = vec![realm_row.clone(), realm_row];
-    assert!(duplicated.validate().is_err());
+    assert!(duplicated.validate(&realm_id).is_err());
 
-    let mut foreign = page;
-    foreign.realm_id = "ak:realm:AQdknt9AByYY2gb16KB093xeB4J8b02mTEd4Mt8z2rO-"
-        .parse()
-        .unwrap();
-    assert!(foreign.validate().is_err());
+    let mut foreign = serde_json::to_value(&page).unwrap();
+    foreign["realm_id"] = json!(realm_id);
+    assert!(serde_json::from_value::<RealmStreamPage>(foreign).is_err());
+    assert_eq!(
+        page.streams[0].stream_ref(&realm_id),
+        StreamRef::Realm { realm_id }
+    );
 }
 
 #[test]
@@ -1656,4 +1705,38 @@ fn approval_target_operation_is_a_closed_empty_object() {
     ] {
         assert!(serde_json::from_value::<ApprovalTarget>(value).is_err());
     }
+}
+
+#[test]
+fn mls_http_submission_requires_header_identity_and_rejects_embedded_identity() {
+    let realm_id = RealmId::from_event_id(&EventId::from_digest(
+        arkret_canonical::DigestSuite::Sha256,
+        [0x22; 32],
+    ));
+    let event = test_support::raw_event_at(
+        EventKind::MlsCommit.as_str(),
+        StreamRef::Realm { realm_id }.scope_ref(),
+        DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+        DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+        json!({}),
+        Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+    )
+    .unwrap();
+    let key: UuidV7 =
+        serde_json::from_value(json!("01912345-1234-7123-8123-123456789abc")).unwrap();
+    let frozen: MlsCommitSubmission = MlsCommitSubmission {
+        idempotency_key: key,
+        commit_event: event,
+        welcomes: Vec::new(),
+        recovery_source: None,
+        mls_group_state_material: None,
+        approval_signatures: None,
+    };
+    let mut entity = serde_json::to_value(frozen.http_body()).unwrap();
+    assert!(entity.get("idempotency_key").is_none());
+    let decoded: MlsCommitHttpBody = serde_json::from_value(entity.clone()).unwrap();
+    assert!(decoded.clone().into_submission(None).is_err());
+    assert_eq!(decoded.into_submission(Some(key)).unwrap(), frozen);
+    entity["idempotency_key"] = json!(key);
+    assert!(serde_json::from_value::<MlsCommitHttpBody>(entity).is_err());
 }

@@ -183,7 +183,9 @@ impl StateAtWindowStart {
 #[serde(deny_unknown_fields)]
 pub struct StreamWindowStartBasis {
     pub anchor_position: u64,
+    #[serde(rename = "anchor_commit_id")]
     pub anchor_commit_ref: StreamCommitId,
+    #[serde(rename = "snapshot_id")]
     pub snapshot_ref: RealmSnapshotId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
@@ -213,6 +215,7 @@ impl StreamWindowStartBasis {
 #[serde(deny_unknown_fields)]
 pub struct RealmStreamWindow {
     pub stream_ref: StreamRef,
+    #[serde(rename = "head_commit_id")]
     pub head_commit_ref: StreamCommitId,
     pub next_position: u64,
     pub limited: bool,

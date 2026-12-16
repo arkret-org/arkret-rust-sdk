@@ -226,8 +226,8 @@ async fn directory_queries_use_public_operations_without_changing_typed_bodies()
                         .directory_search_realms(&selector)
                         .await;
                     (
-                        "/_arkret/find/directory/search-realms",
-                        "ak.find.directory.read.search_realms.v1",
+                        "/_arkret/find/directory/realms/search",
+                        "ak.find.directory.realm.read.search.v1",
                         arkret_canonical::canonical::canonical_json_bytes(&selector).unwrap(),
                         serde_json::to_value(response).unwrap(),
                         result.map(|value| serde_json::to_value(value).unwrap()),
@@ -242,8 +242,8 @@ async fn directory_queries_use_public_operations_without_changing_typed_bodies()
                         .directory_resolve_realm(&selector)
                         .await;
                     (
-                        "/_arkret/find/directory/resolve-realm",
-                        "ak.find.directory.read.resolve_realm.v1",
+                        "/_arkret/find/directory/realms/resolve",
+                        "ak.find.directory.realm.read.resolve.v1",
                         arkret_canonical::canonical::canonical_json_bytes(&selector).unwrap(),
                         serde_json::to_value(&entry).unwrap(),
                         result.map(|value| serde_json::to_value(value).unwrap()),

@@ -20,6 +20,7 @@
 pub struct SessionGrantDeviceBinding {
     pub device_id: DeviceId,
     pub authorization_event_id: EventId,
+    #[serde(rename = "device_generation")]
     pub model_generation_ref: u64,
 }
 
@@ -52,11 +53,13 @@ pub struct SessionGrantScopeConstraints {
 #[serde(deny_unknown_fields)]
 pub struct SessionGrantScope {
     pub controller_principal_id: DidCoreId,
+    #[serde(rename = "agent_key_authorization_event_id")]
     pub agent_key_authorization_ref: EventId,
     pub realm_ids: Vec<arkret_wire::RealmId>,
     pub strand_ids: Vec<arkret_wire::StrandId>,
     pub resources: SessionGrantScopeResources,
     pub constraints: SessionGrantScopeConstraints,
+    #[serde(rename = "capability_grant_ids")]
     pub capability_grant_refs: Vec<String>,
     pub policy_refs: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

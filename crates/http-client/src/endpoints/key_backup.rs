@@ -70,7 +70,7 @@ impl Client {
         let value: arkret_models_crypto::RealmActorBackupUnlockChallenge = self
             .send_operation(
                 bind(
-                    Operation::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                    Operation::SelfKeysBackupUnlockChallengeCommandIssueV1,
                     backup_id,
                 )?,
                 request,
@@ -125,7 +125,7 @@ impl Client {
         request.validate()?;
         let approval: arkret_wire::recovery_policy_approval::RecoveryPolicyApproval = self
             .send_operation(
-                Operation::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+                Operation::GateAccountRecoveryPolicyApprovalCommandIssueV1,
                 request,
             )
             .await?;
@@ -180,7 +180,7 @@ impl Client {
         request.proof.validate_shape()?;
         self.send_operation(
             bind(
-                Operation::SelfRecoverySessionCommandSubmitProofV1,
+                Operation::SelfRecoverySessionProofCommandSubmitV1,
                 session_id,
             )?,
             request,
@@ -195,18 +195,13 @@ impl Client {
         idempotency_key: &str,
     ) -> Result<KeysBackupsReplaceResponseBody> {
         reject_path_segment(backup_id.as_str())?;
-        record.validate()?;
-        if &record.backup_id != backup_id {
-            return Err(crate::Error::Protocol(
-                "key backup path/body backup_id mismatch".to_owned(),
-            ));
-        }
+        let upload = record.upload_for_path(backup_id)?;
         self.send_operation_with_options(
             bind(
                 Operation::SelfKeysBackupsResourceReplaceV1,
                 backup_id.as_str(),
             )?,
-            record,
+            &upload,
             &crate::ClientRequestOptions::new().idempotency_key(idempotency_key),
         )
         .await
@@ -222,7 +217,7 @@ impl Client {
         let challenge: KeysBackupsUnlockChallenge = self
             .send_operation(
                 bind(
-                    Operation::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                    Operation::SelfKeysBackupUnlockChallengeCommandIssueV1,
                     backup_id.as_str(),
                 )?,
                 request,
@@ -322,7 +317,7 @@ impl Client {
         let challenge: KeysBackupsDeleteChallenge = self
             .send_operation(
                 bind(
-                    Operation::SelfKeysBackupsCommandIssueDeleteChallengeV1,
+                    Operation::SelfKeysBackupDeleteChallengeCommandIssueV1,
                     backup_id.as_str(),
                 )?,
                 request,
@@ -347,7 +342,7 @@ impl Client {
         request.validate()?;
         let builder = self.canonical_json_body(
             self.operation_request(bind(
-                Operation::SelfKeysBackupsCommandDeleteV1,
+                Operation::SelfKeysBackupsCommandEraseV1,
                 backup_id.as_str(),
             )?)?,
             request,

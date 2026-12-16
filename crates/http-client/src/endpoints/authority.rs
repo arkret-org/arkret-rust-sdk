@@ -15,6 +15,22 @@ use arkret_wire::{
 use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Error, Result};
 
+fn authority_options(
+    options: &ClientRequestOptions,
+    key: Option<arkret_wire::UuidV7>,
+) -> Result<ClientRequestOptions> {
+    let expected = key.map(|key| key.as_uuid().to_string());
+    if options.idempotency_key.is_some() && options.idempotency_key != expected {
+        return Err(Error::Protocol(
+            "Idempotency-Key conflicts with the frozen submission".into(),
+        ));
+    }
+    Ok(ClientRequestOptions {
+        idempotency_key: expected,
+        ..options.clone()
+    })
+}
+
 impl Client {
     /// Discover a bounded page from a frozen caller-visible stream enumeration.
     pub async fn realm_streams_page(
@@ -33,11 +49,11 @@ impl Client {
             query.push(("cursor", cursor.to_owned()));
         }
         let request = self
-            .operation_request(bind(Operation::SelfRealmReadStreamsV1, realm_id)?)?
+            .operation_request(bind(Operation::SelfRealmStreamReadListV1, realm_id)?)?
             .query(&query);
         let page: RealmStreamPage = self.send_json(request).await?;
-        page.validate()?;
-        if page.realm_id != *realm_id || page.streams.len() > usize::from(limit) {
+        page.validate(realm_id)?;
+        if page.streams.len() > usize::from(limit) {
             return Err(Error::Protocol(
                 "stream discovery response differs from the request".to_owned(),
             ));
@@ -54,7 +70,11 @@ impl Client {
     ) -> Result<SelfAuthoritySubmitResponseBody> {
         request.validate()?;
         let outcome: SelfAuthoritySubmitResponseBody = self
-            .send_operation_with_options(Operation::SelfEventsCommandSubmitV1, request, options)
+            .send_operation_with_options(
+                Operation::SelfEventsCommandSubmitV1,
+                &request.http_body(),
+                &authority_options(options, request.http_idempotency_key())?,
+            )
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -68,7 +88,11 @@ impl Client {
     ) -> Result<PeerAuthoritySubmitResponseBody> {
         arkret_identity::PublicationRequest::validate_publication_shape(request.wire())?;
         let outcome: PeerAuthoritySubmitResponseBody = self
-            .send_operation_with_options(Operation::PeerEventsCommandSubmitV1, request, options)
+            .send_operation_with_options(
+                Operation::PeerEventsCommandSubmitV1,
+                &request.http_body(),
+                &authority_options(options, request.http_idempotency_key())?,
+            )
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -126,7 +150,7 @@ impl Client {
     ) -> Result<RealmAuthorityBundle> {
         request.validate()?;
         let builder = self.canonical_json_body(
-            self.public_request(Operation::OpenRealmAuthorityReadBundleV1)?,
+            self.public_request(Operation::OpenRealmAuthorityBundleReadResolveV1)?,
             request,
         )?;
         let outcome: RealmAuthorityBundle = self.send_json(builder).await?;
@@ -174,7 +198,6 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let body = serde_json::to_string(&RealmStreamPage {
-            realm_id: realm_id.clone(),
             streams: vec![],
             next_cursor: None,
             has_more: false,
@@ -252,7 +275,7 @@ mod tests {
         };
         assert!(remote.realm_authority_bundle(&request).await.is_err());
         let request = captured.await.unwrap();
-        assert!(request.starts_with("post /_arkret/open/realm-authority/bundle "));
+        assert!(request.starts_with("post /_arkret/open/realm-authority-bundles/resolve "));
         assert!(!request.to_ascii_lowercase().contains("arkret-operation:"));
         assert!(!request.contains("authorization:"));
         assert!(!request.contains("dpop:"));

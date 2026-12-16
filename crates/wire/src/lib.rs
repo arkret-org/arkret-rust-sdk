@@ -36,6 +36,12 @@ pub mod agent_runtime_key_claim;
 pub mod applet_revoke_mode;
 pub mod authored_event;
 pub mod authority_commit;
+pub mod did_document;
+pub use did_document::{DidDocument, normalized_did_document};
+pub mod organization_governance;
+pub use organization_governance::OrganizationGovernance;
+pub mod endpoint_auth;
+pub use endpoint_auth::*;
 mod mls_join_admission;
 pub use mls_join_admission::*;
 pub mod consent_scope;
@@ -138,7 +144,7 @@ pub use recovery_authority::{
 };
 pub use request_digest::{framed_request_digest, management_creation_request_digest};
 pub use resource_selector::{
-    ObjectRef, ResourceMatchScope, ResourceSelectorKind, WireResourceSelector,
+    ObjectRef, ResourceSelectorKind, SpaceSelectorId, WireResourceSelector,
 };
 pub use self_contact_paths::*;
 pub use service_kind::{EvaluationClass, ServiceKind};

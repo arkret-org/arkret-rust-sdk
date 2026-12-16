@@ -17,7 +17,7 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
         "scope_ref":{"kind":"realm","realm_id":"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs"},
         "call_id":"ak:call:AVxshP1cCAeTx94DZvt3ODhEjNR9Da4hbdzLBzwPU-T1",
         "actor_id":{"kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":authority.service_id}},
-        "endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000005"},"mode":"p2p"
+        "endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000005"},"ice_transport_kind":"p2p"
     })).unwrap();
     let outcome = arkret_test_kit::media_ice::signed_config(&request, &authority, at).unwrap();
     arkret_signatures::media::verify_ice_config_outcome(&outcome).unwrap();
@@ -31,7 +31,7 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
     let mut relay_only = outcome.clone();
     relay_only.turn_required = true;
     assert!(arkret_signatures::media::verify_ice_config_outcome(&relay_only).is_err());
-    let mut leaky = outcome.clone();
+    let mut leaky = outcome;
     leaky.ice_servers[1].username = Some("did:webvh:z6mkfixture:alice.example".into());
     assert!(arkret_signatures::media::verify_ice_config_outcome(&leaky).is_err());
 }

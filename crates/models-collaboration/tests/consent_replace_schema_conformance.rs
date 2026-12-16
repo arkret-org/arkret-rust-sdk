@@ -112,8 +112,8 @@ fn consent_introduction_is_an_event_id_and_current_revision_is_not_its_wire_shap
         .register_fragment(key, schema, "#/$defs/introduction_evidence")
         .unwrap();
     let event_id = "ak:event:ARf0hBMoVkQqflOWgdkxNzM3DDLeIZcTJgfcuk16MrSh";
-    let valid = json!({"kind":"consent_grant","consent_grant_ref":event_id});
-    let invalid_ref = json!({"kind":"consent_grant","consent_grant_ref":{
+    let valid = json!({"kind":"consent_grant","consent_grant_event_id":event_id});
+    let invalid_ref = json!({"kind":"consent_grant","consent_grant_event_id":{
         "event_id":event_id,
         "commit_id":"ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
         "stream_ref":{"kind":"realm","realm_id":"ak:realm:AZocxLUuB-7lfxVbVJzNCcxSEn-aDa07Di6MnigFwGfd"},

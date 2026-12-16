@@ -115,14 +115,14 @@ fn pairing_uses_one_gate_suffix_and_signs_the_effective_mount() {
         "https://auth.example/tenant/a/_arkret/gate/account",
     ] {
         for (suffix, path) in [
-            ("device-pair", "/_arkret/gate/account/device-pair"),
             (
-                "device-pairing/finalizations",
-                "/_arkret/gate/account/device-pairing/finalizations",
+                "device-pairings/approve",
+                "/_arkret/gate/account/device-pairings/approve",
             ),
+            ("device-pairings", "/_arkret/gate/account/device-pairings"),
             (
-                "device-pairing/code-claims",
-                "/_arkret/gate/account/device-pairing/code-claims",
+                "device-pairings/claim-code",
+                "/_arkret/gate/account/device-pairings/claim-code",
             ),
         ] {
             let expected = format!("{}/{suffix}", gate.trim_end_matches('/'));
@@ -159,7 +159,7 @@ fn rebased_authenticated_client_signs_the_authority_request_url() {
             assert_eq!(req.method, "POST");
             assert_eq!(
                 req.htu,
-                "https://account.example/_arkret/gate/account/device-pair"
+                "https://account.example/_arkret/gate/account/device-pairings/approve"
             );
             assert_eq!(req.access_token.as_deref(), Some("grant.jwt"));
             Ok("authority.proof.jwt".to_owned())
@@ -170,7 +170,10 @@ fn rebased_authenticated_client_signs_the_authority_request_url() {
         .with_base_url(Url::parse("https://account.example/").unwrap())
         .unwrap();
     let request = authority
-        .request(Method::POST, "/_arkret/gate/account/device-pair")
+        .request(
+            Method::POST,
+            "/_arkret/gate/account/device-pairings/approve",
+        )
         .unwrap()
         .build()
         .unwrap();
@@ -249,7 +252,7 @@ fn request_options_add_standard_headers() {
     let request = client
         .apply_request_options(
             client
-                .request(Method::GET, "/_arkret/self/account/subscribe")
+                .request(Method::POST, "/_arkret/self/account/subscribe")
                 .unwrap(),
             &options,
         )
@@ -286,7 +289,7 @@ fn wait_for_rejects_unregistered_and_duplicate_carriers() {
             .request(Method::POST, "/_arkret/self/events")
             .unwrap(),
         client
-            .request(Method::GET, "/_arkret/self/account/subscribe")
+            .request(Method::POST, "/_arkret/self/account/subscribe")
             .unwrap()
             .header(HEADER_WAIT_FOR, "ak:cursor:01"),
     ] {

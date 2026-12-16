@@ -140,7 +140,7 @@ fn current_encrypted_carrier_requires_closed_endpoint_and_outer_digest() {
         json!("ak.encryption.unknown.v1"),
     ] {
         let mut value = fixture["local_message_authoring"].clone();
-        value["content"]["encryption_context"]["scheme"] = scheme;
+        value["content"]["encryption_context"]["encryption_profile"] = scheme;
         assert!(
             registry
                 .validate_value("test:message-authoring-intent", &value)
@@ -208,11 +208,16 @@ fn sealed_slots_reject_mixed_original_roots_and_reused_key_domain() {
     let fixture = encrypted_fixture();
     let producer: ContentEndpoint =
         serde_json::from_value(fixture["kat"]["content_context"]["producer"].clone()).unwrap();
-    for field in ["epoch", "group_state_ref", "root_ref", "content_key_salt"] {
+    for field in [
+        "epoch",
+        "group_state_event_id",
+        "root_ref",
+        "content_key_salt",
+    ] {
         let mut value = fixture["local_message_authoring"].clone();
         let replacement = match field {
             "epoch" => json!("13"),
-            "group_state_ref" => json!(EventId::from_digest(
+            "group_state_event_id" => json!(EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [8; 32]
             )),

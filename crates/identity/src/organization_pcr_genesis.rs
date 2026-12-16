@@ -530,7 +530,7 @@ pub fn verify_organization_pcr_genesis_source(
                     .ok_or_else(|| signature("original Org executor Device evidence is absent"))?;
                 let original =
                 crate::account_device_signer_evidence::verify_forwarded_account_device_signer_fact(
-                    evidence,
+                    (evidence, &request.service_resolutions),
                     event,
                     source,
                     governor,

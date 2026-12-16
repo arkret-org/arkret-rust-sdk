@@ -286,7 +286,7 @@ pub fn verify_realm_actor_content_backup_source(
         || authorization
             .event
             .payload
-            .get("authorized_generation_ref")
+            .get("authorized_device_generation")
             .and_then(serde_json::Value::as_u64)
             != Some(admission.device_generation)
     {

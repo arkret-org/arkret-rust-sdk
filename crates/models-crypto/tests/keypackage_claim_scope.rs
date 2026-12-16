@@ -14,6 +14,14 @@ fn fixture() -> Value {
     spec_json_artifact("fixtures/mimi-key-material-claim-fixture.json").unwrap()
 }
 
+fn unsigned_fixture_request() -> Value {
+    let mut value = fixture()["request"].clone();
+    let fields = value.as_object_mut().unwrap();
+    assert!(fields.remove("requester_authorization").is_some());
+    assert!(fields.remove("service_binding").is_some());
+    value
+}
+
 fn request() -> KeyPackagesClaimRequestBody {
     serde_json::from_value(fixture()["request"].clone()).unwrap()
 }
@@ -42,7 +50,7 @@ fn original_formal_signature_binds_complete_scope_and_cannot_be_retargeted() {
     let fields = request.unsigned_request();
     assert_eq!(
         serde_json::to_value(&fields).unwrap(),
-        f["outcome"]["claim_outcome"]["claim_receipt"]["request"]
+        unsigned_fixture_request()
     );
     let public: [u8; 32] =
         arkret_canonical::base64url_decode(f["participant_public_key"].as_str().unwrap())
@@ -207,7 +215,7 @@ fn both_carriers_reject_missing_null_or_renamed_scope() {
     let f = fixture();
     for unsigned in [false, true] {
         let original = if unsigned {
-            &f["outcome"]["claim_outcome"]["claim_receipt"]["request"]
+            &unsigned_fixture_request()
         } else {
             &f["request"]
         };
@@ -234,8 +242,14 @@ fn both_carriers_reject_missing_null_or_renamed_scope() {
 #[test]
 fn realm_actor_target_and_requester_keep_their_realm_scope_ceiling() {
     let f = spec_json_artifact("fixtures/realm-actor-signature-kat-fixture.json").unwrap();
-    let target: PeerKeyPackagesClaimFields =
-        serde_json::from_value(f["mls_claim_handoff"]["claim_receipt"]["request"].clone()).unwrap();
+    let claim = &f["mls_claim_handoff"]["claim_attestation"];
+    let mut wire = unsigned_fixture_request();
+    wire.as_object_mut().unwrap().remove("target_account_id");
+    wire["target_actor_id"] = claim["actor_id"].clone();
+    wire["target_device_ids"] = json!([claim["endpoint"]["device_id"]]);
+    wire["intended_scope"] = claim["intended_scope"].clone();
+    wire["mls_group_id"] = claim["mls_group_id"].clone();
+    let target: PeerKeyPackagesClaimFields = serde_json::from_value(wire).unwrap();
     target.validate_shape().unwrap();
     let mut requester = target.clone();
     requester.requester_account_id = None;

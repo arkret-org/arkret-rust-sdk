@@ -21,6 +21,7 @@ pub struct KeyBackupPlaintext {
     pub backup_kind: crate::BackupKind,
     pub series_id: arkret_wire::BackupSeriesId,
     pub series_sequence: u64,
+    #[serde(rename = "secret_entries")]
     pub items: Vec<SecretStorageEntry>,
     #[serde(default, flatten)]
     pub extra: XExtensionMap,
@@ -255,6 +256,7 @@ pub struct KeyPackageClaimRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revocation_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "last_resort_only")]
     pub last_resort: Option<bool>,
 }
 
@@ -316,6 +318,7 @@ struct KeyPackageClaimRecordWire {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "last_resort_only")]
     last_resort: Option<bool>,
 }
 
@@ -450,6 +453,7 @@ pub struct KeyPackageUploadEntry {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_upload_last_resort"
     )]
+    #[serde(rename = "last_resort_only")]
     pub last_resort: Option<bool>,
 }
 
@@ -573,11 +577,11 @@ mod realm_claim_record_tests {
             "mls_group_id":scope.canonical_mls_group_id().unwrap(),
             "requester_actor_id":actor,"actor_id":actor,
             "endpoint":arkret_wire::EndpointId::Device {device_id:device.clone()},
-            "authorization_event_ref":authorization, "keypackage_ref":"sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "authorization_event_id":authorization, "keypackage_ref":"sha256:1111111111111111111111111111111111111111111111111111111111111111",
             "leaf_signature_key_base64url":arkret_canonical::base64url_encode([19;32]),
             "claim_authority_ref":arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(authorization.clone()),
             "claimed_at":"2026-06-01T00:00:00.000Z","expires_at":"2026-06-01T00:05:00.000Z",
-            "signature":{"kid":"did:web:station.example#notary-key","signature_algorithm":"Ed25519","signature":arkret_canonical::base64url_encode([0;64])}
+            "signature":{"verification_method":"did:web:station.example#notary-key","signature":arkret_canonical::base64url_encode([0;64])}
         })).unwrap();
         let record = KeyPackageClaimRecord {
             claim_attestation: proof,

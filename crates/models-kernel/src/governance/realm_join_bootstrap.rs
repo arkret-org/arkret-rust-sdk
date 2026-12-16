@@ -336,11 +336,7 @@ mod tests {
             producer_signer_fact: None,
             genesis_event,
             authority_transitions: Vec::new(),
-            current_generation: 0,
-            current_service_id: DidCoreId::new("ak:did_core:web:station.example").unwrap(),
             current_route_record: json!({}),
-            realm_stream_head: head(realm_stream.clone(), 1, 0x02),
-            bundle_issued_at: Utc.timestamp_opt(1_800_000_002, 0).unwrap(),
             current_assertion: RealmAuthorityCurrentAssertion {
                 realm_id: realm.clone(),
                 current_generation: 0,

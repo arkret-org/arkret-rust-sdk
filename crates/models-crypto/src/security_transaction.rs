@@ -20,7 +20,6 @@ use serde::{Deserialize, Serialize};
 use crate::KeyBackup;
 
 pub const MAX_SECURITY_TRANSACTION_TTL: Duration = Duration::hours(24);
-pub const MAX_STEP_OUTPUT_REF_CHARS: usize = 2048;
 pub const RECOVERY_UNIT_EVENT_COUNT: usize = 2;
 
 pub const SECURITY_ROTATION_STEP_ORDER: [SecurityTransactionStep; 4] = [
@@ -96,7 +95,6 @@ pub enum SecurityTransactionStep {
     UploadNewMaterial,
     SwitchAuthoritativePointer,
     EraseOldMaterial,
-    LocalCommit,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -184,7 +182,6 @@ pub struct SecurityRotationPlan {
     pub new_secret_commitment: Hash,
     pub backup_rotations: Vec<BackupRotationPlan>,
     pub erase_confirmation_digest: Hash,
-    pub local_commit_digest: Hash,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -325,6 +322,12 @@ pub struct SecurityRotationTransaction {
     pub prepared_plan: SecurityRotationPlan,
     pub prepared_plan_digest: Hash,
     pub accepted_steps: Vec<AcceptedSecurityTransactionStep>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub continuation_basis: Option<SecurityRotationContinuationBasis>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revoke_proposal: Option<SecurityRotationRevokeProposal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -362,6 +365,20 @@ impl SecurityRotationTransaction {
             &self.prepared_plan,
             &self.prepared_plan_digest,
         )?;
+        if let Some(basis) = &self.continuation_basis {
+            basis
+                .validate(&self.prepared_plan_digest)
+                .map_err(|e| WireError::Protocol(e.into()))?;
+            if self.terminal_outcome.is_some()
+                || basis.transaction_request_digest != self.request_digest
+                || usize::from(basis.accepted_step_count) != self.accepted_steps.len()
+                || basis.previous_window_expires_at < self.expires_at
+                || basis.accepted_steps_digest
+                    != digest_value(arkret_canonical::DigestSuite::Sha256, &self.accepted_steps)?
+            {
+                return protocol("continuation basis differs from the exact paused transaction");
+            }
+        }
         let plan = &self.prepared_plan;
         validate_security_rotation_plan(&self.transaction_id, &self.account_id, plan)?;
         match (&self.revoke_proposal, &self.revoke_command_outcome) {
@@ -529,6 +546,7 @@ impl SecurityTransactionCreateRequestBody {
             )?,
             prepared_plan: request.prepared_plan,
             accepted_steps: Vec::new(),
+            continuation_basis: None,
             revoke_proposal: None,
             revoke_command_outcome: None,
             terminal_outcome: None,
@@ -610,7 +628,15 @@ pub struct SecurityRotationAaApproval {
     pub transaction_id: TransactionId,
     pub prepared_plan_digest: Hash,
     pub request_intent_digest: Hash,
+    #[serde(rename = "rotation_kind")]
     pub purpose: SecurityRotationAaApprovalPurpose,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp",
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
+    )]
+    pub execution_window_expires_at: Option<DateTime<Utc>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -620,11 +646,25 @@ pub struct SecurityRotationAaApproval {
 }
 
 impl SecurityRotationAaApproval {
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        let unsigned = arkret_canonical::canonical::unsigned_value(self, &["signature"])?;
+        let mut bytes = b"ak.security_rotation_aa_approval.v1\n".to_vec();
+        bytes.extend(arkret_canonical::canonical_json_bytes(&unsigned)?);
+        Ok(bytes)
+    }
+
     pub fn validate_structural(&self) -> Result<()> {
         self.account_id.validate()?;
         if self.station_id != self.account_id.station_id
             || self.expires_at <= self.issued_at
-            || self.signature.as_str().is_empty()
+            || (self.purpose
+                == SecurityRotationAaApprovalPurpose::SecurityRotationContinueIrreversiblePrefix)
+                != self.execution_window_expires_at.is_some()
+            || self.execution_window_expires_at.is_some_and(|end| {
+                end <= self.issued_at || end - self.issued_at > MAX_SECURITY_TRANSACTION_TTL
+            })
+            || self.signature.as_str().len() != 86
+            || arkret_canonical::base64url_decode(self.signature.as_str()).is_err()
         {
             return protocol("security rotation AA approval has invalid binding or window");
         }
@@ -645,7 +685,11 @@ pub struct SecurityRotationTransactionCreateRequestBody {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     pub prepared_plan: SecurityRotationPlan,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub aa_rotation_approval: Option<SecurityRotationAaApproval>,
 }
 
@@ -667,11 +711,6 @@ impl SecurityRotationTransactionCreateRequestBody {
             revoke_unit,
             erase_confirmation_digest: security_rotation_erase_confirmation_digest(
                 &transaction_id,
-                &bindings,
-            )?,
-            local_commit_digest: security_rotation_local_commit_digest(
-                &transaction_id,
-                &new_secret_commitment,
                 &bindings,
             )?,
             new_secret_commitment,
@@ -705,18 +744,36 @@ impl SecurityRotationTransactionCreateRequestBody {
         })
     }
 
+    pub fn approval_request(
+        &self,
+        device_generation: u64,
+    ) -> Result<SecurityRotationApprovalRequestBody> {
+        if self.aa_rotation_approval.is_some() {
+            return protocol("rotation draft already carries approval");
+        }
+        validate_security_rotation_plan(
+            &self.transaction_id,
+            &self.account_id,
+            &self.prepared_plan,
+        )?;
+        Ok(SecurityRotationApprovalRequestBody::Create {
+            account_id: self.account_id.clone(),
+            authorizing_device_id: self.authorizing_device_id.clone(),
+            device_generation,
+            transaction_id: self.transaction_id.clone(),
+            prepared_plan_digest: digest_value(
+                arkret_canonical::DigestSuite::Sha256,
+                &self.prepared_plan,
+            )?,
+            request_intent_digest: digest_value(arkret_canonical::DigestSuite::Sha256, self)?,
+        })
+    }
     pub fn with_aa_rotation_approval(
         mut self,
         approval: SecurityRotationAaApproval,
     ) -> Result<Self> {
-        approval.validate_structural()?;
-        if approval.purpose != SecurityRotationAaApprovalPurpose::SecurityRotationCreate
-            || approval.account_id != self.account_id
-            || approval.authorizing_device_id != self.authorizing_device_id
-            || approval.transaction_id != self.transaction_id
-        {
-            return protocol("AA rotation approval does not match this create request");
-        }
+        self.approval_request(approval.device_generation)?
+            .validate_response(&approval)?;
         self.aa_rotation_approval = Some(approval);
         Ok(self)
     }
@@ -726,125 +783,339 @@ impl SecurityRotationTransactionCreateRequestBody {
             return protocol("security rotation create request requires kind=security_rotation");
         }
         self.account_id.validate()?;
-        validate_security_rotation_plan(&self.transaction_id, &self.account_id, &self.prepared_plan)
+        let mut draft = self.clone();
+        let approval = draft
+            .aa_rotation_approval
+            .take()
+            .ok_or_else(|| WireError::Protocol("missing rotation approval".into()))?;
+        draft
+            .approval_request(approval.device_generation)?
+            .validate_response(&approval)
     }
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+/// Author-scoped continuation basis derived by the owning Station when a
+/// `SecurityRotationTransaction` pauses at an irreversible prefix.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SecurityRotationLocalCommit {
-    pub schema: String,
-    pub transaction_id: TransactionId,
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct SecurityRotationContinuationBasis {
     pub transaction_request_digest: Hash,
     pub prepared_plan_digest: Hash,
-    pub local_commit_digest: Hash,
-    pub device_id: DeviceId,
+    pub accepted_steps_digest: Hash,
+    pub accepted_step_count: u8,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub committed_at: DateTime<Utc>,
+    pub previous_window_expires_at: DateTime<Utc>,
+    pub remaining_work_commitment: Hash,
 }
 
-impl SecurityRotationLocalCommit {
-    pub fn validate(&self) -> Result<()> {
-        if self.schema != "ak.schema.security_rotation_local_commit.v1" {
-            return protocol("security rotation local commit schema is invalid");
+impl SecurityRotationContinuationBasis {
+    pub fn validate(&self, prepared_plan_digest: &Hash) -> std::result::Result<(), &'static str> {
+        if !(1..=3).contains(&self.accepted_step_count) {
+            return Err("continuation_basis.accepted_step_count must be in 1..=3");
         }
-        require_sha256("prepared_plan_digest", &self.prepared_plan_digest)
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ClientStepAttestationSignatureProof {
-    pub verification_method: DidUrl,
-    pub signature_algorithm: String,
-    pub signature: Base64UrlString,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ClientStepAttestation {
-    pub step: SecurityTransactionStep,
-    pub output_ref: String,
-    pub transaction_id: TransactionId,
-    pub transaction_request_digest: Hash,
-    pub prepared_plan_digest: Hash,
-    pub artifact: SecurityRotationLocalCommit,
-    pub signature_proof: ClientStepAttestationSignatureProof,
-}
-
-impl ClientStepAttestation {
-    pub fn attestation_digest(&self) -> Result<Hash> {
-        digest_value(arkret_canonical::DigestSuite::Sha256, &self.artifact)
-    }
-    pub fn validate(&self) -> Result<()> {
-        validate_step_output_ref(&self.output_ref)?;
-        require_sha256("prepared_plan_digest", &self.prepared_plan_digest)?;
-        require_sha256("output_ref", &Hash::new(self.output_ref.clone())?)?;
-        if self.signature_proof.signature_algorithm != "Ed25519"
-            || self.step != SecurityTransactionStep::LocalCommit
+        if &self.prepared_plan_digest != prepared_plan_digest {
+            return Err("continuation_basis.prepared_plan_digest must match prepared_plan_digest");
+        }
+        if !self.prepared_plan_digest.as_str().starts_with("sha256:")
+            || !self.accepted_steps_digest.as_str().starts_with("sha256:")
+            || !self
+                .remaining_work_commitment
+                .as_str()
+                .starts_with("sha256:")
         {
-            return protocol("client step attestation is only Rotation local_commit Ed25519");
+            return Err("continuation_basis digests must use sha256");
         }
-        self.artifact.validate()?;
-        self.attestation_digest()?;
         Ok(())
     }
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        self.validate()?;
-        arkret_canonical::canonical_json_bytes(&serde_json::json!({
-            "step": self.step, "output_ref": self.output_ref, "transaction_id": self.transaction_id,
-            "transaction_request_digest": self.transaction_request_digest, "prepared_plan_digest": self.prepared_plan_digest,
-            "attestation_digest": self.attestation_digest()?,
-        })).map_err(Into::into)
+}
+
+/// Strict two-branch request body for
+/// `ak.gate.account.security_rotation_approval.command.issue.v1`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "rotation_kind", deny_unknown_fields)]
+pub enum SecurityRotationApprovalRequestBody {
+    #[serde(rename = "security_rotation_create")]
+    Create {
+        account_id: AccountId,
+        authorizing_device_id: DeviceId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        device_generation: u64,
+        transaction_id: TransactionId,
+        prepared_plan_digest: Hash,
+        request_intent_digest: Hash,
+    },
+    #[serde(rename = "security_rotation_continue_irreversible_prefix")]
+    ContinueIrreversiblePrefix {
+        account_id: AccountId,
+        authorizing_device_id: DeviceId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        device_generation: u64,
+        transaction_id: TransactionId,
+        prepared_plan_digest: Hash,
+        continuation_basis: SecurityRotationContinuationBasis,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        execution_window_expires_at: DateTime<Utc>,
+    },
+}
+
+impl SecurityRotationApprovalRequestBody {
+    pub fn account_id(&self) -> &AccountId {
+        match self {
+            Self::Create { account_id, .. }
+            | Self::ContinueIrreversiblePrefix { account_id, .. } => account_id,
+        }
+    }
+
+    pub fn authorizing_device_id(&self) -> &DeviceId {
+        match self {
+            Self::Create {
+                authorizing_device_id,
+                ..
+            }
+            | Self::ContinueIrreversiblePrefix {
+                authorizing_device_id,
+                ..
+            } => authorizing_device_id,
+        }
+    }
+
+    pub fn device_generation(&self) -> u64 {
+        match self {
+            Self::Create {
+                device_generation, ..
+            }
+            | Self::ContinueIrreversiblePrefix {
+                device_generation, ..
+            } => *device_generation,
+        }
+    }
+
+    pub fn transaction_id(&self) -> &TransactionId {
+        match self {
+            Self::Create { transaction_id, .. }
+            | Self::ContinueIrreversiblePrefix { transaction_id, .. } => transaction_id,
+        }
+    }
+
+    pub fn prepared_plan_digest(&self) -> &Hash {
+        match self {
+            Self::Create {
+                prepared_plan_digest,
+                ..
+            }
+            | Self::ContinueIrreversiblePrefix {
+                prepared_plan_digest,
+                ..
+            } => prepared_plan_digest,
+        }
+    }
+
+    pub fn purpose(&self) -> SecurityRotationAaApprovalPurpose {
+        match self {
+            Self::Create { .. } => SecurityRotationAaApprovalPurpose::SecurityRotationCreate,
+            Self::ContinueIrreversiblePrefix { .. } => {
+                SecurityRotationAaApprovalPurpose::SecurityRotationContinueIrreversiblePrefix
+            }
+        }
+    }
+
+    pub fn validate(&self, now: DateTime<Utc>) -> std::result::Result<(), String> {
+        self.account_id()
+            .validate()
+            .map_err(|error| error.to_string())?;
+        if !self.prepared_plan_digest().as_str().starts_with("sha256:") {
+            return Err("prepared_plan_digest must use sha256".to_owned());
+        }
+        match self {
+            Self::Create {
+                request_intent_digest,
+                ..
+            } => {
+                if !request_intent_digest.as_str().starts_with("sha256:") {
+                    return Err("request_intent_digest must use sha256".to_owned());
+                }
+            }
+            Self::ContinueIrreversiblePrefix {
+                prepared_plan_digest,
+                continuation_basis,
+                execution_window_expires_at,
+                ..
+            } => {
+                continuation_basis
+                    .validate(prepared_plan_digest)
+                    .map_err(str::to_owned)?;
+                if continuation_basis.previous_window_expires_at > now
+                    || *execution_window_expires_at - now > MAX_SECURITY_TRANSACTION_TTL
+                    || *execution_window_expires_at <= now
+                    || *execution_window_expires_at <= continuation_basis.previous_window_expires_at
+                {
+                    return Err(
+                        "execution_window_expires_at must be strictly after now and previous_window_expires_at"
+                            .to_owned(),
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn derive_request_intent_digest(
+        &self,
+        issuer_id: &DidCoreId,
+    ) -> std::result::Result<Hash, String> {
+        match self {
+            Self::Create {
+                request_intent_digest,
+                ..
+            } => Ok(request_intent_digest.clone()),
+            Self::ContinueIrreversiblePrefix {
+                account_id,
+                authorizing_device_id,
+                device_generation,
+                transaction_id,
+                prepared_plan_digest,
+                continuation_basis,
+                execution_window_expires_at,
+            } => {
+                #[derive(Serialize)]
+                struct ContinuationIntent<'a> {
+                    rotation_kind: SecurityRotationAaApprovalPurpose,
+                    issuer_id: &'a DidCoreId,
+                    station_id: &'a DidCoreId,
+                    account_id: &'a AccountId,
+                    authorizing_device_id: &'a DeviceId,
+                    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+                    device_generation: u64,
+                    transaction_id: &'a TransactionId,
+                    prepared_plan_digest: &'a Hash,
+                    continuation_basis: &'a SecurityRotationContinuationBasis,
+                    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+                    execution_window_expires_at: DateTime<Utc>,
+                }
+                let intent = ContinuationIntent {
+                    rotation_kind: self.purpose(),
+                    issuer_id,
+                    station_id: &account_id.station_id,
+                    account_id,
+                    authorizing_device_id,
+                    device_generation: *device_generation,
+                    transaction_id,
+                    prepared_plan_digest,
+                    continuation_basis,
+                    execution_window_expires_at: *execution_window_expires_at,
+                };
+                Hash::new(
+                    arkret_canonical::canonical_sha256(&intent)
+                        .map_err(|error| error.to_string())?,
+                )
+                .map_err(|error| error.to_string())
+            }
+        }
+    }
+}
+
+impl SecurityRotationApprovalRequestBody {
+    pub fn execution_window_expires_at(&self) -> Option<DateTime<Utc>> {
+        match self {
+            Self::Create { .. } => None,
+            Self::ContinueIrreversiblePrefix {
+                execution_window_expires_at,
+                ..
+            } => Some(*execution_window_expires_at),
+        }
+    }
+    pub fn validate_response(&self, approval: &SecurityRotationAaApproval) -> Result<()> {
+        approval.validate_structural()?;
+        if self.account_id() != &approval.account_id
+            || self.authorizing_device_id() != &approval.authorizing_device_id
+            || self.device_generation() != approval.device_generation
+            || self.transaction_id() != &approval.transaction_id
+            || self.prepared_plan_digest() != &approval.prepared_plan_digest
+            || self.purpose() != approval.purpose
+            || self.execution_window_expires_at() != approval.execution_window_expires_at
+            || self
+                .derive_request_intent_digest(&approval.issuer_id)
+                .map_err(WireError::Protocol)?
+                != approval.request_intent_digest
+        {
+            return protocol(
+                "rotation approval differs from requested subject, intent or execution window",
+            );
+        }
+        Ok(())
+    }
+}
+
+impl SecurityRotationContinuationBasis {
+    pub fn request_intent_digest(&self, approval: &SecurityRotationAaApproval) -> Result<Hash> {
+        self.validate(&approval.prepared_plan_digest)
+            .map_err(|e| WireError::Protocol(e.into()))?;
+        let request = SecurityRotationApprovalRequestBody::ContinueIrreversiblePrefix {
+            account_id: approval.account_id.clone(),
+            authorizing_device_id: approval.authorizing_device_id.clone(),
+            device_generation: approval.device_generation,
+            transaction_id: approval.transaction_id.clone(),
+            prepared_plan_digest: approval.prepared_plan_digest.clone(),
+            continuation_basis: self.clone(),
+            execution_window_expires_at: approval
+                .execution_window_expires_at
+                .ok_or_else(|| WireError::Protocol("missing execution window".into()))?,
+        };
+        request
+            .derive_request_intent_digest(&approval.issuer_id)
+            .map_err(WireError::Protocol)
+    }
+}
+
+impl SecurityRotationTransaction {
+    pub fn approval_request(
+        &self,
+        device_generation: u64,
+        execution_window_expires_at: DateTime<Utc>,
+    ) -> Result<SecurityRotationApprovalRequestBody> {
+        self.validate_structural()?;
+        let continuation_basis = self
+            .continuation_basis
+            .clone()
+            .ok_or_else(|| WireError::Protocol("not paused at an irreversible prefix".into()))?;
+        if execution_window_expires_at <= continuation_basis.previous_window_expires_at {
+            return protocol("new execution window must extend beyond the preceding window");
+        }
+        Ok(
+            SecurityRotationApprovalRequestBody::ContinueIrreversiblePrefix {
+                account_id: self.account_id.clone(),
+                authorizing_device_id: self.authorizing_device_id.clone(),
+                device_generation,
+                transaction_id: self.transaction_id.clone(),
+                prepared_plan_digest: self.prepared_plan_digest.clone(),
+                continuation_basis,
+                execution_window_expires_at,
+            },
+        )
     }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecurityTransactionContinueRequestBody {
-    pub request_digest: Hash,
-    pub prepared_plan_digest: Hash,
-    pub expected_accepted_step_count: u64,
-    pub client_attestation: ClientStepAttestation,
+    pub aa_rotation_approval: SecurityRotationAaApproval,
 }
 impl SecurityTransactionContinueRequestBody {
     pub fn validate_for_transaction(&self, transaction: &SecurityTransaction) -> Result<()> {
         let SecurityTransaction::SecurityRotation(transaction) = transaction else {
             return protocol("Recovery has no continue route");
         };
-        transaction.validate_structural()?;
-        if self.request_digest != transaction.request_digest
-            || self.prepared_plan_digest != transaction.prepared_plan_digest
-            || usize::try_from(self.expected_accepted_step_count).ok()
-                != Some(transaction.accepted_steps.len())
-        {
-            return protocol("continue request changed request/plan or accepted-prefix CAS");
-        }
-        if transaction.next_required_step()? != Some(SecurityTransactionStep::LocalCommit) {
-            return protocol("only the ready Rotation local_commit may be driven by continue");
-        }
-        let attestation = &self.client_attestation;
-        attestation.validate()?;
-        let artifact = &attestation.artifact;
-        if attestation.transaction_id != transaction.transaction_id
-            || attestation.transaction_request_digest != transaction.request_digest
-            || attestation.prepared_plan_digest != transaction.prepared_plan_digest
-            || attestation.output_ref != transaction.prepared_plan.local_commit_digest.as_str()
-            || artifact.transaction_id != transaction.transaction_id
-            || artifact.transaction_request_digest != transaction.request_digest
-            || artifact.prepared_plan_digest != transaction.prepared_plan_digest
-            || artifact.local_commit_digest != transaction.prepared_plan.local_commit_digest
-            || artifact.device_id != transaction.authorizing_device_id
-        {
-            return protocol(
-                "Rotation local commit does not bind the exact current prepared transaction",
-            );
-        }
-        Ok(())
+        let approval = &self.aa_rotation_approval;
+        let deadline = approval.execution_window_expires_at.ok_or_else(|| {
+            WireError::Protocol("continuation requires a new execution window".into())
+        })?;
+        let request = transaction.approval_request(approval.device_generation, deadline)?;
+        request
+            .validate(approval.issued_at)
+            .map_err(WireError::Protocol)?;
+        request.validate_response(approval)
     }
 }
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -929,7 +1200,9 @@ pub struct RecoveryReceipt {
     pub new_device_id: DeviceId,
     pub identity_model: RecoveryIdentityModel,
     pub recovery_authority_kind: RecoveryAuthorityKind,
+    #[serde(rename = "previous_device_generation")]
     pub previous_model_generation_ref: u64,
+    #[serde(rename = "new_device_generation")]
     pub new_model_generation_ref: u64,
     pub proof_summary: RecoveryProofSummary,
     pub recovery_unit: RecoveryUnit,
@@ -1006,7 +1279,9 @@ impl RecoveryReceipt {
         }
         let r = serde_json::to_value(&reanchor.payload)?;
         let a = serde_json::to_value(&authorize.payload)?;
-        if r["account_id"] != serde_json::to_value(&self.account_id)?
+        // Account identity is authenticated by both event actors above.
+        if r["account_generation_cert"].is_null()
+            || r["account_generation_cert"] != a["account_generation_cert"]
             || r["recovery_authority_kind"] != "pcr_policy"
             || r["recovery_policy_id"] != serde_json::to_value(&self.policy_id)?
             || r["recovery_policy_revision"] != self.policy_revision
@@ -1023,7 +1298,7 @@ impl RecoveryReceipt {
             || a["device_id"] != serde_json::to_value(&self.new_device_id)?
             || a["authorized_by"] != serde_json::to_value(&self.account_id.principal_id)?
             || a["authorization_binding_kind"] != "pcr_recovery"
-            || a["authorized_generation_ref"] != self.new_model_generation_ref
+            || a["authorized_device_generation"] != self.new_model_generation_ref
             || a["recovery_session_id"] != serde_json::to_value(&self.recovery_session_id)?
         {
             return protocol("Recovery native payloads do not bind the exact receipt intent");
@@ -1130,25 +1405,6 @@ pub fn security_rotation_erase_confirmation_digest(
     )
 }
 
-/// `SHA-256(JCS({schema: "ak.security_rotation_local_commit_preimage.v1",
-/// transaction_id, new_secret_commitment, backup_rotations}))` over the plan's
-/// backup rotation bindings (security-transactions.md §3).
-pub fn security_rotation_local_commit_digest(
-    transaction_id: &TransactionId,
-    new_secret_commitment: &Hash,
-    backup_rotations: &[BackupRotationBinding],
-) -> Result<Hash> {
-    digest_value(
-        arkret_canonical::DigestSuite::Sha256,
-        &serde_json::json!({
-            "schema": "ak.security_rotation_local_commit_preimage.v1",
-            "transaction_id": transaction_id,
-            "new_secret_commitment": new_secret_commitment,
-            "backup_rotations": backup_rotations,
-        }),
-    )
-}
-
 fn validate_native_control_unit(unit: &PreparedEventUnit) -> Result<()> {
     unit.validate()?;
     let req = &unit.request;
@@ -1230,12 +1486,6 @@ fn validate_security_rotation_plan(
         .collect::<Vec<_>>();
     if plan.erase_confirmation_digest
         != security_rotation_erase_confirmation_digest(transaction_id, &bindings)?
-        || plan.local_commit_digest
-            != security_rotation_local_commit_digest(
-                transaction_id,
-                &plan.new_secret_commitment,
-                &bindings,
-            )?
     {
         return protocol("security rotation reserved digests do not match their projections");
     }
@@ -1275,16 +1525,6 @@ fn validate_generation_advance(previous: u64, outcome: u64) -> Result<()> {
         || previous.checked_add(1) != Some(outcome)
     {
         return protocol("PCR generation refs require a positive monotonic advance");
-    }
-    Ok(())
-}
-
-fn validate_step_output_ref(value: &str) -> Result<()> {
-    if value.is_empty()
-        || value.chars().count() > MAX_STEP_OUTPUT_REF_CHARS
-        || value.chars().any(char::is_whitespace)
-    {
-        return protocol("step output_ref must be 1..=2048 non-whitespace characters");
     }
     Ok(())
 }
@@ -1367,7 +1607,6 @@ mod tests {
         let transaction_id =
             TransactionId::new("ak:transaction:019a7400-0000-7000-8000-000000000006").unwrap();
         let bindings = vec![erase_binding()];
-        let new_secret_commitment = Hash::new(format!("sha256:{}", "e".repeat(64))).unwrap();
 
         let erase_preimage = serde_json::json!({
             "schema": "ak.backup_series_erase_confirmation_preimage.v1",
@@ -1397,17 +1636,6 @@ mod tests {
                 .as_str(),
             "sha256:3e7c058a76c28ad2c456d38b6cd039e30e8c6722c82303e7ccf0b6954e58d1fa"
         );
-        assert_eq!(
-            security_rotation_local_commit_digest(
-                &transaction_id,
-                &new_secret_commitment,
-                &bindings
-            )
-            .unwrap()
-            .as_str(),
-            "sha256:2c88de3197cdfcb188ce59f2fe5afe518509b1f5171dff34f585f291800a73f1"
-        );
-
         // The retired `domain` discriminator produces a different digest and
         // must never be accepted as the reserved value.
         let legacy = serde_json::json!({
@@ -1422,7 +1650,72 @@ mod tests {
     }
 
     #[test]
-    fn continue_request_requires_one_client_attestation() {
+    fn rotation_continuation_binds_the_remaining_work_and_deadline() {
+        let at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let digest = Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
+        let basis = SecurityRotationContinuationBasis {
+            transaction_request_digest: digest.clone(),
+            prepared_plan_digest: digest.clone(),
+            accepted_steps_digest: digest.clone(),
+            accepted_step_count: 2,
+            previous_window_expires_at: at - Duration::minutes(5),
+            remaining_work_commitment: digest.clone(),
+        };
+        let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
+        let account_id = AccountId::new(
+            DidCoreId::new("ak:did_core:web:holder.example").unwrap(),
+            station.clone(),
+        );
+        let request = SecurityRotationApprovalRequestBody::ContinueIrreversiblePrefix {
+            account_id: account_id.clone(),
+            authorizing_device_id: DeviceId::new("ak:device:01964137-0000-7000-8000-000000000001")
+                .unwrap(),
+            device_generation: 42,
+            transaction_id: TransactionId::new(
+                "ak:transaction:019a7400-0000-7000-8000-000000000006",
+            )
+            .unwrap(),
+            prepared_plan_digest: digest.clone(),
+            continuation_basis: basis.clone(),
+            execution_window_expires_at: at + Duration::minutes(12),
+        };
+        request.validate(at).unwrap();
+        let mut approval = SecurityRotationAaApproval {
+            issuer_id: station.clone(),
+            station_id: station.clone(),
+            account_id,
+            authorizing_device_id: request.authorizing_device_id().clone(),
+            transaction_id: request.transaction_id().clone(),
+            device_generation: 42,
+            prepared_plan_digest: digest,
+            purpose: request.purpose(),
+            request_intent_digest: request.derive_request_intent_digest(&station).unwrap(),
+            issued_at: at,
+            expires_at: at + Duration::minutes(1),
+            execution_window_expires_at: request.execution_window_expires_at(),
+            verification_method: DidUrl::new("did:web:station.example#key").unwrap(),
+            signature: Base64UrlString::new("A".repeat(86)).unwrap(),
+        };
+        request.validate_response(&approval).unwrap();
+        assert_eq!(
+            approval.request_intent_digest,
+            basis.request_intent_digest(&approval).unwrap()
+        );
+        let mut changed = basis;
+        changed.remaining_work_commitment =
+            Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap();
+        assert_ne!(
+            approval.request_intent_digest,
+            changed.request_intent_digest(&approval).unwrap()
+        );
+        approval.execution_window_expires_at = Some(at + Duration::minutes(11));
+        assert!(request.validate_response(&approval).is_err());
+        approval.execution_window_expires_at = None;
+        assert!(approval.validate_structural().is_err());
+    }
+
+    #[test]
+    fn continue_request_rejects_retired_client_attestation_shape() {
         let value = serde_json::json!({
             "request_digest": format!("sha256:{}", "a".repeat(64)),
             "prepared_plan_digest": format!("sha256:{}", "b".repeat(64)),

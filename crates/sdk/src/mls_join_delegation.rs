@@ -31,7 +31,7 @@ pub fn verify_mls_join_delegation_author(
         .verification_method
         .binds_device(&producer.account_id.principal_id, &producer.device_id)
         || event.actor_id.as_account_id() != Some(&producer.account_id)
-        || now < receipt.issued_at
+        || now < receipt.receipt.issued_at
         || now >= delegation.core.expires_at
     {
         return Err(WireError::Protocol(
@@ -119,7 +119,7 @@ impl JoinDelegationExecutor<'_> {
                         .mls_join_admission_receipt
                         .as_deref()
                         .is_some_and(|receipt| {
-                            let slot = &receipt.commitment.reservation;
+                            let slot = &receipt.reservation;
                             &slot.issuer_station_id == issuer && slot.admission_id == admission
                         });
                 if !same_slot
@@ -174,7 +174,7 @@ impl JoinDelegationExecutor<'_> {
         let mut custody = submission.clone();
         custody.approval_signatures = None;
         let bytes = arkret_canonical::canonical_json_bytes(&custody)?;
-        let issuer = &receipt.commitment.reservation.issuer_station_id;
+        let issuer = &receipt.reservation.issuer_station_id;
         let slot = self.slot(issuer, &ack.admission_id)?;
         let compare = |saved: arkret_keystore::KeyBytes| {
             if saved.as_slice() == bytes.as_slice() {
@@ -253,8 +253,8 @@ mod tests {
         let mut receipt: arkret_wire::MlsJoinAdmissionReceipt =
             serde_json::from_value(ordinary["claim"]["mls_join_admission_receipt"].clone())
                 .unwrap();
-        let now = receipt.issued_at;
-        let end = receipt.commitment.reservation.expires_at;
+        let now = receipt.receipt.issued_at;
+        let end = receipt.reservation.expires_at;
         let mut submit = EventAdmissionSubmission::new(
             serde_json::from_value(data["reserved_member_event"].clone()).unwrap(),
         );
@@ -284,13 +284,13 @@ mod tests {
                 },
             )
             .unwrap();
-        receipt.commitment.reservation.join_event_envelope_digest =
+        receipt.reservation.join_event_envelope_digest =
             arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&submit.event).unwrap())
                 .unwrap();
         let mut delegation = delegation;
         delegation.core.reservation_digest = Some(
             arkret_wire::Hash::new(
-                arkret_canonical::canonical_sha256(&receipt.commitment.reservation).unwrap(),
+                arkret_canonical::canonical_sha256(&receipt.reservation).unwrap(),
             )
             .unwrap(),
         );

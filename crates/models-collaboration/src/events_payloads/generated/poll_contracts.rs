@@ -42,6 +42,7 @@ pub struct PollBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PollVote {
+    #[serde(rename = "poll_message_id")]
     pub poll_ref: MessageId,
     pub selections: Vec<String>,
 }

@@ -101,6 +101,11 @@ impl MemberRoster {
     pub const MAX_ENTRIES: usize = 100;
 
     pub fn validate(&self) -> Result<()> {
+        if self.limited != self.next_cursor.is_some() || (self.limited && self.entries.is_empty()) {
+            return Err(WireError::Protocol(
+                "inconsistent member roster continuation".into(),
+            ));
+        }
         if self.entries.len() > Self::MAX_ENTRIES {
             return Err(WireError::Protocol(
                 "member roster page carries at most 100 entries".to_owned(),
@@ -244,7 +249,7 @@ mod tests {
             .insert("display_name".to_owned(), json!("Ada"));
         assert!(serde_json::from_value::<MemberRosterEntry>(extended).is_err());
 
-        let mut roster = json!({ "entries": [], "limited": false });
+        let mut roster = json!({ "members": [], "has_more": false });
         roster
             .as_object_mut()
             .unwrap()
@@ -255,8 +260,8 @@ mod tests {
     #[test]
     fn roster_page_is_capped_and_validates_each_entry() {
         let roster: MemberRoster = serde_json::from_value(json!({
-            "entries": [entry_value()],
-            "limited": true,
+            "members": [entry_value()],
+            "has_more": true,
             "next_cursor": "ak:cursor:Zm9ydGhlbmV4dHBhZ2U"
         }))
         .unwrap();

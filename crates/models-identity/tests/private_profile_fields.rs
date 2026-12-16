@@ -22,7 +22,7 @@ fn account_projection_keeps_the_principal_and_distinguishes_realm_profiles() {
         serde_json::from_value(fixture["kat"]["outer_event"]["scope_ref"]["realm_id"].clone())
             .unwrap();
     let id = arkret_wire::ActorProfileId::from_event_id(
-        &serde_json::from_value(fixture["kat"]["root_context"]["genesis_event_ref"].clone())
+        &serde_json::from_value(fixture["kat"]["root_context"]["genesis_event_id"].clone())
             .unwrap(),
     );
     let profile = ActorProfile::materialize_create(

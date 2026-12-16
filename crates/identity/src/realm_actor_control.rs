@@ -135,8 +135,10 @@ pub fn verify_realm_actor_creation_identity(
         receipt,
         entries,
         witnesses,
-        &payload.initial_resolution.method_history_head,
-        &payload.initial_resolution.version_id,
+        (
+            &payload.initial_resolution.method_history_head,
+            &payload.initial_resolution.version_id,
+        ),
     )
     .map_err(|error| {
         rejected(
@@ -279,8 +281,10 @@ pub fn verify_realm_actor_control_successor(
         receipt,
         entries,
         witnesses,
-        &payload.next_resolution.method_history_head,
-        &payload.next_resolution.version_id,
+        (
+            &payload.next_resolution.method_history_head,
+            &payload.next_resolution.version_id,
+        ),
     )?;
     let transcript = arkret_models_integration::RealmActorControlAcceptanceTranscript {
         actor_id: actor.clone(),
@@ -426,8 +430,10 @@ pub fn verify_realm_actor_manager_successor(
         receipt,
         entries,
         witnesses,
-        &payload.next_resolution.method_history_head,
-        &payload.next_resolution.version_id,
+        (
+            &payload.next_resolution.method_history_head,
+            &payload.next_resolution.version_id,
+        ),
     )?;
     crate::validate_verification_method_relationship(
         service_document,

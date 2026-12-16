@@ -46,17 +46,7 @@ pub const CURRENT_PRINCIPAL_MAX_BYTES: usize = 65_536;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct CurrentPrincipalRequestBody {
-    pub request_id: arkret_wire::RequestId,
-    pub account_id: AccountId,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct CurrentPrincipalResponseBody {
-    pub request_id: arkret_wire::RequestId,
-    pub account_id: AccountId,
     pub principal_control_realm_id: RealmId,
     pub resolution_projection: PrincipalResolutionProjection,
 }
@@ -67,32 +57,21 @@ fn current_principal_error(code: arkret_wire::ErrorCode, message: &str) -> arkre
         message: message.to_owned(),
     }
 }
-fn current_principal_bytes(value: &impl Serialize, request: bool) -> arkret_wire::Result<()> {
+fn current_principal_bytes(value: &impl Serialize) -> arkret_wire::Result<()> {
     if arkret_canonical::canonical_json_bytes(value)?.len() > CURRENT_PRINCIPAL_MAX_BYTES {
         return Err(current_principal_error(
-            if request {
-                arkret_wire::ErrorCode::PayloadTooLarge
-            } else {
-                arkret_wire::ErrorCode::LimitExceeded
-            },
+            arkret_wire::ErrorCode::LimitExceeded,
             "current principal exceeds its canonical byte budget",
         ));
     }
     Ok(())
 }
-impl CurrentPrincipalRequestBody {
-    pub fn validate(&self) -> arkret_wire::Result<()> {
-        current_principal_bytes(self, true)?;
-        self.account_id.validate()
-    }
-}
 impl CurrentPrincipalResponseBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        current_principal_bytes(self, false)?;
-        self.account_id.validate()?;
+        current_principal_bytes(self)?;
         let projection = &self.resolution_projection;
-        if arkret_wire::project_did_to_core_id(&projection.did)? != self.account_id.principal_id
-            || projection.method_history_head.is_empty()
+        arkret_wire::project_did_to_core_id(&projection.did)?;
+        if projection.method_history_head.is_empty()
             || projection.method_history_head.chars().count() > 512
             || projection.version_id.is_empty()
             || projection.version_id.chars().count() > 512
@@ -106,13 +85,12 @@ impl CurrentPrincipalResponseBody {
         }
         Ok(())
     }
-    pub fn validate_for_request(
-        &self,
-        request: &CurrentPrincipalRequestBody,
-    ) -> arkret_wire::Result<()> {
+    pub fn validate_for_request(&self, request: &AccountId) -> arkret_wire::Result<()> {
         request.validate()?;
         self.validate()?;
-        if self.request_id != request.request_id || self.account_id != request.account_id {
+        if arkret_wire::project_did_to_core_id(&self.resolution_projection.did)?
+            != request.principal_id
+        {
             return Err(current_principal_error(
                 arkret_wire::ErrorCode::StateMismatch,
                 "current principal result differs from the exact request/account",
@@ -177,7 +155,7 @@ impl PrincipalResolutionProjectionAttestation {
 /// field for `principal_control_realm_id`, the PCR genesis Event or receipt,
 /// resolution Events or their StreamCommits: that material is
 /// account-internal and reachable only through
-/// `ak.self.identity.read.resolution_audit.v1`.
+/// `ak.self.identity.resolution_audit.read.list.v1`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -242,6 +220,7 @@ pub struct PrincipalResolutionAuditRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "after_resolution_event_id")]
     pub after_resolution_event_ref: Option<EventId>,
 }
 
@@ -318,7 +297,7 @@ pub struct PrincipalResolutionAuditEvidence {
     pub predecessor_resolution_commits: Vec<StreamCommit>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub accepted_commit: StreamCommit,
-    pub history_complete: bool,
+    pub has_more: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_audit_cursor: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -382,13 +361,13 @@ impl PrincipalResolutionAuditEvidence {
         Ok(())
     }
 
-    /// Enforce the continuation contract between `history_complete` and
+    /// Enforce the continuation contract between `has_more` and
     /// `next_audit_cursor`.
     ///
     /// Omitted history is unknown, not absent: a truncated segment without a
     /// cursor would silently read as a complete one.
     pub fn validate_history_continuation(&self) -> arkret_wire::Result<()> {
-        match (self.history_complete, self.next_audit_cursor.is_some()) {
+        match (!self.has_more, self.next_audit_cursor.is_some()) {
             (false, false) => Err(arkret_wire::WireError::Protocol(
                 "truncated resolution audit history must carry next_audit_cursor".to_owned(),
             )),
@@ -400,120 +379,7 @@ impl PrincipalResolutionAuditEvidence {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ResolutionMethodEvidenceBoundary {
-    pub from_method_history_head: String,
-    pub from_version_id: String,
-    pub to_method_history_head: String,
-    pub to_version_id: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "evidence_kind", rename_all = "snake_case", deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-/// `evidence_kind` is the only adapter selector on the wire.
-///
-/// Review 2026-09-02-1951 A8 deleted `adapter_version` from all three carriers:
-/// `did-method-adapter-registry.json` fixes exactly one adapter version per
-/// evidence kind, so echoing it let a producer state a pair the registry does
-/// not contain. Read it through [`Self::adapter_version`] instead.
-pub enum ResolutionMethodHistoryEvidence {
-    WebvhLog {
-        boundary: ResolutionMethodEvidenceBoundary,
-        evidence: DidBindingEvidenceReceipt,
-        log_entries: Vec<serde_json::Value>,
-        witness_records: Vec<serde_json::Value>,
-    },
-    DidWebDocument {
-        boundary: ResolutionMethodEvidenceBoundary,
-        evidence: DidBindingEvidenceReceipt,
-    },
-    DidKeyExpansion {
-        boundary: ResolutionMethodEvidenceBoundary,
-        evidence: DidBindingEvidenceReceipt,
-    },
-}
-
-impl ResolutionMethodHistoryEvidence {
-    #[must_use]
-    pub const fn evidence_kind(&self) -> arkret_wire::DidMethodEvidenceKind {
-        match self {
-            Self::WebvhLog { .. } => arkret_wire::DidMethodEvidenceKind::WebvhLog,
-            Self::DidWebDocument { .. } => arkret_wire::DidMethodEvidenceKind::DidWebDocument,
-            Self::DidKeyExpansion { .. } => arkret_wire::DidMethodEvidenceKind::DidKeyExpansion,
-        }
-    }
-
-    /// The registered adapter version for this evidence kind.
-    ///
-    /// Signing transcripts that bind `adapter_version` recompute it here; it is
-    /// never read back from the carrier.
-    #[must_use]
-    pub const fn adapter_version(&self) -> &'static str {
-        self.evidence_kind().adapter_version()
-    }
-
-    #[must_use]
-    pub fn boundary(&self) -> &ResolutionMethodEvidenceBoundary {
-        match self {
-            Self::WebvhLog { boundary, .. }
-            | Self::DidWebDocument { boundary, .. }
-            | Self::DidKeyExpansion { boundary, .. } => boundary,
-        }
-    }
-
-    #[must_use]
-    pub fn evidence(&self) -> &DidBindingEvidenceReceipt {
-        match self {
-            Self::WebvhLog { evidence, .. }
-            | Self::DidWebDocument { evidence, .. }
-            | Self::DidKeyExpansion { evidence, .. } => evidence,
-        }
-    }
-
-    pub fn validate_shape(&self) -> arkret_wire::Result<()> {
-        let (expected_method, proof_count, log_entries_empty) = match self {
-            Self::WebvhLog {
-                evidence,
-                log_entries,
-                witness_records,
-                ..
-            } => (
-                "webvh",
-                evidence.method_proofs.len(),
-                log_entries.is_empty()
-                    || log_entries.len() > 4_096
-                    || witness_records.len() > 4_096,
-            ),
-            Self::DidWebDocument { evidence, .. } => ("web", evidence.method_proofs.len(), false),
-            Self::DidKeyExpansion { evidence, .. } => ("key", evidence.method_proofs.len(), false),
-        };
-        if self.evidence().method != expected_method
-            || (expected_method == "webvh" && proof_count != 1)
-            || (expected_method != "webvh" && proof_count != 0)
-            || self.evidence().method_proofs.iter().any(|proof| {
-                proof.kind != DidBindingMethodProofKind::WebvhLog
-                    || proof.history_head.is_empty()
-                    || proof
-                        .witnesses
-                        .windows(2)
-                        .any(|pair| pair[0].witness_did.as_str() >= pair[1].witness_did.as_str())
-            })
-            || log_entries_empty
-            || self.boundary().from_method_history_head.is_empty()
-            || self.boundary().from_version_id.is_empty()
-            || self.boundary().to_method_history_head.is_empty()
-            || self.boundary().to_version_id.is_empty()
-        {
-            return Err(arkret_wire::WireError::Protocol(
-                "invalid method-history evidence shape".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-}
+pub use arkret_wire::{ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
@@ -601,6 +467,26 @@ pub struct AuthenticatedServiceResolution {
     pub normalized_did_document: DidDocument,
 }
 
+impl From<arkret_wire::EndpointServiceResolution> for AuthenticatedServiceResolution {
+    fn from(resolution: arkret_wire::EndpointServiceResolution) -> Self {
+        Self {
+            service_id: resolution.service_id,
+            service_kind: resolution.service_kind,
+            method_history_evidence: resolution.method_history_evidence,
+            normalized_did_document: resolution.normalized_did_document,
+        }
+    }
+}
+impl From<AuthenticatedServiceResolution> for arkret_wire::EndpointServiceResolution {
+    fn from(resolution: AuthenticatedServiceResolution) -> Self {
+        Self {
+            service_id: resolution.service_id,
+            service_kind: resolution.service_kind,
+            method_history_evidence: resolution.method_history_evidence,
+            normalized_did_document: resolution.normalized_did_document,
+        }
+    }
+}
 impl ServiceResolutionProjection {
     /// Closed shape check for a projection that arrives over the wire.
     ///
@@ -882,22 +768,14 @@ impl RouteAssistance {
 #[cfg(test)]
 mod current_principal_tests {
     use super::*;
-    fn fixture() -> (CurrentPrincipalRequestBody, CurrentPrincipalResponseBody) {
+    fn fixture() -> (AccountId, CurrentPrincipalResponseBody) {
         let account_id = AccountId::new(
             DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         );
-        let request = CurrentPrincipalRequestBody {
-            request_id: arkret_wire::RequestId::new(
-                "ak:request:01904100-0000-7000-8000-000000000001",
-            )
-            .unwrap(),
-            account_id,
-        };
+        let request = account_id;
         let at = DateTime::<Utc>::from_timestamp(1_800_000_000, 0).unwrap();
         let result = CurrentPrincipalResponseBody {
-            request_id: request.request_id.clone(),
-            account_id: request.account_id.clone(),
             principal_control_realm_id: RealmId::new(
                 "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
             )
@@ -920,9 +798,9 @@ mod current_principal_tests {
     fn current_principal_binds_request_account_and_source_projection() {
         let (request, result) = fixture();
         result.validate_for_request(&request).unwrap();
-        let mut changed = result.clone();
-        changed.account_id.station_id = DidCoreId::new("ak:did_core:web:other.example").unwrap();
-        assert!(changed.validate_for_request(&request).is_err());
+        let mut wire = serde_json::to_value(&result).unwrap();
+        wire["account_id"] = serde_json::to_value(&request).unwrap();
+        assert!(serde_json::from_value::<CurrentPrincipalResponseBody>(wire).is_err());
         let mut changed = result.clone();
         changed.resolution_projection.did = Did::new("did:web:bob.example").unwrap();
         assert!(changed.validate_for_request(&request).is_err());

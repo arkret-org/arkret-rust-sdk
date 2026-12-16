@@ -66,7 +66,7 @@ mod tests {
             "state": "active",
             "push_key": "provider-secret",
             "platform": "apns",
-            "visible_notification_opt_in": false
+            "visible_notification_opted_in": false
         }))
         .unwrap();
         let source_station_id =

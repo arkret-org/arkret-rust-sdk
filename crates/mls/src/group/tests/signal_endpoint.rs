@@ -48,12 +48,11 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
             ciphertext: String::new(),
         },
         proof: SignalProof {
-            kind: arkret_wire::proof_kind::DETACHED_JWS.into(),
             verification_method: method.clone(),
-            envelope_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
             domain: None,
             audience: None,
-            jws: String::new(),
+            signature: None,
+            jws: None,
         },
     };
     envelope.encrypted_payload = group
@@ -74,12 +73,12 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
 }
 
 fn resign(envelope: &mut SignalEnvelope) {
-    envelope.proof.envelope_digest = envelope.envelope_digest().unwrap();
-    envelope.proof.jws = arkret_signatures::sign_ed25519_detached_jws(
-        &SigningKey::from_bytes(&[91; 32]),
-        &envelope.proof_binding_bytes().unwrap(),
-    )
-    .unwrap();
+    use ed25519_dalek::Signer as _;
+    envelope.proof.signature = Some(base64url_encode(
+        SigningKey::from_bytes(&[91; 32])
+            .sign(&envelope.proof_binding_bytes().unwrap())
+            .to_bytes(),
+    ));
 }
 
 fn open(
@@ -179,7 +178,7 @@ fn signal_agent_method_and_authorization_bind_the_accepted_endpoint() {
         DidCoreId::new("ak:did_core:web:agent.example").unwrap(),
         DidCoreId::new("ak:did_core:web:mls-fixture-station.example").unwrap(),
     ));
-    let member = ArkretMlsIdentity::new_agent(
+    let member = ArkretMlsIdentity::new_test_agent(
         actor,
         arkret_wire::DidUrl::new("did:web:agent.example#runtime-1").unwrap(),
         event(87),

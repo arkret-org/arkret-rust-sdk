@@ -9,8 +9,8 @@
 use std::collections::BTreeMap;
 
 use arkret_wire::{
-    CommittedEventRef, DidUrl, EventId, EventProofAudience, Hash, RealmId, ReasonCode, SemanticRef,
-    WebOrigin, WireResourceSelector, XExtensionMap,
+    DidUrl, EventId, EventProofAudience, RealmId, ReasonCode, SemanticRef, WebOrigin,
+    WireResourceSelector, XExtensionMap,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -38,35 +38,35 @@ pub struct AppletPackageE2eePolicy {
 /// Counterpart for `spec/v1/artifacts/schemas/applet-package.schema.json#/$defs/detached_proof`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DetachedProof {
-    pub kind: String,
     pub verification_method: DidUrl,
-    pub payload_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub domain: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[cfg_attr(
         feature = "openapi",
         salvo(schema(value_type = Option<serde_json::Value>))
     )]
     pub audience: Option<EventProofAudience>,
-    pub jws: String,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extra: XExtensionMap,
+    pub signature: String,
 }
 
 impl DetachedProof {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if self.kind != arkret_wire::proof_kind::DETACHED_JWS {
+        if arkret_canonical::base64url_decode(&self.signature)?.len() != 64 {
             return Err(arkret_wire::WireError::Protocol(
-                "detached proof kind mismatch".to_owned(),
-            ));
-        }
-        if !arkret_wire::is_compact_detached_jws(&self.jws) {
-            return Err(arkret_wire::WireError::Protocol(
-                "detached proof JWS must use protected..signature form".to_owned(),
+                "expected an Ed25519 signature".into(),
             ));
         }
         if self

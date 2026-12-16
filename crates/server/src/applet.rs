@@ -45,7 +45,7 @@ pub trait AppletHandler: Send + Sync + 'static {
     fn ping(&self) -> Result<AppletPingResponseBody>;
     /// `ak.edge.applet.read.describe.v1` — `GET /_arkret/edge/applet/describe`
     fn describe(&self) -> Result<ServiceDescribe>;
-    /// `ak.edge.applet.command.transaction.v1` — `POST /_arkret/edge/applet/transactions`
+    /// `ak.edge.applet.transaction.command.submit.v1` — `POST /_arkret/edge/applet/transactions`
     ///
     /// The `router` factory only dispatches here **after** it has
     /// verified the inbound HTTP message signature against the source
@@ -66,6 +66,6 @@ pub trait AppletHandler: Send + Sync + 'static {
     /// `ak.edge.applet.realm.read.resolve.v1` — `GET
     /// /_arkret/edge/applet/realms/{realm_id_or_alias}`
     fn resolve_realm(&self, realm_id_or_alias: &str) -> Result<AppletRealmView>;
-    /// `ak.edge.applet.read.protocol_metadata.v1` — `GET /_arkret/edge/applet/protocols/{protocol}`
+    /// `ak.edge.applet.protocol.resource.get.v1` — `GET /_arkret/edge/applet/protocols/{protocol}`
     fn resolve_protocol(&self, protocol: &str) -> Result<AppletProtocolMetadata>;
 }

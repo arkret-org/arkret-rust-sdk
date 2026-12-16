@@ -270,7 +270,7 @@ mod tests {
     fn rsvp_payload_allows_nullable_occurrence_but_not_null_event_ref() {
         let catalog = event_payload_validator_catalog().unwrap();
         let entry = json!({
-            "schedule_basis_refs": [
+            "schedule_basis_event_ids": [
                 "ak:event:AWnAqJ5-2jBzaey4VIckTGtKAtXIQYxWPNXLYnqGCMmg"
             ],
             "response": {"status": "accepted"}
@@ -280,7 +280,7 @@ mod tests {
             .validate_payload(
                 "ak.rsvp.set",
                 &json!({
-                    "event_ref": "ak:strand:AQVC6IqFkbYCve-UUUa0ciJb36fBVkZWvlnEwgTs3Q15",
+                    "event_strand_id": "ak:strand:AQVC6IqFkbYCve-UUUa0ciJb36fBVkZWvlnEwgTs3Q15",
                     "occurrence": null,
                     "entry": entry
                 }),
@@ -291,7 +291,7 @@ mod tests {
                 .validate_payload(
                     "ak.rsvp.set",
                     &json!({
-                        "event_ref": null,
+                        "event_strand_id": null,
                         "occurrence": null,
                         "entry": entry
                     }),
@@ -305,7 +305,7 @@ mod tests {
                 .validate_payload(
                     "ak.rsvp.set",
                     &json!({
-                        "event_ref": "ak:strand:AQVC6IqFkbYCve-UUUa0ciJb36fBVkZWvlnEwgTs3Q15",
+                        "event_strand_id": "ak:strand:AQVC6IqFkbYCve-UUUa0ciJb36fBVkZWvlnEwgTs3Q15",
                         "occurrence": null,
                         "status": "accepted"
                     }),
@@ -318,9 +318,9 @@ mod tests {
                 .validate_payload(
                     "ak.rsvp.set",
                     &json!({
-                        "event_ref": "ak:strand:AQVC6IqFkbYCve-UUUa0ciJb36fBVkZWvlnEwgTs3Q15",
+                        "event_strand_id": "ak:strand:AQVC6IqFkbYCve-UUUa0ciJb36fBVkZWvlnEwgTs3Q15",
                         "occurrence": null,
-                        "entry": {"schedule_basis_refs": [
+                        "entry": {"schedule_basis_event_ids": [
                             "ak:event:AWnAqJ5-2jBzaey4VIckTGtKAtXIQYxWPNXLYnqGCMmg"
                         ]}
                     }),
@@ -682,20 +682,7 @@ mod tests {
     }
 
     fn registration_anchored_device_authorize_payload() -> Value {
-        // The Event envelope `actor_id` is the only carrier of the principal;
-        // the payload never mirrors it.
-        json!({
-            "device_id": "ak:device:0196419b-0000-7000-8000-000000000001",
-            "device_public_key_did": "did:key:z6Mki3devicepublickey",
-            "hpke_key": "z6LSdevicehpke",
-            "algorithms": ["ed25519", "x25519-hpke"],
-            "device_key_algorithm": "Ed25519",
-            "authorized_by": "ak:did_core:webvh:z6mkfixture",
-            "authorized_generation_ref": 1,
-            "not_before": "2026-06-30T00:00:00.000Z",
-            "authorization_binding_kind": "registration_anchor",
-            "device_signature": "c2lnbmF0dXJl"
-        })
+        registration_authorization_example().unwrap()
     }
 
     #[test]
@@ -719,7 +706,6 @@ mod tests {
     fn realm_organization_active_payload() -> Value {
         json!({
             "statement_id": "org-stmt-1",
-            "realm_id": "ak:realm:AVFSR4O2uTcP6zGsyewp0OdaGeDZBXQAUZ9VIEKLSXYo",
             "organization_id": "ak:did_core:webvh:example.test",
             "relationship": "owner",
             "status": "active",
@@ -754,7 +740,6 @@ mod tests {
             .collect();
         for field in [
             "statement_id",
-            "realm_id",
             "organization_id",
             "relationship",
             "status",
@@ -765,6 +750,15 @@ mod tests {
             assert!(required.contains(field), "missing required field {field}");
         }
 
+        assert!(!required.contains("realm_id"));
+        let mut duplicate_realm = realm_organization_active_payload();
+        duplicate_realm["realm_id"] =
+            json!("ak:realm:AVFSR4O2uTcP6zGsyewp0OdaGeDZBXQAUZ9VIEKLSXYo");
+        assert!(
+            catalog
+                .validate_payload("ak.realm.organization", &duplicate_realm)
+                .is_err()
+        );
         // Active positive case.
         catalog
             .validate_payload(

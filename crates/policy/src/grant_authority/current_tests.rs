@@ -62,7 +62,7 @@ fn grant(seed: u8, subject: ActorId, constraints: Vec<GrantConstraint>) -> Capab
     serde_json::from_value(serde_json::json!({
         "id": GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256,[seed;32])),
         "schema":"ak.schema.capability.v1", "realm_id":realm(),
-        "issuer_id":actor("owner"), "subject":subject,
+        "issuer_actor_id":actor("owner"), "subject":subject,
         "actions":[ACTION,CapabilityActionId::CALL_JOIN],
         "resources":[WireResourceSelector::realm(realm())], "constraints":constraints,
         "issuer_authority_refs":[root_source()], "authority_depth":1,
@@ -492,21 +492,25 @@ fn delegated_current_candidates_keep_the_same_local_temporal_tolerance() {
 fn unresolved_ancestor_did_path_is_no_positive_source_but_retains_refusals() {
     let (mut parent, child) = delegated_pair();
     parent.constraints[1].expires_at = Some(at(90));
-    let control = parent
-        .constraints
-        .iter_mut()
-        .find(|c| c.constraint_kind == GrantConstraintKind::AuthorityControl)
-        .unwrap();
-    control
-        .authority_path_ids
-        .push("ak:did_core:web:owner.example".parse().unwrap());
+    let paths = BTreeMap::from([(
+        parent.id.clone(),
+        vec!["ak:did_core:web:owner.example".parse().unwrap()],
+    )]);
     let target = WireResourceSelector::realm(realm());
     let rows = BTreeMap::from([
         (parent.id.clone(), parent.clone()),
         (child.id.clone(), child.clone()),
     ]);
     assert!(matches!(
-        current_sources(&child, ACTION, &target, &rows, at(10), root_current),
+        current_sources_with_issuer_paths(
+            &child,
+            ACTION,
+            &target,
+            &rows,
+            at(10),
+            root_current,
+            &paths
+        ),
         Err(AuthorityError::PathMismatch)
     ));
     assert!(
@@ -522,7 +526,6 @@ fn complete_issuer_routes_keep_repeated_dids_and_check_each_original_edge() {
     let target = WireResourceSelector::realm(realm());
     let owner = issuer_did(&parent.issuer_id).clone();
     let issuer = issuer_did(&child.issuer_id).clone();
-    parent.constraints.last_mut().unwrap().authority_path_ids = vec![owner.clone(), issuer.clone()];
     let mut terminal = child.clone();
     terminal.id = GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [17; 32]));
     let CapabilitySubject::Actor(next) = &child.subject else {
@@ -533,36 +536,73 @@ fn complete_issuer_routes_keep_repeated_dids_and_check_each_original_edge() {
         grant_id: child.id.clone(),
     }];
     terminal.authority_depth = 3;
-    child.constraints.last_mut().unwrap().authority_path_ids =
-        vec![owner, issuer, issuer_did(next).clone()];
+    let paths = BTreeMap::from([
+        (parent.id.clone(), vec![owner.clone(), issuer.clone()]),
+        (
+            child.id.clone(),
+            vec![owner, issuer, issuer_did(next).clone()],
+        ),
+    ]);
     let mut rows = BTreeMap::from([
         (parent.id.clone(), parent.clone()),
         (child.id.clone(), child.clone()),
     ]);
-    assert!(current_sources(&terminal, ACTION, &target, &rows, at(10), root_current).is_ok());
+    assert!(
+        current_sources_with_issuer_paths(
+            &terminal,
+            ACTION,
+            &target,
+            &rows,
+            at(10),
+            root_current,
+            &paths
+        )
+        .is_ok()
+    );
     let mut other = parent.clone();
     other.id = GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [16; 32]));
     other.issuer_id = actor("historical-controller");
-    other
-        .constraints
-        .last_mut()
-        .unwrap()
-        .authority_path_ids
-        .clear();
     child.issuer_authority_refs.push(IssuerAuthorityRef::Grant {
         grant_id: other.id.clone(),
     });
     rows.insert(child.id.clone(), child.clone());
     rows.insert(other.id.clone(), other.clone());
     assert!(matches!(
-        current_sources(&terminal, ACTION, &target, &rows, at(10), root_current),
+        current_sources_with_issuer_paths(
+            &terminal,
+            ACTION,
+            &target,
+            &rows,
+            at(10),
+            root_current,
+            &paths
+        ),
         Err(AuthorityError::PathMismatch)
     ));
     rows.get_mut(&other.id).unwrap().actions = vec![CapabilityActionId::CALL_JOIN.into()];
-    assert!(current_sources(&terminal, ACTION, &target, &rows, at(10), root_current).is_ok());
+    assert!(
+        current_sources_with_issuer_paths(
+            &terminal,
+            ACTION,
+            &target,
+            &rows,
+            at(10),
+            root_current,
+            &paths
+        )
+        .is_ok()
+    );
     rows.remove(&other.id);
     assert!(matches!(
-        current_sources(&terminal, ACTION, &target, &rows, at(10), root_current),
+        current_sources_with_issuer_paths(
+            &terminal,
+            ACTION,
+            &target,
+            &rows,
+            at(10),
+            root_current,
+            &paths
+        ),
         Err(AuthorityError::UnprovedPath)
     ));
 }
@@ -610,6 +650,7 @@ fn registered_issuer_path_vectors_run_on_current_grant_records() {
     {
         let input = &case["input"];
         let mut rows = BTreeMap::new();
+        let mut paths = BTreeMap::new();
         for (name, record) in records {
             let actor = |field: &str| {
                 serde_json::from_value::<ActorId>(
@@ -617,9 +658,12 @@ fn registered_issuer_path_vectors_run_on_current_grant_records() {
                 )
                 .unwrap()
             };
-            let mut rule = GrantConstraint::authority_control(3, true);
+            let rule = GrantConstraint::authority_control(3, true);
             if let Some(path) = input["declarations"].get(name) {
-                rule.authority_path_ids = serde_json::from_value(path.clone()).unwrap();
+                paths.insert(
+                    ids[name.as_str()].clone(),
+                    serde_json::from_value(path.clone()).unwrap(),
+                );
             }
             let mut row = grant(1, actor("recipient"), vec![global_window(), rule]);
             row.id = ids[name.as_str()].clone();
@@ -646,7 +690,15 @@ fn registered_issuer_path_vectors_run_on_current_grant_records() {
             rows.insert(row.id.clone(), row);
         }
         let terminal = &rows[&ids[input["child"].as_str().unwrap()]];
-        let result = current_sources(terminal, ACTION, &target, &rows, at(10), root_current);
+        let result = current_sources_with_issuer_paths(
+            terminal,
+            ACTION,
+            &target,
+            &rows,
+            at(10),
+            root_current,
+            &paths,
+        );
         let outcome = match result {
             Ok(_) => "path_satisfied",
             Err(AuthorityError::Unproved | AuthorityError::UnprovedPath) => "unknown",

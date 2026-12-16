@@ -92,7 +92,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 operation_requirements: &[ProfileOperationRequirement {
                     direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::GateAccountCommandIssueSessionGrantV1,
+                    operation_id: ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
                     binding_kind: BindingKind::HttpJson,
                 }],
                 required_event_kinds: &[
@@ -229,7 +229,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
                         operation_id:
-                            ServiceOperationId::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                            ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -298,7 +298,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesUploadCreateV1,
+                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -328,12 +328,12 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1,
+                        operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
+                        operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -410,7 +410,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletReadProtocolMetadataV1,
+                        operation_id: ServiceOperationId::EdgeAppletProtocolResourceGetV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -538,7 +538,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletCommandTransactionV1,
+                        operation_id: ServiceOperationId::EdgeAppletTransactionCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -678,7 +678,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 operation_requirements: &[
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfBlobUploadCreateV1,
+                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1072,7 +1072,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfContactCommandScopeUpdateV1,
+                        operation_id: ServiceOperationId::SelfContactScopeCommandUpdateV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1087,7 +1087,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerContactsCommandSubmitV1,
+                        operation_id: ServiceOperationId::PeerContactCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1097,7 +1097,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerKeysKeypackagesReadClaimV1,
+                        operation_id: ServiceOperationId::PeerKeysKeypackageClaimReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1223,12 +1223,12 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::FindDirectoryReadSearchRealmsV1,
+                        operation_id: ServiceOperationId::FindDirectoryRealmReadSearchV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::FindDirectoryReadResolveRealmV1,
+                        operation_id: ServiceOperationId::FindDirectoryRealmReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -1296,7 +1296,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesUploadCreateV1,
+                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1331,39 +1331,39 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
+                        operation_id: ServiceOperationId::SelfKeysBackupsCommandEraseV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfMlsReadRosterAuthorityV1,
+                        operation_id: ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfMlsReadGroupStateMaterialV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id:
-                            ServiceOperationId::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                        operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id:
-                            ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
+                            ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1,
+                        operation_id:
+                            ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1,
+                        operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
+                        binding_kind: BindingKind::HttpJson,
+                    },
+                    ProfileOperationRequirement {
+                        direction: ProfileOperationDirection::Consume,
+                        operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -1440,7 +1440,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 operation_requirements: &[ProfileOperationRequirement {
                     direction: ProfileOperationDirection::Consume,
-                    operation_id: ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
+                    operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
                     binding_kind: BindingKind::HttpJson,
                 }],
                 required_event_kinds: &[event_kind_str::POLICY_SET],
@@ -1482,12 +1482,12 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerStrandWatchReadCurrentV1,
+                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::PeerStrandWatchReadCurrentV1,
+                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -1534,7 +1534,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobUploadCreateV1,
+                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1617,7 +1617,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobUploadCreateV1,
+                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1627,7 +1627,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
+                        operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1717,12 +1717,12 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 operation_requirements: &[
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRealmStateSnapshotReadByRefV1,
+                        operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRealmStateSnapshotReadManifestHeadV1,
+                        operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1787,7 +1787,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 operation_requirements: &[
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityRegistryReadDescribeV1,
+                        operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1797,7 +1797,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityDocumentResourceGetV1,
+                        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -1807,12 +1807,12 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReceiptsReadListV1,
+                        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityCommandSubmitDidOperationV1,
+                        operation_id: ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -1991,7 +1991,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupsCommandDeleteV1,
+                        operation_id: ServiceOperationId::SelfKeysBackupsCommandEraseV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -2006,7 +2006,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+                        operation_id: ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -2017,25 +2017,25 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
                         operation_id:
-                            ServiceOperationId::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+                            ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
                         operation_id:
-                            ServiceOperationId::SelfKeysBackupsCommandIssueDeleteChallengeV1,
+                            ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id:
-                            ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
+                            ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id:
-                            ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+                            ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -2079,7 +2079,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReceiptsReadListV1,
+                        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -2110,7 +2110,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 operation_requirements: &[ProfileOperationRequirement {
                     direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfCallMediaExchangeIssueTokenV1,
+                    operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
                     binding_kind: BindingKind::HttpJson,
                 }],
                 required_event_kinds: &[
@@ -2140,7 +2140,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 operation_requirements: &[ProfileOperationRequirement {
                     direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfCallMediaExchangeIssueTokenV1,
+                    operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
                     binding_kind: BindingKind::HttpJson,
                 }],
                 required_event_kinds: &[
@@ -2171,12 +2171,12 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 operation_requirements: &[
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCallMediaExchangeIssueTokenV1,
+                        operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCallMediaExchangeIssueTokenV1,
+                        operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -2264,27 +2264,27 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 operation_requirements: &[
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenMimiReadProviderDirectoryV1,
+                        operation_id: ServiceOperationId::OpenMimiProviderDirectoryResourceGetV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenMimiCommandRequestConsentV1,
+                        operation_id: ServiceOperationId::PeerMimiConsentCommandRequestV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenMimiCommandUpdateConsentV1,
+                        operation_id: ServiceOperationId::PeerMimiConsentCommandUpdateV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenMimiCommandUpdateRoomV1,
+                        operation_id: ServiceOperationId::PeerMimiStrandCommandUpdateV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenMimiCommandSubmitMessageV1,
+                        operation_id: ServiceOperationId::PeerMimiMessageCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -2420,7 +2420,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 operation_requirements: &[ProfileOperationRequirement {
                     direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
+                    operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
                     binding_kind: BindingKind::HttpJson,
                 }],
                 required_event_kinds: &[event_kind_str::POLICY_SET],
@@ -2457,7 +2457,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityDocumentResourceGetV1,
+                        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -2624,7 +2624,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
             profile_id: "ak.profile.principal_control_realm.v1",
             inherits: &[],
             enforcement_phases: &[ProfileEnforcementPhase::Build, ProfileEnforcementPhase::Conformance],
-            operation_requirements: &[ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfEventsCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventReadScanV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesUploadCreateV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesReadClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesReadDisposalV1, binding_kind: BindingKind::HttpJson }],
+            operation_requirements: &[ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfEventsCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventReadScanV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1, binding_kind: BindingKind::HttpJson }],
             required_event_kinds: &[event_kind_str::CONSENT_REPLACE, event_kind_str::DEVICE_AUTHORIZE, event_kind_str::DEVICE_REANCHOR, event_kind_str::DEVICE_REVOKE, event_kind_str::IDENTITY_RESOLUTION_UPDATE, event_kind_str::POLICY_SET, event_kind_str::REALM_CREATE],
             realm_event_kind_allowlist: Some(&[event_kind_str::AGENT_KEY_AUTHORIZE, event_kind_str::AGENT_KEY_REVOKE, event_kind_str::AGENT_PROVISION, event_kind_str::CONSENT_REPLACE, event_kind_str::CONTACT_ACCEPTED, event_kind_str::CONTACT_REJECTED, event_kind_str::CONTACT_REQUESTED, event_kind_str::CONTACT_SCOPE_UPDATE, event_kind_str::CONTACT_TOMBSTONE, event_kind_str::DEVICE_AUTHORIZE, event_kind_str::DEVICE_REANCHOR, event_kind_str::DEVICE_REVOKE, event_kind_str::DIRECT_CONVERSATION_BOUND, event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT, event_kind_str::IDENTITY_RESOLUTION_UPDATE, event_kind_str::KEY_BACKUP_ACTIVE_SERIES, event_kind_str::MLS_HISTORY_RECOVERY, event_kind_str::POLICY_SET, event_kind_str::PROFILE_CREATE, event_kind_str::PROFILE_UPDATE, event_kind_str::REALM_CREATE, event_kind_str::REALM_GOVERNANCE_STATION_CHANGE, event_kind_str::SELF_AGENT_DEACTIVATE, event_kind_str::SELF_AGENT_PAUSE, event_kind_str::SELF_AGENT_RESUME]),
             required_schemas: &["ak.schema.capability.v1", "ak.schema.device_reanchor.v1", "ak.schema.event.v1", "ak.schema.event_payload.v1", "ak.schema.key_backup.v1", "ak.schema.realm.v1", "ak.schema.recovery_policy.v1"],
@@ -2654,7 +2654,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityDocumentResourceGetV1,
+                        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -2809,7 +2809,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobUploadCreateV1,
+                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -3320,7 +3320,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenIdentityReadResolutionV1,
+                        operation_id: ServiceOperationId::OpenPrincipalResolutionResourceGetV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -3340,17 +3340,17 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRealmStateSnapshotReadByRefV1,
+                        operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRealmStateSnapshotReadManifestHeadV1,
+                        operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAuthzGrantsReadEffectiveV1,
+                        operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -3360,17 +3360,17 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::GateAccountCommandIssueSessionGrantV1,
+                        operation_id: ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::GateAccountCommandRefreshSessionGrantV1,
+                        operation_id: ServiceOperationId::GateAccountSessionGrantCommandRefreshV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::GateAccountCommandRevokeSessionV1,
+                        operation_id: ServiceOperationId::GateAccountSessionGrantCommandRevokeV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -3385,12 +3385,12 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerStrandWatchReadCurrentV1,
+                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::PeerStrandWatchReadCurrentV1,
+                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -3405,7 +3405,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRecoverySessionCommandSubmitProofV1,
+                        operation_id: ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -3415,27 +3415,17 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfStrandWatchReadCurrentV1,
+                        operation_id: ServiceOperationId::SelfCurrentStateReadExactV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
+                        operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCallMediaExchangeIssueTokenV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::PeerCallMediaExchangeIssueTokenV1,
+                        operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
@@ -3446,13 +3436,13 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id:
-                            ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
+                            ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Consume,
                         operation_id:
-                            ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+                            ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                 ],
@@ -3630,7 +3620,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     },
                     ProfileOperationRequirement {
                         direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfMediaReadIceConfigV1,
+                        operation_id: ServiceOperationId::SelfRtcIceConfigurationReadResolveV1,
                         binding_kind: BindingKind::HttpJson,
                     },
                     ProfileOperationRequirement {

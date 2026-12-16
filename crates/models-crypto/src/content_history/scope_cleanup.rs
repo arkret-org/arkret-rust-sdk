@@ -11,6 +11,7 @@ pub struct ContentRecoveryScopeCleanupAuthorizationUnsigned<'a> {
     pub inventory_digest: &'a arkret_wire::Hash,
     pub inventory_entry: &'a ContentRecoveryInventoryEntry,
     pub destination_service_id: &'a arkret_wire::DidCoreId,
+    #[serde(rename = "predecessor_authorization_event_ids")]
     pub predecessor_authorization_event_refs: &'a [arkret_wire::EventId],
     pub superseded_endpoints: &'a [ContentSupersededEndpoint],
     pub nonce_base64url: &'a str,

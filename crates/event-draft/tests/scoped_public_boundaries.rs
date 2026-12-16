@@ -87,7 +87,7 @@ fn check<K: EventSpec>(
     }
 }
 fn base() -> Value {
-    json!({"agent_id":"ak:did_core:web:agent.example","controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":"ak:did_core:web:station.example"},"proposed_action":"ak.message.create","target":{"kind":"service_operation","operation_id":"ak.self.session.command.issue.v1"},"created_at":"2026-11-12T00:00:00.000Z","expires_at":"2026-11-13T00:00:00.000Z"})
+    json!({"agent_id":"ak:did_core:web:agent.example","controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":"ak:did_core:web:station.example"},"proposed_action":"ak.message.create","target":{"kind":"service_operation","operation_id":"ak.self.session.command.issue.v1"},"expires_at":"2026-11-13T00:00:00.000Z"})
 }
 #[test]
 fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
@@ -103,7 +103,6 @@ fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
         .as_object_mut()
         .unwrap()
         .remove("controller_account_id");
-    value.as_object_mut().unwrap().remove("created_at");
     value["approval_id"] = json!("valid");
     value["approved_event_id"] = json!(event());
     value["approval_nonce"] = json!("nonce");
@@ -117,7 +116,7 @@ fn agent_action_and_draft_handles_cannot_bypass_serde_via_typed_authoring() {
 }
 #[test]
 fn agent_key_selectors_cannot_bypass_serde_via_typed_authoring() {
-    let authorize:AgentKeyAuthorizePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","verification_method":"did:web:agent.example#key","public_key":{"kty":"OKP","kid":"did:web:agent.example#key","algorithm":"Ed25519","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"accountable_principal_id":"ak:did_core:web:controller.example","agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}]},"audience":["ak:did_core:web:station.example"],"issued_at":"2026-11-12T00:00:00.000Z","expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32])})).unwrap();
+    let authorize:AgentKeyAuthorizePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","verification_method":"did:web:agent.example#key","public_key":{"kty":"OKP","verification_method":"did:web:agent.example#key","algorithm":"Ed25519","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"accountable_principal_id":"ak:did_core:web:controller.example","agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}]},"audience":["ak:did_core:web:station.example"],"issued_at":"2026-11-12T00:00:00.000Z","expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32])})).unwrap();
     // NonEmptyString itself cannot represent empty; other invalid profiles can.
     check::<event_spec::AgentKeyAuthorize>(
         authorize.clone(),
@@ -143,7 +142,7 @@ fn agent_key_selectors_cannot_bypass_serde_via_typed_authoring() {
 }
 #[test]
 fn organization_statement_handles_cannot_bypass_serde_via_typed_authoring() {
-    let payload:RealmOrganizationPayload=serde_json::from_value(json!({"statement_id":"valid","realm_id":scope().realm_id(),"organization_id":"ak:did_core:web:org.example","relationship":"owner","status":"active","control_scopes":["official_badge"],"issued_at":"2026-11-12T00:00:00.000Z","authorization":{"issuer_id":"ak:did_core:web:org.example","issuer_role":"organization","verification_method":"did:web:org.example#key","signed_at":"2026-11-12T00:00:00.000Z","proof":"placeholder"}})).unwrap();
+    let payload:RealmOrganizationPayload=serde_json::from_value(json!({"statement_id":"valid","organization_id":"ak:did_core:web:org.example","relationship":"owner","status":"active","control_scopes":["official_badge"],"issued_at":"2026-11-12T00:00:00.000Z","authorization":{"issuer_id":"ak:did_core:web:org.example","issuer_role":"organization","verification_method":"did:web:org.example#key","signed_at":"2026-11-12T00:00:00.000Z","proof":"placeholder"}})).unwrap();
     scoped::<event_spec::RealmOrganization>(payload.clone(), |p, s| p.statement_id = s.into());
     scoped::<event_spec::RealmOrganization>(payload.clone(), |p, s| {
         p.supersedes_statement_id = Some(s.into())
@@ -181,7 +180,7 @@ fn media_configuration_and_roster_markers_apply_their_existing_validators() {
             NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap()
     });
     let call_id = arkret_wire::CallId::from_event_id(&event());
-    let payload:CallStatePayload=serde_json::from_value(json!({"call_id":call_id,"roster_delta":{"operation":"join","participant":{"actor_id":actor(),"endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000008"},"focus_id":"valid","participant_id":"ak:rtc_participant:01904100-0000-7000-8000-000000000009","participant_binding":{"expires_at":"2026-11-13T00:00:00.000Z","issuer_kid":"did:web:media.example#key","signature":"placeholder"},"media":{"audio":true,"video":true,"screen":false}}}})).unwrap();
+    let payload:CallStatePayload=serde_json::from_value(json!({"call_id":call_id,"roster_delta":{"operation":"join","participant":{"actor_id":actor(),"endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000008"},"focus_id":"valid","participant_id":"ak:rtc_participant:01904100-0000-7000-8000-000000000009","participant_binding":{"expires_at":"2026-11-13T00:00:00.000Z","issuer_kid":"did:web:media.example#key","signature":"placeholder"},"media":{"audio_enabled":true,"video_enabled":true,"screen_share_enabled":false}}}})).unwrap();
     for literal in [
         " ".to_owned(),
         "é".to_owned(),
@@ -204,7 +203,7 @@ fn media_configuration_and_roster_markers_apply_their_existing_validators() {
 #[test]
 fn capability_grant_marker_validates_all_constraint_identifiers_before_authoring() {
     use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
-    let grant:CapabilityGrantPayload=serde_json::from_value(json!({"grant":{"schema":"ak.schema.capability.v1","realm_id":scope().realm_id(),"issuer_id":actor(),"subject":actor(),"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}],"constraints":[{"constraint_kind":"temporal","effect":"allow"}],"issued_at":"2026-11-12T00:00:00.000Z","issuer_authority_refs":[{"kind":"realm_root","realm_id":scope().realm_id(),"authority_event_ref":event(),"authority_generation":"0"}]}})).unwrap();
+    let grant:CapabilityGrantPayload=serde_json::from_value(json!({"grant":{"schema":"ak.schema.capability.v1","realm_id":scope().realm_id(),"issuer_actor_id":actor(),"subject":actor(),"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}],"constraints":[{"constraint_kind":"temporal","effect":"allow"}],"issued_at":"2026-11-12T00:00:00.000Z","issuer_authority_refs":[{"kind":"realm_root","realm_id":scope().realm_id(),"authority_event_id":event(),"authority_generation":"0"}]}})).unwrap();
     scoped::<event_spec::CapabilityGrant>(grant.clone(), |p, s| {
         p.grant.constraints[0].constraint_id = Some(s.into())
     });

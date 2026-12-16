@@ -21,10 +21,12 @@ pub enum ContentScopeCleanup {
     Rekeyed {
         state: RekeyedState,
         effective_scope: arkret_wire::ScopeRef,
+        #[serde(rename = "genesis_event_id")]
         genesis_event_ref: arkret_wire::EventId,
         winning_commit: arkret_wire::CommittedEventRef,
         remaining_old_leaf_count: u32,
         root_refs: Vec<arkret_wire::Hash>,
+        #[serde(rename = "backup_ids")]
         backup_refs: Vec<arkret_wire::BackupId>,
     },
     Retired(Box<ContentRetiredScopeCleanup>),
@@ -43,7 +45,8 @@ pub use scope_cleanup::ContentRecoveryScopeCleanupAuthorizationUnsigned;
 #[derive(Clone, Debug)]
 pub struct ContentBackupSourceDraft {
     pub event_ref: arkret_wire::EventId,
-    pub event_original_digest: arkret_wire::Hash,
+    pub producer_verification_method: arkret_wire::DidUrl,
+    pub producer_signature: String,
     pub producer: ContentEndpoint,
     pub effective_scope: arkret_wire::ScopeRef,
     pub destination_service_id: arkret_wire::DidCoreId,
@@ -55,8 +58,10 @@ pub struct ContentBackupSourceDraft {
 
 #[derive(Serialize)]
 struct UnsignedContentBackupSource<'a> {
+    #[serde(rename = "event_id")]
     event_ref: &'a arkret_wire::EventId,
-    event_original_digest: &'a arkret_wire::Hash,
+    producer_verification_method: &'a arkret_wire::DidUrl,
+    producer_signature: &'a str,
     producer: &'a ContentEndpoint,
     effective_scope: &'a arkret_wire::ScopeRef,
     destination_service_id: &'a arkret_wire::DidCoreId,
@@ -72,7 +77,8 @@ impl From<&ContentBackupSourceAttestation> for ContentBackupSourceDraft {
     fn from(source: &ContentBackupSourceAttestation) -> Self {
         Self {
             event_ref: source.event_ref.clone(),
-            event_original_digest: source.event_original_digest.clone(),
+            producer_verification_method: source.producer_verification_method.clone(),
+            producer_signature: source.producer_signature.clone(),
             producer: source.producer.clone(),
             effective_scope: source.effective_scope.clone(),
             destination_service_id: source.destination_service_id.clone(),
@@ -88,7 +94,9 @@ impl ContentBackupSourceDraft {
     pub fn validate(&self) -> Result<()> {
         self.producer.validate()?;
         self.effective_scope.require_realm_id()?;
-        sha256_ref(&self.event_original_digest)?;
+        if !arkret_wire::is_raw_ed25519_signature(&self.producer_signature) {
+            return protocol("invalid producer signature encoding");
+        }
         sha256_ref(&self.protections_digest)?;
         if !matches!(
             &self.producer.endpoint,
@@ -106,7 +114,8 @@ impl ContentBackupSourceDraft {
         self.validate()?;
         let unsigned = UnsignedContentBackupSource {
             event_ref: &self.event_ref,
-            event_original_digest: &self.event_original_digest,
+            producer_verification_method: &self.producer_verification_method,
+            producer_signature: &self.producer_signature,
             producer: &self.producer,
             effective_scope: &self.effective_scope,
             destination_service_id: &self.destination_service_id,
@@ -128,7 +137,8 @@ impl ContentBackupSourceDraft {
     ) -> Result<ContentBackupSourceAttestation> {
         let source = ContentBackupSourceAttestation {
             event_ref: self.event_ref,
-            event_original_digest: self.event_original_digest,
+            producer_verification_method: self.producer_verification_method,
+            producer_signature: self.producer_signature,
             producer: self.producer,
             effective_scope: self.effective_scope,
             destination_service_id: self.destination_service_id,
@@ -172,6 +182,17 @@ impl ContentBackupSourceAttestation {
         Ok(())
     }
 
+    pub fn matches_producer_proof(&self, event: &arkret_wire::Event) -> Result<bool> {
+        let Some(proof) = &event.producer_proof else {
+            return Ok(false);
+        };
+        Ok(
+            proof.verification_method == self.producer_verification_method
+                && proof.effective_detached_jws()?.rsplit('.').next()
+                    == Some(self.producer_signature.as_str()),
+        )
+    }
+
     /// Original-byte integrity only; each supplied fact is independently qualified.
     pub fn validate_original_binding(
         &self,
@@ -180,11 +201,16 @@ impl ContentBackupSourceAttestation {
         destination: &arkret_wire::DidCoreId,
         registered_protections_digest: &arkret_wire::Hash,
     ) -> Result<()> {
+        // The slot projection binds encryption policy, not ciphertext bytes.
+        // Check the content address before trusting the attested Event ID.
+        event.verify_event_id_matches_content_with_digest_suite(
+            event.event_id.digest_suite_code().digest_suite(),
+        )?;
         self.validate()?;
         if self.producer != *actual_producer
             || &actual_producer.actor_id != event.executed_by.as_ref().unwrap_or(&event.actor_id)
             || self.event_ref != event.event_id
-            || self.event_original_digest.as_str() != arkret_canonical::canonical_sha256(event)?
+            || !self.matches_producer_proof(event)?
             || self.effective_scope != event.scope_ref
             || &self.destination_service_id != destination
             || &self.protections_digest != registered_protections_digest
@@ -206,6 +232,7 @@ pub struct CallCaptureSegmentCoordinates {
     pub call_id: arkret_wire::CallId,
     pub recording_id: arkret_wire::CallRecordingId,
     pub capture_kind: RecordingCaptureKind,
+    #[serde(rename = "start_event_id")]
     pub start_event_ref: arkret_wire::EventId,
     pub call_group_state_ref: crate::EncryptedAttachmentGroupStateRef,
 }
@@ -248,6 +275,7 @@ pub struct CallCaptureSegmentKey {
     pub call_id: arkret_wire::CallId,
     pub recording_id: arkret_wire::CallRecordingId,
     pub capture_kind: RecordingCaptureKind,
+    #[serde(rename = "start_event_id")]
     pub start_event_ref: arkret_wire::EventId,
     pub call_group_state_ref: crate::EncryptedAttachmentGroupStateRef,
     #[cfg_attr(feature="openapi",salvo(schema(value_type=String)))]
@@ -512,7 +540,50 @@ impl HistoryGrant {
     }
 }
 
-impl ContentContext {
+/// Local storage material after independently resolving the epoch root.
+/// The signed compact context cannot supply its own authority root.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResolvedContentContext {
+    pub root_context: ContentRootContext,
+    compact: ContentKdfContext,
+}
+
+/// Resolved local material for the crypto provider. The wire contract is
+/// [ContentKdfContext], whose fields enter the KDF. The AAD binds the outer Event and envelope.
+pub type ContentContext = ResolvedContentContext;
+
+impl std::ops::Deref for ResolvedContentContext {
+    type Target = ContentKdfContext;
+    fn deref(&self) -> &Self::Target {
+        &self.compact
+    }
+}
+
+impl std::ops::DerefMut for ResolvedContentContext {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.compact
+    }
+}
+
+impl ContentKdfContext {
+    /// Bind compact inputs to the independent authority-verified epoch root.
+    pub fn resolve(self, root_context: ContentRootContext) -> Result<ResolvedContentContext> {
+        let context = ResolvedContentContext {
+            root_context,
+            compact: self,
+        };
+        context.validate()?;
+        Ok(context)
+    }
+}
+
+impl ResolvedContentContext {
+    pub fn kdf_context(&self) -> ContentKdfContext {
+        self.compact.clone()
+    }
+
     pub fn validate(&self) -> Result<()> {
         self.root_context.validate()?;
         self.producer.validate()?;
@@ -662,6 +733,7 @@ impl ContentRecoveryInventory {
             #[derive(Serialize)]
             struct Key<'a> {
                 effective_scope: &'a arkret_wire::ScopeRef,
+                #[serde(rename = "genesis_event_id")]
                 genesis_event_ref: &'a arkret_wire::EventId,
             }
             let key = arkret_canonical::canonical_json_bytes(&Key {

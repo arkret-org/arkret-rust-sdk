@@ -85,7 +85,12 @@ fn root(f: &Value) -> ContentRootSecret {
 fn header(f: &Value) -> EventContentPreEncryptionHeader {
     let envelope: EncryptedEnvelope = serde_json::from_value(f["kat"]["envelope"].clone()).unwrap();
     let context: ContentContext =
-        serde_json::from_value(f["kat"]["content_context"].clone()).unwrap();
+        serde_json::from_value::<arkret_models_crypto::ContentKdfContext>(
+            f["kat"]["content_context"].clone(),
+        )
+        .unwrap()
+        .resolve(serde_json::from_value(f["kat"]["root_context"].clone()).unwrap())
+        .unwrap();
     let actor_json =
         String::from_utf8(canonical_json_bytes(&context.producer.actor_id).unwrap()).unwrap();
     EventContentPreEncryptionHeader::reconstruct(
@@ -156,10 +161,10 @@ fn formal_poll_close_authenticates_its_envelope_and_closed_plaintext() {
     let material = serde_json::json!({"kat": {
         "envelope": encrypted_content,
         "outer_event": outer,
-        "content_context": kat["content_context"],
+        "content_context": kat["content_context"], "root_context":kat["root_context"],
     }});
     let source = fixture();
-    let context = serde_json::from_value(kat["content_context"]["root_context"].clone()).unwrap();
+    let context = serde_json::from_value(kat["root_context"].clone()).unwrap();
     let exporter = hex::decode(source["kat"]["exporter_secret_hex"].as_str().unwrap()).unwrap();
     let root = root_from_exporter_secret(&exporter, &context).unwrap();
     let header = header(&material);
@@ -259,8 +264,7 @@ fn original_metadata_endpoint_key_and_root_changes_fail_closed() {
         .content_context
         .producer
         .authorization_event_ref =
-        serde_json::from_value(f["hpke_grant"]["grant"]["recipient_key_event_ref"].clone())
-            .unwrap();
+        serde_json::from_value(f["hpke_grant"]["grant"]["recipient_key_event_id"].clone()).unwrap();
     assert!(open_content(&r, &changed, sealed).is_err());
     assert!(open_content(&ContentRootSecret::new([5; 32]), &h, sealed).is_err());
     assert!(open_content(&r, &h, &(sealed.to_owned() + "=")).is_err());
@@ -351,10 +355,10 @@ fn closed_models_reject_missing_scheme_unknown_strategy_and_fake_ready() {
     envelope
         .as_object_mut()
         .unwrap()
-        .remove("encryption_scheme");
+        .remove("encryption_profile");
     assert!(serde_json::from_value::<EncryptedEnvelope>(envelope).is_err());
     let mut coordinate = f["kat"]["root_context"].clone();
-    coordinate["encryption_backup_strategy"] = serde_json::json!("ak.encryption_backup.unknown.v1");
+    coordinate["encryption_backup_policy"] = serde_json::json!("ak.encryption_backup.unknown.v1");
     assert!(serde_json::from_value::<ContentRootContext>(coordinate).is_err());
     let mut raw_checkpoint = f["recovery_checkpoint"].clone();
     if let Some(obj) = raw_checkpoint.as_object_mut() {

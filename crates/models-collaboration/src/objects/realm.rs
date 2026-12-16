@@ -43,6 +43,7 @@ pub struct Realm {
     pub default_discoverability: Discoverability,
     pub default_join_rule: JoinRule,
     pub history_access: HistoryAccess,
+    #[serde(rename = "encryption_backup_policy")]
     pub encryption_backup_strategy: arkret_wire::EncryptionBackupStrategy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub federation_policy: Option<FederationPolicy>,

@@ -241,7 +241,7 @@ pub struct RealmSchemaValue {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmSchemaPayload {
-    pub value: RealmSchemaValue,
+    pub schema_refs: Vec<SchemaId>,
 }
 
 impl Default for RealmArchivePayload {

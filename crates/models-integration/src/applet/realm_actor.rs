@@ -172,7 +172,7 @@ pub fn realm_actor_creation_current_rows(
     let accepted = arkret_wire::CommittedEventRef {
         event_id: event.event_id.clone(),
         commit_id: commit.commit_id.clone(),
-        stream_ref: stream.clone(),
+        stream_ref: stream,
         stream_position: commit.stream_position,
     };
     let resolution = arkret_models_identity::PrincipalResolutionProjection {
@@ -219,7 +219,7 @@ pub fn realm_actor_creation_current_rows(
             CurrentSelector::RealmActorDeviceGeneration {
                 actor_id: actor.clone(),
             },
-            serde_json::json!({"current_device_generation_ref":1}),
+            serde_json::json!({"current_device_generation":1}),
         ),
         (
             CurrentSelector::RealmActorRecovery {
@@ -273,7 +273,7 @@ impl RealmActorDeviceAuthorizationValue {
             return Err(WireError::Protocol("Realm Device scopes absent".into()));
         };
         Ok(Self {
-            device_public_key_did: payload.device_public_key_did.to_string(),
+            device_public_key_did: payload.device_public_key_did.clone(),
             hpke_key: payload.hpke_key.to_string(),
             algorithms: payload
                 .algorithms

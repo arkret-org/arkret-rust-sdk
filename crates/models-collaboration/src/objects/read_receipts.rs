@@ -125,10 +125,6 @@ fn validate_notification_track_name(track_name: &str) -> Result<()> {
 // Field declaration order is byte-for-byte the `properties` order of
 // `read-cursor.schema.json`.
 pub struct ReadCursor {
-    pub schema: String,
-    pub actor_id: ActorId,
-    pub device_id: DeviceId,
-    pub realm_id: RealmId,
     pub read_scope: ReadCursorScope,
     pub position: ReadCursorPosition,
 }
@@ -138,6 +134,58 @@ impl ReadCursor {
     /// Deserialize an inbound read cursor after canonical JSON ingress checks.
     pub fn from_canonical_json_slice(bytes: &[u8]) -> Result<Self> {
         Ok(canonical::from_canonical_json_slice(bytes)?)
+    }
+}
+
+/// Verified envelope and authenticated device context retained for local merging.
+/// Only the inner cursor belongs to the signed Event payload.
+#[derive(Clone, Debug)]
+pub struct BoundReadCursor {
+    pub actor_id: ActorId,
+    pub device_id: DeviceId,
+    pub realm_id: RealmId,
+    pub cursor: ReadCursor,
+}
+
+impl std::ops::Deref for BoundReadCursor {
+    type Target = ReadCursor;
+    fn deref(&self) -> &ReadCursor {
+        &self.cursor
+    }
+}
+
+impl From<(ActorId, DeviceId, RealmId, ReadCursor)> for BoundReadCursor {
+    fn from(
+        (actor_id, device_id, realm_id, cursor): (ActorId, DeviceId, RealmId, ReadCursor),
+    ) -> Self {
+        Self {
+            actor_id,
+            device_id,
+            realm_id,
+            cursor,
+        }
+    }
+}
+
+impl BoundReadCursor {
+    pub fn from_event(event: &arkret_wire::Event, device_id: DeviceId) -> Result<Self> {
+        if event.kind != arkret_wire::EventKind::ReadCursorAdvance
+            || event.actor_id.as_account_id().is_none()
+        {
+            return Err(WireError::Protocol(
+                "expected an account read cursor advance".into(),
+            ));
+        }
+        let cursor = ReadCursor::from_canonical_json_slice(&canonical::canonical_json_bytes(
+            &event.payload,
+        )?)?;
+        Ok((
+            event.actor_id.clone(),
+            device_id,
+            event.require_realm_id()?,
+            cursor,
+        )
+            .into())
     }
 }
 
@@ -158,7 +206,7 @@ pub enum ReadCursorCausalRelation {
 /// Result of the normative causal-first read cursor merge.
 #[derive(Clone, Copy, Debug)]
 pub struct ReadCursorMerge<'a> {
-    pub winner: &'a ReadCursor,
+    pub winner: &'a BoundReadCursor,
     /// `true` means the acquired causal closure was not enough to decide.
     /// The winner is the preserved current position and MUST NOT be persisted
     /// or reported as final (`zh/conformance/encoding.md` §7.3).
@@ -172,8 +220,8 @@ pub struct ReadCursorMerge<'a> {
 /// compare HLC; only equal HLCs compare `device_id`. An undecidable closure
 /// preserves the current cursor provisionally rather than letting HLC decide.
 pub fn merge_read_cursors<'a>(
-    current: &'a ReadCursor,
-    candidate: &'a ReadCursor,
+    current: &'a BoundReadCursor,
+    candidate: &'a BoundReadCursor,
     relation: ReadCursorCausalRelation,
 ) -> Result<ReadCursorMerge<'a>> {
     if current.actor_id != candidate.actor_id
@@ -268,22 +316,33 @@ mod read_cursor_tests {
         json!({ "event_id": event_id, "hlc": hlc })
     }
 
-    fn cursor(device_suffix: u32, event_id: &str, hlc: &str) -> ReadCursor {
-        serde_json::from_value(json!({
-            "schema": ReadCursor::SCHEMA,
-            "actor_id": {
-                "kind": "account",
-                "account_id": {
-                    "principal_id": "ak:did_core:web:alice.example",
-                    "station_id": "ak:did_core:web:station.example"
-                }
-            },
-            "device_id": format!("ak:device:01964137-0000-7000-8000-{device_suffix:012x}"),
-            "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
-            "read_scope": {"kind": "realm"},
-            "position": position_value(event_id, hlc)
-        }))
-        .unwrap()
+    fn cursor(device_suffix: u32, event_id: &str, hlc: &str) -> BoundReadCursor {
+        BoundReadCursor {
+            actor_id: serde_json::from_value(json!({
+                "kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"}
+            })).unwrap(),
+            device_id: DeviceId::new(format!("ak:device:01964137-0000-7000-8000-{device_suffix:012x}")).unwrap(),
+            realm_id: RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap(),
+            cursor: serde_json::from_value(json!({
+                "read_scope":{"kind":"realm"},
+                "position":position_value(event_id,hlc)
+            })).unwrap(),
+        }
+    }
+
+    #[test]
+    fn cursor_payload_rejects_copies_of_authenticated_context() {
+        let bound = cursor(1, EVENT_A, "01970e589d21-0001-a13f9c2e");
+        for (field, value) in [
+            ("device_id", json!(bound.device_id)),
+            ("actor_id", json!(bound.actor_id)),
+            ("realm_id", json!(bound.realm_id)),
+            ("schema", json!(ReadCursor::SCHEMA)),
+        ] {
+            let mut payload = serde_json::to_value(&bound.cursor).unwrap();
+            payload[field] = value;
+            assert!(serde_json::from_value::<ReadCursor>(payload).is_err());
+        }
     }
 
     #[test]
@@ -390,13 +449,6 @@ mod read_cursor_tests {
     fn read_marker_outcome_round_trips_and_rejects_unknown_members() {
         let value = json!({
             "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
-            "actor_id": {
-                "kind": "account",
-                "account_id": {
-                    "principal_id": "ak:did_core:web:alice.example",
-                    "station_id": "ak:did_core:web:station.example"
-                }
-            },
             "device_id": "ak:device:01964137-0000-7000-8000-000000000001",
             "read_scope": {"kind": "realm"},
             "position": position_value(EVENT_A, "01970e589d21-0001-a13f9c2e"),

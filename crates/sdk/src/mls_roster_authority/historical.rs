@@ -282,7 +282,10 @@ pub fn verify_mls_self_historical_content_roster(
             .effective_scope
             .canonical_mls_group_id()
             .map_err(|error| error.to_string())?
-            != peer.mls_group_id
+            != peer
+                .effective_scope
+                .canonical_mls_group_id()
+                .map_err(|error| error.to_string())?
     {
         return Err("historical roster differs from the exact original root context".into());
     }
@@ -409,7 +412,10 @@ fn occupied_epoch_bindings(
     let public = MlsPublicGroupTracker::from_accepted_external(
         &bytes.group_info_bytes,
         &bytes.ratchet_tree_bytes,
-        peer.mls_group_id.as_str(),
+        peer.effective_scope
+            .canonical_mls_group_id()
+            .map_err(|error| error.to_string())?
+            .as_str(),
         content_request.epoch,
     )
     .map_err(|error| error.to_string())?;
@@ -421,7 +427,11 @@ fn occupied_epoch_bindings(
         .map_err(|error| error.to_string())?
         != cipher_suite
         || binding.effective_scope() != &peer.effective_scope
-        || binding.mls_group_id().map_err(|error| error.to_string())? != peer.mls_group_id
+        || binding.mls_group_id().map_err(|error| error.to_string())?
+            != peer
+                .effective_scope
+                .canonical_mls_group_id()
+                .map_err(|error| error.to_string())?
         || binding.next_epoch() != content_request.epoch
         || content_binding.is_some_and(|expected| &binding != expected)
     {
@@ -431,14 +441,15 @@ fn occupied_epoch_bindings(
         .iter()
         .map(|page| page.roster.clone())
         .collect::<Vec<_>>();
+    let occupied = public.leaves().map_err(|error| error.to_string())?;
     let authorities = verified_roster_authorities(
         &pages,
         peer,
         genesis_material,
         recovery_material,
         content_request.epoch,
+        &occupied,
     )?;
-    let occupied = public.leaves().map_err(|error| error.to_string())?;
     match_occupied_leaf_authorities(&occupied, &authorities)
 }
 
@@ -459,6 +470,7 @@ fn verify_genesis_original(
     .map_err(|error| error.to_string())?;
     let first = pages[0].roster.records.first();
     let Some(MlsRosterRecord::Genesis {
+        committed_at,
         actor_id,
         leaf_signature_key_base64url,
         endpoint,
@@ -468,7 +480,8 @@ fn verify_genesis_original(
     else {
         return Err("historical roster omits its original Genesis authority".into());
     };
-    if original.event.actual_signer() != actor_id
+    if *committed_at != original.commit.committed_at
+        || original.event.actual_signer() != actor_id
         || genesis.cipher_suite.as_str() != context.cipher_suite
         || genesis.creator_leaf_authority.leaf_signature_key_base64url
             != *leaf_signature_key_base64url
@@ -536,7 +549,11 @@ fn material_request_for_original(
         _ => return Err("historical material original is not its accepted MLS epoch".into()),
     };
     if binding.effective_scope() != &roster.effective_scope
-        || binding.mls_group_id().map_err(|error| error.to_string())? != roster.mls_group_id
+        || binding.mls_group_id().map_err(|error| error.to_string())?
+            != roster
+                .effective_scope
+                .canonical_mls_group_id()
+                .map_err(|error| error.to_string())?
         || binding.next_epoch() != expected_epoch
     {
         return Err("historical group payload differs from the original epoch selectors".into());
@@ -544,7 +561,6 @@ fn material_request_for_original(
     Ok((
         MlsMemberGroupStateMaterialReadRequestBody {
             effective_scope: roster.effective_scope.clone(),
-            mls_group_id: roster.mls_group_id.clone(),
             epoch: expected_epoch,
             group_state_event_id: expected_event.clone(),
             caller_actor_id: roster.caller_actor_id.clone(),

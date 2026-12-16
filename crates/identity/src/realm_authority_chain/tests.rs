@@ -236,6 +236,18 @@ fn seal_handoff_for_stations(
     station_a: &str,
     station_b: &str,
 ) -> RealmAuthorityHandoff {
+    let core = canonical::unsigned_value(
+        &handoff,
+        &[
+            "handoff_id",
+            "old_authority_signature",
+            "new_authority_acceptance_signature",
+        ],
+    )
+    .unwrap();
+    handoff.handoff_id = RealmAuthorityHandoffId::from_digest(arkret_canonical::sha256_bytes(
+        canonical::canonical_json_bytes(&core).unwrap(),
+    ));
     let unsigned = canonical::unsigned_value(
         &handoff,
         &[
@@ -446,7 +458,7 @@ fn chain_with_station_sources(
         current_generation: 1,
         current_service_id: core_id(station_b),
         last_handoff_ref: Some(handoff.handoff_id.clone()),
-        realm_stream_head: head.clone(),
+        realm_stream_head: head,
         nonce: Base64UrlString::new(NONCE.to_owned()).unwrap(),
         expires_at: expires_at(),
         signature: placeholder_signature(DetachedSignatureContext::RealmAuthorityCurrentAssertion),
@@ -471,11 +483,7 @@ fn chain_with_station_sources(
             change_commit,
             handoff,
         }],
-        current_generation: 1,
-        current_service_id: core_id(station_b),
         current_route_record,
-        realm_stream_head: head,
-        bundle_issued_at: issued_at(),
         current_assertion: assertion,
     };
 
@@ -499,6 +507,33 @@ fn freshness() -> RealmAuthorityFreshness {
 
 fn verify(chain: &Chain) -> ChainResult<VerifiedRealmAuthority> {
     verify_realm_authority_bundle(&chain.bundle, &freshness(), &chain.keys)
+}
+
+#[test]
+fn current_assertion_requires_the_nullable_handoff_id() {
+    let mut assertion = chain().bundle.current_assertion;
+    let mut wire = serde_json::to_value(&assertion).unwrap();
+    assert!(wire["last_handoff_id"].is_string());
+    assert_eq!(
+        serde_json::from_value::<RealmAuthorityCurrentAssertion>(wire.clone()).unwrap(),
+        assertion
+    );
+    let id = wire
+        .as_object_mut()
+        .unwrap()
+        .remove("last_handoff_id")
+        .unwrap();
+    assert!(serde_json::from_value::<RealmAuthorityCurrentAssertion>(wire.clone()).is_err());
+    wire["last_handoff_ref"] = id;
+    assert!(serde_json::from_value::<RealmAuthorityCurrentAssertion>(wire).is_err());
+    assertion.current_generation = 0;
+    assertion.last_handoff_ref = None;
+    let wire = serde_json::to_value(&assertion).unwrap();
+    assert_eq!(wire.get("last_handoff_id"), Some(&serde_json::Value::Null));
+    assert_eq!(
+        serde_json::from_value::<RealmAuthorityCurrentAssertion>(wire).unwrap(),
+        assertion
+    );
 }
 
 #[test]
@@ -622,7 +657,15 @@ fn handoff_requires_a_governance_change_with_the_exact_payload_cas() {
 fn identical_verified_results_from_multiple_locators_converge() {
     let first_chain = chain();
     let mut second_chain = chain();
-    second_chain.bundle.bundle_issued_at += Duration::seconds(1);
+    let assertion = &mut second_chain.bundle.current_assertion;
+    assertion.signature = sign_detached_object(
+        &canonical::unsigned_value(assertion, &["signature"]).unwrap(),
+        DetachedSignatureContext::RealmAuthorityCurrentAssertion,
+        method(STATION_B),
+        issued_at() + Duration::seconds(1),
+        &signing_key(0xB2),
+    )
+    .unwrap();
     let first = verify(&first_chain).expect("the first locator's chain must verify");
     let second =
         verify(&second_chain).expect("a fresh envelope over the same chain and cut must verify");
@@ -655,6 +698,7 @@ fn mutually_exclusive_verified_chains_fail_closed() {
         &signing_key(0xB2),
     );
 
+    bind_handoff_to_successor(&mut conflicting_chain);
     let first = verify(&first_chain).expect("the first chain must verify independently");
     let conflicting = verify(&conflicting_chain)
         .expect("the equivocated handoff is also cryptographically valid on its own");
@@ -770,7 +814,7 @@ fn a_missing_hop_never_reaches_the_claimed_generation() {
 fn a_skipped_generation_number_is_refused() {
     let mut chain = chain();
     chain.bundle.authority_transitions[0].handoff.to_generation = 2;
-    chain.bundle.current_generation = 2;
+    chain.bundle.current_assertion.current_generation = 2;
     chain.bundle.current_assertion.current_generation = 2;
 
     let error = verify(&chain).expect_err("generations advance by exactly one");
@@ -1065,7 +1109,7 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
         current_generation: 0,
         current_service_id: core_id(STATION_A),
         last_handoff_ref: None,
-        realm_stream_head: head.clone(),
+        realm_stream_head: head,
         nonce: Base64UrlString::new(NONCE.to_owned()).unwrap(),
         expires_at: expires_at(),
         signature: placeholder_signature(DetachedSignatureContext::RealmAuthorityCurrentAssertion),
@@ -1084,11 +1128,7 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
         genesis_commit,
         producer_signer_fact: None,
         authority_transitions: vec![],
-        current_generation: 0,
-        current_service_id: core_id(STATION_A),
         current_route_record: route_record(STATION_A, &new_key),
-        realm_stream_head: head,
-        bundle_issued_at: issued_at(),
         current_assertion: assertion,
     };
     (
@@ -1194,6 +1234,11 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     .unwrap();
     let event = authored.into_event();
     let fact = AccountDeviceHistoricalSignerFact {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "c".repeat(64)
+        ))
+        .unwrap(),
         event_id: event.event_id.clone(),
         actor,
         device_id: device,
@@ -1309,14 +1354,16 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     let mut altered = accepted.clone();
     altered.commit.producer_signer_fact_digest = Some(alternate.digest().unwrap());
     let unsigned = canonical::unsigned_value(&altered.commit, &["signature"]).unwrap();
-    altered.commit.signature = sign_detached_object(
-        &unsigned,
-        DetachedSignatureContext::StreamCommit,
-        method(STATION_B),
-        issued_at(),
-        &signing_key(0xB2),
-    )
-    .unwrap();
+    assert!(
+        sign_detached_object(
+            &unsigned,
+            DetachedSignatureContext::StreamCommit,
+            method(STATION_B),
+            issued_at(),
+            &signing_key(0xB2),
+        )
+        .is_err()
+    );
     assert!(altered.commit.verify_commit_id_matches_content().is_err());
     let mut wrong = fact.clone();
     wrong.key.public_key_base64url = Base64UrlString::new(arkret_canonical::base64url_encode(
@@ -1390,6 +1437,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         limit: 1,
     };
     let page = arkret_models_kernel::authority_commit::PeerStreamScanResponseBody {
+        endpoint_auth_bundles: Vec::new(),
         committed_events: vec![CommittedEventView::Full(accepted.clone())],
         readable_floor: Some(arkret_wire::ReadableFloor {
             oldest_position: accepted.commit.stream_position,
@@ -1429,10 +1477,8 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         vec![serde_json::from_value(json!({"service_kind":"station", "service_id":core_id(STATION_B), "source":"invite"})).unwrap()],
         serde_json::from_value(json!({
             "account_id": {"principal_id": project_did_to_core_id(&principal).unwrap(), "station_id":core_id(STATION_B)},
-            "service_resolution":{"resolution_url":"https://station-b.example/.well-known/did.json"},
         })).unwrap(),
         serde_json::from_value(json!({"kind":"explicit_address"})).unwrap(),
-        "original-invite-delivery",
     ).unwrap();
     let verified_invite =
         crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(
@@ -1526,6 +1572,27 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     reopened.verify_commit_id_matches_content().unwrap();
 }
 
+fn bind_handoff_to_successor(chain: &mut Chain) {
+    let id = chain.bundle.authority_transitions[0]
+        .handoff
+        .handoff_id
+        .clone();
+    let key = signing_key(0xB2);
+    chain.item.commit.authority_ref = StreamCommitAuthorityRef::Handoff(id.clone());
+    chain.item.commit = seal_commit(chain.item.commit.clone(), STATION_B, &key);
+    let assertion = &mut chain.bundle.current_assertion;
+    assertion.last_handoff_ref = Some(id);
+    assertion.realm_stream_head.commit_id = chain.item.commit.commit_id.clone();
+    assertion.signature = sign_detached_object(
+        &canonical::unsigned_value(assertion, &["signature"]).unwrap(),
+        DetachedSignatureContext::RealmAuthorityCurrentAssertion,
+        method(STATION_B),
+        issued_at(),
+        &key,
+    )
+    .unwrap();
+}
+
 #[test]
 fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
     let mut chain = chain();
@@ -1538,32 +1605,27 @@ fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
         &signing_key(0xA1),
         &signing_key(0xB2),
     );
+    bind_handoff_to_successor(&mut chain);
     verify(&chain).unwrap();
     let original = chain.bundle.authority_transitions[0].handoff.clone();
     chain.bundle.authority_transitions[0]
         .handoff
         .private_state_digest = Some(hash('d').as_str().to_owned());
     assert!(verify(&chain).is_err());
-    let unsigned = canonical::unsigned_value(
-        &chain.bundle.authority_transitions[0].handoff,
-        &[
-            "old_authority_signature",
-            "new_authority_acceptance_signature",
-        ],
-    )
-    .unwrap();
-    chain.bundle.authority_transitions[0]
-        .handoff
-        .old_authority_signature = sign_detached_object(
-        &unsigned,
+    let handoff = &mut chain.bundle.authority_transitions[0].handoff;
+    *handoff = seal_handoff(
+        handoff.clone(),
         DetachedSignatureContext::RealmAuthorityHandoffOld,
-        method(STATION_A),
-        issued_at(),
+        DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance,
         &signing_key(0xA1),
-    )
-    .unwrap();
+        &signing_key(0xB2),
+    );
+    handoff.new_authority_acceptance_signature =
+        original.new_authority_acceptance_signature.clone();
+    bind_handoff_to_successor(&mut chain);
     assert!(verify(&chain).is_err());
     chain.bundle.authority_transitions[0].handoff = original;
+    bind_handoff_to_successor(&mut chain);
     verify(&chain).unwrap();
 }
 
@@ -1579,6 +1641,7 @@ fn signed_handoff_preserves_the_mls_admission_floor() {
         &signing_key(0xA1),
         &signing_key(0xB2),
     );
+    bind_handoff_to_successor(&mut chain);
     verify(&chain).unwrap();
     let original = &chain.bundle.authority_transitions[0].handoff;
     let mut wire = serde_json::to_value(original).unwrap();
@@ -1758,8 +1821,8 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
         &signing_key(0xB2),
     );
     chain.bundle.authority_transitions[0].handoff = handoff.clone();
-    chain.bundle.realm_stream_head = heads[0].clone();
     chain.bundle.current_assertion.realm_stream_head = heads[0].clone();
+    chain.bundle.current_assertion.last_handoff_ref = Some(handoff.handoff_id.clone());
     chain.bundle.current_assertion.signature = sign_detached_object(
         &canonical::unsigned_value(&chain.bundle.current_assertion, &["signature"]).unwrap(),
         DetachedSignatureContext::RealmAuthorityCurrentAssertion,
@@ -1770,7 +1833,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     .unwrap();
     verify(&chain).unwrap();
     let request = AuthorityRealmAuthorityHandoffRequestBody {
-        private_state: Some(serde_json::to_value(&private_handoff_manifest).unwrap()),
+        private_state: Some(private_handoff_manifest.into()),
         handoff,
         final_stream_heads: heads,
         snapshot,
@@ -2043,8 +2106,8 @@ fn direct_governance_accepts_original_station_reads_and_same_identity_updates() 
 fn assert_fixed_station_endpoint_and_key_updates(purpose: &str) {
     let mut chain = chain_with_purpose(purpose);
     chain.bundle.authority_transitions.clear();
-    chain.bundle.current_service_id = core_id(STATION_A);
-    chain.bundle.current_generation = 0;
+    chain.bundle.current_assertion.current_service_id = core_id(STATION_A);
+    chain.bundle.current_assertion.current_generation = 0;
     let head = CommitStreamHead {
         stream_ref: StreamRef::Realm {
             realm_id: chain.bundle.realm_id.clone(),
@@ -2052,9 +2115,6 @@ fn assert_fixed_station_endpoint_and_key_updates(purpose: &str) {
         stream_position: 0,
         commit_id: chain.bundle.genesis_commit.commit_id.clone(),
     };
-    chain.bundle.realm_stream_head = head.clone();
-    chain.bundle.current_assertion.current_service_id = core_id(STATION_A);
-    chain.bundle.current_assertion.current_generation = 0;
     chain.bundle.current_assertion.last_handoff_ref = None;
     chain.bundle.current_assertion.realm_stream_head = head;
     for rotated in [false, true] {
@@ -2615,6 +2675,18 @@ mod cleanup_delivery {
         };
         handoff.final_stream_heads_digest =
             Hash::new(arkret_canonical::canonical_sha256(&vec![old_head]).unwrap()).unwrap();
+        let core = canonical::unsigned_value(
+            &handoff,
+            &[
+                "handoff_id",
+                "old_authority_signature",
+                "new_authority_acceptance_signature",
+            ],
+        )
+        .unwrap();
+        handoff.handoff_id = RealmAuthorityHandoffId::from_digest(arkret_canonical::sha256_bytes(
+            canonical::canonical_json_bytes(&core).unwrap(),
+        ));
         let unsigned = canonical::unsigned_value(
             &handoff,
             &[
@@ -2671,10 +2743,10 @@ mod cleanup_delivery {
                 change_commit,
                 handoff: handoff.clone(),
             });
-        f.chain.bundle.current_generation = 2;
-        f.chain.bundle.current_service_id = f.original.service_id.clone();
+        f.chain.bundle.current_assertion.current_generation = 2;
+        f.chain.bundle.current_assertion.current_service_id = f.original.service_id.clone();
         f.chain.bundle.current_route_record = serde_json::to_value(&f.original).unwrap();
-        f.chain.bundle.realm_stream_head = CommitStreamHead {
+        f.chain.bundle.current_assertion.realm_stream_head = CommitStreamHead {
             stream_ref: latest_commit.stream_ref.clone(),
             stream_position: 4,
             commit_id: latest_commit.commit_id.clone(),
@@ -2683,12 +2755,11 @@ mod cleanup_delivery {
             event: latest,
             commit: latest_commit,
         };
-        f.chain.bundle.bundle_issued_at = now() - Duration::seconds(1);
+        f.chain.bundle.current_assertion.signature.created_at = now() - Duration::seconds(1);
         let assertion = &mut f.chain.bundle.current_assertion;
         assertion.current_generation = 2;
         assertion.current_service_id = f.original.service_id.clone();
         assertion.last_handoff_ref = Some(handoff.handoff_id);
-        assertion.realm_stream_head = f.chain.bundle.realm_stream_head.clone();
         assertion.signature = sign_detached_object(
             &canonical::unsigned_value(assertion, &["signature"]).unwrap(),
             DetachedSignatureContext::RealmAuthorityCurrentAssertion,

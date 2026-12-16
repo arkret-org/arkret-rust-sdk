@@ -19,6 +19,7 @@ pub struct AccountDeviceHistoricalSignerFact {
     pub key: ResolvedSignerKey,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub accepted_at: DateTime<Utc>,
+    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
 /// Counterpart:
@@ -32,6 +33,12 @@ pub struct PeerStreamScanResponseBody {
     pub readable_floor: Option<arkret_wire::ReadableFloor>,
     pub truncated: bool,
     pub producer_signer_facts: Vec<HistoricalProducerSignerFact>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 /// Counterpart:
@@ -43,9 +50,8 @@ pub struct AuthorityRealmAuthorityHandoffRequestBody {
     pub final_stream_heads: Vec<CommitStreamHead>,
     pub snapshot: RealmStateSnapshot,
     pub authority_bundle: RealmAuthorityBundle,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub private_state: Option<serde_json::Value>,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub private_state: Option<PrivateHandoffManifest>,
 }
 
 /// Counterpart: `authority-commit-operations.schema.json#/$defs/committed_event_submission`.
@@ -55,6 +61,7 @@ pub struct CommittedEventSubmission {
     pub event_submission: EventAdmissionSubmission,
     pub source_commit: StreamCommit,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "genesis_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub genesis_event_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -110,6 +117,7 @@ pub struct RealmDeviceHistoricalSignerFact {
     pub accepted_at: DateTime<Utc>,
     pub device_id: arkret_wire::DeviceId,
     pub authorization_event_id: EventId,
+    #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
 }
 
@@ -183,11 +191,26 @@ pub enum AgentRuntimeHistoricalSignerFactKind {
 #[serde(deny_unknown_fields)]
 pub struct AgentRuntimeHistoricalSignerFact {
     pub kind: AgentRuntimeHistoricalSignerFactKind,
+    #[serde(rename = "event_id")]
     pub event_ref: EventId,
     pub actor_id: ActorId,
     pub verification_method: DidUrl,
     pub public_key_base64url: String,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: DateTime<Utc>,
+    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+}
+
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/private_handoff_manifest`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrivateHandoffManifest {
+    pub realm_id: RealmId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+    pub final_stream_heads_digest: Hash,
+    pub nonce: String,
+    pub state_digest: Hash,
 }

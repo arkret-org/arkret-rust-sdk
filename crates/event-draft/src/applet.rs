@@ -77,7 +77,6 @@ impl AppletBridgeErrorBuilder {
             .transpose()?;
         let payload = AppletBridgeErrorPayload {
             applet_id: self.applet_id,
-            realm_id: self.realm_id.clone(),
             failed_transaction_ref: self.failed_transaction_ref,
             error_class: self.error_class,
             error_code: NonEmptyString::new(self.error_code)
@@ -128,7 +127,8 @@ mod tests {
         .unwrap();
 
         assert_eq!(event.kind(), &EventKind::AppletBridgeError);
-        assert_eq!(event.payload()["realm_id"], realm().as_str());
+        assert_eq!(event.realm_id_opt(), Some(&realm()));
+        assert!(!event.payload().contains_key("realm_id"));
         assert_eq!(event.payload()["error_class"], "external_network");
         assert_eq!(event.payload()["visibility_scope"], "realm_admins");
         assert_eq!(event.payload()["retry_after_ms"], 1000);

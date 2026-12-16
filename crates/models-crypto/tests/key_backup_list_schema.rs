@@ -172,7 +172,7 @@ fn minimal_metadata() -> Value {
         "series_sequence": 0,
         "created_at": "2026-09-09T00:00:00.000Z",
         "ciphertext_digest": DIGEST,
-        "encryption": {"recipient_method": "secret_storage_key"}
+        "encryption": {"recipient_kind": "secret_storage_key"}
     })
 }
 
@@ -192,8 +192,8 @@ fn full_metadata() -> Value {
         "created_at": "2026-09-09T00:00:00.000Z",
         "updated_at": "2026-09-10T00:00:00.000Z",
         "ciphertext_digest": DIGEST,
-        "encryption": {"recipient_method": "recovery_public_key", "recipient_key_ref": "hpke-1"},
-        "retention": {"deletion_eligible_at": null, "legal_hold": false}
+        "encryption": {"recipient_kind": "recovery_public_key", "recipient_key_ref": "hpke-1"},
+        "retention": {"deletion_eligible_at": null, "legal_hold_active": false}
     })
 }
 
@@ -214,15 +214,9 @@ fn schema_and_dto_accept_every_backup_metadata_shape_and_round_trip_it() {
     summary["contents"] = json!([{"item_kind": "recovery_key_share", "secret_id": "share"}]);
     let mut accepted = vec![minimal_metadata(), full_metadata(), summary];
 
-    // Tristate members: explicit null is a distinct, schema-valid value.
-    let mut nulls = minimal_metadata();
-    nulls["supersedes_id"] = json!(null);
-    nulls["expires_at"] = json!(null);
-    accepted.push(nulls);
-
     // Retention is the only open summary object and carries members verbatim.
     let mut open = full_metadata();
-    open["retention"] = json!({"legal_hold": true, "x_note": {"k": [1, 2]}});
+    open["retention"] = json!({"legal_hold_active": true, "x_note": {"k": [1, 2]}});
     accepted.push(open);
 
     for method in [
@@ -231,7 +225,7 @@ fn schema_and_dto_accept_every_backup_metadata_shape_and_round_trip_it() {
         "secret_storage_key",
     ] {
         let mut value = minimal_metadata();
-        value["encryption"] = json!({"recipient_method": method});
+        value["encryption"] = json!({"recipient_kind": method});
         accepted.push(value);
     }
 
@@ -245,21 +239,12 @@ fn schema_and_dto_accept_every_backup_metadata_shape_and_round_trip_it() {
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
     }
 
-    let null_tristate: KeyBackupSummary = serde_json::from_value({
-        let mut value = minimal_metadata();
-        value["supersedes_id"] = json!(null);
-        value["expires_at"] = json!(null);
-        value
-    })
-    .unwrap();
-    assert_eq!(null_tristate.supersedes_id, Some(None));
-    assert_eq!(null_tristate.expires_at, Some(None));
-    let absent_tristate: KeyBackupSummary = serde_json::from_value(minimal_metadata()).unwrap();
-    assert_eq!(absent_tristate.supersedes_id, None);
-    assert_eq!(absent_tristate.expires_at, None);
+    let absent: KeyBackupSummary = serde_json::from_value(minimal_metadata()).unwrap();
+    assert_eq!(absent.supersedes_id, None);
+    assert_eq!(absent.expires_at, None);
     let full: KeyBackupSummary = serde_json::from_value(full_metadata()).unwrap();
     assert_eq!(
-        full.supersedes_id.flatten().unwrap().as_str(),
+        full.supersedes_id.unwrap().as_str(),
         "ak:backup:01964137-2000-7000-8000-000000000001"
     );
 }
@@ -287,7 +272,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
             }),
         ),
         ("plaintext_commitment", json!(DIGEST)),
-        ("mixed_secret_storage", json!(false)),
+        ("secret_storage_mixed", json!(false)),
         ("schema", json!("ak.schema.key_backup.v1")),
         ("x_extension", json!(true)),
     ] {
@@ -327,11 +312,17 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
     no_method["encryption"]
         .as_object_mut()
         .unwrap()
-        .remove("recipient_method");
+        .remove("recipient_kind");
     rejected.push(("missing recipient_method".to_owned(), no_method));
 
-    // Only the tristate members admit null.
-    for member in ["device_id", "supersedes_digest", "updated_at", "retention"] {
+    for member in [
+        "expires_at",
+        "supersedes_id",
+        "device_id",
+        "supersedes_digest",
+        "updated_at",
+        "retention",
+    ] {
         let mut value = full_metadata();
         value[member] = json!(null);
         rejected.push((format!("null {member}"), value));
@@ -365,7 +356,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         (
             "unknown recipient method",
             "encryption",
-            json!({"recipient_method": "password"}),
+            json!({"recipient_kind": "password"}),
         ),
     ] {
         let mut value = full_metadata();

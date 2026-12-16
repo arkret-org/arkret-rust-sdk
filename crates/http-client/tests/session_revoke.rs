@@ -5,27 +5,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use arkret_http_client::{Auth, Client, DpopAuth, RetryConfig};
-use arkret_models_collaboration::account_lifecycle::{
-    AccountLifecycleProof, AccountLifecycleProofKind, SessionRevokeRequestBody,
-};
-use arkret_wire::{DidCoreId, Hash, ServiceOperationId, SessionGrantId};
+use arkret_models_collaboration::account_lifecycle::SessionRevokeRequestBody;
+use arkret_wire::{DidCoreId, ServiceOperationId, SessionGrantId};
 use serde_json::{Value, json};
 
 fn body() -> SessionRevokeRequestBody {
-    serde_json::from_value(json!({})).unwrap()
-}
-fn proof() -> AccountLifecycleProof {
-    let now = chrono::Utc::now();
-    AccountLifecycleProof {
-        proof_kind: AccountLifecycleProofKind::DidBoundSignature,
-        challenge: "frozen-lifecycle-challenge".into(),
-        request_canonical_digest: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
-        audience_id: DidCoreId::new("ak:did_core:web:station.example").unwrap(),
-        issued_at: now,
-        expires_at: now + chrono::Duration::minutes(4),
-        verification_method: None,
-        signature: "frozen-inner-signature".into(),
-    }
+    serde_json::from_value(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001"}))
+        .unwrap()
 }
 type CapturedRequests = std::thread::JoinHandle<Vec<(String, Vec<u8>)>>;
 
@@ -43,7 +29,7 @@ fn server_with_responses(
 ) -> (Client, CapturedRequests, Arc<AtomicUsize>) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}/", listener.local_addr().unwrap());
-    let operation = ServiceOperationId::GateAccountCommandRevokeSessionV1.descriptor();
+    let operation = ServiceOperationId::GateAccountSessionGrantCommandRevokeV1.descriptor();
     let request_line = format!("{} {} HTTP/1.1", operation.http_method, operation.http_path);
     let proof_target = format!("{}{}", base.trim_end_matches('/'), operation.http_path);
     let handle = std::thread::spawn(move || {
@@ -140,10 +126,14 @@ async fn current_revoke_freezes_identity_across_transport_and_explicit_retry() {
     let first = attempt.send().await.unwrap();
     assert_eq!(attempt.send().await.unwrap(), first);
     let captured = server.join().unwrap();
-    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(calls.load(Ordering::SeqCst), captured.len());
     assert_eq!(captured.len(), 3);
-    assert_eq!(captured[0].1, b"{}");
-    assert!(captured.iter().all(|v| v == &captured[0]));
+    assert_eq!(
+        captured[0].1,
+        arkret_canonical::canonical_json_bytes(&body()).unwrap()
+    );
+    assert!(captured.iter().all(|v| v.1 == captured[0].1));
+    assert!(captured.windows(2).all(|w| w[0].0 != w[1].0));
     assert!(!format!("{attempt:?}").contains("session-token"));
 }
 #[tokio::test]
@@ -157,12 +147,13 @@ async fn explicit_replay_after_lost_success_body_reuses_the_exact_request() {
     assert_eq!(recovered.revoked_session_grant_ids, vec![id]);
     let captured = server.join().unwrap();
     assert_eq!(captured.len(), 2);
-    assert_eq!(captured[0], captured[1]);
-    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(captured[0].1, captured[1].1);
+    assert_ne!(captured[0].0, captured[1].0);
+    assert_eq!(calls.load(Ordering::SeqCst), captured.len());
 }
 
 #[tokio::test]
-async fn inner_challenge_preserves_body_with_fresh_outer_proofs() {
+async fn request_id_preserves_body_with_fresh_outer_proofs() {
     let id = SessionGrantId::new("ak:session_grant:0190c6aa-1234-7000-8000-000000000005").unwrap();
     let target =
         SessionGrantId::new("ak:session_grant:0190c6aa-1234-7000-8000-000000000006").unwrap();
@@ -175,7 +166,6 @@ async fn inner_challenge_preserves_body_with_fresh_outer_proofs() {
     ]);
     let mut request = body();
     request.target_session_grant_id = Some(target);
-    request.proof = Some(proof());
     sdk.session_grant_revoke(&id, &request).await.unwrap();
     let captured = server.join().unwrap();
     assert_eq!(captured[0].1, captured[1].1);
@@ -229,27 +219,23 @@ fn invalid_selectors_proof_and_authentication_fail_before_network() {
         .build()
         .unwrap();
     for request in [
-        json!({"all_sessions":false}),
-        json!({"all_sessions":true,"target_session_grant_id":id}),
+        json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","all_sessions":false}),
+        json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","all_sessions":true,"target_session_grant_id":id}),
     ] {
         assert!(
             sdk.prepare_session_grant_revoke(&id, &serde_json::from_value(request).unwrap())
                 .is_err()
         );
     }
-    let mut malformed = body();
-    malformed.proof = Some(proof());
-    malformed.proof.as_mut().unwrap().challenge.clear();
-    assert!(sdk.prepare_session_grant_revoke(&id, &malformed).is_err());
+    assert!(
+        serde_json::from_value::<SessionRevokeRequestBody>(
+            json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","proof":{}})
+        )
+        .is_err()
+    );
+    assert!(serde_json::from_value::<SessionRevokeRequestBody>(json!({})).is_err());
     let mut deployment_selected = body();
     deployment_selected.all_sessions = Some(true);
-    assert!(
-        sdk.prepare_session_grant_revoke(&id, &deployment_selected)
-            .is_ok()
-    );
-    deployment_selected.proof = Some(proof());
-    deployment_selected.proof.as_mut().unwrap().proof_kind =
-        AccountLifecycleProofKind::PasskeyAssertion;
     assert!(
         sdk.prepare_session_grant_revoke(&id, &deployment_selected)
             .is_ok()

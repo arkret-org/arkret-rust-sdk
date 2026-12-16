@@ -8,12 +8,12 @@ pub use arkret_models_collaboration::agent_scope::agent_requested_scope_digest;
 use arkret_models_collaboration::agent_scope::{
     AgentKeyPairRequestBody, AgentRequestedScopeDisclosure, AgentRuntimeApprovalRequestBody,
     AgentRuntimeKeyAlgorithm, AgentRuntimeKeyPossessionProof, AgentRuntimeKeyPossessionProofKind,
+    AgentRuntimePublicKey as PublicKey,
     agent_runtime_key_binding_digest as model_agent_runtime_key_binding_digest,
 };
 use arkret_models_collaboration::events_payloads::agent::{
     AgentKeyAuthorizePayload, AgentKeyAuthorizePayloadRuntimeAttestation,
 };
-use arkret_models_collaboration::governance::agent_artifacts::PublicKey;
 use arkret_wire::{
     AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW, AccountId, ActorId, AgentRuntimeAttestation,
     AgentRuntimeClaimPublicKey, AgentRuntimeKeyClaim, AgentRuntimeKeyClaimProof, Base64UrlString,
@@ -144,7 +144,7 @@ impl<'a> RuntimeKeyRequestBuilder<'a> {
         self.validate()?;
         Ok(serde_json::json!({
             "kty": "OKP",
-            "kid": self.verification_method,
+            "verification_method": self.verification_method,
             "algorithm": "Ed25519",
             "key": arkret_canonical::base64url_encode(self.signing_key.verifying_key().to_bytes()),
         }))
@@ -342,7 +342,7 @@ pub struct ValidatedAgentRuntimePublicKey {
 
 /// Parse and validate the sole v1 Agent runtime key profile.
 ///
-/// The request DTO is closed to `OKP` + `Ed25519`, its `kid` must equal the
+/// The request DTO is closed to `OKP` + `Ed25519`, its `verification_method` must equal the
 /// request verification method, and the key must use the canonical unpadded
 /// base64url encoding of exactly 32 bytes.
 pub fn validate_agent_runtime_public_key(
@@ -376,14 +376,12 @@ fn parse_agent_runtime_public_key(
             "agent runtime public_key.algorithm must be Ed25519".to_owned(),
         ));
     }
-    if key.key_digest.is_some() {
+    if expected_verification_method
+        .is_some_and(|expected| key.verification_method.as_str() != expected.as_str())
+    {
         return Err(Error::Protocol(
-            "agent runtime public_key must not contain key_digest".to_owned(),
-        ));
-    }
-    if expected_verification_method.is_some_and(|expected| key.kid.as_str() != expected.as_str()) {
-        return Err(Error::Protocol(
-            "agent runtime public_key.kid must match verification_method".to_owned(),
+            "agent runtime public_key.verification_method must match verification_method"
+                .to_owned(),
         ));
     }
     let raw_public_key = base64url_decode(key.key.as_bytes())?;
@@ -601,7 +599,7 @@ mod tests {
         json!({
             "source_public_key": {
                 "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-                "kid": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example#runtime-1",
+                "verification_method": "did:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey:agent.example#runtime-1",
                 "kty": "OKP",
                 "algorithm": "Ed25519"
             },
@@ -699,13 +697,13 @@ mod tests {
         let first = json!({
             "algorithm": "Ed25519",
             "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "kid": "did:webvh:z6mkagent:agent.example#runtime-1",
+            "verification_method": "did:webvh:z6mkagent:agent.example#runtime-1",
             "kty": "OKP"
         });
         let second = json!({
             "algorithm": "Ed25519",
             "key": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "kid": "did:webvh:z6mkagent:agent.example#runtime-1",
+            "verification_method": "did:webvh:z6mkagent:agent.example#runtime-1",
             "kty": "OKP"
         });
         let digest = |public_key: &Value, attestation: Option<&Value>| {
@@ -850,7 +848,7 @@ mod tests {
             .unwrap();
             assert_eq!(request.body.verification_method, verification_method);
             assert_eq!(
-                request.body.public_key.kid.as_str(),
+                request.body.public_key.verification_method.as_str(),
                 verification_method.as_str()
             );
             assert_eq!(
@@ -949,6 +947,7 @@ mod tests {
             serde_json::from_value(builder.public_key().unwrap()).unwrap();
         let agent_key_id = NonEmptyString::new(verification_method.to_string()).unwrap();
         let authorize_payload = AgentKeyAuthorizePayload {
+            endpoint_capability_cert: None,
             agent_id: agent_actor_id.clone(),
             key_id: agent_key_id,
             verification_method: verification_method.clone(),
@@ -1065,6 +1064,27 @@ pub fn sign_agent_birth_anchor(
             "birth signing key differs from Agent id".into(),
         ));
     }
+    let message = agent_birth_transcript(agent_id, controller, salt, scope)?;
+    let signature = arkret_canonical::base64url_encode(key.sign(&message).to_bytes());
+    Ok(
+        arkret_models_collaboration::events_payloads::BirthAnchorAssertion {
+            signature_algorithm: "Ed25519".into(),
+            requested_scope_digest: scope.clone(),
+            signature: Base64UrlString::new(signature)
+                .map_err(|e| Error::Protocol(e.to_owned()))?,
+        },
+    )
+}
+
+fn agent_birth_transcript(
+    agent_id: &DidCoreId,
+    controller: &AccountId,
+    salt: &arkret_wire::GenesisSalt,
+    scope: &Hash,
+) -> Result<Vec<u8>> {
+    if scope.digest_suite()? != arkret_canonical::DigestSuite::Sha256 {
+        return Err(Error::Protocol("Agent birth scope requires SHA-256".into()));
+    }
     let transcript = serde_json::json!({
         "signature_algorithm": "Ed25519",
         "agent_id": agent_id,
@@ -1078,13 +1098,127 @@ pub fn sign_agent_birth_anchor(
         .to_vec();
     message.push(b'\n');
     message.extend(canonical::canonical_json_bytes(&transcript)?);
-    let signature = arkret_canonical::base64url_encode(key.sign(&message).to_bytes());
-    Ok(
-        arkret_models_collaboration::events_payloads::BirthAnchorAssertion {
-            signature_algorithm: "Ed25519".into(),
-            signature: Base64UrlString::new(signature)
-                .map_err(|e| Error::Protocol(e.to_owned()))?,
-        },
+    Ok(message)
+}
+
+/// Verify the detached assertion against the birth DID's embedded public key.
+/// The caller supplies the initial scope commitment from the controller's declaration.
+pub fn verify_agent_birth_anchor(
+    proof: &arkret_models_collaboration::events_payloads::BirthAnchorAssertion,
+    agent_id: &DidCoreId,
+    controller: &AccountId,
+    salt: &arkret_wire::GenesisSalt,
+    scope: &Hash,
+) -> Result<()> {
+    let invalid = || Error::Protocol("invalid Agent birth anchor assertion".into());
+    let multibase = agent_id
+        .as_str()
+        .strip_prefix("ak:did_core:key:")
+        .ok_or_else(invalid)?;
+    let bytes = arkret_canonical::decode_ed25519_multibase(multibase).map_err(|_| invalid())?;
+    let key = VerifyingKey::from_bytes(&bytes).map_err(|_| invalid())?;
+    let raw = base64url_decode(proof.signature.as_str()).map_err(|_| invalid())?;
+    if proof.signature_algorithm != "Ed25519"
+        || &proof.requested_scope_digest != scope
+        || arkret_canonical::base64url_encode(&raw) != proof.signature.as_str()
+    {
+        return Err(invalid());
+    }
+    let signature = Signature::from_slice(&raw).map_err(|_| invalid())?;
+    key.verify_strict(
+        &agent_birth_transcript(agent_id, controller, salt, scope)?,
+        &signature,
+    )
+    .map_err(|_| invalid())
+}
+
+/// Verify the immutable birth commitment from the original Agent PCR genesis
+/// alone. This does not authenticate the separate controller producer proof.
+pub fn verify_agent_genesis_birth(genesis: &Event) -> Result<()> {
+    use arkret_models_collaboration::events_payloads::{RealmCreatePayload, RealmPurpose};
+    let invalid = || Error::Protocol("invalid portable Agent genesis birth anchor".into());
+    let agent = genesis.actor_id.as_account_id().ok_or_else(invalid)?;
+    let controller = genesis
+        .executed_by
+        .as_ref()
+        .and_then(ActorId::as_account_id)
+        .ok_or_else(invalid)?;
+    if genesis.kind != EventKind::RealmCreate
+        || genesis.scope_ref != arkret_wire::ScopeRef::RealmGenesis
+        || genesis.applet_id.is_some()
+        || agent.station_id != controller.station_id
+        || agent.principal_id == controller.principal_id
+        || genesis.authorization_ref.as_deref()
+            != Some(arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF)
+    {
+        return Err(invalid());
+    }
+    let payload: RealmCreatePayload =
+        serde_json::from_value(serde_json::to_value(&genesis.payload)?)?;
+    payload.object.validate()?;
+    let resolution = payload
+        .object
+        .initial_resolution
+        .as_ref()
+        .ok_or_else(invalid)?;
+    let head = arkret_canonical::sha256_digest(resolution.did.as_str().as_bytes());
+    if payload.object.purpose != RealmPurpose::AgentControl
+        || payload.object.governance_station_id != agent.station_id
+        || project_did_to_core_id(&resolution.did)? != agent.principal_id
+        || resolution.method_history_head != head
+        || resolution.version_id != format!("synthetic-did-{head}")
+    {
+        return Err(invalid());
+    }
+    let proof = payload
+        .birth_anchor_assertion
+        .as_ref()
+        .ok_or_else(invalid)?;
+    verify_agent_birth_anchor(
+        proof,
+        &agent.principal_id,
+        controller,
+        &payload.object.genesis_salt,
+        &proof.requested_scope_digest,
+    )?;
+    genesis.verify_event_id_matches_content_with_digest_suite(
+        genesis.event_id.digest_suite_code().digest_suite(),
+    )?;
+    Ok(())
+}
+
+/// Verify the birth assertion and all references joining the two originals.
+/// Producer signatures and the Station's controller policy are checked separately.
+pub fn verify_agent_provision(
+    request: &arkret_models_collaboration::agent_operations::AgentProvisionRequestBody,
+) -> Result<()> {
+    request
+        .validate()
+        .map_err(|e| Error::Protocol(e.to_string()))?;
+    let controller = request
+        .provision_event
+        .event
+        .actor_id
+        .as_account_id()
+        .ok_or_else(|| Error::Protocol("Agent controller Account missing".into()))?;
+    let payload: arkret_models_collaboration::events_payloads::RealmCreatePayload =
+        serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
+    let scope = agent_requested_scope_digest(
+        &request.agent_id,
+        &controller.principal_id,
+        &request.requested_scope,
+    )
+    .map_err(|e| Error::Protocol(e.to_string()))?;
+    let proof = payload
+        .birth_anchor_assertion
+        .as_ref()
+        .ok_or_else(|| Error::Protocol("Agent birth proof missing".into()))?;
+    verify_agent_birth_anchor(
+        proof,
+        &request.agent_id,
+        controller,
+        &payload.object.genesis_salt,
+        &scope,
     )
 }
 
@@ -1102,6 +1236,8 @@ fn birth_proof_is_bound_to_key_and_scope() {
         arkret_wire::GenesisSalt::new("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA").unwrap();
     let scope = Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
     let proof = sign_agent_birth_anchor(&key, &agent, &owner, &salt, &scope).unwrap();
+    verify_agent_birth_anchor(&proof, &agent, &owner, &salt, &scope).unwrap();
+    assert!(verify_agent_birth_anchor(&proof, &owner.principal_id, &owner, &salt, &scope).is_err());
     let signature =
         Signature::from_slice(&base64url_decode(proof.signature.as_str()).unwrap()).unwrap();
     let transcript = |digest: &Hash| {

@@ -1,24 +1,15 @@
-//! Erasure receipt wire shapes (`erasure-receipt.schema.json#/properties/peer_receipts/items`,
-//! `ak.audit.erasure_receipt`): subject/scope/outcome enums, per-peer
-//! fanout acknowledgement records, and the canonical proof-input
-//! digest rules shared by receipt issuers and verifiers.
-
-use std::collections::BTreeMap;
+//! Immutable erasure receipts and their delivery acknowledgements.
+//! All verification linkage is covered by the detached receipt signature.
 
 use arkret_canonical::canonical;
 use arkret_wire::{
-    AccountStatusRecordId, DidCoreId, DidUrl, Hash, PolicyId, ProtocolSignature, RealmId, Result,
-    SchemaId, WireError,
+    AccountStatusRecordId, DidCoreId, DidUrl, Hash, PolicyId, RealmId, Result, SchemaId, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 
-use crate::events_payloads::event_wire::VerificationStub;
-
 pub const ERASURE_RECEIPT_DIGEST_DOMAIN: &[u8] = b"ak.erasure-receipt.v1\n";
-pub const ERASURE_RECEIPT_ACCEPTANCE_DOMAIN: &[u8] = b"ak.erasure-receipt-acceptance.v1\n";
 
 /// Deterministic receipt id for one account-status record/storage-boundary execution.
 /// Retries and crash recovery therefore address the same resource without a
@@ -46,10 +37,9 @@ pub fn account_erasure_receipt_id(
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
+#[serde(transparent)]
 pub struct ErasureReceiptPackage {
     pub receipt: ErasureReceipt,
-    pub retained_stub: VerificationStub,
 }
 
 impl ErasureReceiptPackage {
@@ -62,14 +52,7 @@ impl ErasureReceiptPackage {
     }
 
     pub fn validate_bindings(&self) -> Result<()> {
-        self.receipt.validate_minimal()?;
-        if self.receipt.retained_stub.is_some() {
-            return Err(WireError::Protocol(
-                "erasure receipt package forbids nested retained_stub".to_owned(),
-            ));
-        }
-        self.receipt
-            .validate_with_retained_stub(&self.retained_stub)
+        self.receipt.validate_minimal()
     }
 }
 
@@ -87,24 +70,6 @@ pub enum ErasureReceiptAcceptanceStatus {
 pub struct ErasureReceiptAcceptance {
     pub status: ErasureReceiptAcceptanceStatus,
     pub receipt_id: String,
-    pub receipt_digest: Hash,
-    pub issuer_id: DidCoreId,
-    pub receiver_id: DidCoreId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
-    pub proof: ProtocolSignature,
-}
-
-impl ErasureReceiptAcceptance {
-    pub fn signing_input_bytes(&self) -> Result<Vec<u8>> {
-        let value = canonical::unsigned_value(self, &["proof"])?;
-        let bytes = canonical::canonical_json_bytes(&value)?;
-        let mut preimage =
-            Vec::with_capacity(ERASURE_RECEIPT_ACCEPTANCE_DOMAIN.len() + bytes.len());
-        preimage.extend_from_slice(ERASURE_RECEIPT_ACCEPTANCE_DOMAIN);
-        preimage.extend_from_slice(&bytes);
-        Ok(preimage)
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -113,8 +78,6 @@ impl ErasureReceiptAcceptance {
 pub enum ErasureReceiptRejectionReason {
     ErasureReceiptAuthorityInvalid,
     ErasureReceiptProofInvalid,
-    ErasureReceiptStubBindingMismatch,
-    ErasureReceiptStubDigestMismatch,
     DuplicateConflict,
     Unauthorized,
 }
@@ -148,6 +111,7 @@ pub enum ErasureReceiptSubmitResponseBody {
 #[serde(rename_all = "snake_case")]
 pub enum ErasureSubjectKind {
     Principal,
+    #[serde(rename = "realm")]
     Space,
     Event,
     Blob,
@@ -207,25 +171,38 @@ pub struct ErasureSubject {
 #[serde(deny_unknown_fields)]
 pub struct ErasureScope {
     pub storage_boundary: ErasureStorageBoundary,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub realm_id: Option<RealmId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub target_refs: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub target_refs: Option<Vec<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub retention_policy_id: Option<PolicyId>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub service_scope: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct ErasureReceiptProof {
     pub verification_method: DidUrl,
-    pub payload_digest: Hash,
     pub signature: String,
-    #[serde(flatten)]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
-    pub extra: BTreeMap<String, Value>,
 }
 
 /// Cross-Station erasure-receipt fanout aggregate status tracked by
@@ -276,10 +253,17 @@ pub struct ErasureReceipt {
     pub scope: ErasureScope,
     pub outcome: ErasureAttemptOutcome,
     pub erased_classes: Vec<ErasedClass>,
-    pub retained_stub_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retained_stub: Option<VerificationStub>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub verification_linkage: Option<ErasureVerificationLinkage>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub legal_hold_ref: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub completed_at: DateTime<Utc>,
@@ -288,6 +272,60 @@ pub struct ErasureReceipt {
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub issued_at: Option<DateTime<Utc>>,
     pub proofs: Vec<ErasureReceiptProof>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ErasureVerificationLinkage {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub retained_digests: Option<Vec<Hash>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub commit_inclusion: Option<ErasureCommitInclusion>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub redaction_authorization_ref: Option<String>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ErasureCommitInclusion {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub commit_ref: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub source_commit_ref: Option<Hash>,
+}
+
+fn valid_link(value: &str) -> bool {
+    static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^(did:[^\s]+|(?:ak:(realm|event|message|strand|relation):[A-Za-z0-9_-]{44}|ak:(blob|device|policy|receipt):[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|ak:blob:(?:sha256|blake3):[0-9a-f]{64}|sha256:[0-9a-f]{64})$").expect("compiled erasure subject reference profile")
+    });
+    PATTERN.is_match(value)
+}
+fn repeats<T: PartialEq>(values: &[T]) -> bool {
+    values
+        .iter()
+        .enumerate()
+        .any(|(i, v)| values[..i].contains(v))
 }
 
 impl ErasureReceipt {
@@ -303,9 +341,38 @@ impl ErasureReceipt {
                     && id.get_variant() == uuid::Variant::RFC4122
                     && self.receipt_id == format!("ak:receipt:{id}")
             });
+        let subject = self.subject.subject_ref.as_str();
+        let valid_subject = match self.subject.kind {
+            ErasureSubjectKind::Principal => DidCoreId::new(subject).is_ok(),
+            ErasureSubjectKind::Space => RealmId::new(subject).is_ok(),
+            ErasureSubjectKind::Event => arkret_wire::EventId::new(subject).is_ok(),
+            ErasureSubjectKind::Blob => arkret_wire::BlobRef::new(subject).is_ok(),
+            ErasureSubjectKind::Device => arkret_wire::DeviceId::new(subject).is_ok(),
+            ErasureSubjectKind::AccountPrivateState => Hash::new(subject).is_ok(),
+        };
         if !valid_id
-            || self.subject.subject_ref.is_empty()
-            || self.scope.target_refs.iter().any(String::is_empty)
+            || !valid_subject
+            || self
+                .scope
+                .target_refs
+                .as_ref()
+                .is_some_and(|refs| repeats(refs) || refs.iter().any(|v| !valid_link(v)))
+            || self.legal_hold_ref.as_ref().is_some_and(|v| {
+                PolicyId::new(v.as_str()).is_err() && Hash::new(v.as_str()).is_err()
+            })
+            || self.proofs.iter().any(|proof| proof.signature.is_empty())
+            || self.verification_linkage.as_ref().is_some_and(|link| {
+                link.retained_digests.as_ref().is_some_and(|v| repeats(v))
+                    || link
+                        .commit_inclusion
+                        .as_ref()
+                        .and_then(|c| c.commit_ref.as_ref())
+                        .is_some_and(|v| !valid_link(v))
+                    || link
+                        .redaction_authorization_ref
+                        .as_ref()
+                        .is_some_and(|v| !valid_link(v))
+            })
             || self
                 .scope
                 .service_scope
@@ -353,80 +420,12 @@ impl ErasureReceipt {
         let input = self.canonical_proof_input()?;
         Ok(Hash::new(canonical::sha256_digest(&input))?)
     }
-
-    pub fn validate_proof_payload_digests(&self) -> Result<()> {
-        self.validate_minimal()?;
-        let expected = self.canonical_payload_digest()?;
-        for proof in &self.proofs {
-            if proof.payload_digest != expected {
-                return Err(WireError::Protocol(
-                    "erasure receipt proof payload_digest mismatch".to_owned(),
-                ));
-            }
-        }
-        Ok(())
-    }
-
-    /// Validate a received receipt against the retained verification stub.
-    pub fn validate_with_retained_stub(&self, retained_stub: &VerificationStub) -> Result<()> {
-        self.validate_minimal()?;
-        let retained_stub_digest = Hash::new(canonical::canonical_sha256(retained_stub)?)?;
-        if retained_stub_digest != self.retained_stub_digest {
-            return Err(WireError::Protocol(
-                "erasure_receipt_stub_digest_mismatch".to_owned(),
-            ));
-        }
-        if retained_stub.stub_schema != "ak.schema.erasure_verification_stub.v1"
-            || retained_stub.receipt_id != self.receipt_id
-            || retained_stub.trigger != self.trigger
-            || retained_stub.completed_at != self.completed_at
-            || retained_stub.subject.kind
-                != serde_json::to_value(self.subject.kind)?
-                    .as_str()
-                    .unwrap_or_default()
-            || retained_stub.subject.subject_ref != self.subject.subject_ref
-            || retained_stub.scope.storage_boundary
-                != serde_json::to_value(self.scope.storage_boundary)?
-                    .as_str()
-                    .unwrap_or_default()
-            || retained_stub.scope.realm_id != self.scope.realm_id
-            || retained_stub
-                .scope
-                .target_refs
-                .as_deref()
-                .unwrap_or_default()
-                != self.scope.target_refs.as_slice()
-            || retained_stub.scope.retention_policy_id != self.scope.retention_policy_id
-            || retained_stub.scope.service_scope != self.scope.service_scope
-            || retained_stub
-                .legal_hold_ref
-                .as_ref()
-                .map(serde_json::to_value)
-                .transpose()?
-                .as_ref()
-                .and_then(Value::as_str)
-                != self.legal_hold_ref.as_deref()
-        {
-            return Err(WireError::Protocol(
-                "erasure_receipt_stub_binding_mismatch".to_owned(),
-            ));
-        }
-        self.validate_proof_payload_digests()?;
-        Ok(())
-    }
-
-    /// Validate a receipt that carries its verification stub inline.
-    pub fn validate_with_inline_retained_stub(&self) -> Result<()> {
-        let retained_stub = self.retained_stub.as_ref().ok_or_else(|| {
-            WireError::Protocol("erasure receipt retained_stub is required".to_owned())
-        })?;
-        self.validate_with_retained_stub(retained_stub)?;
-        Ok(())
-    }
 }
 
 #[cfg(test)]
 mod tests {
+    use serde_json::Value;
+
     use super::*;
 
     fn receipt() -> ErasureReceipt {
@@ -447,17 +446,13 @@ mod tests {
             scope: ErasureScope {
                 storage_boundary: ErasureStorageBoundary::ServiceDefined,
                 realm_id: None,
-                target_refs: Vec::new(),
+                target_refs: None,
                 retention_policy_id: None,
                 service_scope: Some("schema verification".into()),
             },
             outcome: ErasureAttemptOutcome::PartiallyCompleted,
             erased_classes: Vec::new(),
-            retained_stub_digest: Hash::new(arkret_canonical::sha256_digest(
-                b"schema-only stub identity",
-            ))
-            .unwrap(),
-            retained_stub: None,
+            verification_linkage: None,
             legal_hold_ref: None,
             completed_at: arkret_canonical::normalize_timestamp_canonical(Utc::now()),
             issued_at: None,
@@ -465,9 +460,7 @@ mod tests {
         };
         receipt.proofs.push(ErasureReceiptProof {
             verification_method: DidUrl::new("did:web:issuer.example#notary-key").unwrap(),
-            payload_digest: receipt.canonical_payload_digest().unwrap(),
             signature: "schema test does not exercise signature acceptance".into(),
-            extra: BTreeMap::new(),
         });
         receipt
     }
@@ -489,6 +482,42 @@ mod tests {
         }
     }
 
+    #[test]
+    fn signed_linkage_is_immutable_and_closed() {
+        let mut original = receipt();
+        let input = original.canonical_proof_input().unwrap();
+        original.verification_linkage = Some(ErasureVerificationLinkage {
+            retained_digests: Some(vec![original.canonical_payload_digest().unwrap()]),
+            commit_inclusion: None,
+            redaction_authorization_ref: None,
+        });
+        original.validate_minimal().unwrap();
+        assert_ne!(input, original.canonical_proof_input().unwrap());
+        let value = serde_json::to_value(&original).unwrap();
+        let package: ErasureReceiptPackage = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(package.receipt, original);
+        assert_eq!(serde_json::to_value(package).unwrap(), value);
+        for field in ["retained_stub", "retained_stub_digest"] {
+            let mut stale = value.clone();
+            stale[field] = Value::Null;
+            assert!(serde_json::from_value::<ErasureReceiptPackage>(stale).is_err());
+        }
+        let mut stale = value.clone();
+        stale["proofs"][0]["payload_digest"] = Value::Null;
+        assert!(serde_json::from_value::<ErasureReceiptPackage>(stale).is_err());
+        let mut bad = value;
+        let repeated = bad["verification_linkage"]["retained_digests"][0].clone();
+        bad["verification_linkage"]["retained_digests"]
+            .as_array_mut()
+            .unwrap()
+            .push(repeated);
+        assert!(
+            serde_json::from_value::<ErasureReceipt>(bad)
+                .unwrap()
+                .validate_minimal()
+                .is_err()
+        );
+    }
     #[test]
     fn receipt_identity_and_erased_classes_follow_the_registered_schema() {
         let valid = receipt();

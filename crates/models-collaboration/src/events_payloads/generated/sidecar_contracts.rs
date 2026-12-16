@@ -45,6 +45,7 @@ pub struct SidecarContextAttachPayload {
     pub source_context_ref: SidecarContextRef,
     pub version: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "predecessor_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub predecessor_event_ref: Option<EventId>,
 }

@@ -45,7 +45,6 @@ pub struct AccountDataEncryptedValue {
     pub key_ref: String,
     pub nonce: String,
     pub ciphertext: String,
-    pub aad: AccountDataEncryptedValueAad,
 }
 
 impl AccountDataEncryptedValue {
@@ -56,22 +55,85 @@ fn protocol_error(message: impl Into<String>) -> Error {
     Error::Protocol(message.into())
 }
 
-fn validate_account_data_key(account_data_key: &str) -> Result<()> {
-    let Some(rest) = account_data_key.strip_prefix("ak.") else {
-        return Err(protocol_error(
-            "account-data account_data_key is not canonical",
-        ));
+/// Resolve a single encrypted registry pattern and check its complete, already
+/// normalized parameters. No normalized spelling may replace the supplied key.
+pub fn validate_account_data_key(key: &str) -> Result<()> {
+    use arkret_wire::{
+        AccountDataKey as K, NotificationProjectionId, RealmId, ScheduledSendId, StrandId,
     };
-    if rest.is_empty()
-        || !rest
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
-    {
-        return Err(protocol_error(
-            "account-data account_data_key is not canonical",
-        ));
+
+    let invalid = || protocol_error("unregistered or malformed encrypted account-data key");
+    let mut matches = K::ALL.iter().copied().filter(|item| item.matches(key));
+    let namespace = matches.next().ok_or_else(invalid)?;
+    if matches.next().is_some() {
+        return Err(invalid());
     }
-    Ok(())
+    let tail = key.strip_prefix(namespace.as_str()).ok_or_else(invalid)?;
+    let derived = |part: &str| {
+        part.len() == 43
+            && base64url_decode(part)
+                .is_ok_and(|bytes| bytes.len() == 32 && base64url_encode(&bytes) == part)
+    };
+    let parameter = || tail.strip_prefix(':').ok_or_else(invalid);
+    let valid = match namespace {
+        K::AccountInviteDelivery | K::AccountHolderQuarantine => false,
+        K::AccountBlocklist
+        | K::ClientUiState
+        | K::CollectionsStickers
+        | K::DndSchedule
+        | K::PresencePreference
+        | K::PresenceVisibility
+        | K::ProfilePrivateFields
+        | K::PushRules
+        | K::ReadReceiptPreferences => tail.is_empty(),
+        K::ContactsRealm | K::TagsRealm => tail
+            .strip_prefix('.')
+            .is_some_and(|v| RealmId::new(v.to_owned()).is_ok()),
+        K::ContactsActor => tail.strip_prefix('.').is_some_and(derived),
+        K::NotificationsInbox => tail
+            .strip_prefix('.')
+            .is_some_and(|v| NotificationProjectionId::new(v.to_owned()).is_ok()),
+        K::ScheduledSendV1 => ScheduledSendId::new(parameter()?.to_owned()).is_ok(),
+        K::FileTransferV1 | K::SnoozeV1 | K::SearchIndexManifestV1 => derived(parameter()?),
+        K::SavedV1 => parameter()?
+            .split_once(':')
+            .is_some_and(|(collection, target)| derived(collection) && derived(target)),
+        K::RemindersV1 => {
+            let id = parameter()?;
+            !id.is_empty()
+                && id
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+        }
+        K::DraftV1 => {
+            let mut parts = parameter()?.split(':');
+            let kind = parts.next();
+            let target = parts.next();
+            let slot = parts.next();
+            target.is_some_and(derived)
+                && parts.next().is_none()
+                && match (kind, slot) {
+                    (Some("message"), Some("compose")) => true,
+                    (Some("strand_field"), Some(field)) => {
+                        field.strip_prefix("field_").is_some_and(|hash| {
+                            hash.len() == 64
+                                && hash
+                                    .bytes()
+                                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                        })
+                    }
+                    _ => false,
+                }
+        }
+        K::SidecarViewStateV1 => {
+            let (controller, coordinates) = parameter()?.split_once(':').ok_or_else(invalid)?;
+            let (realm, strand) = coordinates.rsplit_once(":ak:strand:").ok_or_else(invalid)?;
+            derived(controller)
+                && RealmId::new(realm.to_owned()).is_ok()
+                && StrandId::new(format!("ak:strand:{strand}")).is_ok()
+        }
+    };
+    valid.then_some(()).ok_or_else(invalid)
 }
 
 fn canonical_aad(aad: &AccountDataEncryptedValueAad) -> Result<Vec<u8>> {
@@ -83,6 +145,9 @@ pub fn derive_account_data_value_key(
     actor_id: &ActorId,
     account_data_key: &str,
 ) -> Result<[u8; 32]> {
+    actor_id
+        .validate()
+        .map_err(|error| protocol_error(error.to_string()))?;
     validate_account_data_key(account_data_key)?;
     let info = canonical_json_bytes(&serde_json::json!({
         "schema": SchemaId::ACCOUNT_DATA_ENCRYPTED_VALUE_V1,
@@ -138,7 +203,6 @@ pub fn seal_account_data_value_with_nonce(
         key_ref: sha256_digest(key),
         nonce: base64url_encode(nonce),
         ciphertext: base64url_encode(&ciphertext),
-        aad,
     })
 }
 
@@ -147,34 +211,42 @@ pub fn validate_account_data_encrypted_value(
     expected_actor_id: &ActorId,
     expected_account_data_key: &str,
 ) -> Result<()> {
+    expected_actor_id
+        .validate()
+        .map_err(|error| protocol_error(error.to_string()))?;
+    validate_account_data_envelope_metadata(value, expected_account_data_key)
+}
+
+/// Stations can check the compact envelope but cannot authenticate its AEAD tag.
+pub fn validate_account_data_envelope_metadata(
+    value: &AccountDataEncryptedValue,
+    expected_account_data_key: &str,
+) -> Result<()> {
     validate_account_data_key(expected_account_data_key)?;
     if value.schema != SchemaId::ACCOUNT_DATA_ENCRYPTED_VALUE_V1
         || value.version != ACCOUNT_DATA_ENCRYPTED_VALUE_VERSION
         || value.aead_profile != AEAD_PROFILE_XCHACHA20_POLY1305_V1
-        || value.aad.schema != SchemaId::ACCOUNT_DATA_ENCRYPTED_VALUE_V1
-        || value.aad.version != ACCOUNT_DATA_ENCRYPTED_VALUE_VERSION
+        || !value.key_ref.strip_prefix("sha256:").is_some_and(|hex| {
+            hex.len() == 64
+                && hex
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        })
     {
         return Err(protocol_error(
             "unsupported account-data encrypted value envelope",
         ));
     }
-    if &value.aad.actor_id != expected_actor_id
-        || value.aad.account_data_key != expected_account_data_key
-    {
-        return Err(protocol_error(
-            "account-data encrypted value AAD binding mismatch",
-        ));
-    }
     let nonce = base64url_decode(&value.nonce)
         .map_err(|error| protocol_error(format!("account-data nonce base64url: {error}")))?;
-    if nonce.len() != ACCOUNT_DATA_NONCE_LEN {
+    if nonce.len() != ACCOUNT_DATA_NONCE_LEN || base64url_encode(&nonce) != value.nonce {
         return Err(protocol_error("account-data nonce must be 24 bytes"));
     }
     let ciphertext = base64url_decode(&value.ciphertext)
         .map_err(|error| protocol_error(format!("account-data ciphertext base64url: {error}")))?;
-    if ciphertext.len() < 16 {
+    if ciphertext.len() < 16 || base64url_encode(&ciphertext) != value.ciphertext {
         return Err(protocol_error(
-            "account-data ciphertext is shorter than the AEAD tag",
+            "account-data ciphertext must be canonical and include the AEAD tag",
         ));
     }
     Ok(())
@@ -202,7 +274,12 @@ pub fn open_account_data_value(
         .map_err(|_| protocol_error("account-data nonce must be 24 bytes"))?;
     let ciphertext = base64url_decode(&value.ciphertext)
         .map_err(|error| protocol_error(format!("account-data ciphertext base64url: {error}")))?;
-    let aad_bytes = canonical_aad(&value.aad)?;
+    let aad_bytes = canonical_aad(&AccountDataEncryptedValueAad {
+        actor_id: expected_actor_id.clone(),
+        account_data_key: expected_account_data_key.to_owned(),
+        schema: value.schema.clone(),
+        version: value.version.clone(),
+    })?;
     let cipher = XChaCha20Poly1305::new_from_slice(&key)
         .map_err(|error| Error::Crypto(format!("account-data cipher init failed: {error}")))?;
     let nonce_value = XNonce::from(nonce);
@@ -245,6 +322,14 @@ mod tests {
         )
         .unwrap();
         assert!(!envelope.ciphertext.contains("enabled"));
+        let mut wire = serde_json::to_value(&envelope).unwrap();
+        assert!(wire.get("aad").is_none());
+        wire["aad"] = serde_json::to_value(AccountDataEncryptedValueAad::new(
+            actor(),
+            AccountDataKey::DND_SCHEDULE,
+        ))
+        .unwrap();
+        assert!(serde_json::from_value::<AccountDataEncryptedValue>(wire).is_err());
         assert_eq!(
             open_account_data_value(&secret, &actor(), AccountDataKey::DND_SCHEDULE, &envelope)
                 .unwrap(),
@@ -302,7 +387,7 @@ mod tests {
 
     #[test]
     fn account_data_value_accepts_registered_multi_segment_private_key() {
-        let account_data_key = "ak.saved.v1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
+        let account_data_key = "ak.saved.v1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA";
         let envelope = seal_account_data_value_with_nonce(
             &[17u8; 32],
             &actor(),
@@ -315,5 +400,79 @@ mod tests {
             open_account_data_value(&[17u8; 32], &actor(), account_data_key, &envelope).unwrap(),
             serde_json::json!({"saved": true})
         );
+    }
+
+    #[test]
+    fn account_data_rejects_unregistered_or_ambiguous_inputs() {
+        for key in [
+            "ak.unknown",
+            "ak.push_rules.extra",
+            "ak.account.invite_delivery",
+            "ak.contacts.realm",
+            "ak.contacts.actor.raw",
+            "ak.notifications.inbox.raw",
+            "ak.saved.v1:a:b",
+            "ak.scheduled_send.v1:id",
+            "ak.tags.realm.x",
+            "ak.sidecar.view_state.v1:missing",
+            "ak.draft.v1:message:bad:compose",
+        ] {
+            assert!(
+                derive_account_data_value_key(&[0; 32], &actor(), key).is_err(),
+                "{key}"
+            );
+        }
+    }
+
+    #[test]
+    fn encrypted_account_data_matches_independent_cas_vector() {
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/account-data-cas-convergence-fixture.json",
+        )
+        .unwrap();
+        let kat = &fixture["encrypted_value_kat"];
+        let secret: [u8; 32] = base64url_decode(kat["account_secret"].as_str().unwrap())
+            .unwrap()
+            .try_into()
+            .unwrap();
+        let owner: ActorId = serde_json::from_value(kat["context"]["actor_id"].clone()).unwrap();
+        let key = kat["context"]["account_data_key"].as_str().unwrap();
+        let expected: AccountDataEncryptedValue =
+            serde_json::from_value(kat["envelope"].clone()).unwrap();
+        let nonce = base64url_decode(&expected.nonce)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        assert_eq!(
+            canonical_aad(&AccountDataEncryptedValueAad::new(owner.clone(), key)).unwrap(),
+            kat["aad_utf8"].as_str().unwrap().as_bytes()
+        );
+        assert_eq!(
+            seal_account_data_value_with_nonce(&secret, &owner, key, &kat["plaintext"], nonce)
+                .unwrap(),
+            expected
+        );
+        assert_eq!(
+            open_account_data_value(&secret, &owner, key, &expected).unwrap(),
+            kat["plaintext"]
+        );
+        let cases = kat["negative_cases"].as_array().unwrap();
+        assert!(cases.len() >= 7);
+        for bad in cases {
+            let owner = serde_json::from_value(bad["context"]["actor_id"].clone()).unwrap();
+            let key = bad["context"]["account_data_key"].as_str().unwrap();
+            let before_open = bad["reject_at"] == "before_open";
+            match serde_json::from_value::<AccountDataEncryptedValue>(bad["envelope"].clone()) {
+                Err(_) => assert!(before_open),
+                Ok(value) => {
+                    let error = open_account_data_value(&secret, &owner, key, &value).unwrap_err();
+                    if before_open {
+                        assert!(matches!(error, Error::Protocol(_)), "{error}");
+                    } else {
+                        assert!(matches!(error, Error::Crypto(_)), "{error}");
+                    }
+                }
+            }
+        }
     }
 }

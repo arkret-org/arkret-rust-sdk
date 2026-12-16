@@ -85,7 +85,7 @@ fn controller_and_runtime_keep_distinct_rfc_credentials_in_one_scope() {
     let scope = realm_scope();
     let controller = identity();
     let controller_actor = controller.actor_id.clone();
-    let runtime = ArkretMlsIdentity::new_agent(
+    let runtime = ArkretMlsIdentity::new_test_agent(
         ActorId::account(arkret_wire::AccountId::new(
             DidCoreId::new("ak:did_core:web:controlled-agent.example").unwrap(),
             controller_actor.as_account_id().unwrap().station_id.clone(),
@@ -889,7 +889,7 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
     };
     let genesis = binding_for(None, 0, 0, 0);
     let binding = binding_for(Some(event(1)), 0, 1, 1);
-    let agent = ArkretMlsIdentity::new_agent(
+    let agent = ArkretMlsIdentity::new_test_agent(
         ActorId::account(arkret_wire::AccountId::new(
             DidCoreId::new("ak:did_core:web:mls-agent.example").unwrap(),
             DidCoreId::new("ak:did_core:web:mls-fixture-station.example").unwrap(),
@@ -1383,7 +1383,7 @@ fn assert_agent_runtime_repair(same_signing_key: bool) {
         DidCoreId::new("ak:did_core:web:mls-fixture-station.example").unwrap(),
     ));
     let runtime = |number: u8, key_number: u8| {
-        ArkretMlsIdentity::new_agent(
+        ArkretMlsIdentity::new_test_agent(
             actor.clone(),
             arkret_wire::DidUrl::new(format!("did:web:mls-agent.example#runtime-{key_number}"))
                 .unwrap(),
@@ -2123,9 +2123,9 @@ fn application_header(
 ) -> EventContentPreEncryptionHeader {
     use arkret_models_collaboration::events_payloads::message::ContentBlock;
     use arkret_models_crypto::{
-        ContentContext, ContentEncryptionAlgorithm, ContentEndpoint, ContentProtection,
-        ContentPurpose, ContentRootContext, ContentRootSecret, EventContentMaterial,
-        EventContentRoutingContext, MlsPayloadType,
+        ContentEncryptionAlgorithm, ContentEndpoint, ContentProtection, ContentPurpose,
+        ContentRootContext, ContentRootSecret, EventContentMaterial, EventContentRoutingContext,
+        MlsPayloadType,
     };
     let root_context = ContentRootContext {
         effective_scope: group.scope().clone(),
@@ -2166,9 +2166,8 @@ fn application_header(
             agent_key_authorize_event_id.clone(),
         ),
     };
-    let context = ContentContext {
+    let context = arkret_models_crypto::ContentKdfContext {
         root_ref: arkret_crypto::content_history::content_root_ref(&root, &root_context).unwrap(),
-        root_context,
         purpose: ContentPurpose::EventBody,
         encryption_scheme: EncryptedPayloadScheme::EpochContentAead,
         encryption_algorithm: ContentEncryptionAlgorithm::Aes128Gcm,
@@ -2179,7 +2178,9 @@ fn application_header(
             signature_key_base64url: encode(group.identity.signer.public()),
         },
         content_key_salt: arkret_crypto::content_history::fresh_content_key_salt().unwrap(),
-    };
+    }
+    .resolve(root_context)
+    .unwrap();
     let key = arkret_crypto::content_history::derive_content_key(&root, &context).unwrap();
     let key_commitment =
         arkret_crypto::content_history::content_key_commitment(&context, &key).unwrap();

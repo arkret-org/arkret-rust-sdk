@@ -60,13 +60,11 @@ where
 #[test]
 fn delivery_status_response_matches_the_published_closed_fragment() {
     const FILE: &str = "service-operation-dtos.schema.json";
-    const EVENT: &str = "ak:event:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9";
 
     assert_schema_and_serde::<EventDeliveryStatusResponseBody>(
         FILE,
         "#/$defs/EventDeliveryStatusResponseBody",
         json!({
-            "event_id": EVENT,
             "targets": [
                 {
                     "target_id": "A_frozen_target_0001",

@@ -5,6 +5,7 @@
 // Input: schemas/common-ids.schema.json
 // Input: schemas/content-encryption.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/endpoint-auth-bundle.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
@@ -68,8 +69,6 @@ pub struct AgentActionRequestPayload {
     pub request_canonical_digest: Hash,
     #[serde(with = "canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
-    #[serde(with = "canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_deactivate_payload`.
@@ -143,7 +142,7 @@ pub struct AgentKeyAuthorizePayload {
     #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
     pub key_id: NonEmptyString,
     pub verification_method: DidUrl,
-    pub public_key: crate::governance::agent_artifacts::PublicKey,
+    pub public_key: crate::agent_scope::AgentRuntimePublicKey,
     pub accountable_principal_id: DidCoreId,
     pub agent_key_scope: AgentKeyScope,
     pub audience: Vec<String>,
@@ -164,6 +163,12 @@ pub struct AgentKeyAuthorizePayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
     pub expected_control_commit_id: StreamCommitId,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub endpoint_capability_cert: Option<EndpointCapabilityCert>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_key_revoke_payload`.

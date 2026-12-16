@@ -4,7 +4,7 @@ use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_wire::base64url::base64url_encode;
 use arkret_wire::{
     AccountDataKey, ActorId, BlobRef, CallId, DeviceId, DidCoreId, EventId,
-    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, Hlc, RealmId, Result, ScheduledSendId, SchemaId,
+    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hlc, RealmId, Result, ScheduledSendId, SchemaId,
     ScopeRef, StrandId, WireError, canonical,
 };
 use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
@@ -266,6 +266,7 @@ impl RsvpResponse {
 #[serde(deny_unknown_fields)]
 pub struct RsvpEntry {
     /// Exactly one `ak:event:` typed ID for the schedule winner observed.
+    #[serde(rename = "schedule_basis_event_ids")]
     pub schedule_basis_refs: Vec<EventId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response: Option<RsvpResponse>,
@@ -325,7 +326,7 @@ mod rsvp_entry_tests {
         };
         entry.validate().unwrap();
         assert_eq!(
-            serde_json::to_value(&entry).unwrap()["schedule_basis_refs"],
+            serde_json::to_value(&entry).unwrap()["schedule_basis_event_ids"],
             json!([EVENT])
         );
         let mut empty = entry.clone();
@@ -342,6 +343,7 @@ mod rsvp_entry_tests {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RsvpSetPayload {
+    #[serde(rename = "event_strand_id")]
     pub event_ref: StrandId,
     /// `None` is the whole series; `Some` is a canonical recurrence instance
     /// key produced by [`CalendarEventFields::canonical_occurrence_key`].
@@ -1436,38 +1438,19 @@ impl FileTransferRecord {
             WireError::Protocol("file-transfer updated_hlc must be a canonical HLC".to_owned())
         })?;
         canonical::validate_timestamp_canonical(&self.retention_expires_at)?;
-        self.validate_aad_binding()?;
+        self.aad().validate()?;
         self.validate_access_key_delivery_binding()
     }
 
-    fn validate_aad_binding(&self) -> Result<()> {
-        let aad = &self.encryption.aad;
-        if aad.schema != SchemaId::FILE_TRANSFER_V1 {
-            return Err(WireError::Protocol(
-                "file-transfer AAD schema must be ak.schema.file_transfer.v1".to_owned(),
-            ));
+    /// Rebuild the authenticated projection without accepting a second wire copy.
+    pub fn aad(&self) -> FileTransferAad {
+        FileTransferAad {
+            schema: SchemaId::FILE_TRANSFER_V1.to_owned(),
+            purpose: "file_transfer".to_owned(),
+            transfer_id: self.transfer_id.clone(),
+            origin_device_id: self.origin_device_id.clone(),
+            created_at: self.created_at.clone(),
         }
-        if aad.purpose != "file_transfer" {
-            return Err(WireError::Protocol(
-                "file-transfer AAD purpose must be file_transfer".to_owned(),
-            ));
-        }
-        if aad.transfer_id != self.transfer_id {
-            return Err(WireError::Protocol(
-                "file-transfer AAD transfer_id must match record transfer_id".to_owned(),
-            ));
-        }
-        if aad.origin_device_id != self.origin_device_id {
-            return Err(WireError::Protocol(
-                "file-transfer AAD origin_device_id must match record origin_device_id".to_owned(),
-            ));
-        }
-        if aad.created_at != self.created_at {
-            return Err(WireError::Protocol(
-                "file-transfer AAD created_at must match record created_at".to_owned(),
-            ));
-        }
-        Ok(())
     }
 
     fn validate_access_key_delivery_binding(&self) -> Result<()> {
@@ -1551,6 +1534,7 @@ pub enum FileTransferAccessVisibility {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileTransferEncryption {
+    #[serde(rename = "encryption_profile")]
     pub scheme: String,
     pub aead_profile: String,
     #[serde(
@@ -1571,7 +1555,6 @@ pub struct FileTransferEncryption {
         skip_serializing_if = "Option::is_none"
     )]
     pub segment_bytes: Option<u32>,
-    pub aad: FileTransferAad,
     pub key_delivery: FileTransferKeyDelivery,
 }
 
@@ -1609,7 +1592,6 @@ impl FileTransferEncryption {
                 "file-transfer nonce material has invalid length".into(),
             ));
         }
-        self.aad.validate()?;
         self.key_delivery.validate()
     }
 }
@@ -1678,24 +1660,22 @@ impl FileTransferKeyDelivery {
 pub struct FileTransferKeyContent {
     pub transfer_id: String,
     pub key_envelope: FileTransferKeyEnvelope,
-    pub expires_at: String,
 }
 
 impl FileTransferKeyContent {
     pub fn validate(&self) -> Result<()> {
         validate_file_transfer_id(&self.transfer_id)?;
-        self.key_envelope.validate()?;
-        Ok(canonical::validate_timestamp_canonical(&self.expires_at)?)
+        self.key_envelope.validate()
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileTransferKeyEnvelope {
+    #[serde(rename = "encryption_profile")]
     pub scheme: String,
     pub enc: String,
     pub ciphertext: String,
-    pub aad_digest: String,
 }
 
 impl FileTransferKeyEnvelope {
@@ -1707,7 +1687,6 @@ impl FileTransferKeyEnvelope {
         }
         validate_base64url("file-transfer key envelope enc", &self.enc)?;
         validate_base64url("file-transfer key envelope ciphertext", &self.ciphertext)?;
-        Hash::new(self.aad_digest.clone())?;
         Ok(())
     }
 }

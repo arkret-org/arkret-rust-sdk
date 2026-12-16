@@ -119,14 +119,12 @@ fn simple_window(
             && c.effect == GrantConstraintEffect::Allow
             && (c.applies_to_actions.is_empty() || c.applies_to_actions.iter().any(|a| a == action))
     }) {
-        if constraint.expires_after_ms.is_some()
+        if constraint.recurrence.as_ref().is_some_and(|recurrence| {
             // A bounded daily UTC child window only narrows its outer interval.
             // A recurring source cannot prove uninterrupted coverage of that interval.
-            || constraint.recurrence.as_ref().is_some_and(|recurrence| {
-                source_accepted_at.is_some()
-                    || !crate::grant_evaluation::is_daily_utc_window(recurrence)
-            })
-        {
+            source_accepted_at.is_some()
+                || !crate::grant_evaluation::is_daily_utc_window(recurrence)
+        }) {
             return Err(AuthorityError::Unproved);
         }
         if let Some(duration_ms) = constraint.max_session_duration_ms
@@ -193,77 +191,10 @@ pub(super) fn issuer_grant_contributes(
     contributes(grant, issuer_action, resource)
 }
 
-/// Scope applies to the signed delegation edge. Current business permissions
-/// still come from every contributing ancestor at the operation cut.
-pub(super) fn check_delegation_scope(
-    source: &CapabilityGrant,
-    child: &CapabilityGrantCreateBody,
-    managed_subject: Option<&arkret_wire::ActorId>,
-) -> Result<(), AuthorityError> {
-    for rule in &source.constraints {
-        if rule.constraint_kind != GrantConstraintKind::AuthorityControl
-            || rule.constraint_subkind.is_some()
-            || rule.effect != GrantConstraintEffect::Allow
-            || (!rule.applies_to_actions.is_empty()
-                && !child
-                    .actions
-                    .iter()
-                    .any(|a| rule.applies_to_actions.contains(a)))
-        {
-            continue;
-        }
-        match rule.authority_scope.as_deref() {
-            None | Some("narrowing_only") => continue,
-            Some("same_scope") => {}
-            Some(_) => return Err(AuthorityError::UnsupportedScope),
-        }
-        let same_actions = source.actions.iter().collect::<BTreeSet<_>>()
-            == child.actions.iter().collect::<BTreeSet<_>>();
-        let covers = |outer: &[WireResourceSelector], inner: &[WireResourceSelector]| {
-            inner.iter().all(|target| {
-                outer
-                    .iter()
-                    .any(|selector| super::resource_selector_covers(selector, target))
-            })
-        };
-        if !same_actions
-            || !covers(&source.resources, &child.resources)
-            || !covers(&child.resources, &source.resources)
-            || !source.constraints.iter().all(|parent| {
-                child.constraints.iter().any(|candidate| {
-                    if parent == candidate {
-                        return true;
-                    }
-                    if parent.constraint_kind == GrantConstraintKind::AuthorityControl
-                        && parent.constraint_subkind.is_none()
-                        && parent.effect == GrantConstraintEffect::Allow
-                    {
-                        // The separate depth and terminal checks prove these
-                        // two signed permissions narrow. Retain all other terms.
-                        let mut expected = parent.clone();
-                        expected.max_authority_depth = candidate.max_authority_depth;
-                        expected.authority_regrant_allowed = candidate.authority_regrant_allowed;
-                        return expected == *candidate;
-                    }
-                    managed_subject.is_some_and(|subject| {
-                        parent.constraint_subkind
-                            == Some(super::GrantConstraintSubkind::AppletAuthority)
-                            && super::retained(parent, candidate, subject)
-                    })
-                })
-            })
-        {
-            return Err(AuthorityError::ScopeMismatch);
-        }
-    }
-    Ok(())
-}
-
 fn ordinary_parent_controls(
     parent: &CapabilityGrant,
     child: &CapabilityGrantCreateBody,
 ) -> Result<(), AuthorityError> {
-    check_delegation_scope(parent, child, None)?;
     let controls = parent
         .constraints
         .iter()
@@ -355,6 +286,9 @@ pub fn validate_grant_admission(
     if sources.contains_key(&GrantId::from_event_id(&accepting.event_ref)) {
         return Err(AuthorityError::Coverage);
     }
+    child
+        .validate_action_constraints()
+        .map_err(|_| AuthorityError::Coverage)?;
     child
         .validate_owned_agent_shape()
         .map_err(|_| AuthorityError::Regrant)?;
@@ -487,7 +421,7 @@ pub fn validate_grant_admission(
                             accepting.committed_at,
                             &source_current,
                             super::SourceWindow::Action,
-                            Some(&child.issuer_id),
+                            &BTreeMap::new(),
                         )?;
                         budget_end = bounds.expires_at;
                         for ancestor in ancestors {

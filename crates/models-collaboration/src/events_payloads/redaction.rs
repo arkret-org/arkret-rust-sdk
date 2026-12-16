@@ -147,7 +147,7 @@ pub fn redaction_tombstone_message_value(
         .filter(|value| !value.is_empty())
     {
         object.insert(
-            "redaction_ref".to_owned(),
+            "redaction_event_id".to_owned(),
             Value::String(redaction_ref.to_owned()),
         );
     }

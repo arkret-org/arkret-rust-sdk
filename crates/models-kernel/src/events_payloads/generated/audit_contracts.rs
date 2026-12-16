@@ -12,7 +12,6 @@
 #[serde(deny_unknown_fields)]
 pub struct AuditAccessedPayload {
     pub access_kind: AuditAccessedKind,
-    pub writer_actor_id: ActorId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub target_actor_id: Option<ActorId>,

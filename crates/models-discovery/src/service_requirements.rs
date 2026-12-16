@@ -261,7 +261,7 @@ mod tests {
         ServiceRequirements::new()
             .service_kind(ServiceKind::DirectoryService)
             .operation_binding(
-                ServiceOperationId::FindDirectoryReadSearchRealmsV1,
+                ServiceOperationId::FindDirectoryRealmReadSearchV1,
                 BindingKind::HttpJson,
             )
             .verify(&description)
@@ -283,8 +283,13 @@ mod tests {
         let service_kind = ServiceKind::PushGateway;
         // The three `ak.edge.push.*` operations registered in
         // `operation-registry.json` MUST all be advertisable by a push gateway.
-        assert!(service_kind.permits_operation("ak.edge.push.command.register_device.v1"));
-        assert!(service_kind.permits_operation("ak.edge.push.command.unregister_device.v1"));
+        assert!(
+            service_kind.permits_operation("ak.edge.push.device_registration.command.register.v1")
+        );
+        assert!(
+            service_kind
+                .permits_operation("ak.edge.push.device_registration.command.unregister.v1")
+        );
         assert!(service_kind.permits_operation("ak.edge.push.command.notify.v1"));
         // Operations outside the `ak.edge.push.` surface (e.g. applet or
         // self-API operations) MUST NOT be advertisable by a push gateway.

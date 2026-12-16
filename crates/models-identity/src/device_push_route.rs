@@ -1,6 +1,6 @@
 //! Account-private device push-route event payloads.
 
-use arkret_wire::{AccountId, DeviceId, DidCoreId, PushTargetId};
+use arkret_wire::{AccountId, DeviceId, DidCoreId, Hash};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
@@ -25,7 +25,7 @@ pub struct DevicePushRouteActivePayload {
     pub device_id: DeviceId,
     pub push_route: String,
     pub expected_server_revision: u64,
-    pub push_target_id: PushTargetId,
+    pub registration_intent_digest: Hash,
     pub push_gateway_id: DidCoreId,
     pub encryption_key: String,
     pub capabilities: Vec<String>,
@@ -50,6 +50,7 @@ pub struct DevicePushRouteRevokedPayload {
     pub device_id: DeviceId,
     pub push_route: String,
     pub expected_server_revision: u64,
+    pub registration_intent_digest: Hash,
     pub revoked: PushRouteRevokedMarker,
     #[serde(
         default,

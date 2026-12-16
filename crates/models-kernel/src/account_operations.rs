@@ -30,6 +30,7 @@ pub struct AccountView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<AccountMaterializedProfile>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(rename = "server_administrator_enabled")]
     pub is_server_admin: bool,
 }
 

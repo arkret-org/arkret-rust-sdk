@@ -570,14 +570,11 @@ fn approval_discharged(
     if constraint.constraint_kind != GrantConstraintKind::ClaimBased
         || !matches!(
             constraint.constraint_subkind,
-            Some(GrantConstraintSubkind::Approval | GrantConstraintSubkind::Accountability)
+            Some(GrantConstraintSubkind::Approval)
         )
         || !constraint.extensions.is_empty()
         || constraint.condition.is_some()
         || !approval_only_constraint(constraint)
-        || constraint
-            .evaluation_class
-            .is_some_and(|class| Some(class) != canonical_evaluation_class(constraint))
     {
         return false;
     }
@@ -589,11 +586,22 @@ fn approval_discharged(
     {
         return true;
     }
-    let required = constraint.approval_required == Some(true)
-        || constraint.guardian_approval_required == Some(true)
-        || constraint.controller_approval_required == Some(true);
-    if !required && constraint.accountability_required != Some(true) {
+    if constraint.approval_required != Some(true) {
         return true;
+    }
+    // The supplied proof represents a verified quorum at the authority cut.
+    // Even a trusted proof cannot expand a grant's declared roster.
+    let roster = constraint
+        .approval_principal_ids
+        .iter()
+        .collect::<std::collections::BTreeSet<_>>();
+    if constraint
+        .approval_threshold
+        .unwrap_or_default()
+        .required_votes(roster.len() as u64)
+        .is_none()
+    {
+        return false;
     }
     let Ok(digest) = arkret_canonical::canonical_sha256(constraint) else {
         return false;
@@ -609,9 +617,6 @@ fn approval_discharged(
 /// constraints retain their original fail-closed evaluation; a signature does
 /// not establish temporal, resource, claim, or accountability predicates.
 fn approval_only_constraint(constraint: &GrantConstraint) -> bool {
-    if constraint.accountability_required == Some(true) {
-        return false;
-    }
     let Ok(serde_json::Value::Object(fields)) = serde_json::to_value(constraint) else {
         return false;
     };
@@ -622,17 +627,12 @@ fn approval_only_constraint(constraint: &GrantConstraint) -> bool {
                 | "constraint_kind"
                 | "constraint_subkind"
                 | "effect"
-                | "evaluation_class"
                 | "applies_to_actions"
                 | "approval_required"
-                | "guardian_approval_required"
-                | "controller_approval_required"
-                | "approval_mode"
                 | "approval_principal_ids"
                 | "approval_relation"
                 | "approval_threshold"
                 | "timeout_ms"
-                | "accountability_required"
         )
     })
 }
@@ -841,7 +841,7 @@ fn admits(
             let Some((realm, bytes)) = &operation.facts.blob_upload else {
                 return Tri::Unknown;
             };
-            if action != arkret_wire::ServiceOperationId::SELF_BLOB_UPLOAD_CREATE_V1
+            if action != arkret_wire::ServiceOperationId::SELF_BLOB_COMMAND_UPLOAD_V1
                 || operation.target != &WireResourceSelector::realm(realm.clone())
             {
                 return Tri::Unknown;
@@ -858,17 +858,11 @@ fn admits(
 }
 
 /// Families and fields this Station evaluates. Extension families whose
-/// profile it does not declare (`constraint-schema.md` §2.2, §19), a declared
-/// `evaluation_class` other than the canonical one (§2.3) and `x_` extension
-/// members fail closed.
 fn constraint_is_evaluable(constraint: &GrantConstraint) -> bool {
     if !constraint.extensions.is_empty() {
         return false;
     }
-    let canonical = canonical_evaluation_class(constraint);
-    if let Some(declared) = constraint.evaluation_class
-        && Some(declared) != canonical
-    {
+    if canonical_evaluation_class(constraint).is_none() {
         return false;
     }
     match (constraint.constraint_kind, constraint.constraint_subkind) {
@@ -880,7 +874,6 @@ fn constraint_is_evaluable(constraint: &GrantConstraint) -> bool {
                 .constraint_id
                 .clone_from(&constraint.constraint_id);
             supported.constraint_subkind = Some(GrantConstraintSubkind::Resource);
-            supported.evaluation_class = constraint.evaluation_class;
             supported.blob_max_bytes = constraint.blob_max_bytes;
             constraint.blob_max_bytes.is_some() && &supported == constraint
         }
@@ -938,18 +931,12 @@ fn canonical_evaluation_class(constraint: &GrantConstraint) -> Option<Evaluation
                 EvaluationClass::External
             }
             (Kind::Quota, Some(Subkind::Resource)) => EvaluationClass::Stateless,
-            (Kind::ClaimBased, Some(Subkind::Accountability)) => EvaluationClass::GrantLocal,
             (Kind::ClaimBased, Some(Subkind::Claim | Subkind::Approval)) => {
                 EvaluationClass::External
             }
             (Kind::Confidentiality, Some(Subkind::Visibility)) => EvaluationClass::RealmState,
-            // §12.2: the static and the scope-state parts of an encryption
-            // constraint classify differently; either declaration is canonical.
-            (Kind::Confidentiality, Some(Subkind::Encryption)) => {
-                return constraint
-                    .evaluation_class
-                    .or(Some(EvaluationClass::Stateless));
-            }
+            // Encryption may require scope facts. Never cache an unverified branch as stateless.
+            (Kind::Confidentiality, Some(Subkind::Encryption)) => EvaluationClass::RealmState,
             _ => return None,
         },
     )
@@ -992,11 +979,7 @@ fn temporal_matches(
     else {
         return Tri::Unknown;
     };
-    let mut result = if constraint.expires_after_ms.is_some() {
-        Tri::Unknown
-    } else {
-        Tri::Yes
-    };
+    let mut result = Tri::Yes;
     let sessionless = operation.facts.issuance_budget.is_none()
         && operation.facts.session_budget.is_none()
         && operation.facts.sessionless_operation.as_ref().is_some_and(
@@ -1009,7 +992,6 @@ fn temporal_matches(
     if sessionless
         && constraint.max_session_duration_ms.is_some()
         && constraint.max_duration_ms.is_none()
-        && constraint.expires_after_ms.is_none()
         && constraint.not_before.is_none()
         && constraint.expires_at.is_none()
         && constraint.recurrence.is_none()
@@ -2049,6 +2031,9 @@ pub fn resource_selector_covers(
     child: &WireResourceSelector,
 ) -> bool {
     use arkret_wire::ResourceSelectorKind;
+    if parent.validate().is_err() || child.validate().is_err() {
+        return false;
+    }
     if matches!(
         parent.kind,
         ResourceSelectorKind::RealmActor | ResourceSelectorKind::RealmGhost
@@ -2095,7 +2080,11 @@ pub fn resource_selector_covers(
         return true;
     }
     parent_value.iter().all(|(key, value)| {
-        matches!(key.as_str(), "kind" | "match_scope" | "realm_id")
+        matches!(key.as_str(), "kind" | "realm_id")
+            || (key == "space_id"
+                && parent.kind == ResourceSelectorKind::Space
+                && value == "*"
+                && child.space_id.is_some())
             || child_value.get(key) == Some(value)
     })
 }

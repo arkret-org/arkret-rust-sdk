@@ -86,7 +86,7 @@ pub fn open_whole_file_attachment(
     let nonce = vec![0_u8; nonce_len];
     let counter = 0_u64;
     let aad = canonical_json_bytes(&json!({
-        "scheme": file.scheme, "alg":file.encryption_algorithm, "key_ref":file.key_ref,
+        "encryption_profile": file.scheme, "alg":file.encryption_algorithm, "key_ref":file.key_ref,
         "epoch":epoch.epoch.to_string(), "content_key_salt":file.content_key_salt,
         "purpose":"blob-attachment", "aead_profile":epoch.cipher_suite,
         "producer":file.producer,"key_commitment":file.key_commitment,
@@ -145,13 +145,10 @@ pub fn fresh_content_key_salt() -> Result<AttachmentContentKeySalt> {
 /// Encrypted attachment envelope, matching
 /// `blob.schema.json#/$defs/encrypted_attachment`.
 ///
-/// `Option` fields distinguish the two `scheme` shapes:
-/// - whole-file carries `nonce`;
-/// - streaming carries `nonce_prefix` and `segment_bytes`; the segment count is derived from
-///   `size_bytes`.
-///
-/// All serde `rename`s match the schema exactly; absent optionals are skipped.
+/// Only stream descriptors carry segment_bytes. Both shapes use implicit zero
+/// nonces under single-use keys derived from content_key_salt.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 struct AttachmentEnvelopeFields {
     /// Content-addressed reference whose embedded digest covers the exact
     /// stored ciphertext bytes.
@@ -159,6 +156,7 @@ struct AttachmentEnvelopeFields {
     /// Always `true`.
     pub encrypted: bool,
     /// Construction scheme (`SCHEME_STREAM` for the v1 chunked binding).
+    #[serde(rename = "encryption_profile")]
     pub scheme: String,
     /// AEAD algorithm id.
     pub encryption_algorithm: String,
@@ -173,13 +171,6 @@ struct AttachmentEnvelopeFields {
     /// Declared media type.
     pub media_type: String,
 
-    /// Whole-file: base64url of the 24-byte AEAD nonce.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nonce: Option<String>,
-
-    /// Streaming: base64url of the 19-byte per-object random nonce prefix.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nonce_prefix: Option<String>,
     /// Streaming: segment size in bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub segment_bytes: Option<u32>,
@@ -215,18 +206,10 @@ pub struct StreamEncryptParams {
     pub segment_bytes: u32,
 }
 
-/// Freeze this per-object prefix before starting incremental encryption.
-pub fn fresh_stream_nonce_prefix() -> Result<[u8; NONCE_PREFIX_LEN]> {
-    let mut prefix = [0; NONCE_PREFIX_LEN];
-    getrandom::fill(&mut prefix).map_err(|e| Error::Crypto(e.to_string()))?;
-    Ok(prefix)
-}
-
 /// Incremental producer with no plaintext or ciphertext accumulation.
 pub struct StreamEncryptor {
     cipher: XChaCha20Poly1305,
     parameters: StreamEncryptParams,
-    prefix: [u8; NONCE_PREFIX_LEN],
     epoch: u64,
     key_commitment: arkret_wire::Hash,
     size: u64,
@@ -241,7 +224,6 @@ impl StreamEncryptor {
         size: u64,
         key: &[u8; 32],
         parameters: &StreamEncryptParams,
-        frozen_prefix: [u8; NONCE_PREFIX_LEN],
         resolver: &impl AttachmentGroupStateEpochResolver,
     ) -> Result<Self> {
         parameters.content_context.validate()?;
@@ -263,11 +245,9 @@ impl StreamEncryptor {
                 "producer context is not stream XChaCha20-Poly1305",
             ));
         }
-        let _ = frozen_prefix;
         Ok(Self {
             cipher: cipher_from_key(key)?,
             parameters: parameters.clone(),
-            prefix: [0u8; NONCE_PREFIX_LEN],
             epoch: state.epoch,
             key_commitment: crate::key_commitment::content_key_commitment_sha256(
                 &parameters.content_context,
@@ -294,7 +274,7 @@ impl StreamEncryptor {
             ));
         }
         let last = self.next == self.count - 1;
-        let nonce = segment_nonce(&self.prefix, self.next, last);
+        let nonce = segment_nonce(self.next, last);
         let context = StreamSegmentAadContext {
             key_ref: &self.parameters.key_ref,
             content_key_salt: &self.parameters.content_context.content_key_salt,
@@ -339,8 +319,6 @@ impl StreamEncryptor {
             key_commitment: self.key_commitment,
             size_bytes: self.size,
             media_type: self.parameters.media_type,
-            nonce: None,
-            nonce_prefix: None,
             segment_bytes: Some(self.parameters.segment_bytes),
         })
     }
@@ -400,14 +378,9 @@ fn cipher_from_key(content_key: &[u8; 32]) -> Result<XChaCha20Poly1305> {
         .map_err(|_| Error::Crypto("invalid XChaCha20-Poly1305 key length".to_owned()))
 }
 
-/// `nonce = nonce_prefix(19) || u32_be(segment_index) || last_segment_flag` (§3.3.2).
-fn segment_nonce(
-    nonce_prefix: &[u8; NONCE_PREFIX_LEN],
-    segment_index: u32,
-    last: bool,
-) -> [u8; N_AEAD] {
+/// `nonce = zero_bytes(19) || u32_be(segment_index) || last_segment_flag` (§3.3.2).
+fn segment_nonce(segment_index: u32, last: bool) -> [u8; N_AEAD] {
     let mut nonce = [0u8; N_AEAD];
-    nonce[..NONCE_PREFIX_LEN].copy_from_slice(nonce_prefix);
     nonce[NONCE_PREFIX_LEN..NONCE_PREFIX_LEN + 4].copy_from_slice(&segment_index.to_be_bytes());
     nonce[N_AEAD - 1] = if last { FLAG_LAST } else { FLAG_NORMAL };
     nonce
@@ -431,7 +404,7 @@ fn stream_segment_aad(
     last: bool,
 ) -> Result<Vec<u8>> {
     let map: BTreeMap<&str, Value> = BTreeMap::from([
-        ("scheme", json!(SCHEME_STREAM)),
+        ("encryption_profile", json!(SCHEME_STREAM)),
         ("key_ref", json!(context.key_ref)),
         ("content_key_salt", json!(context.content_key_salt)),
         ("producer", json!(context.producer)),
@@ -471,13 +444,8 @@ pub fn encrypt_stream(
     resolver: &impl AttachmentGroupStateEpochResolver,
 ) -> Result<(Vec<u8>, EncryptedAttachment)> {
     let count = stream_segment_count(plaintext.len() as u64, parameters.segment_bytes)?;
-    let mut encoder = StreamEncryptor::new(
-        plaintext.len() as u64,
-        content_key,
-        parameters,
-        fresh_stream_nonce_prefix()?,
-        resolver,
-    )?;
+    let mut encoder =
+        StreamEncryptor::new(plaintext.len() as u64, content_key, parameters, resolver)?;
     let mut ciphertext = Vec::new();
     for index in 0..count {
         let start = index as usize * parameters.segment_bytes as usize;
@@ -496,7 +464,6 @@ pub fn encrypt_stream(
 /// presence checks so the hot path only does AEAD + sequencing.
 struct StreamContext {
     cipher: XChaCha20Poly1305,
-    nonce_prefix: [u8; NONCE_PREFIX_LEN],
     key_ref: EncryptedAttachmentKeyRef,
     content_key_salt: AttachmentContentKeySalt,
     producer: ContentEndpoint,
@@ -554,8 +521,6 @@ impl StreamContext {
         }
         let epoch = state.epoch;
 
-        let nonce_prefix = [0u8; NONCE_PREFIX_LEN];
-
         let expected_digest = env
             .blob_ref
             .strip_prefix("ak:blob:")
@@ -564,7 +529,6 @@ impl StreamContext {
 
         Ok(Self {
             cipher: cipher_from_key(content_key)?,
-            nonce_prefix,
             key_ref: env.key_ref.clone(),
             content_key_salt: env.content_key_salt.clone(),
             producer: env.producer.clone(),
@@ -714,7 +678,7 @@ impl StreamDecryptor {
         }
 
         // §3.3.6 (2): per-segment AEAD with the §3.3.2 nonce and §3.3.3 AAD.
-        let nonce = segment_nonce(&self.ctx.nonce_prefix, segment_index, last);
+        let nonce = segment_nonce(segment_index, last);
         let aad_context = StreamSegmentAadContext {
             key_ref: &self.ctx.key_ref,
             content_key_salt: &self.ctx.content_key_salt,
@@ -898,16 +862,23 @@ mod tests {
     }
 
     #[test]
-    fn incremental_producer_reuses_a_frozen_prefix_and_commits_every_segment() {
+    fn segment_nonce_has_implicit_zero_prefix_and_authenticated_final_flag() {
+        let nonce = segment_nonce(0x10203, true);
+        assert_eq!(&nonce[..19], &[0; 19]);
+        assert_eq!(&nonce[19..], &[0, 1, 2, 3, 1]);
+        assert_eq!(segment_nonce(0, false), [0; 24]);
+    }
+
+    #[test]
+    fn incremental_producer_reproduces_exact_retries_and_commits_every_segment() {
         for suite in [DigestSuite::Sha256, DigestSuite::Blake3] {
             let mut parameters = parameters(MIN_SEGMENT_SIZE);
             parameters.digest_suite = suite;
             let size = 257 * u64::from(MIN_SEGMENT_SIZE) + 7;
-            let prefix = [23; 19];
             let mut first =
-                StreamEncryptor::new(size, &key(), &parameters, prefix, &winning_epoch).unwrap();
+                StreamEncryptor::new(size, &key(), &parameters, &winning_epoch).unwrap();
             let mut retry =
-                StreamEncryptor::new(size, &key(), &parameters, prefix, &winning_epoch).unwrap();
+                StreamEncryptor::new(size, &key(), &parameters, &winning_epoch).unwrap();
             let mut hasher = ContentHasher::new(suite);
             let mut parts = Vec::new();
             for index in 0..258 {
@@ -937,7 +908,7 @@ mod tests {
             decryptor.finish().unwrap();
         }
         let mut invalid =
-            StreamEncryptor::new(1025, &key(), &parameters(1024), [1; 19], &winning_epoch).unwrap();
+            StreamEncryptor::new(1025, &key(), &parameters(1024), &winning_epoch).unwrap();
         assert!(invalid.push_segment(&[0; 1023]).is_err());
         assert!(invalid.push_segment(&[0; 1024]).is_err());
         assert!(invalid.finish().is_err());
@@ -1002,7 +973,7 @@ mod tests {
         assert!(decrypt_stream(&ciphertext, &envelope, &key(), &other_genesis).is_err());
         let mut wrong = parameters;
         wrong.content_context.epoch -= 1;
-        assert!(StreamEncryptor::new(1, &key(), &wrong, [0; 19], &winning_epoch).is_err());
+        assert!(StreamEncryptor::new(1, &key(), &wrong, &winning_epoch).is_err());
     }
 
     #[test]
@@ -1383,7 +1354,7 @@ mod tests {
         let raw = r#"{
             "blob_ref": "ak:blob:sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
             "encrypted": true,
-            "scheme": "ak.blob.stream_aead.v1",
+            "encryption_profile": "ak.blob.stream_aead.v1",
             "encryption_algorithm": "mls_exporter_aead_xchacha20poly1305_stream",
             "key_ref": { "algorithm": "MLS", "group_state_ref": "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB" },
             "content_key_salt": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
@@ -1402,10 +1373,13 @@ mod tests {
             stream_segment_count(fields.size_bytes, fields.segment_bytes.unwrap()).unwrap(),
             13
         );
-        assert!(fields.nonce.is_none());
-        assert!(fields.nonce_prefix.is_none());
 
-        // round-trip back to JSON: whole-file-only optionals are skipped.
+        // The descriptor cannot supply its own nonce, even a zero nonce.
+        for (member, bytes) in [("nonce", 24), ("nonce_prefix", 19)] {
+            let mut explicit = serde_json::to_value(&env).unwrap();
+            explicit[member] = json!(base64url_encode(vec![0_u8; bytes]));
+            assert!(serde_json::from_value::<EncryptedAttachment>(explicit).is_err());
+        }
         let value = serde_json::to_value(&env).unwrap();
         assert!(value.get("nonce").is_none());
         assert!(value.get("nonce_prefix").is_none());

@@ -52,13 +52,16 @@ pub struct SessionDescription {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallMediaSelection {
+    #[serde(rename = "audio_enabled")]
     pub audio: bool,
+    #[serde(rename = "video_enabled")]
     pub video: bool,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "screen_share_enabled")]
     pub screen: Option<bool>,
 }
 
@@ -261,6 +264,7 @@ pub struct CallMediaStateSignalData {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "screen_share_enabled")]
     pub screen: Option<ScreenMediaState>,
 }
 

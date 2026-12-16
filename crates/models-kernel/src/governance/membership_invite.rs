@@ -541,13 +541,6 @@ pub struct InviteAcceptPayload {
     pub invite_id: InviteId,
     /// Exact invite_lifecycle state observed before this transition.
     pub expected_state: InviteExpectedState,
-    /// Exact stored directed invitee.
-    ///
-    /// It exists only so the `ak.component.invite.live_target.v1` subject can be
-    /// derived from the signed Event: the projection grammar cannot convert the
-    /// envelope ActorId into an AccountId. It is not a "accept on behalf of"
-    /// entry point — see [`Self::validate_actor`].
-    pub invitee_account_id: AccountId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -559,40 +552,32 @@ pub struct InviteAcceptPayload {
 }
 
 impl InviteAcceptPayload {
-    /// Directed form: carry the stored invitee so the slot release write is
-    /// derivable from this Event alone.
-    pub fn directed(
-        invite_id: InviteId,
-        invitee_account_id: AccountId,
-        expected_state: InviteExpectedState,
-    ) -> Self {
+    /// The envelope Account accepts its own invitation.
+    pub fn directed(invite_id: InviteId, expected_state: InviteExpectedState) -> Self {
         Self {
             invite_id,
             expected_state,
-            invitee_account_id,
             gate_proofs: None,
             extensions: XExtensionMap::default(),
         }
     }
 
     pub fn validate(&self) -> Result<()> {
-        self.invitee_account_id.validate()?;
+        if self.gate_proofs.as_ref().is_some_and(|v| v.len() > 16) {
+            return Err(WireError::Protocol("gate_proofs exceeds 16 entries".into()));
+        }
         Ok(())
     }
 
-    /// `zh/models/governance-objects.md` section 5.3: `invitee_account_id` MUST
-    /// equal the envelope actor's account component. Only the invitee accepts
-    /// their own invite; the field never widens who may accept.
+    /// Admission also checks the authenticated Account against the stored invitation.
     pub fn validate_actor(&self, actor_id: &ActorId) -> Result<()> {
         self.validate()?;
-        let invitee_account_id = &self.invitee_account_id;
-        if actor_id.as_account_id() != Some(invitee_account_id) {
-            return Err(WireError::Protocol(
-                "invite accept payload invitee_account_id must equal the envelope actor account"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
+        actor_id
+            .as_account_id()
+            .ok_or_else(|| {
+                WireError::Protocol("invite acceptance requires an Account actor".into())
+            })?
+            .validate()
     }
 
     pub fn to_value(&self) -> Result<Value> {
@@ -673,15 +658,11 @@ mod invite_accept_payload_tests {
             InviteId::new("ak:invite:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7").unwrap();
         {
             let (state, wire) = (InviteExpectedState::Pending, "pending");
-            let payload = InviteAcceptPayload::directed(
-                invite_id.clone(),
-                AccountId::new(
-                    DidCoreId::new("ak:did_core:web:bob.example").unwrap(),
-                    DidCoreId::new("ak:did_core:web:station.example").unwrap(),
-                ),
-                state,
-            );
+            let payload = InviteAcceptPayload::directed(invite_id.clone(), state);
             let value = payload.to_value().unwrap();
+            let mut extra = value.clone();
+            extra["invitee_account_id"] = serde_json::json!({"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"});
+            assert!(serde_json::from_value::<InviteAcceptPayload>(extra).is_err());
             assert_eq!(value["expected_state"], wire);
             assert_eq!(
                 serde_json::from_value::<InviteAcceptPayload>(value).unwrap(),

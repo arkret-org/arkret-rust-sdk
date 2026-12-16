@@ -119,12 +119,14 @@ pub struct RealmLinkPayload {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commitment: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "counterpart_event_id")]
     pub counterpart_event_ref: Option<arkret_wire::EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edge_nonce: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edge_digest_commitment: Option<arkret_wire::Hash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "evidence_event_ids")]
     pub evidence_refs: Option<Vec<arkret_wire::EventId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
@@ -266,30 +268,21 @@ impl RealmLinkList {
         direction: RealmLinkDirection,
         allow: Option<&[RealmLinkKind]>,
     ) -> Result<()> {
-        validate_realm_links(
-            &self.realm_id,
-            self.direction,
-            &self.links,
-            realm,
-            direction,
-            allow,
-        )
+        if &self.realm_id != realm || self.direction != direction {
+            return Err(WireError::Protocol(
+                "Realm link response binding differs".into(),
+            ));
+        }
+        validate_realm_links(&self.links, realm, direction, allow)
     }
 }
 
 fn validate_realm_links(
-    response_realm: &RealmId,
-    response_direction: RealmLinkDirection,
     links: &[RealmLinkView],
     realm: &RealmId,
     direction: RealmLinkDirection,
     allow: Option<&[RealmLinkKind]>,
 ) -> Result<()> {
-    if response_realm != realm || response_direction != direction {
-        return Err(WireError::Protocol(
-            "Realm link response binding differs".into(),
-        ));
-    }
     let mut seen = std::collections::BTreeSet::new();
     for link in links {
         if let Some(label) = &link.label {
@@ -454,14 +447,7 @@ impl RealmLinkPage {
         allow: Option<&[RealmLinkKind]>,
     ) -> Result<()> {
         self.validate()?;
-        validate_realm_links(
-            &self.realm_id,
-            self.direction,
-            &self.links,
-            realm,
-            direction,
-            allow,
-        )
+        validate_realm_links(&self.links, realm, direction, allow)
     }
 
     pub fn validate(&self) -> Result<()> {

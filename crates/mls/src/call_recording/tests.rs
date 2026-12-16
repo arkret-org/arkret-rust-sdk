@@ -49,11 +49,11 @@ fn shape_receipt(
     let commit = serde_json::from_value(json!({
         "commit_id":arkret_wire::StreamCommitId::from_digest([0x33;32]),
         "stream_ref":{"kind":"realm","realm_id":realm()},
-        "stream_position":position,"previous_commit_ref":if position == 0 { serde_json::Value::Null } else { json!(arkret_wire::StreamCommitId::from_digest([0x22;32])) },
-        "event_ref":event.event_id,"governance_generation":"0","authority_ref":event_id(9),
+        "stream_position":position,"previous_commit_id":if position == 0 { serde_json::Value::Null } else { json!(arkret_wire::StreamCommitId::from_digest([0x22;32])) },
+        "event_id":event.event_id,"governance_generation":"0","authority_ref":event_id(9),
         "committed_at":"2026-11-15T00:00:00.000Z",
-        "signature":{"context":"ak.stream_commit_signature.v1","signature_algorithm":"Ed25519",
-            "verification_method":"did:web:station.example#authority","signed_digest":format!("sha256:{}", "33".repeat(32)),
+        "signature":{
+            "verification_method":"did:web:station.example#authority",
             "created_at":"2026-11-15T00:00:00.000Z","signature":base64url_encode([0u8;64])}
     })).unwrap();
     CommittedEventFullView { event, commit }
@@ -70,7 +70,6 @@ fn material(
 ) {
     let request = MlsGroupStateMaterialRequestBody {
         effective_scope: scope(),
-        mls_group_id: group.group_id(),
         epoch: group.epoch(),
         group_state_event_id: id.clone(),
         caller_actor_id: None,
@@ -82,7 +81,6 @@ fn material(
     };
     let response = MlsGroupStateMaterialResponseBody {
         effective_scope: scope(),
-        mls_group_id: group.group_id(),
         epoch: group.epoch(),
         group_state_event_id: id,
         group_info_ref: request.group_info_ref.clone(),
@@ -116,8 +114,8 @@ fn fixture() -> (
             "cipher_suite":group.group_ciphersuite_canonical_id().unwrap(),
             "group_info_ref":request.group_info_ref,"ratchet_tree_ref":request.ratchet_tree_ref,
             "creator_leaf_authority":{"leaf_signature_key_base64url":base64url_encode(leaf.signature_key),
-                "endpoint":{"kind":"device","device_id":device},"authorization_event_ref":event_id(8)},
-            "governance_binding":binding,"created_at":"2026-11-15T00:00:00.000Z"
+                "endpoint":{"kind":"device","device_id":device},"authorization_event_id":event_id(8)},
+            "governance_binding":binding
         }),
         0,
     );
@@ -140,7 +138,7 @@ fn fixture() -> (
 fn start(q: &EventId) -> (Event, CallRecordingStartPayload) {
     let payload: CallRecordingStartPayload = serde_json::from_value(json!({
         "call_id":arkret_wire::CallId::from_event_id(&event_id(4)),"recording_id":"segment-1",
-        "capture_producer":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},"capture_kind":"recording","mode":"audio","visible_notice":true,
+        "capture_producer":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},"capture_kind":"recording","recording_media_kind":"audio","visible_notice":true,
         "capture_metadata":{"key_ref":{"algorithm":"MLS","group_state_ref":q},
             "retention":{"consent_confirmed":true,"retention_expires_at":"2027-11-15T00:00:00.000Z"}}
     })).unwrap();

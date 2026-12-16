@@ -14,9 +14,9 @@ fn resolves_literal_and_templated_http_operations() {
         Some(ServiceOperationId::SelfStrandReadListV1)
     );
     assert_eq!(
-        ServiceOperationId::from_http_request("GET", "/_arkret/self/committed-events/subscribe"),
+        ServiceOperationId::from_http_request("POST", "/_arkret/self/committed-events/subscribe"),
         Some(ServiceOperationId::SelfCommittedEventStreamSubscribeV1),
-        "a literal route must beat the overlapping event_id placeholder"
+        "subscription uses POST independently of the GET event route"
     );
 }
 
@@ -40,10 +40,10 @@ fn rejects_unknown_method_path_and_empty_placeholder() {
 fn exact_selector_must_belong_to_the_http_route_family() {
     assert!(
         ServiceOperationId::SelfCommittedEventStreamSubscribeV1
-            .matches_http_request("GET", "/_arkret/self/committed-events/subscribe")
+            .matches_http_request("POST", "/_arkret/self/committed-events/subscribe")
     );
     assert!(
         !ServiceOperationId::SelfAccountStreamSubscribeV1
-            .matches_http_request("GET", "/_arkret/self/committed-events/subscribe")
+            .matches_http_request("POST", "/_arkret/self/committed-events/subscribe")
     );
 }

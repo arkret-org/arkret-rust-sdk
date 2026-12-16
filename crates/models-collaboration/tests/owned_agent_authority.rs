@@ -189,7 +189,7 @@ fn project_bootstrap_rejects_private_sidecar_selectors_and_roots() {
         "realm_id":realm["realm_id"],"membership_commit_id":"ak:stream_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB",
         "member_account_id":{"principal_id":"ak:did_core:web:agent.example","station_id":"ak:did_core:web:home.example"},
         "content_intent":{"controller_account_id":{"principal_id":"ak:did_core:web:owner.example","station_id":"ak:did_core:web:home.example"},
-            "controller_membership_commit_id":"ak:stream_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB","agent_key_authorization_ref":context["genesis_event_ref"],
+            "controller_membership_commit_id":"ak:stream_commit:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB","agent_key_authorization_event_id":context["genesis_event_id"],
             "action":"ak.event.read","effective_scope":realm,"request_digest":format!("sha256:{}","a".repeat(64))}
     });
     let accepted = |value: &Value| {

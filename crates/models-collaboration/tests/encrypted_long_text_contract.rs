@@ -12,7 +12,7 @@ fn attachment() -> Value {
     json!({
         "blob_ref": format!("ak:blob:sha256:{}", "ab".repeat(32)),
         "encrypted": true,
-        "scheme": "ak.blob.stream_aead.v1",
+        "encryption_profile": "ak.blob.stream_aead.v1",
         "encryption_algorithm": "mls_exporter_aead_xchacha20poly1305_stream",
         "key_ref": {"algorithm": "MLS", "group_state_ref": "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB"},
         "content_key_salt": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",

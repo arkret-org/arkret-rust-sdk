@@ -381,11 +381,7 @@ fn accepted_create(
         genesis_commit: root_commit.clone(),
         producer_signer_fact: None,
         authority_transitions: vec![],
-        current_generation: 0,
-        current_service_id: service.clone(),
         current_route_record: json!({}),
-        realm_stream_head: head.clone(),
-        bundle_issued_at: timestamp,
         current_assertion: RealmAuthorityCurrentAssertion {
             realm_id,
             current_generation: 0,
@@ -417,7 +413,7 @@ fn absence_snapshot(
     accepted: &MlsCreatorBootstrapAcceptedCreate,
 ) -> arkret_wire::RealmStateSnapshot {
     let root = accepted.authority_root().unwrap();
-    let head = root.realm_stream_head.clone();
+    let head = root.current_assertion.realm_stream_head.clone();
     let signature = root.current_assertion.signature.clone();
     // Structural fixture only; the host must authenticate this carrier.
     arkret_wire::RealmStateSnapshot {
@@ -425,7 +421,7 @@ fn absence_snapshot(
         history_basis: None,
         snapshot_id: arkret_wire::RealmSnapshotId::from_digest([3; 32]),
         realm_id: Some(root.realm_id.clone()),
-        governance_generation: root.current_generation,
+        governance_generation: root.current_assertion.current_generation,
         visible_stream_heads: vec![head.clone()],
         current_state_entries: vec![],
         retention_and_history_floor: arkret_wire::RetentionAndHistoryFloor {
@@ -435,7 +431,7 @@ fn absence_snapshot(
                 oldest_position: 0,
             }],
         },
-        created_at: root.bundle_issued_at,
+        created_at: root.current_assertion.signature.created_at,
         signature,
     }
 }
@@ -450,12 +446,13 @@ fn device_query_fixture(
     serde_json::from_value(json!({
         "device_keys": [{"account_id": intent.owner_actor_id().as_account_id().unwrap(), "device_keys": {
             intent.creator_device_id().as_str(): {
-                "signer_evidence_ref": "ak:signer_evidence:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
+                "signer_evidence_id": "ak:signer_evidence:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 "trust_algorithms": [],
                 "device_projection": {
                     "device_signing_key_did": "did:key:z6MkhHrTbtosB4xyyJM217fS4ry35F7JhZ5oA9uVHErBJDL5",
                     "hpke_key": "hpke-test", "device_authorize_event_id": intent.scope_create_event_id(),
-                    "authorized_generation_ref": 7, "device_status": "active",
+                    "authorized_device_generation": 7, "device_status": "active",
                     "attested_at": arkret_canonical::format_timestamp_canonical(now), "expires_at": arkret_canonical::format_timestamp_canonical(now + chrono::TimeDelta::minutes(5)),
                     "authorization_window": {"not_before": arkret_canonical::format_timestamp_canonical(now), "expires_at": null}
                 }
@@ -463,7 +460,7 @@ fn device_query_fixture(
         }}],
         "failures": [],
         "device_generations": [{"account_id": intent.owner_actor_id().as_account_id().unwrap(),
-            "generation_state": {"current_device_generation_ref": 7}}]
+            "generation_state": {"current_device_generation": 7}}]
     })).unwrap()
 }
 
@@ -474,7 +471,12 @@ fn pinned_fixture(
     let device = MlsCreatorBootstrapDeviceAuthority::from_self_keys_query(
         intent,
         &device_query_fixture(intent),
-        accepted.authority_root().unwrap().bundle_issued_at,
+        accepted
+            .authority_root()
+            .unwrap()
+            .current_assertion
+            .signature
+            .created_at,
     )
     .unwrap();
     MlsCreatorBootstrapGovernanceEvidence::new_device(
@@ -519,6 +521,11 @@ fn agent_creator_fixture() -> (
     .unwrap();
     create.validate_binding(&intent).unwrap();
     let outcome = SignerKeyResolution::CurrentResolved {
+        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "ca".repeat(32)
+        ))
+        .unwrap(),
         selector: SignerKeyQuerySelector::CurrentAdmission {
             sender: CurrentSignerKeyQuerySender::Agent {
                 actor: intent.owner_actor_id().clone(),
@@ -546,7 +553,12 @@ fn agent_creator_fixture() -> (
     let authority = MlsCreatorBootstrapAgentAuthority::from_current_signer_query(
         &intent,
         outcome,
-        create.authority_root().unwrap().bundle_issued_at,
+        create
+            .authority_root()
+            .unwrap()
+            .current_assertion
+            .signature
+            .created_at,
     )
     .unwrap();
     let evidence = MlsCreatorBootstrapGovernanceEvidence::new_with_endpoint_authority(
@@ -761,7 +773,6 @@ fn epoch_zero_fixture(
             authorization_event_ref: evidence.creator_authority.authorization_event_ref().clone(),
         },
         governance_binding: evidence.governance_binding.clone(),
-        created_at: at,
     };
     let event = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.mls.genesis",
@@ -865,9 +876,9 @@ fn creator_new_query_cut_keeps_the_original_governance_pin_immutable() {
     let frozen = record.clone();
     // Shape-only later cut. Its real signatures are verified by the host.
     let mut root = create.authority_root().unwrap().clone();
-    root.realm_stream_head.stream_position += 1;
-    root.realm_stream_head.commit_id = arkret_wire::StreamCommitId::from_digest([23; 32]);
-    root.current_assertion.realm_stream_head = root.realm_stream_head.clone();
+    root.current_assertion.realm_stream_head.stream_position += 1;
+    root.current_assertion.realm_stream_head.commit_id =
+        arkret_wire::StreamCommitId::from_digest([23; 32]);
     let current = MlsCreatorBootstrapAcceptedCreate::new(
         &intent,
         create.accepted_event().clone(),
@@ -1252,7 +1263,12 @@ fn creator_terminal_rejection_reopens_only_from_a_new_verified_absence_and_keeps
         MlsCreatorBootstrapInvariant::AcceptedResult,
         "definitely rejected original is independently proved accepted".into(),
         Some(known.clone()),
-        create.authority_root().unwrap().bundle_issued_at,
+        create
+            .authority_root()
+            .unwrap()
+            .current_assertion
+            .signature
+            .created_at,
     )
     .unwrap();
     assert_eq!(
@@ -1313,7 +1329,12 @@ fn creator_terminal_rejection_reopens_only_from_a_new_verified_absence_and_keeps
         MlsCreatorBootstrapInvariant::AcceptedResult,
         "closed original is independently proved accepted".into(),
         Some(known),
-        create.authority_root().unwrap().bundle_issued_at,
+        create
+            .authority_root()
+            .unwrap()
+            .current_assertion
+            .signature
+            .created_at,
     )
     .unwrap();
     assert_eq!(
@@ -1368,12 +1389,6 @@ fn creator_distinct_winner_stops_the_original_attempt_without_adopting_its_priva
     let mut foreign_unit = unit.clone();
     let mut event = unit.unsigned_genesis().event().clone();
     event.created_at += chrono::TimeDelta::milliseconds(1);
-    event.payload.insert(
-        "created_at".into(),
-        serde_json::Value::String(arkret_canonical::format_timestamp_canonical(
-            event.created_at,
-        )),
-    );
     foreign_unit.unsigned_genesis =
         arkret_wire::AuthoredEvent::finalize_with_digest_suite(event, signed.digest_suite())
             .unwrap();
@@ -1466,7 +1481,9 @@ fn creator_distinct_winner_stops_the_original_attempt_without_adopting_its_priva
     different
         .authority_root
         .native_bundle_mut()
-        .bundle_issued_at += chrono::TimeDelta::milliseconds(1);
+        .current_assertion
+        .signature
+        .created_at += chrono::TimeDelta::milliseconds(1);
     assert!(terminal.supersede(different).is_err());
     assert_eq!(terminal, reopened);
     let mut original_row = row.clone();
@@ -1525,7 +1542,12 @@ fn creator_quarantine_retains_undecodable_recovery_material_without_an_active_ex
         MlsCreatorBootstrapInvariant::PrivateMaterial,
         "undecodable encrypted_private_state".into(),
         None,
-        create.authority_root().unwrap().bundle_issued_at,
+        create
+            .authority_root()
+            .unwrap()
+            .current_assertion
+            .signature
+            .created_at,
     )
     .unwrap();
     quarantined.validate().unwrap();
@@ -1534,7 +1556,12 @@ fn creator_quarantine_retains_undecodable_recovery_material_without_an_active_ex
     assert_eq!(
         diagnostic_json["detected_at"],
         arkret_canonical::format_timestamp_canonical(
-            create.authority_root().unwrap().bundle_issued_at
+            create
+                .authority_root()
+                .unwrap()
+                .current_assertion
+                .signature
+                .created_at
         )
     );
     for timestamp in [
@@ -1609,7 +1636,12 @@ fn creator_quarantine_retains_undecodable_recovery_material_without_an_active_ex
                 MlsCreatorBootstrapInvariant::RecordBinding,
                 "forbidden original state".into(),
                 None,
-                create.authority_root().unwrap().bundle_issued_at
+                create
+                    .authority_root()
+                    .unwrap()
+                    .current_assertion
+                    .signature
+                    .created_at
             )
             .is_err()
         );
@@ -1623,7 +1655,12 @@ fn creator_quarantine_retains_undecodable_recovery_material_without_an_active_ex
             MlsCreatorBootstrapInvariant::RecordBinding,
             "original record binding mismatch".into(),
             None,
-            create.authority_root().unwrap().bundle_issued_at
+            create
+                .authority_root()
+                .unwrap()
+                .current_assertion
+                .signature
+                .created_at
         )
         .is_err()
     );
@@ -1745,7 +1782,12 @@ fn creator_artifact_and_ready_receipt_bind_the_whole_original_winning_epoch() {
         MlsCreatorBootstrapInvariant::PrivateMaterial,
         "restored private state disagrees with accepted public bytes".into(),
         Some(known.clone()),
-        create.authority_root().unwrap().bundle_issued_at,
+        create
+            .authority_root()
+            .unwrap()
+            .current_assertion
+            .signature
+            .created_at,
     )
     .unwrap();
     assert_eq!(
@@ -1818,7 +1860,16 @@ fn creator_epoch_zero_rejects_public_refs_unsigned_core_leaf_and_private_omissio
     for change in ["time", "leaf", "scope"] {
         let mut event = original.unsigned_genesis.event().clone();
         match change {
-            "time" => event.created_at += chrono::TimeDelta::milliseconds(1),
+            "time" => {
+                // The envelope alone binds creation time. A conflicting payload mirror is closed
+                // out.
+                event.payload.insert(
+                    "created_at".into(),
+                    json!(arkret_canonical::format_timestamp_canonical(
+                        event.created_at + chrono::TimeDelta::milliseconds(1)
+                    )),
+                );
+            }
             "leaf" => {
                 event.payload.get_mut("creator_leaf_authority").unwrap()["endpoint"]["device_id"] =
                     json!("ak:device:0198ff00-0000-7000-8000-000000000002");

@@ -69,5 +69,4 @@ pub struct InviteDeliveryRequestBody {
     pub authority_locator_hints: Vec<RealmJoinCandidate>,
     pub invite_address: InviteAddress,
     pub introduction_evidence: IntroductionEvidence,
-    pub idempotency_key: String,
 }

@@ -145,8 +145,8 @@ fn organization_genesis(
     use arkret_signatures::Ed25519DetachedJwsSigner;
     use arkret_wire::{
         ApprovalContext, ApprovalSignature, ApprovalSignatureInput, ApprovalSignatureProof,
-        ApprovalSignatureProofKind, ApprovalTarget, CapabilityActionId, Did, DidUrl,
-        EventAdmissionSubmission, GenesisSalt, ServiceOperationId,
+        ApprovalTarget, CapabilityActionId, Did, DidUrl, EventAdmissionSubmission, GenesisSalt,
+        ServiceOperationId,
     };
 
     let at = now() - Duration::minutes(1);
@@ -230,27 +230,28 @@ fn organization_genesis(
             nonce: arkret_canonical::base64url_encode([105; 32]),
         },
         proof: ApprovalSignatureProof {
-            kind: ApprovalSignatureProofKind::DetachedJws,
             verification_method: control_method,
-            jws: String::new(),
+            signature: String::new(),
         },
     };
-    approval.proof.jws = Ed25519DetachedJwsSigner::from_seed(
+    approval.proof.signature = Ed25519DetachedJwsSigner::from_seed(
         control.to_bytes(),
         approval.proof.verification_method.as_str(),
     )
-    .sign_detached_jws(
+    .sign_raw_base64url(
         &arkret_signatures::approval_signature::approval_signature_signing_bytes(&approval)
             .unwrap(),
     );
     let mut submission = EventAdmissionSubmission::new(event.clone());
     submission.approval_signatures = Some(vec![approval]);
     let request = PeerAuthorityForwardEventRequestBody {
+        endpoint_auth_bundles: Vec::new(),
         branch: AuthorityForwardBranch::AuthorityForward,
         event_submission: submission,
         mls_group_state_material: None,
         content_backup_sources: None,
         producer_device_evidence: None,
+        service_resolutions: vec![],
         producer_agent_evidence: None,
         successor_device_evidence: None,
     };
@@ -310,7 +311,7 @@ fn outcome(
         "current":{"state":"never_written"},
         "evaluated_at":arkret_canonical::format_timestamp_canonical(now()),
         "expires_at":arkret_canonical::format_timestamp_canonical(now()+Duration::seconds(30)),
-        "proof":{"verification_method":station.verification_method,"jws":"pending"},
+        "proof":{"verification_method":station.verification_method,"signature":"pending"},
     })).unwrap();
     arkret_signatures::call_invitation::sign_consent_current_read(
         &mut outcome,
@@ -453,7 +454,7 @@ fn consent_production_verifier_rejects_bad_proof_nonce_method_key_pcr_and_genera
     for mutation in 0..5 {
         let mut changed = signed.clone();
         match mutation {
-            0 => changed.proof.jws = "invalid".into(),
+            0 => changed.proof.signature = "invalid".into(),
             1 => {
                 changed.proof.verification_method =
                     arkret_wire::DidUrl::new("did:web:elsewhere.example#consent-authority").unwrap()
@@ -465,13 +466,11 @@ fn consent_production_verifier_rejects_bad_proof_nonce_method_key_pcr_and_genera
                     [91; 32],
                 ))
             }
-            _ => {
-                changed.proof.jws = arkret_signatures::sign_ed25519_detached_jws(
-                    &ed25519_dalek::SigningKey::from_bytes(&[99; 32]),
-                    &changed.signature_input().unwrap(),
-                )
-                .unwrap()
-            }
+            _ => arkret_signatures::call_invitation::sign_consent_current_read(
+                &mut changed,
+                &ed25519_dalek::SigningKey::from_bytes(&[99; 32]),
+            )
+            .unwrap(),
         }
         assert!(
             authority
@@ -527,7 +526,7 @@ fn verified_nonhuman(station: &ServiceIdentityFixture) -> (VerifiedRealmAuthorit
         current_generation: 0,
         current_service_id: station.service_id.clone(),
         last_handoff_ref: None,
-        realm_stream_head: head.clone(),
+        realm_stream_head: head,
         nonce: nonce.clone(),
         expires_at: now() + Duration::minutes(2),
         signature: full.commit.signature.clone(),
@@ -546,11 +545,7 @@ fn verified_nonhuman(station: &ServiceIdentityFixture) -> (VerifiedRealmAuthorit
         genesis_commit: full.commit,
         producer_signer_fact: Some(serde_json::to_value(fact).unwrap()),
         authority_transitions: vec![],
-        current_generation: 0,
-        current_service_id: station.service_id.clone(),
         current_route_record: serde_json::to_value(&station.resolution).unwrap(),
-        realm_stream_head: head,
-        bundle_issued_at: now(),
         current_assertion: assertion,
     };
     let keys = RealmAuthorityKeyMap::new().with_key(
@@ -717,7 +712,7 @@ async fn consent_http_cannot_bind_a_structurally_valid_bad_authority_proof() {
     let request = request(&station);
     let positive = outcome(&station, &request, &pcr, 0);
     let mut negative = positive.clone();
-    negative.proof.jws = "invalid".into();
+    negative.proof.signature = "invalid".into();
     let server = tokio::spawn(async move {
         for value in [positive, negative] {
             let (mut socket, _) = listener.accept().await.unwrap();
@@ -744,7 +739,7 @@ async fn consent_http_cannot_bind_a_structurally_valid_bad_authority_proof() {
                 }
             }
             let wire = String::from_utf8_lossy(&bytes);
-            assert!(wire.contains("/_arkret/self/consent/current"));
+            assert!(wire.contains("/_arkret/self/consents/current"));
             assert!(
                 wire.to_ascii_lowercase()
                     .contains("authorization: bearer token")

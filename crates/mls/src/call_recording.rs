@@ -115,7 +115,7 @@ impl InstalledRecordingEpoch {
             || request.effective_scope != current.effective_scope
             || request.group_state_event_id != state.event.event_id
             || request.epoch != current.epoch
-            || request.mls_group_id != group.group_id()
+            || request.effective_scope.canonical_mls_group_id()? != group.group_id()
             || request.group_info_ref != group_info_ref
             || request.ratchet_tree_ref != tree_ref
             || current.public_tree_ref != tree_ref

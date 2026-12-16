@@ -474,6 +474,7 @@ dependencies = [
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-signatures",
+ "arkret-test-kit",
  "arkret-wire",
  "chrono",
  "ed25519-dalek 3.0.0",

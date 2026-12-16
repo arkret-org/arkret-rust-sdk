@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=237, active=237
+// Entries: schema_ids=235, active=235
 
 use serde::{Deserialize, Serialize};
 
@@ -31,7 +31,6 @@ pub enum SchemaId {
     AgentRequestedScopeDisclosureV1,
     AppletAuthorityMaterialV1,
     AppletBotAuthoringRequestBasisV1,
-    AppletBotOperationsV1,
     AppletConfigurationOperationsV1,
     AppletDeviceAuthenticationV1,
     AppletEdgeOperationsV1,
@@ -73,7 +72,6 @@ pub enum SchemaId {
     ContentRecoveryPreparationV1,
     ControllerAccountGateAttestationV1,
     ControllerAccountGateAttestationIssueResponseBodyV1,
-    CurrentPrincipalRequestV1,
     CurrentPrincipalResponseBodyV1,
     CurrentStateV1,
     CursorV1,
@@ -91,6 +89,7 @@ pub enum SchemaId {
     DraftSyncV1,
     EncryptedEnvelopeV1,
     EncryptedIndexManifestV1,
+    EndpointAuthBundleV1,
     ErasureReceiptV1,
     ErasureReceiptOperationsV1,
     EventV1,
@@ -106,7 +105,6 @@ pub enum SchemaId {
     HighRiskAuthorityProofV1,
     HolderQuarantineV1,
     HttpProblemDetailsV1,
-    IdentityLinkV1,
     IdentityReceiptV1,
     IdentityResolutionV1,
     InviteV1,
@@ -272,7 +270,6 @@ impl SchemaId {
         Self::AgentRequestedScopeDisclosureV1,
         Self::AppletAuthorityMaterialV1,
         Self::AppletBotAuthoringRequestBasisV1,
-        Self::AppletBotOperationsV1,
         Self::AppletConfigurationOperationsV1,
         Self::AppletDeviceAuthenticationV1,
         Self::AppletEdgeOperationsV1,
@@ -314,7 +311,6 @@ impl SchemaId {
         Self::ContentRecoveryPreparationV1,
         Self::ControllerAccountGateAttestationV1,
         Self::ControllerAccountGateAttestationIssueResponseBodyV1,
-        Self::CurrentPrincipalRequestV1,
         Self::CurrentPrincipalResponseBodyV1,
         Self::CurrentStateV1,
         Self::CursorV1,
@@ -332,6 +328,7 @@ impl SchemaId {
         Self::DraftSyncV1,
         Self::EncryptedEnvelopeV1,
         Self::EncryptedIndexManifestV1,
+        Self::EndpointAuthBundleV1,
         Self::ErasureReceiptV1,
         Self::ErasureReceiptOperationsV1,
         Self::EventV1,
@@ -347,7 +344,6 @@ impl SchemaId {
         Self::HighRiskAuthorityProofV1,
         Self::HolderQuarantineV1,
         Self::HttpProblemDetailsV1,
-        Self::IdentityLinkV1,
         Self::IdentityReceiptV1,
         Self::IdentityResolutionV1,
         Self::InviteV1,
@@ -513,7 +509,6 @@ impl SchemaId {
         Self::AgentRequestedScopeDisclosureV1,
         Self::AppletAuthorityMaterialV1,
         Self::AppletBotAuthoringRequestBasisV1,
-        Self::AppletBotOperationsV1,
         Self::AppletConfigurationOperationsV1,
         Self::AppletDeviceAuthenticationV1,
         Self::AppletEdgeOperationsV1,
@@ -555,7 +550,6 @@ impl SchemaId {
         Self::ContentRecoveryPreparationV1,
         Self::ControllerAccountGateAttestationV1,
         Self::ControllerAccountGateAttestationIssueResponseBodyV1,
-        Self::CurrentPrincipalRequestV1,
         Self::CurrentPrincipalResponseBodyV1,
         Self::CurrentStateV1,
         Self::CursorV1,
@@ -573,6 +567,7 @@ impl SchemaId {
         Self::DraftSyncV1,
         Self::EncryptedEnvelopeV1,
         Self::EncryptedIndexManifestV1,
+        Self::EndpointAuthBundleV1,
         Self::ErasureReceiptV1,
         Self::ErasureReceiptOperationsV1,
         Self::EventV1,
@@ -588,7 +583,6 @@ impl SchemaId {
         Self::HighRiskAuthorityProofV1,
         Self::HolderQuarantineV1,
         Self::HttpProblemDetailsV1,
-        Self::IdentityLinkV1,
         Self::IdentityReceiptV1,
         Self::IdentityResolutionV1,
         Self::InviteV1,
@@ -793,8 +787,6 @@ impl SchemaId {
     /// Exact installed Service Bot creation intent and scope.
     pub const APPLET_BOT_AUTHORING_REQUEST_BASIS_V1: &'static str =
         "ak.schema.applet_bot_authoring_request_basis.v1";
-    /// Closed post-install Bot creation preview and commit DTOs.
-    pub const APPLET_BOT_OPERATIONS_V1: &'static str = "ak.schema.applet_bot_operations.v1";
     /// Bounded administrator configuration command, B-to-C execution and source result
     pub const APPLET_CONFIGURATION_OPERATIONS_V1: &'static str =
         "ak.schema.applet_configuration_operations.v1";
@@ -812,7 +804,7 @@ impl SchemaId {
         "ak.schema.applet_install_authoring_request_basis.v1";
     /// Closed unsigned administrator Applet installation intent for preview.
     pub const APPLET_INSTALL_INTENT_V1: &'static str = "ak.schema.applet_install_intent.v1";
-    /// Closed request/response DTO bundle for ak.self.applet.install.command.prepare.v1 and
+    /// Closed request/response DTO bundle for ak.self.applet.install.read.preview.v1 and
     /// ak.applet.install.
     pub const APPLET_INSTALL_OPERATIONS_V1: &'static str = "ak.schema.applet_install_operations.v1";
     /// Canonical Applet InstallPlan nested in the Station-signed authoring request and recomputed
@@ -928,8 +920,6 @@ impl SchemaId {
     /// Byte-stable controller gate issuance outcome; an exact replay returns the original bytes.
     pub const CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_RESPONSE_BODY_V1: &'static str =
         "ak.schema.controller_account_gate_attestation_issue_response_body.v1";
-    /// Authenticated own-account current principal and unique PCR request.
-    pub const CURRENT_PRINCIPAL_REQUEST_V1: &'static str = "ak.schema.current_principal_request.v1";
     /// Own-Station accepted current principal projection and unique PCR; observation is not an
     /// authorization lease.
     pub const CURRENT_PRINCIPAL_RESPONSE_BODY_V1: &'static str =
@@ -982,6 +972,8 @@ impl SchemaId {
     /// Holder-side encrypted Account Data plaintext for
     /// ak.search.index_manifest.v1:&lt;scope_key&gt;.
     pub const ENCRYPTED_INDEX_MANIFEST_V1: &'static str = "ak.schema.encrypted_index_manifest.v1";
+    /// Portable user authorization for human, owned Agent and ephemeral endpoints.
+    pub const ENDPOINT_AUTH_BUNDLE_V1: &'static str = "ak.schema.endpoint_auth_bundle.v1";
     /// Signed hard-erasure receipt payload for ak.audit.erasure_receipt
     pub const ERASURE_RECEIPT_V1: &'static str = "ak.schema.erasure_receipt.v1";
     /// Closed service-to-service submission, signed acceptance and retrieval carriers for erasure
@@ -1019,9 +1011,6 @@ impl SchemaId {
     /// Canonical RFC 9457 application/problem+json HTTP error response from sync/api-conventions.md
     /// section 5.
     pub const HTTP_PROBLEM_DETAILS_V1: &'static str = "ak.schema.http_problem_details.v1";
-    /// Closed canonical historical MLS IdentityLink plaintext; no current identity disclosure
-    /// authority.
-    pub const IDENTITY_LINK_V1: &'static str = "ak.schema.identity_link.v1";
     pub const IDENTITY_RECEIPT_V1: &'static str = "ak.schema.identity_receipt.v1";
     /// Principal resolution projection/update/evidence and signed service resolution record
     /// contracts for the did_core_id/did model.
@@ -1038,12 +1027,12 @@ impl SchemaId {
     /// notify the holder.
     pub const INVITE_RECEIVE_POLICY_V1: &'static str = "ak.schema.invite_receive_policy.v1";
     /// Encrypted signed append-only key-backup envelope. Its only optional source checkpoint is
-    /// source_commit_ref{stream_commit_id,device_generation_ref}; source_ref, nested/full
+    /// source_commit_ref{stream_commit_id,device_generation}; source_ref, nested/full
     /// CommittedEventRef, string generation, Seal and frontier forms are not v1 wire.
     pub const KEY_BACKUP_V1: &'static str = "ak.schema.key_backup.v1";
     /// Signed principal-control record selecting the active backup series for one (actor_id,
     /// backup_kind), with the sole source anchor
-    /// source_commit_ref{stream_commit_id,device_generation_ref}.
+    /// source_commit_ref{stream_commit_id,device_generation}.
     pub const KEY_BACKUP_ACTIVE_SERIES_V1: &'static str = "ak.schema.key_backup_active_series.v1";
     /// Canonical plaintext keybag opened from a ak.schema.key_backup.v1 envelope.
     pub const KEY_BACKUP_PLAINTEXT_V1: &'static str = "ak.schema.key_backup_plaintext.v1";
@@ -1227,7 +1216,7 @@ impl SchemaId {
     pub const REALM_REMARK_V1: &'static str = "ak.schema.realm_remark.v1";
     pub const REALM_STATE_SNAPSHOT_V1: &'static str = "ak.schema.realm_state_snapshot.v1";
     /// Paginated ACL-filtered enumeration outcome of one Realm's authority streams: per-stream
-    /// head_commit_ref, next_position and the caller's readable_floor, plus next_cursor and
+    /// head_commit_id, next_position and the caller's readable_floor, plus next_cursor and
     /// has_more.
     pub const REALM_STREAM_PAGE_V1: &'static str = "ak.schema.realm_stream_page.v1";
     /// Holder-side encrypted Account Data plaintext for ak.tags.realm.&lt;realm_id&gt;.
@@ -1292,7 +1281,7 @@ impl SchemaId {
     /// operations: base service metadata plus exact supported_operation_bundles and claim-level
     /// partitions (supported_features / supported_profiles / verified_profiles / interop_surfaces).
     /// Directory describe exposes only its public-Realm resource kind, never private policy or
-    /// resolver configuration. Enforces development_mode=true =&gt; verified_profiles=[].
+    /// resolver configuration. Enforces development_only=true =&gt; verified_profiles=[].
     /// interop_surfaces is limited to external interop surfaces. See service-surface.md §3.0.
     pub const SERVICE_DESCRIBE_V1: &'static str = "ak.schema.service_describe.v1";
     /// Verifiable service DID disaster-recovery bundle containing public DID history, receipts and
@@ -1429,7 +1418,6 @@ impl SchemaId {
             Self::AgentRequestedScopeDisclosureV1 => Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_V1,
             Self::AppletAuthorityMaterialV1 => Self::APPLET_AUTHORITY_MATERIAL_V1,
             Self::AppletBotAuthoringRequestBasisV1 => Self::APPLET_BOT_AUTHORING_REQUEST_BASIS_V1,
-            Self::AppletBotOperationsV1 => Self::APPLET_BOT_OPERATIONS_V1,
             Self::AppletConfigurationOperationsV1 => Self::APPLET_CONFIGURATION_OPERATIONS_V1,
             Self::AppletDeviceAuthenticationV1 => Self::APPLET_DEVICE_AUTHENTICATION_V1,
             Self::AppletEdgeOperationsV1 => Self::APPLET_EDGE_OPERATIONS_V1,
@@ -1483,7 +1471,6 @@ impl SchemaId {
             Self::ControllerAccountGateAttestationIssueResponseBodyV1 => {
                 Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_RESPONSE_BODY_V1
             }
-            Self::CurrentPrincipalRequestV1 => Self::CURRENT_PRINCIPAL_REQUEST_V1,
             Self::CurrentPrincipalResponseBodyV1 => Self::CURRENT_PRINCIPAL_RESPONSE_BODY_V1,
             Self::CurrentStateV1 => Self::CURRENT_STATE_V1,
             Self::CursorV1 => Self::CURSOR_V1,
@@ -1501,6 +1488,7 @@ impl SchemaId {
             Self::DraftSyncV1 => Self::DRAFT_SYNC_V1,
             Self::EncryptedEnvelopeV1 => Self::ENCRYPTED_ENVELOPE_V1,
             Self::EncryptedIndexManifestV1 => Self::ENCRYPTED_INDEX_MANIFEST_V1,
+            Self::EndpointAuthBundleV1 => Self::ENDPOINT_AUTH_BUNDLE_V1,
             Self::ErasureReceiptV1 => Self::ERASURE_RECEIPT_V1,
             Self::ErasureReceiptOperationsV1 => Self::ERASURE_RECEIPT_OPERATIONS_V1,
             Self::EventV1 => Self::EVENT_V1,
@@ -1516,7 +1504,6 @@ impl SchemaId {
             Self::HighRiskAuthorityProofV1 => Self::HIGH_RISK_AUTHORITY_PROOF_V1,
             Self::HolderQuarantineV1 => Self::HOLDER_QUARANTINE_V1,
             Self::HttpProblemDetailsV1 => Self::HTTP_PROBLEM_DETAILS_V1,
-            Self::IdentityLinkV1 => Self::IDENTITY_LINK_V1,
             Self::IdentityReceiptV1 => Self::IDENTITY_RECEIPT_V1,
             Self::IdentityResolutionV1 => Self::IDENTITY_RESOLUTION_V1,
             Self::InviteV1 => Self::INVITE_V1,
@@ -1707,7 +1694,6 @@ impl SchemaId {
             Self::AppletBotAuthoringRequestBasisV1 => {
                 "schemas/applet-install-authoring.schema.json"
             }
-            Self::AppletBotOperationsV1 => "schemas/applet-bot-operations.schema.json",
             Self::AppletConfigurationOperationsV1 => {
                 "schemas/applet-configuration-operations.schema.json"
             }
@@ -1769,7 +1755,6 @@ impl SchemaId {
             Self::ControllerAccountGateAttestationIssueResponseBodyV1 => {
                 "schemas/agent-authority-evidence.schema.json"
             }
-            Self::CurrentPrincipalRequestV1 => "schemas/identity-resolution.schema.json",
             Self::CurrentPrincipalResponseBodyV1 => "schemas/identity-resolution.schema.json",
             Self::CurrentStateV1 => "schemas/current-state.schema.json",
             Self::CursorV1 => "schemas/cursor.schema.json",
@@ -1789,6 +1774,7 @@ impl SchemaId {
             Self::DraftSyncV1 => "schemas/draft-sync.schema.json",
             Self::EncryptedEnvelopeV1 => "schemas/encrypted-envelope.schema.json",
             Self::EncryptedIndexManifestV1 => "schemas/search-service.schema.json",
+            Self::EndpointAuthBundleV1 => "schemas/endpoint-auth-bundle.schema.json",
             Self::ErasureReceiptV1 => "schemas/erasure-receipt.schema.json",
             Self::ErasureReceiptOperationsV1 => "schemas/erasure-receipt-operations.schema.json",
             Self::EventV1 => "schemas/event-envelope.schema.json",
@@ -1804,7 +1790,6 @@ impl SchemaId {
             Self::HighRiskAuthorityProofV1 => "schemas/high-risk-authority-proof.schema.json",
             Self::HolderQuarantineV1 => "schemas/holder-quarantine.schema.json",
             Self::HttpProblemDetailsV1 => "schemas/http-problem-details.schema.json",
-            Self::IdentityLinkV1 => "schemas/identity-link.schema.json",
             Self::IdentityReceiptV1 => "schemas/identity-receipt.schema.json",
             Self::IdentityResolutionV1 => "schemas/identity-resolution.schema.json",
             Self::InviteV1 => "schemas/invite.schema.json",
@@ -1991,7 +1976,6 @@ impl SchemaId {
             Self::APPLET_BOT_AUTHORING_REQUEST_BASIS_V1 => {
                 Some(Self::AppletBotAuthoringRequestBasisV1)
             }
-            Self::APPLET_BOT_OPERATIONS_V1 => Some(Self::AppletBotOperationsV1),
             Self::APPLET_CONFIGURATION_OPERATIONS_V1 => Some(Self::AppletConfigurationOperationsV1),
             Self::APPLET_DEVICE_AUTHENTICATION_V1 => Some(Self::AppletDeviceAuthenticationV1),
             Self::APPLET_EDGE_OPERATIONS_V1 => Some(Self::AppletEdgeOperationsV1),
@@ -2049,7 +2033,6 @@ impl SchemaId {
             Self::CONTROLLER_ACCOUNT_GATE_ATTESTATION_ISSUE_RESPONSE_BODY_V1 => {
                 Some(Self::ControllerAccountGateAttestationIssueResponseBodyV1)
             }
-            Self::CURRENT_PRINCIPAL_REQUEST_V1 => Some(Self::CurrentPrincipalRequestV1),
             Self::CURRENT_PRINCIPAL_RESPONSE_BODY_V1 => Some(Self::CurrentPrincipalResponseBodyV1),
             Self::CURRENT_STATE_V1 => Some(Self::CurrentStateV1),
             Self::CURSOR_V1 => Some(Self::CursorV1),
@@ -2067,6 +2050,7 @@ impl SchemaId {
             Self::DRAFT_SYNC_V1 => Some(Self::DraftSyncV1),
             Self::ENCRYPTED_ENVELOPE_V1 => Some(Self::EncryptedEnvelopeV1),
             Self::ENCRYPTED_INDEX_MANIFEST_V1 => Some(Self::EncryptedIndexManifestV1),
+            Self::ENDPOINT_AUTH_BUNDLE_V1 => Some(Self::EndpointAuthBundleV1),
             Self::ERASURE_RECEIPT_V1 => Some(Self::ErasureReceiptV1),
             Self::ERASURE_RECEIPT_OPERATIONS_V1 => Some(Self::ErasureReceiptOperationsV1),
             Self::EVENT_V1 => Some(Self::EventV1),
@@ -2082,7 +2066,6 @@ impl SchemaId {
             Self::HIGH_RISK_AUTHORITY_PROOF_V1 => Some(Self::HighRiskAuthorityProofV1),
             Self::HOLDER_QUARANTINE_V1 => Some(Self::HolderQuarantineV1),
             Self::HTTP_PROBLEM_DETAILS_V1 => Some(Self::HttpProblemDetailsV1),
-            Self::IDENTITY_LINK_V1 => Some(Self::IdentityLinkV1),
             Self::IDENTITY_RECEIPT_V1 => Some(Self::IdentityReceiptV1),
             Self::IDENTITY_RESOLUTION_V1 => Some(Self::IdentityResolutionV1),
             Self::INVITE_V1 => Some(Self::InviteV1),

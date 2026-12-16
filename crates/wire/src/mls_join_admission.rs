@@ -14,20 +14,35 @@ use crate::{
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyOperationSignature {
-    pub kid: NonEmptyString,
     #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        rename = "verification_method",
+        deserialize_with = "deserialize_key_method"
     )]
+    pub kid: NonEmptyString,
+    /// Local algorithm metadata. The v1 carrier fixes Ed25519 and forbids
+    /// a peer-supplied algorithm selection.
+    #[serde(skip)]
     pub signature_algorithm: Option<NonEmptyString>,
     pub signature: Base64UrlString,
+}
+
+fn deserialize_key_method<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<NonEmptyString, D::Error> {
+    let value = DidUrl::deserialize(d)?;
+    NonEmptyString::new(value.as_str().to_owned()).map_err(serde::de::Error::custom)
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackageClaimAttestation {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub endpoint_auth_bundle_id: Option<crate::EndpointAuthBundleId>,
     pub issuer_station_id: DidCoreId,
     pub source_station_id: DidCoreId,
     #[serde(with = "crate::claim_request_id")]
@@ -45,6 +60,7 @@ pub struct KeyPackageClaimAttestation {
     pub requester_actor_id: ActorId,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
     pub keypackage_ref: NonEmptyString,
     pub leaf_signature_key_base64url: Base64UrlString,
@@ -154,6 +170,7 @@ pub struct MlsClaimFinalityProof {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "commit_event_id")]
     pub commit_event_ref: Option<EventId>,
     pub signature: KeyOperationSignature,
 }
@@ -195,6 +212,7 @@ impl From<ClaimFinalityPending> for bool {
 pub struct MlsJoinSigner {
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
     pub verification_method: DidUrl,
 }
@@ -203,6 +221,7 @@ pub struct MlsJoinSigner {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct MlsReplacedLeaf {
+    #[serde(rename = "commit_event_id")]
     pub commit_event_ref: EventId,
     #[serde(
         default,
@@ -217,10 +236,10 @@ pub struct MlsReplacedLeaf {
 #[serde(deny_unknown_fields)]
 pub struct MlsLeafAllocation {
     pub nonce: Base64UrlString,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
     pub target_membership_commit_id: StreamCommitId,
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
     pub target: MlsJoinSigner,
     pub committer: MlsJoinSigner,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -238,6 +257,7 @@ pub struct MlsLeafAllocation {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "maintenance_authority_event_id")]
     pub maintenance_authority_event_ref: Option<EventId>,
     #[serde(
         default,
@@ -260,7 +280,7 @@ impl MlsLeafAllocation {
             || self.issued_at >= self.expires_at
             || arkret_canonical::base64url_decode(self.nonce.as_str())?.len() != 32
             || !matches!(self.effective_scope, ScopeRef::Realm { .. })
-            || self.effective_scope.canonical_mls_group_id()? != self.mls_group_id
+            || self.effective_scope.canonical_mls_group_id().is_err()
             || self.target.actor_id.as_account_id().is_none()
             || !matches!(self.target.endpoint, EndpointId::Device { .. })
         {
@@ -282,13 +302,14 @@ impl MlsLeafAllocation {
 pub struct MlsJoinReservation {
     #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
     pub admission_id: String,
+    #[serde(rename = "join_event_id")]
     pub join_event_ref: EventId,
     pub join_event_envelope_digest: Hash,
     pub realm_id: RealmId,
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
+    #[serde(rename = "base_group_state_event_id")]
     pub base_group_state_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub previous_epoch: u64,
@@ -324,28 +345,23 @@ fn deserialize_claim_max_count<'de, D: serde::Deserializer<'de>>(
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum MlsJoinReceiptIssueRequestBody {
-    Reserve {
-        event: Event,
-        reservation: Box<MlsJoinReservation>,
-        #[serde(with = "crate::claim_request_id")]
-        claim_request_id: Base64UrlString,
-    },
-    Issue {
-        event: Event,
-        commitment: Box<MlsJoinCommitment>,
-    },
+#[serde(deny_unknown_fields)]
+pub struct MlsJoinReceiptIssueRequestBody {
+    pub event: Event,
+    pub reservation: Box<MlsJoinReservation>,
+    pub commitment: Box<MlsJoinCommitment>,
+    #[serde(with = "crate::claim_request_id")]
+    pub claim_request_id: Base64UrlString,
 }
 
 impl MlsJoinReceiptIssueRequestBody {
     pub fn originals(&self) -> (&Event, &MlsJoinReservation) {
-        match self {
-            Self::Reserve {
-                event, reservation, ..
-            } => (event, reservation),
-            Self::Issue { event, commitment } => (event, &commitment.reservation),
-        }
+        (&self.event, &self.reservation)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        self.reservation.verify_member_event(&self.event)?;
+        self.commitment.validate_for(&self.reservation)
     }
 }
 
@@ -398,7 +414,7 @@ impl MlsJoinReservation {
                     .get("membership")
                     .and_then(|value| value.as_str())
                     == Some("join")
-                    && event.payload.get("member_id") == Some(&serde_json::to_value(target)?)
+                    && event.payload.get("member_actor_id") == Some(&serde_json::to_value(target)?)
             }
             "ak.invite.accept" | "ak.realm_invite_link.accept" => {
                 let subject = if event.kind.as_str() == "ak.invite.accept" {
@@ -448,7 +464,7 @@ fn signing_bytes(object: &impl Serialize, prefix: &[u8]) -> Result<Vec<u8>> {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct MlsJoinCommitment {
-    pub reservation: MlsJoinReservation,
+    pub reservation_digest: Hash,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -459,6 +475,17 @@ pub struct MlsJoinCommitment {
 }
 
 impl MlsJoinCommitment {
+    pub fn validate_for(&self, r: &MlsJoinReservation) -> Result<()> {
+        if self.reservation_digest.as_str() != canonical_sha256(r)?
+            || (r.post_join_claim_max_count.is_some() && self.claim_attestation.is_some())
+        {
+            return Err(WireError::Protocol(
+                "join commitment conflicts with reservation".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         signing_bytes(self, DomainPrefix::AK_MLS_JOIN_COMMITMENT_V1)
     }
@@ -467,16 +494,63 @@ impl MlsJoinCommitment {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
-pub struct MlsJoinAdmissionReceipt {
-    pub commitment: MlsJoinCommitment,
+pub struct MlsJoinSignedReceipt {
+    pub commitment_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     pub signature: KeyOperationSignature,
 }
 
-impl MlsJoinAdmissionReceipt {
+impl MlsJoinSignedReceipt {
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         signing_bytes(self, DomainPrefix::AK_MLS_JOIN_ADMISSION_RECEIPT_V1)
+    }
+}
+
+/// A complete ordered set of signed join originals. Signature verification
+/// follows these structural and digest checks, using each signer's authority.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields, try_from = "MlsJoinEvidenceWire")]
+pub struct MlsJoinAdmissionReceipt {
+    pub reservation: MlsJoinReservation,
+    pub commitment: MlsJoinCommitment,
+    pub receipt: MlsJoinSignedReceipt,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MlsJoinEvidenceWire {
+    reservation: MlsJoinReservation,
+    commitment: MlsJoinCommitment,
+    receipt: MlsJoinSignedReceipt,
+}
+
+impl TryFrom<MlsJoinEvidenceWire> for MlsJoinAdmissionReceipt {
+    type Error = WireError;
+    fn try_from(wire: MlsJoinEvidenceWire) -> Result<Self> {
+        let evidence = Self {
+            reservation: wire.reservation,
+            commitment: wire.commitment,
+            receipt: wire.receipt,
+        };
+        evidence.validate_linkage()?;
+        Ok(evidence)
+    }
+}
+
+impl MlsJoinAdmissionReceipt {
+    pub fn validate_linkage(&self) -> Result<()> {
+        self.commitment.validate_for(&self.reservation)?;
+        if self.receipt.commitment_digest.as_str() != canonical_sha256(&self.commitment)?
+            || self.receipt.issued_at < self.reservation.issued_at
+            || self.receipt.issued_at >= self.reservation.expires_at
+        {
+            return Err(WireError::Protocol(
+                "join receipt conflicts with commitment or reservation window".into(),
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -488,6 +562,7 @@ use crate::{MembershipCompensationAction, MembershipCompensationDelegationRef};
 #[serde(deny_unknown_fields)]
 pub struct MembershipCompensationDelegationCore {
     pub admission_id: Uuid,
+    #[serde(rename = "join_event_id")]
     pub join_event_ref: EventId,
     #[serde(
         default,
@@ -500,8 +575,11 @@ pub struct MembershipCompensationDelegationCore {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "join_commit_id")]
     pub join_commit_ref: Option<StreamCommitId>,
+    #[serde(rename = "subject_actor_id")]
     pub subject_id: ActorId,
+    #[serde(rename = "executor_actor_id")]
     pub executor_id: ActorId,
     pub executor_service_id: DidCoreId,
     pub verification_method: DidUrl,

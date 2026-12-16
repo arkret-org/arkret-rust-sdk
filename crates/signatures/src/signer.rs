@@ -43,6 +43,10 @@ impl PayloadSigner for Ed25519PayloadSigner {
         &self.kid
     }
 
+    fn sign_raw(&self, bytes: &[u8]) -> WireResult<[u8; 64]> {
+        Ok(self.signing_key.sign(bytes).to_bytes())
+    }
+
     fn sign_payload(&self, canonical_bytes: &[u8]) -> WireResult<PayloadSignature> {
         let header = r#"{"alg":"Ed25519"}"#;
         let header_b64 = base64url_encode(header.as_bytes());

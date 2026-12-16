@@ -48,7 +48,7 @@ fn artifact() -> Value {
         },
         "retention":{"retention_expires_at":"2026-12-14T00:00:00.000Z","consent_confirmed":true},
         "produced_by":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},
-        "recording_initiator_capability_ref":grant_id(4),
+        "recording_initiator_capability_grant_id":grant_id(4),
         "created_at":"2026-11-14T00:00:00.000Z"
     })
 }
@@ -331,7 +331,7 @@ fn capture_start_and_pending_freeze_the_selected_call_key() {
     let q = artifact()["encryption"]["key_ref"].clone();
     let mut start = json!({"call_id":call_id(2),"recording_id":"recording-1",
         "capture_producer":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},"capture_kind":"recording",
-        "mode":"audio","visible_notice":true,"capture_metadata":{"key_ref":q,"retention":artifact()["retention"]}});
+        "recording_media_kind":"audio","visible_notice":true,"capture_metadata":{"key_ref":q,"retention":artifact()["retention"]}});
     let valid: CallRecordingStartPayload = serde_json::from_value(start.clone()).unwrap();
     valid.validate().unwrap();
     let encryption = serde_json::from_value::<CallRecordingArtifact>(artifact())
@@ -379,7 +379,7 @@ fn key_ref_raw_spelling_prefix_and_ciphertext_geometry_are_not_relaxed() {
     };
     let mut start: CallRecordingStartPayload = serde_json::from_value(json!({
         "call_id":call_id(2),"recording_id":"recording-1","capture_producer":{"kind":"media_service","service_id":"ak:did_core:web:media.example"},
-        "capture_kind":"recording","mode":"audio","visible_notice":true,
+        "capture_kind":"recording","recording_media_kind":"audio","visible_notice":true,
         "capture_metadata":{"key_ref":artifact()["encryption"]["key_ref"],"retention":artifact()["retention"]}
     })).unwrap();
     let encryption = serde_json::from_value::<CallRecordingArtifact>(artifact())

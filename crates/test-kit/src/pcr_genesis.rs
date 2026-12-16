@@ -14,7 +14,7 @@ use arkret_models_identity::{
 use arkret_signatures::{Ed25519PayloadSigner, SignEventOptions};
 use arkret_wire::{
     AccountId, ActorId, DeviceId, Did, DidCoreId, DidUrl, Discoverability, GenesisSalt,
-    HistoryAccess, JoinRule, NonEmptyString, PcrGenesisUnit, RequestId, ScopeRef, TrustDomainId,
+    HistoryAccess, JoinRule, NonEmptyString, PcrGenesisUnit, ScopeRef, TrustDomainId,
 };
 use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signer as _, SigningKey};
@@ -36,6 +36,7 @@ pub struct HumanPcrFixtureInput<'a> {
 }
 
 pub struct HumanPcrOriginalsFixture {
+    pub endpoint_auth_bundle: arkret_wire::EndpointAuthBundleEntry,
     pub account: AccountId,
     pub unit: PcrGenesisUnit,
     pub anchor: PrincipalRegistrationAnchor,
@@ -68,6 +69,11 @@ impl HumanPcrOriginalsFixture {
         )?;
         let did = Did::new(inception.did.clone())?;
         let normalized = serde_json::from_value(inception.log_entry["state"].clone())?;
+        let did_webvh_control_proof = arkret_identity::build_webvh_method_history_evidence(
+            &normalized,
+            vec![inception.log_entry.clone()],
+            vec![],
+        )?;
         let anchor = PrincipalRegistrationAnchor::WebvhRegistration {
             registration_did_operation: Box::new(inception.submit_body),
             log_entries: vec![serde_json::from_value(inception.log_entry.clone())?],
@@ -88,9 +94,25 @@ impl HumanPcrOriginalsFixture {
         let method =
             DidUrl::new(format!("{did}#{}", input.device_id)).map_err(anyhow::Error::msg)?;
         let hpke = arkret_crypto::hpke::x25519_public_key(&input.device_hpke_private_key)?;
+        let root = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
+            SigningKey::from_bytes(&input.root_seed)
+                .verifying_key()
+                .as_bytes(),
+        );
         let mut payload = DeviceAuthorizePayload {
+            account_generation_cert: Some(crate::endpoint_auth::generation_cert_with_hpke(
+                account.clone(),
+                input.device_id.clone(),
+                DidUrl::new(format!("did:key:{root}#{root}")).map_err(anyhow::Error::msg)?,
+                input.root_seed,
+                input.device_seed,
+                input.created_at,
+                hpke,
+            )?),
+            endpoint_capability_cert: None,
             device_id: input.device_id.clone(),
-            device_public_key_did: non_empty(format!("did:key:{public}"))?,
+            device_public_key_did: arkret_wire::DidKey::new(format!("did:key:{public}"))
+                .map_err(anyhow::Error::msg)?,
             hpke_key: non_empty(arkret_crypto::identity_root::x25519_public_multikey(&hpke))?,
             algorithms: ["Ed25519", "HPKE-X25519-HKDF-SHA256-AES128GCM"]
                 .into_iter()
@@ -106,9 +128,27 @@ impl HumanPcrOriginalsFixture {
             device_signature: SignatureMaterial::NonEmptyString(non_empty("pending")?),
             recovery_session_id: None,
             pairing_challenge_transcript_digest: None,
+            pairing_proof_context: None,
             applet_id: None,
             expected_control_commit_id: None,
             expected_device_commit_id: None,
+        };
+        let bundle = arkret_wire::EndpointAuthBundle {
+            service_resolutions: vec![],
+            account_id: account.clone(),
+            did_webvh_control_proof,
+            generation_entries: vec![arkret_wire::EndpointGenerationEntry {
+                certificate: payload
+                    .account_generation_cert
+                    .clone()
+                    .ok_or_else(|| anyhow::anyhow!("missing anchor certificate"))?,
+                policy_updates: Vec::new(),
+            }],
+            capability_certificates: Vec::new(),
+        };
+        let endpoint_auth_bundle = arkret_wire::EndpointAuthBundleEntry {
+            endpoint_auth_bundle_id: bundle.content_id()?,
+            bundle,
         };
         payload.device_signature =
             SignatureMaterial::NonEmptyString(non_empty(arkret_canonical::base64url_encode(
@@ -199,6 +239,7 @@ impl HumanPcrOriginalsFixture {
             has_more: false,
         };
         Ok(Self {
+            endpoint_auth_bundle,
             account,
             unit,
             anchor,
@@ -211,10 +252,8 @@ impl HumanPcrOriginalsFixture {
         })
     }
 
-    pub fn current_principal(&self, request_id: RequestId) -> CurrentPrincipalResponseBody {
+    pub fn current_principal(&self) -> CurrentPrincipalResponseBody {
         CurrentPrincipalResponseBody {
-            request_id,
-            account_id: self.account.clone(),
             principal_control_realm_id: arkret_wire::RealmId::from_event_id(
                 &self.unit.create().event_id,
             ),

@@ -12,7 +12,7 @@ use arkret_wire::{
 
 use crate::{
     AgentPcrCreateEventInput, AgentPcrCreatePayloadInput, AgentProvisionIntentOptions,
-    SelfPrincipalPcrCreateInput, build_agent_pcr_create, build_agent_provision_intent,
+    SelfPrincipalPcrCreateInput, build_agent_provision_intent, build_owned_agent_genesis,
     build_pcr_genesis_unit, build_self_principal_pcr_create,
 };
 
@@ -42,7 +42,7 @@ fn founding_device_descriptor() -> FoundingDeviceDescriptor {
     FoundingDeviceDescriptor {
         descriptor_version: 1,
         device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap(),
-        device_public_key_did: NonEmptyString::new(
+        device_public_key_did: arkret_wire::DidKey::new(
             "did:key:z6MkvMW3tjuvW6PqYiX8dLRNwZWyGhxe3biRDjA4ZPiBaFaJ",
         )
         .unwrap(),
@@ -173,18 +173,23 @@ fn identity_creation_packages_two_signed_events_without_event_predecessors() {
     assert_eq!(unit.create().require_realm_id().unwrap(), realm_id);
     for event in unit.events.iter() {
         let wire = serde_json::to_value(event).unwrap();
+        assert!(wire.get("previous_commit_id").is_none());
         assert!(wire.get("previous_commit_ref").is_none());
         assert!(wire.get("stream_position").is_none());
     }
 }
 
+// Exact signed origin from the independently generated portable Agent KAT.
+fn birth_proof() -> arkret_models_collaboration::events_payloads::BirthAnchorAssertion {
+    serde_json::from_str(r#"{"signature_algorithm":"Ed25519","requested_scope_digest":"sha256:232f96e352df7180afc47378493d372edfaa4d69b6443ec61db36fbcbe9556af","signature":"Z7jh451m3uFx9SY-zz4A0AVg1NtBncs8b8_WbalCTsZK6MoxeEO79Z4U2YqvSiQ1FVZB5aO8GYXb3IPI1_N8Ag"}"#).unwrap()
+}
 fn agent_create_input(executed_by: ActorId) -> AgentPcrCreateEventInput {
-    let agent_did = Did::new("did:webvh:z6mkfixture:agent.example").unwrap();
+    let agent_did = Did::new("did:key:z6MkropbstVHAtC86sssM5eC5spGBwHdYK7R98TktHjsbLSN").unwrap();
     AgentPcrCreateEventInput {
         payload: AgentPcrCreatePayloadInput {
             agent_id: project_did_to_core_id(&agent_did).unwrap(),
-            governance_station_id: DidCoreId::new("ak:did_core:web:station.example").unwrap(),
-            initial_resolution: resolution(agent_did),
+            governance_station_id: DidCoreId::new("ak:did_core:webvh:QmPM6m7U5jmyDZFyhKjBiaaxWYWuoG9Lxs8KkDeBzRSfVR").unwrap(),
+            initial_resolution: ResolutionCommitment{did:agent_did,method_history_head:"sha256:a107217b009c0cd8c63e72378115ad43ac4eaabff4a04b9964328dfcba7dca47".into(),version_id:"synthetic-did-sha256:a107217b009c0cd8c63e72378115ad43ac4eaabff4a04b9964328dfcba7dca47".into()},
             genesis_salt: GenesisSalt::new("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA").unwrap(),
             trust_domain: TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             initial_join_rule: JoinRule::Closed,
@@ -198,14 +203,15 @@ fn agent_create_input(executed_by: ActorId) -> AgentPcrCreateEventInput {
 
 #[test]
 fn agent_create_has_no_authority_ordering_fields() {
-    let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
+    let station =
+        DidCoreId::new("ak:did_core:webvh:QmPM6m7U5jmyDZFyhKjBiaaxWYWuoG9Lxs8KkDeBzRSfVR").unwrap();
     let controller = ActorId::account(AccountId::new(
-        DidCoreId::new("ak:did_core:web:controller.example").unwrap(),
+        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
         station.clone(),
     ));
     let input = agent_create_input(controller.clone());
     let agent_id = input.payload.agent_id.clone();
-    let authored = build_agent_pcr_create(input).unwrap();
+    let authored = build_owned_agent_genesis(input, birth_proof()).unwrap();
     assert_eq!(authored.scope_ref, ScopeRef::RealmGenesis);
     assert_eq!(
         authored.actor_id,
@@ -223,13 +229,27 @@ fn agent_create_has_no_authority_ordering_fields() {
     ))
     .unwrap();
     assert_eq!(payload.object.purpose, RealmPurpose::AgentControl);
+    let mut unanchored = serde_json::to_value(&payload).unwrap();
+    unanchored
+        .as_object_mut()
+        .unwrap()
+        .remove("birth_anchor_assertion");
+    assert!(serde_json::from_value::<RealmCreatePayload>(unanchored).is_err());
+    let mut other = payload.clone();
+    other.object.purpose = RealmPurpose::PrincipalControl;
+    assert!(serde_json::to_value(&other).is_err());
+    let mut no_digest = serde_json::to_value(payload).unwrap();
+    no_digest["birth_anchor_assertion"]
+        .as_object_mut()
+        .unwrap()
+        .remove("requested_scope_digest");
+    assert!(serde_json::from_value::<RealmCreatePayload>(no_digest).is_err());
 }
 
 #[test]
 fn agent_create_refuses_a_service_executor() {
-    let controller =
-        ActorId::service(DidCoreId::new("ak:did_core:web:controller.example").unwrap());
-    assert!(build_agent_pcr_create(agent_create_input(controller)).is_err());
+    let controller = ActorId::service(DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap());
+    assert!(build_owned_agent_genesis(agent_create_input(controller), birth_proof()).is_err());
 }
 
 #[test]
@@ -254,6 +274,7 @@ fn agent_provision_intent_is_an_unordered_realm_event() {
     assert_eq!(intent.kind, EventKind::AgentProvision);
     assert!(intent.semantic_refs.is_empty());
     let wire = serde_json::to_value(&intent).unwrap();
+    assert!(wire.get("previous_commit_id").is_none());
     assert!(wire.get("previous_commit_ref").is_none());
     assert!(wire.get("stream_position").is_none());
 }

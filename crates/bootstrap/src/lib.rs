@@ -12,8 +12,8 @@ mod self_principal;
 mod tests;
 
 pub use agent::{
-    AgentPcrCreateEventInput, AgentPcrCreatePayloadInput, build_agent_pcr_create,
-    build_agent_pcr_create_payload, build_owned_agent_genesis,
+    AgentPcrCreateEventInput, AgentPcrCreatePayloadInput, build_agent_pcr_create_payload,
+    build_owned_agent_genesis,
 };
 pub use agent_provision::{AgentProvisionIntentOptions, build_agent_provision_intent};
 pub use self_principal::{

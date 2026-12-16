@@ -50,6 +50,7 @@ pub struct ContactAgentProjection {
 pub struct DirectConversationSummary {
     pub realm_id: RealmId,
     pub main_strand_id: StrandId,
+    #[serde(rename = "binding_event_id")]
     pub binding_event_ref: EventId,
     pub state: DirectConversationSummaryState,
 }

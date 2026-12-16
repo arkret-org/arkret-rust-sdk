@@ -150,6 +150,7 @@ pub fn content_block_plaintext(
 pub fn validate_cross_station_content_backup_sources(
     events: &[&Event],
     sources: Option<&[arkret_models_kernel::content_history::ContentBackupSource]>,
+    resolutions: &[arkret_models_identity::AuthenticatedServiceResolution],
     actual_producers: &[arkret_models_crypto::ContentEndpoint],
     destination: &arkret_wire::DidCoreId,
     now: chrono::DateTime<chrono::Utc>,
@@ -200,6 +201,7 @@ pub fn validate_cross_station_content_backup_sources(
                     producer,
                     destination,
                     &event.event_content_protections_digest()?,
+                    resolutions,
                 )?;
             }
             return Ok(());

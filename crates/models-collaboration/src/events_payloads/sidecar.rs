@@ -84,13 +84,13 @@ pub struct SidecarAudienceConfirmPayload {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_audience_revision: u64,
     pub participant_authority: crate::sidecar::SidecarParticipantAuthorityPreimage,
-    pub participant_authority_digest: arkret_wire::Hash,
     pub encryption_mode: crate::sidecar::SidecarEncryptionMode,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: Option<EventId>,
 }
 
@@ -104,11 +104,7 @@ impl SidecarAudienceConfirmPayload {
                 "invalid Sidecar audience MLS evidence".into(),
             ));
         }
-        if self.participant_authority.digest()? != self.participant_authority_digest {
-            return Err(WireError::Protocol(
-                "Sidecar audience confirmation differs from its signed authority".into(),
-            ));
-        }
+        self.participant_authority.digest()?;
         Ok(())
     }
 }
@@ -152,7 +148,9 @@ pub struct SidecarEndpointConfirmPayload {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub admission_generation: u64,
     pub endpoint: arkret_wire::EndpointId,
+    #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
+    #[serde(rename = "audience_event_id")]
     pub audience_event_ref: EventId,
 }
 

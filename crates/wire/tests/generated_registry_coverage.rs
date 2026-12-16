@@ -36,7 +36,7 @@ fn generated_http_metadata_preserves_head_and_exact_key_carriers() {
     );
     assert_eq!(
         ServiceOperationId::SelfContactCommandRequestV1.idempotency_carrier(),
-        Some(IdempotencyCarrier::Body("/idempotency_key"))
+        Some(IdempotencyCarrier::Header("Idempotency-Key"))
     );
     assert_eq!(
         ServiceOperationId::PeerEventsCommandSubmitV1.idempotency_carrier(),

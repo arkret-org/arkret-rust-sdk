@@ -182,8 +182,10 @@ fn validate_agent_session_approval_evidence_refs(refs: Option<&[EventId]>) -> Re
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SessionGrantDpopBindingProof {
-    pub proof_jwt: String,
+pub struct AgentSessionGrantTarget {
+    pub holder_jkt: String,
+    pub issuer_id: DidCoreId,
+    pub canonical_target_uri: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -210,7 +212,16 @@ pub const AGENT_SESSION_PROOF_MAX_CLOCK_SKEW_SECONDS: i64 = 30;
 
 impl AgentSessionGrantProof {
     pub fn validate_structure(&self) -> Result<()> {
-        if !valid_agent_session_challenge(&self.challenge)
+        if self.operation_id
+            != arkret_wire::ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1
+            || self.http_method != "POST"
+            || !self.canonical_target_uri.starts_with("https://")
+            || !self.canonical_target_uri.ends_with("/session-grants")
+            || self.canonical_target_uri.contains(['?', '#'])
+            || !arkret_wire::base64url::base64url_decode(&self.holder_jkt).is_ok_and(|b| {
+                b.len() == 32 && arkret_wire::base64url::base64url_encode(&b) == self.holder_jkt
+            })
+            || !valid_agent_session_challenge(&self.challenge)
             || self.expires_at <= self.issued_at
             || self.expires_at - self.issued_at
                 > chrono::Duration::seconds(AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS)
@@ -269,7 +280,7 @@ pub struct AgentSessionGrantSigningInput {
     pub agent_key_authorization_ref: EventId,
     pub agent_scope_request: RequestedAgentSessionGrantScope,
     pub approval_evidence_refs: Option<Vec<EventId>>,
-    pub dpop_binding_proof: SessionGrantDpopBindingProof,
+    pub target: AgentSessionGrantTarget,
     pub proof: AgentSessionGrantProofInput,
 }
 
@@ -280,7 +291,7 @@ impl AgentSessionGrantSigningInput {
         requested_scope: Vec<String>,
         agent_key_authorization_ref: EventId,
         agent_scope_request: RequestedAgentSessionGrantScope,
-        dpop_binding_proof: SessionGrantDpopBindingProof,
+        target: AgentSessionGrantTarget,
         proof: AgentSessionGrantProofInput,
     ) -> Result<Self> {
         if !valid_agent_session_challenge(&proof.challenge) {
@@ -298,7 +309,7 @@ impl AgentSessionGrantSigningInput {
             agent_key_authorization_ref,
             agent_scope_request,
             approval_evidence_refs: None,
-            dpop_binding_proof,
+            target,
             proof,
         })
     }
@@ -323,9 +334,15 @@ impl AgentSessionGrantSigningInput {
                 agent_key_authorization_ref: self.agent_key_authorization_ref,
                 agent_scope_request: self.agent_scope_request,
                 approval_evidence_refs: self.approval_evidence_refs,
-                dpop_binding_proof: self.dpop_binding_proof,
                 proof: AgentSessionGrantProof {
                     proof_kind: AgentSessionGrantProofKind::AgentKeyProof,
+                    holder_jkt: self.target.holder_jkt,
+                    issuer_id: self.target.issuer_id,
+                    operation_id:
+                        arkret_wire::ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1
+                            .to_owned(),
+                    http_method: "POST".to_owned(),
+                    canonical_target_uri: self.target.canonical_target_uri,
                     challenge: self.proof.challenge,
                     request_canonical_digest,
                     audience_id: self.proof.audience_id,
@@ -342,11 +359,15 @@ impl AgentSessionGrantSigningInput {
         let mut value = serde_json::json!({
             "principal_id": &self.principal_id,
             "requested_scope": &self.requested_scope,
-            "agent_key_authorization_ref": &self.agent_key_authorization_ref,
+            "agent_key_authorization_event_id": &self.agent_key_authorization_ref,
             "agent_scope_request": &self.agent_scope_request,
-            "approval_evidence_refs": &self.approval_evidence_refs,
-            "dpop_binding_proof": &self.dpop_binding_proof,
+            "approval_evidence_event_ids": &self.approval_evidence_refs,
             "proof": {
+                "holder_jkt": &self.target.holder_jkt,
+                "issuer_id": &self.target.issuer_id,
+                "operation_id": arkret_wire::ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1,
+                "http_method": "POST",
+                "canonical_target_uri": &self.target.canonical_target_uri,
                 "proof_kind": AgentSessionGrantProofKind::AgentKeyProof,
                 "challenge": &self.proof.challenge,
                 "audience_id": &self.proof.audience_id,
@@ -357,7 +378,7 @@ impl AgentSessionGrantSigningInput {
         });
         let object = value.as_object_mut().expect("session request is an object");
         if self.approval_evidence_refs.is_none() {
-            object.remove("approval_evidence_refs");
+            object.remove("approval_evidence_event_ids");
         }
         value
     }
@@ -965,8 +986,10 @@ mod tests {
                 strand_ids: Vec::new(),
                 track_names: Vec::new(),
             },
-            SessionGrantDpopBindingProof {
-                proof_jwt: "header.body.signature".to_owned(),
+            AgentSessionGrantTarget {
+                holder_jkt: "A".repeat(43),
+                issuer_id: DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+                canonical_target_uri: "https://station.example/session-grants".to_owned(),
             },
             AgentSessionGrantProofInput {
                 challenge: "AAAAAAAAAAAAAAAAAAAAAA".to_owned(),
@@ -1007,11 +1030,14 @@ mod tests {
         request.validate().unwrap();
 
         let mut encoded = serde_json::to_value(&request).unwrap();
-        assert_eq!(encoded["agent_key_authorization_ref"], json!(AUTHORIZATION));
-        encoded
-            .as_object_mut()
-            .unwrap()
-            .insert("agent_key_authorization_ref".to_owned(), json!("not-an-id"));
+        assert_eq!(
+            encoded["agent_key_authorization_event_id"],
+            json!(AUTHORIZATION)
+        );
+        encoded.as_object_mut().unwrap().insert(
+            "agent_key_authorization_event_id".to_owned(),
+            json!("not-an-id"),
+        );
         assert!(serde_json::from_value::<AgentSessionGrantRequestBody>(encoded).is_err());
     }
 
@@ -1049,7 +1075,7 @@ mod tests {
                 .is_err()
         );
         let mut value = serde_json::to_value(signed_agent_request()).unwrap();
-        value["approval_evidence_refs"] = Value::Null;
+        value["approval_evidence_event_ids"] = Value::Null;
         assert!(serde_json::from_value::<AgentSessionGrantRequestBody>(value).is_err());
     }
 
@@ -1198,7 +1224,7 @@ mod tests {
     fn refresh_union_separates_human_and_agent_branches() {
         let mut agent = json!({
             "principal_id": PRINCIPAL,
-            "agent_key_authorization_ref": AUTHORIZATION,
+            "agent_key_authorization_event_id": AUTHORIZATION,
             "agent_session_refresh_proof": {
                 "context": "ak.agent_session_refresh_proof.v1",
                 "request_canonical_digest": format!("sha256:{}", "1".repeat(64)),

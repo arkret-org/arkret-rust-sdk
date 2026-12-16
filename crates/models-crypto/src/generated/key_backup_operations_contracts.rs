@@ -45,6 +45,7 @@ pub struct KeysBackupsPage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyBackupSummaryEncryption {
+    #[serde(rename = "recipient_kind")]
     pub recipient_method: KeyBackupRecipientMethod,
     #[serde(
         default,
@@ -59,8 +60,7 @@ pub struct KeyBackupSummaryEncryption {
 /// summary of one stored envelope (key-management §7.6.1).
 ///
 /// Field order is the schema `properties` order. Optional members are absent
-/// or carry a value; only the schema's tristate members (`supersedes_id`,
-/// `expires_at`) accept an explicit `null`, which round-trips as `Some(None)`.
+/// or carry a non-null value.
 /// Only `retention` is an open object and is carried verbatim. Source and
 /// recovery-policy references are read from the complete signed envelope.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -82,10 +82,9 @@ pub struct KeyBackupSummary {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_present_nullable"
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<BackupId>)))]
-    pub supersedes_id: Option<Option<BackupId>>,
+    pub supersedes_id: Option<BackupId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -95,11 +94,10 @@ pub struct KeyBackupSummary {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "serialize_tristate_canonical_timestamp",
-        deserialize_with = "deserialize_tristate_canonical_timestamp"
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "deserialize_present_timestamp"
     )]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
-    pub expires_at: Option<Option<DateTime<Utc>>>,
+    pub expires_at: Option<DateTime<Utc>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     #[serde(

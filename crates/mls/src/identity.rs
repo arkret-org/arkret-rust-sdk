@@ -2,11 +2,10 @@ use std::collections::BTreeMap;
 
 use arkret_canonical::{base64url_decode, base64url_encode};
 use arkret_models_crypto::{
-    KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesUploadFields,
-    KeyPackagesUploadRequestBody, MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE, MlsEndpointIdentity,
-    MlsGovernanceBindingPayload, MlsKeyPackageRecord, RecipientMlsDurableReceipt,
-    RecipientMlsDurableSigner, decode_keypackage_capability_extension,
-    decode_mls_basic_credential_identity, keypackages_upload_signing_input,
+    KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesUploadRequestBody,
+    MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE, MlsEndpointIdentity, MlsGovernanceBindingPayload,
+    MlsKeyPackageRecord, RecipientMlsDurableReceipt, RecipientMlsDurableSigner,
+    decode_keypackage_capability_extension, decode_mls_basic_credential_identity,
     mls_basic_credential_identity, mls_key_package_record_upload_entry,
     validate_advertised_keypackage_capabilities,
 };
@@ -264,6 +263,7 @@ pub struct ArkretMlsIdentity {
     pub actor_id: ActorId,
     pub endpoint: MlsEndpointIdentity,
     pub(super) profile: ArkretMlsIdentityProfile,
+    pub(super) endpoint_auth_bundle: Option<arkret_wire::EndpointAuthBundleEntry>,
     pub(super) provider: OpenMlsRustCrypto,
     pub(super) signer: SignatureKeyPair,
     pub(super) credential: CredentialWithKey,
@@ -272,6 +272,8 @@ pub struct ArkretMlsIdentity {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct OpenMlsIdentityStateSnapshot {
     context: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    endpoint_auth_bundle: Option<arkret_wire::EndpointAuthBundleEntry>,
     actor_id: ActorId,
     endpoint: MlsEndpointIdentity,
     profile: ArkretMlsIdentityProfile,
@@ -279,18 +281,161 @@ struct OpenMlsIdentityStateSnapshot {
     storage_entries: BTreeMap<String, String>,
 }
 
+/// Signed LeafNode extension carrying the exact endpoint credential ID.
+/// GroupContext extension codes belong to a different registry context.
+pub const ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE: u16 = 0xF1C2;
+
+pub fn endpoint_auth_bundle_id_from_key_package_bytes(
+    bytes: &[u8],
+) -> Result<Option<arkret_wire::EndpointAuthBundleId>> {
+    let package = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
+    endpoint_bundle_id(package.leaf_node())
+}
+
+pub(crate) fn endpoint_bundle_id(
+    leaf: &openmls::prelude::LeafNode,
+) -> Result<Option<arkret_wire::EndpointAuthBundleId>> {
+    let Some(extension) = leaf
+        .extensions()
+        .unknown(ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE)
+    else {
+        return Ok(None);
+    };
+    if !leaf
+        .capabilities()
+        .extensions()
+        .contains(&openmls::prelude::ExtensionType::Unknown(
+            ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE,
+        ))
+    {
+        return Err(Error::Protocol(
+            "endpoint bundle absent from LeafNode capabilities".into(),
+        ));
+    }
+    let raw =
+        std::str::from_utf8(&extension.0).map_err(|error| Error::Protocol(error.to_string()))?;
+    Ok(Some(
+        arkret_wire::EndpointAuthBundleId::new(raw)
+            .map_err(|error| Error::Protocol(error.to_string()))?,
+    ))
+}
+
 impl ArkretMlsIdentity {
+    /// Bind one independently authorized endpoint. The local credential and
+    /// signing key must match the subject even on snapshot restoration.
+    pub fn with_endpoint_auth_bundle(
+        mut self,
+        entry: arkret_wire::EndpointAuthBundleEntry,
+    ) -> Result<Self> {
+        self.endpoint_auth_bundle = Some(entry);
+        self.bound_leaf_extensions()?;
+        Ok(self)
+    }
+
+    pub(super) fn bound_leaf_extensions(
+        &self,
+    ) -> Result<openmls::prelude::Extensions<openmls::prelude::LeafNode>> {
+        let mut extensions = keypackage_capabilities_leaf_extensions()?;
+        if matches!(self.profile, ArkretMlsIdentityProfile::RealmDevice) {
+            if self.endpoint_auth_bundle.is_some() {
+                return Err(Error::Protocol(
+                    "realm endpoint cannot claim user authority".into(),
+                ));
+            }
+            return Ok(extensions);
+        }
+        let entry = self
+            .endpoint_auth_bundle
+            .as_ref()
+            .ok_or_else(|| Error::Protocol("missing user endpoint authority".into()))?;
+        entry
+            .validate_content_address()
+            .map_err(|error| Error::Protocol(error.to_string()))?;
+        let bundle = &entry.bundle;
+        let anchor = &bundle
+            .generation_entries
+            .last()
+            .ok_or_else(|| Error::Protocol("missing account generation".into()))?
+            .certificate;
+        let key = encode(self.signer.public());
+        let matches = match (
+            &self.endpoint,
+            bundle
+                .capability_certificates
+                .last()
+                .map(|cert| &cert.endpoint_subject),
+        ) {
+            (MlsEndpointIdentity::HumanDevice { device_id, .. }, None) => {
+                self.actor_id.as_account_id() == Some(&bundle.account_id)
+                    && device_id == &anchor.anchor_device_id
+                    && key == anchor.anchor_signing_key.as_str()
+            }
+            (
+                MlsEndpointIdentity::HumanDevice { device_id, .. },
+                Some(arkret_wire::EndpointSubject::HumanDevice {
+                    device_id: expected,
+                    signing_key,
+                    ..
+                }),
+            ) => {
+                self.actor_id.as_account_id() == Some(&bundle.account_id)
+                    && device_id == expected
+                    && key == signing_key.as_str()
+            }
+            (
+                MlsEndpointIdentity::AgentRuntime {
+                    agent_id,
+                    verification_method,
+                    ..
+                },
+                Some(arkret_wire::EndpointSubject::OwnedAgentRuntime {
+                    agent_id: expected,
+                    verification_method: method,
+                    signing_key,
+                    ..
+                }),
+            ) => {
+                agent_id == expected && verification_method == method && key == signing_key.as_str()
+            }
+            _ => false,
+        };
+        if !matches {
+            return Err(Error::Protocol("MLS endpoint credential mismatch".into()));
+        }
+        extensions
+            .add(openmls::prelude::Extension::Unknown(
+                ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE,
+                openmls::prelude::UnknownExtension(
+                    entry.endpoint_auth_bundle_id.as_str().as_bytes().to_vec(),
+                ),
+            ))
+            .map_err(mls_error)?;
+        Ok(extensions)
+    }
+
+    /// Leaf-codec fixture for tests with preassigned actor identifiers.
+    /// The independent test root cannot authenticate an arbitrary account.
+    /// Authorization tests require a WebVH fixture with its derived actor.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn new_test_human_device(actor_id: ActorId, device_id: DeviceId) -> Result<Self> {
-        let signer = SignatureKeyPair::new(ARKRET_MLS_CIPHERSUITE.signature_algorithm())
-            .map_err(mls_error)?;
-        let principal_id = account_actor_principal(&actor_id)?;
-        Self::new_with_signer(
-            actor_id,
-            MlsEndpointIdentity::human_device(principal_id, device_id),
-            ArkretMlsIdentityProfile::HumanDevice,
-            signer,
+        use openmls_traits::random::OpenMlsRand as _;
+        let provider = OpenMlsRustCrypto::default();
+        let seed: [u8; 32] = provider.rand().random_array().map_err(mls_error)?;
+        let account = actor_id
+            .as_account_id()
+            .ok_or_else(|| Error::Protocol("expected human account".into()))?;
+        let entry = arkret_crypto::test_support::codec_only_anchor(
+            account.clone(),
+            device_id.clone(),
+            seed,
         )
+        .map_err(|error| Error::Protocol(error.to_string()))?;
+        Self::new_human_device(
+            actor_id,
+            device_id,
+            ArkretMlsSigner::from_ed25519_signing_key(ed25519_dalek::SigningKey::from_bytes(&seed)),
+        )?
+        .with_endpoint_auth_bundle(entry)
     }
 
     pub fn new_human_device(
@@ -324,6 +469,75 @@ impl ArkretMlsIdentity {
             ArkretMlsIdentityProfile::RealmDevice,
             signer.0,
         )
+    }
+
+    pub fn endpoint_auth_bundle(&self) -> Option<&arkret_wire::EndpointAuthBundleEntry> {
+        self.endpoint_auth_bundle.as_ref()
+    }
+
+    /// Dedicated codec fixture. No Agent PCR, live owner status, audience or
+    /// business authorization is asserted by these test keys.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn new_test_agent(
+        actor_id: ActorId,
+        verification_method: DidUrl,
+        agent_key_authorize_event_id: arkret_wire::EventId,
+        signer: ArkretMlsSigner,
+    ) -> Result<Self> {
+        use arkret_signatures::endpoint_auth::{
+            capability_candidate_pop_input, countersign_endpoint_capability,
+        };
+        use arkret_wire::{EndpointCapabilityCert, EndpointSubject};
+        let actor = actor_id
+            .as_account_id()
+            .ok_or_else(|| Error::Protocol("test Agent requires an account".into()))?;
+        let bytes = |raw: &[u8]| {
+            arkret_wire::Base64UrlString::new(encode(raw))
+                .map_err(|e| Error::Protocol(e.to_owned()))
+        };
+        let anchor_seed = [87; 32];
+        let owner_device =
+            DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").map_err(mls_error)?;
+        let mut entry = arkret_crypto::test_support::codec_agent_owner(
+            actor.station_id.clone(),
+            owner_device.clone(),
+            anchor_seed,
+        )?;
+        let at = entry.bundle.generation_entries[0].certificate.issued_at;
+        let mut cert = EndpointCapabilityCert {
+            account_id: entry.bundle.account_id.clone(),
+            device_generation: 1,
+            delegation_depth: 1,
+            issuer_device_id: owner_device,
+            endpoint_subject: EndpointSubject::OwnedAgentRuntime {
+                agent_id: actor.principal_id.clone(),
+                key_id: arkret_wire::AgentKeyId::new("codec-runtime")?,
+                verification_method: verification_method.clone(),
+                signing_key: bytes(signer.0.public())?,
+                agent_key_scope_digest: Hash::new(arkret_canonical::sha256_digest(b"codec-only"))
+                    .map_err(mls_error)?,
+            },
+            not_before: at,
+            expires_at: at + Duration::days(30),
+            candidate_pop_signature: bytes(&[0; 64])?,
+            issuer_signature: bytes(&[0; 64])?,
+        };
+        cert.candidate_pop_signature = bytes(
+            &signer
+                .0
+                .sign(&capability_candidate_pop_input(&cert)?)
+                .map_err(mls_error)?,
+        )?;
+        countersign_endpoint_capability(&mut cert, &anchor_seed)?;
+        entry.bundle.capability_certificates.push(cert);
+        entry.endpoint_auth_bundle_id = entry.bundle.content_id()?;
+        Self::new_agent(
+            actor_id,
+            verification_method,
+            agent_key_authorize_event_id,
+            signer,
+        )?
+        .with_endpoint_auth_bundle(entry)
     }
 
     pub fn new_agent(
@@ -370,6 +584,7 @@ impl ArkretMlsIdentity {
         };
 
         Ok(Self {
+            endpoint_auth_bundle: None,
             actor_id,
             endpoint,
             profile,
@@ -533,7 +748,8 @@ impl ArkretMlsIdentity {
         if self.actor_id.signing_principal_id() != &principal_id {
             return Err(Error::Protocol("upload signer differs from actor".into()));
         }
-        let unsigned = KeyPackagesUploadFields {
+        let body = KeyPackagesUploadRequestBody {
+            endpoint_auth_bundles: self.endpoint_auth_bundle.clone().into_iter().collect(),
             actor_id: self.actor_id.clone(),
             device_id,
             agent_verification_method,
@@ -543,14 +759,6 @@ impl ArkretMlsIdentity {
             strand_id: None,
             mls_group_id: None,
         };
-        unsigned
-            .validate_shape()
-            .map_err(|error| Error::Protocol(error.to_owned()))?;
-        let signature = self.sign_keypackage_input(
-            verification_method,
-            &keypackages_upload_signing_input(&unsigned)?,
-        )?;
-        let body = unsigned.into_signed(signature);
         body.validate_shape()
             .map_err(|error| Error::Protocol(error.to_owned()))?;
         Ok(body)
@@ -683,7 +891,7 @@ impl ArkretMlsIdentity {
         builder: openmls::key_packages::KeyPackageBuilder,
     ) -> Result<MlsKeyPackageRecord> {
         let keypackage = builder
-            .leaf_node_extensions(keypackage_capabilities_leaf_extensions()?)
+            .leaf_node_extensions(self.bound_leaf_extensions()?)
             .build(
                 ARKRET_MLS_CIPHERSUITE,
                 &self.provider,
@@ -754,6 +962,7 @@ impl ArkretMlsIdentity {
 
     pub fn export_private_state(&self) -> Result<Vec<u8>> {
         let snapshot = OpenMlsIdentityStateSnapshot {
+            endpoint_auth_bundle: self.endpoint_auth_bundle.clone(),
             context: ARKRET_OPENMLS_IDENTITY_STATE_SNAPSHOT.to_owned(),
             actor_id: self.actor_id.clone(),
             endpoint: self.endpoint.clone(),
@@ -806,6 +1015,7 @@ impl ArkretMlsIdentity {
         };
 
         Ok(Self {
+            endpoint_auth_bundle: snapshot.endpoint_auth_bundle,
             actor_id: snapshot.actor_id,
             endpoint: snapshot.endpoint,
             profile: snapshot.profile,
@@ -829,7 +1039,7 @@ impl ArkretMlsIdentity {
             .ciphersuite(ARKRET_MLS_CIPHERSUITE)
             .capabilities(arkret_openmls_capabilities())
             .with_group_context_extensions(arkret_group_context_extensions(None)?)
-            .with_leaf_node_extensions(keypackage_capabilities_leaf_extensions()?)
+            .with_leaf_node_extensions(self.bound_leaf_extensions()?)
             .map_err(mls_error)?
             .use_ratchet_tree_extension(true)
             .build();
@@ -888,7 +1098,7 @@ impl ArkretMlsIdentity {
             .ciphersuite(ARKRET_MLS_CIPHERSUITE)
             .capabilities(arkret_openmls_capabilities())
             .with_group_context_extensions(arkret_group_context_extensions(Some(binding))?)
-            .with_leaf_node_extensions(keypackage_capabilities_leaf_extensions()?)
+            .with_leaf_node_extensions(self.bound_leaf_extensions()?)
             .map_err(mls_error)?
             .use_ratchet_tree_extension(true)
             .build();
@@ -993,7 +1203,7 @@ fn parse_key_package_at(
 pub(crate) fn verified_key_package_actor_and_signature_key(
     bytes: &[u8],
     at: Option<DateTime<Utc>>,
-) -> Result<(ActorId, Vec<u8>)> {
+) -> Result<(ActorId, Vec<u8>, Option<arkret_wire::EndpointAuthBundleId>)> {
     let provider = OpenMlsRustCrypto::default();
     let keypackage = parse_key_package_at(&provider, bytes, at)?;
     let leaf = keypackage.leaf_node();
@@ -1006,6 +1216,7 @@ pub(crate) fn verified_key_package_actor_and_signature_key(
     Ok((
         decode_leaf_credential(credential.serialized_content())?,
         leaf.signature_key().as_slice().to_vec(),
+        endpoint_bundle_id(leaf)?,
     ))
 }
 
@@ -1099,16 +1310,11 @@ mod write_transcript_tests {
 
     fn verify_batch(
         request: &serde_json::Value,
-        signature: &str,
-        domain: &str,
         key: &ed25519_dalek::VerifyingKey,
     ) -> std::result::Result<(), &'static str> {
-        let mut input = domain.as_bytes().to_vec();
-        input.extend(arkret_canonical::canonical_json_bytes(request).unwrap());
-        let signature =
-            ed25519_dalek::Signature::from_slice(&base64url_decode(signature).unwrap()).unwrap();
-        key.verify_strict(&input, &signature)
-            .map_err(|_| "signature")?;
+        // Upload no longer carries a second batch signature. Each TLS
+        // KeyPackage and its embedded LeafNode must verify independently.
+        use openmls::key_packages::errors::KeyPackageVerifyError;
         let packages: Vec<KeyPackageUploadEntry> =
             serde_json::from_value(request["keypackages"].clone()).unwrap();
         for entry in packages {
@@ -1116,21 +1322,32 @@ mod write_transcript_tests {
             if entry.keypackage_ref != arkret_canonical::sha256_digest(&bytes) {
                 return Err("reference");
             }
-            let package = parse_key_package_at(
-                &OpenMlsRustCrypto::default(),
-                &bytes,
-                Some(entry.created_at),
-            )
-            .map_err(|_| "tls")?;
+            let package = KeyPackageIn::tls_deserialize_exact(&bytes)
+                .map_err(|_| "tls")?
+                .validate_at_unix_seconds(
+                    OpenMlsRustCrypto::default().crypto(),
+                    ProtocolVersion::Mls10,
+                    entry.created_at.timestamp().try_into().unwrap(),
+                )
+                .map_err(|error| match error {
+                    KeyPackageVerifyError::InvalidSignature
+                    | KeyPackageVerifyError::InvalidLeafNodeSignature => "signature",
+                    _ => "invalid package",
+                })?;
+            if package.ciphersuite() != ARKRET_MLS_CIPHERSUITE {
+                return Err("suite");
+            }
             if entry.cipher_suites.as_slice() != [ARKRET_MLS_CIPHERSUITE_CANONICAL_ID] {
                 return Err("suite");
             }
             verify_package_capabilities(&package, &entry.capabilities).map_err(|_| "capability")?;
-            let (actor, leaf_key) =
+            let (actor, leaf_key, _) =
                 verified_key_package_actor_and_signature_key(&bytes, Some(entry.created_at))
                     .unwrap();
             assert_eq!(serde_json::to_value(actor).unwrap(), request["actor_id"]);
-            assert_eq!(leaf_key, key.as_bytes());
+            if leaf_key != key.as_bytes() {
+                return Err("signature");
+            }
         }
         Ok(())
     }
@@ -1153,25 +1370,14 @@ mod write_transcript_tests {
         for (index, key) in [(0, &human), (1, &agent)] {
             let case = &uploads[index];
             let input = &case["unsigned_request"];
-            let signature = case["signature"].as_str().unwrap();
-            let domain = case["domain"].as_str().unwrap();
-            verify_batch(input, signature, domain, key).unwrap();
-            assert_eq!(
-                verify_batch(input, signature, domain, &station),
-                Err("signature")
-            );
+            verify_batch(input, key).unwrap();
+            assert_eq!(verify_batch(input, &station), Err("signature"));
         }
         let cases = fixture["batch_negatives"].as_array().unwrap();
         assert_eq!(cases.len(), 5);
         for case in cases {
             assert_eq!(
-                verify_batch(
-                    &case["unsigned_request"],
-                    case["signature"].as_str().unwrap(),
-                    uploads[0]["domain"].as_str().unwrap(),
-                    &human
-                )
-                .unwrap_err(),
+                verify_batch(&case["unsigned_request"], &human).unwrap_err(),
                 case["check"].as_str().unwrap()
             );
         }

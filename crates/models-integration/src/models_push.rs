@@ -230,7 +230,7 @@ impl<'de> Deserialize<'de> for PushRegistrationId {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct PushRegisterDeviceRequestBody {
+pub struct PushRegisterDeviceIntent {
     pub request_id: arkret_wire::RequestId,
     pub device_id: DeviceId,
     pub push_gateway_url: String,
@@ -241,8 +241,136 @@ pub struct PushRegisterDeviceRequestBody {
     pub app_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
-    #[serde(default)]
-    pub visible_notification_opt_in: bool,
+    #[serde(
+        default,
+        rename = "visible_notification_opted_in",
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub visible_notification_opt_in: Option<bool>,
+}
+impl PushRegisterDeviceIntent {
+    /// Stable channel shared by the registering device and Station.
+    pub fn push_route_id(&self, gateway_id: &DidCoreId) -> WireResult<String> {
+        let bytes = canonical::canonical_json_bytes(&serde_json::json!({
+            "destination_gateway_id": gateway_id,
+            "platform": self.platform,
+            "app_id": self.app_id,
+        }))?;
+        Ok(format!("gateway:{}", canonical::sha256_hex(&bytes)))
+    }
+
+    pub fn registration_intent_digest(&self) -> WireResult<Hash> {
+        let operation =
+            arkret_wire::ServiceOperationId::EdgePushDeviceRegistrationCommandRegisterV1;
+        Ok(Hash::new(arkret_canonical::canonical_sha256(
+            &serde_json::json!({
+                "operation_id": operation.as_str(), "body": self
+            }),
+        )?)?)
+    }
+    pub fn with_event(self, event: arkret_wire::Event) -> PushRegisterDeviceRequestBody {
+        PushRegisterDeviceRequestBody {
+            event,
+            request_id: self.request_id,
+            device_id: self.device_id,
+            push_gateway_url: self.push_gateway_url,
+            push_key: self.push_key,
+            platform: self.platform,
+            app_id: self.app_id,
+            display_name: self.display_name,
+            visible_notification_opt_in: self.visible_notification_opt_in,
+        }
+    }
+}
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PushRegisterDeviceRequestBody {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
+    pub event: arkret_wire::Event,
+    pub request_id: arkret_wire::RequestId,
+    pub device_id: DeviceId,
+    pub push_gateway_url: String,
+    pub push_key: PushKey,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    #[serde(
+        default,
+        rename = "visible_notification_opted_in",
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub visible_notification_opt_in: Option<bool>,
+}
+fn signed_push_payload(
+    event: &arkret_wire::Event,
+    digest: Hash,
+    device: Option<&DeviceId>,
+) -> WireResult<u64> {
+    use arkret_models_identity::device_push_route::DevicePushRoutePayload;
+    let rejected = || {
+        WireError::Protocol(
+            "push event must bind the device, account and exact operation intent".into(),
+        )
+    };
+    let suite = event.event_id.digest_suite_code().digest_suite();
+    event.verify_event_id_matches_content_with_digest_suite(suite)?;
+    let producer = event
+        .verify_producer_proof_self_consistency(suite)?
+        .ok_or_else(rejected)?;
+    let payload: DevicePushRoutePayload =
+        serde_json::from_value(serde_json::json!(&event.payload)).map_err(|_| rejected())?;
+    let scope = payload.scope();
+    if event.kind != arkret_wire::EventKind::DevicePushRoute
+        || scope.account_id != producer.account_id
+        || scope.device_id != producer.device_id
+        || event.actor_id.as_account_id() != Some(&scope.account_id)
+        || scope.push_route.trim().is_empty()
+        || match &payload {
+            DevicePushRoutePayload::Active(p) => {
+                device != Some(&p.device_id) || p.registration_intent_digest != digest
+            }
+            DevicePushRoutePayload::Revoked(p) => {
+                device.is_some() || p.registration_intent_digest != digest
+            }
+        }
+    {
+        return Err(rejected());
+    }
+    payload
+        .expected_server_revision()
+        .checked_add(1)
+        .filter(|v| *v <= 9_007_199_254_740_991)
+        .ok_or_else(rejected)
+}
+impl PushRegisterDeviceRequestBody {
+    pub fn expected_response_revision(&self) -> WireResult<u64> {
+        signed_push_payload(
+            &self.event,
+            self.registration_intent_digest()?,
+            Some(&self.device_id),
+        )
+    }
+    pub fn intent(&self) -> PushRegisterDeviceIntent {
+        PushRegisterDeviceIntent {
+            request_id: self.request_id.clone(),
+            device_id: self.device_id.clone(),
+            push_gateway_url: self.push_gateway_url.clone(),
+            push_key: self.push_key.clone(),
+            platform: self.platform.clone(),
+            app_id: self.app_id.clone(),
+            display_name: self.display_name.clone(),
+            visible_notification_opt_in: self.visible_notification_opt_in,
+        }
+    }
+    pub fn registration_intent_digest(&self) -> WireResult<Hash> {
+        self.intent().registration_intent_digest()
+    }
 }
 
 /// Authenticated registration persisted by a Station and read within its trusted
@@ -293,6 +421,9 @@ impl PushRegistrationRecord {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRegisterDeviceResponseBody {
+    pub accepted_event_id: EventId,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
+    pub revision: u64,
     /// Server-derived pairwise pseudonym for this registration
     /// (`common-ids.schema.json#/$defs/push_target_id`); the caller and the
     /// device MUST use this exact value as the notify target and MUST NOT mint
@@ -312,8 +443,44 @@ pub struct PushRegisterDeviceResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct PushUnregisterDeviceRequestBody {
+pub struct PushUnregisterDeviceIntent {
     pub registration_id: PushRegistrationId,
+}
+impl PushUnregisterDeviceIntent {
+    pub fn registration_intent_digest(&self) -> WireResult<Hash> {
+        let operation =
+            arkret_wire::ServiceOperationId::EdgePushDeviceRegistrationCommandUnregisterV1;
+        Ok(Hash::new(arkret_canonical::canonical_sha256(
+            &serde_json::json!({
+                "operation_id": operation.as_str(), "body": self
+            }),
+        )?)?)
+    }
+    pub fn with_event(self, event: arkret_wire::Event) -> PushUnregisterDeviceRequestBody {
+        PushUnregisterDeviceRequestBody {
+            event,
+            registration_id: self.registration_id,
+        }
+    }
+}
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PushUnregisterDeviceRequestBody {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
+    pub event: arkret_wire::Event,
+    pub registration_id: PushRegistrationId,
+}
+impl PushUnregisterDeviceRequestBody {
+    pub fn validate(&self) -> WireResult<()> {
+        signed_push_payload(&self.event, self.registration_intent_digest()?, None).map(|_| ())
+    }
+    pub fn registration_intent_digest(&self) -> WireResult<Hash> {
+        PushUnregisterDeviceIntent {
+            registration_id: self.registration_id.clone(),
+        }
+        .registration_intent_digest()
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -336,6 +503,7 @@ pub enum PushRegistrationHandoffRequestBody {
         platform: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         app_id: Option<String>,
+        #[serde(rename = "visible_notification_opted_in")]
         visible_notification_opt_in: bool,
         #[serde(
             default,
@@ -729,7 +897,7 @@ pub struct PushNotificationEnvelope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub push_hint_l10n_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub evaluation_locus_unresolved: Option<bool>,
+    pub evaluation_locus_resolved: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts: Option<PushCounts>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -741,7 +909,7 @@ pub struct PushNotificationEnvelope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_id: Option<RealmId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sender_actor_id: Option<DidCoreId>,
+    pub sender_actor_id: Option<arkret_wire::ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub strand_id: Option<StrandId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -855,15 +1023,9 @@ impl salvo_oapi::ComposeSchema for PushNotifyRequestReasonCode {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(transparent)]
 pub struct PushNotifyRequestBody {
     pub notification: PushNotificationEnvelope,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub event_kind: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason_code: Option<PushNotifyRequestReasonCode>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub audit_envelope: Option<PushAuditEnvelopeMetadata>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -1016,6 +1178,27 @@ pub fn validate_push_notify_contract_shape(request: &PushNotifyRequestBody) -> R
     let notification = &request.notification;
     if notification.push_target_id.is_none() {
         return Err("notification.push_target_id is required".to_owned());
+    }
+    if let Some(sender) = &notification.sender_actor_id {
+        sender.validate().map_err(|err| err.to_string())?;
+    }
+    let visible = notification.event_id.is_some()
+        || notification.realm_id.is_some()
+        || notification.sender_actor_id.is_some()
+        || notification.strand_id.is_some()
+        || notification.message_id.is_some()
+        || notification.sender_actor_display_name.is_some()
+        || notification.strand_title.is_some()
+        || notification.realm_title.is_some()
+        || notification.user_is_target.is_some()
+        || notification.priority.is_some()
+        || notification.membership.is_some();
+    if visible
+        && (notification.event_id.is_none()
+            || notification.realm_id.is_none()
+            || notification.sender_actor_id.is_none())
+    {
+        return Err("visible push requires the event, Realm and complete sender ActorId".into());
     }
     validate_wakeup_kind(notification.wakeup_kind.as_deref())?;
     validate_push_hint_and_l10n_key(
@@ -1191,9 +1374,6 @@ mod tests {
                 ],
                 ..PushNotificationEnvelope::default()
             },
-            event_kind: None,
-            reason_code: None,
-            audit_envelope: None,
         }
     }
 
@@ -1206,20 +1386,20 @@ mod tests {
             ("app_id", json!("app")),
             ("platform", json!("ios")),
             ("target_route_token", json!("opaque")),
-            ("visible_notification_opt_in", json!(true)),
+            ("visible_notification_opted_in", json!(true)),
         ] {
             let mut raw = serde_json::to_value(&valid).unwrap();
-            raw["notification"]["devices"][0][key] = value;
+            raw["devices"][0][key] = value;
             assert!(
                 serde_json::from_value::<PushNotifyRequestBody>(raw).is_err(),
                 "{key}"
             );
         }
         let mut raw = serde_json::to_value(&valid).unwrap();
-        raw["notification"]["timing_profile_hint"] = json!("default");
+        raw["timing_profile_hint"] = json!("default");
         assert!(serde_json::from_value::<PushNotifyRequestBody>(raw).is_err());
         let mut raw = serde_json::to_value(&valid).unwrap();
-        raw["notification"]["route_tokens"] = json!({"mention_redirect_target_route_tokens": []});
+        raw["route_tokens"] = json!({"mention_redirect_target_route_tokens": []});
         assert!(serde_json::from_value::<PushNotifyRequestBody>(raw).is_err());
     }
 
@@ -1242,12 +1422,9 @@ mod tests {
             );
         }
 
-        let mut request = valid_request();
-        request.reason_code = Some(PushNotifyRequestReasonCode::new("historical_only").unwrap());
-        assert_eq!(
-            serde_json::to_value(request).unwrap()["reason_code"],
-            "historical_only"
-        );
+        let mut request = serde_json::to_value(valid_request()).unwrap();
+        request["reason_code"] = json!("historical_only");
+        assert!(serde_json::from_value::<PushNotifyRequestBody>(request).is_err());
     }
 
     #[test]
@@ -1413,7 +1590,7 @@ mod tests {
             "state": "active",
             "push_key": "provider-secret",
             "platform": "apns",
-            "visible_notification_opt_in": false
+            "visible_notification_opted_in": false
         }))
         .unwrap()
     }
@@ -1451,7 +1628,7 @@ mod tests {
             "state": "active",
             "push_key": "provider-secret",
             "app_id": "ak:not-an-external-app-id",
-            "visible_notification_opt_in": false
+            "visible_notification_opted_in": false
         }))
         .unwrap();
         assert!(reserved_app_id.validate().is_err());
@@ -1571,16 +1748,28 @@ mod registration_response_contract_tests {
         });
         assert!(serde_json::from_value::<PushRegisterDeviceRequestBody>(register.clone()).is_err());
         register["request_id"] = json!("ak:request:01964137-0000-7000-8000-000000000001");
-        assert!(serde_json::from_value::<PushRegisterDeviceRequestBody>(register).is_ok());
+        assert!(serde_json::from_value::<PushRegisterDeviceRequestBody>(register.clone()).is_err());
+        let intent: PushRegisterDeviceIntent = serde_json::from_value(register.clone()).unwrap();
+        let digest = intent.registration_intent_digest().unwrap();
+        assert_eq!(digest.as_str(),canonical::canonical_sha256(&json!({"body":register,"operation_id":"ak.edge.push.device_registration.command.register.v1"})).unwrap());
+        register["visible_notification_opted_in"] = json!(false);
+        assert_ne!(
+            digest,
+            serde_json::from_value::<PushRegisterDeviceIntent>(register)
+                .unwrap()
+                .registration_intent_digest()
+                .unwrap()
+        );
         let mut unregister = json!({"registration_id":"registration_0123456789abcdef"});
-        let body: PushUnregisterDeviceRequestBody =
-            serde_json::from_value(unregister.clone()).unwrap();
+        assert!(
+            serde_json::from_value::<PushUnregisterDeviceRequestBody>(unregister.clone()).is_err()
+        );
+        let body: PushUnregisterDeviceIntent = serde_json::from_value(unregister.clone()).unwrap();
         assert_eq!(serde_json::to_value(body).unwrap(), unregister);
         for field in ["device_id", "app_id", "push_key", "request_id"] {
             unregister[field] = json!("unexpected");
             assert!(
-                serde_json::from_value::<PushUnregisterDeviceRequestBody>(unregister.clone())
-                    .is_err()
+                serde_json::from_value::<PushUnregisterDeviceIntent>(unregister.clone()).is_err()
             );
             unregister.as_object_mut().unwrap().remove(field);
         }
@@ -1588,7 +1777,7 @@ mod registration_response_contract_tests {
 
     #[test]
     fn response_requires_a_real_registration_identifier_shape() {
-        let valid = json!({"push_target_id":"ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8","registration_id":"registration-test-00000001"});
+        let valid = json!({"accepted_event_id":EventId::from_digest(canonical::DigestSuite::Sha256,[7;32]),"revision":1,"push_target_id":"ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8","registration_id":"registration-test-00000001"});
         let response: PushRegisterDeviceResponseBody =
             serde_json::from_value(valid.clone()).unwrap();
         assert_eq!(serde_json::to_value(response).unwrap(), valid);

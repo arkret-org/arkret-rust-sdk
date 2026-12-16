@@ -27,6 +27,11 @@ fn original_device_pair() -> AppletCommittedEvent {
     let key = ed25519_dalek::SigningKey::from_bytes(&[0x71; 32]);
     let attestation = arkret_signatures::device_projection::sign_device_projection_attestation(
         arkret_models_crypto::DeviceProjectionAttestationCore {
+            endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+                "ak:endpoint_bundle:sha256:{}",
+                "c".repeat(64)
+            ))
+            .unwrap(),
             account_id: core.account_id,
             device_id: core.device_id,
             device_signing_key_did: core.device_signing_key_did,

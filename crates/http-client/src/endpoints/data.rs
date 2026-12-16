@@ -85,7 +85,7 @@ pub fn blob_resumable_upload_base_url(description: &ServiceDescribe) -> Option<U
         return None;
     }
     let binding = description.select_transport_binding(
-        arkret_wire::ServiceOperationId::SelfBlobUploadCreateV1,
+        arkret_wire::ServiceOperationId::SelfBlobCommandUploadV1,
         &[arkret_wire::BindingKind::Tus],
     )?;
     let TransportBinding::Tus { base_url, .. } = binding else {
@@ -265,7 +265,7 @@ impl Client {
         }
         body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
         let builder = self
-            .operation_request(Operation::SelfBlobUploadCreateV1)?
+            .operation_request(Operation::SelfBlobCommandUploadV1)?
             .header(
                 reqwest::header::CONTENT_TYPE,
                 format!("multipart/form-data; boundary={boundary}"),
@@ -337,7 +337,7 @@ impl Client {
             form = form.text("filename", filename.clone());
         }
         let builder = self
-            .operation_request(Operation::SelfBlobUploadCreateV1)?
+            .operation_request(Operation::SelfBlobCommandUploadV1)?
             .multipart(form);
         self.send_json(builder).await
     }
@@ -422,9 +422,7 @@ impl Client {
         blob_ref: &BlobRef,
         purpose: Option<&str>,
     ) -> Result<crate::request::PlannedRequest> {
-        let mut builder = self
-            .operation_request(operation)?
-            .query(&[("blob_ref", blob_ref.as_str())]);
+        let mut builder = self.operation_request(bind(operation, blob_ref.as_str())?)?;
         if let Some(purpose) = purpose.map(str::trim).filter(|value| !value.is_empty()) {
             builder = builder.query(&[("purpose", purpose)]);
         }
@@ -655,7 +653,7 @@ impl Client {
         &self,
         request: &KeyPackagesUploadRequestBody,
     ) -> Result<KeyPackagesUploadResponseBody> {
-        self.send_operation(Operation::SelfKeysKeypackagesUploadCreateV1, request)
+        self.send_operation(Operation::SelfKeysKeypackagesCommandUploadV1, request)
             .await
     }
 
@@ -691,12 +689,12 @@ impl Client {
     }
 
     /// Read the byte-identical claim outcome that allocated `claim_id`, for
-    /// the claim record's own endpoint (`ak.self.keys.keypackages.read.claim.v1`).
+    /// the claim record's own endpoint (`ak.self.keys.keypackage_claim.read.resolve.v1`).
     pub async fn keypackages_claim_query(
         &self,
         request: &KeyPackagesClaimQueryRequestBody,
     ) -> Result<KeyPackagesClaimResponseBody> {
-        self.send_operation(Operation::SelfKeysKeypackagesReadClaimV1, request)
+        self.send_operation(Operation::SelfKeysKeypackageClaimReadResolveV1, request)
             .await
     }
 
@@ -719,11 +717,18 @@ impl Client {
     /// Read one account-data entry.
     pub async fn account_data_get(&self, account_data_key: &str) -> Result<AccountDataEntry> {
         reject_path_segment(account_data_key)?;
-        self.get_operation(bind(
-            Operation::SelfAccountDataResourceGetV1,
-            account_data_key,
-        )?)
-        .await
+        let entry: AccountDataEntry = self
+            .get_operation(bind(
+                Operation::SelfAccountDataResourceGetV1,
+                account_data_key,
+            )?)
+            .await?;
+        if entry.account_data_key != account_data_key {
+            return Err(Error::Protocol(
+                "account data response names another key".into(),
+            ));
+        }
+        Ok(entry)
     }
 
     pub async fn send_device_messages(
@@ -925,9 +930,12 @@ mod tests {
                 }
                 let request = String::from_utf8(raw).unwrap().to_ascii_lowercase();
                 assert!(request.starts_with(&format!(
-                    "{} /_arkret/self/blob/get?blob_ref=",
-                    method.to_ascii_lowercase()
-                )));
+                        "{} /_arkret/self/blobs/{}",
+                        method.to_ascii_lowercase(),
+                        BlobRef::from_bytes(b"formal Blob transport fixture")
+                            .as_str()
+                            .to_ascii_lowercase()
+                    )));
                 stream.write_all(response.as_bytes()).await.unwrap();
             }
         });
@@ -1054,7 +1062,7 @@ mod tests {
             "plaintext_visibility": {"data_classes": [], "max_visibility": "none"},
             "verified_profiles": [],
             "interop_surfaces": [],
-            "development_mode": false,
+            "development_only": false,
             "rate_limit_policy": {"policy_tag": "1", "entries": []}
         }))
         .unwrap();

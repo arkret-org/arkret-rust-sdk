@@ -120,17 +120,17 @@ pub enum CapabilityActionId {
     SelfAgentPause,
     SelfAgentResume,
     SelfBlobCommandPresignV1,
+    SelfBlobCommandUploadV1,
     SelfBlobResourceGetV1,
     SelfBlobResourceHeadV1,
-    SelfBlobUploadCreateV1,
     SelfCommittedEventReadScanV1,
     SelfCommittedEventStreamSubscribeV1,
-    SelfKeysBackupsCommandIssueUnlockChallengeV1,
+    SelfKeysBackupUnlockChallengeCommandIssueV1,
     SelfKeysBackupsCommandUnlockV1,
     SelfKeysBackupsReadListV1,
     SelfKeysBackupsResourceReplaceV1,
-    SelfRealmStateSnapshotReadByRefV1,
-    SelfRealmStateSnapshotReadManifestHeadV1,
+    SelfRealmStateSnapshotHeadReadResolveV1,
+    SelfRealmStateSnapshotResourceGetV1,
     SidecarEndpointConfirm,
     SidecarEnsure,
     SidecarExchangeControl,
@@ -269,17 +269,17 @@ impl CapabilityActionId {
         Self::SelfAgentPause,
         Self::SelfAgentResume,
         Self::SelfBlobCommandPresignV1,
+        Self::SelfBlobCommandUploadV1,
         Self::SelfBlobResourceGetV1,
         Self::SelfBlobResourceHeadV1,
-        Self::SelfBlobUploadCreateV1,
         Self::SelfCommittedEventReadScanV1,
         Self::SelfCommittedEventStreamSubscribeV1,
-        Self::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+        Self::SelfKeysBackupUnlockChallengeCommandIssueV1,
         Self::SelfKeysBackupsCommandUnlockV1,
         Self::SelfKeysBackupsReadListV1,
         Self::SelfKeysBackupsResourceReplaceV1,
-        Self::SelfRealmStateSnapshotReadByRefV1,
-        Self::SelfRealmStateSnapshotReadManifestHeadV1,
+        Self::SelfRealmStateSnapshotHeadReadResolveV1,
+        Self::SelfRealmStateSnapshotResourceGetV1,
         Self::SidecarEndpointConfirm,
         Self::SidecarEnsure,
         Self::SidecarExchangeControl,
@@ -418,24 +418,24 @@ impl CapabilityActionId {
     pub const SELF_AGENT_PAUSE: &'static str = "ak.self.agent.pause";
     pub const SELF_AGENT_RESUME: &'static str = "ak.self.agent.resume";
     pub const SELF_BLOB_COMMAND_PRESIGN_V1: &'static str = "ak.self.blob.command.presign.v1";
+    pub const SELF_BLOB_COMMAND_UPLOAD_V1: &'static str = "ak.self.blob.command.upload.v1";
     pub const SELF_BLOB_RESOURCE_GET_V1: &'static str = "ak.self.blob.resource.get.v1";
     pub const SELF_BLOB_RESOURCE_HEAD_V1: &'static str = "ak.self.blob.resource.head.v1";
-    pub const SELF_BLOB_UPLOAD_CREATE_V1: &'static str = "ak.self.blob.upload.create.v1";
     pub const SELF_COMMITTED_EVENT_READ_SCAN_V1: &'static str =
         "ak.self.committed_event.read.scan.v1";
     pub const SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.committed_event.stream.subscribe.v1";
-    pub const SELF_KEYS_BACKUPS_COMMAND_ISSUE_UNLOCK_CHALLENGE_V1: &'static str =
-        "ak.self.keys.backups.command.issue_unlock_challenge.v1";
+    pub const SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1: &'static str =
+        "ak.self.keys.backup.unlock_challenge.command.issue.v1";
     pub const SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1: &'static str =
         "ak.self.keys.backups.command.unlock.v1";
     pub const SELF_KEYS_BACKUPS_READ_LIST_V1: &'static str = "ak.self.keys.backups.read.list.v1";
     pub const SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1: &'static str =
         "ak.self.keys.backups.resource.replace.v1";
-    pub const SELF_REALM_STATE_SNAPSHOT_READ_BY_REF_V1: &'static str =
-        "ak.self.realm_state_snapshot.read.by_ref.v1";
-    pub const SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1: &'static str =
-        "ak.self.realm_state_snapshot.read.manifest_head.v1";
+    pub const SELF_REALM_STATE_SNAPSHOT_HEAD_READ_RESOLVE_V1: &'static str =
+        "ak.self.realm_state_snapshot.head.read.resolve.v1";
+    pub const SELF_REALM_STATE_SNAPSHOT_RESOURCE_GET_V1: &'static str =
+        "ak.self.realm_state_snapshot.resource.get.v1";
     pub const SIDECAR_ENDPOINT_CONFIRM: &'static str = "ak.sidecar.endpoint.confirm";
     pub const SIDECAR_ENSURE: &'static str = "ak.sidecar.ensure";
     pub const SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.sidecar.exchange.control";
@@ -573,24 +573,24 @@ impl CapabilityActionId {
             Self::SelfAgentPause => Self::SELF_AGENT_PAUSE,
             Self::SelfAgentResume => Self::SELF_AGENT_RESUME,
             Self::SelfBlobCommandPresignV1 => Self::SELF_BLOB_COMMAND_PRESIGN_V1,
+            Self::SelfBlobCommandUploadV1 => Self::SELF_BLOB_COMMAND_UPLOAD_V1,
             Self::SelfBlobResourceGetV1 => Self::SELF_BLOB_RESOURCE_GET_V1,
             Self::SelfBlobResourceHeadV1 => Self::SELF_BLOB_RESOURCE_HEAD_V1,
-            Self::SelfBlobUploadCreateV1 => Self::SELF_BLOB_UPLOAD_CREATE_V1,
             Self::SelfCommittedEventReadScanV1 => Self::SELF_COMMITTED_EVENT_READ_SCAN_V1,
             Self::SelfCommittedEventStreamSubscribeV1 => {
                 Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1
             }
-            Self::SelfKeysBackupsCommandIssueUnlockChallengeV1 => {
-                Self::SELF_KEYS_BACKUPS_COMMAND_ISSUE_UNLOCK_CHALLENGE_V1
+            Self::SelfKeysBackupUnlockChallengeCommandIssueV1 => {
+                Self::SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1
             }
             Self::SelfKeysBackupsCommandUnlockV1 => Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
             Self::SelfKeysBackupsReadListV1 => Self::SELF_KEYS_BACKUPS_READ_LIST_V1,
             Self::SelfKeysBackupsResourceReplaceV1 => Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
-            Self::SelfRealmStateSnapshotReadByRefV1 => {
-                Self::SELF_REALM_STATE_SNAPSHOT_READ_BY_REF_V1
+            Self::SelfRealmStateSnapshotHeadReadResolveV1 => {
+                Self::SELF_REALM_STATE_SNAPSHOT_HEAD_READ_RESOLVE_V1
             }
-            Self::SelfRealmStateSnapshotReadManifestHeadV1 => {
-                Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1
+            Self::SelfRealmStateSnapshotResourceGetV1 => {
+                Self::SELF_REALM_STATE_SNAPSHOT_RESOURCE_GET_V1
             }
             Self::SidecarEndpointConfirm => Self::SIDECAR_ENDPOINT_CONFIRM,
             Self::SidecarEnsure => Self::SIDECAR_ENSURE,
@@ -731,26 +731,26 @@ impl CapabilityActionId {
             Self::SELF_AGENT_PAUSE => Some(Self::SelfAgentPause),
             Self::SELF_AGENT_RESUME => Some(Self::SelfAgentResume),
             Self::SELF_BLOB_COMMAND_PRESIGN_V1 => Some(Self::SelfBlobCommandPresignV1),
+            Self::SELF_BLOB_COMMAND_UPLOAD_V1 => Some(Self::SelfBlobCommandUploadV1),
             Self::SELF_BLOB_RESOURCE_GET_V1 => Some(Self::SelfBlobResourceGetV1),
             Self::SELF_BLOB_RESOURCE_HEAD_V1 => Some(Self::SelfBlobResourceHeadV1),
-            Self::SELF_BLOB_UPLOAD_CREATE_V1 => Some(Self::SelfBlobUploadCreateV1),
             Self::SELF_COMMITTED_EVENT_READ_SCAN_V1 => Some(Self::SelfCommittedEventReadScanV1),
             Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1 => {
                 Some(Self::SelfCommittedEventStreamSubscribeV1)
             }
-            Self::SELF_KEYS_BACKUPS_COMMAND_ISSUE_UNLOCK_CHALLENGE_V1 => {
-                Some(Self::SelfKeysBackupsCommandIssueUnlockChallengeV1)
+            Self::SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1 => {
+                Some(Self::SelfKeysBackupUnlockChallengeCommandIssueV1)
             }
             Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1 => Some(Self::SelfKeysBackupsCommandUnlockV1),
             Self::SELF_KEYS_BACKUPS_READ_LIST_V1 => Some(Self::SelfKeysBackupsReadListV1),
             Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1 => {
                 Some(Self::SelfKeysBackupsResourceReplaceV1)
             }
-            Self::SELF_REALM_STATE_SNAPSHOT_READ_BY_REF_V1 => {
-                Some(Self::SelfRealmStateSnapshotReadByRefV1)
+            Self::SELF_REALM_STATE_SNAPSHOT_HEAD_READ_RESOLVE_V1 => {
+                Some(Self::SelfRealmStateSnapshotHeadReadResolveV1)
             }
-            Self::SELF_REALM_STATE_SNAPSHOT_READ_MANIFEST_HEAD_V1 => {
-                Some(Self::SelfRealmStateSnapshotReadManifestHeadV1)
+            Self::SELF_REALM_STATE_SNAPSHOT_RESOURCE_GET_V1 => {
+                Some(Self::SelfRealmStateSnapshotResourceGetV1)
             }
             Self::SIDECAR_ENDPOINT_CONFIRM => Some(Self::SidecarEndpointConfirm),
             Self::SIDECAR_ENSURE => Some(Self::SidecarEnsure),

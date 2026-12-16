@@ -344,7 +344,7 @@ fn completion_request_needs_its_coordinator_assignment() {
         "exchange_id": EXCHANGE_ID,
         "role": "user_facing_response",
         "request_event_id": event_id(4),
-        "completes_exchange": true
+        "exchange_completed": true
     });
     let parsed: SidecarEventExchangeBinding =
         serde_json::from_value(value.clone()).expect("shape parses");
@@ -407,7 +407,7 @@ fn participant_authority_digest_sorts_pairs_and_matches_kats() {
         let solo = input.digest().unwrap();
         let value = serde_json::to_value(&input).unwrap();
         assert!(value.get("desired_agents").is_none());
-        assert!(value.get("controller_join_event_ref").is_none());
+        assert!(value.get("controller_join_event_id").is_none());
         input.solo_intent_event_ref = Some(event_id(32));
         assert_ne!(solo, input.digest().unwrap());
         input.solo_intent_event_ref = None;
@@ -450,7 +450,7 @@ mod history {
             "genesis_salt":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","trust_domain":"ak:trust_domain:station.example",
             "security_class":"standard","governance_station_id":owner.station_id,
             "initial_join_rule":"closed","initial_history_access":"since_join","initial_discoverability":"invite_only",
-            "initial_encryption_backup_strategy":"ak.encryption_backup.epoch_content_roots.v1","encryption_mode":"plaintext_allowed"}}),
+            "initial_encryption_backup_policy":"ak.encryption_backup.epoch_content_roots.v1","encryption_mode":"plaintext_allowed"}}),
             created_at,
         )
         .unwrap();
@@ -598,7 +598,7 @@ fn project_resume_binds_current_solo_revision_and_genesis() {
         domain: SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN.into(),
         realm_id: realm_id(),
         source_realm_id: RealmId::from_event_id(&event_id(2)),
-        controller_account_id: owner.clone(),
+        controller_account_id: owner,
         controller_join_event_ref: None,
         desired_agents: None,
         mode: SidecarAudienceMode::Solo,
@@ -617,14 +617,6 @@ fn project_resume_binds_current_solo_revision_and_genesis() {
         audience_revision: 7,
         encryption_mode: SidecarEncryptionMode::MlsRequired,
         confirmation_pending: false,
-        governance_station_id: owner.station_id,
-        issued_at: DateTime::parse_from_rfc3339("2026-12-13T00:00:00.000Z")
-            .unwrap()
-            .to_utc(),
-        signature: serde_json::from_value(
-            json!({"kid":"did:web:station.example#key","signature":"AQID"}),
-        )
-        .unwrap(),
     };
     let mls = SidecarMlsContext {
         participant_authority_digest: state.participant_authority_digest.clone(),
@@ -640,15 +632,18 @@ fn project_resume_binds_current_solo_revision_and_genesis() {
     let mut candidate = SidecarProjectResumeView {
         expected_audience_revision: 7,
         solo_intent_event_ref: event_id(3),
-        participant_authority_digest: project.digest().unwrap(),
         participant_authority: project,
         encryption_mode: SidecarEncryptionMode::MlsRequired,
         genesis_event_ref: event_id(5),
     };
     candidate.validate_against(&state, &solo, &mls).unwrap();
-    let transcript = String::from_utf8(state.signing_bytes().unwrap()).unwrap();
-    assert!(transcript.starts_with("ak.sidecar.audience_state.v1\n"));
-    assert!(!transcript.contains("signature"));
+    let raw_state = serde_json::to_value(&state).unwrap();
+    assert_eq!(raw_state.as_object().unwrap().len(), 5);
+    for field in ["governance_station_id", "issued_at", "signature"] {
+        let mut stale = raw_state.clone();
+        stale[field] = json!("forbidden");
+        assert!(serde_json::from_value::<SidecarAudienceState>(stale).is_err());
+    }
     let mut raw = serde_json::to_value(&candidate).unwrap();
     assert_eq!(raw["expected_audience_revision"], "7");
     raw["expected_audience_revision"] = json!(7);

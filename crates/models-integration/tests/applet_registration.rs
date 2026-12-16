@@ -5,12 +5,12 @@ use arkret_canonical as canonical;
 use arkret_models_identity::DidDocument;
 use arkret_models_integration::{
     AppletBotAuthoringRequestBasis, AppletDidMethodVersionEvidence, AppletEndpointAuth,
-    AppletEndpointEntry, AppletEndpointMethod, AppletInstallAuthoringRequestBasis,
-    AppletInstallPlan, AppletInstallPrepareRequestBody, AppletManagedActorAuthoringRequest,
-    AppletManagedActorPurpose, AppletNamespaceDomain, AppletNamespaceEntry, AppletPackage,
-    AppletPingResponseBody, AppletRegistrationEpochEvidence, AppletRegistrationEpochTranscript,
-    AppletRegistrationPayload, AppletTransactionResponseBody, AppletWireNamespaces, DetachedProof,
-    E2eeEffect, HttpMessageSignatureAlgorithm, WebhookSignaturePolicy, WidgetEffect,
+    AppletEndpointEntry, AppletEndpointMethod, AppletInstallIntent, AppletInstallPlan,
+    AppletInstallPrepareRequestBody, AppletManagedActorAuthoringRequest, AppletManagedActorPurpose,
+    AppletNamespaceDomain, AppletNamespaceEntry, AppletPackage, AppletPingResponseBody,
+    AppletRegistrationEpochEvidence, AppletRegistrationEpochTranscript, AppletRegistrationPayload,
+    AppletTransactionResponseBody, AppletWireNamespaces, DetachedProof, E2eeEffect,
+    HttpMessageSignatureAlgorithm, WebhookSignaturePolicy, WidgetEffect,
 };
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_wire::{
@@ -33,6 +33,12 @@ impl PayloadSigner for StubSigner {
 
     fn verification_method_id(&self) -> &DidUrl {
         &self.verification_method
+    }
+
+    fn sign_raw(&self, bytes: &[u8]) -> WireResult<[u8; 64]> {
+        let mut sig = [0; 64];
+        sig.copy_from_slice(canonical::sha256_digest(bytes).as_bytes().get(7..).unwrap());
+        Ok(sig)
     }
 
     fn sign_payload(&self, canonical_bytes: &[u8]) -> WireResult<PayloadSignature> {
@@ -147,14 +153,11 @@ fn sample_wire_registration() -> AppletRegistrationPayload {
     package.stamp_registration_epoch(&evidence).unwrap();
     package.stamp_package_digest().unwrap();
     package.proof = Some(DetachedProof {
-        kind: "detached_jws".to_owned(),
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        payload_digest: sample_epoch(),
         created_at: canonical_now(),
         domain: None,
         audience: None,
-        jws: "header..signature".to_owned(),
-        extra: Default::default(),
+        signature: arkret_canonical::base64url_encode([1u8; 64]),
     });
     package.to_registration(&evidence, None).unwrap()
 }
@@ -270,7 +273,8 @@ fn wire_registration_rejects_missing_and_recursively_unknown_fields() {
 
     let mut old_event_digest_proof = value;
     let proof = old_event_digest_proof["proof"].as_object_mut().unwrap();
-    let digest = proof.remove("payload_digest").unwrap();
+    assert!(!proof.contains_key("payload_digest"));
+    let digest = json!(sample_epoch());
     proof.insert("event_digest".to_owned(), digest);
     assert!(serde_json::from_value::<AppletRegistrationPayload>(old_event_digest_proof).is_err());
 }
@@ -284,19 +288,16 @@ fn applet_package_derives_registration_and_rejects_stale_epoch() {
 
     package.stamp_package_digest().unwrap();
     package.proof = Some(DetachedProof {
-        kind: "detached_jws".to_owned(),
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        payload_digest: package.package_digest.clone().unwrap(),
         created_at: Utc::now(),
         domain: None,
         audience: None,
-        jws: "header..signature".to_owned(),
-        extra: Default::default(),
+        signature: arkret_canonical::base64url_encode([1u8; 64]),
     });
     package.validate().unwrap();
     package.validate_with_epoch_evidence(&evidence).unwrap();
     let mut carried_payload = package.clone();
-    carried_payload.proof.as_mut().unwrap().jws = "header.payload.signature".to_owned();
+    carried_payload.proof.as_mut().unwrap().signature = "header.payload.signature".to_owned();
     assert!(carried_payload.validate().is_err());
 
     let registration = package.to_registration(&evidence, None).unwrap();
@@ -422,11 +423,11 @@ fn epoch_method_version_rules_follow_the_active_v1_adapters() {
         .is_err()
     );
     for invalid in [
-        json!({"method": "did:web", "unversioned_refetch": true}),
-        json!({"method": "did:webvh", "unversioned_refetch": true}),
-        json!({"method": "did:webvh", "version_id": "1-Qm", "unversioned_refetch": true}),
-        json!({"method": "did:webvh", "version_created_at": "2026-01-01T00:00:00Z", "unversioned_refetch": false}),
-        json!({"method": "did:key", "version_created_at": "2026-01-01T00:00:00.000Z", "unversioned_refetch": false}),
+        json!({"method": "did:web", "unversioned_refetch_performed": true}),
+        json!({"method": "did:webvh", "unversioned_refetch_performed": true}),
+        json!({"method": "did:webvh", "version_id": "1-Qm", "unversioned_refetch_performed": true}),
+        json!({"method": "did:webvh", "version_created_at": "2026-01-01T00:00:00Z", "unversioned_refetch_performed": false}),
+        json!({"method": "did:key", "version_created_at": "2026-01-01T00:00:00.000Z", "unversioned_refetch_performed": false}),
     ] {
         assert!(
             serde_json::from_value::<AppletDidMethodVersionEvidence>(invalid.clone()).is_err(),
@@ -436,7 +437,7 @@ fn epoch_method_version_rules_follow_the_active_v1_adapters() {
     serde_json::from_value::<AppletDidMethodVersionEvidence>(json!({
         "method": "did:webvh",
         "version_created_at": "2026-01-01T00:00:00.000Z",
-        "unversioned_refetch": false
+        "unversioned_refetch_performed": false
     }))
     .unwrap();
 
@@ -658,10 +659,13 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
 
     let reference = EventId::from_digest(canonical::DigestSuite::Sha256, [106; 32]);
     let mut digests = std::collections::BTreeSet::new();
-    for policy in [None, Some(Value::Null), Some(json!(reference))] {
+    let mut invalid_null = value.clone();
+    invalid_null["widget_effect"]["policy_event_id"] = Value::Null;
+    assert!(serde_json::from_value::<AppletInstallPlan>(invalid_null).is_err());
+    for policy in [None, Some(json!(reference))] {
         let mut original = value.clone();
         if let Some(policy) = policy {
-            original["widget_effect"]["policy_event_ref"] = policy;
+            original["widget_effect"]["policy_event_id"] = policy;
         }
         validate_fragment(
             "applet-install-plan.schema.json",
@@ -682,7 +686,7 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
         assert_eq!(decoded.plan_digest, expected);
         assert!(digests.insert(expected));
     }
-    assert_eq!(digests.len(), 3);
+    assert_eq!(digests.len(), 2);
 
     let mut invalid_id = value;
     invalid_id["plan_id"] = json!("plan_1");
@@ -705,24 +709,24 @@ fn committed_applet_refs_preserve_independent_realm_and_sidecar_streams() {
     let e2ee = E2eeEffect {
         mls_join_required: true,
         plaintext_access: "none".to_owned(),
-        authorization_refs: Some(vec![realm_ref.clone()]),
+        authorization_refs: Some(vec![realm_ref.event_id.clone()]),
     };
     let widget = WidgetEffect {
         widget_allowed: true,
-        policy_event_ref: Some(Some(sidecar_ref.event_id.clone())),
+        policy_event_ref: Some(sidecar_ref.event_id.clone()),
     };
     let e2ee_wire = serde_json::to_value(e2ee).unwrap();
     let widget_wire = serde_json::to_value(widget).unwrap();
 
     assert_eq!(
-        e2ee_wire["authorization_refs"][0]["stream_ref"]["kind"],
-        "realm"
+        e2ee_wire["authorization_event_ids"][0],
+        json!(realm_ref.event_id)
     );
-    assert_eq!(widget_wire["policy_event_ref"], json!(sidecar_ref.event_id));
+    assert_eq!(widget_wire["policy_event_id"], json!(sidecar_ref.event_id));
     assert!(
         serde_json::from_value::<WidgetEffect>(json!({
             "widget_allowed": true,
-            "policy_event_ref": sidecar_ref,
+            "policy_event_id": sidecar_ref,
         }))
         .is_err()
     );
@@ -820,7 +824,7 @@ fn sample_authoring_request() -> AppletManagedActorAuthoringRequest {
                 "issuer_authority_refs": [{
                     "kind": "realm_root",
                     "realm_id": realm(),
-                    "authority_event_ref":
+                    "authority_event_id":
                         EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0x11; 32]),
                     "authority_generation": "1"
                 }]
@@ -861,35 +865,24 @@ fn sample_authoring_request() -> AppletManagedActorAuthoringRequest {
 }
 
 #[test]
-fn bot_preview_binds_the_signed_authoring_basis() {
-    use arkret_models_integration::{AppletBotPrepareRequestBody, AppletBotPrepareResponseBody};
-    let response = AppletBotPrepareResponseBody {
-        authoring_request: sample_authoring_request(),
-    };
-    let basis = response.authoring_request.basis.bot().unwrap();
-    let request = AppletBotPrepareRequestBody {
-        effective_scope: basis.effective_scope.clone(),
-        service_id: basis.service_id.clone(),
-        request_id: basis.request_id.clone(),
-        display_name: basis.display_name.clone(),
-    };
-    response
-        .validate_for_request(&basis.applet_id, &request)
-        .unwrap();
+fn signed_bot_basis_binds_the_digest_and_rejects_retired_proof_members() {
+    let request = sample_authoring_request();
+    request.validate_bindings().unwrap();
+    let bytes = request.proof_binding_bytes().unwrap();
+    assert!(bytes.starts_with(
+        format!("{}\n", AppletManagedActorAuthoringRequest::PROOF_CONTEXT).as_bytes()
+    ));
+    let mut wire = json!(request);
+    assert!(wire["proof"].get("payload_digest").is_none());
+    wire["proof"]["payload_digest"] = json!(request.payload_digest().unwrap());
+    assert!(serde_json::from_value::<AppletManagedActorAuthoringRequest>(wire).is_err());
 }
 
 #[test]
-fn bot_preview_and_signed_basis_share_prepared_display_names() {
-    use arkret_models_integration::{AppletBotAuthoringRequestBasis, AppletBotPrepareRequestBody};
+fn signed_bot_basis_checks_display_names() {
+    use arkret_models_integration::AppletBotAuthoringRequestBasis;
     let sample = sample_authoring_request();
     let mut basis = sample.basis.bot().unwrap().clone();
-    let mut request = AppletBotPrepareRequestBody {
-        effective_scope: basis.effective_scope.clone(),
-        service_id: basis.service_id.clone(),
-        request_id: basis.request_id.clone(),
-        display_name: None,
-    };
-    request.validate().unwrap();
     for (name, valid) in [
         ("é🚀".repeat(128), true),
         ("a".repeat(257), false),
@@ -901,14 +894,8 @@ fn bot_preview_and_signed_basis_share_prepared_display_names() {
         ("\u{feff}x".into(), false),
         ("x\u{2068}".into(), false),
     ] {
-        request.display_name = Some(name.clone());
         basis.display_name = Some(name);
-        assert_eq!(request.validate().is_ok(), valid);
         assert_eq!(basis.validate().is_ok(), valid);
-        assert_eq!(
-            serde_json::from_value::<AppletBotPrepareRequestBody>(json!(request)).is_ok(),
-            valid
-        );
         assert_eq!(
             serde_json::from_value::<AppletBotAuthoringRequestBasis>(json!(basis)).is_ok(),
             valid
@@ -917,30 +904,13 @@ fn bot_preview_and_signed_basis_share_prepared_display_names() {
 }
 
 #[test]
-fn install_preview_has_only_package_and_authoring_basis() {
+fn install_preview_has_only_package_and_unsigned_intent() {
     let package = finalized_package_with_required_fields();
-    let evidence = sample_epoch_evidence(&package.service_id);
     let scope = ScopeRef::Realm { realm_id: realm() };
-    let registration_event = arkret_wire::test_support::raw_event(
-        "ak.applet.registration",
-        scope.clone(),
-        actor("admin"),
-        actor("station"),
-        json!({"manifest": {"registration_epoch_evidence": evidence}}),
-    )
-    .unwrap();
-    let capability_grant_event = arkret_wire::test_support::raw_event(
-        "ak.capability.grant",
-        scope.clone(),
-        actor("admin"),
-        actor("station"),
-        json!({"grant_id": "ak:grant:AUiSHUfqumU5_UtRrOIga2jjSmucw5MpSQdam3TtzPQu"}),
-    )
-    .unwrap();
+    let authority_ref = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [43; 32]);
     let request = AppletInstallPrepareRequestBody {
-        authoring_request_basis: AppletInstallAuthoringRequestBasis {
-            schema: "ak.schema.applet_install_authoring_request_basis.v1".to_owned(),
-            purpose: AppletManagedActorPurpose::InstallService,
+        install_intent: AppletInstallIntent {
+            schema: "ak.schema.applet_install_intent.v1".to_owned(),
             target_station_id: actor("station"),
             install_actor_id: ActorId::account(arkret_wire::AccountId::new(
                 actor("admin"),
@@ -960,54 +930,138 @@ fn install_preview_has_only_package_and_authoring_basis() {
             actor_policy: None,
             e2ee_policy: None,
             widget_policy: None,
-            registration_event,
-            capability_grant_events: vec![capability_grant_event],
+            expected_registration_epoch: package.registration_epoch.clone(),
+            expected_commit_id: None,
+            issued_at: package.created_at,
+            authority_ref: authority_ref.clone(),
+            capability_grants: vec![arkret_models_integration::InstallCapabilityGrantIntent {
+                actions: vec!["ak.message.create".to_owned()],
+                constraints: vec![],
+            }],
         },
         applet_package: package,
     };
+    let authority =
+        arkret_models_collaboration::governance::grant_constraint::IssuerAuthorityRef::RealmRoot {
+            realm_id: realm(),
+            authority_event_ref: authority_ref,
+            authority_generation: 1,
+        };
+    let intent = &request.install_intent;
+    let (scopes, events) = intent
+        .project_grants(&request.applet_package, authority.clone())
+        .unwrap();
+    assert_eq!(scopes.len(), 1);
+    assert_eq!(scopes[0].constraints.len(), 1);
+    assert_eq!(events.len(), 1);
+    let projection = serde_json::to_value(
+        intent
+            .planned_registration(&request.applet_package)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        projection["payload"].get("expected_commit_id"),
+        Some(&Value::Null)
+    );
+    assert!(
+        projection["payload"]["manifest"]
+            .get("registration_epoch_evidence")
+            .is_none()
+    );
+    let mut duplicate_approval = intent.clone();
+    duplicate_approval
+        .approval_request
+        .approve_actions
+        .push("ak.message.create".into());
+    assert!(
+        duplicate_approval
+            .validate_for(&request.applet_package)
+            .is_err()
+    );
+    let mut update = intent.clone();
+    let commit = StreamCommitId::from_digest([45; 32]);
+    update.expected_commit_id = Some(commit.clone());
+    let update_projection = serde_json::to_value(
+        update
+            .planned_registration(&request.applet_package)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        update_projection["payload"]["expected_commit_id"],
+        serde_json::to_value(commit).unwrap()
+    );
+    let mut second = update.capability_grants[0].clone();
+    second.constraints.push(arkret_models_collaboration::governance::grant_constraint::GrantConstraint::authority_control(1,false));
+    update.capability_grants.push(second);
+    let first = update
+        .project_grants(&request.applet_package, authority.clone())
+        .unwrap();
+    assert_eq!(first.0.len(), 2);
+    assert_eq!(first.1.len(), 2);
+    update.capability_grants.reverse();
+    let reversed = update
+        .project_grants(&request.applet_package, authority.clone())
+        .unwrap();
+    assert_eq!(
+        arkret_canonical::canonical_json_bytes(&first).unwrap(),
+        arkret_canonical::canonical_json_bytes(&reversed).unwrap()
+    );
+    let mut repeated = intent.clone();
+    repeated.capability_grants[0].constraints = vec![scopes[0].constraints[0].clone(); 2];
+    repeated.capability_grants[0]
+        .actions
+        .push("ak.message.create".into());
+    let (_, normalized) = repeated
+        .project_grants(&request.applet_package, authority)
+        .unwrap();
+    assert_eq!(
+        serde_json::to_value(normalized).unwrap(),
+        serde_json::to_value(events).unwrap()
+    );
+    repeated
+        .capability_grants
+        .push(intent.capability_grants[0].clone());
+    assert!(repeated.validate_for(&request.applet_package).is_err());
+    repeated.capability_grants.pop();
+    repeated.capability_grants[0].constraints[0].registration_epoch =
+        Some(intent.package_digest.clone());
+    assert!(repeated.validate_for(&request.applet_package).is_err());
+    let mut missing = serde_json::to_value(&request).unwrap();
+    missing["install_intent"]
+        .as_object_mut()
+        .unwrap()
+        .remove("expected_commit_id");
+    assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(missing).is_err());
     let value = serde_json::to_value(request).unwrap();
     assert!(
         value["applet_package"]
             .get("registration_epoch_evidence")
             .is_none()
     );
-    assert_eq!(
-        value["authoring_request_basis"]["purpose"],
-        "install_applet"
-    );
-    let mut historical = value.clone();
-    historical["authoring_request_basis"]["purpose"] = json!("install_service");
-    let old =
-        serde_json::from_value::<AppletInstallPrepareRequestBody>(historical.clone()).unwrap();
-    assert_eq!(
-        old.authoring_request_basis.purpose,
-        AppletManagedActorPurpose::LegacyInstallService
-    );
-    assert!(old.authoring_request_basis.validate().is_err());
-    assert_eq!(serde_json::to_value(old).unwrap(), historical);
-    assert_ne!(
-        arkret_canonical::canonical_sha256(&historical).unwrap(),
-        arkret_canonical::canonical_sha256(&value).unwrap()
-    );
+    assert!(value["install_intent"].get("purpose").is_none());
+    for retired in ["install_applet", "install_service"] {
+        let mut old = value.clone();
+        old["install_intent"]["purpose"] = json!(retired);
+        assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(old).is_err());
+    }
     serde_json::from_value::<AppletInstallPrepareRequestBody>(value.clone())
         .unwrap()
-        .authoring_request_basis
-        .validate()
+        .install_intent
+        .validate_for(&serde_json::from_value(value["applet_package"].clone()).unwrap())
         .unwrap();
 
     for station in ["station", "other-station"] {
         let install_actor =
             ActorId::account(arkret_wire::AccountId::new(actor("admin"), actor(station)));
         let mut scoped = value.clone();
-        scoped["authoring_request_basis"]["install_actor_id"] = json!(install_actor);
+        scoped["install_intent"]["install_actor_id"] = json!(install_actor);
         let decoded = serde_json::from_value::<AppletInstallPrepareRequestBody>(scoped).unwrap();
-        assert_eq!(
-            decoded.authoring_request_basis.install_actor_id,
-            install_actor
-        );
+        assert_eq!(decoded.install_intent.install_actor_id, install_actor);
     }
     let mut bare_installer = value.clone();
-    bare_installer["authoring_request_basis"]["install_actor_id"] = json!(actor("admin"));
+    bare_installer["install_intent"]["install_actor_id"] = json!(actor("admin"));
     assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(bare_installer).is_err());
 
     let mut old_sibling = value.clone();
@@ -1015,11 +1069,11 @@ fn install_preview_has_only_package_and_authoring_basis() {
     assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(old_sibling).is_err());
 
     let mut wrong_basis_schema = value.clone();
-    wrong_basis_schema["authoring_request_basis"]["schema"] = json!("ak.schema.other.v1");
+    wrong_basis_schema["install_intent"]["schema"] = json!("ak.schema.other.v1");
     assert!(serde_json::from_value::<AppletInstallPrepareRequestBody>(wrong_basis_schema).is_err());
 
     let mut malformed_applet_id = value;
-    malformed_applet_id["authoring_request_basis"]["applet_id"] = json!("applet-local-id");
+    malformed_applet_id["install_intent"]["applet_id"] = json!("applet-local-id");
     assert!(
         serde_json::from_value::<AppletInstallPrepareRequestBody>(malformed_applet_id).is_err()
     );

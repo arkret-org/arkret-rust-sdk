@@ -1108,13 +1108,13 @@ mod tests {
             None,
         );
         let mut value = serde_json::to_value(&profile).expect("profile serializes");
-        assert_eq!(value["risk_tier"], "high");
+        assert_eq!(value["freshness_risk_tier"], "high");
         for tier in ["low", "medium", "high"] {
-            value["risk_tier"] = serde_json::json!(tier);
+            value["freshness_risk_tier"] = serde_json::json!(tier);
             let parsed: FreshnessProfile = serde_json::from_value(value.clone()).unwrap();
-            assert_eq!(serde_json::to_value(parsed).unwrap()["risk_tier"], tier);
+            assert_eq!(serde_json::to_value(parsed).unwrap(), value);
         }
-        value["risk_tier"] = serde_json::json!("critical");
+        value["freshness_risk_tier"] = serde_json::json!("critical");
         assert!(serde_json::from_value::<FreshnessProfile>(value).is_err());
     }
 

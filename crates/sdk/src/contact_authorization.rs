@@ -15,7 +15,7 @@ use arkret_models_collaboration::contact_operations::{
 };
 use arkret_models_collaboration::events_payloads::contact::ContactRequestedPayload;
 use arkret_models_identity::{DidDocument, DidMethodUri};
-use arkret_wire::{DidCoreId, Event, EventId, EventKind, Hash, ProtocolSignature};
+use arkret_wire::{DetachedObjectSignature, DidCoreId, Event, EventId, EventKind, Hash};
 use chrono::{DateTime, Utc};
 
 #[derive(Debug, thiserror::Error)]
@@ -843,7 +843,7 @@ fn verify_current_material_inner(
 
 fn verify_source_signature_at(
     expected_source: &DidCoreId,
-    signature: &ProtocolSignature,
+    signature: &DetachedObjectSignature,
     bytes: &[u8],
     effective_at: DateTime<Utc>,
     resolver: &dyn AuthorityDidHistoryResolver,
@@ -891,9 +891,12 @@ fn verify_source_signature_at(
         signature.verification_method.as_str(),
     )
     .map_err(invalid)?;
-    arkret_signatures::Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(&signature.jws, bytes, &key.public_key)
-        .map_err(|_| invalid("source signature is invalid"))?;
+    arkret_signatures::proof::verify_ed25519_raw_transcript_signature(
+        bytes,
+        signature.signature.as_str(),
+        &key.public_key,
+    )
+    .map_err(|_| invalid("source signature is invalid"))?;
     Ok(())
 }
 

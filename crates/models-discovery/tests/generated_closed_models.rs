@@ -33,7 +33,7 @@ fn legal_values_keep_frozen_canonical_bytes_and_public_paths() {
             cursor: Some("c".into()),
         })
         .unwrap(),
-        r#"{"query":"q","limit":20,"cursor":"c"}"#
+        r#"{"query":"q","cursor":"c","limit":20}"#
     );
     let preference: PresencePreference = serde_json::from_value(json!({
         "manual_state": "dnd", "status_message": "busy", "clears_at": "2026-10-13T00:00:00.000Z",

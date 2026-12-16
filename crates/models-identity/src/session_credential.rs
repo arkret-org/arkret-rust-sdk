@@ -36,6 +36,7 @@ pub enum SessionGrantHolderBinding {
         agent_id: DidCoreId,
         /// Event id of the accepted `ak.agent.key.authorize`. The request body
         /// carries the same event id, so the two surfaces stay comparable.
+        #[serde(rename = "agent_key_authorization_event_id")]
         agent_key_authorization_ref: EventId,
         verification_method: DidUrl,
     },

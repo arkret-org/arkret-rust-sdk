@@ -4,10 +4,9 @@
 //! emitted by `ak.self.committed_event.stream.subscribe.v1` over NDJSON and as the
 //! `payload` of a WebSocket channel frame.
 //!
-//! Every positional frame names its own `stream_ref` and carries a cursor scoped
-//! to that subscription. There is no Realm-global position: a client resuming a
-//! subscription passes back the cursor it last saw, and per-stream continuity
-//! is re-established through [`arkret_wire::StreamScanRequestBody`], which is
+//! Only checkpoints, catchup completion and dropped controls carry a cursor. There is no
+//! Realm-global position: a client resuming a subscription passes back the cursor it last saw, and
+//! per-stream continuity is re-established through [`arkret_wire::StreamScanRequestBody`], which is
 //! addressed by [`arkret_wire::StreamRef`] and `stream_position`.
 
 use arkret_wire::cursor::validate_stream_cursor;
@@ -79,14 +78,36 @@ pub enum CommittedEventSubscribeFramePayload {
 #[serde(deny_unknown_fields)]
 pub struct CommittedEventSubscribeFrame {
     pub kind: CommittedEventSubscribeFrameKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub stream_ref: Option<StreamRef>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub cursor: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub payload: Option<CommittedEventSubscribeFramePayload>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub reconnect_after_ms: Option<u64>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stream_heads: Option<Vec<arkret_wire::CommitStreamHead>>,
 }
 
 /// What a terminal frame tells the client to do next.
@@ -140,6 +161,18 @@ impl CommittedEventSubscribeFrame {
             ));
         }
 
+        if let Some(heads) = &self.stream_heads
+            && (self.kind != CommittedEventSubscribeFrameKind::Checkpoint
+                || heads.len() > 64
+                || heads
+                    .iter()
+                    .map(|head| &head.stream_ref)
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+                    != heads.len())
+        {
+            return Err(protocol_error("invalid checkpoint stream heads"));
+        }
         let has_stream = self.stream_ref.is_some();
         let has_cursor = self.cursor.is_some();
         let has_reconnect = self.reconnect_after_ms.is_some();
@@ -157,7 +190,7 @@ impl CommittedEventSubscribeFrame {
         let valid = match self.kind {
             CommittedEventSubscribeFrameKind::CommittedEvent => {
                 !has_stream
-                    && has_cursor
+                    && !has_cursor
                     && payload_shape == PayloadShape::CommittedEvent
                     && !has_reconnect
             }
@@ -300,6 +333,9 @@ enum PayloadShape {
 pub struct CommittedEventStreamTrace {
     catchup: bool,
     data_seen: bool,
+    first: bool,
+    selected: Option<Vec<StreamRef>>,
+    unanchored: u8,
     catchup_complete_seen: bool,
     resume_cursor: Option<String>,
     terminal: Option<CommittedEventSubscribeFrameKind>,
@@ -309,6 +345,8 @@ pub struct CommittedEventStreamTrace {
 /// Why an events subscription trace was rejected.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CommittedEventStreamTraceError {
+    #[error("invalid subscription boundary, stream selection or checkpoint interval")]
+    InvalidBoundary,
     #[error("events frame `{kind}` requires a non-empty cursor")]
     MissingCursor { kind: &'static str },
     #[error("catchup_complete arrived before any replayed frame")]
@@ -344,11 +382,22 @@ impl CommittedEventStreamTrace {
         Self {
             catchup,
             data_seen: false,
+            first: true,
+            selected: None,
+            unanchored: 0,
             catchup_complete_seen: false,
             resume_cursor,
             terminal: None,
             rejected: false,
         }
+    }
+
+    /// Bind initial boundary disclosure to the actual selector. An empty list
+    /// denotes an actor-only subscription.
+    pub fn for_selection(catchup: bool, after: Option<String>, streams: Vec<StreamRef>) -> Self {
+        let mut trace = Self::new(catchup, after);
+        trace.selected = Some(streams);
+        trace
     }
 
     pub fn push(
@@ -366,8 +415,7 @@ impl CommittedEventStreamTrace {
         }
         if matches!(
             frame.kind,
-            CommittedEventSubscribeFrameKind::CommittedEvent
-                | CommittedEventSubscribeFrameKind::Checkpoint
+            CommittedEventSubscribeFrameKind::Checkpoint
                 | CommittedEventSubscribeFrameKind::CatchupComplete
                 | CommittedEventSubscribeFrameKind::Dropped
         ) && frame.cursor.as_deref().is_none_or(str::is_empty)
@@ -376,6 +424,41 @@ impl CommittedEventStreamTrace {
             return Err(CommittedEventStreamTraceError::MissingCursor {
                 kind: frame.kind.as_str(),
             });
+        }
+        use CommittedEventSubscribeFrameKind as Kind;
+        let initial = self.first && self.resume_cursor.is_none();
+        let invalid_selection = self.selected.as_ref().is_some_and(|streams| {
+            (initial && !frame.is_terminal() && frame.kind != Kind::Checkpoint)
+                || (initial
+                    && frame.kind == Kind::Checkpoint
+                    && frame.stream_heads.is_some() == streams.is_empty())
+                || frame
+                    .stream_heads
+                    .as_ref()
+                    .is_some_and(|heads| heads.iter().any(|h| !streams.contains(&h.stream_ref)))
+                || (!streams.is_empty()
+                    && frame
+                        .committed_event()
+                        .is_some_and(|view| !streams.contains(&view.commit().stream_ref)))
+                || (!streams.is_empty()
+                    && frame
+                        .stream_ref
+                        .as_ref()
+                        .is_some_and(|stream| !streams.contains(stream)))
+        });
+        if invalid_selection
+            || frame.validate().is_err()
+            || (!initial && frame.stream_heads.is_some())
+            || (frame.kind == Kind::CommittedEvent
+                && (frame.cursor.is_some() || self.unanchored >= 64))
+            || (frame.kind == Kind::CatchupComplete && self.catchup_complete_seen)
+        {
+            self.rejected = true;
+            return Err(CommittedEventStreamTraceError::InvalidBoundary);
+        }
+        self.first = false;
+        if frame.kind == Kind::CommittedEvent {
+            self.unanchored += 1;
         }
         if frame.kind == CommittedEventSubscribeFrameKind::CatchupComplete {
             if !self.catchup {
@@ -396,10 +479,10 @@ impl CommittedEventStreamTrace {
             self.data_seen = true;
         }
         match frame.kind {
-            CommittedEventSubscribeFrameKind::CommittedEvent
-            | CommittedEventSubscribeFrameKind::Checkpoint
+            CommittedEventSubscribeFrameKind::Checkpoint
             | CommittedEventSubscribeFrameKind::CatchupComplete
             | CommittedEventSubscribeFrameKind::Dropped => {
+                self.unanchored = 0;
                 self.resume_cursor = frame.cursor.clone()
             }
             CommittedEventSubscribeFrameKind::ResyncRequired => self.resume_cursor = None,
@@ -414,6 +497,13 @@ impl CommittedEventStreamTrace {
     pub fn finish(&mut self) -> std::result::Result<(), CommittedEventStreamTraceError> {
         if self.rejected {
             return Err(CommittedEventStreamTraceError::TraceAlreadyRejected);
+        }
+        if self.terminal.is_none()
+            && (self.unanchored != 0
+                || (self.selected.is_some() && self.first && self.resume_cursor.is_none()))
+        {
+            self.rejected = true;
+            return Err(CommittedEventStreamTraceError::InvalidBoundary);
         }
         if self.catchup && !self.catchup_complete_seen && self.terminal.is_none() {
             self.rejected = true;

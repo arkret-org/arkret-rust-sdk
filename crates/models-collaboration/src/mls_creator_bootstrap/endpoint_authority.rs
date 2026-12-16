@@ -69,6 +69,7 @@ impl MlsCreatorBootstrapAgentAuthority {
                         },
                 },
             key,
+            ..
         } = &self.outcome
         else {
             return Err(WireError::Protocol(
@@ -91,6 +92,12 @@ impl MlsCreatorBootstrapAgentAuthority {
             ));
         }
         Ok(())
+    }
+
+    pub fn endpoint_auth_bundle_id(&self) -> &arkret_wire::EndpointAuthBundleId {
+        self.outcome
+            .endpoint_auth_bundle_id()
+            .expect("validated Agent authority has endpoint evidence")
     }
 
     pub fn key(&self) -> &ResolvedSignerKey {

@@ -8,7 +8,7 @@ use serde_json::json;
 #[test]
 fn keypackage_family_arrays_and_retry_minima_match_schema() {
     use arkret_models_crypto::http_bodies::{
-        KeyPackagesRevokeFields, KeyPackagesUploadResponseBody,
+        KeyPackagesRevokeRequestBody, KeyPackagesUploadResponseBody,
         PeerKeyPackagesClaimQueryResponseBody,
     };
     use arkret_models_crypto::{Failure, KeyPackageUploadEntry};
@@ -41,7 +41,7 @@ fn keypackage_family_arrays_and_retry_minima_match_schema() {
         .iter()
         .find(|case| case["name"] == "revoke_with_reason")
         .unwrap()["unsigned_request"];
-    serde_json::from_value::<KeyPackagesRevokeFields>(revoke.clone()).unwrap();
+    serde_json::from_value::<KeyPackagesRevokeRequestBody>(revoke.clone()).unwrap();
     let outcome = json!({"accepted_count":1,"keypackage_refs":[revoke["keypackage_refs"][0]]});
     serde_json::from_value::<KeyPackagesUploadResponseBody>(outcome.clone()).unwrap();
     serde_json::from_value::<KeyPackagesUploadResponseBody>(json!({"accepted_count":0})).unwrap();
@@ -59,7 +59,7 @@ fn keypackage_family_arrays_and_retry_minima_match_schema() {
     ] {
         let mut invalid = revoke.clone();
         invalid["keypackage_refs"] = value.clone();
-        assert!(serde_json::from_value::<KeyPackagesRevokeFields>(invalid).is_err());
+        assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(invalid).is_err());
         let mut invalid = outcome.clone();
         invalid["keypackage_refs"] = value;
         assert!(serde_json::from_value::<KeyPackagesUploadResponseBody>(invalid).is_err());
@@ -209,6 +209,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
         "claim_request_id",
         "claim_id",
         "keypackage_ref",
+        "welcome_delivery_id",
         "welcome_ref",
         "realm_id",
         "mls_group_id",
@@ -240,7 +241,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
     let outcome = json!({
         "consume_receipt": projected,
         "consume_signing_key": {
-            "verification_method": receipt["signature"]["kid"],
+            "verification_method": receipt["signature"]["verification_method"],
             "public_key_base64url": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
         }
     });
@@ -249,7 +250,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
     let unprojected_outcome = json!({
         "consume_receipt": receipt,
         "consume_signing_key": {
-            "verification_method": receipt["signature"]["kid"],
+            "verification_method": receipt["signature"]["verification_method"],
             "public_key_base64url": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
         }
     });
@@ -500,8 +501,7 @@ fn claim_query_request_carries_only_the_typed_claim_id() {
 #[test]
 fn keypackage_optional_members_preserve_absence_and_reject_null() {
     use arkret_models_crypto::http_bodies::{
-        KeyPackagesRevokeFields, KeyPackagesRevokeRequestBody,
-        PeerKeyPackagesClaimQueryResponseBody,
+        KeyPackagesRevokeRequestBody, PeerKeyPackagesClaimQueryResponseBody,
     };
     use arkret_models_crypto::{Failure, KeyOperationSignature};
 
@@ -518,11 +518,12 @@ fn keypackage_optional_members_preserve_absence_and_reject_null() {
         }
     }
 
-    let signature = json!({"kid":"did:key:z6Mkfixture#z6Mkfixture","signature":"AQID"});
+    let signature =
+        json!({"verification_method":"did:web:station.example#service","signature":"AQID"});
     check::<KeyOperationSignature>(signature.clone(), &["signature_algorithm"]);
     let mut explicit_algorithm = signature.clone();
     explicit_algorithm["signature_algorithm"] = json!("Ed25519");
-    check::<KeyOperationSignature>(explicit_algorithm, &["signature_algorithm"]);
+    assert!(serde_json::from_value::<KeyOperationSignature>(explicit_algorithm).is_err());
     check::<Failure>(
         json!({"reason_code":"not_found"}),
         &["keypackage_ref", "device_id", "retry_after_ms"],
@@ -539,10 +540,10 @@ fn keypackage_optional_members_preserve_absence_and_reject_null() {
         .find(|case| case["name"] == "revoke_with_reason")
         .unwrap()["unsigned_request"]
         .clone();
-    check::<KeyPackagesRevokeFields>(revoke.clone(), &["reason"]);
+    check::<KeyPackagesRevokeRequestBody>(revoke.clone(), &["reason"]);
     let mut signed_revoke = revoke;
     signed_revoke["signature"] = signature;
-    check::<KeyPackagesRevokeRequestBody>(signed_revoke, &["reason"]);
+    assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(signed_revoke).is_err());
 
     let unknown = json!({"claim_request_id":"AAAAAAAAAAAAAAAAAAAAAQ","state":"unknown"});
     serde_json::from_value::<PeerKeyPackagesClaimQueryResponseBody>(unknown.clone())
@@ -581,8 +582,19 @@ fn terminal_receipt_optional_refs_follow_the_terminal_state() {
         "source_id":"ak:did_core:webvh:z6mkfixtureservice",
         "destination_id":"ak:did_core:webvh:z6mkfixtureservice",
         "terminal_at":"2099-01-01T00:00:00.000Z",
-        "signature":{"kid":"did:webvh:z6mkfixtureservice:service.example#key-1","signature_algorithm":"Ed25519","signature":"AQID"}
+        "signature":{"verification_method":"did:webvh:z6mkfixtureservice:service.example#key-1","signature": arkret_canonical::base64url_encode([0;64])}
     });
+    let mut explicit_algorithm = receipt.clone();
+    explicit_algorithm["signature"]["signature_algorithm"] = json!("Ed25519");
+    assert!(serde_json::from_value::<KeyPackageClaimTerminalReceipt>(explicit_algorithm).is_err());
+    let mut truncated = receipt.clone();
+    truncated["signature"]["signature"] = json!("AQID");
+    assert!(
+        serde_json::from_value::<KeyPackageClaimTerminalReceipt>(truncated)
+            .unwrap()
+            .validate_shape()
+            .is_err()
+    );
     let parsed: KeyPackageClaimTerminalReceipt = serde_json::from_value(receipt.clone()).unwrap();
     parsed.validate_shape().unwrap();
     assert_eq!(serde_json::to_value(parsed).unwrap(), receipt);
@@ -603,8 +615,8 @@ fn terminal_receipt_optional_refs_follow_the_terminal_state() {
 }
 
 #[test]
-fn keypackage_upload_identity_matches_registered_schema_and_precedes_signing() {
-    use arkret_models_crypto::{KeyPackageUploadEntry, KeyPackagesUploadFields};
+fn keypackage_upload_identity_matches_registered_schema_before_publication() {
+    use arkret_models_crypto::{KeyPackageUploadEntry, KeyPackagesUploadRequestBody};
     let fixture = arkret_schema_conformance::spec_json_artifact(
         "fixtures/keypackage-write-transcript-fixture.json",
     )
@@ -633,8 +645,8 @@ fn keypackage_upload_identity_matches_registered_schema_and_precedes_signing() {
     registry
         .validate_value("test:mls_keypackage_entry", &entry)
         .unwrap();
-    let original: KeyPackagesUploadFields = serde_json::from_value(unsigned).unwrap();
-    assert!(arkret_models_crypto::keypackages_upload_signing_input(&original).is_ok());
+    let original: KeyPackagesUploadRequestBody = serde_json::from_value(unsigned).unwrap();
+    assert!(original.validate_shape().is_ok());
     for invalid in [
         "opaque-package",
         "ak:mls:kp:",
@@ -661,16 +673,20 @@ fn keypackage_upload_identity_matches_registered_schema_and_precedes_signing() {
         body.keypackages[0].keypackage_id = invalid.to_owned();
         assert!(body.validate_shape().is_err(), "{invalid}");
         assert!(
-            arkret_models_crypto::keypackages_upload_signing_input(&body).is_err(),
+            serde_json::from_value::<KeyPackagesUploadRequestBody>(
+                serde_json::to_value(&body).unwrap()
+            )
+            .is_err(),
             "{invalid}"
         );
     }
     let mut duplicate = original;
     duplicate.keypackages.push(duplicate.keypackages[0].clone());
     assert!(duplicate.validate_shape().is_err());
-    assert!(arkret_models_crypto::keypackages_upload_signing_input(&duplicate).is_err());
     assert!(
-        serde_json::from_value::<KeyPackagesUploadFields>(serde_json::to_value(duplicate).unwrap())
-            .is_err()
+        serde_json::from_value::<KeyPackagesUploadRequestBody>(
+            serde_json::to_value(duplicate).unwrap()
+        )
+        .is_err()
     );
 }

@@ -101,7 +101,7 @@ fn validate_preview_binding(
     if outcome_request_id != request_id
         || &preview.realm_id != realm_id
         || &authority_bundle.realm_id != realm_id
-        || preview.governance_generation != authority_bundle.current_generation
+        || preview.governance_generation != authority_bundle.current_assertion.current_generation
     {
         return Err(WireError::Protocol(
             "Realm preview does not bind the request and authority bundle".to_owned(),
@@ -260,9 +260,12 @@ impl SelfRealmJoinPrepareResponseBody {
         };
         if self.request_id != request.request_id
             || self.authority_bundle.realm_id != request.target.realm_id
-            || self.authority_bundle.realm_stream_head.stream_ref != realm_stream
-            || self.authority_bundle.realm_stream_head
-                != self.authority_bundle.current_assertion.realm_stream_head
+            || self
+                .authority_bundle
+                .current_assertion
+                .realm_stream_head
+                .stream_ref
+                != realm_stream
         {
             return Err(WireError::Protocol(
                 "Realm join preparation does not bind the request and authority bundle".to_owned(),

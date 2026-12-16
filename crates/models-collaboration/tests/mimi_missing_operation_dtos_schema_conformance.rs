@@ -177,7 +177,7 @@ fn consent_outcomes_have_no_retired_status() {
             "consent_id": CONSENT,
             "decision": "accept",
             "updated_at": "2026-09-21T00:00:00.000Z",
-            "event_ref": EVENT
+            "event_id": EVENT
         }),
     );
 }

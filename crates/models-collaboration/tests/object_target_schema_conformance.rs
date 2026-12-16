@@ -75,14 +75,13 @@ fn profile_update_uses_actor_profile_id() {
 }
 
 #[test]
-fn realm_override_uses_typed_actor_profile_id_and_retains_target_realm() {
+fn realm_override_uses_typed_actor_profile_id_and_envelope_realm() {
     assert_closed_target::<ProfileRealmOverridePayload>(
         "ak.profile.realm_override",
         "actor_profile_id",
         "actor_profile",
         json!({
             "actor_profile_id": format!("ak:actor_profile:{TOKEN}"),
-            "target_realm_id": format!("ak:realm:{TOKEN}"),
             "patch": {"display_name": {"$op": "set", "value": "Local name"}}
         }),
     );

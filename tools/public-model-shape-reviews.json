@@ -31,20 +31,6 @@
     },
     {
       "owners": [
-        "crates/models-collaboration/src/generated/agent_operations_contracts.rs::KeyStateCurrentSignerEvidence",
-        "crates/models-integration/src/applet_models.rs::AppletServiceSignerEvidence"
-      ],
-      "reason": "Agent current signer evidence and Applet Service signer evidence require different authenticated signer kinds."
-    },
-    {
-      "owners": [
-        "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallInvitationMedia",
-        "crates/models-collaboration/src/objects/media.rs::ArkretNativeMediaPermissions"
-      ],
-      "reason": "An invitation selects at least one medium; native token permissions may deny every medium."
-    },
-    {
-      "owners": [
         "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallInvitationAdmissionProof",
         "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallInvitationProof",
         "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallVoluntaryJoinProof"
@@ -57,6 +43,28 @@
         "crates/models-collaboration/src/sync_frames/demand_sync.rs::RealmListRemoval"
       ],
       "reason": "Removing list membership and invalidating a retained Realm are distinct account-stream frame actions."
+    },
+    {
+      "owners": [
+        "crates/models-kernel/src/generated/authority_commit_contracts.rs::ManagementPrivateHandoffManifest",
+        "crates/models-kernel/src/generated/authority_commit_contracts.rs::PrivateHandoffManifest"
+      ],
+      "reason": "The management handoff limits its nonce to 22–64 characters while the private handoff accepts 22–128. Both closed contracts bind the same five members and enforce different nonce limits before acceptance."
+    },
+    {
+      "owners": [
+        "crates/models-integration/src/applet/configuration.rs::AppletConfigurationSignature",
+        "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptProof",
+        "crates/wire/src/authority_commit.rs::ApprovalSignatureProof"
+      ],
+      "reason": "An approval signature covers the approval domain transcript and must resolve through approver_did at approved_at. Applet configuration verification authenticates the configuration transcript and its registered key instead. The erasure proof authenticates the immutable receipt excluding proofs, with each signer checked at issue time and at least one issuer-controlled signature."
+    },
+    {
+      "owners": [
+        "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallInvitationMedia",
+        "crates/models-collaboration/src/objects/media.rs::ArkretNativeMediaPermissions"
+      ],
+      "reason": "Invitation media expresses requested capabilities while the signed native token authorizes an admitted subset for one participant. The latter must be checked against the former and cannot substitute for it."
     }
   ]
 }

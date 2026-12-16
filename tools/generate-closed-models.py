@@ -366,6 +366,14 @@ class Generator:
         if name.endswith("Outcome") and node.get("x-arkret-name-role") not in {"terminal_outcome", "attempt_outcome"}:
             raise ValueError(f"Outcome requires a canonical settled processing role: {pointer}: {name}")
         if "rust" in row:
+            if "#[serde(transparent)]" in row["rust"]["attributes"]:
+                # The request is the signed Event itself, restricted to actor-private kinds.
+                if node.get("$ref") != "event-envelope.schema.json" or not node.get("properties", {}).get("kind", {}).get("enum"):
+                    raise ValueError(f"unexpected transparent Event shape: {pointer}")
+                rust = row["rust"]
+                if list(rust["members"]) != ["event"] or rust["members"]["event"]["type"] != "Event":
+                    raise ValueError(f"unexpected transparent Event representation: {pointer}")
+                return "\n".join([*rust["attributes"], rust["signature"] + " {", "    pub event: Event,", "}", ""])
             return self.representation(row, node)
         # Array bounds conditional on an optional member do not change Rust
         # field presence or types. The wire schema and model validator enforce
@@ -386,6 +394,10 @@ class Generator:
             )
             for rule in rules
         ):
+            node = {key: value for key, value in node.items() if key != "allOf"}
+        # Pagination constrains presence at runtime without changing member types.
+        if rules == [{"if": {"properties": {"has_more": {"const": True}}, "required": ["has_more"]},
+                      "then": {"required": ["next_cursor"]}, "else": {"not": {"required": ["next_cursor"]}}}]:
             node = {key: value for key, value in node.items() if key != "allOf"}
         conditional = conditional_closed_union(node) if "allOf" in node else None
         if conditional is not None:
@@ -490,7 +502,12 @@ class Generator:
                             lines.append(f'        #[serde(with = "{HELPERS}::{decimal}")]')
                             if row.get("openapi", True):
                                 lines.append('#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]')
-                        lines.append(f"        {field}: {typ},")
+                        rust_field = row.get("rust_field_names", {}).get(field, field)
+                        if rust_field != field:
+                            if not re.fullmatch(r"[a-z][a-z0-9_]*", rust_field):
+                                raise ValueError(f"unsupported Rust field name: {rust_field}")
+                            lines.append(f'        #[serde(rename = {json.dumps(field)})]')
+                        lines.append(f"        {rust_field}: {typ},")
                     lines.append("    },")
         elif "oneOf" in node:
             lines += ['#[serde(untagged)]', f"pub enum {name} {{"]
@@ -563,7 +580,12 @@ class Generator:
                         lines.append('#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]')
                 if adapter and field in required:
                     lines.append(f'    #[serde(deserialize_with = "{adapter}")]')
-                lines.append(f"    pub {field}: {rust_type},")
+                rust_field = row.get("rust_field_names", {}).get(field, field)
+                if rust_field != field:
+                    if not re.fullmatch(r"[a-z][a-z0-9_]*", rust_field):
+                        raise ValueError(f"unsupported Rust field name: {rust_field}")
+                    lines.append(f'    #[serde(rename = {json.dumps(field)})]')
+                lines.append(f"    pub {rust_field}: {rust_type},")
         return "\n".join(lines + ["}", ""])
 
     def generate(self, selected_outputs: set[str] | None = None) -> dict[str, str]:

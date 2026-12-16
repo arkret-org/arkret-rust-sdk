@@ -145,7 +145,7 @@ pub fn build_realm_owner_transfer_intent(
     created_at: DateTime<Utc>,
     payload: RealmOwnerTransferPayload,
 ) -> Result<EventIntent> {
-    if scope_ref.realm_id() != Some(&payload.realm_id)
+    if scope_ref.realm_id().is_none()
         || !payload
             .expected_state_digest
             .as_str()
@@ -252,7 +252,7 @@ mod tests {
             assert_eq!(object.as_object().unwrap().len(), 5);
             assert_eq!(
                 object["tracks"],
-                serde_json::json!({"discussion":{"is_primary":true}})
+                serde_json::json!({"discussion":{"primary":true}})
             );
         }
     }

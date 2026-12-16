@@ -130,7 +130,6 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     old.install_verified_leaf_bindings(bindings(&old)).unwrap();
     let material = MlsGroupStateMaterialResponseBody {
         effective_scope: scope(),
-        mls_group_id: scope().canonical_mls_group_id().unwrap(),
         epoch: 1,
         group_state_event_id: base.event.event_id.clone(),
         group_info_ref: blob(&info),
@@ -422,7 +421,12 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
         arkret_schema_conformance::spec_json_artifact("fixtures/content-history-fixture.json")
             .unwrap();
     let mut context: arkret_models_crypto::ContentContext =
-        serde_json::from_value(fixture["kat"]["content_context"].clone()).unwrap();
+        serde_json::from_value::<arkret_models_crypto::ContentKdfContext>(
+            fixture["kat"]["content_context"].clone(),
+        )
+        .unwrap()
+        .resolve(serde_json::from_value(fixture["kat"]["root_context"].clone()).unwrap())
+        .unwrap();
     context.root_context = future_context;
     context.producer = cleanup_recovery.replacement;
     context.root_ref =
@@ -539,6 +543,15 @@ fn identity(actor: &ActorId, seed: u8) -> ArkretMlsIdentity {
         ArkretMlsSigner::from_ed25519_signing_key(ed25519_dalek::SigningKey::from_bytes(
             &[seed; 32],
         )),
+    )
+    .unwrap()
+    .with_endpoint_auth_bundle(
+        arkret_crypto::test_support::codec_only_anchor(
+            actor.as_account_id().unwrap().clone(),
+            device(seed),
+            [seed; 32],
+        )
+        .unwrap(),
     )
     .unwrap()
 }

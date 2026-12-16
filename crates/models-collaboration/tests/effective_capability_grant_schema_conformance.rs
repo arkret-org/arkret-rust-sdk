@@ -44,7 +44,7 @@ fn grant() -> Value {
         "id": "ak:grant:AR9qVnHK4a0914zPmH5CRZLTjSSV_8ghJKuGGivDaExf",
         "schema": "ak.schema.capability.v1",
         "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
-        "issuer_id": {
+        "issuer_actor_id": {
             "kind": "account",
             "account_id": {
                 "principal_id": "ak:did_core:webvh:z6mkissuer",
@@ -71,7 +71,7 @@ fn grant() -> Value {
         "authority_root_ref": {
             "kind": "realm_root",
             "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
-            "authority_event_ref": "ak:event:AR9qVnHK4a0914zPmH5CRZLTjSSV_8ghJKuGGivDaExf",
+            "authority_event_id": "ak:event:AR9qVnHK4a0914zPmH5CRZLTjSSV_8ghJKuGGivDaExf",
             "authority_generation": "0"
         },
         "issued_at": "2026-09-21T00:00:00.000Z",
@@ -161,7 +161,7 @@ fn realm_root_wire_token_is_closed_and_rejects_legacy_basis() {
     let canonical = json!({
         "kind": "realm_root",
         "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
-        "authority_event_ref": "ak:event:AR9qVnHK4a0914zPmH5CRZLTjSSV_8ghJKuGGivDaExf",
+        "authority_event_id": "ak:event:AR9qVnHK4a0914zPmH5CRZLTjSSV_8ghJKuGGivDaExf",
         "authority_generation": "0"
     });
     let parsed: IssuerAuthorityRef =

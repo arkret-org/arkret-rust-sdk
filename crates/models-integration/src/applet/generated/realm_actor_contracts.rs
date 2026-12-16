@@ -58,6 +58,7 @@ pub struct RealmActorCreatePayload {
     pub request_id: arkret_wire::RequestId,
     pub creation_scope: arkret_wire::ScopeRef,
     pub registration_ref: arkret_wire::EventId,
+    #[serde(rename = "creation_authorization_grant_id")]
     pub creation_authorization_ref: arkret_wire::GrantId,
     pub initial_resolution: arkret_models_identity::ResolutionCommitment,
     pub method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
@@ -104,6 +105,7 @@ pub struct RealmActorCreationTranscript {
     pub request_id: arkret_wire::RequestId,
     pub creation_scope: arkret_wire::ScopeRef,
     pub registration_ref: arkret_wire::EventId,
+    #[serde(rename = "creation_authorization_grant_id")]
     pub creation_authorization_ref: arkret_wire::GrantId,
     pub initial_resolution: arkret_models_identity::ResolutionCommitment,
     pub method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
@@ -184,7 +186,9 @@ pub struct RealmActorManagerChangePayload {
     pub expected_generation: u64,
     pub new_generation: u64,
     pub new_service_id: arkret_wire::DidCoreId,
+    #[serde(rename = "new_registration_event_id")]
     pub new_registration_ref: arkret_wire::EventId,
+    #[serde(rename = "management_authorization_grant_id")]
     pub management_authorization_ref: arkret_wire::GrantId,
     pub new_service_signature: arkret_wire::DetachedObjectSignature,
     pub next_resolution: arkret_models_identity::ResolutionCommitment,
@@ -206,7 +210,9 @@ pub struct RealmActorManagerAcceptanceTranscript {
     pub expected_generation: u64,
     pub new_generation: u64,
     pub new_service_id: arkret_wire::DidCoreId,
+    #[serde(rename = "new_registration_event_id")]
     pub new_registration_ref: arkret_wire::EventId,
+    #[serde(rename = "management_authorization_grant_id")]
     pub management_authorization_ref: arkret_wire::GrantId,
     pub next_resolution: arkret_models_identity::ResolutionCommitment,
     pub method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
@@ -332,6 +338,7 @@ pub struct RealmActorRecoveryIntent {
     pub candidate_digest: arkret_wire::Hash,
     pub manager_revision: arkret_wire::CurrentRevision,
     pub control_revision: arkret_wire::CurrentRevision,
+    #[serde(rename = "device_generation")]
     pub device_generation_ref: u64,
 }
 
@@ -376,13 +383,14 @@ pub struct RealmActorRecoveryValue {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorDeviceAuthorizationValue {
-    pub device_public_key_did: String,
+    pub device_public_key_did: arkret_wire::DidKey,
     pub hpke_key: String,
     pub algorithms: Vec<String>,
     pub device_key_algorithm: String,
     pub authorized_by: arkret_wire::DidCoreId,
     pub authorization_binding_kind:
         arkret_models_collaboration::events_payloads::DeviceAuthorizationBindingKind,
+    #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub not_before: chrono::DateTime<chrono::Utc>,

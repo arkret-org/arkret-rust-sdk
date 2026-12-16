@@ -2,7 +2,6 @@
 //! This material does not prove stream provenance or a live handoff import.
 use anyhow::Result;
 use arkret_wire::{Event, EventId, Hash, RealmAuthorityHandoff, StreamCommit, StreamCommitId};
-use serde_json::json;
 
 pub const FIXTURE: &str = include_str!("../fixtures/authority-object-canonical.json");
 
@@ -54,7 +53,8 @@ pub fn assert_canonical_objects(commit: &StreamCommit, handoff: &RealmAuthorityH
         ),
     ] {
         let signed_digest =
-            arkret_signatures::detached_object::detached_object_signed_digest(body).unwrap();
+            arkret_signatures::detached_object::detached_object_context_digest(body, context)
+                .unwrap();
         assert_eq!(
             arkret_signatures::detached_object::detached_object_signing_bytes(
                 context,
@@ -105,13 +105,12 @@ pub fn signed_commit(
         authority_ref: arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(genesis),
         committed_at: event.created_at,
         producer_signer_fact_digest: fact,
-        signature: arkret_signatures::detached_object::sign_detached_object(
-            &json!({}),
-            arkret_wire::DetachedSignatureContext::StreamCommit,
-            verification_method.clone(),
-            event.created_at,
-            signing_key,
-        )?,
+        // Replace this field below once the original commit ID is known.
+        signature: arkret_wire::DetachedObjectSignature {
+            verification_method: verification_method.clone(),
+            created_at: event.created_at,
+            signature: arkret_wire::Base64UrlString::new("AA").map_err(anyhow::Error::msg)?,
+        },
     };
     value.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         &arkret_canonical::canonical_json_bytes(&arkret_canonical::unsigned_value(

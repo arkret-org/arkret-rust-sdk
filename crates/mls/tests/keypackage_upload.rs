@@ -1,7 +1,5 @@
 use arkret_mls::{ArkretMlsIdentity, ArkretMlsSigner};
-use arkret_models_crypto::{
-    MlsEndpointIdentity, keypackages_upload_signing_input, mls_basic_credential_identity,
-};
+use arkret_models_crypto::{MlsEndpointIdentity, mls_basic_credential_identity};
 use arkret_wire::{AccountId, ActorId, DeviceId, DidCoreId, DidUrl, EventId};
 
 fn actor() -> ActorId {
@@ -143,24 +141,82 @@ fn super_account() -> AccountId {
     actor().as_account_id().unwrap().clone()
 }
 
+fn human_fixture(seed: [u8; 32]) -> arkret_test_kit::pcr_genesis::HumanPcrOriginalsFixture {
+    use arkret_test_kit::pcr_genesis::{HumanPcrFixtureInput, HumanPcrOriginalsFixture};
+    HumanPcrOriginalsFixture::webvh(HumanPcrFixtureInput {
+        station_id: &actor().as_account_id().unwrap().station_id,
+        endpoint: &"https://station.example/".parse().unwrap(),
+        root_seed: [66; 32],
+        next_root_seed: [67; 32],
+        device_seed: seed,
+        device_hpke_private_key: [68; 32],
+        device_id: DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap(),
+        genesis_salt: arkret_wire::GenesisSalt::new("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+            .unwrap(),
+        created_at: "2026-09-10T00:00:00Z".parse().unwrap(),
+    })
+    .unwrap()
+}
+
 #[test]
 fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_credential() {
     let seed = [95; 32];
     let key = ed25519_dalek::SigningKey::from_bytes(&seed);
     let method = DidUrl::new("did:web:alice.example#runtime").unwrap();
+    let fixture = human_fixture(seed);
     let human = ArkretMlsIdentity::new_human_device(
-        actor(),
-        DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap(),
+        ActorId::account(fixture.account.clone()),
+        fixture.device_id,
         ArkretMlsSigner::from_ed25519_signing_key(key.clone()),
     )
+    .unwrap()
+    .with_endpoint_auth_bundle(fixture.endpoint_auth_bundle)
     .unwrap();
+    let owner = human_fixture([97; 32]);
+    let mut entry = owner.endpoint_auth_bundle;
+    let anchor = &entry.bundle.generation_entries[0].certificate;
+    let placeholder =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode([0; 64])).unwrap();
+    let mut cert = arkret_wire::EndpointCapabilityCert {
+        account_id: owner.account,
+        device_generation: 1,
+        delegation_depth: 1,
+        issuer_device_id: owner.device_id,
+        endpoint_subject: arkret_wire::EndpointSubject::OwnedAgentRuntime {
+            agent_id: actor().as_account_id().unwrap().principal_id.clone(),
+            key_id: arkret_wire::AgentKeyId::new("runtime").unwrap(),
+            verification_method: method.clone(),
+            signing_key: arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(
+                key.verifying_key().as_bytes(),
+            ))
+            .unwrap(),
+            agent_key_scope_digest: arkret_wire::Hash::new(arkret_canonical::sha256_digest(
+                b"mls-test-scope",
+            ))
+            .unwrap(),
+        },
+        not_before: anchor.issued_at,
+        expires_at: anchor.issued_at + chrono::Duration::days(30),
+        candidate_pop_signature: placeholder.clone(),
+        issuer_signature: placeholder,
+    };
+    use arkret_signatures::endpoint_auth::{
+        capability_candidate_pop_input, countersign_endpoint_capability, sign_endpoint_input,
+    };
+    cert.candidate_pop_signature =
+        sign_endpoint_input(&capability_candidate_pop_input(&cert).unwrap(), &seed).unwrap();
+    countersign_endpoint_capability(&mut cert, &[97; 32]).unwrap();
+    entry.bundle.capability_certificates.push(cert);
+    entry.endpoint_auth_bundle_id = entry.bundle.content_id().unwrap();
     let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [95; 32]);
     let agent = ArkretMlsIdentity::new_agent(
         actor(),
         method.clone(),
         authorization.clone(),
-        ArkretMlsSigner::from_ed25519_signing_key(key.clone()),
+        ArkretMlsSigner::from_ed25519_signing_key(key),
     )
+    .unwrap()
+    .with_endpoint_auth_bundle(entry)
     .unwrap();
     let restored = ArkretMlsIdentity::restore_from_private_state(
         actor(),
@@ -197,18 +253,22 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
         );
         let parsed: arkret_models_crypto::KeyPackagesUploadRequestBody =
             serde_json::from_value(wire).unwrap();
-        let input = keypackages_upload_signing_input(&parsed.unsigned()).unwrap();
-        arkret_signatures::keypackages::verify_keypackage_signing_input(
-            &key.verifying_key().to_bytes(),
-            method.as_str(),
-            &input,
-            &parsed.endpoint_signature,
-        )
-        .unwrap();
+        assert_eq!(parsed.endpoint_auth_bundles.len(), 1);
         let bytes = arkret_canonical::base64url_decode(records[0].keypackage.as_str()).unwrap();
+        let id = arkret_mls::endpoint_auth_bundle_id_from_key_package_bytes(&bytes)
+            .unwrap()
+            .unwrap();
+        assert_eq!(id, parsed.endpoint_auth_bundles[0].endpoint_auth_bundle_id);
+        let mut forged = bytes.clone();
+        let start = forged
+            .windows(id.as_str().len())
+            .position(|w| w == id.as_str().as_bytes())
+            .unwrap();
+        forged[start + id.as_str().len() - 1] ^= 1;
+        assert!(arkret_mls::author_leaf_from_key_package_bytes(&forged, 0).is_err());
         let leaf = arkret_mls::author_leaf_from_key_package_bytes(&bytes, 0).unwrap();
         assert!(
-            matches!(leaf.credential, arkret_mls::AuthorLeafCredential::Basic { identity } if identity == mls_basic_credential_identity(&actor()).unwrap())
+            matches!(leaf.credential, arkret_mls::AuthorLeafCredential::Basic { identity } if identity == mls_basic_credential_identity(&parsed.actor_id).unwrap())
         );
     }
     assert!(
@@ -223,11 +283,15 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
 
 #[test]
 fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
+    let fixture = human_fixture([98; 32]);
+    let bundle_id = fixture.endpoint_auth_bundle.endpoint_auth_bundle_id.clone();
     let identity = ArkretMlsIdentity::new_human_device(
-        actor(),
-        DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap(),
-        ArkretMlsSigner::from_ed25519_signing_key(ed25519_dalek::SigningKey::from_bytes(&[98; 32])),
+        ActorId::account(fixture.account),
+        fixture.device_id,
+        ArkretMlsSigner::from_ed25519_signing_key(fixture.device_signing_key),
     )
+    .unwrap()
+    .with_endpoint_auth_bundle(fixture.endpoint_auth_bundle)
     .unwrap();
     let record = identity.key_package_record().unwrap();
     let MlsEndpointIdentity::HumanDevice {
@@ -250,6 +314,7 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
         fixture["outcome"]["claim_outcome"]["claims"][0]["claim_attestation"].clone(),
     )
     .unwrap();
+    proof.endpoint_auth_bundle_id = Some(bundle_id);
     proof.issuer_station_id = record.actor_id.as_account_id().unwrap().station_id.clone();
     proof.actor_id = record.actor_id.clone();
     proof.claim_authority_ref = None;

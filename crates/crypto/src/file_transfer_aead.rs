@@ -3,7 +3,7 @@
 use arkret_canonical::base64url::base64url_decode;
 use arkret_canonical::canonical::canonical_json_bytes;
 use arkret_models_collaboration::objects::productivity::{
-    FileTransferEncryption, FileTransferRecord,
+    FileTransferAad, FileTransferEncryption, FileTransferRecord,
 };
 use arkret_models_crypto::stream_segment_count;
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
@@ -35,10 +35,12 @@ fn invalid(message: impl Into<String>) -> Error {
 
 fn transcript(
     encryption: &FileTransferEncryption,
+    context: &FileTransferAad,
     media_type: &str,
     size: u64,
     index: u32,
 ) -> Result<([u8; 24], Vec<u8>, usize)> {
+    context.validate().map_err(|e| invalid(e.to_string()))?;
     let mut nonce = [0; 24];
     if let Some(segment_bytes) = encryption.segment_bytes {
         let count =
@@ -57,12 +59,12 @@ fn transcript(
         nonce[..19].copy_from_slice(&decoded);
         nonce[19..23].copy_from_slice(&index.to_be_bytes());
         nonce[23] = u8::from(index == count - 1);
-        let mut aad = serde_json::to_value(&encryption.aad).map_err(|e| invalid(e.to_string()))?;
+        let mut aad = serde_json::to_value(context).map_err(|e| invalid(e.to_string()))?;
         let object = aad
             .as_object_mut()
             .ok_or_else(|| invalid("invalid file-transfer AAD"))?;
         object.extend([
-            ("scheme".into(), json!(encryption.scheme)),
+            ("encryption_profile".into(), json!(encryption.scheme)),
             ("nonce_prefix".into(), json!(prefix)),
             ("segment_index".into(), json!(index)),
             ("last_segment_flag".into(), json!(nonce[23])),
@@ -85,7 +87,7 @@ fn transcript(
         nonce.copy_from_slice(&decoded);
         Ok((
             nonce,
-            canonical_json_bytes(&encryption.aad)?,
+            canonical_json_bytes(context)?,
             usize::try_from(size).map_err(|_| invalid("file too large"))?,
         ))
     }
@@ -177,6 +179,7 @@ pub fn decrypt_segment(
     }
     let (nonce, aad, plaintext_len) = transcript(
         &record.encryption,
+        &record.aad(),
         &record.media_type,
         record.plaintext_size_bytes,
         index,
@@ -198,6 +201,7 @@ pub fn decrypt_segment(
 /// Encrypt an immutable descriptor; its Blob digest is computed only afterwards.
 pub fn encrypt(
     encryption: &FileTransferEncryption,
+    context: &FileTransferAad,
     media_type: &str,
     plaintext: &[u8],
     content_key: &[u8; 32],
@@ -214,7 +218,7 @@ pub fn encrypt(
     let mut ciphertext = Vec::new();
     let mut offset = 0;
     for index in 0..count {
-        let (nonce, aad, length) = transcript(encryption, media_type, size, index)?;
+        let (nonce, aad, length) = transcript(encryption, context, media_type, size, index)?;
         let segment = cipher
             .encrypt(
                 &XNonce::from(nonce),
@@ -273,15 +277,21 @@ mod tests {
 
     use super::*;
 
-    fn descriptor() -> FileTransferEncryption {
-        serde_json::from_value(json!({
-            "scheme": "ak.blob.stream_aead.v1",
-            "aead_profile": "ak.aead.xchacha20_poly1305.v1",
-            "nonce_prefix": base64url_encode([0; 19]), "segment_bytes": 1024,
-            "aad": {"schema": "ak.schema.file_transfer.v1", "purpose": "file_transfer",
+    fn test_context() -> FileTransferAad {
+        serde_json::from_value(
+            json!({"schema": "ak.schema.file_transfer.v1", "purpose": "file_transfer",
                 "transfer_id": "0123456789abcdefghijkl",
                 "origin_device_id": "ak:device:01904100-0000-7000-8000-000000000001",
-                "created_at": "2026-08-31T00:00:00.000Z"},
+                "created_at": "2026-08-31T00:00:00.000Z"}),
+        )
+        .unwrap()
+    }
+
+    fn descriptor() -> FileTransferEncryption {
+        serde_json::from_value(json!({
+            "encryption_profile": "ak.blob.stream_aead.v1",
+            "aead_profile": "ak.aead.xchacha20_poly1305.v1",
+            "nonce_prefix": base64url_encode([0; 19]), "segment_bytes": 1024,
             "key_delivery": {"method": "account_data_wrapped_key", "content_key": base64url_encode([7; 32])}
         })).unwrap()
     }
@@ -293,12 +303,12 @@ mod tests {
     ) -> FileTransferRecord {
         let digest = arkret_canonical::canonical::digest_with_suite("sha256", ciphertext).unwrap();
         serde_json::from_value(json!({
-            "kind": "file_transfer", "transfer_id": encryption.aad.transfer_id,
+            "kind": "file_transfer", "transfer_id": test_context().transfer_id,
             "blob_ref": format!("ak:blob:{digest}"),
             "blob_size_bytes": ciphertext.len(), "media_type": "text/plain",
             "plaintext_size_bytes": size, "access": {"visibility": "actor_private"},
-            "origin_device_id": encryption.aad.origin_device_id,
-            "created_at": encryption.aad.created_at, "updated_hlc": "01970e589d21-0004-a13f9c2e",
+            "origin_device_id": test_context().origin_device_id,
+            "created_at": test_context().created_at, "updated_hlc": "01970e589d21-0004-a13f9c2e",
             "retention_expires_at": "2026-09-01T00:00:00.000Z", "status": "available",
             "encryption": encryption,
         }))
@@ -308,12 +318,13 @@ mod tests {
     #[test]
     fn empty_stream_transcript_is_exact_and_has_one_authenticated_segment() {
         let encryption = descriptor();
-        let (nonce, aad, length) = transcript(&encryption, "text/plain", 0, 0).unwrap();
+        let (nonce, aad, length) =
+            transcript(&encryption, &test_context(), "text/plain", 0, 0).unwrap();
         let mut expected_nonce = [0; 24];
         expected_nonce[23] = 1;
         assert_eq!(nonce, expected_nonce);
         assert_eq!(length, 0);
-        let expected_aad = br#"{"created_at":"2026-08-31T00:00:00.000Z","last_segment_flag":1,"media_type":"text/plain","nonce_prefix":"AAAAAAAAAAAAAAAAAAAAAAAAAA","origin_device_id":"ak:device:01904100-0000-7000-8000-000000000001","purpose":"file_transfer","schema":"ak.schema.file_transfer.v1","scheme":"ak.blob.stream_aead.v1","segment_count":1,"segment_index":0,"size_bytes":0,"transfer_id":"0123456789abcdefghijkl"}"#;
+        let expected_aad = br#"{"created_at":"2026-08-31T00:00:00.000Z","encryption_profile":"ak.blob.stream_aead.v1","last_segment_flag":1,"media_type":"text/plain","nonce_prefix":"AAAAAAAAAAAAAAAAAAAAAAAAAA","origin_device_id":"ak:device:01904100-0000-7000-8000-000000000001","purpose":"file_transfer","schema":"ak.schema.file_transfer.v1","segment_count":1,"segment_index":0,"size_bytes":0,"transfer_id":"0123456789abcdefghijkl"}"#;
         assert_eq!(aad, expected_aad);
         let independently_sealed = XChaCha20Poly1305::new((&[7; 32]).into())
             .encrypt(
@@ -325,7 +336,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(
-            encrypt(&encryption, "text/plain", &[], &[7; 32]).unwrap(),
+            encrypt(&encryption, &test_context(), "text/plain", &[], &[7; 32]).unwrap(),
             independently_sealed
         );
         assert_eq!(independently_sealed.len(), 16);
@@ -336,10 +347,24 @@ mod tests {
         for size in [0, 1, 1024, 1025, 2048, 2049] {
             let plaintext = vec![42; size];
             let encryption = descriptor();
-            let ciphertext = encrypt(&encryption, "text/plain", &plaintext, &[7; 32]).unwrap();
+            let ciphertext = encrypt(
+                &encryption,
+                &test_context(),
+                "text/plain",
+                &plaintext,
+                &[7; 32],
+            )
+            .unwrap();
             let record = transfer_record(encryption.clone(), size, &ciphertext);
             assert_eq!(decrypt(&record, &ciphertext, &[7; 32]).unwrap(), plaintext);
             assert!(decrypt(&record, &ciphertext, &[8; 32]).is_err());
+            let mut tampered = record.clone();
+            tampered.transfer_id = "1123456789abcdefghijkl".into();
+            tampered.validate().unwrap();
+            assert!(decrypt(&tampered, &ciphertext, &[7; 32]).is_err());
+            let mut mirrored = serde_json::to_value(&record).unwrap();
+            mirrored["encryption"]["aad"] = json!(record.aad());
+            assert!(serde_json::from_value::<FileTransferRecord>(mirrored).is_err());
             let mut changed = record.clone();
             changed.plaintext_size_bytes += 1;
             assert!(decrypt(&changed, &ciphertext, &[7; 32]).is_err());
@@ -365,7 +390,14 @@ mod tests {
     fn range_plan_and_segment_open_match_the_whole_file_kat() {
         let plaintext = vec![42; 2049];
         let encryption = descriptor();
-        let ciphertext = encrypt(&encryption, "text/plain", &plaintext, &[7; 32]).unwrap();
+        let ciphertext = encrypt(
+            &encryption,
+            &test_context(),
+            "text/plain",
+            &plaintext,
+            &[7; 32],
+        )
+        .unwrap();
         let record = transfer_record(encryption, plaintext.len(), &ciphertext);
         let expected_ranges = [(0, 1039), (1040, 2079), (2080, 2096)];
         let mut opened = Vec::new();

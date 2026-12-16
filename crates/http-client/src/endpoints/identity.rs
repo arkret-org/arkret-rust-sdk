@@ -26,11 +26,11 @@ impl Client {
     /// Read this authenticated Account's current principal projection and unique PCR.
     pub async fn current_principal(
         &self,
-        request: &arkret_models_identity::CurrentPrincipalRequestBody,
+        request: &arkret_wire::AccountId,
     ) -> Result<arkret_models_identity::CurrentPrincipalResponseBody> {
         request.validate()?;
         let outcome: arkret_models_identity::CurrentPrincipalResponseBody = self
-            .send_operation(Operation::SelfCurrentPrincipalReadResolveV1, request)
+            .get_operation(Operation::SelfAccountCurrentPrincipalResourceGetV1)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -66,7 +66,7 @@ impl Client {
     ) -> Result<PrincipalResolutionAuditEvidence> {
         request.validate()?;
         let evidence: PrincipalResolutionAuditEvidence = self
-            .send_operation(Operation::SelfIdentityReadResolutionAuditV1, request)
+            .send_operation(Operation::SelfIdentityResolutionAuditReadListV1, request)
             .await?;
         evidence.validate_history_continuation()?;
         Ok(evidence)
@@ -115,7 +115,7 @@ impl Client {
     ) -> Result<PublicPrincipalResolution> {
         let encoded = url::form_urlencoded::byte_serialize(principal_id.as_str().as_bytes())
             .collect::<String>();
-        let path = bind(Operation::OpenIdentityReadResolutionV1, encoded)?;
+        let path = bind(Operation::OpenPrincipalResolutionResourceGetV1, encoded)?;
         let builder = self
             .public_request(path)?
             .query(&[("station_id", station_id.as_str())]);
@@ -138,7 +138,7 @@ impl Client {
     ) -> Result<AuthenticatedServiceResolution> {
         let encoded = url::form_urlencoded::byte_serialize(service_id.as_str().as_bytes())
             .collect::<String>();
-        let path = bind(Operation::OpenServiceReadResolutionV1, encoded)?;
+        let path = bind(Operation::OpenServiceResolutionResourceGetV1, encoded)?;
         let builder = self.public_request(path)?;
         self.send_json_limited(builder, 1024 * 1024).await
     }
@@ -174,7 +174,7 @@ impl Client {
 
     pub async fn identity_describe(&self) -> Result<ServiceDescribe> {
         let description: ServiceDescribe = self
-            .get_operation(Operation::RootIdentityRegistryReadDescribeV1)
+            .get_operation(Operation::RootIdentityReadDescribeV1)
             .await?;
         description.validate()?;
         ServiceRequirements::new()
@@ -197,7 +197,7 @@ impl Client {
         version: Option<&str>,
     ) -> Result<IdentityDocumentView> {
         let mut builder = self
-            .operation_request(Operation::RootIdentityDocumentResourceGetV1)?
+            .operation_request(Operation::RootIdentityDocumentReadResolveV1)?
             .query(&[("did", did)]);
         if let Some(version) = version {
             builder = builder.query(&[("version", version)]);
@@ -229,7 +229,7 @@ impl Client {
     ) -> Result<DidOperationSubmitResponseBody> {
         request.validate()?;
         let outcome: DidOperationSubmitResponseBody = self
-            .send_operation(Operation::RootIdentityCommandSubmitDidOperationV1, request)
+            .send_operation(Operation::RootIdentityDidOperationCommandSubmitV1, request)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)
@@ -259,17 +259,19 @@ impl Client {
         &self,
         key: &ServiceRegistrationKey,
     ) -> Result<ServiceRegistrationResponseBody> {
-        let builder = self
-            .operation_request(Operation::RootIdentityServiceRegistrationResourceGetV1)?
-            .query(&[
-                ("service_kind", key.service_kind().as_str()),
-                ("public_base_url", key.public_base_url().as_str()),
-            ]);
-        let outcome: ServiceRegistrationResponseBody = self.send_json(builder).await?;
+        let outcome: ServiceRegistrationResponseBody = self
+            .send_operation(
+                Operation::RootIdentityServiceRegistrationReadResolveV1,
+                &arkret_wire::ServiceRegistrationResolveRequestBody {
+                    service_kind: *key.service_kind(),
+                    public_base_url: key.public_base_url().as_str().to_owned(),
+                },
+            )
+            .await?;
         outcome.validate_for(key)?;
         if outcome.created {
             return Err(Error::Protocol(
-                "service-registration GET response must set created=false".to_owned(),
+                "service-registration resolve response must set created=false".to_owned(),
             ));
         }
         Ok(outcome)
@@ -293,7 +295,7 @@ impl Client {
         limit: Option<u32>,
     ) -> Result<IdentityReceiptListResponseBody> {
         let builder = self
-            .public_request(Operation::RootIdentityReceiptsReadListV1)?
+            .public_request(Operation::RootIdentityReceiptReadListV1)?
             .query(&[("did", Some(did)), ("version_id", version_id)])
             .query(&[("cursor", cursor)])
             .query(&[("limit", limit)]);
@@ -318,16 +320,23 @@ impl Client {
         &self,
         request: &DirectorySearchRealmsRequestBody,
     ) -> Result<DirectoryRealmSearchResponseBody> {
-        let builder = self.public_request(Operation::FindDirectoryReadSearchRealmsV1)?;
-        self.send_json(self.canonical_json_body(builder, request)?)
-            .await
+        let builder = self.public_request(Operation::FindDirectoryRealmReadSearchV1)?;
+        let page: DirectoryRealmSearchResponseBody = self
+            .send_json(self.canonical_json_body(builder, request)?)
+            .await?;
+        if page.has_more != page.next_cursor.is_some() || page.next_cursor.as_deref() == Some("") {
+            return Err(Error::Protocol(
+                "inconsistent directory search pagination".into(),
+            ));
+        }
+        Ok(page)
     }
 
     pub async fn directory_resolve_realm(
         &self,
         request: &DirectoryResolveRealmRequestBody,
     ) -> Result<PublicRealmDirectoryEntry> {
-        let builder = self.public_request(Operation::FindDirectoryReadResolveRealmV1)?;
+        let builder = self.public_request(Operation::FindDirectoryRealmReadResolveV1)?;
         self.send_json(self.canonical_json_body(builder, request)?)
             .await
     }

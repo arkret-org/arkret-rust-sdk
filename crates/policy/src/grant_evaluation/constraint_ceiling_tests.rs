@@ -429,7 +429,7 @@ fn blob_upload_limit_requires_the_actual_operation_realm_and_length() {
                 std::slice::from_ref(rule),
             ))
         };
-    let upload = arkret_wire::ServiceOperationId::SELF_BLOB_UPLOAD_CREATE_V1;
+    let upload = arkret_wire::ServiceOperationId::SELF_BLOB_COMMAND_UPLOAD_V1;
     assert!(allows(upload, Some((realm.clone(), 256)), &limit));
     assert!(!allows(upload, None, &limit));
     assert!(!allows(upload, Some((realm.clone(), 257)), &limit));

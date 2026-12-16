@@ -30,8 +30,19 @@ impl Client {
         request: &PushRegisterDeviceRequestBody,
     ) -> Result<PushRegisterDeviceResponseBody> {
         self.require_push_holder()?;
-        self.send_operation(Operation::EdgePushCommandRegisterDeviceV1, request)
-            .await
+        let expected = request.expected_response_revision()?;
+        let response: PushRegisterDeviceResponseBody = self
+            .send_operation(
+                Operation::EdgePushDeviceRegistrationCommandRegisterV1,
+                request,
+            )
+            .await?;
+        if response.revision != expected || response.accepted_event_id != request.event.event_id {
+            return Err(Error::Protocol(
+                "push response differs from signed device event".into(),
+            ));
+        }
+        Ok(response)
     }
 
     /// Unregister one exact installation, including a retry after a lost 204.
@@ -40,8 +51,9 @@ impl Client {
         request: &arkret_models_integration::PushUnregisterDeviceRequestBody,
     ) -> Result<()> {
         self.require_push_holder()?;
+        request.validate()?;
         let builder = self.canonical_json_body(
-            self.operation_request(Operation::EdgePushCommandUnregisterDeviceV1)?,
+            self.operation_request(Operation::EdgePushDeviceRegistrationCommandUnregisterV1)?,
             request,
         )?;
         let response = self.send_response(builder).await?;
@@ -106,7 +118,7 @@ impl Client {
         request.validate()?;
         let body = arkret_canonical::canonical::canonical_json_bytes(request)?;
         let builder = self
-            .service_request(Operation::EdgePushCommandApplyRegistrationV1)?
+            .service_request(Operation::EdgePushRegistrationCommandApplyV1)?
             .header(HEADER_SOURCE_SERVICE_ID, source_station_id.as_str())
             .header(
                 HEADER_DESTINATION_SERVICE_ID,
@@ -149,18 +161,16 @@ mod tests {
             "state": "active",
             "push_key": "provider-secret",
             "platform": "apns",
-            "visible_notification_opt_in": false
+            "visible_notification_opted_in": false
         }))
         .unwrap()
     }
 
     fn notify_request() -> PushNotifyRequestBody {
         serde_json::from_value(json!({
-            "notification": {
                 "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
                 "wakeup_kind": "message",
                 "devices": [{"device_id": "ak:device:01904100-0000-7000-8000-000000000001"}]
-            }
         }))
         .unwrap()
     }
@@ -232,9 +242,33 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let base = Url::parse(&format!("http://{addr}/")).unwrap();
-        let request = arkret_models_integration::PushUnregisterDeviceRequestBody {
+        let intent = arkret_models_integration::models_push::PushUnregisterDeviceIntent {
             registration_id: active_request().registration_id().clone(),
         };
+        let digest = intent.registration_intent_digest().unwrap();
+        let device = active_request().device_id().clone();
+        let account = arkret_wire::AccountId::new(
+            "ak:did_core:web:alice.example".parse().unwrap(),
+            "ak:did_core:web:station.example".parse().unwrap(),
+        );
+        let realm_id = arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [4; 32],
+        ));
+        let created_at = Utc::now();
+        let mut event=arkret_wire::test_support::raw_event_for_actor_at("ak.device.push_route",arkret_wire::ScopeRef::Realm{realm_id},arkret_wire::ActorId::account(account.clone()),json!({"account_id":account,"device_id":device,"push_route":"gateway:test","expected_server_revision":1,"registration_intent_digest":digest,"revoked":true}),created_at).unwrap();
+        event.producer_proof = Some(arkret_wire::ProducerEventProof {
+            verification_method: DidUrl::new(format!("did:web:alice.example#{device}")).unwrap(),
+            created_at,
+            domain: None,
+            audience: None,
+            proof_purpose: None,
+            signature: None,
+            jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+                &digest,
+            )),
+        });
+        let request = intent.with_event(event);
         let bare = Client::builder(base.clone())
             .allow_insecure_localhost()
             .auth(Auth::Bearer("bearer".to_owned()))
@@ -267,7 +301,7 @@ mod tests {
         assert!(raw.contains("dpop: proof.jwt"));
         assert_eq!(
             raw.split_once("\r\n\r\n").unwrap().1,
-            r#"{"registration_id":"registration_0123456789abcdef"}"#
+            String::from_utf8(arkret_canonical::canonical_json_bytes(&request).unwrap()).unwrap()
         );
     }
 

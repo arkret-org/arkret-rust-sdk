@@ -9,8 +9,8 @@ use arkret_models_identity::{AuthenticatedSignerResolutionEvidence, ResolutionCo
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     AccountId, BlobRef, Did, DidCoreId, DidUrl, EventAdmissionSubmission, EventId, Hash,
-    IdempotencyKey, NonEmptyString, OpaqueLocalId, ProtocolOpaqueId, ProtocolOperationId, RealmId,
-    Result, SignerEvidenceRef, StreamCommitId, WireError, canonical,
+    NonEmptyString, OpaqueLocalId, RealmId, Result, SignerEvidenceRef, StreamCommitId, WireError,
+    canonical,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -43,109 +43,139 @@ pub enum AgentKeyPairActivationState {
     Cancelled,
 }
 
-string_marker!(AgentProvisionPreparePhase, Prepare, "prepare");
-string_marker!(AgentProvisionCommitPhase, Commit, "commit");
-string_marker!(
-    AgentProvisionAwaitingControllerEventStatus,
-    AwaitingControllerEvent,
-    "awaiting_controller_event"
-);
-string_marker!(
-    AgentProvisionAwaitingPcrGenesisStatus,
-    AwaitingPcrGenesis,
-    "awaiting_pcr_genesis"
-);
 string_marker!(AgentProvisionCompleteStatus, Complete, "complete");
 
-/// The controller first presents a PCR-independent accepted DID inception.
-/// The governing Station allocates a handle but does not author a provision Event.
+/// The controller freezes both producer Events before submitting one operation.
+/// The replay key belongs to the HTTP request, never to either Event preimage.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentProvisionPrepareRequestBody {
-    pub phase: AgentProvisionPreparePhase,
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
-    pub did: Did,
-    pub slug: String,
-    pub requested_scope: AgentKeyScope,
-    pub controller_station_id: DidCoreId,
-}
-
-/// The controller freezes PCR genesis locally and authors the exact Event.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentProvisionCommitRequestBody {
-    pub phase: AgentProvisionCommitPhase,
-    pub operation_id: ProtocolOperationId,
-    pub idempotency_key: IdempotencyKey,
+pub struct AgentProvisionRequestBody {
     pub agent_id: DidCoreId,
-    pub did: Did,
+    pub did: arkret_wire::DidKey,
     pub principal_control_realm_id: RealmId,
     pub slug: String,
     pub requested_scope: AgentKeyScope,
-    pub allocation_handle: ProtocolOpaqueId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub provision_event: EventAdmissionSubmission,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
+    pub genesis_event: EventAdmissionSubmission,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-#[allow(clippy::large_enum_variant)]
-pub enum AgentProvisionRequestBody {
-    Prepare(AgentProvisionPrepareRequestBody),
-    Commit(AgentProvisionCommitRequestBody),
+impl AgentProvisionRequestBody {
+    /// Check the two original Events and the requested-scope commitment. Signature
+    /// authority and uniqueness on the owning Station remain admission checks.
+    pub fn validate(&self) -> Result<()> {
+        use arkret_wire::{EventKind, ScopeRef};
+
+        use crate::events_payloads::agent::AgentProvisionPayload;
+        use crate::events_payloads::{RealmCreatePayload, RealmPurpose};
+        let declaration = &self.provision_event.event;
+        let genesis = &self.genesis_event.event;
+        let bad = || {
+            WireError::Protocol("Agent provision originals differ from the declared birth".into())
+        };
+        let controller = declaration.actor_id.as_account_id().ok_or_else(bad)?;
+        let agent = genesis.actor_id.as_account_id().ok_or_else(bad)?;
+        if declaration.kind != EventKind::AgentProvision
+            || genesis.kind != EventKind::RealmCreate
+            || !matches!(declaration.scope_ref, ScopeRef::Realm { .. })
+            || genesis.scope_ref != ScopeRef::RealmGenesis
+            || declaration.executed_by.is_some()
+            || declaration.applet_id.is_some()
+            || genesis.applet_id.is_some()
+            || genesis.executed_by.as_ref() != Some(&declaration.actor_id)
+            || genesis.authorization_ref.as_deref()
+                != Some(arkret_wire::OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF)
+            || !self.did.as_str().starts_with("did:key:")
+            || arkret_wire::project_did_to_core_id(&Did::new(self.did.as_str())?)? != self.agent_id
+            || agent.principal_id != self.agent_id
+            || agent.station_id != controller.station_id
+            || agent.principal_id == controller.principal_id
+            || RealmId::from_event_id(&genesis.event_id) != self.principal_control_realm_id
+            || declaration.require_realm_id()? == self.principal_control_realm_id
+        {
+            return Err(bad());
+        }
+        let payload: AgentProvisionPayload =
+            serde_json::from_value(serde_json::to_value(&declaration.payload)?)?;
+        let creation: RealmCreatePayload =
+            serde_json::from_value(serde_json::to_value(&genesis.payload)?)?;
+        payload.validate()?;
+        creation.object.validate()?;
+        let proof = creation.birth_anchor_assertion.as_ref().ok_or_else(bad)?;
+        let head = arkret_canonical::sha256_digest(self.did.as_str().as_bytes());
+        if creation.object.purpose != RealmPurpose::AgentControl
+            || creation.object.governance_station_id != controller.station_id
+            || creation
+                .object
+                .initial_resolution
+                .as_ref()
+                .is_none_or(|resolution| {
+                    resolution.did.as_str() != self.did.as_str()
+                        || resolution.method_history_head != head
+                        || resolution.version_id != format!("synthetic-did-{head}")
+                })
+            || proof.requested_scope_digest != payload.requested_scope_digest
+            || proof.signature_algorithm != "Ed25519"
+            || !arkret_canonical::base64url_decode(proof.signature.as_str()).is_ok_and(|sig| {
+                sig.len() == 64
+                    && arkret_canonical::base64url_encode(sig) == proof.signature.as_str()
+            })
+            || payload.agent_id != self.agent_id
+            || payload.agent_slug != self.slug
+            || payload.controller_principal_id != controller.principal_id
+            || payload.principal_control_realm_id != self.principal_control_realm_id
+            || payload.requested_scope_digest
+                != crate::agent_scope::agent_requested_scope_digest(
+                    &self.agent_id,
+                    &controller.principal_id,
+                    &self.requested_scope,
+                )?
+        {
+            return Err(bad());
+        }
+        Ok(())
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AgentProvisionAwaitingControllerEvent {
-    pub status: AgentProvisionAwaitingControllerEventStatus,
-    pub agent_id: DidCoreId,
-    pub did: Did,
-    pub initial_resolution: ResolutionCommitment,
-    pub controller_realm_id: RealmId,
-    pub allocation_handle: ProtocolOpaqueId,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentProvisionAwaitingPcrGenesis {
-    pub status: AgentProvisionAwaitingPcrGenesisStatus,
-    pub agent_id: DidCoreId,
-    pub did: Did,
-    pub initial_resolution: ResolutionCommitment,
-    pub principal_control_realm_id: RealmId,
-    pub allocation_handle: ProtocolOpaqueId,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentProvisionComplete {
+pub struct AgentProvisionResponseBody {
     pub status: AgentProvisionCompleteStatus,
     pub agent_id: DidCoreId,
-    pub did: Did,
+    pub did: arkret_wire::DidKey,
     pub initial_resolution: ResolutionCommitment,
     pub principal_control_realm_id: RealmId,
     pub agent_account_id: AccountId,
     pub controller_account_id: AccountId,
     pub station_base_url: String,
+    #[serde(rename = "account_authority_base_url")]
     pub auth_base_url: String,
 }
 
-/// An accepted genesis completes provisioning without a pairing handle.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AgentProvisionResponseBody {
-    AwaitingControllerEvent(AgentProvisionAwaitingControllerEvent),
-    AwaitingPcrGenesis(AgentProvisionAwaitingPcrGenesis),
-    Complete(AgentProvisionComplete),
+/// Provisioning completes only when both original Events were accepted.
+pub use AgentProvisionResponseBody as AgentProvisionComplete;
+
+impl AgentProvisionResponseBody {
+    pub fn validate_for_request(&self, request: &AgentProvisionRequestBody) -> Result<()> {
+        let creation: crate::events_payloads::RealmCreatePayload =
+            serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
+        if self.did != request.did
+            || self.agent_id != request.agent_id
+            || self.principal_control_realm_id != request.principal_control_realm_id
+            || Some(&self.agent_account_id) != request.genesis_event.event.actor_id.as_account_id()
+            || Some(&self.controller_account_id)
+                != request.provision_event.event.actor_id.as_account_id()
+            || creation.object.initial_resolution.as_ref() != Some(&self.initial_resolution)
+        {
+            return Err(WireError::Protocol(
+                "Agent provision receipt does not match submitted birth".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -477,8 +507,6 @@ impl SidecarView {
         };
         if self.audience_state.realm_id != authority.realm_id
             || self.audience_state.participant_authority_digest != digest
-            || self.audience_state.governance_station_id
-                != authority.controller_account_id.station_id
             || self.audience_state.encryption_mode != self.sidecar.encryption_mode
         {
             return Err(WireError::Protocol(
@@ -675,7 +703,7 @@ mod tests {
             "controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":station},
             "principal_control_realm_id":"ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
             "station_base_url":"https://station.example/path",
-            "auth_base_url":"https://account.example/auth"
+            "account_authority_base_url":"https://account.example/auth"
         });
         let complete = serde_json::from_value(receipt.clone()).unwrap();
         let target = AgentRuntimeTargetConfig::from_provision(&complete).unwrap();
@@ -805,7 +833,9 @@ string_marker!(AgentRuntimeSelfProjectionKind, RuntimeSelf, "runtime_self");
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentVerifiedBirth {
+    #[serde(rename = "provision_event_id")]
     pub provision_event_ref: EventId,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
     pub requested_scope_digest: Hash,
 }
@@ -847,7 +877,11 @@ pub struct AgentRuntimeSelfView {
     pub agent_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
     pub verification_method: DidUrl,
+    #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
+    pub current_key_authorization: Box<arkret_wire::CommittedEventView>,
+    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_auth_bundles: [arkret_wire::EndpointAuthBundleEntry; 1],
     pub current_signer_evidence: KeyStateCurrentSignerEvidence,
 }
 
@@ -857,6 +891,7 @@ pub struct AgentRuntimeSelfView {
 #[serde(deny_unknown_fields)]
 pub struct AgentRuntimeTargetConfig {
     pub station_base_url: String,
+    #[serde(rename = "account_authority_base_url")]
     pub auth_base_url: String,
     pub agent_account_id: AccountId,
     pub controller_account_id: AccountId,
@@ -869,11 +904,13 @@ pub struct AgentRuntimeTargetConfig {
 #[serde(deny_unknown_fields)]
 pub struct AgentRuntimeConnectionConfig {
     pub station_base_url: String,
+    #[serde(rename = "account_authority_base_url")]
     pub auth_base_url: String,
     pub agent_account_id: AccountId,
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
     pub verification_method: DidUrl,
+    #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
     pub authority_commit_id: StreamCommitId,
 }
@@ -882,11 +919,14 @@ impl AgentRuntimeTargetConfig {
     /// Only the completed, independently accepted provision outcome contains
     /// the Agent's own control realm and the authenticated deployment bases.
     pub fn from_provision(provision: &AgentProvisionComplete) -> Result<Self> {
-        if !provision.did.as_str().starts_with("did:key:")
-            || provision.initial_resolution.did != provision.did
+        let head = arkret_canonical::sha256_digest(provision.did.as_str().as_bytes());
+        if provision.initial_resolution.did.as_str() != provision.did.as_str()
+            || provision.initial_resolution.method_history_head != head
+            || provision.initial_resolution.version_id != format!("synthetic-did-{head}")
             || provision.agent_id != provision.agent_account_id.principal_id
             || provision.controller_account_id.station_id != provision.agent_account_id.station_id
-            || arkret_wire::project_did_to_core_id(&provision.did)? != provision.agent_id
+            || arkret_wire::project_did_to_core_id(&provision.initial_resolution.did)?
+                != provision.agent_id
         {
             return Err(WireError::Protocol(
                 "inconsistent Agent provision target".into(),
@@ -972,7 +1012,7 @@ impl AgentRuntimeConnectionConfig {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum AgentGetResponseBody {
-    Controller(AgentControllerView),
-    Issuer(AgentIssuerView),
-    RuntimeSelf(AgentRuntimeSelfView),
+    Controller(Box<AgentControllerView>),
+    Issuer(Box<AgentIssuerView>),
+    RuntimeSelf(Box<AgentRuntimeSelfView>),
 }

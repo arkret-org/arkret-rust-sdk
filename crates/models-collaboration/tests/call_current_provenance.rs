@@ -9,8 +9,8 @@ fn commit(byte: u8, position: u64) -> StreamCommit {
     let mut value = json!({
         "stream_ref": {"kind":"realm","realm_id":"ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"},
         "stream_position": position,
-        "previous_commit_ref": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
-        "event_ref": event, "governance_generation":"0",
+        "previous_commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+        "event_id": event, "governance_generation":"0",
         "authority_ref": event,
         "committed_at":"2026-10-15T00:00:00.000Z"
     });

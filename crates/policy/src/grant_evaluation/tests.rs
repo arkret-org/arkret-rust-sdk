@@ -205,7 +205,7 @@ fn root_ref() -> serde_json::Value {
     serde_json::json!({
         "kind": "realm_root",
         "realm_id": REALM,
-        "authority_event_ref": arkret_wire::EventId::from_digest(
+        "authority_event_id": arkret_wire::EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
             [0x55; 32],
         ),
@@ -227,7 +227,7 @@ fn grant(
         "id": id,
         "schema": "ak.schema.capability.v1",
         "realm_id": REALM,
-        "issuer_id": actor(),
+        "issuer_actor_id": actor(),
         "subject": actor(),
         "actions": actions,
         "resources": resources,
@@ -1387,14 +1387,25 @@ fn undeclared_families_and_mismatched_classes_fail_closed() {
         GrantConstraintEffect::Allow,
     );
     kanban.allowed_relation_kinds = vec!["contains".to_owned()];
-    let mut lying = window(None, None);
-    lying.evaluation_class = Some(EvaluationClass::External);
-    let mut regrant = GrantConstraint::authority_control(1, true);
-    regrant.evaluation_class = Some(EvaluationClass::GrantLocal);
+    let mut lying = serde_json::to_value(window(None, None)).unwrap();
+    lying["evaluation_class"] = serde_json::json!("external");
+    assert!(serde_json::from_value::<GrantConstraint>(lying).is_err());
+    let regrant = GrantConstraint::authority_control(1, true);
+    let mut guardian = constraint(
+        GrantConstraintKind::ClaimBased,
+        GrantConstraintEffect::RequireReview,
+    );
+    guardian.constraint_subkind = Some(GrantConstraintSubkind::Approval);
+    guardian.approval_required = Some(true);
+    guardian.approval_relation =
+        Some(arkret_models_kernel::governance::grant_constraint::GrantApprovalRelation::Guardian);
+    assert_eq!(
+        canonical_evaluation_class(&guardian),
+        Some(EvaluationClass::External)
+    );
     for (seed, constraints, admitted) in [
         (1, vec![claim], false),
         (2, vec![kanban], false),
-        (3, vec![lying], false),
         (4, vec![regrant], true),
     ] {
         let grants = [grant(seed, &[action], realm_wide(), constraints)];
@@ -1437,6 +1448,17 @@ fn verified_approvals_discharge_only_the_exact_grant_constraint_and_action() {
     );
     approval.constraint_subkind = Some(GrantConstraintSubkind::Approval);
     approval.approval_required = Some(true);
+    let no_roster = grant(91, &[action], realm_wide(), vec![approval.clone()]);
+    let no_roster_proof = VerifiedGrantApproval {
+        grant_id: no_roster.id.clone(),
+        constraint_digest: arkret_canonical::canonical_sha256(&approval).unwrap(),
+        action: CapabilityActionId::StrandMove,
+    };
+    assert!(matches!(
+        evaluate_grants_with_verified_approvals(&operation, &[no_roster], &[no_roster_proof]),
+        GrantEvaluation::RequiresReview
+    ));
+    approval.approval_principal_ids = vec!["ak:did_core:web:approver.example".parse().unwrap()];
     let mut grants = vec![grant(91, &[action], realm_wide(), vec![approval.clone()])];
     let proof = VerifiedGrantApproval {
         grant_id: grants[0].id.clone(),
@@ -1558,6 +1580,10 @@ fn approval_proof_never_discharges_mixed_predicates() {
                 raw["constraint_subkind"] = serde_json::json!("approval");
                 raw["approval_required"] = serde_json::json!(required);
                 raw[field] = value.clone();
+                if field == "accountability_required" {
+                    assert!(serde_json::from_value::<GrantConstraint>(raw).is_err());
+                    continue;
+                }
                 let mixed: GrantConstraint = serde_json::from_value(raw).unwrap();
                 let grants = [grant(
                     94,
@@ -2230,7 +2256,6 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
             canonical_evaluation_class(&budget),
             Some(EvaluationClass::RealmState)
         );
-        budget.evaluation_class = Some(EvaluationClass::RealmState);
         let grants = [grant(99, &[action], realm_wide(), vec![budget.clone()])];
         let mut facts = OperationFacts::default();
         let id = &grants[0].id;

@@ -606,75 +606,51 @@ pub struct SidecarAudienceState {
     pub audience_revision: u64,
     pub encryption_mode: SidecarEncryptionMode,
     pub confirmation_pending: bool,
-    pub governance_station_id: DidCoreId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    pub signature: arkret_wire::KeyOperationSignature,
 }
 
-/// Exact private projection signed by the governance Station.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+/// Local storage cut used to check the serving station before projection.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SidecarAudienceUnsigned {
     pub realm_id: RealmId,
     pub participant_authority_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub audience_revision: u64,
     pub encryption_mode: SidecarEncryptionMode,
     pub confirmation_pending: bool,
     pub governance_station_id: DidCoreId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
 }
 
 impl SidecarAudienceUnsigned {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        let mut bytes = b"ak.sidecar.audience_state.v1\n".to_vec();
-        bytes.extend(arkret_canonical::canonical_json_bytes(self)?);
-        Ok(bytes)
-    }
-
-    pub fn signed(self, signature: arkret_wire::KeyOperationSignature) -> SidecarAudienceState {
-        SidecarAudienceState {
+    pub fn into_authenticated_view(self, home: &DidCoreId) -> Result<SidecarAudienceState> {
+        if self.governance_station_id != *home {
+            return Err(WireError::Protocol("foreign Sidecar home".into()));
+        }
+        Ok(SidecarAudienceState {
             realm_id: self.realm_id,
             participant_authority_digest: self.participant_authority_digest,
             audience_revision: self.audience_revision,
             encryption_mode: self.encryption_mode,
             confirmation_pending: self.confirmation_pending,
-            governance_station_id: self.governance_station_id,
-            issued_at: self.issued_at,
-            signature,
-        }
+        })
     }
 }
 
 impl SidecarAudienceState {
-    /// Check the signed identity against independently established stream and home.
-    /// This does not authenticate the signature.
-    pub fn validate_binding(
-        &self,
-        stream: &arkret_wire::StreamRef,
-        home: &DidCoreId,
-    ) -> Result<()> {
+    /// The caller must authenticate the home via TLS and DPoP before checking the stream.
+    pub fn validate_binding(&self, stream: &arkret_wire::StreamRef) -> Result<()> {
         if !matches!(stream, arkret_wire::StreamRef::Realm { realm_id } if realm_id == &self.realm_id)
-            || &self.governance_station_id != home
-            || self
-                .signature
-                .signature_algorithm
-                .as_ref()
-                .is_some_and(|alg| alg.as_str() != "Ed25519")
         {
             return Err(WireError::Protocol(
-                "Sidecar audience stream, home or signature algorithm mismatch".into(),
+                "Sidecar audience stream mismatch".into(),
             ));
         }
         Ok(())
     }
 
-    /// Compare authenticated cuts. A full refresh may bridge a gap only after
+    /// A refresh may span more than one revision after
     /// separately re-establishing current access and history for this stream.
     pub fn validate_refresh_from(&self, previous: &Self) -> Result<()> {
         if self.realm_id != previous.realm_id
-            || self.governance_station_id != previous.governance_station_id
             || self.audience_revision < previous.audience_revision
             || (previous.encryption_mode == SidecarEncryptionMode::MlsRequired
                 && self.encryption_mode != previous.encryption_mode)
@@ -700,23 +676,6 @@ impl SidecarAudienceState {
         }
         Ok(())
     }
-
-    pub fn unsigned(&self) -> SidecarAudienceUnsigned {
-        SidecarAudienceUnsigned {
-            realm_id: self.realm_id.clone(),
-            participant_authority_digest: self.participant_authority_digest.clone(),
-            audience_revision: self.audience_revision,
-            encryption_mode: self.encryption_mode,
-            confirmation_pending: self.confirmation_pending,
-            governance_station_id: self.governance_station_id.clone(),
-            issued_at: self.issued_at,
-        }
-    }
-
-    /// The caller verifies this transcript with the home assertion key at issued_at.
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        self.unsigned().signing_bytes()
-    }
 }
 
 /// Read-only projection of the project roster while solo mode is effective.
@@ -727,10 +686,11 @@ pub struct SidecarProjectResumeView {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_audience_revision: u64,
+    #[serde(rename = "solo_intent_event_id")]
     pub solo_intent_event_ref: EventId,
     pub participant_authority: SidecarParticipantAuthorityPreimage,
-    pub participant_authority_digest: Hash,
     pub encryption_mode: SidecarEncryptionMode,
+    #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
 }
 
@@ -744,9 +704,9 @@ impl SidecarProjectResumeView {
         mls: &SidecarMlsContext,
     ) -> Result<()> {
         let target = &self.participant_authority;
+        target.digest()?;
         if current.confirmation_pending
             || current.audience_revision != self.expected_audience_revision
-            || current.governance_station_id != solo.controller_account_id.station_id
             || current.realm_id != solo.realm_id
             || current.participant_authority_digest != solo.digest()?
             || current.encryption_mode != SidecarEncryptionMode::MlsRequired
@@ -764,7 +724,6 @@ impl SidecarProjectResumeView {
             || target.realm_id != current.realm_id
             || target.source_realm_id != solo.source_realm_id
             || target.controller_account_id != solo.controller_account_id
-            || self.participant_authority_digest != target.digest()?
         {
             return Err(WireError::Protocol(
                 "project resume differs from the active solo cut".into(),

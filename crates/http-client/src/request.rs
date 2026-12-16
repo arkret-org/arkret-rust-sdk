@@ -224,6 +224,42 @@ mod tests {
     }
 
     #[test]
+    fn holder_commands_do_not_inherit_a_session_from_their_namespace() {
+        let mut client = client();
+        client.auth = Some(crate::Auth::Bearer("current-session".into()));
+        for (op, path) in [
+            (
+                Operation::GateAccountDevicePairingCommandConfirmV1,
+                "/deploy/_arkret/gate/account/device-pairings/confirm",
+            ),
+            (
+                Operation::SelfEndpointReconfirmationCommandExchangeV1,
+                "/deploy/_arkret/self/endpoint-reconfirmations/exchange",
+            ),
+        ] {
+            let request = client.operation_request(op).unwrap().build().unwrap();
+            assert_eq!(request.url().path(), path);
+            for header in [
+                "Authorization",
+                "DPoP",
+                "X-Arkret-Device-Proof",
+                "Signature",
+            ] {
+                assert!(!request.headers().contains_key(header));
+            }
+        }
+        let register = client
+            .operation_request(Operation::SelfEndpointReconfirmationCommandRegisterV1)
+            .unwrap()
+            .build()
+            .unwrap();
+        assert_eq!(
+            register.headers()["Authorization"],
+            "Bearer current-session"
+        );
+    }
+
+    #[test]
     fn all_registered_plans_render_the_generated_method_and_path_without_reverse_selection() {
         let client = client();
         REVERSE_LOOKUPS.with(|count| count.set(0));
@@ -257,7 +293,7 @@ mod tests {
     }
 
     #[test]
-    fn typed_segments_cannot_capture_a_literal_or_change_the_route() {
+    fn typed_segments_and_post_literals_select_their_own_routes() {
         for (template, literal, parameter) in [
             (
                 Operation::SelfCommittedEventResourceGetV1,
@@ -265,15 +301,19 @@ mod tests {
                 "subscribe",
             ),
             (
-                Operation::SelfRealmStateSnapshotReadByRefV1,
-                Operation::SelfRealmStateSnapshotReadManifestHeadV1,
+                Operation::SelfRealmStateSnapshotResourceGetV1,
+                Operation::SelfRealmStateSnapshotHeadReadResolveV1,
                 "head",
             ),
         ] {
             let path = literal.descriptor().http_path;
-            assert!(template.matches_http_request("GET", path));
-            assert_eq!(Operation::from_http_request("GET", path), Some(literal));
-            assert!(bind(template, parameter).is_err());
+            assert_eq!(Operation::from_http_request("POST", path), Some(literal));
+            assert!(!template.matches_http_request("POST", path));
+            let target = bind(template, parameter).unwrap();
+            assert_eq!(
+                Operation::from_http_request("GET", &target.path),
+                Some(template)
+            );
             for bad in ["", "../", "%2E.", ".%2e", "a?b", "a#b", "a/b"] {
                 assert!(bind(template, bad).is_err());
             }
@@ -285,7 +325,7 @@ mod tests {
         let client = client();
         REVERSE_LOOKUPS.with(|count| count.set(0));
         let request = client
-            .request(Method::GET, "_arkret/self/account/subscribe?catchup=true")
+            .request(Method::POST, "_arkret/self/account/subscribe?catchup=true")
             .unwrap();
         let request = client
             .apply_request_options(

@@ -14,13 +14,16 @@ pub struct SidecarParticipantAuthorityPreimage {
     pub source_realm_id: RealmId,
     pub controller_account_id: AccountId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "controller_join_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub controller_join_event_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub desired_agents: Option<Vec<SidecarParticipantAuthorityAgent>>,
+    #[serde(rename = "sidecar_kind")]
     pub mode: SidecarAudienceMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "solo_intent_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub solo_intent_event_ref: Option<EventId>,
 }

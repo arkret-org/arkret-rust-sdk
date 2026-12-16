@@ -23,23 +23,6 @@ def digest(value):
     return 'sha256:' + hashlib.sha256(value).hexdigest()
 
 
-def identity_link(data):
-    link = data['link']
-    key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
-    public = key.public_key().public_bytes_raw()
-    link['mls_epoch'] = str(link['mls_epoch'])
-    link['response_signing_public_key_base64url'] = b64(public)
-    link['response_signing_public_key_digest'] = digest(public)
-    unsigned = copy.deepcopy(link)
-    for member in ('payload_digest', 'signature'):
-        unsigned['proof'].pop(member, None)
-    signing = b'ak.identity_link.v1\n' + canonical(unsigned)
-    link['proof']['payload_digest'] = digest(signing)
-    link['proof']['signature'] = b64(key.sign(signing))
-    data.update(preimage_utf8=signing.decode(), digest=digest(signing), public_test_seed_hex=bytes(range(32)).hex())
-    return data
-
-
 def authority(data):
     keys = [Ed25519PrivateKey.from_private_bytes(bytes([n]) * 32) for n in (1, 2)]
     commit, handoff = data['commit'], data['handoff']
@@ -47,6 +30,10 @@ def authority(data):
     commit_core = {k: v for k, v in commit.items() if k not in ('commit_id', 'signature')}
     commit['commit_id'] = 'ak:stream_commit:' + b64(b'\x01' + hashlib.sha256(canonical(commit_core)).digest())
     handoff['change_commit_id'] = commit['commit_id']
+    # Fixed known-answer test commitment. This fixture authenticates a
+    # detached handoff object only, not a transferable private manifest.
+    handoff['private_state_digest'] = digest(b'arkret-sdk-handoff-private-state-kat-v1')
+    handoff['mls_admission_floor_at'] = handoff['old_authority_signature']['created_at']
     for member in ('from_generation', 'to_generation'):
         handoff[member] = str(handoff[member])
     proof_members = ('old_authority_signature', 'new_authority_acceptance_signature')
@@ -71,7 +58,7 @@ def authority(data):
             ('handoff_old_signing_b64', 'handoff_new_signing_b64'),
         ),
     ):
-        unsigned = {k: v for k, v in body.items() if k not in members}
+        unsigned = commit_core if body is commit else core
         for member, context, key, transcript in zip(members, contexts, selected_keys, transcripts):
             proof = body[member]
             binding = {
@@ -115,7 +102,7 @@ def native_backup_unlock(_data):
             'series_id': fixture['native_packet']['series_id'],
             'ciphertext_digest': admission['ciphertext_digest'],
             'kind': 'realm_actor_manager' if manager else 'realm_actor_device',
-            'purpose': 'archive_recovery' if manager else 'series_predecessor',
+            'unlock_kind': 'archive_recovery' if manager else 'series_predecessor',
             **{field: admission[field] for field in ('realm_actor_id', 'effective_scope',
                'manager_ref', 'recovery_ref', 'recipient_ref', 'envelope_digest')},
         }
@@ -140,7 +127,6 @@ def main():
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     for relative, build in (
-        ('crates/models-collaboration/tests/fixtures/identity-link-kat.json', identity_link),
         ('crates/test-kit/fixtures/authority-object-canonical.json', authority),
         ('crates/signatures/tests/fixtures/native-backup-unlock-kat.json', native_backup_unlock),
     ):

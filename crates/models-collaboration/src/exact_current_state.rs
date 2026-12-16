@@ -18,9 +18,7 @@ use crate::events_payloads::moderation::{
     ModerationDecisionLiftPayload, ModerationDecisionPayload, ModerationReviewResolution,
     ModerationReviewResolvePayload,
 };
-use crate::objects::relation::{
-    Relation, RelationPrimaryConflictDomain, RelationPrimaryConflictDomainKind,
-};
+use crate::objects::relation::{Relation, RelationPrimaryConflictDomain};
 
 /// A formal `object_ref` restricted by the exact schema pattern at decode time.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -215,6 +213,7 @@ pub enum ExactCurrentStateSelector {
     MemberCleanupBasis(MemberCleanupBasisSelector),
     Sidecar(SidecarExactSelector),
     Relation(RelationExactCurrentSelector),
+    StrandWatch(crate::strand_watch_operations::StrandWatchCurrentSelector),
     ModerationState(ModerationStateExactCurrentSelector),
     AgentInteraction(AgentInteractionExactCurrentSelector),
     CapabilityGrant(CapabilityGrantExactCurrentSelector),
@@ -364,6 +363,11 @@ impl ExactCurrentStateSelector {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Relation(selector) => selector.primary_conflict_domain.validate(),
+            Self::StrandWatch(selector) => selector
+                .watcher_actor_id
+                .as_account_id()
+                .ok_or_else(|| WireError::Protocol("strand watch requires an account".into()))?
+                .validate(),
             Self::MemberJoinOrigin(row) => row.actor_id.validate(),
             Self::MemberCleanupBasis(row) => row
                 .actor_id
@@ -392,8 +396,10 @@ pub struct PolicyExactCurrentSelector {
     pub kind: PolicyExactCurrentSelectorKind,
     pub policy_id: arkret_wire::PolicyId,
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+mod policy_projection;
+
+/// Domain form reconstructed from the selector and the projected policy body.
+#[derive(Clone, Debug)]
 pub struct CurrentPolicy {
     pub selector: PolicyExactCurrentSelector,
     pub revision: CurrentRevision,
@@ -437,6 +443,13 @@ impl PeerExactCurrentStateReadRequestBody {
                 "peer exact-current read forbids Sidecar selectors".into(),
             ));
         }
+        if let ExactCurrentStateSelector::StrandWatch(selector) = &self.selector
+            && selector.watcher_actor_id.as_account_id() != Some(&self.requester_account_id)
+        {
+            return Err(WireError::Protocol(
+                "strand watch requester mismatch".into(),
+            ));
+        }
         self.requester_account_id.validate()?;
         self.self_request().validate()
     }
@@ -456,7 +469,17 @@ impl PeerExactCurrentStateReadRequestBody {
 pub struct CurrentRelation {
     pub selector: RelationExactCurrentSelector,
     pub revision: CurrentRevision,
-    pub value: Relation,
+    pub value: arkret_wire::relation::RelationStateValue,
+}
+
+impl CurrentRelation {
+    pub fn relation(&self, realm: &RealmId) -> Result<Relation> {
+        Relation::from_current_value(
+            &serde_json::to_value(&self.value)?,
+            realm,
+            &self.selector.primary_conflict_domain,
+        )
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -542,6 +565,7 @@ pub enum ExactCurrentState {
     MemberJoinOrigin(CurrentMemberJoinOrigin),
     Sidecar(SidecarExactCurrentState),
     Relation(CurrentRelation),
+    StrandWatch(crate::strand_watch_operations::CurrentStrandWatch),
     ModerationState(CurrentModerationState),
     AgentInteraction(CurrentAgentInteraction),
     CapabilityGrant(CurrentCapabilityGrant),
@@ -571,6 +595,7 @@ impl ExactCurrentState {
             Self::MemberJoinOrigin(entry) => &entry.revision,
             Self::Sidecar(entry) => &entry.revision,
             Self::Relation(entry) => &entry.revision,
+            Self::StrandWatch(entry) => &entry.revision,
             Self::ModerationState(entry) => &entry.revision,
             Self::AgentInteraction(entry) => &entry.revision,
             Self::AppletRegistration(entry) => &entry.revision,
@@ -628,6 +653,8 @@ impl ExactCurrentState {
         }
         matches!(
             (self, requested),
+            (Self::StrandWatch(entry),ExactCurrentStateSelector::StrandWatch(selector)) if &entry.selector==selector
+        ) || matches!((self,requested),
             (Self::Relation(entry), ExactCurrentStateSelector::Relation(selector))
                 if &entry.selector == selector
         ) || matches!(
@@ -641,7 +668,7 @@ impl ExactCurrentState {
 
     fn validate_value(&self, realm_id: &RealmId) -> Result<()> {
         match self {
-            Self::MemberJoinOrigin(_) => Ok(()),
+            Self::MemberJoinOrigin(_) | Self::StrandWatch(_) => Ok(()),
             Self::Sidecar(entry) => {
                 let row_realm_id = match &entry.selector {
                     SidecarRowSelector::Sidecar { realm_id }
@@ -705,30 +732,7 @@ impl ExactCurrentState {
                 Ok(())
             }
             Self::AgentInteraction(_) => Ok(()),
-            Self::Relation(entry) => {
-                entry.selector.primary_conflict_domain.validate()?;
-                if &entry.value.realm_id != realm_id {
-                    return Err(WireError::Protocol(
-                        "exact-current Relation value belongs to a different Realm".to_owned(),
-                    ));
-                }
-                let domain = &entry.selector.primary_conflict_domain;
-                let same_identity = domain.relation_kind == entry.value.relation_kind
-                    && domain.from_ref == entry.value.from_ref
-                    && match domain.domain_kind {
-                        RelationPrimaryConflictDomainKind::Tuple => {
-                            domain.to_ref.as_ref() == Some(&entry.value.to_ref)
-                        }
-                        RelationPrimaryConflictDomainKind::From => domain.to_ref.is_none(),
-                    };
-                if !same_identity {
-                    return Err(WireError::Protocol(
-                        "exact-current Relation value differs from its primary conflict domain"
-                            .to_owned(),
-                    ));
-                }
-                Ok(())
-            }
+            Self::Relation(entry) => entry.relation(realm_id).map(|_| ()),
             Self::ModerationState(entry) => {
                 if entry
                     .value
@@ -767,6 +771,7 @@ pub enum NeverWrittenExactCurrentSelector {
     AppletRegistration(AppletRegistrationExactCurrentSelector),
     Policy(PolicyExactCurrentSelector),
     Relation(RelationExactCurrentSelector),
+    StrandWatch(crate::strand_watch_operations::StrandWatchCurrentSelector),
     AgentInteraction(AgentInteractionExactCurrentSelector),
 }
 
@@ -877,6 +882,7 @@ impl ExactCurrentStateReadResponseBody {
                         (&request.selector, selector),
                         (ExactCurrentStateSelector::Relation(requested), NeverWrittenExactCurrentSelector::Relation(actual)) if requested == actual
                     )
+                    && !matches!((&request.selector,selector),(ExactCurrentStateSelector::StrandWatch(requested),NeverWrittenExactCurrentSelector::StrandWatch(actual)) if requested==actual)
                     && !matches!((&request.selector, selector), (ExactCurrentStateSelector::AgentInteraction(requested), NeverWrittenExactCurrentSelector::AgentInteraction(actual)) if requested == actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::AppletRegistration(requested),NeverWrittenExactCurrentSelector::AppletRegistration(actual)) if requested==actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::Policy(requested),NeverWrittenExactCurrentSelector::Policy(actual)) if requested==actual)
@@ -1005,7 +1011,7 @@ mod calendar_current_pair_tests {
             source: Some(CommittedEventRef {
                 event_id: event(3),
                 commit_id: arkret_wire::StreamCommitId::from_digest([3; 32]),
-                stream_ref: stream.clone(),
+                stream_ref: stream,
                 stream_position: 3,
             }),
             strand_revision: revision.clone(),
@@ -1062,7 +1068,7 @@ mod calendar_current_pair_tests {
         value.as_object_mut().unwrap().remove("metadata");
         value["encrypted_metadata"] = serde_json::to_value(&envelope).unwrap();
         let CurrentState::Value { value, .. } = &mut rows[1];
-        value["metadata_context"] = json!({"source":value["source"],"event_kind":"ak.strand.update","signer_id":ActorId::service(arkret_wire::DidCoreId::new("ak:did_core:web:calendar.example").unwrap()),"payload_digest":envelope.payload_digest().unwrap()});
+        value["metadata_context"] = json!({"source":value["source"],"event_kind":"ak.strand.update","signer_actor_id":ActorId::service(arkret_wire::DidCoreId::new("ak:did_core:web:calendar.example").unwrap()),"payload_digest":envelope.payload_digest().unwrap()});
         validate_calendar_current_pairs(&realm, &rows).unwrap();
         for (field, replacement) in [
             (
@@ -1071,7 +1077,7 @@ mod calendar_current_pair_tests {
             ),
             ("event_kind", json!("ak.message.create")),
             (
-                "signer_id",
+                "signer_actor_id",
                 json!({"kind":"service","service_id":"invalid"}),
             ),
         ] {

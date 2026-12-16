@@ -216,8 +216,10 @@ pub fn verify_authenticated_service_resolution_history(
             evidence,
             log_entries,
             witness_records,
-            &coordinates.to_method_history_head,
-            &coordinates.to_version_id,
+            (
+                &coordinates.to_method_history_head,
+                &coordinates.to_version_id,
+            ),
         )?,
         ResolutionMethodHistoryEvidence::DidKeyExpansion { boundary, .. } => {
             let expected_head = arkret_canonical::sha256_digest(did.as_str().as_bytes());
@@ -336,8 +338,7 @@ pub fn verify_public_principal_resolution_history(
                 evidence,
                 log_entries,
                 witness_records,
-                &projection.method_history_head,
-                &projection.version_id,
+                (&projection.method_history_head, &projection.version_id),
             )?;
         }
         ResolutionMethodHistoryEvidence::DidKeyExpansion { .. } => {
@@ -478,7 +479,6 @@ pub fn authenticated_service_document_at(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn verify_webvh_history(
     did: &Did,
     document: &DidDocument,
@@ -486,9 +486,118 @@ pub(crate) fn verify_webvh_history(
     evidence: &DidBindingEvidenceReceipt,
     log_entries: &[Value],
     witness_records: &[Value],
-    expected_history_head: &str,
-    expected_version_id: &str,
+    (expected_history_head, expected_version_id): (&str, &str),
 ) -> Result<()> {
+    verify_account_webvh_log(
+        did,
+        document,
+        boundary,
+        evidence,
+        log_entries,
+        witness_records,
+        (expected_history_head, expected_version_id),
+    )
+    .map(|_| ())
+}
+
+/// Authenticate the complete supplied WebVH log against the independently
+/// selected account principal, including every witness and history boundary.
+pub fn verify_endpoint_control_history(
+    account: &arkret_wire::AccountId,
+    history: &ResolutionMethodHistoryEvidence,
+) -> Result<crate::VerifiedDidWebvhLog> {
+    history.validate_shape().map_err(wire)?;
+    let ResolutionMethodHistoryEvidence::WebvhLog {
+        boundary,
+        evidence,
+        log_entries,
+        witness_records,
+    } = history
+    else {
+        return Err(IdentityError::Protocol(
+            "endpoint control requires WebVH".into(),
+        ));
+    };
+    let last = log_entries
+        .last()
+        .ok_or_else(|| IdentityError::Protocol("empty endpoint history".into()))?;
+    let document: DidDocument = serde_json::from_value(last["state"].clone())?;
+    if project_did_to_core_id(&document.id).map_err(|e| IdentityError::Protocol(e.to_string()))?
+        != account.principal_id
+    {
+        return Err(IdentityError::Protocol(
+            "wrong endpoint WebVH principal".into(),
+        ));
+    }
+    let log = verify_account_webvh_log(
+        &document.id,
+        &document,
+        boundary,
+        evidence,
+        log_entries,
+        witness_records,
+        (&boundary.to_method_history_head, &boundary.to_version_id),
+    )?;
+    arkret_signatures::webvh::validate_principal_did_document_profile(
+        document.id.as_str(),
+        &log.head_state,
+        &log.active_update_keys
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+    )
+    .map_err(|e| IdentityError::Protocol(e.to_string()))?;
+    Ok(log)
+}
+
+/// Resolve the method-native root at the signed cut. Neither a business
+/// verification method nor the most recently seen root may substitute for it.
+pub fn endpoint_update_key_at(
+    log: &crate::VerifiedDidWebvhLog,
+    method: &arkret_wire::DidUrl,
+    at: DateTime<Utc>,
+) -> Result<arkret_signatures::PublicKeyMaterial> {
+    let key = method
+        .as_str()
+        .strip_prefix("did:key:")
+        .and_then(|s| s.split_once('#'))
+        .filter(|(did, fragment)| did == fragment)
+        .map(|(key, _)| key)
+        .ok_or_else(|| {
+            IdentityError::Protocol("endpoint root must be a method-native update key".into())
+        })?;
+    let active = log
+        .entries
+        .iter()
+        .take_while(|entry| entry.version_created_at <= at);
+    let mut matched = false;
+    for entry in active {
+        if entry.parameters.get("deactivated").and_then(Value::as_bool) == Some(true) {
+            return Err(IdentityError::Protocol("endpoint root deactivated".into()));
+        }
+        if let Some(keys) = entry.parameters.get("updateKeys").and_then(Value::as_array) {
+            matched = keys.iter().any(|value| value.as_str() == Some(key));
+        }
+    }
+    if !matched {
+        return Err(IdentityError::Protocol(
+            "endpoint root not active at signed cut".into(),
+        ));
+    }
+    Ok(arkret_signatures::PublicKeyMaterial::Ed25519Multibase {
+        value: key.to_owned(),
+    })
+}
+
+fn verify_account_webvh_log(
+    did: &Did,
+    document: &DidDocument,
+    boundary: &ResolutionMethodEvidenceBoundary,
+    evidence: &DidBindingEvidenceReceipt,
+    log_entries: &[Value],
+    witness_records: &[Value],
+    (expected_history_head, expected_version_id): (&str, &str),
+) -> Result<crate::VerifiedDidWebvhLog> {
     if did.method() != "webvh"
         || log_entries.is_empty()
         || log_entries.len() > 4_096
@@ -561,11 +670,12 @@ pub(crate) fn verify_webvh_history(
             "WebVH signer evidence boundary or head mismatch".to_owned(),
         ));
     }
-    let head_document: DidDocument =
-        serde_json::from_value(verified.log.head_state).map_err(|error| {
+    let head_document: DidDocument = serde_json::from_value(verified.log.head_state.clone())
+        .map_err(|error| {
             IdentityError::Protocol(format!("invalid WebVH head document: {error}"))
         })?;
-    require_same_document(&head_document, document)
+    require_same_document(&head_document, document)?;
+    Ok(verified.log)
 }
 
 fn terminal_witnesses(log_entries: &[Value]) -> Result<Vec<DidBindingWitness>> {

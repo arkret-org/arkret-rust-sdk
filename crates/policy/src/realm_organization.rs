@@ -87,7 +87,7 @@ impl RealmOrganizationDelegationResolver for NoDelegationResolver {
 /// statement.
 ///
 /// This checks, fail-closed:
-/// 1. `realm_id` matches the enclosing `Event.realm_id` (`expected_realm_id`).
+/// 1. The closed transcript can be constructed using the enclosing Realm.
 /// 2. issuer-role / delegation coupling: delegated roles (governance_service / account_authority)
 ///    MUST carry a `delegation_ref` that resolves (via `resolver`) to a live delegation anchored to
 ///    `organization_id` and covering the requested relationship + scopes; non-delegated roles MUST
@@ -110,19 +110,13 @@ pub fn verify_realm_organization_statement<R>(
 where
     R: RealmOrganizationDelegationResolver,
 {
-    payload.validate().map_err(|error| {
-        RealmOrganizationVerificationError::Protocol(format!(
-            "ak.realm.organization invalid scoped statement identifier: {error} ({})",
-            ErrorCode::SCHEMA_VIOLATION
-        ))
-    })?;
-    // 1. realm binding.
-    if &payload.realm_id != expected_realm_id {
-        return Err(RealmOrganizationVerificationError::Protocol(format!(
-            "ak.realm.organization realm_id must equal Event.realm_id ({})",
-            ErrorCode::SCHEMA_VIOLATION
-        )));
-    }
+    arkret_models_kernel::realm_organization_statement_signing_bytes(expected_realm_id, payload)
+        .map_err(|error| {
+            RealmOrganizationVerificationError::Protocol(format!(
+                "ak.realm.organization invalid scoped statement identifier: {error} ({})",
+                ErrorCode::SCHEMA_VIOLATION
+            ))
+        })?;
 
     // 3. proof presence / structure (checked early; cheap and pure).
     let proof_ok = match &payload.authorization.proof {
@@ -266,7 +260,6 @@ mod realm_organization_verifier_tests {
     fn active_payload() -> RealmOrganizationPayload {
         RealmOrganizationPayload {
             statement_id: "org-stmt-1".to_owned(),
-            realm_id: realm_id(),
             organization_id: org_principal(),
             relationship: RealmOrganizationRelationship::Owner,
             status: RealmOrganizationStatus::Active,
@@ -343,16 +336,13 @@ mod realm_organization_verifier_tests {
     }
 
     #[test]
-    fn realm_id_mismatch_fails() {
+    fn realm_id_changes_authorization_transcript() {
+        let p = active_payload();
         let other = RealmId::new("ak:realm:AVtcXI0sfnw9Pex-qynbBUykPtV8niszMj0Ko75SINJ2").unwrap();
-        assert!(
-            verify_realm_organization_statement(
-                &active_payload(),
-                &other,
-                now(),
-                &NoDelegationResolver
-            )
-            .is_err()
+        assert_ne!(
+            arkret_models_kernel::realm_organization_statement_signing_bytes(&realm_id(), &p)
+                .unwrap(),
+            arkret_models_kernel::realm_organization_statement_signing_bytes(&other, &p).unwrap()
         );
     }
 
@@ -494,6 +484,7 @@ mod realm_organization_verifier_tests {
             for literal in [
                 " ".to_owned(),
                 "é".to_owned(),
+                "é".to_owned(),
                 "🦀".repeat(256),
                 String::new(),
                 "ak:statement:invalid".into(),
@@ -516,8 +507,9 @@ mod realm_organization_verifier_tests {
                     now(),
                     &NoDelegationResolver,
                 );
-                let valid =
-                    arkret_wire::validate_bounded_non_typed_identifier(&literal, 256).is_ok();
+                let valid = arkret_wire::validate_bounded_non_typed_identifier(&literal, 256)
+                    .is_ok()
+                    && arkret_canonical::is_nfc(&literal);
                 assert_eq!(result.is_ok(), valid, "{field} {literal:?}");
                 if !valid {
                     assert!(

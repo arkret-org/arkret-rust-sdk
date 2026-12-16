@@ -878,25 +878,20 @@ impl Default for ProtocolSchemaRegistry {
         );
         registry.register(
             SchemaId::ENCRYPTED_ENVELOPE_V1,
-            object_schema(
-                SchemaId::ENCRYPTED_ENVELOPE_V1,
-                &[
-                    "scheme",
-                    "group_id",
-                    "epoch",
-                    "content_type",
-                    "ciphertext",
-                    "payload_digest",
-                ],
-                &[
-                    ("scheme", "string"),
-                    ("group_id", "string"),
-                    ("epoch", "integer"),
-                    ("content_type", "string"),
-                    ("ciphertext", "string"),
-                    ("payload_digest", "string"),
-                ],
-            ),
+            json!({
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": SchemaId::ENCRYPTED_ENVELOPE_V1,
+                "type": "object",
+                "required": ["version","content_type","encryption_profile","encryption_context","ciphertext"],
+                "properties": {
+                    "version": {"const": "1.0"},
+                    "content_type": {"type":"string","pattern":"^[a-z0-9.+-]+/[a-z0-9.+-]+$"},
+                    "encryption_profile": {"const": "ak.encryption.epoch_content_aead.v1"},
+                    "encryption_context": {"type": "object"},
+                    "ciphertext": {"type":"string","pattern":"^[A-Za-z0-9_-]+$"}
+                },
+                "additionalProperties": false
+            }),
         );
         registry.register(
             SchemaId::ACCOUNT_SUBSCRIBE_FRAME_V1,

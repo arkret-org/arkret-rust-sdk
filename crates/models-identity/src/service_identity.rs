@@ -665,20 +665,25 @@ pub struct ServiceRegistrationEnsureRequestBody {
     /// with `UNIQUE(service_kind, public_base_url)`; the single idempotency
     /// authority for this operation is the operation registry's
     /// `idempotency_mechanism=object_id`.
-    pub idempotency_key: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub client_audit_correlation: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub previous_receipt: Option<ServiceRegistrationReceipt>,
 }
 
-/// Inclusive length bounds of `idempotency_key`
+/// Inclusive length bounds of `client_audit_correlation`
 /// (`principal-operations.schema.json#/$defs/opaque_id`).
-const SERVICE_REGISTRATION_IDEMPOTENCY_KEY_MAX_LEN: usize = 512;
+const SERVICE_REGISTRATION_CLIENT_AUDIT_CORRELATION_MAX_LEN: usize = 512;
 
 impl ServiceRegistrationEnsureRequestBody {
     pub fn new(
         key: ServiceRegistrationKey,
         inception_operation: ServiceWebvhInceptionOperation,
-        idempotency_key: impl Into<String>,
+        client_audit_correlation: impl Into<String>,
         previous_receipt: Option<ServiceRegistrationReceipt>,
     ) -> Result<Self> {
         inception_operation.validate_for(&key)?;
@@ -687,14 +692,14 @@ impl ServiceRegistrationEnsureRequestBody {
         if let Some(receipt) = &previous_receipt {
             receipt.validate_for(&key, &service_id, &did)?;
         }
-        let idempotency_key = idempotency_key.into();
-        validate_service_registration_idempotency_key(&idempotency_key)?;
+        let client_audit_correlation = client_audit_correlation.into();
+        validate_service_registration_client_audit_correlation(&client_audit_correlation)?;
         Ok(Self {
             service_kind: key.service_kind,
             public_base_url: key.public_base_url,
             did,
             inception_operation,
-            idempotency_key,
+            client_audit_correlation: Some(client_audit_correlation),
             previous_receipt,
         })
     }
@@ -712,7 +717,9 @@ impl ServiceRegistrationEnsureRequestBody {
             ));
         }
         let service_id = project_did_to_core_id(&self.did)?;
-        validate_service_registration_idempotency_key(&self.idempotency_key)?;
+        if let Some(correlation) = &self.client_audit_correlation {
+            validate_service_registration_client_audit_correlation(correlation)?;
+        }
         if let Some(receipt) = &self.previous_receipt {
             receipt.validate_for(&key, &service_id, &self.did)?;
         }
@@ -781,10 +788,12 @@ impl ServiceRegistrationResponseBody {
     }
 }
 
-fn validate_service_registration_idempotency_key(value: &str) -> Result<()> {
-    if value.is_empty() || value.chars().count() > SERVICE_REGISTRATION_IDEMPOTENCY_KEY_MAX_LEN {
+fn validate_service_registration_client_audit_correlation(value: &str) -> Result<()> {
+    if value.is_empty()
+        || value.chars().count() > SERVICE_REGISTRATION_CLIENT_AUDIT_CORRELATION_MAX_LEN
+    {
         return Err(WireError::Protocol(
-            "service registration idempotency_key must be a bounded non-empty opaque string"
+            "service registration client_audit_correlation must be a bounded non-empty opaque string"
                 .to_owned(),
         ));
     }

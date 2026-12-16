@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=142, reserved_not_emitted=62
+// Entries: error_codes=146, reserved_not_emitted=62
 
 use serde::{Deserialize, Serialize};
 
@@ -35,6 +35,7 @@ impl std::fmt::Display for ErrorStatusContext {
 pub enum ErrorCode {
     AccountDeactivated,
     AccountErased,
+    AccountGenerationEquivocation,
     AccountLocked,
     AccountSuspended,
     AppletE2eeJoinUnauthorized,
@@ -83,6 +84,8 @@ pub enum ErrorCode {
     DirectConversationUnavailable,
     DiscussionTrackDisabled,
     DuplicateConflict,
+    EndpointAuthorizationInvalid,
+    EndpointDelegationParentRevoked,
     EpochMismatch,
     FailedPrecondition,
     GrantAlreadyConsumed,
@@ -130,6 +133,7 @@ pub enum ErrorCode {
     RealmStateSnapshotUnavailable,
     ReauthenticationRequired,
     RecoveryPolicyDeviceUnauthorized,
+    RecoveryPolicyEquivocation,
     RecoveryPolicyMismatch,
     RecoveryPolicyRevoked,
     RecoveryProofKindNotAllowed,
@@ -193,6 +197,7 @@ impl ErrorCode {
     pub const ALL: &'static [Self] = &[
         Self::AccountDeactivated,
         Self::AccountErased,
+        Self::AccountGenerationEquivocation,
         Self::AccountLocked,
         Self::AccountSuspended,
         Self::AppletE2eeJoinUnauthorized,
@@ -241,6 +246,8 @@ impl ErrorCode {
         Self::DirectConversationUnavailable,
         Self::DiscussionTrackDisabled,
         Self::DuplicateConflict,
+        Self::EndpointAuthorizationInvalid,
+        Self::EndpointDelegationParentRevoked,
         Self::EpochMismatch,
         Self::FailedPrecondition,
         Self::GrantAlreadyConsumed,
@@ -288,6 +295,7 @@ impl ErrorCode {
         Self::RealmStateSnapshotUnavailable,
         Self::ReauthenticationRequired,
         Self::RecoveryPolicyDeviceUnauthorized,
+        Self::RecoveryPolicyEquivocation,
         Self::RecoveryPolicyMismatch,
         Self::RecoveryPolicyRevoked,
         Self::RecoveryProofKindNotAllowed,
@@ -337,6 +345,7 @@ impl ErrorCode {
 
     pub const ACCOUNT_DEACTIVATED: &'static str = "account_deactivated";
     pub const ACCOUNT_ERASED: &'static str = "account_erased";
+    pub const ACCOUNT_GENERATION_EQUIVOCATION: &'static str = "account_generation_equivocation";
     pub const ACCOUNT_LOCKED: &'static str = "account_locked";
     pub const ACCOUNT_SUSPENDED: &'static str = "account_suspended";
     pub const APPLET_E2EE_JOIN_UNAUTHORIZED: &'static str = "applet_e2ee_join_unauthorized";
@@ -388,6 +397,9 @@ impl ErrorCode {
     pub const DIRECT_CONVERSATION_UNAVAILABLE: &'static str = "direct_conversation_unavailable";
     pub const DISCUSSION_TRACK_DISABLED: &'static str = "discussion_track_disabled";
     pub const DUPLICATE_CONFLICT: &'static str = "duplicate_conflict";
+    pub const ENDPOINT_AUTHORIZATION_INVALID: &'static str = "endpoint_authorization_invalid";
+    pub const ENDPOINT_DELEGATION_PARENT_REVOKED: &'static str =
+        "endpoint_delegation_parent_revoked";
     pub const EPOCH_MISMATCH: &'static str = "epoch_mismatch";
     pub const FAILED_PRECONDITION: &'static str = "failed_precondition";
     pub const GRANT_ALREADY_CONSUMED: &'static str = "grant_already_consumed";
@@ -440,6 +452,7 @@ impl ErrorCode {
     pub const REAUTHENTICATION_REQUIRED: &'static str = "reauthentication_required";
     pub const RECOVERY_POLICY_DEVICE_UNAUTHORIZED: &'static str =
         "recovery_policy_device_unauthorized";
+    pub const RECOVERY_POLICY_EQUIVOCATION: &'static str = "recovery_policy_equivocation";
     pub const RECOVERY_POLICY_MISMATCH: &'static str = "recovery_policy_mismatch";
     pub const RECOVERY_POLICY_REVOKED: &'static str = "recovery_policy_revoked";
     pub const RECOVERY_PROOF_KIND_NOT_ALLOWED: &'static str = "recovery_proof_kind_not_allowed";
@@ -493,6 +506,7 @@ impl ErrorCode {
         match self {
             Self::AccountDeactivated => "account_deactivated",
             Self::AccountErased => "account_erased",
+            Self::AccountGenerationEquivocation => "account_generation_equivocation",
             Self::AccountLocked => "account_locked",
             Self::AccountSuspended => "account_suspended",
             Self::AppletE2eeJoinUnauthorized => "applet_e2ee_join_unauthorized",
@@ -543,6 +557,8 @@ impl ErrorCode {
             Self::DirectConversationUnavailable => "direct_conversation_unavailable",
             Self::DiscussionTrackDisabled => "discussion_track_disabled",
             Self::DuplicateConflict => "duplicate_conflict",
+            Self::EndpointAuthorizationInvalid => "endpoint_authorization_invalid",
+            Self::EndpointDelegationParentRevoked => "endpoint_delegation_parent_revoked",
             Self::EpochMismatch => "epoch_mismatch",
             Self::FailedPrecondition => "failed_precondition",
             Self::GrantAlreadyConsumed => "grant_already_consumed",
@@ -598,6 +614,7 @@ impl ErrorCode {
             Self::RealmStateSnapshotUnavailable => "realm_state_snapshot_unavailable",
             Self::ReauthenticationRequired => "reauthentication_required",
             Self::RecoveryPolicyDeviceUnauthorized => "recovery_policy_device_unauthorized",
+            Self::RecoveryPolicyEquivocation => "recovery_policy_equivocation",
             Self::RecoveryPolicyMismatch => "recovery_policy_mismatch",
             Self::RecoveryPolicyRevoked => "recovery_policy_revoked",
             Self::RecoveryProofKindNotAllowed => "recovery_proof_kind_not_allowed",
@@ -652,6 +669,7 @@ impl ErrorCode {
         match value {
             "account_deactivated" => Some(Self::AccountDeactivated),
             "account_erased" => Some(Self::AccountErased),
+            "account_generation_equivocation" => Some(Self::AccountGenerationEquivocation),
             "account_locked" => Some(Self::AccountLocked),
             "account_suspended" => Some(Self::AccountSuspended),
             "applet_e2ee_join_unauthorized" => Some(Self::AppletE2eeJoinUnauthorized),
@@ -702,6 +720,8 @@ impl ErrorCode {
             "direct_conversation_unavailable" => Some(Self::DirectConversationUnavailable),
             "discussion_track_disabled" => Some(Self::DiscussionTrackDisabled),
             "duplicate_conflict" => Some(Self::DuplicateConflict),
+            "endpoint_authorization_invalid" => Some(Self::EndpointAuthorizationInvalid),
+            "endpoint_delegation_parent_revoked" => Some(Self::EndpointDelegationParentRevoked),
             "epoch_mismatch" => Some(Self::EpochMismatch),
             "failed_precondition" => Some(Self::FailedPrecondition),
             "grant_already_consumed" => Some(Self::GrantAlreadyConsumed),
@@ -757,6 +777,7 @@ impl ErrorCode {
             "realm_state_snapshot_unavailable" => Some(Self::RealmStateSnapshotUnavailable),
             "reauthentication_required" => Some(Self::ReauthenticationRequired),
             "recovery_policy_device_unauthorized" => Some(Self::RecoveryPolicyDeviceUnauthorized),
+            "recovery_policy_equivocation" => Some(Self::RecoveryPolicyEquivocation),
             "recovery_policy_mismatch" => Some(Self::RecoveryPolicyMismatch),
             "recovery_policy_revoked" => Some(Self::RecoveryPolicyRevoked),
             "recovery_proof_kind_not_allowed" => Some(Self::RecoveryProofKindNotAllowed),
@@ -869,6 +890,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "both",
         applies_to: &[],
         description: "The principal account is in terminal erasure_pending state. Existing session grants are invalidated and protected requests MUST fail closed with this code instead of a generic unauthenticated response.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::AccountGenerationEquivocation,
+        type_uri: "https://arkret.org/problems/account_generation_equivocation",
+        title: "Account generation equivocation",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "both",
+        applies_to: &[],
+        description: "Reject without state advancement. Endpoint authorization failure: account_generation_equivocation. See device-lifecycle section 8.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AccountLocked,
@@ -1354,6 +1385,26 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         description: "The same idempotency key, non-Event stable identifier or Event identity was reused with different canonical content or canonical Event bytes. An Event Envelope whose carried event_id does not match its own digest uses event_id_digest_mismatch; confirmed full-hash collision evidence uses witness_disagreement.",
     },
     ErrorCodeDescriptor {
+        code: ErrorCode::EndpointAuthorizationInvalid,
+        type_uri: "https://arkret.org/problems/endpoint_authorization_invalid",
+        title: "Endpoint authorization invalid",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "both",
+        applies_to: &[],
+        description: "Reject without state advancement. Endpoint authorization failure: endpoint_authorization_invalid. See device-lifecycle section 8.2.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::EndpointDelegationParentRevoked,
+        type_uri: "https://arkret.org/problems/endpoint_delegation_parent_revoked",
+        title: "Endpoint delegation parent revoked",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "both",
+        applies_to: &[],
+        description: "Reject without state advancement. Endpoint authorization failure: endpoint_delegation_parent_revoked. See device-lifecycle section 8.2.",
+    },
+    ErrorCodeDescriptor {
         code: ErrorCode::EpochMismatch,
         type_uri: "https://arkret.org/problems/epoch_mismatch",
         title: "Epoch mismatch",
@@ -1361,7 +1412,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "An encrypted authoring request references an epoch, group_state_ref or key_access_revision that differs from the ready current MLS group. HTTP 409. After verifying and acquiring current local MLS state, the sender re-encrypts into a new request; an exact retry of the old request does not re-encrypt. If the current scope itself awaits a winning Commit, failed_precondition with epoch_update_required takes precedence. Historical accepted Event replay and peer committed replication use their accepted historical binding.",
+        description: "An encrypted authoring request references an epoch, group_state_event_id or key_access_revision that differs from the ready current MLS group. HTTP 409. After verifying and acquiring current local MLS state, the sender re-encrypts into a new request; an exact retry of the old request does not re-encrypt. If the current scope itself awaits a winning Commit, failed_precondition with epoch_update_required takes precedence. Historical accepted Event replay and peer committed replication use their accepted historical binding.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::FailedPrecondition,
@@ -1811,7 +1862,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A high-risk self-service action (for example ak.gate.account.command.request_erasure.v1) requires fresh high-risk action authentication â€” recent login, WebAuthn, recovery key or a deployment equivalent â€” and the presented session does not satisfy the deployment policy. The caller MUST re-authenticate and retry with new request material; the strength of the required proof is deployment governance. See zh/identity/account-lifecycle.md section 8.1 and section 10. In ak.gate.account.command.issue_recovery_completion_grant.v1, HTTP 401 with the registered reason_code=proof_invalid has the exclusive same-business-key serialized expired-frozen-PoP denial semantics specified in zh/identity/security-transactions.md section 2.3; generic authentication failures must not emit that combination.",
+        description: "A high-risk self-service action (for example ak.gate.account.erasure_request.command.create.v1) requires fresh high-risk action authentication â€” recent login, WebAuthn, recovery key or a deployment equivalent â€” and the presented session does not satisfy the deployment policy. The caller MUST re-authenticate and retry with new request material; the strength of the required proof is deployment governance. See zh/identity/account-lifecycle.md section 8.1 and section 10. In ak.gate.account.recovery_completion_grant.command.issue.v1, HTTP 401 with the registered reason_code=proof_invalid has the exclusive same-business-key serialized expired-frozen-PoP denial semantics specified in zh/identity/security-transactions.md section 2.3; generic authentication failures must not emit that combination.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyDeviceUnauthorized,
@@ -1822,6 +1873,16 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &["endpoint"],
         description: "The device is not authorized under the recovery policy.",
+    },
+    ErrorCodeDescriptor {
+        code: ErrorCode::RecoveryPolicyEquivocation,
+        type_uri: "https://arkret.org/problems/recovery_policy_equivocation",
+        title: "Recovery policy equivocation",
+        http_status: 409,
+        http_status_by_context: &[],
+        scope: "both",
+        applies_to: &[],
+        description: "Reject without state advancement. Endpoint authorization failure: recovery_policy_equivocation. See device-lifecycle section 8.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyMismatch,
@@ -1951,7 +2012,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["auth_decision", "service_call"],
-        description: "`ak.gate.account.command.revoke_session.v1` targeted a session grant that is unknown, already inactive, or not owned by the current principal. Implementations SHOULD use a uniform response shape that does not disclose another principal's session grant existence.",
+        description: "`ak.gate.account.session_grant.command.revoke.v1` targeted a session grant that is unknown, already inactive, or not owned by the current principal. Implementations SHOULD use a uniform response shape that does not disclose another principal's session grant existence.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SessionGrantReplayExpired,
@@ -2001,7 +2062,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["schema_validation", "service_call"],
-        description: "`ak.gate.account.command.revoke_session.v1` supplied more than one mutually exclusive selector (`target_session_grant_id`, `target_device_id`, `all_sessions=true`) or otherwise failed selector closure. Receivers MUST reject instead of choosing one selector implicitly.",
+        description: "`ak.gate.account.session_grant.command.revoke.v1` supplied more than one mutually exclusive selector (`target_session_grant_id`, `target_device_id`, `all_sessions=true`) or otherwise failed selector closure. Receivers MUST reject instead of choosing one selector implicitly.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SfuNotAllowed,

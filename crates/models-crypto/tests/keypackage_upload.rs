@@ -1,7 +1,4 @@
-use arkret_models_crypto::{
-    KeyPackagesUploadFields, KeyPackagesUploadRequestBody, keypackages_upload_signing_input,
-};
-use ed25519_dalek::{Signature, Signer as _, SigningKey, Verifier as _};
+use arkret_models_crypto::KeyPackagesUploadRequestBody;
 use serde_json::{Value, json};
 
 fn fixture() -> Value {
@@ -20,63 +17,37 @@ fn upload_case<'a>(fixture: &'a Value, name: &str) -> &'a Value {
         .unwrap()
 }
 
-fn signed_device() -> Value {
-    signed_upload("upload_batch_required_fields", "test_key")
-}
-
-fn signed_upload(name: &str, key: &str) -> Value {
-    let fixture = fixture();
-    let mut body = upload_case(&fixture, name)["unsigned_request"].clone();
-    body["endpoint_signature"] = json!({
-        "kid": fixture[key]["kid"],
-        "signature": upload_case(&fixture, name)["signature"],
-    });
-    body
+fn upload(name: &str) -> Value {
+    upload_case(&fixture(), name)["unsigned_request"].clone()
 }
 
 #[test]
-fn upload_matches_spec_jcs_bytes_and_signature_kat() {
-    let fixture = fixture();
-    let unsigned: KeyPackagesUploadFields = serde_json::from_value(
-        upload_case(&fixture, "upload_batch_required_fields")["unsigned_request"].clone(),
-    )
-    .unwrap();
-    let input = keypackages_upload_signing_input(&unsigned).unwrap();
-    assert_eq!(
-        arkret_canonical::base64url_encode(&input),
-        upload_case(&fixture, "upload_batch_required_fields")["signing_input_base64url"]
-    );
-    let seed: [u8; 32] = arkret_canonical::base64url_decode(
-        fixture["test_key"]["private_key_seed"].as_str().unwrap(),
-    )
-    .unwrap()
-    .try_into()
-    .unwrap();
-    assert_eq!(
-        arkret_canonical::base64url_encode(SigningKey::from_bytes(&seed).sign(&input).to_bytes()),
-        upload_case(&fixture, "upload_batch_required_fields")["signature"]
-    );
-    let signed: KeyPackagesUploadRequestBody = serde_json::from_value(signed_device()).unwrap();
-    assert_eq!(
-        serde_json::to_value(signed.unsigned()).unwrap(),
-        upload_case(&fixture, "upload_batch_required_fields")["unsigned_request"]
-    );
+fn uploads_match_the_formal_closed_requests_and_reject_retired_batch_proofs() {
+    for name in ["upload_batch_required_fields", "upload_batch_agent_runtime"] {
+        let mut original = upload(name);
+        let request: KeyPackagesUploadRequestBody =
+            serde_json::from_value(original.clone()).unwrap();
+        assert_eq!(serde_json::to_value(request).unwrap(), original);
+        original["endpoint_signature"] =
+            json!({"verification_method":"did:web:station.example#station","signature":"AQID"});
+        assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(original).is_err());
+    }
 }
 
 #[test]
 fn upload_rejects_algorithm_and_principal_mirrors() {
-    let mut wire = signed_device();
+    let mut wire = upload("upload_batch_required_fields");
     wire["endpoint_signature"]["signature_algorithm"] = json!("Ed25519");
     assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(wire).is_err());
-    let mut wire = signed_device();
+    let mut wire = upload("upload_batch_required_fields");
     wire["principal_id"] = wire["actor_id"]["account_id"]["principal_id"].clone();
     assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(wire).is_err());
 }
 
 #[test]
 fn upload_accepts_only_closed_human_and_agent_branches() {
-    let agent = signed_upload("upload_batch_agent_runtime", "agent_upload_test_key");
-    let human = signed_device();
+    let agent = upload("upload_batch_agent_runtime");
+    let human = upload("upload_batch_required_fields");
     for valid in [human.clone(), agent.clone()] {
         let parsed: KeyPackagesUploadRequestBody = serde_json::from_value(valid.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), valid);
@@ -90,7 +61,7 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
                 .as_object_mut()
                 .unwrap()
                 .remove("endpoint_signature");
-            assert!(serde_json::from_value::<KeyPackagesUploadFields>(invalid).is_err());
+            assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(invalid).is_err());
         }
     }
     let mut mixed = agent.clone();
@@ -117,7 +88,7 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
         "expires_at",
         "strand_id",
         "mls_group_id",
-        "endpoint_signature",
+        "endpoint_auth_bundles",
     ] {
         let mut null = human.clone();
         null[field] = Value::Null;
@@ -127,12 +98,12 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
         );
     }
     let mut null = human;
-    null["keypackages"][0]["last_resort"] = Value::Null;
+    null["keypackages"][0]["last_resort_only"] = Value::Null;
     assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(null).is_err());
 }
 
 #[test]
-fn every_present_optional_and_entry_order_is_covered_by_the_batch_signature() {
+fn every_present_optional_and_entry_order_survive_publication() {
     let mut full =
         upload_case(&fixture(), "upload_batch_required_fields")["unsigned_request"].clone();
     full["expires_at"] = json!("2026-07-29T00:00:00.000Z");
@@ -140,65 +111,28 @@ fn every_present_optional_and_entry_order_is_covered_by_the_batch_signature() {
     full["mls_group_id"] = json!("_eWozxgdBxDHaOyjY_q0ZstYlzkfbmcnpTqLf9g2aDQ");
     let packages = full["keypackages"].as_array_mut().unwrap();
     assert!(packages.len() >= 2);
-    packages.last_mut().unwrap()["last_resort"] = json!(true);
-    let original: KeyPackagesUploadFields = serde_json::from_value(full.clone()).unwrap();
-    let input = keypackages_upload_signing_input(&original).unwrap();
-    let key = SigningKey::from_bytes(&[93; 32]);
-    let signature: Signature = key.sign(&input);
-    key.verifying_key().verify(&input, &signature).unwrap();
-    let mut mutations = Vec::new();
-    for field in ["expires_at", "strand_id", "mls_group_id"] {
-        let mut omitted = full.clone();
-        omitted.as_object_mut().unwrap().remove(field);
-        mutations.push(omitted);
-    }
-    let mut omitted = full.clone();
-    omitted["keypackages"]
-        .as_array_mut()
-        .unwrap()
-        .last_mut()
-        .unwrap()
-        .as_object_mut()
-        .unwrap()
-        .remove("last_resort");
-    mutations.push(omitted);
-    let mut reversed = full.clone();
-    reversed["keypackages"].as_array_mut().unwrap().reverse();
-    mutations.push(reversed);
-    let mut truncated = full.clone();
-    truncated["keypackages"].as_array_mut().unwrap().pop();
-    mutations.push(truncated);
-    let mut station = full.clone();
-    station["actor_id"]["account_id"]["station_id"] = json!("ak:did_core:web:another.example");
-    mutations.push(station);
-    for mutation in mutations {
-        assert_ne!(mutation, full);
-        let parsed: KeyPackagesUploadFields = serde_json::from_value(mutation).unwrap();
-        assert!(
-            key.verifying_key()
-                .verify(
-                    &keypackages_upload_signing_input(&parsed).unwrap(),
-                    &signature
-                )
-                .is_err()
-        );
-    }
-    let body = original.into_signed(
-        serde_json::from_value(signed_device()["endpoint_signature"].clone()).unwrap(),
+    packages.last_mut().unwrap()["last_resort_only"] = json!(true);
+    let original: KeyPackagesUploadRequestBody = serde_json::from_value(full.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&original).unwrap(), full);
+    full["keypackages"].as_array_mut().unwrap().reverse();
+    let reversed: KeyPackagesUploadRequestBody = serde_json::from_value(full.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&reversed).unwrap(), full);
+    assert_ne!(
+        original.keypackages[0].keypackage_id,
+        reversed.keypackages[0].keypackage_id
     );
-    let mut raw = serde_json::to_value(body).unwrap();
-    raw.as_object_mut().unwrap().remove("endpoint_signature");
-    assert_eq!(raw, full);
+    full["endpoint_auth_bundles"] = json!([]);
+    assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(full).is_err());
 }
 
 #[test]
-fn invalid_constructed_unsigned_request_cannot_be_signed() {
-    let mut unsigned: KeyPackagesUploadFields = serde_json::from_value(
+fn invalid_constructed_request_cannot_be_published() {
+    let mut unsigned: KeyPackagesUploadRequestBody = serde_json::from_value(
         upload_case(&fixture(), "upload_batch_agent_runtime")["unsigned_request"].clone(),
     )
     .unwrap();
     unsigned.agent_verification_method = None;
-    assert!(keypackages_upload_signing_input(&unsigned).is_err());
+    assert!(unsigned.validate_shape().is_err());
     unsigned.agent_key_authorize_event_id = None;
-    assert!(keypackages_upload_signing_input(&unsigned).is_err());
+    assert!(unsigned.validate_shape().is_err());
 }

@@ -7,26 +7,30 @@ use arkret_models_collaboration::mls_roster_authority::{
     MlsRosterAuthorityManifest, MlsRosterAuthorityReadResponseBody, MlsRosterSigningKey,
 };
 use arkret_models_crypto::{
-    ContentContext, ContentEncryptionAlgorithm, ContentProtection, ContentPurpose,
-    ContentRootSecret, EventContentPreEncryptionHeader, EventContentRoutingContext,
+    ContentEncryptionAlgorithm, ContentProtection, ContentPurpose, ContentRootSecret,
+    EventContentPreEncryptionHeader, EventContentRoutingContext,
 };
 use arkret_wire::{
-    AccountId, ActorId, Base64UrlString, BlobRef, Did, DidCoreId, DidUrl, EncryptedPayloadScheme,
-    RealmId, ScopeRef, StreamCommit, StreamCommitId,
+    ActorId, Base64UrlString, BlobRef, DidCoreId, DidUrl, EncryptedPayloadScheme, RealmId,
+    ScopeRef, StreamCommit, StreamCommitId,
 };
 use serde_json::json;
 
 use super::*;
 
 const STATION_METHOD: &str = "did:web:archive-station.example#roster";
-const NATIVE_METHOD: &str =
-    "did:web:archive-alice.example#ak:device:01904100-0000-7000-8000-000000000001";
+fn writer() -> arkret_test_kit::pcr_genesis::HumanPcrOriginalsFixture {
+    super::super::tests::webvh_endpoint(
+        &DidCoreId::new("ak:did_core:web:archive-station.example").unwrap(),
+        [48; 32],
+    )
+}
 
 fn signed_event(event: Event, seed: [u8; 32]) -> Event {
     let signer = arkret_signatures::Ed25519PayloadSigner::from_did_key_seed(
         seed,
-        Did::new("did:web:archive-alice.example").unwrap(),
-        DidUrl::new(NATIVE_METHOD).unwrap(),
+        writer().resolution.did,
+        writer().device_verification_method,
     );
     arkret_test_kit::signed_event::sign_verifiable_event(event, &signer, DigestSuite::Sha256)
         .unwrap()
@@ -44,7 +48,7 @@ fn covering_commit(event: Event) -> CommittedEventFullView {
     );
     let mut body = json!({
         "stream_ref":arkret_wire::StreamRef::Realm { realm_id:event.require_realm_id().unwrap() },
-        "stream_position":0,"previous_commit_ref":null,"event_ref":event.event_id,
+        "stream_position":0,"previous_commit_id":null,"event_id":event.event_id,
         "governance_generation":"0","authority_ref":root,
         "committed_at":arkret_canonical::format_timestamp_canonical(event.created_at),
     });
@@ -121,17 +125,11 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
     let scope = ScopeRef::Realm {
         realm_id: RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap(),
     };
-    let actor = ActorId::account(AccountId::new(
-        DidCoreId::new("ak:did_core:web:archive-alice.example").unwrap(),
-        DidCoreId::new("ak:did_core:web:archive-station.example").unwrap(),
-    ));
-    let device =
-        arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap();
+    let original = writer();
+    let actor = ActorId::account(original.account);
+    let device = original.device_id;
     let authorize = EventId::from_digest(DigestSuite::Sha256, [18; 32]);
-    let mut leaf_seed = [0; 32];
-    getrandom::fill(&mut leaf_seed).unwrap();
-    let mut native_seed = [0; 32];
-    getrandom::fill(&mut native_seed).unwrap();
+    let native_seed = [48; 32];
     let native_public = ed25519_dalek::SigningKey::from_bytes(&native_seed)
         .verifying_key()
         .to_bytes();
@@ -139,10 +137,13 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
         actor.clone(),
         device.clone(),
         arkret_mls::ArkretMlsSigner::from_ed25519_signing_key(
-            ed25519_dalek::SigningKey::from_bytes(&leaf_seed),
+            ed25519_dalek::SigningKey::from_bytes(&native_seed),
         ),
     )
     .unwrap();
+    let identity = identity
+        .with_endpoint_auth_bundle(original.endpoint_auth_bundle)
+        .unwrap();
     let binding = MlsGovernanceBindingPayload::new(scope.clone(), None, 0, 0, 0).unwrap();
     let mut group = identity
         .create_group_with_governance_binding(&scope, &binding)
@@ -151,7 +152,7 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
         .install_local_creator_binding(actor.clone(), Some(authorize.clone()))
         .unwrap();
     let producer = group.local_content_endpoint().unwrap();
-    assert_ne!(
+    assert_eq!(
         producer.signature_key_base64url,
         arkret_canonical::base64url_encode(native_public)
     );
@@ -170,8 +171,8 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
             "cipher_suite":group.group_ciphersuite_canonical_id().unwrap(),
             "group_info_ref":info_ref,"ratchet_tree_ref":tree_ref,
             "creator_leaf_authority":{"leaf_signature_key_base64url":producer.signature_key_base64url,
-                "endpoint":producer.endpoint,"authorization_event_ref":authorize},
-            "governance_binding":binding,"created_at":"2026-11-10T00:00:00.000Z",
+                "endpoint":producer.endpoint,"authorization_event_id":authorize},
+            "governance_binding":binding,
         }),
     ).build_unsigned().unwrap();
     let genesis = covering_commit(signed_event(epoch, native_seed));
@@ -200,7 +201,7 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
         root_refs: vec![root_ref.clone()],
         blob_refs: vec![],
         backup_refs: serde_json::from_value(
-            vectors["kat"]["envelope"]["encryption_context"]["protection"]["backup_refs"].clone(),
+            vectors["kat"]["envelope"]["encryption_context"]["protection"]["backup_ids"].clone(),
         )
         .unwrap(),
     };
@@ -210,15 +211,16 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
             "content":{"kind":"ak.content.text","body":"original archive body","format":"plain"},
         }),
     ).build_unsigned().unwrap();
-    let content = ContentContext {
-        root_context: context.clone(),
+    let content = arkret_models_crypto::ContentKdfContext {
         root_ref,
         purpose: ContentPurpose::EventBody,
         encryption_scheme: EncryptedPayloadScheme::EpochContentAead,
         encryption_algorithm: ContentEncryptionAlgorithm::Aes128Gcm,
         producer,
         content_key_salt: arkret_crypto::content_history::fresh_content_key_salt().unwrap(),
-    };
+    }
+    .resolve(context.clone())
+    .unwrap();
     let key = arkret_crypto::content_history::derive_content_key(&root, &content).unwrap();
     let header = EventContentPreEncryptionHeader::reconstruct(
         "1.0",
@@ -253,7 +255,6 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
         installation_nonce: None,
         full_manifest_digest: None,
         effective_scope: scope.clone(),
-        mls_group_id: scope.canonical_mls_group_id().unwrap(),
         target_commit_event_ref: genesis.event.event_id.clone(),
         target_epoch: 0,
         caller_actor_id: actor.clone(),
@@ -261,7 +262,6 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
     };
     let material = MlsGroupStateMaterialResponseBody {
         effective_scope: scope,
-        mls_group_id: request.mls_group_id.clone(),
         epoch: 0,
         group_state_event_id: genesis.event.event_id.clone(),
         group_info_ref: info_ref.clone(),
@@ -272,6 +272,7 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
             .unwrap(),
     };
     let records = vec![MlsRosterRecord::Genesis {
+        committed_at: genesis.commit.committed_at,
         genesis_event_ref: genesis.event.event_id.clone(),
         actor_id: actor,
         leaf_signature_key_base64url: Base64UrlString::new(
@@ -286,14 +287,15 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
     }];
     let manifest = sign_manifest(json!({
         "governance_station_id":"ak:did_core:web:archive-station.example",
-        "effective_scope":request.effective_scope,"mls_group_id":request.mls_group_id,
-        "genesis_event_ref":genesis.event.event_id,"group_info_ref":info_ref,"ratchet_tree_ref":tree_ref,
-        "target_commit_event_ref":genesis.event.event_id,"target_epoch":"0","authority_head_commit_event_ref":genesis.event.event_id,
+        "effective_scope":request.effective_scope,
+        "genesis_event_id":genesis.event.event_id,"group_info_ref":info_ref,"ratchet_tree_ref":tree_ref,
+        "target_commit_event_id":genesis.event.event_id,"target_epoch":"0","authority_head_commit_event_id":genesis.event.event_id,
         "caller_actor_id":request.caller_actor_id,"total_record_count":1,"page_count":1,
         "records_digest":canonical_sha256(&records).unwrap(),"issued_at":"2026-11-10T00:00:00.000Z",
     }));
     let pages = vec![MlsSelfRosterAuthorityReadResponseBody {
         roster: MlsRosterAuthorityReadResponseBody {
+            endpoint_auth_bundles: vec![writer().endpoint_auth_bundle],
             installation: None,
             manifest,
             page_index: 0,
@@ -373,7 +375,7 @@ fn public_epoch_opens_the_original_without_any_private_mls_state() {
     let material = roster
         .content_material_for_verified_original(&input.original, &input.envelope)
         .unwrap();
-    assert_ne!(
+    assert_eq!(
         material.content_context.producer.signature_key_base64url,
         arkret_canonical::base64url_encode(input.native_public)
     );
@@ -440,8 +442,7 @@ fn recovery_leaf_comparison_requires_the_frozen_base_and_exact_survivors() {
     let mut new = old.clone();
     new.leaf_index += 1;
     new.endpoint = MlsEndpointIdentity::human_device(principal_id.clone(), new_device.clone());
-    new.signature_key =
-        Base64UrlString::new(arkret_canonical::base64url_encode(input.native_public)).unwrap();
+    new.signature_key = Base64UrlString::new(arkret_canonical::base64url_encode([57; 32])).unwrap();
     new.device_authorize_event_id = Some(input.original.event_id.clone());
     let mut joined = VerifiedMlsHistoricalContentRoster {
         root_context: before.root_context.clone(),
@@ -531,6 +532,11 @@ fn later_reader_fixture() -> Fixture {
         ),
     )
     .unwrap();
+    let bundle = template[1].endpoint_auth_bundles[0].clone();
+    let member = member.with_endpoint_auth_bundle(bundle.clone()).unwrap();
+    let entries = &mut input.pages[0].roster.endpoint_auth_bundles;
+    entries.push(bundle);
+    entries.sort_by(|a, b| a.endpoint_auth_bundle_id.cmp(&b.endpoint_auth_bundle_id));
     let mut package = member.key_package_record().unwrap();
     package.state = MlsKeyPackageState::Claimed;
     package.claim_id = Some(attestation.claim_id.to_string());
@@ -538,9 +544,18 @@ fn later_reader_fixture() -> Fixture {
         arkret_canonical::base64url_decode(input.material.group_info_base64url.as_str()).unwrap();
     let tree =
         arkret_canonical::base64url_decode(input.material.ratchet_tree_base64url.as_str()).unwrap();
-    let mut tracker =
-        MlsPublicGroupTracker::from_external(&info, &tree, input.request.mls_group_id.as_str(), 0)
-            .unwrap();
+    let mut tracker = MlsPublicGroupTracker::from_external(
+        &info,
+        &tree,
+        input
+            .request
+            .effective_scope
+            .canonical_mls_group_id()
+            .unwrap()
+            .as_str(),
+        0,
+    )
+    .unwrap();
     let binding = MlsGovernanceBindingPayload::new(
         input.context.effective_scope.clone(),
         Some(input.genesis.event.event_id.clone()),
@@ -621,7 +636,11 @@ fn later_reader_fixture() -> Fixture {
     *proposal_wire_base64url =
         Base64UrlString::new(arkret_canonical::base64url_encode(&proposal.proposal_wire)).unwrap();
     attestation.intended_scope = input.request.effective_scope.clone();
-    attestation.mls_group_id = input.request.mls_group_id.clone();
+    attestation.mls_group_id = input
+        .request
+        .effective_scope
+        .canonical_mls_group_id()
+        .unwrap();
     attestation.requester_actor_id = input.original.actor_id.clone();
     attestation.source_station_id = input
         .original
@@ -661,8 +680,10 @@ fn later_reader_fixture() -> Fixture {
     manifest.as_object_mut().unwrap().remove("signature");
     manifest["caller_actor_id"] = json!(input.request.caller_actor_id);
     manifest["target_epoch"] = json!("1");
-    manifest["target_commit_event_ref"] = json!(commit.event_id);
-    manifest["authority_head_commit_event_ref"] = json!(commit.event_id);
+    manifest["issued_at"] =
+        serde_json::to_value(&template[0].manifest).unwrap()["issued_at"].clone();
+    manifest["target_commit_event_id"] = json!(commit.event_id);
+    manifest["authority_head_commit_event_id"] = json!(commit.event_id);
     manifest["total_record_count"] = json!(2);
     manifest["records_digest"] = json!(canonical_sha256(&input.pages[0].roster.records).unwrap());
     input.pages[0].roster.manifest = sign_manifest(manifest);
@@ -878,19 +899,66 @@ fn old_epoch_authority_excludes_future_adds_and_surplus_recovery_material() {
         .iter()
         .map(|page| page.roster.clone())
         .collect::<Vec<_>>();
-    let old =
-        verified_roster_authorities(&pages, &peer, &input.material, &input.recovery, 0).unwrap();
+    let old = verified_roster_authorities(&pages, &peer, &input.material, &input.recovery, 0, &[])
+        .unwrap();
     assert_eq!(old.len(), 1);
     assert!(
         old.iter()
             .all(|binding| binding.actor_id != input.request.caller_actor_id)
     );
     let later =
-        verified_roster_authorities(&pages, &peer, &input.material, &input.recovery, 1).unwrap();
+        verified_roster_authorities(&pages, &peer, &input.material, &input.recovery, 1, &[])
+            .unwrap();
     assert_eq!(later.len(), 2);
     input.recovery.insert(
         input.request.target_commit_event_ref.clone(),
         input.material.clone(),
     );
+    assert!(verify_mls_self_historical_content_roster(input.input()).is_err());
+}
+
+#[test]
+fn history_verifies_the_original_endpoint_window_and_binds_admission_time() {
+    let mut input = later_reader_fixture();
+    let resign = |input: &mut Fixture| {
+        let roster = &mut input.pages[0].roster;
+        let mut body = serde_json::to_value(&roster.manifest).unwrap();
+        body.as_object_mut().unwrap().remove("signature");
+        body["records_digest"] = json!(canonical_sha256(&roster.records).unwrap());
+        body["issued_at"] = json!(arkret_canonical::format_timestamp_canonical(
+            roster.manifest.issued_at + chrono::Duration::days(3)
+        ));
+        roster.manifest = sign_manifest(body);
+        input.pages[0].add_signing_keys[0].record_digest =
+            arkret_wire::Hash::new(canonical_sha256(&input.pages[0].roster.records[1]).unwrap())
+                .unwrap();
+    };
+    resign(&mut input);
+    verify_mls_self_historical_content_roster(input.input()).unwrap();
+    let MlsRosterRecord::Add {
+        committed_at,
+        claim_attestation,
+        ..
+    } = &mut input.pages[0].roster.records[1]
+    else {
+        unreachable!()
+    };
+    let claim_time = claim_attestation.claimed_at;
+    *committed_at = claim_time + chrono::Duration::seconds(1);
+    assert!(verify_mls_self_historical_content_roster(input.input()).is_err());
+    for cut in [
+        claim_time - chrono::Duration::seconds(1),
+        claim_time + chrono::Duration::days(1),
+    ] {
+        let MlsRosterRecord::Add { committed_at, .. } = &mut input.pages[0].roster.records[1]
+        else {
+            unreachable!()
+        };
+        *committed_at = cut;
+        resign(&mut input);
+        assert!(verify_mls_self_historical_content_roster(input.input()).is_err());
+    }
+    let mut input = fixture();
+    input.pages[0].roster.endpoint_auth_bundles.clear();
     assert!(verify_mls_self_historical_content_roster(input.input()).is_err());
 }

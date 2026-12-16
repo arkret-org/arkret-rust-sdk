@@ -3,7 +3,8 @@
 use arkret_models_collaboration::contact_operations::RequestAcceptanceReceipt;
 use arkret_wire::{EventId, Result, WireError};
 
-use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
+use crate::PublicKeyMaterial;
+use crate::proof::verify_ed25519_raw_transcript_signature;
 
 /// Canonical bytes signed by the source service for a Contact request
 /// acceptance receipt. The non-recursive `receipt_digest` covers `core`; the
@@ -31,15 +32,14 @@ pub fn verify_contact_request_acceptance_receipt(
             "Contact request receipt does not bind the exact request Event".to_owned(),
         ));
     }
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            &receipt.signature.jws,
-            &contact_request_acceptance_receipt_signing_bytes(receipt)?,
-            &PublicKeyMaterial::Ed25519Raw {
-                bytes: verifying_key.to_bytes().to_vec(),
-            },
-        )
-        .map_err(|_| WireError::Protocol("Contact request receipt signature is invalid".to_owned()))
+    verify_ed25519_raw_transcript_signature(
+        &contact_request_acceptance_receipt_signing_bytes(receipt)?,
+        receipt.signature.signature.as_str(),
+        &PublicKeyMaterial::Ed25519Raw {
+            bytes: verifying_key.to_bytes().to_vec(),
+        },
+    )
+    .map_err(|_| WireError::Protocol("Contact request receipt signature is invalid".to_owned()))
 }
 
 #[cfg(test)]
@@ -90,7 +90,11 @@ mod tests {
         let (receipt, key) = material();
         assert_eq!(
             contact_request_acceptance_receipt_signing_bytes(&receipt).unwrap(),
-            case["canonical_unsigned"].as_str().unwrap().as_bytes()
+            format!(
+                "ak.contact.request_acceptance_receipt.v1\n{}",
+                case["canonical_unsigned"].as_str().unwrap()
+            )
+            .into_bytes()
         );
         assert_eq!(
             receipt.computed_receipt_digest().unwrap().as_str(),
@@ -129,34 +133,38 @@ mod tests {
             receipt.core.accepted_at + chrono::Duration::minutes(1),
             |bytes| {
                 let mut signature = signature_metadata;
-                signature.jws = crate::sign_ed25519_detached_jws(&key, bytes).unwrap();
+                use ed25519_dalek::Signer as _;
+                signature.signature = Base64UrlString::new(arkret_canonical::base64url_encode(
+                    key.sign(bytes).to_bytes(),
+                ))
+                .unwrap();
                 Ok(signature)
             },
         )
         .unwrap();
         let mut fields = serde_json::to_value(&current).unwrap();
         fields.as_object_mut().unwrap().remove("signature");
-        Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(
-                &current.signature.jws,
-                &arkret_canonical::canonical_json_bytes(&fields).unwrap(),
+        let mut bytes = b"ak.contact.contact_current_proof.v1\n".to_vec();
+        bytes.extend(arkret_canonical::canonical_json_bytes(&fields).unwrap());
+        verify_ed25519_raw_transcript_signature(
+            &bytes,
+            current.signature.signature.as_str(),
+            &PublicKeyMaterial::Ed25519Raw {
+                bytes: key.verifying_key().to_bytes().to_vec(),
+            },
+        )
+        .unwrap();
+        let mut changed = current;
+        changed.version += 1;
+        assert!(
+            verify_ed25519_raw_transcript_signature(
+                &changed.canonical_signing_bytes().unwrap(),
+                changed.signature.signature.as_str(),
                 &PublicKeyMaterial::Ed25519Raw {
                     bytes: key.verifying_key().to_bytes().to_vec(),
                 },
             )
-            .unwrap();
-        let mut changed = current;
-        changed.version += 1;
-        assert!(
-            Ed25519DetachedJwsVerifier::new()
-                .verify_detached_jws(
-                    &changed.signature.jws,
-                    &changed.canonical_signing_bytes().unwrap(),
-                    &PublicKeyMaterial::Ed25519Raw {
-                        bytes: key.verifying_key().to_bytes().to_vec(),
-                    },
-                )
-                .is_err()
+            .is_err()
         );
     }
 
@@ -169,11 +177,16 @@ mod tests {
         .unwrap();
         assert!(verify_contact_request_acceptance_receipt(&receipt, &wrong_event, &key).is_err());
         let mut tampered = receipt.clone();
-        let last = tampered.signature.jws.pop().unwrap();
-        tampered
-            .signature
-            .jws
-            .push(if last == 'A' { 'B' } else { 'A' });
+        let mut invalid = serde_json::to_value(&receipt).unwrap();
+        invalid["signature"]["signature"] = serde_json::json!("AA");
+        assert!(serde_json::from_value::<RequestAcceptanceReceipt>(invalid).is_err());
+        tampered.signature.signature = Base64UrlString::new("AA").unwrap();
+        assert!(tampered.validate_shape().is_err());
+        let mut bytes =
+            arkret_canonical::base64url_decode(receipt.signature.signature.as_str()).unwrap();
+        bytes[0] ^= 1;
+        tampered.signature.signature =
+            Base64UrlString::new(arkret_canonical::base64url_encode(bytes)).unwrap();
         assert!(
             verify_contact_request_acceptance_receipt(
                 &tampered,
@@ -193,7 +206,6 @@ mod tests {
                 Base64UrlString::new(arkret_canonical::base64url_encode([21; 32])).unwrap(),
             )
             .unwrap();
-        tampered.receipt_digest = tampered.computed_core_digest().unwrap();
         assert!(
             verify_contact_request_acceptance_receipt(
                 &tampered,
@@ -210,7 +222,6 @@ mod tests {
                 tampered.core.producer_signer.public_key_base64url().clone(),
             )
             .unwrap();
-        tampered.receipt_digest = tampered.computed_core_digest().unwrap();
         assert!(
             verify_contact_request_acceptance_receipt(
                 &tampered,

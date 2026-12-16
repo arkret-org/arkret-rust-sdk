@@ -9,6 +9,7 @@
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecoveryUnit {
+    #[serde(rename = "predecessor_commit_id")]
     pub predecessor_ref: StreamCommitId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = [serde_json::Value; 2])))]
     pub events: [arkret_wire::EventAdmissionSubmission; 2],

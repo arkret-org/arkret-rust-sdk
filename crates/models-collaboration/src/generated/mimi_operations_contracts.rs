@@ -41,6 +41,18 @@ pub struct MimiSubmitMessageRequestBody {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub producer_agent_evidence: Option<arkret_models_identity::AgentProducerEvidence>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_mimi_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_mimi_resolutions"
+    )]
+    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
 }
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_response_body`.
@@ -51,6 +63,7 @@ pub struct MimiSubmitMessageRequestBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiSubmitMessageResponseBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub event_ref: Option<EventId>,
     pub delivery: MimiDelivery,
@@ -73,8 +86,6 @@ pub struct MimiSubmitMessageResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiIdentifierQueryResponseBody {
     pub matches: Vec<MimiIdentifierMatch>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub proofs: Vec<PayloadProof>,
 }
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_proxy_download_response_body`.
@@ -162,5 +173,6 @@ pub struct MimiUpdateConsentResponseBody {
     pub decision: MimiConsentDecision,
     #[serde(with = "canonical_timestamp")]
     pub updated_at: DateTime<Utc>,
+    #[serde(rename = "event_id")]
     pub event_ref: EventId,
 }

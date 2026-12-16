@@ -19,7 +19,6 @@ use crate::strand_watch_operations::StrandWatchValue;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmSetDefaultStrandPayload {
-    pub realm_id: RealmId,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub strand_id: Option<StrandId>,
     #[serde(
@@ -33,18 +32,16 @@ pub struct RealmSetDefaultStrandPayload {
 }
 
 impl RealmSetDefaultStrandPayload {
-    pub fn new(realm_id: RealmId, strand_id: StrandId) -> Self {
+    pub fn new(strand_id: StrandId) -> Self {
         Self {
-            realm_id,
             strand_id: Some(strand_id),
             expected_default_strand_id: None,
             reason: None,
         }
     }
 
-    pub fn clear(realm_id: RealmId) -> Self {
+    pub fn clear() -> Self {
         Self {
-            realm_id,
             strand_id: None,
             expected_default_strand_id: None,
             reason: None,
@@ -287,7 +284,7 @@ impl StrandPatchPayload {
             let valid = parts.next() == Some("tracks")
                 && matches!(parts.next(), Some("discussion" | "synthesis"))
                 && match parts.next() {
-                    Some("enabled" | "is_primary" | "profile") => parts.next().is_none(),
+                    Some("enabled" | "primary" | "profile") => parts.next().is_none(),
                     Some("metadata") => parts.all(|s| {
                         s.len() <= 64
                             && s.starts_with(|c: char| c.is_ascii_lowercase())
@@ -530,15 +527,9 @@ where
 impl StrandWatchSetPayload {
     /// Set a concrete watch level. `level_public` opts the level into
     /// non-self projection (ignored for `muted` by the reducer).
-    pub fn set(
-        strand_id: StrandId,
-        watcher_actor_id: ActorId,
-        level: StrandWatchLevel,
-        level_public: Option<bool>,
-    ) -> Self {
+    pub fn set(strand_id: StrandId, level: StrandWatchLevel, level_public: Option<bool>) -> Self {
         Self {
             strand_id,
-            watcher_actor_id,
             level: Some(level),
             level_public,
             expected_value: None,
@@ -547,10 +538,9 @@ impl StrandWatchSetPayload {
 
     /// Clear the watch cell (`level: null`). Per the schema `allOf`,
     /// `level_public` is forced off on this path.
-    pub fn clear(strand_id: StrandId, watcher_actor_id: ActorId) -> Self {
+    pub fn clear(strand_id: StrandId) -> Self {
         Self {
             strand_id,
-            watcher_actor_id,
             level: None,
             level_public: None,
             expected_value: None,
@@ -645,7 +635,6 @@ fn default_pointer_preserves_omission_and_explicit_null() {
     let strand_value = serde_json::json!("ak:strand:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR");
     for strand_json in [strand_value, Value::Null] {
         let mut payload = serde_json::json!({
-            "realm_id": "ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P",
             "strand_id": strand_json
         });
         for expected in [None, Some(None)] {

@@ -301,7 +301,7 @@ impl ContactOperationEvidence {
             }
         }
     }
-    pub fn source_signature(&self) -> &ProtocolSignature {
+    pub fn source_signature(&self) -> &DetachedObjectSignature {
         match self {
             Self::Request {
                 request_receipt, ..
@@ -440,7 +440,7 @@ impl ContactOperationEvidence {
                 .initial_contact_round_id()
                 .map(serde_json::to_value)
                 .transpose()?
-            || value.get("predecessor_event_ref").cloned()
+            || value.get("predecessor_event_id").cloned()
                 != self
                     .predecessor_event_ref()
                     .map(serde_json::to_value)
@@ -456,15 +456,6 @@ impl ContactOperationEvidence {
                 request_receipt,
             } => {
                 request_receipt.validate_shape()?;
-                let checkpoint = Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-                    arkret_wire::DomainSeparationId::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1,
-                    &serde_json::json!({"event_ref":signed_event.event_id,"event_digest":signed_event.event_id.event_digest()}),
-                )?)?;
-                if request_receipt.core.source_checkpoint != checkpoint {
-                    return Err(invalid(
-                        "source request checkpoint differs from exact original Event commitment",
-                    ));
-                }
 
                 if request_receipt.core.request_event_ref != signed_event.event_id
                     || request_receipt.core.issuer_id != *self.holder().delivery_station_id()
@@ -1478,16 +1469,19 @@ pub fn peer_contact_control_result_digest(
 }
 impl PeerContactControlReceipt {
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        canonical_signing_bytes_without_signature(self)
+        canonical_signing_bytes_without_signature(self, "ak.peer_contact.control_receipt.v1")
     }
 }
 
 #[derive(Serialize)]
 struct GlareSlotObservation<'a> {
     trust_domain_id: &'a TrustDomainId,
+    #[serde(rename = "subject_actor_id")]
     subject_id: &'a ActorId,
+    #[serde(rename = "peer_actor_id")]
     peer_id: &'a ActorId,
     contact_round_id: &'a Hash,
+    #[serde(rename = "request_event_id")]
     request_event_ref: &'a EventId,
     version: u64,
     request_receipt_digests: &'a [Hash; 2],
@@ -1502,9 +1496,12 @@ struct UnsignedGlareConcurrencyAttestation {
     initial_contact_round_id: Option<Hash>,
     contact_round_id: Hash,
     version: u64,
+    #[serde(rename = "request_event_id")]
     request_event_ref: EventId,
+    #[serde(rename = "subject_actor_id")]
     subject_id: ActorId,
     issuer_id: DidCoreId,
+    #[serde(rename = "peer_actor_id")]
     peer_id: ActorId,
     request_receipt_digests: [Hash; 2],
     unconsumed_slot_checkpoint: Hash,
@@ -1547,7 +1544,7 @@ impl GlareConcurrencyAttestation {
         peer_id: ActorId,
         request_receipt_digests: [Hash; 2],
         observed_at: DateTime<Utc>,
-        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<ProtocolSignature>,
+        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unconsumed_slot_checkpoint = glare_slot_commitment(
             &trust_domain_id,
@@ -1572,7 +1569,11 @@ impl GlareConcurrencyAttestation {
             unconsumed_slot_checkpoint,
             observed_at,
         };
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&unsigned)?)?;
+        let signature = sign(&contact_signature_bytes(
+            "ak.contact.glare_concurrency_attestation.v1",
+            &unsigned,
+        )?)?;
+        validate_contact_signature(&signature)?;
         let result = Self {
             trust_domain_id: unsigned.trust_domain_id,
             initial_contact_round_id: unsigned.initial_contact_round_id,

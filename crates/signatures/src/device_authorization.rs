@@ -66,3 +66,106 @@ fn device_authorize_signature_value(
     }
     .ok_or_else(|| Error::Protocol("device_authorize_device_signature_invalid".to_owned()))
 }
+
+#[cfg(all(test, feature = "signer"))]
+mod tests {
+    use arkret_canonical::{base64url_encode, encode_multibase_base58btc};
+    use arkret_wire::{AccountId, Base64UrlString, DeviceId, DidCoreId, EndpointSubject};
+    use chrono::{DateTime, Duration, Utc};
+    use ed25519_dalek::SigningKey;
+
+    use super::*;
+    use crate::endpoint_auth::candidate::EndpointCapabilityProposal;
+    use crate::endpoint_auth::sign_endpoint_input;
+
+    #[test]
+    fn reconfirmation_requires_exact_approved_candidate_and_old_endpoint_key() {
+        let account = AccountId::new(
+            DidCoreId::new("ak:did_core:webvh:z6mkfixture:alice.example").unwrap(),
+            DidCoreId::new("ak:did_core:webvh:z6mkfixture:station.example").unwrap(),
+        );
+        let device = DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap();
+        let issuer = DeviceId::new("ak:device:01904100-0000-7000-8000-000000000002").unwrap();
+        let public = |seed| {
+            SigningKey::from_bytes(&[seed; 32])
+                .verifying_key()
+                .to_bytes()
+        };
+        let key = |bytes| Base64UrlString::new(base64url_encode(bytes)).unwrap();
+        let now: DateTime<Utc> = "2026-12-16T08:00:00.000Z".parse().unwrap();
+        let frozen = EndpointCapabilityProposal {
+            account_id: account.clone(),
+            device_generation: 2,
+            delegation_depth: 1,
+            issuer_device_id: issuer.clone(),
+            endpoint_subject: EndpointSubject::HumanDevice {
+                device_id: device.clone(),
+                signing_key: key(public(3)),
+                hpke_key: key([4; 32]),
+                algorithms: vec!["Ed25519".to_owned()],
+            },
+            not_before: now,
+            expires_at: now + Duration::days(10),
+        };
+        let input = frozen.signing_input().unwrap();
+        let pop = sign_endpoint_input(&input, &[3; 32]).unwrap();
+        let proof = frozen.clone().with_candidate_pop(pop.clone()).unwrap();
+        let mut replaced = frozen.clone();
+        replaced.device_generation += 1;
+        assert!(proof.issuer_signing_input(&replaced, now).is_err());
+        assert!(
+            proof
+                .issuer_signing_input(&frozen, now + Duration::seconds(901))
+                .is_err()
+        );
+        let signed =
+            sign_endpoint_input(&proof.issuer_signing_input(&frozen, now).unwrap(), &[5; 32])
+                .unwrap();
+        let cert = proof.finish(&frozen, now, &key(public(5)), signed).unwrap();
+        let mut value = serde_json::json!({
+            "device_id":device,"device_key_algorithm":"Ed25519","algorithms":["Ed25519"],
+            "device_public_key_did":format!("did:key:{}",encode_multibase_base58btc([&[0xed,1][..],&public(3)].concat())),
+            "hpke_key":encode_multibase_base58btc([&[0xec,1][..],&[4;32]].concat()),
+            "authorized_by":issuer,"authorized_device_generation":2,
+            "not_before":"2026-12-16T08:00:00.000Z","expires_at":"2026-12-26T08:00:00.000Z",
+            "authorization_binding_kind":"reconfirmation","device_signature":pop,"endpoint_capability_cert":cert,
+        });
+        let payload: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(
+            payload.device_possession_signature_input(&account).unwrap(),
+            input
+        );
+        verify_device_authorize_possession(&payload, &account).unwrap();
+        for (name, wrong) in [
+            (
+                "pairing_challenge_transcript_digest",
+                serde_json::json!(frozen.digest().unwrap()),
+            ),
+            (
+                "device_signature",
+                serde_json::json!(base64url_encode([7; 64])),
+            ),
+            ("authorized_device_generation", serde_json::json!(1)),
+            ("expires_at", serde_json::json!(null)),
+            (
+                "hpke_key",
+                serde_json::json!(encode_multibase_base58btc(
+                    [&[0xec, 1][..], &[7; 32]].concat()
+                )),
+            ),
+        ] {
+            let mut other = value.clone();
+            other[name] = wrong;
+            assert!(
+                serde_json::from_value::<DeviceAuthorizePayload>(other).is_err(),
+                "{name}"
+            );
+        }
+        value["endpoint_capability_cert"]["candidate_pop_signature"] =
+            serde_json::json!(base64url_encode([7; 64]));
+        value["device_signature"] =
+            value["endpoint_capability_cert"]["candidate_pop_signature"].clone();
+        let substituted: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
+        assert!(verify_device_authorize_possession(&substituted, &account).is_err());
+    }
+}

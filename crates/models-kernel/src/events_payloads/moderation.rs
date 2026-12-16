@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct ModerationDecisionLiftPayload {
     pub target_ref: ObjectRef,
+    #[serde(rename = "decision_event_id")]
     pub decision_ref: EventId,
     /// Typed revision of the moderation-target value the producer read. The
     /// compare is field-for-field.
@@ -48,6 +49,7 @@ pub struct ModerationReviewResolvePayload {
     pub target_ref: ObjectRef,
     pub resolution: ModerationReviewResolution,
     pub expected_commit_id: StreamCommitId,
+    #[serde(rename = "decision_event_ids")]
     pub decision_refs: Vec<EventId>,
     pub issuer_id: DidCoreId,
     pub request_canonical_digest: Hash,

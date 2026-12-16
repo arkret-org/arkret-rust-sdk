@@ -362,9 +362,12 @@ impl WebSocketFrameIngress {
                             ))
                         }
                         WebSocketOperationId::SignalStreamSubscribe => {
-                            WebSocketDataPayload::Signal(Box::new(
-                                serde_json::from_value(payload).map_err(protocol)?,
-                            ))
+                            if !matches!(slot, WebSocketDataPayload::Signal(_)) {
+                                return Err(protocol(serde::de::Error::custom(
+                                    "expected signal data",
+                                )));
+                            }
+                            slot.clone()
                         }
                     };
                 }
@@ -474,6 +477,7 @@ pub struct WebSocketAccountOpenParameters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "catchup_requested")]
     pub catchup: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filter: Option<AccountFilter>,
@@ -482,7 +486,10 @@ pub struct WebSocketAccountOpenParameters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_list_parameters: Option<RealmListParameters>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "filter_replaced")]
     pub replace_filter: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_authority_signatures: Option<bool>,
 }
 
 impl WebSocketAccountOpenParameters {
@@ -524,7 +531,10 @@ pub struct WebSocketEventsOpenParameters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "catchup_requested")]
     pub catchup: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_authority_signatures: Option<bool>,
 }
 
 impl WebSocketEventsOpenParameters {
@@ -538,6 +548,7 @@ impl WebSocketEventsOpenParameters {
         }
         if streams.len() > 64
             || self.stream_refs.as_ref().is_some_and(Vec::is_empty)
+            || self.actor_ids.as_ref().is_some_and(Vec::is_empty)
             || actors.len() > WEBSOCKET_MAX_SELECTOR_ITEMS
         {
             return Err(protocol_error(
@@ -851,34 +862,28 @@ pub enum WebSocketServerFrame {
         expires_at: DateTime<Utc>,
     },
     Welcome {
-        connection_id: String,
         limits: WebSocketConnectionLimits,
         authentication_expires_at: DateTime<Utc>,
     },
     Opened {
         channel_id: String,
-        operation_id: WebSocketOperationId,
     },
     Data {
         channel_id: String,
         payload: WebSocketDataPayload,
     },
     ChannelControl {
-        frame_scope: WebSocketChannelScope,
         channel_id: String,
         payload: WebSocketChannelControlPayload,
     },
     ConnectionControl {
-        frame_scope: WebSocketConnectionScope,
         payload: WebSocketConnectionDrainPayload,
     },
     ChannelError {
-        frame_scope: WebSocketChannelScope,
         channel_id: String,
         error: WebSocketTransportError,
     },
     ConnectionError {
-        frame_scope: WebSocketConnectionScope,
         error: WebSocketTransportError,
     },
     Closed {
@@ -890,17 +895,15 @@ pub enum WebSocketServerFrame {
         sent_at: DateTime<Utc>,
     },
     ReauthRequired {
-        connection_id: String,
         nonce: String,
         expires_at: DateTime<Utc>,
-        reason: WebSocketReauthReason,
     },
 }
 
 /// Serialization mirror for [`WebSocketServerFrame`].
 ///
 /// One variant per `kind` on the wire. The two tags the schema shares across
-/// scopes carry an untagged body whose arms are told apart by `frame_scope`,
+/// scopes carry an untagged body selected by the presence of a channel id,
 /// exactly as `websocket-frame.schema.json` tells them apart.
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -912,7 +915,6 @@ enum ServerFrameWire {
         expires_at: DateTime<Utc>,
     },
     Welcome {
-        connection_id: String,
         #[serde(flatten)]
         limits: WebSocketConnectionLimits,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -920,16 +922,13 @@ enum ServerFrameWire {
     },
     Opened {
         channel_id: String,
-        operation_id: WebSocketOperationId,
     },
-    Data {
-        channel_id: String,
-        payload: WebSocketDataPayload,
-    },
+    Data(DataBodyWire),
     Control(ControlBodyWire),
     Error(ErrorBodyWire),
     Closed {
         channel_id: String,
+        #[serde(rename = "reason_code")]
         reason: WebSocketClosedReason,
     },
     Ping {
@@ -938,48 +937,59 @@ enum ServerFrameWire {
         sent_at: DateTime<Utc>,
     },
     ReauthRequired {
-        connection_id: String,
         nonce: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         expires_at: DateTime<Utc>,
-        reason: WebSocketReauthReason,
     },
 }
 
-// Both `frame_scope` types are single-valued string markers, so neither arm can
-// absorb the other scope, and the channel arm additionally requires its
-// `channel_id`.
 #[derive(Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
+enum DataBodyWire {
+    Account {
+        channel_id: String,
+        payload: Box<AccountSubscribeFrame>,
+    },
+    Events {
+        channel_id: String,
+        payload: Box<CommittedEventSubscribeFrame>,
+    },
+    Signal {
+        channel_id: String,
+        payload: Box<arkret_wire::SignalEnvelope>,
+        delivery_authority: Box<crate::SignalDeliveryAuthority>,
+    },
+}
+
+// The presence of channel_id selects the channel variant.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
 enum ControlBodyWire {
     Channel {
-        frame_scope: WebSocketChannelScope,
         channel_id: String,
         payload: WebSocketChannelControlPayload,
     },
     Connection {
-        frame_scope: WebSocketConnectionScope,
         payload: WebSocketConnectionDrainPayload,
     },
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 enum ErrorBodyWire {
     Channel {
-        frame_scope: WebSocketChannelScope,
         channel_id: String,
         error: WebSocketTransportError,
     },
     Connection {
-        frame_scope: WebSocketConnectionScope,
         error: WebSocketTransportError,
     },
 }
 
-impl From<WebSocketServerFrame> for ServerFrameWire {
-    fn from(frame: WebSocketServerFrame) -> Self {
-        match frame {
+impl TryFrom<WebSocketServerFrame> for ServerFrameWire {
+    type Error = &'static str;
+    fn try_from(frame: WebSocketServerFrame) -> std::result::Result<Self, &'static str> {
+        Ok(match frame {
             WebSocketServerFrame::Challenge {
                 connection_id,
                 nonce,
@@ -990,72 +1000,64 @@ impl From<WebSocketServerFrame> for ServerFrameWire {
                 expires_at,
             },
             WebSocketServerFrame::Welcome {
-                connection_id,
                 limits,
                 authentication_expires_at,
             } => Self::Welcome {
-                connection_id,
                 limits,
                 authentication_expires_at,
             },
-            WebSocketServerFrame::Opened {
-                channel_id,
-                operation_id,
-            } => Self::Opened {
-                channel_id,
-                operation_id,
-            },
+            WebSocketServerFrame::Opened { channel_id } => Self::Opened { channel_id },
             WebSocketServerFrame::Data {
                 channel_id,
                 payload,
-            } => Self::Data {
-                channel_id,
-                payload,
-            },
+            } => Self::Data(match payload {
+                WebSocketDataPayload::Account(payload) => DataBodyWire::Account {
+                    channel_id,
+                    payload,
+                },
+                WebSocketDataPayload::Events(payload) => DataBodyWire::Events {
+                    channel_id,
+                    payload,
+                },
+                WebSocketDataPayload::Signal(frame) => {
+                    let SignalStreamFrame::Signal {
+                        envelope,
+                        delivery_authority,
+                    } = *frame
+                    else {
+                        return Err("signal control cannot be sent as data");
+                    };
+                    DataBodyWire::Signal {
+                        channel_id,
+                        payload: Box::new(envelope),
+                        delivery_authority: Box::new(delivery_authority),
+                    }
+                }
+            }),
             WebSocketServerFrame::ChannelControl {
-                frame_scope,
                 channel_id,
                 payload,
             } => Self::Control(ControlBodyWire::Channel {
-                frame_scope,
                 channel_id,
                 payload,
             }),
-            WebSocketServerFrame::ConnectionControl {
-                frame_scope,
-                payload,
-            } => Self::Control(ControlBodyWire::Connection {
-                frame_scope,
-                payload,
-            }),
-            WebSocketServerFrame::ChannelError {
-                frame_scope,
-                channel_id,
-                error,
-            } => Self::Error(ErrorBodyWire::Channel {
-                frame_scope,
-                channel_id,
-                error,
-            }),
-            WebSocketServerFrame::ConnectionError { frame_scope, error } => {
-                Self::Error(ErrorBodyWire::Connection { frame_scope, error })
+            WebSocketServerFrame::ConnectionControl { payload } => {
+                Self::Control(ControlBodyWire::Connection { payload })
+            }
+            WebSocketServerFrame::ChannelError { channel_id, error } => {
+                Self::Error(ErrorBodyWire::Channel { channel_id, error })
+            }
+            WebSocketServerFrame::ConnectionError { error } => {
+                Self::Error(ErrorBodyWire::Connection { error })
             }
             WebSocketServerFrame::Closed { channel_id, reason } => {
                 Self::Closed { channel_id, reason }
             }
             WebSocketServerFrame::Ping { ping_id, sent_at } => Self::Ping { ping_id, sent_at },
-            WebSocketServerFrame::ReauthRequired {
-                connection_id,
-                nonce,
-                expires_at,
-                reason,
-            } => Self::ReauthRequired {
-                connection_id,
-                nonce,
-                expires_at,
-                reason,
-            },
-        }
+            WebSocketServerFrame::ReauthRequired { nonce, expires_at } => {
+                Self::ReauthRequired { nonce, expires_at }
+            }
+        })
     }
 }
 
@@ -1072,69 +1074,61 @@ impl From<ServerFrameWire> for WebSocketServerFrame {
                 expires_at,
             },
             ServerFrameWire::Welcome {
-                connection_id,
                 limits,
                 authentication_expires_at,
             } => Self::Welcome {
-                connection_id,
                 limits,
                 authentication_expires_at,
             },
-            ServerFrameWire::Opened {
-                channel_id,
-                operation_id,
-            } => Self::Opened {
-                channel_id,
-                operation_id,
-            },
-            ServerFrameWire::Data {
-                channel_id,
-                payload,
-            } => Self::Data {
-                channel_id,
-                payload,
+            ServerFrameWire::Opened { channel_id } => Self::Opened { channel_id },
+            ServerFrameWire::Data(data) => match data {
+                DataBodyWire::Account {
+                    channel_id,
+                    payload,
+                } => Self::Data {
+                    channel_id,
+                    payload: WebSocketDataPayload::Account(payload),
+                },
+                DataBodyWire::Events {
+                    channel_id,
+                    payload,
+                } => Self::Data {
+                    channel_id,
+                    payload: WebSocketDataPayload::Events(payload),
+                },
+                DataBodyWire::Signal {
+                    channel_id,
+                    payload,
+                    delivery_authority,
+                } => Self::Data {
+                    channel_id,
+                    payload: WebSocketDataPayload::Signal(Box::new(SignalStreamFrame::signal(
+                        *payload,
+                        *delivery_authority,
+                    ))),
+                },
             },
             ServerFrameWire::Control(ControlBodyWire::Channel {
-                frame_scope,
                 channel_id,
                 payload,
             }) => Self::ChannelControl {
-                frame_scope,
                 channel_id,
                 payload,
             },
-            ServerFrameWire::Control(ControlBodyWire::Connection {
-                frame_scope,
-                payload,
-            }) => Self::ConnectionControl {
-                frame_scope,
-                payload,
-            },
-            ServerFrameWire::Error(ErrorBodyWire::Channel {
-                frame_scope,
-                channel_id,
-                error,
-            }) => Self::ChannelError {
-                frame_scope,
-                channel_id,
-                error,
-            },
-            ServerFrameWire::Error(ErrorBodyWire::Connection { frame_scope, error }) => {
-                Self::ConnectionError { frame_scope, error }
+            ServerFrameWire::Control(ControlBodyWire::Connection { payload }) => {
+                Self::ConnectionControl { payload }
+            }
+            ServerFrameWire::Error(ErrorBodyWire::Channel { channel_id, error }) => {
+                Self::ChannelError { channel_id, error }
+            }
+            ServerFrameWire::Error(ErrorBodyWire::Connection { error }) => {
+                Self::ConnectionError { error }
             }
             ServerFrameWire::Closed { channel_id, reason } => Self::Closed { channel_id, reason },
             ServerFrameWire::Ping { ping_id, sent_at } => Self::Ping { ping_id, sent_at },
-            ServerFrameWire::ReauthRequired {
-                connection_id,
-                nonce,
-                expires_at,
-                reason,
-            } => Self::ReauthRequired {
-                connection_id,
-                nonce,
-                expires_at,
-                reason,
-            },
+            ServerFrameWire::ReauthRequired { nonce, expires_at } => {
+                Self::ReauthRequired { nonce, expires_at }
+            }
         }
     }
 }
@@ -1144,7 +1138,9 @@ impl Serialize for WebSocketServerFrame {
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
-        ServerFrameWire::from(self.clone()).serialize(serializer)
+        ServerFrameWire::try_from(self.clone())
+            .map_err(serde::ser::Error::custom)?
+            .serialize(serializer)
     }
 }
 
@@ -1191,23 +1187,12 @@ impl WebSocketServerFrame {
                 connection_id,
                 nonce,
                 ..
-            }
-            | Self::ReauthRequired {
-                connection_id,
-                nonce,
-                ..
             } => {
                 validate_websocket_opaque_id(connection_id, "connection_id")?;
                 validate_websocket_opaque_id(nonce, "nonce")?;
             }
-            Self::Welcome {
-                connection_id,
-                limits,
-                ..
-            } => {
-                validate_websocket_opaque_id(connection_id, "connection_id")?;
-                limits.validate()?;
-            }
+            Self::ReauthRequired { nonce, .. } => validate_websocket_opaque_id(nonce, "nonce")?,
+            Self::Welcome { limits, .. } => limits.validate()?,
             Self::Data { payload, .. } => payload.validate()?,
             Self::ChannelControl { payload, .. } => payload.validate()?,
             Self::ConnectionControl { payload, .. } => payload.validate()?,
@@ -1244,6 +1229,7 @@ pub enum WebSocketClientFrame {
     },
     Close {
         channel_id: String,
+        #[serde(rename = "reason_code")]
         reason: WebSocketCloseReason,
     },
     Pong {
@@ -1271,6 +1257,7 @@ enum ClientFrameWire {
     },
     Close {
         channel_id: String,
+        #[serde(rename = "reason_code")]
         reason: WebSocketCloseReason,
     },
     Pong {
@@ -1511,32 +1498,15 @@ impl WebSocketConnectionState {
                 self.connection_id = Some(connection_id.clone());
                 self.phase = WebSocketConnectionPhase::AwaitingAuthentication;
             }
-            WebSocketServerFrame::Welcome {
-                connection_id,
-                limits,
-                ..
-            } => {
+            WebSocketServerFrame::Welcome { limits, .. } => {
                 if self.phase != WebSocketConnectionPhase::AwaitingAuthentication {
                     return Err(protocol_error("welcome arrived out of order"));
-                }
-                if self.connection_id.as_deref() != Some(connection_id.as_str()) {
-                    return Err(protocol_error(
-                        "welcome names a different connection_id than the challenge",
-                    ));
                 }
                 self.limits = Some(*limits);
                 self.phase = WebSocketConnectionPhase::Ready;
             }
-            WebSocketServerFrame::Opened {
-                channel_id,
-                operation_id,
-            } => {
-                let channel = self.require_open_channel_mut(channel_id)?;
-                if channel.operation_id != *operation_id {
-                    return Err(protocol_error(
-                        "opened names a different operation than the open request",
-                    ));
-                }
+            WebSocketServerFrame::Opened { channel_id } => {
+                self.require_open_channel_mut(channel_id)?;
             }
             WebSocketServerFrame::Data {
                 channel_id,
@@ -1594,11 +1564,9 @@ impl WebSocketConnectionState {
                 self.require_channel_mut(channel_id)?.closed = true;
             }
             WebSocketServerFrame::Ping { .. } => {}
-            WebSocketServerFrame::ReauthRequired { connection_id, .. } => {
-                if self.connection_id.as_deref() != Some(connection_id.as_str()) {
-                    return Err(protocol_error(
-                        "reauth_required names a different connection_id",
-                    ));
+            WebSocketServerFrame::ReauthRequired { .. } => {
+                if self.phase != WebSocketConnectionPhase::Ready {
+                    return Err(protocol_error("reauth_required arrived out of order"));
                 }
                 self.phase = WebSocketConnectionPhase::AwaitingAuthentication;
             }
@@ -1635,7 +1603,7 @@ impl WebSocketConnectionState {
 fn data_payload_cursor(payload: &WebSocketDataPayload) -> Option<String> {
     match payload {
         WebSocketDataPayload::Account(frame) => frame.cursor.clone(),
-        WebSocketDataPayload::Events(frame) => frame.cursor.clone(),
+        WebSocketDataPayload::Events(_) => None,
         WebSocketDataPayload::Signal(_) => None,
     }
 }
@@ -1706,7 +1674,7 @@ mod tests {
     fn shared_controls_use_the_opened_channel_schema() {
         let ingress = WebSocketFrameIngress::new(262_144, None);
         for kind in ["checkpoint", "catchup_complete"] {
-            let bytes=serde_json::to_vec(&serde_json::json!({"kind":"control","frame_scope":"channel","channel_id":"events","payload":{"kind":kind,"cursor":"ak:cursor:opaque-resume"}})).unwrap();
+            let bytes=serde_json::to_vec(&serde_json::json!({"kind":"control","channel_id":"events","payload":{"kind":kind,"cursor":"ak:cursor:opaque-resume"}})).unwrap();
             let frame = ingress
                 .decode_server_frame_for_channels(&bytes, |_| {
                     Some(WebSocketOperationId::CommittedEventStreamSubscribe)
@@ -1728,7 +1696,12 @@ mod tests {
             );
         }
         for &operation in WebSocketOperationId::ALL {
-            let frame=ingress.decode_server_frame_for_channels(br#"{"kind":"control","frame_scope":"channel","channel_id":"known","payload":{"kind":"unauthorized"}}"#, |_|Some(operation)).unwrap();
+            let frame = ingress
+                .decode_server_frame_for_channels(
+                    br#"{"kind":"control","channel_id":"known","payload":{"kind":"unauthorized"}}"#,
+                    |_| Some(operation),
+                )
+                .unwrap();
             match (operation, frame) {
                 (
                     WebSocketOperationId::AccountStreamSubscribe,
@@ -1754,7 +1727,7 @@ mod tests {
                 _ => panic!("control was assigned by union order"),
             }
         }
-        assert!(ingress.decode_server_frame_for_channels(br#"{"kind":"control","frame_scope":"channel","channel_id":"known","payload":{"kind":"checkpoint","cursor":"opaque-resume","cursor":"duplicate"}}"#, |_|Some(WebSocketOperationId::CommittedEventStreamSubscribe)).is_err());
+        assert!(ingress.decode_server_frame_for_channels(br#"{"kind":"control","channel_id":"known","payload":{"kind":"checkpoint","cursor":"opaque-resume","cursor":"duplicate"}}"#, |_|Some(WebSocketOperationId::CommittedEventStreamSubscribe)).is_err());
     }
 
     #[test]
@@ -1851,7 +1824,6 @@ mod tests {
 
     fn welcome() -> WebSocketServerFrame {
         WebSocketServerFrame::Welcome {
-            connection_id: connection_id(),
             limits: limits(),
             authentication_expires_at: instant(),
         }
@@ -1871,6 +1843,7 @@ mod tests {
                 actor_ids: None,
                 after: None,
                 catchup: None,
+                include_authority_signatures: None,
             }),
         }
     }
@@ -1922,7 +1895,6 @@ mod tests {
         let mut state = ready();
         let frame = WebSocketServerFrame::Opened {
             channel_id: "c9".to_owned(),
-            operation_id: WebSocketOperationId::CommittedEventStreamSubscribe,
         };
         assert!(
             state
@@ -2010,15 +1982,14 @@ mod tests {
         state
             .observe_server(&WebSocketServerFrame::Opened {
                 channel_id: "c1".to_owned(),
-                operation_id: WebSocketOperationId::CommittedEventStreamSubscribe,
             })
             .unwrap();
         state
             .observe_server(&WebSocketServerFrame::ChannelControl {
-                frame_scope: WebSocketChannelScope::Channel,
                 channel_id: "c1".to_owned(),
                 payload: WebSocketChannelControlPayload::Events(Box::new(
                     CommittedEventSubscribeFrame {
+                        stream_heads: None,
                         kind: CommittedEventSubscribeFrameKind::Checkpoint,
                         stream_ref: None,
                         cursor: Some("ak:cursor:abc".to_owned()),
@@ -2030,7 +2001,6 @@ mod tests {
             .unwrap();
         state
             .observe_server(&WebSocketServerFrame::ConnectionControl {
-                frame_scope: WebSocketConnectionScope::Connection,
                 payload: WebSocketConnectionDrainPayload {
                     kind: WebSocketDrainMarker::Drain,
                     reconnect_after_ms: 2_000,
@@ -2056,6 +2026,7 @@ mod tests {
 
         let payload =
             WebSocketChannelControlPayload::Events(Box::new(CommittedEventSubscribeFrame {
+                stream_heads: None,
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
                 stream_ref: None,
                 cursor: None,
@@ -2097,7 +2068,6 @@ mod tests {
         let value = serde_json::to_value(challenge()).unwrap();
         assert_eq!(value["kind"], json!("challenge"));
         let control = serde_json::to_value(WebSocketServerFrame::ConnectionControl {
-            frame_scope: WebSocketConnectionScope::Connection,
             payload: WebSocketConnectionDrainPayload {
                 kind: WebSocketDrainMarker::Drain,
                 reconnect_after_ms: 0,
@@ -2107,19 +2077,14 @@ mod tests {
         })
         .unwrap();
         assert_eq!(control["kind"], json!("control"));
-        assert_eq!(control["frame_scope"], json!("connection"));
+        assert!(control.get("frame_scope").is_none());
         assert_eq!(control["payload"]["kind"], json!("drain"));
     }
 
-    /// `control` and `error` each tag two variants in the schema, and
-    /// `frame_scope` -- not `kind` -- says which. A reader that resolves on the
-    /// tag alone routes every connection-scoped drain into the channel arm,
-    /// where it fails for a missing `channel_id` that was never meant to be
-    /// there, so the connection scope is round-tripped explicitly.
+    /// Channel scope is indicated by channel_id alone.
     #[test]
-    fn a_shared_kind_tag_is_disambiguated_by_frame_scope() {
+    fn a_shared_kind_tag_is_disambiguated_by_channel_id() {
         let frame = WebSocketServerFrame::ConnectionControl {
-            frame_scope: WebSocketConnectionScope::Connection,
             payload: WebSocketConnectionDrainPayload {
                 kind: WebSocketDrainMarker::Drain,
                 reconnect_after_ms: 0,
@@ -2191,10 +2156,10 @@ mod tests {
             })
             .unwrap();
         let frame = WebSocketServerFrame::ChannelControl {
-            frame_scope: WebSocketChannelScope::Channel,
             channel_id: "signal-1".to_owned(),
             payload: WebSocketChannelControlPayload::Events(Box::new(
                 CommittedEventSubscribeFrame {
+                    stream_heads: None,
                     kind: CommittedEventSubscribeFrameKind::Checkpoint,
                     stream_ref: None,
                     cursor: Some("ak:cursor:ZXZlbnRzLWN1cnNvci0wMDAx".to_owned()),
@@ -2212,13 +2177,15 @@ mod tests {
         );
         assert!(!state.channel("signal-1").unwrap().closed);
 
-        let heartbeat = br#"{"channel_id":"signal-1","frame_scope":"channel","kind":"control","payload":{"kind":"heartbeat"}}"#;
+        let heartbeat =
+            br#"{"channel_id":"signal-1","kind":"control","payload":{"kind":"heartbeat"}}"#;
         let parsed = WebSocketFrameIngress::new(4096, None)
             .decode_server_frame(heartbeat)
             .unwrap();
         state.observe_server(&parsed).unwrap();
 
-        let wire = br#"{"channel_id":"signal-1","frame_scope":"channel","kind":"control","payload":{"kind":"resync_required"}}"#;
+        let wire =
+            br#"{"channel_id":"signal-1","kind":"control","payload":{"kind":"resync_required"}}"#;
         let parsed = WebSocketFrameIngress::new(4096, None)
             .decode_server_frame(wire)
             .unwrap();

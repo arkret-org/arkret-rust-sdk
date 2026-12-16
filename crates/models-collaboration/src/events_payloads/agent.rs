@@ -319,6 +319,7 @@ pub enum AgentKeyRuntimeAttestationKind {
 pub struct AgentKeySupersession {
     #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
     pub key_id: NonEmptyString,
+    #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
 }
 

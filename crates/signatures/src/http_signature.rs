@@ -1978,8 +1978,11 @@ mod canonical_ingress_order_tests {
             encoded,
             body,
             &SigningKey::from_bytes(&[22; 32]).verifying_key(),
-            &SignatureVerificationPolicy::for_scenario(HttpSignatureScenario::MimiProviderV1, &[])
-                .unwrap(),
+            &SignatureVerificationPolicy::for_scenario(
+                HttpSignatureScenario::ServiceToServiceV1,
+                &["content-digest", "provider-id"],
+            )
+            .unwrap(),
             1_800_000_000,
         )
     }
@@ -2051,8 +2054,8 @@ mod canonical_ingress_order_tests {
                     .collect(),
                 body_digest: Some(digest),
             },
-            HttpSignatureScenario::MimiProviderV1,
-            &[],
+            HttpSignatureScenario::ServiceToServiceV1,
+            &["content-digest", "provider-id"],
             "sig1",
             "did:web:provider.example#key",
             1_800_000_000,

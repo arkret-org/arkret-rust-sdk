@@ -5,16 +5,11 @@ use arkret_models_collaboration::account_lifecycle::{
 };
 use arkret_wire::{ServiceOperationId, SessionGrantId};
 
-use crate::{Auth, Client, DpopAuth, Error, Result};
+use crate::{Auth, Client, Error, Result};
 
-const OPERATION: ServiceOperationId = ServiceOperationId::GateAccountCommandRevokeSessionV1;
+const OPERATION: ServiceOperationId = ServiceOperationId::GateAccountSessionGrantCommandRevokeV1;
 
-/// One immutable revocation attempt, including its operation identity.
-///
-/// Retain this value to retry a lost response. Without an inner lifecycle
-/// proof, the DPoP jti is the issuer's request identity and must remain fixed.
-/// Creating another attempt starts another operation. This in-memory handle
-/// does not provide persistence across a client process restart.
+/// Retries retain the request ID and canonical bytes and generate fresh DPoP proofs.
 #[derive(Clone)]
 pub struct SessionGrantRevokeAttempt {
     client: Client,
@@ -74,19 +69,10 @@ impl Client {
                 "session revoke requires a DPoP SessionGrant".into(),
             ));
         };
-        let token = auth.access_token().ok_or_else(|| {
+        auth.access_token().ok_or_else(|| {
             Error::Protocol("session revoke requires a DPoP SessionGrant token".into())
         })?;
-        let mut client = self.clone();
-        if request.proof.is_none() {
-            let target = self
-                .base_url
-                .join(OPERATION.descriptor().http_path.trim_start_matches('/'))?;
-            let proof = auth.proof_for(&crate::request::http_method(OPERATION), &target)?;
-            client.auth = Some(Auth::Dpop(DpopAuth::with_dpop_token(token, move |_| {
-                Ok(proof.clone())
-            })));
-        }
+        let client = self.clone();
         let expected_grant =
             if request.target_device_id.is_some() || request.all_sessions == Some(true) {
                 None

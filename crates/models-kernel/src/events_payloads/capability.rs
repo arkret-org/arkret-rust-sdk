@@ -17,6 +17,9 @@ impl CapabilityGrantPayload {
 impl CapabilityGrantCreateBody {
     pub fn validate_action_constraints(&self) -> Result<()> {
         validate_ghost_lookup(&self.actions, &self.subject, &self.constraints)?;
+        for constraint in &self.constraints {
+            constraint.validate_approval_actions(&self.actions)?;
+        }
         if self
             .actions
             .iter()

@@ -26,6 +26,17 @@ class SchemaStructGateTests(unittest.TestCase):
             }], 'exemptions': []}), encoding='utf-8')
             return validate(registry, schemas, root)
 
+    def test_transparent_wrapper_compares_the_inner_object(self):
+        carrier = "#[derive(Serialize)] pub struct Inner { id: String }"
+        wrapper = "#[derive(Serialize)] #[serde(transparent)] pub struct Payload { pub event: Inner }"
+        mapping = {"transparent_carrier": "crates/models/src/lib.rs::Inner"}
+        self.assertFalse(self.representation_fixture(carrier + wrapper, mapping, {"id": {}}))
+        self.assertTrue(self.representation_fixture(carrier + wrapper, mapping, {"event": {}}))
+        for broken in (wrapper.replace("event: Inner", "event: Other"),
+                       wrapper.replace("event: Inner", "event: Inner, extra: String"),
+                       wrapper.replace("#[serde(transparent)]", "")):
+            self.assertTrue(self.representation_fixture(carrier + broken, mapping, {"id": {}}))
+
     def test_closed_authority_branch_retains_common_fields_and_only_its_presence_bans(self):
         source = "#[derive(Serialize, Deserialize)] pub struct Payload { common: String, native: String }"
         props = {"common": {}, "native": {}, "legacy": {}}

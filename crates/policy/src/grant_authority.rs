@@ -12,7 +12,7 @@ use arkret_models_kernel::governance::grant_constraint::{
     GrantConstraintEffect, GrantConstraintKind, GrantConstraintSubkind, IssuerAuthorityRef,
     ManagedActorRole,
 };
-use arkret_wire::{ActorId, CapabilityActionId, EvaluationClass, GrantId, WireResourceSelector};
+use arkret_wire::{ActorId, CapabilityActionId, GrantId, WireResourceSelector};
 use chrono::{DateTime, Utc};
 
 use crate::grant_evaluation::resource_selector_covers;
@@ -222,7 +222,6 @@ pub fn validate_managed_service_sources(
         {
             return Err(AuthorityError::Coverage);
         }
-        admission::check_delegation_scope(parent, child, Some(subject))?;
         let source = binding(&parent.constraints).ok_or(AuthorityError::Constraints)?;
         if source.executed_by.as_ref() != Some(&child.issuer_id)
             || !retained(source, child_binding, subject)
@@ -296,7 +295,6 @@ fn binding(constraints: &[GrantConstraint]) -> Option<&GrantConstraint> {
     (found.next().is_none()
         && binding.constraint_kind == GrantConstraintKind::AuthorityControl
         && binding.effect == GrantConstraintEffect::Allow
-        && binding.evaluation_class == Some(EvaluationClass::GrantLocal)
         && binding.applet_id.is_some()
         && binding.registration_epoch.is_some())
     .then_some(binding)
@@ -379,7 +377,7 @@ pub fn current_sources<'g>(
         at,
         root_current,
         SourceWindow::Action,
-        None,
+        &BTreeMap::new(),
     )
 }
 
@@ -409,11 +407,34 @@ pub fn current_candidate_sources<'g>(
         at,
         root_current,
         SourceWindow::TerminalCandidate,
-        None,
+        &BTreeMap::new(),
     )
 }
 
-#[allow(
+/// Verify independently supplied issuer-path obligations against each contributing
+/// historical edge. A path cannot replace the current grant/actor/authority checks.
+pub fn current_sources_with_issuer_paths<'g>(
+    grant: &'g CapabilityGrant,
+    action: &str,
+    target: &WireResourceSelector,
+    grants: &'g BTreeMap<GrantId, CapabilityGrant>,
+    at: DateTime<Utc>,
+    root_current: impl Fn(&IssuerAuthorityRef) -> bool,
+    paths: &BTreeMap<GrantId, Vec<arkret_wire::DidCoreId>>,
+) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
+    sources_with_window(
+        grant,
+        action,
+        target,
+        grants,
+        at,
+        root_current,
+        SourceWindow::Action,
+        paths,
+    )
+}
+
+#[expect(
     clippy::too_many_arguments,
     reason = "Source selection binds the full operation and its evaluation window and issuer."
 )]
@@ -425,7 +446,7 @@ fn sources_with_window<'g, 'a>(
     at: DateTime<Utc>,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
     window: SourceWindow,
-    prospective_issuer: Option<&ActorId>,
+    paths: &BTreeMap<GrantId, Vec<arkret_wire::DidCoreId>>,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
     if !contributes(grant, action, target) {
         return Err(AuthorityError::Coverage);
@@ -442,23 +463,14 @@ fn sources_with_window<'g, 'a>(
             window,
             output,
             &mut Vec::new(),
-            prospective_issuer,
+            paths,
             verify_paths,
         )
     };
     let mut output = BTreeMap::new();
     walk_sources(&mut output, false)?;
     // Unconstrained diamonds need only the distinct records. Enumerate branches
-    // only when an applicable original edge actually carries a path obligation.
-    if matches!(window, SourceWindow::Action)
-        && output.iter().any(|((_, source_action), parent)| {
-            (parent.id != grant.id || prospective_issuer.is_some())
-                && parent
-                    .constraints
-                    .iter()
-                    .any(|rule| path_applies(rule, source_action))
-        })
-    {
+    if !paths.is_empty() && matches!(window, SourceWindow::Action) {
         walk_sources(&mut output, true)?;
     }
     let mut sources = output
@@ -482,7 +494,7 @@ fn walk<'g, 'a>(
     window: SourceWindow,
     output: &mut BTreeMap<(GrantId, &'a str), &'g CapabilityGrant>,
     route: &mut Vec<(&'g CapabilityGrant, &'a str)>,
-    prospective_issuer: Option<&ActorId>,
+    paths: &BTreeMap<GrantId, Vec<arkret_wire::DidCoreId>>,
     verify_paths: bool,
 ) -> Result<(), AuthorityError> {
     if !(1..=4).contains(&grant.authority_depth) {
@@ -534,7 +546,7 @@ fn walk<'g, 'a>(
                     return Err(AuthorityError::Closed);
                 }
                 if verify_paths {
-                    check_route(route, prospective_issuer)?;
+                    check_route(route, paths)?;
                 }
                 // This immutable source was qualified at creation, including
                 // any registered profile issuer-action mapping and evidence.
@@ -576,7 +588,7 @@ fn walk<'g, 'a>(
                     SourceWindow::Action,
                     output,
                     route,
-                    prospective_issuer,
+                    paths,
                     verify_paths,
                 )?;
                 contributed = true;
@@ -601,39 +613,26 @@ fn issuer_did(actor: &ActorId) -> &arkret_wire::DidCoreId {
 
 // The walk collects one verified branch from terminal to root. Each rule sees
 // only the prefix ending at the child of the grant carrying that rule.
-fn path_applies(rule: &GrantConstraint, action: &str) -> bool {
-    rule.constraint_kind == GrantConstraintKind::AuthorityControl
-        && rule.constraint_subkind.is_none()
-        && rule.effect == GrantConstraintEffect::Allow
-        && !rule.authority_path_ids.is_empty()
-        && (rule.applies_to_actions.is_empty()
-            || rule.applies_to_actions.iter().any(|a| a == action))
-}
-
 fn check_route(
     route: &[(&CapabilityGrant, &str)],
-    prospective: Option<&ActorId>,
+    paths: &BTreeMap<GrantId, Vec<arkret_wire::DidCoreId>>,
 ) -> Result<(), AuthorityError> {
     let mut branch = route.iter().rev().peekable();
     let mut issuers = Vec::with_capacity(route.len() + 1);
-    while let Some((parent, action)) = branch.next() {
+    while let Some((parent, _)) = branch.next() {
         issuers.push(issuer_did(&parent.issuer_id));
-        let Some(next) = branch
-            .peek()
-            .map(|(child, _)| &child.issuer_id)
-            .or(prospective)
-        else {
+        let Some(next) = branch.peek().map(|(child, _)| &child.issuer_id) else {
             break;
         };
-        for rule in &parent.constraints {
-            if path_applies(rule, action)
-                && !rule.authority_path_ids.iter().eq(issuers
-                    .iter()
-                    .copied()
-                    .chain(std::iter::once(issuer_did(next))))
-            {
-                return Err(AuthorityError::PathMismatch);
-            }
+        // An empty declaration carries no DID restriction (path_empty).
+        // Still walk every edge and check every nonempty declaration.
+        if let Some(required) = paths.get(&parent.id).filter(|path| !path.is_empty())
+            && !required.iter().eq(issuers
+                .iter()
+                .copied()
+                .chain(std::iter::once(issuer_did(next))))
+        {
+            return Err(AuthorityError::PathMismatch);
         }
     }
     Ok(())

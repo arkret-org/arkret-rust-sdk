@@ -170,6 +170,7 @@ struct AgentSessionRefreshRequestDigestInput<'a> {
     operation: &'static str,
     session_grant_digest: String,
     principal_id: &'a DidCoreId,
+    #[serde(rename = "agent_key_authorization_event_id")]
     agent_key_authorization_ref: &'a EventId,
     audience_id: &'a DidCoreId,
     verification_method: &'a DidUrl,
@@ -270,7 +271,7 @@ mod tests {
         let mut value = json!({
             "audience_id": AUDIENCE,
             "principal_id": PRINCIPAL,
-            "agent_key_authorization_ref": AUTHORIZATION,
+            "agent_key_authorization_event_id": AUTHORIZATION,
             "agent_session_refresh_proof": refresh_proof_value()
         });
         value["agent_session_refresh_proof"]["request_canonical_digest"] = serde_json::to_value(
@@ -371,7 +372,7 @@ mod tests {
             agent_refresh_value(),
             &[
                 "principal_id",
-                "agent_key_authorization_ref",
+                "agent_key_authorization_event_id",
                 "agent_session_refresh_proof",
             ],
         );

@@ -1,6 +1,4 @@
-//! Both sides of the Agent provision prepare/commit exchange follow the
-//! formal, closed two-phase request and the declared outcomes.
-
+//! A single provisioning command carries both originals. Only completion is a wire outcome.
 use std::fs;
 
 use arkret_models_collaboration::agent_operations::{
@@ -36,73 +34,76 @@ fn registry() -> arkret_schema::ProtocolSchemaRegistry {
     registry
 }
 
-fn birth_example() -> Value {
-    let suite =
+fn outcomes() -> Vec<Value> {
+    let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
             .unwrap();
-    suite["schema_validation_cases"]
+    fixture["schema_validation_cases"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "agent_provision_prepare_outcome_omits_unavailable_pcr_id")
-        .unwrap()["instance"]
-        .clone()
-}
-
-fn prepare_request() -> Value {
-    json!({
-        "phase": "prepare",
-        "operation_id": "ak:operation:01964137-0000-7000-8000-000000000000",
-        "idempotency_key": "agent-provision-1",
-        "did": birth_example()["did"],
-        "slug": "agent-one",
-        "requested_scope": {
-            "actions": ["ak.self.committed_event.read.scan.v1"],
-            "resources": [{"kind":"operation","operation":"ak.self.committed_event.read.scan.v1"}]
-        },
-        "controller_station_id": "ak:did_core:web:station.example"
-    })
-}
-
-fn outcome(status: &str) -> Value {
-    let suite =
-        arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
-            .unwrap();
-
-    suite["schema_validation_cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|case| {
-            case["instance"]["status"] == status
-                && case["name"]
-                    .as_str()
-                    .unwrap()
-                    .starts_with("agent_provision_")
+        .filter(|c| {
+            c["schema_ref"]
+                == "schemas/agent-operations.schema.json#/$defs/agent_provision_response_body"
         })
-        .unwrap()["instance"]
-        .clone()
+        .cloned()
+        .collect()
 }
 
 #[test]
-fn prepare_request_round_trips_and_forbids_commit_only_members() {
+fn one_closed_request_carries_both_original_event_submissions() {
+    // The independent envelope examples exercise shape only. They do not confer
+    // admission or prove that these two authors authorized the same birth.
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/event-acceptance-fixture.json")
+            .unwrap();
+    let original = |name: &str| {
+        fixture["event_cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap()["input"]
+            .clone()
+    };
+    let complete = outcomes()
+        .into_iter()
+        .find(|c| c["expect_valid"] == true)
+        .unwrap();
+    let birth = &complete["instance"];
+    let value = json!({
+        "agent_id": birth["agent_id"], "did": birth["did"],
+        "principal_control_realm_id":birth["principal_control_realm_id"],
+        "slug":"agent-one",
+        "requested_scope":{"actions":["ak.self.committed_event.read.scan.v1"],
+            "resources":[{"kind":"operation","operation":"ak.self.committed_event.read.scan.v1"}]},
+        "provision_event":{"event":original("agent_provision")},
+        "genesis_event":{"event":original("realm_create")}
+    });
     let registry = registry();
-    let value = prepare_request();
     registry
         .validate_value("test:agent-provision-request", &value)
         .unwrap();
     let typed: AgentProvisionRequestBody = serde_json::from_value(value.clone()).unwrap();
-    assert!(matches!(typed, AgentProvisionRequestBody::Prepare(_)));
-    assert_eq!(serde_json::to_value(typed).unwrap(), value);
-
+    assert_eq!(serde_json::to_value(&typed).unwrap(), value);
+    assert!(typed.validate().is_err());
     for member in [
-        "provision_event",
+        "phase",
+        "operation_id",
+        "idempotency_key",
         "allocation_handle",
-        "principal_control_realm_id",
+        "controller_station_id",
         "requested_scope_digest",
+        "genesis_event",
+        "provision_event",
+        "principal_control_realm_id",
     ] {
         let mut invalid = value.clone();
-        invalid[member] = json!("stale");
+        if invalid.get(member).is_some() {
+            invalid.as_object_mut().unwrap().remove(member);
+        } else {
+            invalid[member] = json!("retired");
+        }
         assert!(
             registry
                 .validate_value("test:agent-provision-request", &invalid)
@@ -117,28 +118,39 @@ fn prepare_request_round_trips_and_forbids_commit_only_members() {
 }
 
 #[test]
-fn three_outcomes_round_trip_flat_and_reject_cross_stage_members() {
+fn only_a_complete_accepted_genesis_is_a_provisioning_result() {
     let registry = registry();
-    for status in [
-        "awaiting_controller_event",
-        "awaiting_pcr_genesis",
-        "complete",
-    ] {
-        let value = outcome(status);
-        registry
-            .validate_value("test:agent-provision-outcome", &value)
-            .unwrap();
-        let typed: AgentProvisionResponseBody = serde_json::from_value(value.clone()).unwrap();
-        assert_eq!(serde_json::to_value(typed).unwrap(), value, "{status}");
+    let cases = outcomes();
+    assert_eq!(cases.len(), 4);
+    let mut completed = 0;
+    for case in cases {
+        let value = &case["instance"];
+        let expected = case["expect_valid"].as_bool().unwrap();
+        let schema = registry.validate_value("test:agent-provision-outcome", value);
+        let typed = serde_json::from_value::<AgentProvisionResponseBody>(value.clone());
+        assert_eq!(schema.is_ok(), expected, "{schema:?}");
+        assert_eq!(typed.is_ok(), expected, "{typed:?}");
+        if !expected {
+            continue;
+        }
+        completed += 1;
+        assert_eq!(value["status"], "complete");
+        assert_eq!(serde_json::to_value(typed.unwrap()).unwrap(), *value);
         for member in [
             "provision_ref",
             "controller_authorization_ref",
             "pairing_request_id",
             "pairing_code",
             "expires_at",
+            "allocation_handle",
+            "status",
         ] {
             let mut invalid = value.clone();
-            invalid[member] = json!("retired");
+            invalid[member] = if member == "status" {
+                json!("awaiting_did_binding")
+            } else {
+                json!("retired")
+            };
             assert!(
                 registry
                     .validate_value("test:agent-provision-outcome", &invalid)
@@ -147,27 +159,5 @@ fn three_outcomes_round_trip_flat_and_reject_cross_stage_members() {
             assert!(serde_json::from_value::<AgentProvisionResponseBody>(invalid).is_err());
         }
     }
-}
-
-#[test]
-fn awaiting_did_binding_cannot_claim_pairing_and_complete_cannot_keep_allocation() {
-    let registry = registry();
-    let mut premature = outcome("awaiting_pcr_genesis");
-    premature["status"] = json!("awaiting_did_binding");
-    premature["pairing_request_id"] = json!("pairing_request:01964137-0000-7000-8000-000000000000");
-    assert!(
-        registry
-            .validate_value("test:agent-provision-outcome", &premature)
-            .is_err()
-    );
-    assert!(serde_json::from_value::<AgentProvisionResponseBody>(premature).is_err());
-
-    let mut stale = outcome("complete");
-    stale["allocation_handle"] = json!("allocation_handle_01");
-    assert!(
-        registry
-            .validate_value("test:agent-provision-outcome", &stale)
-            .is_err()
-    );
-    assert!(serde_json::from_value::<AgentProvisionResponseBody>(stale).is_err());
+    assert_eq!(completed, 1);
 }

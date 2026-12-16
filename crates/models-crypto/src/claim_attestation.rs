@@ -6,7 +6,6 @@ pub fn validate_record(
     receipt: &crate::PeerKeyPackageClaimReceipt,
 ) -> Result<()> {
     attestation.validate_shape()?;
-    let request = &receipt.request;
     let endpoint_matches = match &attestation.endpoint {
         EndpointId::Device { device_id } => {
             record.device_id.as_ref() == Some(device_id)
@@ -31,12 +30,29 @@ pub fn validate_record(
         || attestation.source_station_id != receipt.source_id
         || attestation.claim_authority_ref != receipt.claim_authority_ref
         || attestation.claimed_at != receipt.claimed_at
-        || attestation.expires_at
-            != record
-                .expires_at
-                .min(receipt.expires_at)
-                .min(request.expires_at)
-        || attestation.leaf_allocation_digest != request.leaf_allocation_digest
+        || attestation.expires_at != record.expires_at.min(receipt.expires_at)
+    {
+        return Err(WireError::Protocol(
+            "portable claim differs from signed batch or record".into(),
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_record_for_request(
+    attestation: &KeyPackageClaimAttestation,
+    request: &crate::PeerKeyPackagesClaimFields,
+) -> Result<()> {
+    let digest = request
+        .leaf_allocation
+        .as_ref()
+        .map(arkret_canonical::canonical_sha256)
+        .transpose()?;
+    if attestation
+        .leaf_allocation_digest
+        .as_ref()
+        .map(arkret_wire::Hash::as_str)
+        != digest.as_deref()
         || attestation.target_membership_commit_id != request.target_membership_commit_id
         || attestation.intended_scope != request.intended_scope
         || attestation.mls_group_id != request.mls_group_id

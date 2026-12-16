@@ -100,8 +100,9 @@ pub struct E2eeEffect {
     pub mls_join_required: bool,
     pub plaintext_access: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "authorization_event_ids")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub authorization_refs: Option<Vec<CommittedEventRef>>,
+    pub authorization_refs: Option<Vec<EventId>>,
 }
 
 /// Counterpart: `applet-install-plan.schema.json#/$defs/planned_event`.
@@ -140,12 +141,10 @@ pub struct NamespaceConflict {
 #[serde(deny_unknown_fields)]
 pub struct WidgetEffect {
     pub widget_allowed: bool,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
-    )]
-    pub policy_event_ref: Option<Option<EventId>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "policy_event_id")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub policy_event_ref: Option<EventId>,
 }
 
 /// Counterpart: `applet-edge-operations.schema.json#/$defs/external_ref`.

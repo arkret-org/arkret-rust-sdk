@@ -25,93 +25,92 @@ use crate::mls_records::MlsKeyPackageRecord;
 
 /// Counterpart for `keypackage-operations.schema.json#/$defs/keypackages_upload_request_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, try_from = "UploadBodyWire")]
 pub struct KeyPackagesUploadRequestBody {
     pub actor_id: ActorId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub agent_verification_method: Option<DidUrl>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub agent_key_authorize_event_id: Option<EventId>,
+    #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
     pub keypackages: Vec<KeyPackageUploadEntry>,
-    #[serde(serialize_with = "write_signature::serialize")]
-    pub endpoint_signature: KeyOperationSignature,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "deserialize_upload_expiry_canonical_timestamp"
+    )]
     pub expires_at: Option<DateTime<Utc>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub strand_id: Option<StrandId>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub mls_group_id: Option<MlsGroupId>,
 }
 
-/// Canonical unsigned projection for
-/// `ak.self.keys.keypackages.upload.create.v1`.
-///
-/// The request-level signature is absent by construction, so producers and
-/// verifiers cannot accidentally sign different upload shapes.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeyPackagesUploadFields {
-    pub actor_id: ActorId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub device_id: Option<DeviceId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent_verification_method: Option<DidUrl>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent_key_authorize_event_id: Option<EventId>,
-    pub keypackages: Vec<KeyPackageUploadEntry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub strand_id: Option<StrandId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mls_group_id: Option<MlsGroupId>,
-}
-
-// A missing optional member stays absent. Explicit null cannot be collapsed
-// into absence because the complete upload object is the signing transcript.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct KeyPackagesUploadWire {
+struct UploadBodyWire {
     actor_id: ActorId,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     device_id: Option<DeviceId>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     agent_verification_method: Option<DidUrl>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     agent_key_authorize_event_id: Option<EventId>,
+    #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
     keypackages: Vec<KeyPackageUploadEntry>,
-    #[serde(default, deserialize_with = "write_signature::optional")]
-    endpoint_signature: Option<KeyOperationSignature>,
     #[serde(
         default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "deserialize_upload_expiry_canonical_timestamp"
     )]
     expires_at: Option<DateTime<Utc>>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     strand_id: Option<StrandId>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     mls_group_id: Option<MlsGroupId>,
+}
+impl TryFrom<UploadBodyWire> for KeyPackagesUploadRequestBody {
+    type Error = &'static str;
+    fn try_from(wire: UploadBodyWire) -> Result<Self, Self::Error> {
+        let body = Self {
+            actor_id: wire.actor_id,
+            device_id: wire.device_id,
+            agent_verification_method: wire.agent_verification_method,
+            agent_key_authorize_event_id: wire.agent_key_authorize_event_id,
+            keypackages: wire.keypackages,
+            endpoint_auth_bundles: wire.endpoint_auth_bundles,
+            expires_at: wire.expires_at,
+            strand_id: wire.strand_id,
+            mls_group_id: wire.mls_group_id,
+        };
+        body.validate_shape()?;
+        Ok(body)
+    }
 }
 
 // A missing Agent device selector defaults to an empty vector. A present
@@ -192,87 +191,7 @@ where
     arkret_canonical::serde_helpers::canonical_timestamp::deserialize(deserializer).map(Some)
 }
 
-impl KeyPackagesUploadWire {
-    fn into_unsigned(self) -> KeyPackagesUploadFields {
-        KeyPackagesUploadFields {
-            actor_id: self.actor_id,
-            device_id: self.device_id,
-            agent_verification_method: self.agent_verification_method,
-            agent_key_authorize_event_id: self.agent_key_authorize_event_id,
-            keypackages: self.keypackages,
-            expires_at: self.expires_at,
-            strand_id: self.strand_id,
-            mls_group_id: self.mls_group_id,
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for KeyPackagesUploadRequestBody {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let mut wire = KeyPackagesUploadWire::deserialize(deserializer)?;
-        let signature = wire
-            .endpoint_signature
-            .take()
-            .ok_or_else(|| serde::de::Error::missing_field("endpoint_signature"))?;
-        let body = wire.into_unsigned().into_signed(signature);
-        body.validate_shape().map_err(serde::de::Error::custom)?;
-        Ok(body)
-    }
-}
-
-impl<'de> Deserialize<'de> for KeyPackagesUploadFields {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = KeyPackagesUploadWire::deserialize(deserializer)?;
-        if wire.endpoint_signature.is_some() {
-            return Err(serde::de::Error::custom(
-                "unsigned upload forbids endpoint_signature",
-            ));
-        }
-        let unsigned = wire.into_unsigned();
-        unsigned
-            .validate_shape()
-            .map_err(serde::de::Error::custom)?;
-        Ok(unsigned)
-    }
-}
-
 impl KeyPackagesUploadRequestBody {
-    pub fn validate_shape(&self) -> Result<(), &'static str> {
-        self.unsigned().validate_shape()?;
-        if self
-            .endpoint_signature
-            .signature_algorithm
-            .as_ref()
-            .is_some_and(|algorithm| algorithm.as_str() != "Ed25519")
-        {
-            return Err("KeyPackage upload signature_algorithm must be Ed25519");
-        }
-        if self
-            .agent_verification_method
-            .as_ref()
-            .is_some_and(|method| self.endpoint_signature.kid.as_str() != method.as_str())
-        {
-            return Err("Agent KeyPackage upload signer must match its endpoint method");
-        }
-        Ok(())
-    }
-
-    #[must_use]
-    pub fn unsigned(&self) -> KeyPackagesUploadFields {
-        KeyPackagesUploadFields {
-            actor_id: self.actor_id.clone(),
-            device_id: self.device_id.clone(),
-            agent_verification_method: self.agent_verification_method.clone(),
-            agent_key_authorize_event_id: self.agent_key_authorize_event_id.clone(),
-            keypackages: self.keypackages.clone(),
-            expires_at: self.expires_at,
-            strand_id: self.strand_id.clone(),
-            mls_group_id: self.mls_group_id.clone(),
-        }
-    }
-}
-
-impl KeyPackagesUploadFields {
     pub fn validate_shape(&self) -> Result<(), &'static str> {
         validate_keypackage_account_actor(&self.actor_id)?;
         if self.keypackages.is_empty() {
@@ -293,24 +212,6 @@ impl KeyPackagesUploadFields {
         ) {
             (Some(_), None, None) | (None, Some(_), Some(_)) => Ok(()),
             _ => Err("KeyPackage upload must select exactly one Human-device or Agent endpoint"),
-        }
-    }
-
-    #[must_use]
-    pub fn into_signed(
-        self,
-        endpoint_signature: KeyOperationSignature,
-    ) -> KeyPackagesUploadRequestBody {
-        KeyPackagesUploadRequestBody {
-            actor_id: self.actor_id,
-            device_id: self.device_id,
-            agent_verification_method: self.agent_verification_method,
-            agent_key_authorize_event_id: self.agent_key_authorize_event_id,
-            keypackages: self.keypackages,
-            endpoint_signature,
-            expires_at: self.expires_at,
-            strand_id: self.strand_id,
-            mls_group_id: self.mls_group_id,
         }
     }
 }
@@ -338,10 +239,6 @@ pub fn mls_key_package_record_upload_entry(
     })
 }
 
-pub const KEYPACKAGES_UPLOAD_SIGNATURE_DOMAIN: &str = "ak.self.keys.keypackages.upload.create.v1\n";
-pub const KEYPACKAGES_REVOKE_SIGNATURE_DOMAIN: &str =
-    "ak.self.keys.keypackages.command.revoke.v1\n";
-
 fn keypackage_signing_input<T: Serialize>(
     domain: &str,
     unsigned: &T,
@@ -351,15 +248,6 @@ fn keypackage_signing_input<T: Serialize>(
     input.extend_from_slice(domain.as_bytes());
     input.extend_from_slice(&canonical);
     Ok(input)
-}
-
-pub fn keypackages_upload_signing_input(
-    unsigned: &KeyPackagesUploadFields,
-) -> arkret_canonical::Result<Vec<u8>> {
-    unsigned
-        .validate_shape()
-        .map_err(|error| arkret_canonical::CanonicalError::Protocol(error.to_owned()))?;
-    keypackage_signing_input(KEYPACKAGES_UPLOAD_SIGNATURE_DOMAIN, unsigned)
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -428,7 +316,7 @@ pub struct PeerKeyPackagesClaimFields {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub join_admission_receipt_digest: Option<Hash>,
+    pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
     #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     #[serde(
@@ -463,6 +351,7 @@ pub struct PeerKeyPackagesClaimFields {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub target_membership_commit_id: Option<arkret_wire::StreamCommitId>,
+    #[serde(rename = "claim_kind")]
     pub claim_purpose: PeerKeyPackageClaimPurpose,
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
@@ -527,7 +416,7 @@ pub struct PeerKeyPackagesClaimFields {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub leaf_allocation_digest: Option<Hash>,
+    pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -542,12 +431,6 @@ pub struct KeyPackagesClaimServiceBinding {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimRequestBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub join_admission_receipt_digest: Option<Hash>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -588,6 +471,7 @@ pub struct KeyPackagesClaimRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub target_membership_commit_id: Option<arkret_wire::StreamCommitId>,
+    #[serde(rename = "claim_kind")]
     pub claim_purpose: PeerKeyPackageClaimPurpose,
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
@@ -654,12 +538,6 @@ pub struct KeyPackagesClaimRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub leaf_allocation_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
 }
 
@@ -673,8 +551,8 @@ impl KeyPackagesClaimRequestBody {
             requester_actor_id: self.requester_actor_id.clone(),
             intended_scope: self.intended_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
-            leaf_allocation_digest: self.leaf_allocation_digest.clone(),
-            join_admission_receipt_digest: self.join_admission_receipt_digest.clone(),
+            leaf_allocation: self.leaf_allocation.clone(),
+            mls_join_admission_receipt: self.mls_join_admission_receipt.clone(),
             target_membership_commit_id: self.target_membership_commit_id.clone(),
             claim_purpose: self.claim_purpose,
             required_capabilities: self.required_capabilities.clone(),
@@ -692,19 +570,16 @@ impl KeyPackagesClaimRequestBody {
     }
 
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
-        match (
-            &self.join_admission_receipt_digest,
-            &self.mls_join_admission_receipt,
-        ) {
-            (None, None) => {}
-            (Some(digest), Some(receipt)) if self.matches_join_receipt(receipt, digest) => {}
-            _ => return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel),
-        }
-        match (&self.leaf_allocation_digest, &self.leaf_allocation) {
-            (None, None) => {}
-            (Some(digest), Some(allocation))
-                if self.matches_leaf_allocation(allocation, digest) => {}
-            _ => return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel),
+        if self
+            .mls_join_admission_receipt
+            .as_ref()
+            .is_some_and(|r| !self.matches_join_receipt(r))
+            || self
+                .leaf_allocation
+                .as_ref()
+                .is_some_and(|a| !self.matches_leaf_allocation(a))
+        {
+            return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
         }
         validate_key_packages_claim_request_shape(
             &self.unsigned_request(),
@@ -788,7 +663,6 @@ pub struct PeerKeyPackageClaimReceipt {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub claim_authority_ref: Option<arkret_wire::StreamCommitAuthorityRef>,
-    pub request: PeerKeyPackagesClaimFields,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub claimed_at: DateTime<Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -800,6 +674,12 @@ pub struct PeerKeyPackageClaimReceipt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimResponseBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
@@ -808,6 +688,34 @@ pub struct KeyPackagesClaimResponseBody {
 }
 
 impl KeyPackagesClaimResponseBody {
+    /// Compare with the exact original command from the requester's private
+    /// journal. A standalone receipt cannot establish the target selectors.
+    pub fn validate_for_request(
+        &self,
+        original: &KeyPackagesClaimRequestBody,
+    ) -> Result<(), PeerKeyPackageClaimShapeError> {
+        original.validate_shape()?;
+        self.validate_shape()?;
+        let receipt = &self.claim_receipt;
+        let digest = arkret_canonical::canonical_sha256(original)
+            .map_err(|_| PeerKeyPackageClaimShapeError::InvalidClaimOutcome)?;
+        if receipt.request_digest.as_str() != digest
+            || receipt.claim_request_id != original.claim_request_id
+            || receipt.source_id != original.service_binding.source_id
+            || receipt.destination_id != original.service_binding.destination_id
+            || receipt.expires_at > original.expires_at
+            || (original.leaf_allocation.is_none() && receipt.expires_at != original.expires_at)
+            || (original.target_keypackage_ref.is_some() && self.claims.len() != 1)
+        {
+            return Err(PeerKeyPackageClaimShapeError::InvalidClaimOutcome);
+        }
+        let request = original.unsigned_request();
+        for claim in &self.claims {
+            validate_target_claim_evidence(claim, receipt, &request)?;
+        }
+        Ok(())
+    }
+
     /// Enforce the cross-field receipt/outcome bindings that JSON Schema
     /// cannot express by itself.
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
@@ -826,10 +734,6 @@ fn validate_key_packages_claim_outcome_shape(
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
     if claims.is_empty()
         || claim_request_id != &receipt.claim_request_id
-        || receipt.claim_request_id != receipt.request.claim_request_id
-        || receipt.expires_at > receipt.request.expires_at
-        || (receipt.request.leaf_allocation_digest.is_none()
-            && receipt.expires_at != receipt.request.expires_at)
         || receipt.claimed_at >= receipt.expires_at
         || claims
             .iter()
@@ -844,10 +748,9 @@ fn validate_key_packages_claim_outcome_shape(
         }
         crate::claim_attestation::validate_record(&claim.claim_attestation, claim, receipt)
             .map_err(|_| PeerKeyPackageClaimShapeError::InvalidClaimOutcome)?;
-        validate_target_claim_evidence(claim, receipt)?;
-    }
-    if receipt.request.target_keypackage_ref.is_some() && claims.len() != 1 {
-        return Err(PeerKeyPackageClaimShapeError::InvalidClaimOutcome);
+        claim
+            .validate_shape()
+            .map_err(|_| PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch)?;
     }
     let claims_digest = arkret_canonical::canonical_sha256(&claims)
         .map_err(|_| PeerKeyPackageClaimShapeError::InvalidClaimOutcome)?;
@@ -858,7 +761,7 @@ fn validate_key_packages_claim_outcome_shape(
 }
 
 /// Owner read of one claim of the caller's own KeyPackage
-/// (`ak.self.keys.keypackages.read.claim.v1`). The response is the
+/// (`ak.self.keys.keypackage_claim.read.resolve.v1`). The response is the
 /// byte-identical original [`KeyPackagesClaimResponseBody`].
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -961,7 +864,9 @@ impl KeyPackageClaimTerminalReceipt {
                 .signature
                 .signature_algorithm
                 .as_ref()
-                .is_none_or(|algorithm| algorithm.as_str() != "Ed25519")
+                .is_some_and(|algorithm| algorithm.as_str() != "Ed25519")
+            || !matches!(arkret_canonical::base64url_decode(self.signature.signature.as_str()),
+                Ok(raw) if raw.len() == 64 && arkret_canonical::base64url_encode(&raw)==self.signature.signature.as_str())
         {
             return Err(PeerKeyPackageClaimShapeError::InvalidQueryOutcome);
         }
@@ -1171,15 +1076,17 @@ pub enum PeerKeyPackageClaimShapeError {
 }
 
 /// Validate one returned claim against every target selector carried by the
-/// signed request embedded in the destination receipt.
+/// independently retained request whose digest is signed by the destination.
 pub fn validate_target_claim_evidence(
     claim: &KeyPackageClaimRecord,
     receipt: &PeerKeyPackageClaimReceipt,
+    request: &PeerKeyPackagesClaimFields,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
     claim
         .validate_shape()
         .map_err(|_| PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch)?;
-    let request = &receipt.request;
+    crate::claim_attestation::validate_record_for_request(&claim.claim_attestation, request)
+        .map_err(|_| PeerKeyPackageClaimShapeError::TargetSignerEvidenceMismatch)?;
     if request
         .target_actor_id
         .as_ref()
@@ -1270,13 +1177,13 @@ fn validate_peer_claim_fields(
                 || request.strand_id.is_some()
                 || request.pair_key.is_some()
                 || request.last_resort_allowed == Some(true)
-                || request.join_admission_receipt_digest.is_some()
-                || request.leaf_allocation_digest.is_some())
+                || request.mls_join_admission_receipt.is_some()
+                || request.leaf_allocation.is_some())
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
     }
-    if request.leaf_allocation_digest.is_some()
-        && (request.join_admission_receipt_digest.is_some()
+    if request.leaf_allocation.is_some()
+        && (request.mls_join_admission_receipt.is_some()
             || request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
             || !matches!(request.intended_scope, ScopeRef::Realm { .. })
             || request.target_account_id.is_none()
@@ -1286,7 +1193,7 @@ fn validate_peer_claim_fields(
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
     }
-    if request.join_admission_receipt_digest.is_some()
+    if request.mls_join_admission_receipt.is_some()
         && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
             || !matches!(request.intended_scope, ScopeRef::Realm { .. })
             || request.target_account_id.is_none()
@@ -1450,8 +1357,8 @@ impl PeerKeyPackagesClaimFields {
 
 #[derive(Serialize)]
 struct PeerKeyPackageAuthorizationTranscript<'a> {
-    authorization: PeerKeyPackageAuthorizationMetadata<'a>,
     request: &'a PeerKeyPackagesClaimFields,
+    authorization: PeerKeyPackageAuthorizationMetadata<'a>,
     service_binding: &'a KeyPackagesClaimServiceBinding,
 }
 
@@ -1542,7 +1449,6 @@ struct PeerKeyPackageClaimReceiptUnsigned<'a> {
     destination_id: &'a DidCoreId,
     #[serde(skip_serializing_if = "Option::is_none")]
     claim_authority_ref: &'a Option<arkret_wire::StreamCommitAuthorityRef>,
-    request: &'a PeerKeyPackagesClaimFields,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
     claimed_at: DateTime<Utc>,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
@@ -1559,7 +1465,6 @@ pub fn peer_keypackage_claim_receipt_signing_bytes(
         source_id: &receipt.source_id,
         destination_id: &receipt.destination_id,
         claim_authority_ref: &receipt.claim_authority_ref,
-        request: &receipt.request,
         claimed_at: receipt.claimed_at,
         expires_at: receipt.expires_at,
     };
@@ -1579,7 +1484,6 @@ pub struct RecipientMlsDurableReceipt {
     pub recipient: RecipientMlsDurableSigner,
     pub recipient_id: DidCoreId,
     pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub mls_epoch: u64,
     /// The delivery is not an Event and has no independent StreamCommit
@@ -1664,14 +1568,13 @@ struct RecipientMlsDurableReceiptWire {
     agent_key_authorize_event_id: Option<EventId>,
     recipient_id: DidCoreId,
     effective_scope: ScopeRef,
-    mls_group_id: MlsGroupId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     mls_epoch: u64,
+    #[serde(rename = "welcome_delivery_id")]
     welcome_ref: MlsWelcomeDeliveryId,
     welcome_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     durable_at: DateTime<Utc>,
-    #[serde(with = "write_signature")]
     signature: KeyOperationSignature,
 }
 
@@ -1743,7 +1646,6 @@ impl Serialize for RecipientMlsDurableReceipt {
             agent_key_authorize_event_id,
             recipient_id: self.recipient_id.clone(),
             effective_scope: self.effective_scope.clone(),
-            mls_group_id: self.mls_group_id.clone(),
             mls_epoch: self.mls_epoch,
             welcome_ref: self.welcome_ref.clone(),
             welcome_digest: self.welcome_digest.clone(),
@@ -1804,7 +1706,6 @@ impl<'de> Deserialize<'de> for RecipientMlsDurableReceipt {
             recipient,
             recipient_id: wire.recipient_id,
             effective_scope: wire.effective_scope,
-            mls_group_id: wire.mls_group_id,
             mls_epoch: wire.mls_epoch,
             welcome_ref: wire.welcome_ref,
             welcome_digest: wire.welcome_digest,
@@ -1841,7 +1742,7 @@ impl RecipientMlsDurableReceipt {
         if self.domain.as_str() != DomainSeparationId::MLS_RECIPIENT_DURABLE_RECEIPT_V1 {
             return Err("recipient durable receipt domain mismatch");
         }
-        if self.effective_scope.canonical_mls_group_id().as_ref().ok() != Some(&self.mls_group_id) {
+        if self.effective_scope.canonical_mls_group_id().is_err() {
             return Err("recipient durable receipt is not for this MLS group");
         }
         match &self.recipient {
@@ -1897,7 +1798,6 @@ pub struct KeyPackageConsumeReceipt {
     pub recipient_durable_receipt: RecipientMlsDurableReceipt,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub consumed_at: DateTime<Utc>,
-    #[serde(with = "write_signature")]
     pub signature: KeyOperationSignature,
 }
 
@@ -1945,7 +1845,6 @@ pub struct KeyPackageConsumeReceiptProjection {
     pub request_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub consumed_at: DateTime<Utc>,
-    #[serde(with = "write_signature")]
     pub signature: KeyOperationSignature,
 }
 
@@ -2001,58 +1900,12 @@ pub struct KeyPackagesRevokeRequestBody {
     #[serde(deserialize_with = "deserialize_keypackage_string_list")]
     pub keypackage_refs: Vec<String>,
     pub device_id: DeviceId,
-    #[serde(with = "write_signature")]
-    pub signature: KeyOperationSignature,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub reason: Option<AuditReasonText>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeyPackagesRevokeFields {
-    #[serde(deserialize_with = "deserialize_keypackage_string_list")]
-    pub keypackage_refs: Vec<String>,
-    pub device_id: DeviceId,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub reason: Option<AuditReasonText>,
-}
-
-impl KeyPackagesRevokeRequestBody {
-    #[must_use]
-    pub fn unsigned(&self) -> KeyPackagesRevokeFields {
-        KeyPackagesRevokeFields {
-            keypackage_refs: self.keypackage_refs.clone(),
-            device_id: self.device_id.clone(),
-            reason: self.reason.clone(),
-        }
-    }
-}
-
-impl KeyPackagesRevokeFields {
-    #[must_use]
-    pub fn into_signed(self, signature: KeyOperationSignature) -> KeyPackagesRevokeRequestBody {
-        KeyPackagesRevokeRequestBody {
-            keypackage_refs: self.keypackage_refs,
-            device_id: self.device_id,
-            signature,
-            reason: self.reason,
-        }
-    }
-}
-
-pub fn keypackages_revoke_signing_input(
-    unsigned: &KeyPackagesRevokeFields,
-) -> arkret_canonical::Result<Vec<u8>> {
-    keypackage_signing_input(KEYPACKAGES_REVOKE_SIGNATURE_DOMAIN, unsigned)
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -2073,46 +1926,3 @@ pub struct KeysBackupsPutRequestBody(pub KeyBackup);
 
 // Only endpoint writes and the station acknowledgement use the closed
 // two-member signature. Shared claim and authorization signatures are unchanged.
-mod write_signature {
-    use super::*;
-    #[derive(Serialize, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct WriteSignature {
-        kid: NonEmptyString,
-        signature: Base64UrlString,
-    }
-    pub fn serialize<S: serde::Serializer>(
-        value: &KeyOperationSignature,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        if value
-            .signature_algorithm
-            .as_deref()
-            .is_some_and(|alg| alg != "Ed25519")
-        {
-            return Err(serde::ser::Error::custom(
-                "unsupported write signature algorithm",
-            ));
-        }
-        WriteSignature {
-            kid: value.kid.clone(),
-            signature: value.signature.clone(),
-        }
-        .serialize(serializer)
-    }
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<KeyOperationSignature, D::Error> {
-        let wire = WriteSignature::deserialize(deserializer)?;
-        Ok(KeyOperationSignature {
-            kid: wire.kid,
-            signature: wire.signature,
-            signature_algorithm: None,
-        })
-    }
-    pub fn optional<'de, D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<Option<KeyOperationSignature>, D::Error> {
-        deserialize(deserializer).map(Some)
-    }
-}

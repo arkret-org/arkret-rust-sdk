@@ -31,7 +31,7 @@ fn strand_tracks_update_accepts_configuration_leaf_patch() {
     let strand_id =
         StrandId::new("ak:strand:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1").unwrap();
     let patch: Patch = serde_json::from_value(json!({
-        "tracks.discussion.is_primary": {"$op": "set", "value": true}
+        "tracks.discussion.primary": {"$op": "set", "value": true}
     }))
     .unwrap();
     let payload = StrandPatchPayload::for_strand(strand_id, patch)

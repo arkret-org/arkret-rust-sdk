@@ -189,7 +189,7 @@ mod notification_presence_tests {
         );
         check::<crate::mimi_operations::MimiRoomUpdateResponseBody>(
             json!({"accepted":true}),
-            &["room_state_ref", "rejections"],
+            &["room_state_event_id", "rejections"],
         );
     }
 

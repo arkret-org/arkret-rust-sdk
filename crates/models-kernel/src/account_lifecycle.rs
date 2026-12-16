@@ -1,105 +1,26 @@
-//! Account lifecycle authorization proof, Account Authority status
-//! publication/resolution relay carriers, and the session revoke DTOs.
-//!
-//! The signed status record and its replication receipt live in
-//! [`crate::account_status`]; this module owns the request/outcome carriers
-//! that move those objects between an Account Authority and a replica, plus the
-//! account-lifecycle proof that authorizes the revoke commands.
+//! Account Authority status publication, resolution and session revocation carriers.
 
-// The account lifecycle proof is defined in arkret-models-identity because
-// `account-operations.schema.json` is the identity/account domain. It is
-// surfaced here so the session-revoke request body and its authorization proof
-// stay reachable through one module path.
-pub use arkret_models_identity::account::{
-    ACCOUNT_LIFECYCLE_PROOF_MAX_LIFETIME_SECONDS, ACCOUNT_LIFECYCLE_PROOF_SCHEMA,
-    AccountLifecycleProof, AccountLifecycleProofKind,
-};
 use arkret_wire::{AccountId, Cursor, DeviceId, DidCoreId, Result, SessionGrantId, WireError};
 use serde::{Deserialize, Serialize};
 
 use crate::account_status::{AccountStatusReceipt, AccountStatusRecord};
 
-// Field declaration order is byte-for-byte the properties order of
-// account-operations.schema.json#/$defs/account_status_publication (first
-// branch).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct AccountStatusInitialPublication {
-    pub record: AccountStatusRecord,
-}
-
-// Field declaration order is byte-for-byte the properties order of
-// account-operations.schema.json#/$defs/account_status_publication (second
-// branch).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct AccountStatusReceiptedPublication {
-    pub record: AccountStatusRecord,
-    pub account_status_receipts: Vec<AccountStatusReceipt>,
-}
-
-/// Maximum receipts a downstream fanout publication may carry.
-pub const ACCOUNT_STATUS_PUBLICATION_MAX_RECEIPTS: usize = 32;
-
-/// Initial publication carries the record alone; downstream fanout carries the
-/// byte-identical record plus the prior receiver receipts. No receiver rebuilds
-/// or re-signs the record.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(untagged)]
-pub enum AccountStatusPublication {
-    Receipted(AccountStatusReceiptedPublication),
-    Initial(AccountStatusInitialPublication),
-}
-
-impl AccountStatusPublication {
-    pub fn record(&self) -> &AccountStatusRecord {
-        match self {
-            Self::Receipted(publication) => &publication.record,
-            Self::Initial(publication) => &publication.record,
-        }
-    }
-
-    pub fn receipts(&self) -> &[AccountStatusReceipt] {
-        match self {
-            Self::Receipted(publication) => &publication.account_status_receipts,
-            Self::Initial(_) => &[],
-        }
-    }
-}
-
-// Field declaration order is byte-for-byte the properties order of
-// account-operations.schema.json#/$defs/account_status_publication_request_body.
+/// Every hop forwards the original authority-signed record. Receipts are
+/// local evidence of delivery and are never sent to another receiver.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct AccountStatusPublicationRequestBody {
-    pub publication: AccountStatusPublication,
+    pub record: AccountStatusRecord,
 }
 
 impl AccountStatusPublicationRequestBody {
+    pub fn record(&self) -> &AccountStatusRecord {
+        &self.record
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
-        let record = self.publication.record();
-        record.validate_shape()?;
-        let receipts = self.publication.receipts();
-        if matches!(self.publication, AccountStatusPublication::Receipted(_))
-            && (receipts.is_empty() || receipts.len() > ACCOUNT_STATUS_PUBLICATION_MAX_RECEIPTS)
-        {
-            return Err(WireError::Protocol(
-                "receipted account status publication carries 1..=32 receipts".to_owned(),
-            ));
-        }
-        for (index, receipt) in receipts.iter().enumerate() {
-            receipt.validate_for_record(record)?;
-            if receipts[..index].contains(receipt) {
-                return Err(WireError::Protocol(
-                    "account status publication receipts must be unique".to_owned(),
-                ));
-            }
-        }
-        Ok(())
+        self.record.validate_shape()
     }
 }
 
@@ -155,7 +76,7 @@ impl AccountStatusPublicationResponseBody {
         request: &AccountStatusPublicationRequestBody,
     ) -> Result<()> {
         request.validate_shape()?;
-        let record = request.publication.record();
+        let record = request.record();
         if self.account_status_record_id != record.account_status_record_id
             || self.status_sequence != record.status_sequence
             || self.account_id != record.account_id
@@ -263,8 +184,7 @@ pub struct SessionRevokeRequestBody {
     pub target_device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub all_sessions: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub proof: Option<AccountLifecycleProof>,
+    pub request_id: arkret_wire::RequestId,
 }
 
 impl SessionRevokeRequestBody {
@@ -285,9 +205,6 @@ impl SessionRevokeRequestBody {
                     .to_owned(),
             ));
         }
-        if let Some(proof) = self.proof.as_ref() {
-            proof.validate_shape()?;
-        }
         Ok(())
     }
 }
@@ -305,7 +222,6 @@ pub struct SessionRevokeResponseBody {
 
 #[cfg(test)]
 mod tests {
-    use arkret_models_identity::account::AccountLifecycleProofKind;
     use serde_json::json;
 
     use super::*;
@@ -324,69 +240,9 @@ mod tests {
         assert_to_schema::<SessionRevokeResponseBody>();
     }
 
-    fn proof_value() -> serde_json::Value {
-        json!({
-            "proof_kind": "did_bound_signature",
-            "challenge": "0123456789abcdef",
-            "request_canonical_digest": format!("sha256:{}", "a".repeat(64)),
-            "audience_id": "ak:did_core:web:station.example",
-            "issued_at": "2026-08-09T00:00:00.000Z",
-            "expires_at": "2026-08-09T00:10:00.000Z",
-            "signature": "c2ln"
-        })
-    }
-
-    #[test]
-    fn account_lifecycle_proof_round_trips_and_is_closed() {
-        let value = proof_value();
-        let parsed: AccountLifecycleProof =
-            serde_json::from_value(value.clone()).expect("closed proof");
-        assert_eq!(
-            parsed.proof_kind,
-            AccountLifecycleProofKind::DidBoundSignature
-        );
-        assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
-        parsed.validate_shape().expect("proof shape");
-
-        let mut unknown = value.clone();
-        unknown.as_object_mut().unwrap().insert(
-            "account_id".to_owned(),
-            serde_json::Value::String("ak:account:x".to_owned()),
-        );
-        assert!(serde_json::from_value::<AccountLifecycleProof>(unknown).is_err());
-
-        for required in [
-            "proof_kind",
-            "challenge",
-            "request_canonical_digest",
-            "audience_id",
-            "issued_at",
-            "expires_at",
-            "signature",
-        ] {
-            let mut missing = value.clone();
-            missing.as_object_mut().unwrap().remove(required);
-            assert!(
-                serde_json::from_value::<AccountLifecycleProof>(missing).is_err(),
-                "{required} must not become optional"
-            );
-        }
-    }
-
-    #[test]
-    fn account_lifecycle_proof_lifetime_ceiling_is_enforced() {
-        let mut value = proof_value();
-        value.as_object_mut().unwrap().insert(
-            "expires_at".to_owned(),
-            serde_json::Value::String("2026-08-09T00:16:00.000Z".to_owned()),
-        );
-        let parsed: AccountLifecycleProof = serde_json::from_value(value).expect("closed proof");
-        assert!(parsed.validate_shape().is_err());
-    }
-
     #[test]
     fn session_revoke_request_body_targets_are_mutually_exclusive() {
-        let both = json!({
+        let both = json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001",
             "target_session_grant_id": SessionGrantId::new("ak:session_grant:0190c6aa-1234-7000-8000-000000000005").unwrap(),
             "all_sessions": true
         });
@@ -395,24 +251,26 @@ mod tests {
         assert!(parsed.validate_shape().is_err());
 
         let single: SessionRevokeRequestBody =
-            serde_json::from_value(json!({"all_sessions": true})).expect("closed revoke body");
+            serde_json::from_value(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","all_sessions": true})).expect("closed revoke body");
         single.validate_shape().expect("single target");
 
         let false_all: SessionRevokeRequestBody =
-            serde_json::from_value(json!({"all_sessions": false})).expect("closed revoke body");
+            serde_json::from_value(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","all_sessions": false})).expect("closed revoke body");
         assert!(false_all.validate_shape().is_err());
     }
 
     #[test]
     fn session_revoke_request_body_rejects_unknown_members() {
         assert!(
-            serde_json::from_value::<SessionRevokeRequestBody>(json!({"revoke_everything": true}))
+            serde_json::from_value::<SessionRevokeRequestBody>(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","revoke_everything": true}))
                 .is_err()
         );
         assert!(
-            serde_json::from_value::<SessionRevokeRequestBody>(json!({
-                "applet_id": "ak:applet:018f0f51-7b44-7a2e-8c2f-9b1d6e3a4c5d"
-            }))
+            serde_json::from_value::<SessionRevokeRequestBody>(
+                json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001",
+                    "applet_id": "ak:applet:018f0f51-7b44-7a2e-8c2f-9b1d6e3a4c5d"
+                })
+            )
             .is_err(),
             "v1 session revoke has no Applet selector"
         );
@@ -433,8 +291,8 @@ mod tests {
     }
 
     #[test]
-    fn account_status_publication_selects_the_receipted_branch_first() {
+    fn account_status_publication_requires_a_valid_signed_record() {
         let initial = json!({"record": {"schema": "ak.schema.account_operations.v1"}});
-        assert!(serde_json::from_value::<AccountStatusPublication>(initial).is_err());
+        assert!(serde_json::from_value::<AccountStatusPublicationRequestBody>(initial).is_err());
     }
 }

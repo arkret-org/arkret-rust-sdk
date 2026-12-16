@@ -678,17 +678,17 @@ pub fn verify_realm_authority_bundle(
         &bundle.genesis_event,
         &bundle.genesis_commit,
         &bundle.authority_transitions,
-        &bundle.realm_stream_head,
+        &bundle.current_assertion.realm_stream_head,
     ))
     .map_err(|error| E::ChainBroken(format!("cannot encode verified authority chain: {error}")))?;
     Ok(VerifiedRealmAuthority {
         realm_id: bundle.realm_id.clone(),
-        current_generation: bundle.current_generation,
-        current_service_id: bundle.current_service_id.clone(),
+        current_generation: bundle.current_assertion.current_generation,
+        current_service_id: bundle.current_assertion.current_service_id.clone(),
         generations,
         chain_and_cut_identity,
         current_assertion_expires_at: Some(bundle.current_assertion.expires_at),
-        current_realm_stream_head: Some(bundle.realm_stream_head.clone()),
+        current_realm_stream_head: Some(bundle.current_assertion.realm_stream_head.clone()),
     })
 }
 
@@ -730,17 +730,17 @@ fn walk_chain_shape(
     let expected_generation = *expected_generation;
     let expected_service = &last.service_id;
     let last_handoff = last.installing_handoff.clone();
-    if expected_generation != bundle.current_generation {
+    if expected_generation != bundle.current_assertion.current_generation {
         return Err(E::ChainBroken(format!(
             "the handoff chain reaches generation {expected_generation} but the bundle claims \
              generation {}",
-            bundle.current_generation
+            bundle.current_assertion.current_generation
         )));
     }
-    if expected_service != &bundle.current_service_id {
+    if expected_service != &bundle.current_assertion.current_service_id {
         return Err(E::ChainBroken(format!(
             "the handoff chain ends at {expected_service} but the bundle claims {}",
-            bundle.current_service_id
+            bundle.current_assertion.current_service_id
         )));
     }
     if bundle.current_assertion.last_handoff_ref != last_handoff {
@@ -748,7 +748,9 @@ fn walk_chain_shape(
             "current assertion does not name the last handoff of its own chain".to_owned(),
         ));
     }
-    if signature_service_id(&bundle.current_assertion.signature)? != bundle.current_service_id {
+    if signature_service_id(&bundle.current_assertion.signature)?
+        != bundle.current_assertion.current_service_id
+    {
         return Err(E::StationMismatch(
             "current assertion is not signed by current_service_id".to_owned(),
         ));
@@ -963,7 +965,7 @@ fn verify_route_record(
             ))
         })?;
     resolution
-        .validate_shape(&bundle.current_service_id, now)
+        .validate_shape(&bundle.current_assertion.current_service_id, now)
         .map_err(|error| E::RouteMismatch(error.to_string()))?;
     // WebVH carries its own verifiable history; verify it offline rather than
     // trusting the carrier. did:key is reconstructed from the identifier.
@@ -975,7 +977,7 @@ fn verify_route_record(
     ) {
         crate::verify_authenticated_service_resolution_history(
             &resolution,
-            &bundle.current_service_id,
+            &bundle.current_assertion.current_service_id,
             now,
         )
         .map_err(|error| E::RouteMismatch(error.to_string()))?;

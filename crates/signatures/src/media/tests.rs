@@ -50,7 +50,7 @@ fn token_request() -> CallMediaTokenExchangeRequestBody {
                 proof: arkret_models_collaboration::call_invitation::CallVoluntaryJoinProof {
                     verification_method: "did:webvh:z6mkfixturealice:alice.example#device"
                         .to_owned(),
-                    jws: "test-unused-intent-proof".to_owned(),
+                    signature: "test-unused-intent-proof".to_owned(),
                 },
             },
         ),
@@ -63,7 +63,7 @@ fn home_relay_preserves_the_voluntary_signature_input() {
     use arkret_models_collaboration::objects::media::PeerCallMediaTokenRequestBody;
     let absent = serde_json::to_value(token_request()).unwrap();
     let mut empty = absent.clone();
-    empty["capability_refs"] = serde_json::json!([]);
+    empty["delegated_grant_ids"] = serde_json::json!([]);
     assert_ne!(
         voluntary_join_signing_input_from_value(&absent).unwrap(),
         voluntary_join_signing_input_from_value(&empty).unwrap()
@@ -170,7 +170,7 @@ fn normative_current_bindings_verify_original_keys_and_reject_tuple_substitution
                     serde_json::json!("wrong-focus"),
                 ),
                 (
-                    "/entries/0/value/participant/media/screen",
+                    "/entries/0/value/participant/media/screen_share_enabled",
                     serde_json::json!(true),
                 ),
                 (
@@ -243,18 +243,26 @@ fn media_token_outcome_rejects_backend_shape_mismatch() {
     assert!(serde_json::from_value::<CallMediaTokenExchangeResponseBody>(wire.clone()).is_err());
 
     wire["backend_token"] = serde_json::json!({
-        "kid": ISSUER_KID,
+        "verification_method": ISSUER_KID,
         "payload": {
             "call_id": request.call_id,
             "focus_id": request.focus_id,
             "participant_id": "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000",
             "issued_at": "2026-08-16T00:00:00.000Z",
             "expires_at": "2026-08-16T00:05:00.000Z",
-            "media": {"audio": true, "video": true, "screen": false}
+            "media": {"audio_enabled": true, "video_enabled": true, "screen_share_enabled": false}
         },
-        "signature": "AA",
-        "signature_algorithm": "Ed25519"
+        "signature": "AA"
     });
+    assert!(serde_json::from_value::<CallMediaTokenExchangeResponseBody>(wire.clone()).is_err());
+    wire["backend_token"]["payload"]["issued_at"] =
+        serde_json::to_value(arkret_canonical::format_timestamp_canonical(now)).unwrap();
+    wire["backend_token"]["payload"]["expires_at"] = wire["expires_at"].clone();
+    wire["backend_token"]["payload"]["media"] = wire["media"].clone();
+    wire["backend_token"]["signature"] = serde_json::json!(arkret_canonical::base64url_encode(
+        key.sign(&canonical_json_bytes(&wire["backend_token"]["payload"]).unwrap())
+            .to_bytes()
+    ));
     assert!(serde_json::from_value::<CallMediaTokenExchangeResponseBody>(wire).is_ok());
 }
 

@@ -218,7 +218,7 @@ impl Client {
             ));
         }
         let prepared = self
-            .operation_request(Operation::SelfBlobUploadCreateV1)?
+            .operation_request(Operation::SelfBlobCommandUploadV1)?
             .build()
             .map_err(|e| Error::Http(e.to_string()))?;
         let headers = web_sys::Headers::new().map_err(js)?;

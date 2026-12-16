@@ -96,8 +96,27 @@ impl ContactParticipant<'_> {
         scope_instances: Vec<ContactScopeInstance>,
         at: DateTime<Utc>,
     ) -> Result<ContactCurrentProof> {
+        self.current_in_domain(
+            &contact_trust_domain(),
+            peer,
+            round,
+            (head, version),
+            scope_instances,
+            at,
+        )
+    }
+
+    pub fn current_in_domain(
+        &self,
+        domain: &arkret_wire::TrustDomainId,
+        peer: ContactPeer,
+        round: Hash,
+        (head, version): (EventId, u64),
+        scope_instances: Vec<ContactScopeInstance>,
+        at: DateTime<Utc>,
+    ) -> Result<ContactCurrentProof> {
         Ok(ContactCurrentProof::sign_with(
-            contact_trust_domain(),
+            domain.clone(),
             self.peer(),
             peer,
             Some(round.clone()),
@@ -109,7 +128,7 @@ impl ContactParticipant<'_> {
             None,
             at,
             at + Duration::minutes(15),
-            |bytes| self.authority.sign(bytes, at),
+            |bytes| self.authority.sign_contact(bytes, at),
         )?)
     }
 }
@@ -135,6 +154,15 @@ impl ContactCeremonyFixture {
         responder: &ContactParticipant<'_>,
         at: DateTime<Utc>,
     ) -> Result<Self> {
+        Self::normal_in_domain(&contact_trust_domain(), requester, responder, at)
+    }
+
+    pub fn normal_in_domain(
+        domain: &arkret_wire::TrustDomainId,
+        requester: &ContactParticipant<'_>,
+        responder: &ContactParticipant<'_>,
+        at: DateTime<Utc>,
+    ) -> Result<Self> {
         use arkret_wire::event_spec;
         ensure!(
             requester.peer() != responder.peer(),
@@ -143,7 +171,7 @@ impl ContactCeremonyFixture {
         let intro = ContactIntroductionEvidence::ExplicitAddress;
         let request = requester.event::<event_spec::ContactRequested>(
             ContactRequestedPayload {
-                trust_domain_id: contact_trust_domain(),
+                trust_domain_id: domain.clone(),
                 version: 1,
                 predecessor_event_ref: None,
                 peer: responder.peer(),
@@ -165,18 +193,14 @@ impl ContactCeremonyFixture {
                 peer: responder.peer(),
                 version: 1,
                 predecessor_event_ref: None,
-                trust_domain_id: contact_trust_domain(),
+                trust_domain_id: domain.clone(),
                 initial_contact_round_id: None,
                 request_event_ref: request.event_id.clone(),
                 producer_signer: requester.producer()?,
-                source_checkpoint: Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-                    arkret_wire::DomainSeparationId::CONTACT_REQUEST_SOURCE_CHECKPOINT_V1,
-                    &serde_json::json!({"event_ref":request.event_id,"event_digest":request.event_id.event_digest()}),
-                )?)?,
                 accepted_at: at,
                 issuer_id: requester.authority.service_id.clone(),
             },
-            |bytes| requester.authority.sign(bytes, at),
+            |bytes| requester.authority.sign_contact(bytes, at),
         )?;
         let mut pair = [
             requester.peer().contact_actor_id(),
@@ -195,7 +219,7 @@ impl ContactCeremonyFixture {
         )?)?;
         let accepted = responder.event::<event_spec::ContactAccepted>(
             ContactAcceptedPayload {
-                trust_domain_id: contact_trust_domain(),
+                trust_domain_id: domain.clone(),
                 predecessor_event_ref: None,
                 peer: requester.peer(),
                 contact_round_id: round_id.clone(),
@@ -211,7 +235,7 @@ impl ContactCeremonyFixture {
             sorted_pair_member_ids: pair,
             request_slot_owner: responder.peer().contact_actor_id(),
             contact_round_id: round_id.clone(),
-            trust_domain_id: contact_trust_domain(),
+            trust_domain_id: domain.clone(),
             predecessor_event_ref: None,
             version: 1,
             request_event_ref: request.event_id.clone(),
@@ -219,7 +243,7 @@ impl ContactCeremonyFixture {
             outgoing_request_state: OutgoingRequestState::Absent,
         };
         let response_receipt = NormalResponseAcceptanceReceipt::sign_with(
-            contact_trust_domain(),
+            domain.clone(),
             None,
             1,
             None,
@@ -230,7 +254,7 @@ impl ContactCeremonyFixture {
             absence.digest()?,
             at,
             responder.authority.service_id.clone(),
-            |bytes| responder.authority.sign(bytes, at),
+            |bytes| responder.authority.sign_contact(bytes, at),
         )?;
         let lineage = |event: &Event,
                        version,
@@ -239,7 +263,7 @@ impl ContactCeremonyFixture {
                        _terminal: Option<bool>|
          -> Result<ContactLineage> {
             Ok(ContactLineage::sign_with(
-                contact_trust_domain(),
+                domain.clone(),
                 if version == 1 {
                     None
                 } else {
@@ -254,7 +278,7 @@ impl ContactCeremonyFixture {
                 responder.producer()?,
                 scopes,
                 at,
-                |bytes| responder.authority.sign(bytes, at),
+                |bytes| responder.authority.sign_contact(bytes, at),
             )?)
         };
         let response_lineage = lineage(
@@ -264,11 +288,11 @@ impl ContactCeremonyFixture {
             vec![ContactScope::Invite, ContactScope::DirectMessage],
             None,
         )?;
-        let initial_request = requester.current(
+        let initial_request = requester.current_in_domain(
+            domain,
             responder.peer(),
             round_id.clone(),
-            request.event_id.clone(),
-            1,
+            (request.event_id.clone(), 1),
             [ContactScope::Invite, ContactScope::DirectMessage]
                 .into_iter()
                 .map(|contact_scope| ContactScopeInstance {
@@ -278,11 +302,11 @@ impl ContactCeremonyFixture {
                 .collect(),
             at,
         )?;
-        let initial_response = responder.current(
+        let initial_response = responder.current_in_domain(
+            domain,
             requester.peer(),
             round_id.clone(),
-            accepted.event_id.clone(),
-            1,
+            (accepted.event_id.clone(), 1),
             [ContactScope::Invite, ContactScope::DirectMessage]
                 .into_iter()
                 .map(|contact_scope| ContactScopeInstance {
@@ -294,7 +318,7 @@ impl ContactCeremonyFixture {
         )?;
         let reject = responder.event::<event_spec::ContactRejected>(
             ContactRejectedPayload {
-                trust_domain_id: contact_trust_domain(),
+                trust_domain_id: domain.clone(),
                 initial_contact_round_id: None,
                 version: 1,
                 predecessor_event_ref: None,
@@ -306,7 +330,7 @@ impl ContactCeremonyFixture {
             at,
         )?;
         let reject_receipt = RejectAcceptanceReceipt::sign_with(
-            contact_trust_domain(),
+            domain.clone(),
             None,
             1,
             None,
@@ -315,11 +339,11 @@ impl ContactCeremonyFixture {
             responder.producer()?,
             at,
             responder.authority.service_id.clone(),
-            |bytes| responder.authority.sign(bytes, at),
+            |bytes| responder.authority.sign_contact(bytes, at),
         )?;
         let update = responder.event::<event_spec::ContactScopeUpdate>(
             ContactScopeUpdatePayload {
-                trust_domain_id: contact_trust_domain(),
+                trust_domain_id: domain.clone(),
                 initial_contact_round_id: round_id.clone(),
                 schema: ContactScopeUpdateSchema::V1,
                 peer: requester.peer(),
@@ -337,11 +361,11 @@ impl ContactCeremonyFixture {
             vec![ContactScope::DirectMessage],
             None,
         )?;
-        let update_proof = responder.current(
+        let update_proof = responder.current_in_domain(
+            domain,
             requester.peer(),
             round_id.clone(),
-            update.event_id.clone(),
-            2,
+            (update.event_id.clone(), 2),
             vec![ContactScopeInstance {
                 contact_scope: ContactScope::DirectMessage,
                 grant_event_ref: accepted.event_id.clone(),
@@ -350,7 +374,7 @@ impl ContactCeremonyFixture {
         )?;
         let terminal = responder.event::<event_spec::ContactTombstone>(
             ContactTombstonedPayload {
-                trust_domain_id: contact_trust_domain(),
+                trust_domain_id: domain.clone(),
                 initial_contact_round_id: round_id.clone(),
                 peer: requester.peer(),
                 contact_round_id: round_id.clone(),
@@ -367,7 +391,6 @@ impl ContactCeremonyFixture {
             vec![],
             Some(true),
         )?;
-        let key = |value| arkret_wire::IdempotencyKey::new(value).map_err(anyhow::Error::msg);
         // Receipt of the peer's verified terminal fences this direction without
         // inventing a new holder Event or incrementing its directional version.
         let closure = ContactRoundClosure {
@@ -379,7 +402,7 @@ impl ContactCeremonyFixture {
             },
         };
         let terminal_acknowledgement = ContactCurrentProof::sign_with(
-            contact_trust_domain(),
+            domain.clone(),
             requester.peer(),
             responder.peer(),
             Some(round_id.clone()),
@@ -391,10 +414,10 @@ impl ContactCeremonyFixture {
             Some(Box::new(closure.clone())),
             at,
             at + Duration::minutes(15),
-            |bytes| requester.authority.sign(bytes, at),
+            |bytes| requester.authority.sign_contact(bytes, at),
         )?;
         let terminal_proof = ContactCurrentProof::sign_with(
-            contact_trust_domain(),
+            domain.clone(),
             responder.peer(),
             requester.peer(),
             Some(round_id.clone()),
@@ -406,7 +429,7 @@ impl ContactCeremonyFixture {
             Some(Box::new(closure)),
             at,
             at + Duration::minutes(15),
-            |bytes| responder.authority.sign(bytes, at),
+            |bytes| responder.authority.sign_contact(bytes, at),
         )?;
         let request_op = ContactOperationEvidence::Request {
             signed_event: request.clone(),
@@ -428,7 +451,7 @@ impl ContactCeremonyFixture {
             round: ContactRoundEvidenceBundle {
                 contact_round_id: round_id,
                 initial_identity: ContactInitialIdentity {
-                    trust_domain_id: contact_trust_domain(),
+                    trust_domain_id: domain.clone(),
                     round: basis,
                     events: vec![request.clone(), accepted.clone()],
                 },
@@ -442,7 +465,6 @@ impl ContactCeremonyFixture {
                 current_proofs: vec![initial_request, initial_response.clone()],
             },
             request: PeerContactSubmitRequestBody::Request {
-                idempotency_key: key("fixture-request")?,
                 signed_event: request,
                 request_receipt: receipt,
                 contact_address: responder.address(),
@@ -450,27 +472,23 @@ impl ContactCeremonyFixture {
                 current_proof: None,
             },
             response: PeerContactSubmitRequestBody::Response {
-                idempotency_key: key("fixture-response")?,
                 signed_event: accepted,
                 response_receipt,
                 contact_address: requester.address(),
                 current_proof: Some(initial_response),
             },
             reject: PeerContactSubmitRequestBody::Reject {
-                idempotency_key: key("fixture-reject")?,
                 signed_event: reject,
                 reject_receipt,
                 contact_address: requester.address(),
             },
             scope_update: PeerContactSubmitRequestBody::ScopeUpdate {
-                idempotency_key: key("fixture-scope-update")?,
                 signed_event: update,
                 lineage: updated,
                 current_proof: update_proof,
                 contact_address: requester.address(),
             },
             tombstone: PeerContactSubmitRequestBody::Tombstone {
-                idempotency_key: key("fixture-tombstone")?,
                 signed_event: terminal,
                 lineage: terminated,
                 current_proof: terminal_proof,

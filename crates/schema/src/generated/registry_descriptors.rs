@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=35, special_forms=15, actions=145, approval_carriers=4, schemas=237,
+// Entries: id_kinds=35, special_forms=16, actions=145, approval_carriers=4, schemas=235,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -362,6 +362,11 @@ pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
         kind: "did_core",
         wire_form: "ak:did_core:<method>:<core>",
         payload_pattern: "[a-z0-9]+:[^\\s/?#]+",
+    },
+    SpecialFormIdKindDescriptor {
+        kind: "endpoint_bundle",
+        wire_form: "ak:endpoint_bundle:sha256:<digest>",
+        payload_pattern: "sha256:[0-9a-f]{64}",
     },
     SpecialFormIdKindDescriptor {
         kind: "membership_compensation_delegation",
@@ -2585,6 +2590,23 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
+        action: CapabilityActionId::SelfBlobCommandUploadV1,
+        category: "service",
+        risk_tier: CapabilityRiskTier::Medium,
+        required_constraints: &["blob_max_bytes"],
+        required_evaluator_checks: &[],
+        target_event_kinds: &[],
+        grant_authority_actions: &[],
+        profile: None,
+        root_control_only: false,
+        subject_only: false,
+        event_mapping_kind: "non_event_surface",
+        approval_requirement_eligibility:
+            ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
+        approval_evidence_carrier_id: None,
+        approver_capability_action: None,
+    },
+    CapabilityActionDescriptor {
         action: CapabilityActionId::SelfBlobResourceGetV1,
         category: "service",
         risk_tier: CapabilityRiskTier::Low,
@@ -2606,23 +2628,6 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         category: "service",
         risk_tier: CapabilityRiskTier::Low,
         required_constraints: &[],
-        required_evaluator_checks: &[],
-        target_event_kinds: &[],
-        grant_authority_actions: &[],
-        profile: None,
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "non_event_surface",
-        approval_requirement_eligibility:
-            ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
-        approval_evidence_carrier_id: None,
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
-        action: CapabilityActionId::SelfBlobUploadCreateV1,
-        category: "service",
-        risk_tier: CapabilityRiskTier::Medium,
-        required_constraints: &["blob_max_bytes"],
         required_evaluator_checks: &[],
         target_event_kinds: &[],
         grant_authority_actions: &[],
@@ -2670,7 +2675,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
-        action: CapabilityActionId::SelfKeysBackupsCommandIssueUnlockChallengeV1,
+        action: CapabilityActionId::SelfKeysBackupUnlockChallengeCommandIssueV1,
         category: "service",
         risk_tier: CapabilityRiskTier::Low,
         required_constraints: &[],
@@ -2738,7 +2743,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
-        action: CapabilityActionId::SelfRealmStateSnapshotReadByRefV1,
+        action: CapabilityActionId::SelfRealmStateSnapshotHeadReadResolveV1,
         category: "service",
         risk_tier: CapabilityRiskTier::Low,
         required_constraints: &[],
@@ -2755,7 +2760,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         approver_capability_action: None,
     },
     CapabilityActionDescriptor {
-        action: CapabilityActionId::SelfRealmStateSnapshotReadManifestHeadV1,
+        action: CapabilityActionId::SelfRealmStateSnapshotResourceGetV1,
         category: "service",
         risk_tier: CapabilityRiskTier::Low,
         required_constraints: &[],
@@ -3215,10 +3220,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/applet-install-authoring.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::APPLET_BOT_OPERATIONS_V1,
-        file: "schemas/applet-bot-operations.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::APPLET_CONFIGURATION_OPERATIONS_V1,
         file: "schemas/applet-configuration-operations.schema.json",
     },
@@ -3383,10 +3384,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/agent-authority-evidence.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::CURRENT_PRINCIPAL_REQUEST_V1,
-        file: "schemas/identity-resolution.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::CURRENT_PRINCIPAL_RESPONSE_BODY_V1,
         file: "schemas/identity-resolution.schema.json",
     },
@@ -3455,6 +3452,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/search-service.schema.json",
     },
     SchemaDescriptor {
+        schema_id: SchemaId::ENDPOINT_AUTH_BUNDLE_V1,
+        file: "schemas/endpoint-auth-bundle.schema.json",
+    },
+    SchemaDescriptor {
         schema_id: SchemaId::ERASURE_RECEIPT_V1,
         file: "schemas/erasure-receipt.schema.json",
     },
@@ -3513,10 +3514,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::HTTP_PROBLEM_DETAILS_V1,
         file: "schemas/http-problem-details.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::IDENTITY_LINK_V1,
-        file: "schemas/identity-link.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::IDENTITY_RECEIPT_V1,
