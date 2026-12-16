@@ -6,6 +6,7 @@ pub mod authority_sources;
 pub mod capability_actions;
 pub mod capability_discovery;
 pub mod closed_registry_types;
+pub mod profile_tables;
 pub mod device_message_kinds;
 pub mod did_freshness_profiles;
 pub mod did_method_adapters;

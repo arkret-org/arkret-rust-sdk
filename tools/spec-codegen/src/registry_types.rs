@@ -127,6 +127,7 @@ pub fn generate(artifacts_dir: &Path) -> Result<Vec<GeneratedOutput>> {
         generate_did_method_adapters(artifacts_dir)?,
         generate_authority_sources(artifacts_dir)?,
         generate_closed_registry_types(artifacts_dir)?,
+        generate_profile_tables(artifacts_dir)?,
         generate_account_data_keys(artifacts_dir)?,
         generate_service_contract_ids(artifacts_dir)?,
         generate_device_message_kinds(artifacts_dir)?,
@@ -1333,7 +1334,7 @@ fn generate_did_freshness_profiles(artifacts_dir: &Path) -> Result<GeneratedOutp
         "    } }\n\n    pub const fn risk_tier(self) -> DidFreshnessRiskTier { match self {\n",
     );
     for row in &rows {
-        let tier = match string(row, "risk_tier")? {
+        let tier = match string(row, "freshness_risk_tier")? {
             "low" => "Low",
             "medium" => "Medium",
             "high" => "High",
@@ -2132,6 +2133,56 @@ fn emit_closed_enum(output: &mut String, type_name: &str, values: &[String]) -> 
     Ok(())
 }
 
+fn generate_profile_tables(artifacts_dir: &Path) -> Result<GeneratedOutput> {
+    let encryption = Artifact::load(artifacts_dir, "registry/content-encryption-registry.json")?;
+    let capabilities = Artifact::load(
+        artifacts_dir,
+        "registry/keypackage-capability-registry.json",
+    )?;
+    let strings = Artifact::load(artifacts_dir, "registry/string-profile-registry.json")?;
+    let mut output = header(
+        &[&encryption.source, &capabilities.source, &strings.source],
+        "Registered identifiers only. Membership does not imply runtime support or authorization.",
+    );
+    for (source, section, key, name) in [
+        (
+            &encryption,
+            "schemes",
+            "scheme_id",
+            "CONTENT_ENCRYPTION_SCHEMES",
+        ),
+        (
+            &encryption,
+            "strategies",
+            "strategy_id",
+            "CONTENT_BACKUP_STRATEGIES",
+        ),
+        (
+            &capabilities,
+            "capabilities",
+            "id",
+            "KEYPACKAGE_CAPABILITIES",
+        ),
+        (&strings, "profiles", "name", "STRING_PROFILES"),
+    ] {
+        let rows = sorted_rows(source.array(section)?, key)?;
+        validate_unique(&rows, key, &[])?;
+        let values = rows
+            .iter()
+            .map(|row| string(row, key).map(str::to_owned))
+            .collect::<Result<Vec<_>>>()?;
+        writeln!(
+            output,
+            "pub const {name}: &[&str] = {};",
+            string_slice(&values)
+        )?;
+    }
+    Ok(GeneratedOutput {
+        relative_path: "crates/wire/src/generated/profile_tables.rs".into(),
+        contents: output,
+    })
+}
+
 fn generate_closed_registry_types(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let contracts = Artifact::load(artifacts_dir, "registry/contract-registry.json")?;
     let authority = Artifact::load(artifacts_dir, "registry/authority-set-policy-registry.json")?;
@@ -2895,7 +2946,7 @@ fn generate_forbidden_wire_fields(artifacts_dir: &Path) -> Result<GeneratedOutpu
         &[&artifact.source],
         &format!("forbidden_wire_fields={}", entries.len()),
     );
-    output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireSelector {\n    pub document_kind: &'static str,\n    pub schema_ref: &'static str,\n    pub instance_pointer: &'static str,\n    pub except_instance_pointer: Option<&'static str>,\n    pub match_scope: &'static str,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireFieldDescriptor {\n    pub id: &'static str,\n    pub context: &'static str,\n    pub rejection_level: &'static str,\n    pub selectors: &'static [ForbiddenWireSelector],\n    pub match_kind: &'static str,\n    pub match_values: &'static [&'static str],\n    pub value_pointer: &'static str,\n}\n\npub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[\n");
+    output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireSelector {\n    pub document_kind: &'static str,\n    pub schema_ref: &'static str,\n    pub instance_pointer: &'static str,\n    pub except_instance_pointer: Option<&'static str>,\n    pub match_kind: &'static str,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireFieldDescriptor {\n    pub id: &'static str,\n    pub context: &'static str,\n    pub rejection_level: &'static str,\n    pub selectors: &'static [ForbiddenWireSelector],\n    pub match_kind: &'static str,\n    pub match_values: &'static [&'static str],\n    pub value_pointer: &'static str,\n}\n\npub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[\n");
     let definitions = artifact
         .value
         .get("context_definitions")
@@ -2922,12 +2973,16 @@ fn generate_forbidden_wire_fields(artifacts_dir: &Path) -> Result<GeneratedOutpu
             let selector = selector.as_object().context("invalid selector")?;
             writeln!(
                 output,
-                "        ForbiddenWireSelector {{ document_kind: {}, schema_ref: {}, instance_pointer: {}, except_instance_pointer: {}, match_scope: {} }},",
+                "        ForbiddenWireSelector {{ document_kind: {}, schema_ref: {}, instance_pointer: {}, except_instance_pointer: {}, match_kind: {} }},",
                 rust_string(string(selector, "document_kind")?),
                 rust_string(string(selector, "schema_ref")?),
                 rust_string(string(selector, "instance_pointer")?),
-                option_string(selector.get("except_instance_pointer").and_then(Value::as_str)),
-                rust_string(string(selector, "match_scope")?)
+                option_string(
+                    selector
+                        .get("except_instance_pointer")
+                        .and_then(Value::as_str)
+                ),
+                rust_string(string(selector, "match_kind")?)
             )?;
         }
         writeln!(
@@ -3028,7 +3083,7 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
                             rule.operation_id.as_str(),
                             "ak.self.keys.backups.resource.replace.v1"
                                 | "ak.self.keys.backups.read.list.v1"
-                                | "ak.self.keys.backups.command.issue_unlock_challenge.v1"
+                                | "ak.self.keys.backup.unlock_challenge.command.issue.v1"
                                 | "ak.self.keys.backups.command.unlock.v1"
                         )
                         || rule.actions != [rule.operation_id.clone()]
@@ -3145,8 +3200,9 @@ mod tests {
     #[test]
     fn all_registry_surfaces_are_generated_by_rust() {
         let outputs = generate(&spec_artifacts()).expect("generate registry surfaces");
-        assert_eq!(outputs.len(), 26);
+        assert_eq!(outputs.len(), 27);
         for required in [
+            "crates/wire/src/generated/profile_tables.rs",
             "crates/wire/src/generated/reducer_managed_patch_paths.rs",
             "crates/wire/src/generated/mls_creator_bootstrap.rs",
             "crates/wire/src/generated/operation_ids.rs",

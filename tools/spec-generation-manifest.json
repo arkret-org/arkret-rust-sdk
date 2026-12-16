@@ -17,6 +17,19 @@
     {
       "generator": "spec-codegen",
       "outputs": [
+        "crates/wire/src/generated/profile_tables.rs"
+      ],
+      "owner": "arkret-wire",
+      "mode": "descriptor",
+      "artifacts": [
+        "registry/content-encryption-registry.json",
+        "registry/keypackage-capability-registry.json",
+        "registry/string-profile-registry.json"
+      ]
+    },
+    {
+      "generator": "spec-codegen",
+      "outputs": [
         "crates/identifiers/src/generated/digest_suite_codes.rs"
       ],
       "owner": "arkret-identifiers",

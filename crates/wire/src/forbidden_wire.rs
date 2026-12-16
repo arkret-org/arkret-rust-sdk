@@ -49,7 +49,7 @@ pub fn forbidden_wire_violation(
                 kind_matches
                     && (selector.schema_ref == "*" || selector.schema_ref == schema_ref)
                     && at_pointer(value, selector.instance_pointer, &|root| {
-                        if selector.match_scope == "patch" {
+                        if selector.match_kind == "patch" {
                             matches!(entry.match_kind, "field" | "path")
                                 && entry
                                     .match_values
@@ -59,7 +59,7 @@ pub fn forbidden_wire_violation(
                             matches_entry(
                                 root,
                                 entry,
-                                selector.match_scope == "descendants",
+                                selector.match_kind == "descendants",
                                 selector
                                     .except_instance_pointer
                                     .and_then(|pointer| value.pointer(pointer)),

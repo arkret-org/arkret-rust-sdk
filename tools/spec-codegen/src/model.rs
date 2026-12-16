@@ -156,6 +156,7 @@ pub struct ApprovalEligibilityOverride {
 pub struct CapabilityAction {
     pub action: String,
     pub category: String,
+    #[serde(rename = "action_risk_tier")]
     pub risk_tier: String,
     #[serde(default)]
     pub required_constraints: Vec<String>,
