@@ -11,9 +11,8 @@ use arkret_crypto::{AeadNonceContext, AeadNonceReplayTracker, compose_aead_nonce
 use arkret_models_crypto::{ContentEndpoint, MlsEndpointIdentity};
 use arkret_signatures::{PublicKeyMaterial, verify_ed25519_signal_proof};
 use arkret_wire::{
-    EndpointId, EventId, MAX_SIGNAL_PLAINTEXT_BYTES, ReasonCode, SIGNAL_AEAD_PURPOSE,
-    SIGNAL_AEAD_SCHEME, SignalAeadBinding, SignalEncryptedPayload, SignalEnvelope,
-    StationSigningKey, StreamCommitId,
+    EndpointId, EventId, MAX_SIGNAL_PLAINTEXT_BYTES, SIGNAL_AEAD_PURPOSE, SIGNAL_AEAD_SCHEME,
+    SignalAeadBinding, SignalEncryptedPayload, SignalEnvelope, StationSigningKey, StreamCommitId,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
@@ -244,14 +243,14 @@ impl ArkretMlsGroup {
         if nonce_bytes.len() != suite.nonce_len() {
             return Err(Error::Protocol(format!(
                 "{}: signal nonce has the wrong length",
-                ReasonCode::AEAD_NONCE_DERIVATION_INVALID
+                "aead_nonce_invalid"
             )));
         }
         let counter_offset = nonce_bytes.len() - size_of::<u64>();
         if nonce_bytes[..counter_offset].iter().any(|byte| *byte != 0) {
             return Err(Error::Protocol(format!(
                 "{}: signal nonce is not a full-width counter",
-                ReasonCode::AEAD_NONCE_DERIVATION_INVALID
+                "aead_nonce_invalid"
             )));
         }
         let mut counter_bytes = [0_u8; size_of::<u64>()];

@@ -194,7 +194,10 @@ pub fn verify_ed25519_detached_jws_payload_proof(
     proof
         .validate_production()
         .map_err(|error| VerifierError::Binding(error.to_string()))?;
-    verify_detached_jws_over(&proof.jws, binding_bytes, public_key)
+    let effective_jws = proof
+        .effective_detached_jws()
+        .map_err(|error| VerifierError::Binding(error.to_string()))?;
+    verify_detached_jws_over(&effective_jws, binding_bytes, public_key)
 }
 
 /// Verify a raw base64url Ed25519 signature over an exact protocol transcript.
@@ -263,25 +266,16 @@ fn verify_ed25519_detached_jws_proof_inner(
             "canonical bytes must not be empty".to_owned(),
         ));
     }
-    let expected = canonical::digest(digest_suite, canonical_bytes);
-    use subtle::ConstantTimeEq;
-    if !bool::from(
-        proof
-            .event_digest
-            .as_str()
-            .as_bytes()
-            .ct_eq(expected.as_bytes()),
-    ) {
-        return Err(VerifierError::Binding(format!(
-            "proof event_digest '{}' does not match canonical bytes '{}'",
-            proof.event_digest, expected
-        )));
-    }
+    let expected = Hash::new(canonical::digest(digest_suite, canonical_bytes))
+        .map_err(|err| VerifierError::Encoding(format!("event digest: {err}")))?;
     let binding_bytes = proof
-        .canonical_binding_bytes(actor_id)
+        .canonical_binding_bytes(&expected, actor_id)
         .map_err(|err| VerifierError::Encoding(format!("proof binding object: {err}")))?;
+    let effective_jws = proof
+        .effective_detached_jws()
+        .map_err(|err| VerifierError::Binding(err.to_string()))?;
 
-    verify_detached_jws_over(&proof.jws, &binding_bytes, public_key)
+    verify_detached_jws_over(&effective_jws, &binding_bytes, public_key)
 }
 
 /// Shared detached-JWS tail: parse the protected header, reject every
@@ -866,22 +860,21 @@ pub fn ed25519_detached_jws_from_signature(
 /// their signer. The algorithm is carried only in its protected header.
 #[allow(clippy::too_many_arguments)]
 pub fn build_proof_envelope(
-    kind: impl Into<String>,
+    _kind: impl Into<String>,
     verification_method: DidUrl,
-    payload_digest: Hash,
+    _payload_digest: Hash,
     domain: Option<String>,
     audience: Option<arkret_wire::Audience>,
     jws: impl Into<String>,
 ) -> ProducerEventProof {
     ProducerEventProof {
-        kind: kind.into(),
         verification_method,
-        event_digest: payload_digest,
         created_at: Utc::now(),
         domain,
         audience,
         proof_purpose: None,
-        jws: jws.into(),
+        signature: None,
+        jws: Some(jws.into()),
     }
 }
 
@@ -1115,13 +1108,13 @@ mod tests {
         let mut proof = build_proof_envelope(
             proof_kind::DETACHED_JWS,
             verification_method,
-            digest,
+            digest.clone(),
             None,
             None,
             "",
         );
-        let binding = proof.canonical_binding_bytes(&actor).unwrap();
-        proof.jws = signer.sign_detached_jws(&binding);
+        let binding = proof.canonical_binding_bytes(&digest, &actor).unwrap();
+        proof.jws = Some(signer.sign_detached_jws(&binding));
         let public_key = PublicKeyMaterial::Ed25519Raw {
             bytes: signer.verifying_key().to_bytes().to_vec(),
         };

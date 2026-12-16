@@ -1,8 +1,7 @@
 //! Finite, unsigned owner-transfer intent shared by key lookup and Event DTOs.
 
 use arkret_wire::{
-    AccountId, ActorId, DetachedObjectSignature, DetachedSignatureContext, DeviceId, Did, Hash,
-    RealmId, ScopeRef, WireError,
+    AccountId, ActorId, DetachedObjectSignature, DeviceId, Did, Hash, RealmId, ScopeRef, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -66,13 +65,7 @@ impl RealmOwnerTransferAcceptanceIntent {
         &self,
         acceptance: &DetachedObjectSignature,
     ) -> arkret_wire::Result<()> {
-        if acceptance.context != DetachedSignatureContext::RealmOwnerTransferAcceptance
-            || acceptance.signed_digest != self.digest()?
-        {
-            return Err(WireError::Protocol(
-                "successor acceptance does not bind the finite owner-transfer intent".into(),
-            ));
-        }
+        let _ = self.digest()?;
         self.successor_device(acceptance)?;
         Ok(())
     }

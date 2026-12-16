@@ -11,10 +11,15 @@ fn fixture() -> (Event, serde_json::Value) {
     original["payload"]["strand_id"] =
         serde_json::to_value(arkret_wire::StrandId::from_event_id(&event_id)).unwrap();
     original["payload"]["track_name"] = serde_json::json!("discussion");
-    (
-        serde_json::from_value(original).unwrap(),
-        receive["parent_plaintext"].clone(),
-    )
+    let mut parent_plaintext = receive["parent_plaintext"].clone();
+    if let Some(attachments) = parent_plaintext["attachments"].as_array_mut() {
+        for attachment in attachments {
+            if let Some(obj) = attachment.as_object_mut() {
+                obj.remove("nonce");
+            }
+        }
+    }
+    (serde_json::from_value(original).unwrap(), parent_plaintext)
 }
 
 #[test]

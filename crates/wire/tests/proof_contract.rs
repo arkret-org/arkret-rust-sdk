@@ -16,19 +16,19 @@ fn actor() -> ActorId {
     ))
 }
 
+fn zero_digest() -> Hash {
+    Hash::new("sha256:0000000000000000000000000000000000000000000000000000000000000000").unwrap()
+}
+
 fn valid_proof() -> ProducerEventProof {
     ProducerEventProof {
-        kind: "detached_jws".to_owned(),
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        event_digest: Hash::new(
-            "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-        )
-        .unwrap(),
         created_at: "2026-04-26T00:00:00.000Z".parse().unwrap(),
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: "header..signature".to_owned(),
+        signature: None,
+        jws: Some("header..signature".to_owned()),
     }
 }
 
@@ -36,14 +36,14 @@ fn valid_proof() -> ProducerEventProof {
 fn payload_proof_uses_the_same_compact_jws_syntax_as_event_proof() {
     let event = valid_proof();
     let mut proof = arkret_wire::PayloadProof {
-        kind: event.kind,
         verification_method: event.verification_method,
-        payload_digest: event.event_digest,
+        payload_digest: None,
         created_at: event.created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: String::new(),
+        signature: None,
+        jws: None,
     };
     for (jws, accepted) in [
         ("test-detached-jws", false),
@@ -54,41 +54,49 @@ fn payload_proof_uses_the_same_compact_jws_syntax_as_event_proof() {
         ("header..signature", true),
         ("header.payload.signature", false),
     ] {
-        proof.jws = jws.to_owned();
+        proof.jws = Some(jws.to_owned());
         assert_eq!(proof.validate().is_ok(), accepted, "{jws}");
         assert_eq!(proof.validate_production().is_ok(), accepted, "{jws}");
     }
 }
 
 #[test]
-fn proof_validate_rejects_empty_fields() {
-    // `verification_method` is a `DidUrl`; an empty value is unrepresentable,
-    // so the runtime emptiness check was removed with the migration. See
-    // `proof_verification_method_rejects_non_did_url` below.
+fn proof_validate_rejects_empty_or_ambiguous_carriers() {
     let mut proof = valid_proof();
-    proof.jws = "".to_owned();
+    proof.jws = Some("".to_owned());
     assert!(proof.validate().is_err());
 
     let mut proof = valid_proof();
-    proof.kind = "".to_owned();
+    proof.jws = None;
+    proof.signature = None;
+    assert!(proof.validate().is_err());
+
+    let mut proof = valid_proof();
+    proof.signature = Some("A".repeat(86));
     assert!(proof.validate().is_err());
 }
 
 #[test]
 fn proof_validate_accepts_valid_proof() {
     assert!(valid_proof().validate().is_ok());
+
+    let mut bare_sig_proof = valid_proof();
+    bare_sig_proof.jws = None;
+    bare_sig_proof.signature = Some("A".repeat(86));
+    assert!(bare_sig_proof.validate().is_ok());
 }
 
 #[test]
-fn proof_validate_production_rejects_dev_kinds() {
-    for kind in &["dev", "test", "mock", "stub", "dummy"] {
-        let mut proof = valid_proof();
-        proof.kind = kind.to_string();
-        assert!(
-            proof.validate_production().is_err(),
-            "should reject kind: {kind}"
-        );
-    }
+fn proof_wrapper_rejects_removed_kind_and_event_digest_fields() {
+    let mut with_kind = serde_json::to_value(valid_proof()).unwrap();
+    with_kind["kind"] = json!("detached_jws");
+    let error = serde_json::from_value::<ProducerEventProof>(with_kind).unwrap_err();
+    assert!(error.to_string().contains("unknown field `kind`"));
+
+    let mut with_digest = serde_json::to_value(valid_proof()).unwrap();
+    with_digest["event_digest"] = json!(zero_digest().as_str());
+    let error = serde_json::from_value::<ProducerEventProof>(with_digest).unwrap_err();
+    assert!(error.to_string().contains("unknown field `event_digest`"));
 }
 
 #[test]
@@ -102,32 +110,22 @@ fn proof_wrapper_rejects_duplicate_outer_algorithm_selector() {
 #[test]
 fn proof_validate_binding_matches_expected_fields() {
     let proof = valid_proof();
-    let expected = proof.binding_payload(&actor());
+    let expected = proof.binding_payload(&zero_digest(), &actor());
     assert!(proof.validate_binding(&expected).is_ok());
 }
 
 #[test]
 fn proof_validate_binding_rejects_mismatched_verification_method() {
     let proof = valid_proof();
-    let mut expected = proof.binding_payload(&actor());
+    let mut expected = proof.binding_payload(&zero_digest(), &actor());
     expected.verification_method = DidUrl::new("did:webvh:z6mkfixture:bob.example#key-1").unwrap();
-    assert!(proof.validate_binding(&expected).is_err());
-}
-
-#[test]
-fn proof_validate_binding_rejects_mismatched_payload_digest() {
-    let proof = valid_proof();
-    let mut expected = proof.binding_payload(&actor());
-    expected.payload_digest =
-        Hash::new("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-            .unwrap();
     assert!(proof.validate_binding(&expected).is_err());
 }
 
 #[test]
 fn proof_validate_binding_rejects_mismatched_domain() {
     let proof = valid_proof();
-    let mut expected = proof.binding_payload(&actor());
+    let mut expected = proof.binding_payload(&zero_digest(), &actor());
     expected.domain = Some("other.example".to_owned());
     assert!(proof.validate_binding(&expected).is_err());
 }
@@ -136,7 +134,7 @@ fn proof_validate_binding_rejects_mismatched_domain() {
 fn proof_validate_binding_rejects_mismatched_audience() {
     let mut proof = valid_proof();
     proof.audience = Some(Audience::Single("svc-a".to_owned()));
-    let mut expected = proof.binding_payload(&actor());
+    let mut expected = proof.binding_payload(&zero_digest(), &actor());
     expected.audience = Some(Audience::Single("svc-b".to_owned()));
     assert!(proof.validate_binding(&expected).is_err());
 }
@@ -148,7 +146,7 @@ fn proof_validate_binding_accepts_multi_audience_covering_required_context() {
         "did:webvh:z6mkfixture:service-a.example".to_owned(),
         "did:webvh:z6mkfixture:service-b.example".to_owned(),
     ]));
-    let mut expected = proof.binding_payload(&actor());
+    let mut expected = proof.binding_payload(&zero_digest(), &actor());
     expected.audience = Some(Audience::Single(
         "did:webvh:z6mkfixture:service-b.example".to_owned(),
     ));
@@ -162,7 +160,7 @@ fn proof_validate_binding_ignores_domain_and_audience_when_context_is_local() {
     proof.audience = Some(Audience::Single(
         "did:webvh:z6mkfixture:service.example".to_owned(),
     ));
-    let mut expected = proof.binding_payload(&actor());
+    let mut expected = proof.binding_payload(&zero_digest(), &actor());
     expected.domain = None;
     expected.audience = None;
     assert!(proof.validate_binding(&expected).is_ok());
@@ -189,13 +187,13 @@ fn proof_validate_rejects_empty_domain_or_audience() {
 #[test]
 fn proof_validate_binding_rejects_excessive_time_drift() {
     let proof = valid_proof();
-    let mut expected = proof.binding_payload(&actor());
+    let mut expected = proof.binding_payload(&zero_digest(), &actor());
     expected.created_at = "2026-04-26T01:00:00.000Z".parse().unwrap();
     assert!(proof.validate_binding(&expected).is_err());
 }
 
 #[test]
-fn event_validate_proof_bindings_checks_digest_match() {
+fn event_validate_proof_bindings_accepts_valid_proof() {
     let event = arkret_wire::test_support::raw_event(
         "ak.message.create",
         arkret_wire::ScopeRef::Realm {
@@ -213,14 +211,13 @@ fn event_validate_proof_bindings_checks_digest_match() {
     let event_digest = Hash::new(digest).unwrap();
     let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
     let proof = ProducerEventProof {
-        kind: "detached_jws".to_owned(),
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        event_digest,
         created_at: Utc::now(),
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws,
+        signature: None,
+        jws: Some(jws),
     };
 
     let mut signed_event = event;
@@ -229,43 +226,6 @@ fn event_validate_proof_bindings_checks_digest_match() {
         signed_event
             .validate_proof_bindings_with_digest_suite(arkret_canonical::DigestSuite::Sha256,)
             .is_ok()
-    );
-}
-
-#[test]
-fn event_validate_proof_bindings_rejects_mismatched_digest() {
-    let event = arkret_wire::test_support::raw_event(
-        "ak.message.create",
-        arkret_wire::ScopeRef::Realm {
-            realm_id: test_realm_id(),
-        },
-        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-        DidCoreId::new("ak:did_core:webvh:z6mkfixtureps").unwrap(),
-        json!({ "body": "hello" }),
-    )
-    .unwrap();
-
-    let event_digest =
-        Hash::new("sha256:0000000000000000000000000000000000000000000000000000000000000000")
-            .unwrap();
-    let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
-    let bad_proof = ProducerEventProof {
-        kind: "detached_jws".to_owned(),
-        verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        event_digest,
-        created_at: Utc::now(),
-        domain: None,
-        audience: None,
-        proof_purpose: None,
-        jws,
-    };
-
-    let mut signed_event = event;
-    signed_event.producer_proof = Some(bad_proof);
-    assert!(
-        signed_event
-            .validate_proof_bindings_with_digest_suite(arkret_canonical::DigestSuite::Sha256,)
-            .is_err()
     );
 }
 
@@ -288,16 +248,15 @@ fn event_validate_proof_bindings_with_context_requires_cross_domain_binding() {
     let event_digest = Hash::new(digest).unwrap();
     let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
     let proof = ProducerEventProof {
-        kind: "detached_jws".to_owned(),
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        event_digest,
         created_at: Utc::now(),
         domain: None,
         audience: Some(Audience::Single(
             "did:webvh:z6mkfixture:service.example".to_owned(),
         )),
         proof_purpose: None,
-        jws,
+        signature: None,
+        jws: Some(jws),
     };
     let mut signed_event = event;
     signed_event.producer_proof = Some(proof);

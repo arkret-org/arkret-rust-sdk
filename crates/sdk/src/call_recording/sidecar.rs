@@ -272,15 +272,9 @@ fn require_active_capture(
         rows.iter().find_map(
             |CurrentState::Value {
                  selector,
-                 source_stream_ref,
                  revision,
                  value,
-             }| {
-                (selector == key
-                    && revision == opening
-                    && source_stream_ref.scope_ref() == event.scope_ref)
-                    .then_some(value)
-            },
+             }| (selector == key && revision == opening).then_some(value),
         )
     };
     let mut details = serde_json::to_value(&start.capture_metadata)?;
@@ -315,7 +309,7 @@ fn both_private_capture_permissions_bind_the_signed_start_and_pending_result() {
         let current = |axis: &str, value| {
             CurrentState::Value{
             selector:serde_json::from_value(json!({"kind":format!("call_{kind}_{axis}"), "call_id":start["call_id"], "recording_id":start["recording_id"]})).unwrap(),
-            source_stream_ref:StreamRef::from_scope(&event.scope_ref,None).unwrap(), revision:revision.clone(), value,
+            revision:revision.clone(), value,
         }
         };
         let mut details = start["capture_metadata"].clone();

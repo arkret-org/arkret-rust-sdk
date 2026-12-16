@@ -22,15 +22,6 @@ pub struct AccountDeviceHistoricalSignerFact {
 }
 
 /// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/historical_producer_signer_fact_entry`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HistoricalProducerSignerFactEntry {
-    pub target: arkret_wire::CommittedEventRef,
-    pub producer_signer_fact: HistoricalProducerSignerFact,
-}
-
-/// Counterpart:
 /// `authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body/oneOf/0`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -52,24 +43,9 @@ pub struct AuthorityRealmAuthorityHandoffRequestBody {
     pub final_stream_heads: Vec<CommitStreamHead>,
     pub snapshot: RealmStateSnapshot,
     pub authority_bundle: RealmAuthorityBundle,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
-    )]
-    pub historical_signer_facts: Option<Vec<HistoricalProducerSignerFactEntry>>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pcr_private_state: Option<PcrPrivateHandoffManifest>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub management_private_state: Option<ManagementPrivateHandoffManifest>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub private_state: Option<serde_json::Value>,
 }
 
 /// Counterpart: `authority-commit-operations.schema.json#/$defs/committed_event_submission`.
@@ -96,19 +72,6 @@ pub struct CommittedEventSubmission {
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub join_admission_receipt_digest: Option<Hash>,
-}
-
-/// Counterpart: `authority-commit-operations.schema.json#/$defs/pcr_private_handoff_manifest`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PcrPrivateHandoffManifest {
-    pub realm_id: RealmId,
-    pub holder_account_id: arkret_wire::AccountId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub governance_generation: u64,
-    pub effective_stream_head: CommitStreamHead,
-    pub nonce: String,
-    pub state_digest: Hash,
 }
 
 /// Counterpart:

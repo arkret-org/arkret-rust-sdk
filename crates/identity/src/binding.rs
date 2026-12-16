@@ -290,8 +290,6 @@ impl FreshnessProfile {
             risk_tier: DidFreshnessRiskTier::High,
             did_method_selector: vec!["*".to_owned()],
             fresh_for_ms: Some(fresh_for_ms),
-            // §5.4: a `high` row has no stale consumption window at all.
-            stale_grace_ms: None,
             hard_expiry_ms: Some(
                 hard_expiry
                     .map_or(fresh_for_ms, |window| {
@@ -299,7 +297,6 @@ impl FreshnessProfile {
                     })
                     .max(fresh_for_ms),
             ),
-            stale_behavior: StaleBehavior::SynchronousRefreshOrFailClosed,
         }
     }
 
@@ -347,7 +344,7 @@ impl FreshnessProfile {
     }
 
     fn stale_grace(&self) -> Option<Duration> {
-        self.stale_grace_ms
+        self.hard_expiry_ms
             .and_then(|ms| Duration::try_milliseconds(ms as i64))
     }
 }

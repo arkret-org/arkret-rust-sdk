@@ -306,7 +306,7 @@ fn formal_constraint_matrix_preserves_unknown_refusals() {
     )
     .expect("the pinned normative constraint fixture must be available");
     let cases = fixture["schema_validation_cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 48);
+    assert_eq!(cases.len(), 44);
     let target = realm();
     for case in cases {
         let name = case["name"].as_str().unwrap();

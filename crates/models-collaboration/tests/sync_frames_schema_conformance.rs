@@ -635,7 +635,6 @@ fn account_current_state_matches_its_schema_shape_and_order() {
             "stream_heads": [realm_stream_head(REALM_A)],
             "entries": [{
                 "selector": {"kind": "realm_profile"},
-                "source_stream_ref": {"kind": "realm", "realm_id": REALM_A},
                 "revision": {"commit_id": COMMIT_A, "stream_position": 12},
                 "value": {"schema": "ak.schema.realm_profile.v1", "title": "Design"},
             }],
@@ -649,7 +648,6 @@ fn account_current_state_matches_its_schema_shape_and_order() {
 fn account_current_state_refuses_two_values_for_one_selector() {
     let entry = json!({
         "selector": {"kind": "realm_profile"},
-        "source_stream_ref": {"kind": "realm", "realm_id": REALM_A},
         "revision": {"commit_id": COMMIT_A, "stream_position": 12},
         "value": {"schema": "ak.schema.realm_profile.v1", "title": "Design"},
     });
@@ -718,7 +716,6 @@ fn account_frame_field_order_matches_the_schema() {
         "device_lists": {"changed_ids": [], "left_ids": []},
         "account_data": {"events": []},
         "notifications": {"deltas": []},
-        "partial": false,
         "priority": "high",
         "realm_list": {
             "snapshot_cursor": "ak:cursor:abc",
@@ -787,13 +784,7 @@ fn realm_sync_entry_field_order_matches_the_schema() {
         unread_notifications: Some(
             serde_json::from_value(json!({"notification_count": 0})).unwrap(),
         ),
-        event_states: Some(vec![
-            serde_json::from_value::<RealmSyncEventState>(json!({
-                "event_id": EVENT_A,
-                "event_state": "control_committed",
-            }))
-            .unwrap(),
-        ]),
+        event_states: None,
         baseline: Some(
             serde_json::from_value(json!({
                 "snapshot_cursor": "ak:cursor:abc",
@@ -821,27 +812,14 @@ fn realm_sync_entry_field_order_matches_the_schema() {
 }
 
 #[test]
-fn realm_sync_event_state_matches_its_schema_shape() {
-    let state: RealmSyncEventState = round_trip(
-        ACCOUNT_FRAME,
-        "#/$defs/realm_sync_entry/properties/event_states/items",
-        json!({
-            "event_id": EVENT_A,
-            "event_state": "fork_quarantine",
-            "event_state_reason_code": "conflicting_commit",
-        }),
-    );
-    assert_field_order(
-        &state,
-        ACCOUNT_FRAME,
-        &[
-            "$defs",
-            "realm_sync_entry",
-            "properties",
-            "event_states",
-            "items",
-        ],
-    );
+fn realm_sync_event_state_round_trips_through_serde() {
+    let raw = json!({
+        "event_id": EVENT_A,
+        "event_state": "fork_quarantine",
+        "event_state_reason_code": "conflicting_commit",
+    });
+    let state: RealmSyncEventState = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&state).unwrap(), raw);
 }
 
 // ---------------------------------------------------------------------------

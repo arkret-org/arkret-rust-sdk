@@ -314,14 +314,13 @@ mod tests {
         )
         .unwrap();
         event.producer_proof = Some(ProducerEventProof {
-            kind: "detached_jws".to_owned(),
             verification_method: DidUrl::new("did:web:alice.example#device-1").unwrap(),
-            event_digest: Hash::new(format!("sha256:{}", "22".repeat(32))).unwrap(),
             created_at: at,
             domain: None,
             audience: None,
             proof_purpose: None,
-            jws: "producer-proof".to_owned(),
+            signature: None,
+            jws: Some("producer-proof".to_owned()),
         });
         let method = DidUrl::new("did:web:manager.example#key-1").unwrap();
         let signer = Ed25519DetachedJwsSigner::from_seed([23; 32], method.as_str());
@@ -391,7 +390,14 @@ mod tests {
             Err(ApprovalEventVerificationError::Binding)
         ));
         let mut changed_event = event;
-        changed_event.producer_proof.as_mut().unwrap().jws.push('X');
+        changed_event
+            .producer_proof
+            .as_mut()
+            .unwrap()
+            .jws
+            .as_mut()
+            .unwrap()
+            .push('X');
         assert!(matches!(
             verify_event_approval_signature(
                 &signature,

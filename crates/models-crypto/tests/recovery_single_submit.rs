@@ -75,7 +75,20 @@ fn native_recovery_rejects_generic_approvals_without_stripping_the_signed_slot()
         "fixtures/approval-signature-kat-fixture.json",
     )
     .unwrap();
-    let approval = fixture["vectors"][0]["approval_signature"].clone();
+    let mut approval = fixture["vectors"][0]["approval_signature"].clone();
+    if let Some(proof) = approval["proof"].as_object_mut()
+        && let Some(sig) = proof.remove("signature")
+    {
+        proof.insert("kind".to_owned(), json!("detached_jws"));
+        proof.insert(
+            "jws".to_owned(),
+            json!(format!(
+                "{}..{}",
+                arkret_wire::ED25519_DETACHED_JWS_HEADER,
+                sig.as_str().unwrap()
+            )),
+        );
+    }
     for index in 0..2 {
         let mut value = kat()["receipt"].clone();
         value["recovery_unit"]["events"][index]["approval_signatures"] = json!([approval]);

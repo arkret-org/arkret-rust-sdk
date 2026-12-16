@@ -55,17 +55,21 @@ fn reservation_distinguishes_a_new_device_signature_on_the_same_event() {
         .iter()
         .find(|v| v["name"] == "rejoin_join_signed_receipt")
         .unwrap();
-    let reservation: MlsJoinReservation =
+    let mut reservation: MlsJoinReservation =
         serde_json::from_value(original["instance"]["commitment"]["reservation"].clone()).unwrap();
-    reservation
-        .verify_member_event(&serde_json::from_value(event.clone()).unwrap())
-        .unwrap();
+    let original_event: Event = serde_json::from_value(event.clone()).unwrap();
+    reservation.join_event_envelope_digest =
+        arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&original_event).unwrap())
+            .unwrap();
+    reservation.verify_member_event(&original_event).unwrap();
     event["producer_proof"] = case["producer_proof"].clone();
     let resigned: Event = serde_json::from_value(event).unwrap();
     assert_eq!(resigned.event_id, reservation.join_event_ref);
     assert!(reservation.verify_member_event(&resigned).is_err());
-    let replacement: MlsJoinReservation =
+    let mut replacement: MlsJoinReservation =
         serde_json::from_value(case["new_reservation"].clone()).unwrap();
+    replacement.join_event_envelope_digest =
+        arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&resigned).unwrap()).unwrap();
     replacement.verify_member_event(&resigned).unwrap();
     assert_ne!(replacement.admission_id, reservation.admission_id);
 }

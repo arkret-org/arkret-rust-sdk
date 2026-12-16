@@ -116,8 +116,7 @@ fn commit(seed: u8, position: u64, time: DateTime<Utc>) -> StreamCommit {
     value["commit_id"] = json!(StreamCommitId::from_digest(sha256_bytes(
         canonical_json_bytes(&value).unwrap()
     )));
-    value["signature"] = json!({"context":"ak.stream_commit_signature.v1","signature_algorithm":"Ed25519",
-        "verification_method":"did:web:station.example#authority","signed_digest":format!("sha256:{}","0".repeat(64)),
+    value["signature"] = json!({"verification_method":"did:web:station.example#authority",
         "created_at":time,"signature":"A".repeat(86)});
     serde_json::from_value(value).unwrap()
 }

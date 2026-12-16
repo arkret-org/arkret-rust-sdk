@@ -697,7 +697,7 @@ mod tests {
             Did::new("did:webvh:z6mkfixture:service.example").unwrap(),
             TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             ServiceKind::Station,
-            vec!["ak.operation_bundle.station.http_core_current.v1".to_owned()],
+            vec!["ak.operation_bundle.station.http_core_active.v1".to_owned()],
             vec![TransportBinding::HttpJson {
                 base_url: "https://service.example".to_owned(),
                 extension_profile_required: (),
@@ -712,7 +712,7 @@ mod tests {
             ServiceKind::Station,
             vec![
                 "ak.operation_bundle.station.account_authority_support.v1".to_owned(),
-                "ak.operation_bundle.station.http_core_current.v1".to_owned(),
+                "ak.operation_bundle.station.http_core_active.v1".to_owned(),
             ],
             vec![TransportBinding::HttpJson {
                 base_url: "https://auth.example".to_owned(),
@@ -807,7 +807,7 @@ mod tests {
             Did::new("did:webvh:z6mkfixture:applet.example").unwrap(),
             TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             ServiceKind::AppletService,
-            vec!["ak.operation_bundle.applet_service.applet.v1".to_owned()],
+            vec!["ak.operation_bundle.applet_service.applet_current.v1".to_owned()],
             vec![TransportBinding::HttpJson {
                 base_url: "https://applet.example".to_owned(),
                 extension_profile_required: (),
@@ -820,10 +820,7 @@ mod tests {
             .push("ak.operation_bundle.station.applet.v1".to_owned());
         station.supported_operation_bundles.sort();
         station.validate().unwrap();
-        for operation in [
-            ServiceOperationId::EdgeAppletManagedActorCommandAuthorV1,
-            ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1,
-        ] {
+        for operation in [ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1] {
             assert!(
                 applet
                     .select_transport_binding(operation, &[BindingKind::HttpJson])
@@ -838,7 +835,7 @@ mod tests {
         assert!(applet.validate().is_err());
         station
             .supported_operation_bundles
-            .push("ak.operation_bundle.applet_service.applet.v1".to_owned());
+            .push("ak.operation_bundle.applet_service.applet_current.v1".to_owned());
         station.supported_operation_bundles.sort();
         assert!(station.validate().is_err());
     }

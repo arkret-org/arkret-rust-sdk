@@ -48,14 +48,15 @@ fn fixture_intent(independent: bool) -> MlsCreatorBootstrapIntent {
     .unwrap();
     // This fixture checks durable DTO bindings, not signature verification.
     create.producer_proof = Some(ProducerEventProof {
-        kind: "detached_jws".into(),
         verification_method: method.clone(),
-        event_digest: digest.clone(),
         created_at: timestamp,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: arkret_wire::test_support::structural_only_detached_jws(&digest),
+        signature: None,
+        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+            &digest,
+        )),
     });
     let scope = {
         ScopeRef::Realm {
@@ -319,7 +320,6 @@ fn an_exact_scope_mls_current_entry_is_a_winner_even_if_its_value_is_empty() {
         selector: arkret_wire::CurrentSelector::MlsGroup {
             scope_ref: scope.clone(),
         },
-        source_stream_ref: cut.current.stream_heads[0].stream_ref.clone(),
         revision: arkret_wire::CurrentRevision {
             commit_id: cut.current.stream_heads[0].commit_id.clone(),
             stream_position: 2,
@@ -334,9 +334,9 @@ fn accepted_create(
     independent: bool,
 ) -> (MlsCreatorBootstrapIntent, MlsCreatorBootstrapAcceptedCreate) {
     use arkret_wire::{
-        Base64UrlString, CommitStreamHead, DetachedObjectSignature, DetachedSignatureAlgorithm,
-        DetachedSignatureContext, RealmAuthorityBundle, RealmAuthorityCurrentAssertion,
-        StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
+        Base64UrlString, CommitStreamHead, DetachedObjectSignature, DetachedSignatureContext,
+        RealmAuthorityBundle, RealmAuthorityCurrentAssertion, StreamCommit,
+        StreamCommitAuthorityRef, StreamCommitId, StreamRef,
     };
 
     let intent = fixture_intent(independent);
@@ -348,14 +348,8 @@ fn accepted_create(
     let timestamp = root_event.created_at;
     // These detached signatures exercise shape bindings only. No test
     // claims independently verified acceptance from this synthetic bundle.
-    let signature = |context| DetachedObjectSignature {
-        context,
-        signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
+    let signature = |_context| DetachedObjectSignature {
         verification_method: DidUrl::new("did:web:station.example#key").unwrap(),
-        signed_digest: Hash::new(
-            "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        )
-        .unwrap(),
         created_at: timestamp,
         signature: Base64UrlString::new("AA").unwrap(),
     };
@@ -424,8 +418,7 @@ fn absence_snapshot(
 ) -> arkret_wire::RealmStateSnapshot {
     let root = accepted.authority_root().unwrap();
     let head = root.realm_stream_head.clone();
-    let mut signature = root.current_assertion.signature.clone();
-    signature.context = arkret_wire::DetachedSignatureContext::RealmSnapshot;
+    let signature = root.current_assertion.signature.clone();
     // Structural fixture only; the host must authenticate this carrier.
     arkret_wire::RealmStateSnapshot {
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
@@ -805,14 +798,15 @@ fn sign_epoch_zero_fixture(
     .unwrap();
     // Structural proof only. These tests do not authenticate acceptance.
     event.attach_proof(ProducerEventProof {
-        kind: "detached_jws".into(),
         verification_method: intent.creator_signer_method().clone(),
-        event_digest: digest.clone(),
         created_at: event.created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: arkret_wire::test_support::structural_only_detached_jws(&digest),
+        signature: None,
+        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+            &digest,
+        )),
     });
     event
 }
@@ -906,9 +900,6 @@ fn own_creator_cut(
         .current_state_entries
         .push(arkret_wire::CurrentState::Value {
             selector: arkret_wire::CurrentSelector::RealmGenesis,
-            source_stream_ref: arkret_wire::StreamRef::Realm {
-                realm_id: snapshot.realm_id.clone().unwrap(),
-            },
             revision: arkret_wire::CurrentRevision {
                 commit_id: native.covering_commit.commit_id.clone(),
                 stream_position: 0,
@@ -1419,14 +1410,15 @@ fn creator_distinct_winner_stops_the_original_attempt_without_adopting_its_priva
     )
     .unwrap();
     other_signed.attach_proof(ProducerEventProof {
-        kind: "detached_jws".into(),
         verification_method: DidUrl::new(format!("did:web:bob.example#{DEVICE}")).unwrap(),
-        event_digest: digest.clone(),
         created_at: other_signed.created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: arkret_wire::test_support::structural_only_detached_jws(&digest),
+        signature: None,
+        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+            &digest,
+        )),
     });
     let mut other_row = row.clone();
     other_row.event = other_signed.event().clone();
@@ -2007,13 +1999,12 @@ fn accepted_creation_cannot_rebind_proof_commit_scope_or_digest_suite() {
         .is_err()
     );
     let mut altered = accepted.clone();
-    altered
-        .accepted_event
-        .producer_proof
-        .as_mut()
-        .unwrap()
-        .jws
-        .push('x');
+    let proof = altered.accepted_event.producer_proof.as_mut().unwrap();
+    if let Some(jws) = proof.jws.as_mut() {
+        jws.push('x');
+    } else if let Some(sig) = proof.signature.as_mut() {
+        sig.push('x');
+    }
     assert!(altered.validate_binding(&intent).is_err());
     altered = accepted.clone();
     altered.covering_commit.stream_ref =

@@ -36,19 +36,21 @@ fn bench_proof_verify(c: &mut Criterion) {
 
     // Build a proof whose event_digest matches the bytes, then sign the
     // canonical binding object (what the verifier actually checks).
+    let event_digest = Hash::new(canonical::sha256_digest(&canonical_bytes)).expect("digest");
     let mut proof = build_proof_envelope(
         "detached_jws",
         verification_method,
-        Hash::new(canonical::sha256_digest(&canonical_bytes)).expect("digest"),
+        event_digest.clone(),
         None,
         None,
         "",
     );
     let binding_bytes = proof
-        .canonical_binding_bytes(&actor_id)
+        .canonical_binding_bytes(&event_digest, &actor_id)
         .expect("binding bytes");
     let signing_key = ed25519_dalek::SigningKey::from_bytes(&seed);
-    proof.jws = sign_ed25519_detached_jws(&signing_key, &binding_bytes).expect("sign binding");
+    proof.jws =
+        Some(sign_ed25519_detached_jws(&signing_key, &binding_bytes).expect("sign binding"));
 
     // Sanity: the constructed proof must verify before we benchmark it.
     verify_ed25519_detached_jws_proof(&proof, &canonical_bytes, &actor_id, &public_key)

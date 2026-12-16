@@ -8,8 +8,8 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=36, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=70, aead_profiles=2
+// Entries: proof_contexts=35, exporter_labels=10, digest_suites=3, signature_algorithms=4,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=68, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -24,7 +24,6 @@ pub enum ProofContextId {
     AgentSessionRefreshProofV1,
     AppletPackageProofV1,
     DeviceProjectionAttestationProofV1,
-    DidWebvhWitnessReceiptProofV1,
     EventProofV1,
     ExtensionManifestProofV1,
     HandleClaimProofV1,
@@ -64,7 +63,6 @@ impl ProofContextId {
         Self::AgentSessionRefreshProofV1,
         Self::AppletPackageProofV1,
         Self::DeviceProjectionAttestationProofV1,
-        Self::DidWebvhWitnessReceiptProofV1,
         Self::EventProofV1,
         Self::ExtensionManifestProofV1,
         Self::HandleClaimProofV1,
@@ -108,8 +106,6 @@ impl ProofContextId {
     pub const APPLET_PACKAGE_PROOF_V1: &'static str = "ak.applet_package_proof.v1";
     pub const DEVICE_PROJECTION_ATTESTATION_PROOF_V1: &'static str =
         "ak.device_projection_attestation_proof.v1";
-    pub const DID_WEBVH_WITNESS_RECEIPT_PROOF_V1: &'static str =
-        "ak.did_webvh_witness_receipt_proof.v1";
     pub const EVENT_PROOF_V1: &'static str = "ak.event_proof.v1";
     pub const EXTENSION_MANIFEST_PROOF_V1: &'static str = "ak.extension_manifest_proof.v1";
     pub const HANDLE_CLAIM_PROOF_V1: &'static str = "ak.handle_claim_proof.v1";
@@ -171,7 +167,6 @@ impl ProofContextId {
             Self::DeviceProjectionAttestationProofV1 => {
                 Self::DEVICE_PROJECTION_ATTESTATION_PROOF_V1
             }
-            Self::DidWebvhWitnessReceiptProofV1 => Self::DID_WEBVH_WITNESS_RECEIPT_PROOF_V1,
             Self::EventProofV1 => Self::EVENT_PROOF_V1,
             Self::ExtensionManifestProofV1 => Self::EXTENSION_MANIFEST_PROOF_V1,
             Self::HandleClaimProofV1 => Self::HANDLE_CLAIM_PROOF_V1,
@@ -232,7 +227,6 @@ impl ProofContextId {
             Self::DEVICE_PROJECTION_ATTESTATION_PROOF_V1 => {
                 Some(Self::DeviceProjectionAttestationProofV1)
             }
-            Self::DID_WEBVH_WITNESS_RECEIPT_PROOF_V1 => Some(Self::DidWebvhWitnessReceiptProofV1),
             Self::EVENT_PROOF_V1 => Some(Self::EventProofV1),
             Self::EXTENSION_MANIFEST_PROOF_V1 => Some(Self::ExtensionManifestProofV1),
             Self::HANDLE_CLAIM_PROOF_V1 => Some(Self::HandleClaimProofV1),
@@ -294,7 +288,6 @@ pub enum DomainSeparationId {
     AccountabilityScopeSetV1,
     AgentBirthAnchorBindingV1,
     AgentAuthorityStateEvidenceV1,
-    AppletConfigurationCommandV1,
     AppletConfigurationOutcomeV1,
     AppletManagedActorAuthoringRequestProofV1,
     ApprovalSignatureV1,
@@ -329,7 +322,6 @@ pub enum DomainSeparationId {
     KeypackagePeerClaimAuthorizationV1,
     KeypackagePeerClaimReceiptV1,
     KeypackageClaimAttestationV1,
-    KeypackageDisposalV1,
     MlsRecipientDurableReceiptV1,
     MlsClaimFinalityV1,
     MlsJoinAdmissionReceiptV1,
@@ -358,8 +350,8 @@ pub enum DomainSeparationId {
     RealmOwnerTransferAcceptanceSignatureV1,
     RealmSnapshotSignatureV1,
     RecoveryPolicyApprovalSignatureV1,
+    SecurityRotationAaApprovalV1,
     StreamCommitSignatureV1,
-    WebsocketAuthV1,
 }
 
 impl DomainSeparationId {
@@ -368,7 +360,6 @@ impl DomainSeparationId {
         Self::AccountabilityScopeSetV1,
         Self::AgentBirthAnchorBindingV1,
         Self::AgentAuthorityStateEvidenceV1,
-        Self::AppletConfigurationCommandV1,
         Self::AppletConfigurationOutcomeV1,
         Self::AppletManagedActorAuthoringRequestProofV1,
         Self::ApprovalSignatureV1,
@@ -403,7 +394,6 @@ impl DomainSeparationId {
         Self::KeypackagePeerClaimAuthorizationV1,
         Self::KeypackagePeerClaimReceiptV1,
         Self::KeypackageClaimAttestationV1,
-        Self::KeypackageDisposalV1,
         Self::MlsRecipientDurableReceiptV1,
         Self::MlsClaimFinalityV1,
         Self::MlsJoinAdmissionReceiptV1,
@@ -432,8 +422,8 @@ impl DomainSeparationId {
         Self::RealmOwnerTransferAcceptanceSignatureV1,
         Self::RealmSnapshotSignatureV1,
         Self::RecoveryPolicyApprovalSignatureV1,
+        Self::SecurityRotationAaApprovalV1,
         Self::StreamCommitSignatureV1,
-        Self::WebsocketAuthV1,
     ];
 
     pub const ACCOUNT_REGISTRATION_CONTROL_PROOF_V1: &'static str =
@@ -442,7 +432,6 @@ impl DomainSeparationId {
     pub const AGENT_BIRTH_ANCHOR_BINDING_V1: &'static str = "ak.agent.birth_anchor_binding.v1";
     pub const AGENT_AUTHORITY_STATE_EVIDENCE_V1: &'static str =
         "ak.agent_authority_state_evidence.v1";
-    pub const APPLET_CONFIGURATION_COMMAND_V1: &'static str = "ak.applet.configuration_command.v1";
     pub const APPLET_CONFIGURATION_OUTCOME_V1: &'static str = "ak.applet.configuration_outcome.v1";
     pub const APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1: &'static str =
         "ak.applet_managed_actor_authoring_request_proof.v1";
@@ -494,7 +483,6 @@ impl DomainSeparationId {
     pub const KEYPACKAGE_PEER_CLAIM_RECEIPT_V1: &'static str =
         "ak.keypackage.peer_claim_receipt.v1";
     pub const KEYPACKAGE_CLAIM_ATTESTATION_V1: &'static str = "ak.keypackage_claim_attestation.v1";
-    pub const KEYPACKAGE_DISPOSAL_V1: &'static str = "ak.keypackage_disposal.v1";
     pub const MLS_RECIPIENT_DURABLE_RECEIPT_V1: &'static str =
         "ak.mls.recipient_durable_receipt.v1";
     pub const MLS_CLAIM_FINALITY_V1: &'static str = "ak.mls_claim_finality.v1";
@@ -541,8 +529,9 @@ impl DomainSeparationId {
     pub const REALM_SNAPSHOT_SIGNATURE_V1: &'static str = "ak.realm_snapshot_signature.v1";
     pub const RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static str =
         "ak.recovery_policy_approval.signature.v1";
+    pub const SECURITY_ROTATION_AA_APPROVAL_V1: &'static str =
+        "ak.security_rotation_aa_approval.v1";
     pub const STREAM_COMMIT_SIGNATURE_V1: &'static str = "ak.stream_commit_signature.v1";
-    pub const WEBSOCKET_AUTH_V1: &'static str = "ak.websocket_auth.v1";
 
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -550,7 +539,6 @@ impl DomainSeparationId {
             Self::AccountabilityScopeSetV1 => Self::ACCOUNTABILITY_SCOPE_SET_V1,
             Self::AgentBirthAnchorBindingV1 => Self::AGENT_BIRTH_ANCHOR_BINDING_V1,
             Self::AgentAuthorityStateEvidenceV1 => Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1,
-            Self::AppletConfigurationCommandV1 => Self::APPLET_CONFIGURATION_COMMAND_V1,
             Self::AppletConfigurationOutcomeV1 => Self::APPLET_CONFIGURATION_OUTCOME_V1,
             Self::AppletManagedActorAuthoringRequestProofV1 => {
                 Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1
@@ -599,7 +587,6 @@ impl DomainSeparationId {
             }
             Self::KeypackagePeerClaimReceiptV1 => Self::KEYPACKAGE_PEER_CLAIM_RECEIPT_V1,
             Self::KeypackageClaimAttestationV1 => Self::KEYPACKAGE_CLAIM_ATTESTATION_V1,
-            Self::KeypackageDisposalV1 => Self::KEYPACKAGE_DISPOSAL_V1,
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
             Self::MlsClaimFinalityV1 => Self::MLS_CLAIM_FINALITY_V1,
             Self::MlsJoinAdmissionReceiptV1 => Self::MLS_JOIN_ADMISSION_RECEIPT_V1,
@@ -648,8 +635,8 @@ impl DomainSeparationId {
             }
             Self::RealmSnapshotSignatureV1 => Self::REALM_SNAPSHOT_SIGNATURE_V1,
             Self::RecoveryPolicyApprovalSignatureV1 => Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1,
+            Self::SecurityRotationAaApprovalV1 => Self::SECURITY_ROTATION_AA_APPROVAL_V1,
             Self::StreamCommitSignatureV1 => Self::STREAM_COMMIT_SIGNATURE_V1,
-            Self::WebsocketAuthV1 => Self::WEBSOCKET_AUTH_V1,
         }
     }
 
@@ -661,7 +648,6 @@ impl DomainSeparationId {
             Self::ACCOUNTABILITY_SCOPE_SET_V1 => Some(Self::AccountabilityScopeSetV1),
             Self::AGENT_BIRTH_ANCHOR_BINDING_V1 => Some(Self::AgentBirthAnchorBindingV1),
             Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1 => Some(Self::AgentAuthorityStateEvidenceV1),
-            Self::APPLET_CONFIGURATION_COMMAND_V1 => Some(Self::AppletConfigurationCommandV1),
             Self::APPLET_CONFIGURATION_OUTCOME_V1 => Some(Self::AppletConfigurationOutcomeV1),
             Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1 => {
                 Some(Self::AppletManagedActorAuthoringRequestProofV1)
@@ -718,7 +704,6 @@ impl DomainSeparationId {
             }
             Self::KEYPACKAGE_PEER_CLAIM_RECEIPT_V1 => Some(Self::KeypackagePeerClaimReceiptV1),
             Self::KEYPACKAGE_CLAIM_ATTESTATION_V1 => Some(Self::KeypackageClaimAttestationV1),
-            Self::KEYPACKAGE_DISPOSAL_V1 => Some(Self::KeypackageDisposalV1),
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
             Self::MLS_CLAIM_FINALITY_V1 => Some(Self::MlsClaimFinalityV1),
             Self::MLS_JOIN_ADMISSION_RECEIPT_V1 => Some(Self::MlsJoinAdmissionReceiptV1),
@@ -773,8 +758,8 @@ impl DomainSeparationId {
             Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1 => {
                 Some(Self::RecoveryPolicyApprovalSignatureV1)
             }
+            Self::SECURITY_ROTATION_AA_APPROVAL_V1 => Some(Self::SecurityRotationAaApprovalV1),
             Self::STREAM_COMMIT_SIGNATURE_V1 => Some(Self::StreamCommitSignatureV1),
-            Self::WEBSOCKET_AUTH_V1 => Some(Self::WebsocketAuthV1),
             _ => None,
         }
     }
@@ -1115,24 +1100,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "created_at",
         ],
         schema_ref: "schemas/keys-operations.schema.json#/$defs/device_projection_attestation",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::DidWebvhWitnessReceiptProofV1,
-        context: "ak.did_webvh_witness_receipt_proof.v1",
-        object_family: "did_webvh_witness_receipt",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "issuer_id",
-            "subject_did",
-            "version_id",
-            "witness_did",
-            "verification_method",
-            "created_at",
-            "domain?",
-            "audience?",
-        ],
-        schema_ref: "schemas/did-webvh-witness-receipt.schema.json",
     },
     ProofContextDescriptor {
         id: ProofContextId::EventProofV1,

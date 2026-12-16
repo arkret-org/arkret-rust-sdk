@@ -2,8 +2,8 @@
 use arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact;
 use arkret_wire::{
     ActorId, AuthoritySubmitResponseBody, CommitStreamHead, CommittedEventRef, CurrentSelector,
-    CurrentState, DetachedObjectSignature, DetachedSignatureContext, Event, Hash, RealmId, Result,
-    StreamCommit, StreamCommitAuthorityRef, StreamRef, WireError,
+    CurrentState, DetachedObjectSignature, Event, Hash, RealmId, Result, StreamCommit,
+    StreamCommitAuthorityRef, StreamRef, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -311,7 +311,6 @@ impl RealmActorMaterialResponseBody {
             .is_none_or(|actor| actor.realm_id != self.realm_id)
             || self.issued_at >= self.expires_at
             || self.expires_at - self.issued_at > chrono::TimeDelta::seconds(60)
-            || self.signature.context != DetachedSignatureContext::RealmActorMaterial
             || self.signature.created_at != self.issued_at
             || arkret_canonical::canonical_json_bytes(self)?.len() > 4_194_304
         {
@@ -338,17 +337,13 @@ impl RealmActorMaterialResponseBody {
                         RealmActorMaterialCurrentEntry::Present {
                             current_state:
                                 CurrentState::Value {
-                                    selector,
-                                    source_stream_ref,
-                                    revision,
-                                    ..
+                                    selector, revision, ..
                                 },
                             source_ref,
                         } => {
-                            if source_ref.stream_ref != *source_stream_ref
+                            if source_ref.stream_ref != stream
                                 || source_ref.commit_id != revision.commit_id
                                 || source_ref.stream_position != revision.stream_position
-                                || source_stream_ref != &stream
                                 || self.control_stream_head.as_ref().is_none_or(|head| {
                                     revision.stream_position > head.stream_position
                                         || (revision.stream_position == head.stream_position

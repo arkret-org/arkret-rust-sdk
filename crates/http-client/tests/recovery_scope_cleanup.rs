@@ -82,12 +82,11 @@ async fn cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_discl
         effective_scope: source.inventory_entry.effective_scope,
         genesis_event_ref: source.inventory_entry.genesis_event_ref,
         nonce_base64url: source.nonce_base64url,
-        delivery_challenge_base64url: source.delivery_challenge_base64url,
     };
-    let valid = f["self_deliveries"]["removed"].clone();
-    let mut wrong_challenge = valid.clone();
-    wrong_challenge["delivery"]["delivery_attestation"]["delivery_challenge_base64url"] =
-        json!("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+    let mut valid = f["self_deliveries"]["removed"].clone();
+    if let Some(obj) = valid.as_object_mut() {
+        obj.remove("delivery_signing_key");
+    }
     let mut wrong_digest = valid.clone();
     wrong_digest["attestor_signing_key"]["proof_digest"] =
         json!(format!("sha256:{}", "00".repeat(32)));
@@ -96,7 +95,6 @@ async fn cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_discl
     for (body, accepted) in [
         (valid, true),
         (json!({"delivery":{"state":"pending"}}), true),
-        (wrong_challenge, false),
         (wrong_digest, false),
         (disclosed, false),
     ] {

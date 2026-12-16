@@ -313,7 +313,6 @@ fn validate_creator_own_snapshot(snapshot: &arkret_wire::RealmStateSnapshot) -> 
             .visible_stream_heads
             .windows(2)
             .all(|p| p[0].stream_ref < p[1].stream_ref)
-        || snapshot.signature.context != arkret_wire::DetachedSignatureContext::RealmSnapshot
     {
         return Err(WireError::Protocol(
             "creator own-Station snapshot has invalid independent stream shape".into(),
@@ -344,37 +343,18 @@ fn validate_creator_own_snapshot(snapshot: &arkret_wire::RealmStateSnapshot) -> 
         ));
     }
     let mut subjects = std::collections::BTreeSet::new();
-    let mut commits = std::collections::BTreeMap::new();
     for row in &snapshot.current_state_entries {
         let arkret_wire::CurrentState::Value {
-            selector,
-            source_stream_ref,
-            revision,
-            ..
+            selector, revision, ..
         } = row;
-        if source_stream_ref.realm_id() != snapshot.realm_id.as_ref()
-            || snapshot
-                .visible_stream_heads
-                .iter()
-                .find(|h| &h.stream_ref == source_stream_ref)
-                .is_none_or(|h| {
-                    revision.stream_position > h.stream_position
-                        || (revision.stream_position == h.stream_position
-                            && revision.commit_id != h.commit_id)
-                })
-            || !subjects.insert(arkret_canonical::canonical_json_bytes(selector)?)
+        if !snapshot.visible_stream_heads.iter().any(|h| {
+            revision.stream_position < h.stream_position
+                || (revision.stream_position == h.stream_position
+                    && revision.commit_id == h.commit_id)
+        }) || !subjects.insert(arkret_canonical::canonical_json_bytes(selector)?)
         {
             return Err(WireError::Protocol(
                 "creator snapshot current has no exact covering head or repeats a selector".into(),
-            ));
-        }
-        if let Some(old) = commits.insert(
-            (source_stream_ref, revision.stream_position),
-            &revision.commit_id,
-        ) && old != &revision.commit_id
-        {
-            return Err(WireError::Protocol(
-                "creator snapshot forks a typed current coordinate".into(),
             ));
         }
     }
@@ -443,12 +423,10 @@ impl MlsCreatorBootstrapAuthority {
                     .iter()
                     .filter_map(|row| match row {
                         arkret_wire::CurrentState::Value {
-                            source_stream_ref: stream_ref,
                             selector: arkret_wire::CurrentSelector::RealmGenesis,
                             value,
                             revision,
-                            ..
-                        } if stream_ref == &realm_stream => Some((value, revision)),
+                        } => Some((value, revision)),
                         _ => None,
                     })
                     .collect::<Vec<_>>();

@@ -5,18 +5,14 @@ use arkret_models_discovery::ServiceDescribe;
 use arkret_models_integration::{
     AppletActorView, AppletGhostLookupQuery, AppletGhostLookupResponseBody,
     AppletInstallPrepareRequestBody, AppletInstallPrepareResponseBody, AppletInstallRequestBody,
-    AppletInstallResponseBody, AppletManagedActorAuthorRequestBody,
-    AppletManagedActorAuthorResponseBody, AppletPingResponseBody, AppletProtocolMetadata,
-    AppletRealmView, AppletRevokePreviewRequestBody, AppletRevokePreviewResponseBody,
-    AppletRevokeRequestBody, AppletRevokeResponseBody, AppletTransactionRequestBody,
-    AppletTransactionResponseBody,
+    AppletInstallResponseBody, AppletPingResponseBody, AppletProtocolMetadata, AppletRealmView,
+    AppletRevokePreviewRequestBody, AppletRevokePreviewResponseBody, AppletRevokeRequestBody,
+    AppletRevokeResponseBody, AppletTransactionRequestBody, AppletTransactionResponseBody,
 };
 use arkret_signatures::http_signature::HttpSignatureScenario;
 use arkret_wire::{DidCoreId, ServiceOperationId as Operation};
 use reqwest::header::CONTENT_TYPE;
-use url::Url;
 
-use crate::client_internals::validate_base_url;
 use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Result, reject_path_segment};
 
@@ -351,29 +347,6 @@ impl Client {
         }
         Ok(response)
     }
-    pub async fn management_review_request(
-        &self,
-        request: &arkret_models_integration::ManagementReviewRequestBody,
-    ) -> Result<arkret_models_integration::ManagementReviewResponseBody> {
-        request.validate()?;
-        self.send_operation(Operation::SelfManagementReviewCommandRequestV1, request)
-            .await
-    }
-    pub async fn management_review_decide(
-        &self,
-        request: &arkret_models_integration::ManagementReviewDecisionRequestBody,
-    ) -> Result<arkret_models_integration::ManagementReviewResponseBody> {
-        request.validate()?;
-        self.send_operation(Operation::SelfManagementReviewCommandDecideV1, request)
-            .await
-    }
-    pub async fn management_review_status(
-        &self,
-        request: &arkret_models_integration::ManagementReviewLookupRequestBody,
-    ) -> Result<arkret_models_integration::ManagementReviewResponseBody> {
-        self.send_operation(Operation::SelfManagementReviewReadStatusV1, request)
-            .await
-    }
     pub async fn applet_ping(&self) -> Result<AppletPingResponseBody> {
         self.get_operation(Operation::EdgeAppletReadPingV1).await
     }
@@ -389,22 +362,6 @@ impl Client {
     ) -> Result<AppletInstallPrepareResponseBody> {
         request.authoring_request_basis.validate()?;
         self.send_operation(Operation::SelfAppletInstallCommandPrepareV1, request)
-            .await
-    }
-
-    /// Relay a Station-signed authoring request to the Applet
-    /// service without forwarding this client's Station credentials.
-    pub async fn applet_managed_actor_author_at(
-        &self,
-        applet_service_base_url: &Url,
-        request: &AppletManagedActorAuthorRequestBody,
-    ) -> Result<AppletManagedActorAuthorResponseBody> {
-        validate_base_url(applet_service_base_url, self.allow_insecure_localhost)?;
-        let url = applet_managed_actor_author_url(applet_service_base_url)?;
-        let origin = self.with_base_url(url.join("/")?)?;
-        let builder = origin.public_request(Operation::EdgeAppletManagedActorCommandAuthorV1)?;
-        origin
-            .send_json(origin.canonical_json_body(builder, request)?)
             .await
     }
 
@@ -606,30 +563,6 @@ impl Client {
     }
 }
 
-fn applet_managed_actor_author_url(base_url: &Url) -> Result<Url> {
-    base_url
-        .join(
-            Operation::EdgeAppletManagedActorCommandAuthorV1
-                .descriptor()
-                .http_path,
-        )
-        .map_err(Into::into)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::applet_managed_actor_author_url;
-
-    #[test]
-    fn author_endpoint_is_origin_absolute_even_when_base_url_has_a_path() {
-        let base = url::Url::parse("https://applet.example/api/v1/").unwrap();
-        assert_eq!(
-            applet_managed_actor_author_url(&base).unwrap().as_str(),
-            "https://applet.example/_arkret/edge/applet/managed-actors/author"
-        );
-    }
-}
-
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod authority_material_tests;
 
@@ -726,7 +659,6 @@ mod native_retry_tests {
                 stream_ref: StreamRef::RealmControl { realm_id: realm },
                 stream_position: 7,
             },
-            nonce: arkret_canonical::base64url_encode([94; 32]),
         };
         let body = RealmActorMaterialRequestBody::Current {
             actor_id: actor.clone(),
@@ -777,8 +709,7 @@ mod native_retry_tests {
                 .unwrap();
                 assert_eq!(presented.actor_id, expected.actor_id);
                 assert_eq!(presented.control_ref, expected.control_ref);
-                assert_ne!(presented.nonce, expected.nonce);
-                assert!(nonces.insert(presented.nonce));
+                assert!(nonces.insert(verified.signature_input.nonce.clone()));
                 let mut changed = headers.clone();
                 changed
                     .iter_mut()

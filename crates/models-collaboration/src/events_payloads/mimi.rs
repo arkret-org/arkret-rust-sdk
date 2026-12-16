@@ -1,7 +1,7 @@
 //! MIMI interop event payloads.
 
 use arkret_wire::{
-    CurrentRevision, DidCoreId, EventId, MimiRoomUri, Result, StreamCommitId, StreamRef, WireError,
+    CurrentRevision, DidCoreId, EventId, MimiRoomUri, Result, StreamCommitId, WireError,
 };
 
 use crate::internal_prelude::*;
@@ -104,7 +104,6 @@ pub struct MimiRoomBindingSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentMimiRoomBinding {
     pub selector: MimiRoomBindingSelector,
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: MimiRoomBindingPayload,
 }
@@ -115,11 +114,6 @@ impl CurrentMimiRoomBinding {
         if self.selector.mimi_room_uri != self.value.mimi_room_uri {
             return Err(WireError::Protocol(
                 "MIMI current selector must name its payload URI".to_owned(),
-            ));
-        }
-        if self.source_stream_ref.realm_id() != Some(&self.value.binding_scope.realm_id) {
-            return Err(WireError::Protocol(
-                "MIMI current source must belong to its binding Realm".to_owned(),
             ));
         }
         Ok(())
@@ -140,7 +134,6 @@ mod current_binding_tests {
         let strand = StrandId::from_event_id(&event);
         json!({
             "selector": {"kind": "mimi_room_binding", "mimi_room_uri": "mimi://binding.example/rooms/one"},
-            "source_stream_ref": {"kind": "realm", "realm_id": realm},
             "revision": {"commit_id": StreamCommitId::from_digest([0x42; 32]), "stream_position": 7},
             "value": {"profile": "ak.profile.mimi_interop.v1", "mimi_room_uri": "mimi://binding.example/rooms/one",
                 "binding_scope": {"realm_id": realm, "strand_id": strand},
@@ -155,16 +148,12 @@ mod current_binding_tests {
         current.validate().unwrap();
         assert_eq!(serde_json::to_value(current).unwrap(), original);
         for mutation in [
-            "missing_source",
             "foreign_kind",
             "extra_selector_field",
             "extra_current_field",
         ] {
             let mut value = original.clone();
             match mutation {
-                "missing_source" => {
-                    value.as_object_mut().unwrap().remove("source_stream_ref");
-                }
                 "foreign_kind" => value["selector"]["kind"] = json!("agent_status"),
                 "extra_selector_field" => value["selector"]["agent_id"] = json!("unrelated"),
                 _ => value["legacy"] = json!(true),
@@ -177,17 +166,10 @@ mod current_binding_tests {
     }
 
     #[test]
-    fn current_validation_binds_room_identity_and_source_realm() {
-        for mutation in ["room", "realm"] {
-            let mut value = specimen();
-            if mutation == "room" {
-                value["selector"]["mimi_room_uri"] = json!("mimi://binding.example/rooms/two");
-            } else {
-                let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0x43; 32]);
-                value["source_stream_ref"]["realm_id"] = json!(RealmId::from_event_id(&event));
-            }
-            let current: CurrentMimiRoomBinding = serde_json::from_value(value).unwrap();
-            assert!(current.validate().is_err(), "{mutation}");
-        }
+    fn current_validation_binds_room_identity() {
+        let mut value = specimen();
+        value["selector"]["mimi_room_uri"] = json!("mimi://binding.example/rooms/two");
+        let current: CurrentMimiRoomBinding = serde_json::from_value(value).unwrap();
+        assert!(current.validate().is_err());
     }
 }

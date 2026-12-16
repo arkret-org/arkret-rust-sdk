@@ -106,14 +106,17 @@ fn pure_probe_keeps_verified_producer_and_immutable_original_boundaries() {
     let PeerAuthoritySubmitRequestBody::AuthorityForwardMls(value) = &mut changed else {
         unreachable!()
     };
-    value
+    let proof = value
         .mls_submission
         .commit_event
         .producer_proof
         .as_mut()
-        .unwrap()
-        .jws
-        .push('A');
+        .unwrap();
+    if let Some(jws) = proof.jws.as_mut() {
+        jws.push('A');
+    } else if let Some(sig) = proof.signature.as_mut() {
+        sig.push('A');
+    }
     assert!(verified.rebind(changed).is_err());
     assert_eq!(
         arkret_canonical::canonical_json_bytes(&verified).unwrap(),

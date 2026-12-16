@@ -316,7 +316,7 @@ pub struct SignalDeliveryAuthority {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub call_invitation: Option<Box<crate::call_invitation::CallInvitationDeliveryView>>,
+    pub call_invitation: Option<Box<crate::call_invitation::CallInvitationEnvelope>>,
 }
 
 impl SignalDeliveryAuthority {
@@ -331,8 +331,14 @@ impl SignalDeliveryAuthority {
                 "Signal delivery authority does not bind the exact sender",
             ));
         }
-        if let Some(delivery) = &self.call_invitation {
-            delivery.validate_for_envelope(envelope, &self.recipient_account_id)?;
+        if let Some(invitation) = &self.call_invitation {
+            invitation.validate_for_envelope(envelope)?;
+            if invitation.holder_account_id != self.recipient_account_id {
+                return Err(station_key_error(
+                    ErrorCode::SchemaViolation,
+                    "call invitation holder differs from the Signal recipient",
+                ));
+            }
         }
         if let Some(authority) = &self.product_authority {
             authority.validate_for_envelope(envelope)?;

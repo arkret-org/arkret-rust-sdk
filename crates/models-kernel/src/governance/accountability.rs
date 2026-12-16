@@ -140,7 +140,12 @@ impl AccountabilityGrantPayload {
 
     pub fn canonical_proof_binding_bytes(&self) -> Result<Vec<u8>> {
         let payload_digest = self.payload_digest()?;
-        if self.proof.payload_digest != payload_digest {
+        if self
+            .proof
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &payload_digest)
+        {
             return Err(WireError::Protocol(
                 "accountability_grant proof payload_digest mismatch".to_owned(),
             ));
@@ -198,11 +203,6 @@ impl AccountabilityGrantPayload {
         {
             return Err(WireError::Protocol(
                 "accountability_grant not_before must be before expires_at".to_owned(),
-            ));
-        }
-        if self.proof.kind != "detached_jws" {
-            return Err(WireError::Protocol(
-                "accountability_grant proof must be a detached JWS".to_owned(),
             ));
         }
         self.proof.validate_production()
@@ -297,7 +297,6 @@ mod projection_tests {
             "not_before": "2026-01-01T00:00:00.000Z",
             "grant_status": "active",
             "proof": {
-                "kind": "detached_jws",
                 "verification_method": "did:web:alice.example#key-1",
                 "payload_digest": format!("sha256:{}", "3".repeat(64)),
                 "created_at": "2026-01-01T00:00:00.000Z",

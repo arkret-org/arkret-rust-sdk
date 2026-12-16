@@ -3,7 +3,7 @@
 //! Blob operation DTOs stay in the `arkret` umbrella; this module owns the
 //! encryption/key-reference half of the blob artifact.
 
-use arkret_wire::{Base64UrlString, BlobRef, EventId, Hash, ScopeRef};
+use arkret_wire::{BlobRef, EventId, Hash, ScopeRef};
 use serde::{Deserialize, Serialize};
 
 pub const MIN_SEGMENT_SIZE: u32 = 1024;
@@ -242,7 +242,6 @@ pub struct WholeFileEncryptedAttachment {
     pub content_key_salt: AttachmentContentKeySalt,
     pub size_bytes: u64,
     pub media_type: String,
-    pub nonce: Base64UrlString,
     pub producer: crate::ContentEndpoint,
     pub key_commitment: Hash,
 }
@@ -276,7 +275,6 @@ pub struct StreamEncryptedAttachment {
     pub content_key_salt: AttachmentContentKeySalt,
     pub size_bytes: u64,
     pub media_type: String,
-    pub nonce_prefix: Base64UrlString,
     pub segment_bytes: u64,
     pub producer: crate::ContentEndpoint,
     pub key_commitment: Hash,

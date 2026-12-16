@@ -748,13 +748,6 @@ fn walk_chain_shape(
             "current assertion does not name the last handoff of its own chain".to_owned(),
         ));
     }
-    if bundle.current_assertion.signature.context
-        != DetachedSignatureContext::RealmAuthorityCurrentAssertion
-    {
-        return Err(E::SignatureInvalid(
-            "current assertion signature is not in the current-assertion domain".to_owned(),
-        ));
-    }
     if signature_service_id(&bundle.current_assertion.signature)? != bundle.current_service_id {
         return Err(E::StationMismatch(
             "current assertion is not signed by current_service_id".to_owned(),
@@ -786,11 +779,6 @@ fn walk_history_parts(
     governance
         .validate_current(&signature_service_id(&genesis_commit.signature)?, 0)
         .map_err(|error| E::StationMismatch(error.to_string()))?;
-    if genesis_commit.signature.context != DetachedSignatureContext::StreamCommit {
-        return Err(E::SignatureInvalid(
-            "genesis commit signature is not in the stream-commit domain".to_owned(),
-        ));
-    }
     if genesis_commit.governance_generation != 0 {
         return Err(E::GenerationMismatch(
             "the genesis commit must carry authority generation 0".to_owned(),
@@ -879,20 +867,6 @@ fn walk_history_parts(
                 "a handoff must transfer authority to a different Station".to_owned(),
             ));
         }
-        // The two signatures live in different domains on purpose. Requiring
-        // it here, before any key is fetched, is what makes "one Station signs
-        // twice" structurally impossible rather than merely unlikely.
-        if handoff.old_authority_signature.context
-            != DetachedSignatureContext::RealmAuthorityHandoffOld
-            || handoff.new_authority_acceptance_signature.context
-                != DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance
-        {
-            return Err(E::SignatureInvalid(
-                "the outgoing and incoming handoff signatures must each use their own domain \
-                 context"
-                    .to_owned(),
-            ));
-        }
         if signature_service_id(&handoff.old_authority_signature)? != handoff.from_service_id {
             return Err(E::StationMismatch(
                 "outgoing handoff signature does not belong to from_service_id".to_owned(),
@@ -903,11 +877,6 @@ fn walk_history_parts(
         {
             return Err(E::StationMismatch(
                 "incoming handoff acceptance signature does not belong to to_service_id".to_owned(),
-            ));
-        }
-        if transition.change_commit.signature.context != DetachedSignatureContext::StreamCommit {
-            return Err(E::SignatureInvalid(
-                "authority change commit signature is not in the stream-commit domain".to_owned(),
             ));
         }
         if transition.change_commit.governance_generation != handoff.from_generation {

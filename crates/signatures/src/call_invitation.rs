@@ -230,7 +230,7 @@ mod tests {
         let request = CallInvitationAdmissionRequestBody {
             invitation: invitation.clone(),
             envelope,
-            admission_phase: CallInvitationAdmissionPhase::MediaToken,
+            admission_phase: CallInvitationAdmissionPhase::ProductDelivery,
             audience_actor_id: ActorId::service("ak:did_core:web:media.example".parse().unwrap()),
             subject_actor_id: ActorId::account(invitation.holder_account_id.clone()),
             subject_endpoint: arkret_wire::EndpointId::Device {
@@ -239,8 +239,8 @@ mod tests {
                     .unwrap(),
             },
             nonce: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".into(),
-            focus_id: Some("fra-1".into()),
-            desired_media: Some(invitation.media.clone()),
+            focus_id: None,
+            desired_media: None,
         };
         let method = DidUrl::new("did:web:station.example#key-1").unwrap();
         let mut outcome = CallInvitationAdmissionDecision {
@@ -297,7 +297,6 @@ mod tests {
         };
         let row: CurrentConsent = serde_json::from_value(json!({
             "selector":{"kind":"consent","peer_id":peer},
-            "source_stream_ref":{"kind":"realm","realm_id":"ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI"},
             "revision":{"commit_id":arkret_wire::StreamCommitId::from_digest([3;32]),"stream_position":1},
             "value":{"permissions":[{"consent_scope":"voice_call"}]}
         })).unwrap();

@@ -54,8 +54,6 @@ pub enum StrandWatchSelectorKind {
 #[serde(deny_unknown_fields)]
 pub struct CurrentStrandWatch {
     pub selector: StrandWatchCurrentSelector,
-    /// Exact stream of the covering StreamCommit named by `revision.commit_id`.
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     /// Required on the wire, including when explicitly cleared to JSON `null`.
     pub value: StrandWatchValue,
@@ -139,7 +137,7 @@ impl StrandWatchCurrentResponseBody {
         {
             return Err("watch-current response exceeds its canonical budget");
         }
-        let (realm_id, head, selector, source) = match self {
+        let (realm_id, head, selector, revision) = match self {
             Self::NeverWritten {
                 realm_id,
                 stream_head,
@@ -155,7 +153,7 @@ impl StrandWatchCurrentResponseBody {
                 realm_id,
                 stream_head,
                 &current_state.selector,
-                Some((&current_state.source_stream_ref, &current_state.revision)),
+                Some(&current_state.revision),
             ),
         };
         if !matches!(&head.stream_ref, StreamRef::Realm { .. }) {
@@ -169,12 +167,7 @@ impl StrandWatchCurrentResponseBody {
         {
             return Err("watch-current response selector differs from request");
         }
-        if let Some((source_stream_ref, revision)) = source {
-            // The revision position is only comparable on its own covering
-            // stream; a row from another stream cannot be bounded by this head.
-            if source_stream_ref != &head.stream_ref {
-                return Err("watch-current source stream differs from the confirmed stream head");
-            }
+        if let Some(revision) = revision {
             if revision.stream_position > head.stream_position
                 || (revision.stream_position == head.stream_position
                     && revision.commit_id != head.commit_id)

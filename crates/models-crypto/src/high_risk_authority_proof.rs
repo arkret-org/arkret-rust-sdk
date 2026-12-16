@@ -90,7 +90,6 @@ mod tests {
 
     fn payload_proof_value() -> serde_json::Value {
         json!({
-            "kind": "detached_jws",
             "verification_method": "did:webvh:z6mkfixture:alice.example#device-1",
             "payload_digest": format!("sha256:{}", "ab".repeat(32)),
             "created_at": "2026-08-01T00:00:00.000Z",

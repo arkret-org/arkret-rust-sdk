@@ -616,11 +616,6 @@ pub struct MlsRemovalTargetsReadResponseBody {
     pub governance_station_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
-    pub signature: KeyOperationSignature,
 }
 
 impl MlsRemovalTargetsReadRequestBody {
@@ -642,15 +637,7 @@ impl MlsRemovalTargetsReadRequestBody {
     }
 }
 impl MlsRemovalTargetsReadResponseBody {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        signing_bytes(self, b"ak.mls.removal_targets.v1\n")
-    }
-
-    pub fn validate_for_request(
-        &self,
-        request: &MlsRemovalTargetsReadRequestBody,
-        now: DateTime<Utc>,
-    ) -> Result<()> {
+    pub fn validate_for_request(&self, request: &MlsRemovalTargetsReadRequestBody) -> Result<()> {
         request.validate()?;
         if self.effective_scope != request.effective_scope
             || self.genesis_event_ref != request.genesis_event_ref
@@ -659,16 +646,13 @@ impl MlsRemovalTargetsReadResponseBody {
             || self.endpoint != request.endpoint
             || self.authorization_event_ref != request.authorization_event_ref
             || self.recovery_authorization_event_ref != request.recovery_authorization_event_ref
-            || self.issued_at > now
-            || self.expires_at <= now
-            || self.expires_at - self.issued_at > chrono::Duration::seconds(60)
             || self
                 .removal_leaf_indices
                 .windows(2)
                 .any(|pair| pair[0] >= pair[1])
         {
             return Err(WireError::Protocol(
-                "MLS removal targets selector, lifetime or order mismatch".into(),
+                "MLS removal targets selector or order mismatch".into(),
             ));
         }
         Ok(())
@@ -703,14 +687,11 @@ mod removal_target_tests {
             "public_tree_ref":format!("ak:blob:{}",arkret_canonical::canonical::digest(arkret_canonical::DigestSuite::Sha256,b"tree")),
             "epoch":"4","current_key_access_revision":"8","covered_key_access_revision":"6",
             "removal_leaf_indices":[1,8],"governance_station_id":"ak:did_core:webvh:z6mkfixturestation",
-            "governance_generation":"2","issued_at":"2026-12-13T00:00:00.000Z","expires_at":"2026-12-13T00:01:00.000Z",
-            "signature":{"kid":"did:webvh:station#key","signature":"YQ"}
-        }).as_object().unwrap().clone());
+            "governance_generation":"2"
+        }).as_object_mut().unwrap().clone());
         let projection: MlsRemovalTargetsReadResponseBody =
             serde_json::from_value(response.clone()).unwrap();
-        projection
-            .validate_for_request(&request, projection.issued_at)
-            .unwrap();
+        projection.validate_for_request(&request).unwrap();
         for (shape, value) in [("request", selector), ("response", response.clone())] {
             registry
                 .validate_value(
@@ -723,9 +704,5 @@ mod removal_target_tests {
                 .unwrap();
         }
         assert_eq!(serde_json::to_value(&projection).unwrap(), response);
-        response.as_object_mut().unwrap().remove("signature");
-        let mut bytes = b"ak.mls.removal_targets.v1\n".to_vec();
-        bytes.extend(arkret_canonical::canonical_json_bytes(&response).unwrap());
-        assert_eq!(projection.signing_bytes().unwrap(), bytes);
     }
 }

@@ -4,7 +4,7 @@
 // Input: registry/contract-registry.json
 // Input: deployment-probes.json
 // Entries: capability_sets=3, layers=3, feature_additions=1, bootstrap_profiles=2,
-// operation_surface_groups=32
+// operation_surface_groups=31
 
 use arkret_wire::{ServiceOperationId, event_kind_str};
 
@@ -356,7 +356,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfAccountReadViewerV1,
             ServiceOperationId::SelfActorProfileReadResolveV1,
             ServiceOperationId::SelfAccountStreamSubscribeV1,
-            ServiceOperationId::SelfAccountCommandRevokeCursorV1,
             ServiceOperationId::SelfRealmStateSnapshotReadByRefV1,
             ServiceOperationId::SelfRealmStateSnapshotReadManifestHeadV1,
             ServiceOperationId::SelfStrandWatchReadCurrentV1,
@@ -422,6 +421,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfContactCommandRejectV1,
             ServiceOperationId::SelfContactCommandScopeUpdateV1,
             ServiceOperationId::SelfContactReadListV1,
+            ServiceOperationId::SelfContactReadPrestateV1,
             ServiceOperationId::SelfContactCommandTombstoneV1,
             ServiceOperationId::SelfInvitesCommandDispatchV1,
             ServiceOperationId::SelfInviteReceivePolicyResourceGetV1,
@@ -574,7 +574,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::EdgeAppletActorReadResolveV1,
             ServiceOperationId::EdgeAppletRealmReadResolveV1,
             ServiceOperationId::EdgeAppletReadProtocolMetadataV1,
-            ServiceOperationId::EdgeAppletManagedActorCommandAuthorV1,
             ServiceOperationId::EdgeAppletGhostReadResolveV1,
             ServiceOperationId::EdgeAppletThirdPartyLocationsReadListV1,
             ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1,
@@ -618,7 +617,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface_class: "extension",
         profile: None,
         operations: &[
-            ServiceOperationId::OpenDevicePairingCommandStageV1,
             ServiceOperationId::OpenDevicePairingReadResolveV1,
             ServiceOperationId::OpenDevicePairingReadStatusV1,
         ],
@@ -646,15 +644,15 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         operations: &[
             ServiceOperationId::GateAccountExchangeCreateHandoffV1,
             ServiceOperationId::GateAccountReadOnboardingV1,
-            ServiceOperationId::GateAccountCommandIssueIdentityBindingChallengeV1,
-            ServiceOperationId::GateAccountCommandIssueDidBindingChallengeV1,
             ServiceOperationId::GateAccountCommandAbandonIdentityCreationV1,
             ServiceOperationId::GateAccountCommandRegisterV1,
+            ServiceOperationId::GateAccountCommandStageDevicePairingV1,
             ServiceOperationId::GateAccountCommandFinalizeDevicePairingV1,
             ServiceOperationId::GateAccountCommandPairDeviceV1,
             ServiceOperationId::GateAccountReadClaimDevicePairingCodeV1,
             ServiceOperationId::GateAccountCommandIssueSessionGrantV1,
             ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+            ServiceOperationId::GateAccountCommandIssueSecurityRotationApprovalV1,
             ServiceOperationId::GateAccountCommandRefreshSessionGrantV1,
             ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
             ServiceOperationId::GateAccountCommandLogoutV1,
@@ -683,16 +681,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         operations: &[
             ServiceOperationId::OpenRealmAuthorityReadBundleV1,
             ServiceOperationId::PeerRealmAuthorityCommandHandoffV1,
-        ],
-    },
-    OperationSurfaceGroupDescriptor {
-        surface: "management_review",
-        surface_class: "extension",
-        profile: None,
-        operations: &[
-            ServiceOperationId::SelfManagementReviewCommandRequestV1,
-            ServiceOperationId::SelfManagementReviewCommandDecideV1,
-            ServiceOperationId::SelfManagementReviewReadStatusV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

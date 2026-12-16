@@ -84,7 +84,7 @@ fn permission_read(
         "request_digest":request.digest().unwrap(),"realm_id":realm,"governance_generation":"0",
         "effective_stream_head":{"stream_ref":{"kind":"realm","realm_id":realm},"stream_position":7,"commit_id":commit},
         "current":{"state":"present","current_state":{"selector":{"kind":"consent","peer_id":actor_id},
-            "source_stream_ref":{"kind":"realm","realm_id":realm},"revision":{"commit_id":commit,"stream_position":7},"value":value}},
+            "revision":{"commit_id":commit,"stream_position":7},"value":value}},
         "evaluated_at":format_timestamp_canonical(now),
         "expires_at":format_timestamp_canonical(now+chrono::Duration::seconds(30)),
         "proof":{"verification_method":"did:web:station.example#authority","jws":"local-evaluator-fixture-unverified"}

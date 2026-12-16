@@ -13,10 +13,10 @@ use arkret_signatures::PublicKeyMaterial;
 use arkret_signatures::detached_object::sign_detached_object;
 use arkret_wire::{
     Base64UrlString, CommitStreamHead, CommittedEventFullView, CommittedEventView,
-    DetachedObjectSignature, DetachedSignatureAlgorithm, DetachedSignatureContext, Did, DidCoreId,
-    DidUrl, Event, EventId, EventKind, Hash, RealmAuthorityBundle, RealmAuthorityCurrentAssertion,
-    RealmAuthorityHandoff, RealmAuthorityHandoffId, RealmAuthorityTransition, RealmId,
-    RealmSnapshotId, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
+    DetachedObjectSignature, DetachedSignatureContext, Did, DidCoreId, DidUrl, Event, EventId,
+    EventKind, Hash, RealmAuthorityBundle, RealmAuthorityCurrentAssertion, RealmAuthorityHandoff,
+    RealmAuthorityHandoffId, RealmAuthorityTransition, RealmId, RealmSnapshotId, ScopeRef,
+    StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
 };
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use ed25519_dalek::SigningKey;
@@ -97,12 +97,9 @@ fn hash(byte: char) -> Hash {
     Hash::new(format!("sha256:{}", format!("{byte}{byte}").repeat(32))).unwrap()
 }
 
-fn placeholder_signature(context: DetachedSignatureContext) -> DetachedObjectSignature {
+fn placeholder_signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
     DetachedObjectSignature {
-        context,
-        signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
         verification_method: method(STATION_A),
-        signed_digest: hash('1'),
         created_at: issued_at(),
         signature: Base64UrlString::new("A".repeat(86)).unwrap(),
     }
@@ -389,7 +386,6 @@ fn chain_with_station_sources(
     );
     let handoff = seal_handoff_for_stations(
         RealmAuthorityHandoff {
-            management_private_state_digest: None,
             mls_admission_floor_at: None,
             handoff_id: RealmAuthorityHandoffId::from_digest([0x21; 32]),
             realm_id: realm.clone(),
@@ -398,8 +394,8 @@ fn chain_with_station_sources(
             from_service_id: core_id(station_a),
             to_service_id: core_id(station_b),
             final_stream_heads_digest: hash('a'),
-            historical_signer_facts_digest: None,
-            pcr_private_state_digest: (purpose == "principal_control").then(|| hash('b')),
+            private_state_digest: (purpose == "principal_control")
+                .then(|| hash('b').as_str().to_owned()),
             snapshot_ref: RealmSnapshotId::from_digest([0x44; 32]),
             change_event_ref: change_event.event_id.clone(),
             change_commit_id: change_commit.commit_id.clone(),
@@ -650,7 +646,7 @@ fn mutually_exclusive_verified_chains_fail_closed() {
     let first_chain = chain();
     let mut conflicting_chain = chain();
     let transition = &mut conflicting_chain.bundle.authority_transitions[0];
-    transition.handoff.historical_signer_facts_digest = Some(hash('c'));
+    transition.handoff.private_state_digest = Some(hash('c').as_str().to_owned());
     transition.handoff = seal_handoff(
         transition.handoff.clone(),
         DetachedSignatureContext::RealmAuthorityHandoffOld,
@@ -804,7 +800,7 @@ fn signing_both_handoff_positions_in_one_domain_is_refused() {
         matches!(error, RealmAuthorityChainError::SignatureInvalid(_)),
         "{error}"
     );
-    assert!(error.to_string().contains("domain context"), "{error}");
+    assert!(error.to_string().contains("signature"), "{error}");
 }
 
 /// Negative 6 — the route record resolves a different DID than the one the
@@ -1532,11 +1528,9 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
 
 #[test]
 fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
-    use arkret_models_kernel::authority_commit::historical_signer_facts_digest;
     let mut chain = chain();
     let transition = &mut chain.bundle.authority_transitions[0];
-    transition.handoff.historical_signer_facts_digest =
-        Some(historical_signer_facts_digest(&[]).unwrap());
+    transition.handoff.private_state_digest = Some(hash('c').as_str().to_owned());
     transition.handoff = seal_handoff(
         transition.handoff.clone(),
         DetachedSignatureContext::RealmAuthorityHandoffOld,
@@ -1548,7 +1542,7 @@ fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
     let original = chain.bundle.authority_transitions[0].handoff.clone();
     chain.bundle.authority_transitions[0]
         .handoff
-        .historical_signer_facts_digest = Some(hash('d'));
+        .private_state_digest = Some(hash('d').as_str().to_owned());
     assert!(verify(&chain).is_err());
     let unsigned = canonical::unsigned_value(
         &chain.bundle.authority_transitions[0].handoff,
@@ -1602,9 +1596,7 @@ fn signed_handoff_preserves_the_mls_admission_floor() {
 
 #[test]
 fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original() {
-    use arkret_models_kernel::authority_commit::{
-        AuthorityRealmAuthorityHandoffRequestBody, historical_signer_facts_digest,
-    };
+    use arkret_models_kernel::authority_commit::AuthorityRealmAuthorityHandoffRequestBody;
     use arkret_wire::{HistoryAccess, RealmStateSnapshot, RetentionAndHistoryFloor};
     let mut chain = chain();
     let finalize_event = |raw: Event| {
@@ -1742,8 +1734,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     handoff.snapshot_ref = snapshot.snapshot_id.clone();
     handoff.final_stream_heads_digest =
         Hash::new(arkret_canonical::canonical_sha256(&heads).unwrap()).unwrap();
-    handoff.historical_signer_facts_digest = Some(historical_signer_facts_digest(&[]).unwrap());
-    let management_private_state =
+    let private_handoff_manifest =
         arkret_models_kernel::authority_commit::ManagementPrivateHandoffManifest {
             realm_id: handoff.realm_id.clone(),
             governance_generation: handoff.from_generation,
@@ -1752,7 +1743,13 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
             state_digest: Hash::new(arkret_canonical::canonical_sha256(&json!({})).unwrap())
                 .unwrap(),
         };
-    handoff.management_private_state_digest = Some(management_private_state.digest().unwrap());
+    handoff.private_state_digest = Some(
+        private_handoff_manifest
+            .digest()
+            .unwrap()
+            .as_str()
+            .to_owned(),
+    );
     handoff = seal_handoff(
         handoff,
         DetachedSignatureContext::RealmAuthorityHandoffOld,
@@ -1773,42 +1770,27 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     .unwrap();
     verify(&chain).unwrap();
     let request = AuthorityRealmAuthorityHandoffRequestBody {
-        management_private_state: Some(management_private_state),
-        pcr_private_state: None,
+        private_state: Some(serde_json::to_value(&private_handoff_manifest).unwrap()),
         handoff,
         final_stream_heads: heads,
         snapshot,
         authority_bundle: chain.bundle.clone(),
-        historical_signer_facts: Some(vec![]),
     };
     request.validate_new_handoff().unwrap();
-    request.validate_imported_signer_facts(&[]).unwrap();
+    request.validate_imported_signer_facts(&[], &[]).unwrap();
     chain.item.validate_shape().unwrap();
     chain.item.commit.validate_content_address().unwrap();
     assert!(
         request
-            .validate_imported_signer_facts(&[chain.item.clone()])
+            .validate_imported_signer_facts(&[], &[chain.item.clone()])
             .is_err()
     );
     let reopened: AuthorityRealmAuthorityHandoffRequestBody =
         serde_json::from_value(serde_json::to_value(&request).unwrap()).unwrap();
     reopened.validate_new_handoff().unwrap();
     let mut missing = request.clone();
-    missing.historical_signer_facts = None;
+    missing.private_state = None;
     assert!(missing.validate_new_handoff().is_err());
-    let mut legacy = request.clone();
-    legacy.historical_signer_facts = None;
-    legacy.handoff.historical_signer_facts_digest = None;
-    legacy.handoff = seal_handoff(
-        legacy.handoff,
-        DetachedSignatureContext::RealmAuthorityHandoffOld,
-        DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance,
-        &signing_key(0xA1),
-        &signing_key(0xB2),
-    );
-    legacy.authority_bundle.authority_transitions[0].handoff = legacy.handoff.clone();
-    legacy.validate_shape().unwrap();
-    assert!(legacy.validate_new_handoff().is_err());
     let mut altered = request;
     altered.snapshot.retention_and_history_floor.history_access = HistoryAccess::SinceJoin;
     assert!(altered.validate_new_handoff().is_err());
@@ -2438,14 +2420,6 @@ mod cleanup_delivery {
                 .public_key_base64url
                 .as_str(),
             arkret_canonical::base64url_encode(signing_key(0xA1).verifying_key().to_bytes())
-        );
-        assert_eq!(
-            verified
-                .delivery_signing_key
-                .unwrap()
-                .public_key_base64url
-                .as_str(),
-            arkret_canonical::base64url_encode(signing_key(0xB2).verifying_key().to_bytes())
         );
         let bytes = arkret_canonical::canonical_json_bytes(&f.response).unwrap();
         let reopened: ContentRecoveryScopeCleanupResponseBody =

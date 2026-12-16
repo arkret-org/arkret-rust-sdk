@@ -198,11 +198,7 @@ fn verify_closure(
     state.validate_binding(account)?;
     validate_accepted_payloads(state, account)?;
     let leaf = &carrier.agent_authority_state_evidence.attestation;
-    if leaf.proof.kind.as_str() != arkret_wire::proof_kind::DETACHED_JWS
-        || leaf.issued_at > at
-        || at >= leaf.expires_at
-        || leaf.issued_at >= leaf.expires_at
-    {
+    if leaf.issued_at > at || at >= leaf.expires_at || leaf.issued_at >= leaf.expires_at {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
             "Agent state attestation is outside its validity window",

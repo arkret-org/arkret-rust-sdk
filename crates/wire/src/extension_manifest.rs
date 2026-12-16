@@ -513,11 +513,6 @@ impl ExtensionManifest {
         }
         for proof in &self.proofs {
             proof.validate()?;
-            if proof.event_digest != self.manifest_digest {
-                return Err(WireError::Protocol(
-                    "extension manifest proof does not cover manifest_digest".to_owned(),
-                ));
-            }
             if proof.created_at != self.published_at {
                 return Err(WireError::Protocol(
                     "extension manifest proof created_at must equal published_at".to_owned(),
@@ -684,11 +679,12 @@ pub fn load_extension_manifests(
         for proof in &manifest.proofs {
             proof.validate_production()?;
             let signing_bytes = manifest.proof_signing_bytes(proof)?;
+            let effective_jws = proof.effective_detached_jws()?;
             proof_verifier.verify(
                 &manifest.publisher_id,
                 &proof.verification_method,
                 &signing_bytes,
-                &proof.jws,
+                &effective_jws,
             )?;
         }
         for reference in &manifest.payload_schema_refs {
@@ -937,15 +933,14 @@ mod tests {
                 max_operation_count_per_minute: Some(1_000),
             },
             proofs: vec![ProducerEventProof {
-                kind: crate::proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new("did:web:publisher.example#manifest-signing")
                     .unwrap(),
-                event_digest: hash(0),
                 created_at: published_at,
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: String::new(),
+                signature: None,
+                jws: None,
             }],
         };
         reseal(&mut manifest);
@@ -961,8 +956,7 @@ mod tests {
         manifest.manifest_digest = manifest
             .expected_manifest_digest()
             .expect("manifest digest");
-        manifest.proofs[0].event_digest = manifest.manifest_digest.clone();
-        manifest.proofs[0].jws = structural_only_detached_jws(&manifest.manifest_digest);
+        manifest.proofs[0].jws = Some(structural_only_detached_jws(&manifest.manifest_digest));
     }
 
     fn add_manifest_content(catalog: &mut ExtensionManifestCatalog, manifest: &ExtensionManifest) {

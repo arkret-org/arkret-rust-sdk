@@ -195,10 +195,7 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
         },
         created_at: Utc::now(),
         signature: arkret_wire::DetachedObjectSignature {
-            context: arkret_wire::DetachedSignatureContext::RealmSnapshot,
-            signature_algorithm: arkret_wire::DetachedSignatureAlgorithm::Ed25519,
             verification_method: arkret_wire::DidUrl::new("did:web:station.example#key").unwrap(),
-            signed_digest: arkret_wire::Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
             created_at: Utc::now(),
             signature: arkret_wire::Base64UrlString::new("AA").unwrap(),
         },
@@ -234,25 +231,6 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
     snapshot.retention_and_history_floor.stream_floors[0].stream_ref =
         snapshot.visible_stream_heads[0].stream_ref.clone();
     snapshot.current_state_entries.push(CurrentState::Value {
-        selector: arkret_wire::CurrentSelector::RealmProfile,
-        source_stream_ref: sibling,
-        revision: arkret_wire::CurrentRevision {
-            stream_position: 0,
-            commit_id: snapshot.visible_stream_heads[0].commit_id.clone(),
-        },
-        value: serde_json::json!({}),
-    });
-    assert!(
-        own.check_snapshot_scope(
-            &StreamRef::Realm {
-                realm_id: realm.clone()
-            },
-            &snapshot
-        )
-        .is_err()
-    );
-    snapshot.current_state_entries.clear();
-    snapshot.current_state_entries.push(CurrentState::Value {
         selector: arkret_wire::CurrentSelector::MlsGroup {
             scope_ref: ScopeRef::Realm {
                 realm_id: RealmId::from_event_id(&EventId::from_digest(
@@ -261,7 +239,6 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
                 )),
             },
         },
-        source_stream_ref: snapshot.visible_stream_heads[0].stream_ref.clone(),
         revision: arkret_wire::CurrentRevision {
             stream_position: 0,
             commit_id: snapshot.visible_stream_heads[0].commit_id.clone(),

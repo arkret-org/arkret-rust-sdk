@@ -52,7 +52,6 @@ fn current(value: Value) -> Value {
         "governance_generation": "2", "stream_head": head(),
         "current_state": {
             "selector": selector(),
-            "source_stream_ref": {"kind": "realm", "realm_id": REALM},
             "revision": {"commit_id": COMMIT, "stream_position": 12},
             "value": value
         }
@@ -174,7 +173,6 @@ fn generic_typed_watch_result_matches_registered_schema_and_full_actor_selector(
         json!({"level":"all","level_public":true}),
     ] {
         let wire = json!({"selector":selector(),
-            "source_stream_ref":{"kind":"realm","realm_id":REALM},
             "revision":{"commit_id":COMMIT,"stream_position":12}, "value":value});
         assert!(schema_accepts_in(
             "current-state.schema.json",
@@ -255,28 +253,16 @@ fn malformed_or_mismatched_outcome_fails_closed() {
     ));
     assert!(serde_json::from_value::<StrandWatchCurrentResponseBody>(missing_value).is_err());
 
-    let mut missing_source = current(Value::Null);
-    missing_source["current_state"]
-        .as_object_mut()
-        .unwrap()
-        .remove("source_stream_ref");
-    assert!(!schema_accepts(
-        "#/$defs/StrandWatchCurrentResponseBody",
-        &missing_source
-    ));
-    assert!(serde_json::from_value::<StrandWatchCurrentResponseBody>(missing_source).is_err());
-
-    let mut other_stream = current(Value::Null);
-    other_stream["current_state"]["source_stream_ref"] = json!({
+    let mut extra_source = current(Value::Null);
+    extra_source["current_state"]["source_stream_ref"] = json!({
         "kind": "realm",
         "realm_id": "ak:realm:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
     });
-    assert!(schema_accepts(
+    assert!(!schema_accepts(
         "#/$defs/StrandWatchCurrentResponseBody",
-        &other_stream
+        &extra_source
     ));
-    let parsed: StrandWatchCurrentResponseBody = serde_json::from_value(other_stream).unwrap();
-    assert!(parsed.validate_for_request(&request).is_err());
+    assert!(serde_json::from_value::<StrandWatchCurrentResponseBody>(extra_source).is_err());
 
     let mut wrong_kind = never_written();
     wrong_kind["selector"]["kind"] = json!("strand");

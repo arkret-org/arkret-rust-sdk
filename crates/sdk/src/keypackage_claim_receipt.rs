@@ -180,31 +180,6 @@ pub fn verify_keypackage_claim_outcome(
     Ok(())
 }
 
-/// Authenticate H at issuance and compare with this endpoint's exact retained publication.
-pub fn verify_keypackage_disposal(
-    proof: &arkret_wire::KeyPackageDisposalProof,
-    issuer: &arkret_wire::DidCoreId,
-    owner: &arkret_wire::MlsJoinSigner,
-    keypackage_ref: &arkret_wire::NonEmptyString,
-    history: &AuthenticatedServiceResolution,
-) -> Result<(), WireError> {
-    if &proof.issuer_station_id != issuer
-        || &proof.owner != owner
-        || &proof.keypackage_ref != keypackage_ref
-    {
-        return Err(WireError::Protocol(
-            "disposal proof differs from the original publication".into(),
-        ));
-    }
-    verify_claim_station_signature(
-        history,
-        issuer,
-        proof.issued_at,
-        &proof.signature,
-        &proof.signing_bytes()?,
-    )
-}
-
 /// Verify a GC result against the retained H original and an independently verified Realm chain.
 pub fn verify_mls_claim_finality(
     proof: &arkret_wire::MlsClaimFinalityProof,

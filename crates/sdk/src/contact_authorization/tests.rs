@@ -207,20 +207,23 @@ impl CarrierFixture {
         .unwrap();
         event.event_id = EventId::from_event_digest(&digest).unwrap();
         let mut proof = arkret_wire::ProducerEventProof {
-            kind: arkret_wire::proof_kind::DETACHED_JWS.into(),
             verification_method: self.method.clone(),
-            event_digest: digest,
             created_at: event.created_at,
             domain: None,
             audience: None,
             proof_purpose: None,
-            jws: String::new(),
+            signature: None,
+            jws: None,
         };
-        proof.jws = arkret_signatures::jws::sign_jws_ed25519(
-            &proof.canonical_binding_bytes(&event.actor_id).unwrap(),
-            &self.device_key,
-        )
-        .unwrap();
+        proof.jws = Some(
+            arkret_signatures::jws::sign_jws_ed25519(
+                &proof
+                    .canonical_binding_bytes(&digest, &event.actor_id)
+                    .unwrap(),
+                &self.device_key,
+            )
+            .unwrap(),
+        );
         event.producer_proof = Some(proof);
         event
     }
@@ -355,17 +358,25 @@ fn carrier_requires_independent_source_and_exact_device_producer() {
     assert!(fixture.authenticate(&bad_source).is_err());
     let mut bad_holder = carrier.clone();
     if let PeerContactSubmitRequestBody::Request { signed_event, .. } = &mut bad_holder {
+        let digest = Hash::new(
+            signed_event
+                .event_digest_with_digest_suite(DigestSuite::Sha256)
+                .unwrap(),
+        )
+        .unwrap();
         let binding = signed_event
             .producer_proof
             .as_ref()
             .expect("producer proof")
-            .canonical_binding_bytes(&signed_event.actor_id)
+            .canonical_binding_bytes(&digest, &signed_event.actor_id)
             .unwrap();
-        signed_event
+        let proof = signed_event
             .producer_proof
             .as_mut()
-            .expect("producer proof")
-            .jws = arkret_signatures::jws::sign_jws_ed25519(&binding, &fixture.source.key).unwrap();
+            .expect("producer proof");
+        proof.signature = None;
+        proof.jws =
+            Some(arkret_signatures::jws::sign_jws_ed25519(&binding, &fixture.source.key).unwrap());
     }
     assert!(
         fixture.authenticate(&bad_holder).is_err(),
@@ -409,15 +420,24 @@ fn ordinary_contact_proof_can_be_signed_after_its_event_authoring_checkpoint() {
         unreachable!()
     };
     let event_id = signed_event.event_id.clone();
-    let proof = signed_event.producer_proof.as_mut().unwrap();
-    proof.created_at += Duration::seconds(1);
-    proof.jws = arkret_signatures::jws::sign_jws_ed25519(
-        &proof
-            .canonical_binding_bytes(&signed_event.actor_id)
+    let digest = Hash::new(
+        signed_event
+            .event_digest_with_digest_suite(DigestSuite::Sha256)
             .unwrap(),
-        &fixture.device_key,
     )
     .unwrap();
+    let proof = signed_event.producer_proof.as_mut().unwrap();
+    proof.created_at += Duration::seconds(1);
+    proof.signature = None;
+    proof.jws = Some(
+        arkret_signatures::jws::sign_jws_ed25519(
+            &proof
+                .canonical_binding_bytes(&digest, &signed_event.actor_id)
+                .unwrap(),
+            &fixture.device_key,
+        )
+        .unwrap(),
+    );
     let confirmed_at = signed_event.created_at + Duration::seconds(2);
     request_receipt.core.accepted_at = confirmed_at;
     request_receipt.signature.created_at = confirmed_at;
@@ -502,17 +522,25 @@ fn carrier_projection_binds_exact_method_and_key_without_changing_original_event
         .expect("producer proof")
         .verification_method =
         DidUrl::new("did:webvh:zfixturealice:alice.example#another-device").unwrap();
+    let digest = Hash::new(
+        signed_event
+            .event_digest_with_digest_suite(DigestSuite::Sha256)
+            .unwrap(),
+    )
+    .unwrap();
     let binding = signed_event
         .producer_proof
         .as_ref()
         .expect("producer proof")
-        .canonical_binding_bytes(&signed_event.actor_id)
+        .canonical_binding_bytes(&digest, &signed_event.actor_id)
         .unwrap();
-    signed_event
+    let proof = signed_event
         .producer_proof
         .as_mut()
-        .expect("producer proof")
-        .jws = arkret_signatures::jws::sign_jws_ed25519(&binding, &fixture.device_key).unwrap();
+        .expect("producer proof");
+    proof.signature = None;
+    proof.jws =
+        Some(arkret_signatures::jws::sign_jws_ed25519(&binding, &fixture.device_key).unwrap());
     assert_eq!(
         signed_event.event_id, event_id,
         "proof metadata is outside the Event content ID"
@@ -537,26 +565,16 @@ fn carrier_history_structure_accepts_producer_events_and_rejects_unrelated_kinds
     let mut unrelated = event.clone();
     unrelated.kind = EventKind::MessageCreate;
     assert!(unrelated.validate_for_contact_history_structural().is_err());
-    let mut development_proof = event;
-    development_proof
+    let mut invalid_proof = event;
+    let proof = invalid_proof
         .producer_proof
         .as_mut()
-        .expect("producer proof")
-        .kind = "dev".to_owned();
-    let binding = development_proof
-        .producer_proof
-        .as_ref()
-        .expect("producer proof")
-        .canonical_binding_bytes(&development_proof.actor_id)
-        .unwrap();
-    development_proof
-        .producer_proof
-        .as_mut()
-        .expect("producer proof")
-        .jws = arkret_signatures::jws::sign_jws_ed25519(&binding, &fixture.device_key).unwrap();
+        .expect("producer proof");
+    proof.signature = None;
+    proof.jws = Some("not-a-detached-jws".to_owned());
     assert!(
         verify_holder(
-            &development_proof,
+            &invalid_proof,
             &fixture.source.issuer,
             &fixture.producer_signer(),
             DigestSuite::Sha256
@@ -883,7 +901,12 @@ fn source_signature_and_original_holder_signature_are_independent() {
     else {
         unreachable!()
     };
-    signed_event.producer_proof.as_mut().unwrap().jws.push('A');
+    let proof = signed_event.producer_proof.as_mut().unwrap();
+    if let Some(jws) = proof.jws.as_mut() {
+        jws.push('A');
+    } else if let Some(sig) = proof.signature.as_mut() {
+        sig.push('A');
+    }
     assert!(fixture.verify(&material).is_err());
 }
 #[test]
@@ -1107,7 +1130,12 @@ fn same_version_refresh_compares_the_immutable_original_instead_of_proof_bytes()
     else {
         unreachable!()
     };
-    signed_event.producer_proof.as_mut().unwrap().jws.push('A');
+    let proof = signed_event.producer_proof.as_mut().unwrap();
+    if let Some(jws) = proof.jws.as_mut() {
+        jws.push('A');
+    } else if let Some(sig) = proof.signature.as_mut() {
+        sig.push('A');
+    }
     assert!(state.install_authenticated_current(conflict).is_err());
     assert!(
         state

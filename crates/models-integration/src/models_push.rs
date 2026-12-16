@@ -487,7 +487,13 @@ impl PushRegistrationInstallationReceipt {
     /// Gateway verification method or checking its detached JWS bytes.
     pub fn validate_proof_binding(&self) -> WireResult<()> {
         self.proof.validate_production()?;
-        if self.proof.payload_digest != self.expected_payload_digest()? {
+        let expected_digest = self.expected_payload_digest()?;
+        if self
+            .proof
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &expected_digest)
+        {
             return Err(WireError::Protocol(
                 "push registration receipt payload digest mismatch".to_owned(),
             ));
@@ -1471,17 +1477,17 @@ mod tests {
             destination_gateway_id: destination_gateway_id.clone(),
             stored_at,
             proof: PayloadProof {
-                kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new("did:web:gateway.example#key-1").unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at: stored_at,
                 domain: None,
                 audience: Some(Audience::Single(source_station_id.as_str().to_owned())),
                 proof_purpose: None,
-                jws: "a..b".to_owned(),
+                signature: None,
+                jws: Some("a..b".to_owned()),
             },
         };
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         receipt
             .validate_for_handoff(&request, &source_station_id, &destination_gateway_id)
             .unwrap();

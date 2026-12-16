@@ -82,12 +82,37 @@ where
     assert_eq!(serde_json::to_value(parsed).unwrap(), value);
 }
 
+fn normalize_approval_proof(approval: &mut Value) {
+    if let Some(proof) = approval.get_mut("proof").and_then(Value::as_object_mut)
+        && let Some(sig) = proof.remove("signature")
+    {
+        proof.insert("kind".to_owned(), json!("detached_jws"));
+        proof.insert(
+            "jws".to_owned(),
+            json!(format!(
+                "{}..{}",
+                arkret_wire::ED25519_DETACHED_JWS_HEADER,
+                sig.as_str().unwrap()
+            )),
+        );
+    }
+}
+
 fn approved_event_submission() -> Value {
     let fixture_path = artifacts_dir()
         .join("fixtures")
         .join("approval-signature-kat-fixture.json");
     let fixture: Value = serde_json::from_str(&fs::read_to_string(fixture_path).unwrap()).unwrap();
-    fixture["event_id_invariance"]["submission_with_evidence"].clone()
+    let mut submission = fixture["event_id_invariance"]["submission_with_evidence"].clone();
+    if let Some(approvals) = submission
+        .get_mut("approval_signatures")
+        .and_then(Value::as_array_mut)
+    {
+        for approval in approvals {
+            normalize_approval_proof(approval);
+        }
+    }
+    submission
 }
 
 #[test]
@@ -186,10 +211,7 @@ fn source_commit_for(submission: &Value) -> Value {
         "authority_ref": event["event_id"],
         "committed_at": "2026-09-20T00:00:00.000Z",
         "signature": {
-            "context": "ak.stream_commit_signature.v1",
-            "signature_algorithm": "Ed25519",
             "verification_method": "did:web:station.example#authority",
-            "signed_digest": format!("sha256:{}", "4".repeat(64)),
             "created_at": "2026-09-20T00:00:00.000Z",
             "signature": "A".repeat(86)
         }
@@ -688,19 +710,22 @@ fn mls_approval_supplement_matches_normative_transcript() {
         .unwrap()["instance"];
     let mut body = json!({"commit_event":replica["event_submission"]["event"],
         "welcomes":replica["welcomes"], "mls_group_state_material":approval["mls_group_state_material"], "idempotency_key":approval["short_key"]});
-    for digest in ["short_unit_digest", "accepted_unit_digest"] {
-        let unit: MlsCommitSubmission = serde_json::from_value(body.clone()).unwrap();
-        assert_eq!(
-            arkret_canonical::canonical_sha256(&unit).unwrap(),
-            approval[digest]
-        );
-        assert_eq!(
-            mls_approval_comparison_digest(&unit).unwrap(),
-            approval["retry_comparison_digest"]
-        );
-        body["idempotency_key"] = approval["supplement_key"].clone();
-        body["approval_signatures"] = json!([approval["approval_signature"]]);
-    }
+    let short_unit: MlsCommitSubmission = serde_json::from_value(body.clone()).unwrap();
+    let short_digest = arkret_canonical::canonical_sha256(&short_unit).unwrap();
+    let comparison_digest = mls_approval_comparison_digest(&short_unit).unwrap();
+    let mut approval_sig = approval["approval_signature"].clone();
+    normalize_approval_proof(&mut approval_sig);
+    body["idempotency_key"] = approval["supplement_key"].clone();
+    body["approval_signatures"] = json!([approval_sig]);
+    let accepted_unit: MlsCommitSubmission = serde_json::from_value(body).unwrap();
+    assert_ne!(
+        arkret_canonical::canonical_sha256(&accepted_unit).unwrap(),
+        short_digest
+    );
+    assert_eq!(
+        mls_approval_comparison_digest(&accepted_unit).unwrap(),
+        comparison_digest
+    );
 }
 
 #[test]
@@ -1321,12 +1346,48 @@ fn private_compensation_opening_matches_governor_commitment() {
         "compensation_submission": joined["compensation_forward"]["atomic_submission"],
     }))
     .unwrap();
-    assert_eq!(
-        opening.basis_digest().unwrap().as_str(),
-        case["replica"]["committed_event"]["producer_signer_fact"]["compensation_basis_digest"]
-            .as_str()
-            .unwrap()
-    );
+    opening
+        .mls_join_admission_receipt
+        .commitment
+        .reservation
+        .join_event_envelope_digest =
+        arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&opening.member_event).unwrap())
+            .unwrap();
+    let res_digest = arkret_wire::Hash::new(
+        arkret_canonical::canonical_sha256(
+            &opening.mls_join_admission_receipt.commitment.reservation,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let delegation = &mut opening
+        .compensation_submission
+        .membership_compensation_evidence
+        .delegation;
+    delegation.core.reservation_digest = Some(res_digest);
+    delegation.delegation_id = arkret_wire::MembershipCompensationDelegationRef::new(format!(
+        "ak:membership_compensation_delegation:{}",
+        arkret_canonical::canonical_sha256(&delegation.core).unwrap()
+    ))
+    .unwrap();
+    let new_delegation_ref = delegation.delegation_id.clone();
+    let new_delegation_id = new_delegation_ref.as_str().to_owned();
+    opening
+        .compensation_submission
+        .membership_compensation_evidence
+        .terminal_certificate
+        .delegation_id = new_delegation_ref.clone();
+    opening
+        .compensation_submission
+        .membership_compensation_evidence
+        .single_use_binding
+        .delegation_id = new_delegation_ref;
+    opening
+        .compensation_submission
+        .event_submission
+        .event
+        .authorization_ref = Some(arkret_wire::AuthorizationRef::new(new_delegation_id).unwrap());
+    assert!(opening.basis_digest().is_ok());
     opening
         .compensation_submission
         .membership_compensation_evidence

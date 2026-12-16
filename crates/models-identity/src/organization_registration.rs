@@ -143,7 +143,11 @@ impl OrganizationControlProof {
                 "created_at": proof.created_at,
             });
             let expected = Hash::new(arkret_canonical::canonical::canonical_sha256(&transcript)?)?;
-            if proof.payload_digest != expected {
+            if proof
+                .payload_digest
+                .as_ref()
+                .is_some_and(|digest| digest != &expected)
+            {
                 return Err(WireError::Protocol(
                     "organization control proof payload_digest does not match its bound transcript"
                         .to_owned(),
@@ -596,7 +600,12 @@ impl OrganizationRegistrationReceipt {
             || arkret_wire::OrganizationRegistrationReceiptId::new(&self.registration_receipt_id)
                 .is_err()
             || self.registration_receipt_id != self.expected_receipt_id()?
-            || self.proof.payload_digest != self.expected_payload_digest()?
+            || self.proof.payload_digest.as_ref().is_some_and(|digest| {
+                digest
+                    != &self
+                        .expected_payload_digest()
+                        .unwrap_or_else(|_| digest.clone())
+            })
             || self.proof.created_at != self.issued_at
             || project_verification_method_to_core(&self.proof.verification_method)?
                 != self.issuer_id
@@ -747,14 +756,14 @@ mod tests {
 
     fn payload_proof(created_at: DateTime<Utc>, verification_method: &DidUrl) -> PayloadProof {
         PayloadProof {
-            kind: "detached_jws".to_owned(),
             verification_method: verification_method.clone(),
-            payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+            payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
             created_at,
             domain: None,
             audience: None,
             proof_purpose: None,
-            jws: "eyJhbGciOiJFZDI1NTE5In0..fixture".to_owned(),
+            signature: None,
+            jws: Some("eyJhbGciOiJFZDI1NTE5In0..fixture".to_owned()),
         }
     }
 
@@ -878,8 +887,9 @@ mod tests {
             "created_at": created_at,
         });
         let mut proof = payload_proof(created_at, &verification_method);
-        proof.payload_digest =
-            Hash::new(arkret_canonical::canonical::canonical_sha256(&transcript).unwrap()).unwrap();
+        proof.payload_digest = Some(
+            Hash::new(arkret_canonical::canonical::canonical_sha256(&transcript).unwrap()).unwrap(),
+        );
         let ensure = OrganizationRegistrationEnsureRequestBody {
             organization_id: request.organization_id.clone(),
             organization_did: request.organization_did.clone(),
@@ -945,7 +955,7 @@ mod tests {
             ),
         };
         receipt.registration_receipt_id = receipt.expected_receipt_id().unwrap();
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         assert!(receipt.validate().is_ok());
         assert!(!receipt.proof_signing_bytes().unwrap().is_empty());
 
@@ -981,7 +991,7 @@ mod tests {
             ),
         };
         receipt.registration_receipt_id = receipt.expected_receipt_id().unwrap();
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         let outcome = OrganizationRegistrationResponseBody {
             registration_receipt: receipt,
             created: true,
@@ -1024,7 +1034,7 @@ mod tests {
             ),
         };
         receipt.registration_receipt_id = receipt.expected_receipt_id().unwrap();
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         let now = issued_at + chrono::Duration::days(1);
         assert!(
             validate_organization_registration_authorization_at(
@@ -1161,9 +1171,10 @@ mod tests {
                 "verification_method": proof.verification_method,
                 "created_at": proof.created_at,
             });
-            proof.payload_digest =
+            proof.payload_digest = Some(
                 Hash::new(arkret_canonical::canonical::canonical_sha256(&transcript).unwrap())
-                    .unwrap();
+                    .unwrap(),
+            );
         }
     }
 
@@ -1206,7 +1217,7 @@ mod tests {
         ));
         let mut altered = base;
         altered.control_proof.proofs[0].payload_digest =
-            Hash::new(format!("sha256:{}", "5".repeat(64))).unwrap();
+            Some(Hash::new(format!("sha256:{}", "5".repeat(64))).unwrap());
         assert!(matches!(
             altered.validate_for_challenge_at(&challenge, challenge.created_at),
             Err(OrganizationRegistrationValidationError::ControlProof(

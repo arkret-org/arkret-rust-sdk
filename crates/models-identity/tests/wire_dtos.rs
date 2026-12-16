@@ -64,7 +64,6 @@ fn service_registration_receipt_uses_the_spec_field_and_typed_id() {
         "issued_at": "2026-08-01T00:00:00.000Z",
         "provider_id": "ak:did_core:webvh:z6mkfixtureprovider",
         "proof": {
-            "kind": "detached_jws",
             "verification_method": "did:webvh:z6mkfixtureprovider:provider.example#key-1",
             "payload_digest": format!("sha256:{}", "d".repeat(64)),
             "created_at": "2026-08-01T00:00:00.000Z",

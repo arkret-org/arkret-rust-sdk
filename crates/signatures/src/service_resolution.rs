@@ -105,12 +105,13 @@ pub fn verify_service_payload_proof(
             "payload proof controller differs from current service DID".into(),
         ));
     }
+    let effective_jws = proof.effective_detached_jws()?;
     verify_document_signature(
         document,
         &ProtocolSignature {
             verification_method: proof.verification_method.clone(),
             created_at: proof.created_at,
-            jws: proof.jws.clone(),
+            jws: effective_jws,
         },
         binding_bytes,
         "invalid service payload proof",

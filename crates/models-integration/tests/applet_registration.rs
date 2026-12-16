@@ -85,14 +85,13 @@ fn with_caller_proof(mut event: Event, verification_method: &DidUrl) -> Event {
     .unwrap();
     let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
     event.producer_proof = Some(ProducerEventProof {
-        kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
         verification_method: verification_method.clone(),
-        event_digest,
         created_at: event.created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws,
+        signature: None,
+        jws: Some(jws),
     });
     event
 }

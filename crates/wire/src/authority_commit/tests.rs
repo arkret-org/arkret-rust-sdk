@@ -133,7 +133,6 @@ fn approval_operation_shape_accepts_creation_carriers_without_opening_other_oper
         };
         approval.validate().unwrap();
         for unregistered_carrier in [
-            crate::ServiceOperationId::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1,
             crate::ServiceOperationId::SELF_APPLET_BOT_COMMAND_PREPARE_V1,
             crate::ServiceOperationId::SELF_APPLET_COMMAND_INSTALL_V1,
         ] {
@@ -1103,12 +1102,9 @@ fn realm(seed: u8) -> RealmId {
     ))
 }
 
-fn signature(context: DetachedSignatureContext) -> DetachedObjectSignature {
+fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
     DetachedObjectSignature {
-        context,
-        signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
         verification_method: DidUrl::new("did:web:station.example#key-1").unwrap(),
-        signed_digest: Hash::new(format!("sha256:{}", "11".repeat(32))).unwrap(),
         created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
         signature: Base64UrlString::new("AQ").unwrap(),
     }

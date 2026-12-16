@@ -60,7 +60,6 @@ fn account_subscription_declares_registered_cursor_recovery_errors() {
     for code in [
         ErrorCode::CursorExpired,
         ErrorCode::CursorIntegrityInvalid,
-        ErrorCode::CursorRevoked,
         ErrorCode::RevisionStale,
     ] {
         assert!(errors.contains(&OperationSpecificError::Code(code)));

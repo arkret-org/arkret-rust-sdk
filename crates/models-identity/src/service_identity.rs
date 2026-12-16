@@ -563,9 +563,14 @@ impl ServiceRegistrationReceipt {
             #[serde(skip_serializing_if = "Option::is_none")]
             audience: &'a Option<arkret_wire::Audience>,
         }
+        let expected_digest = self.expected_payload_digest()?;
         Ok(canonical::canonical_json_bytes(&Transcript {
             context: arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
-            payload_digest: &self.proof.payload_digest,
+            payload_digest: self
+                .proof
+                .payload_digest
+                .as_ref()
+                .unwrap_or(&expected_digest),
             provider_id: &self.provider_id,
             registration_receipt_id: &self.registration_receipt_id,
             verification_method: &self.proof.verification_method,
@@ -585,8 +590,13 @@ impl ServiceRegistrationReceipt {
     /// Validate claims and unsigned proof metadata before producing a JWS.
     pub fn validate_unsigned_proof_binding(&self) -> Result<()> {
         self.proof.unsigned().validate_production()?;
+        let expected_digest = self.expected_payload_digest()?;
         if self.registration_receipt_id != self.expected_registration_receipt_id()?
-            || self.proof.payload_digest != self.expected_payload_digest()?
+            || self
+                .proof
+                .payload_digest
+                .as_ref()
+                .is_some_and(|digest| digest != &expected_digest)
             || self.proof.created_at != self.issued_at
             || self.proof.proof_purpose.is_some()
         {

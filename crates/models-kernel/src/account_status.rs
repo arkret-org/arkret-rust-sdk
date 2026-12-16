@@ -226,9 +226,16 @@ impl AccountStatusRecord {
             ));
         }
         self.proof.validate_production()?;
-        self.unsigned()
-            .canonical_proof_binding_bytes(&self.proof.unsigned())?;
-        if self.proof.payload_digest != self.payload_digest()? {
+        let expected_digest = self.payload_digest()?;
+        self.unsigned().canonical_proof_binding_bytes(
+            &self.proof.unsigned_with_digest(expected_digest.clone()),
+        )?;
+        if self
+            .proof
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &expected_digest)
+        {
             return Err(WireError::Protocol(
                 "account status record proof digest mismatch".into(),
             ));
@@ -359,7 +366,13 @@ impl AccountStatusReceipt {
             ));
         }
         self.proof.validate_production()?;
-        if self.proof.payload_digest != self.payload_digest()? {
+        let expected_digest = self.payload_digest()?;
+        if self
+            .proof
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &expected_digest)
+        {
             return Err(WireError::Protocol(
                 "account status receipt proof digest mismatch".into(),
             ));

@@ -28,7 +28,7 @@ fn original_successor_signature_uses_the_registered_context_and_real_ed25519() {
     };
     assert!(verify_realm_owner_transfer_acceptance(&intent, &acceptance, &wrong).is_err());
     let mut changed = acceptance;
-    changed.context = DetachedSignatureContext::RealmActorControlAcceptance;
+    changed.created_at += chrono::Duration::seconds(1);
     assert!(verify_realm_owner_transfer_acceptance(&intent, &changed, &key).is_err());
 }
 

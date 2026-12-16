@@ -5,9 +5,8 @@ use arkret_models_collaboration::events_payloads::realm::{
 };
 use arkret_wire::{
     AccountId, ActorId, CapabilityActionId, CommitStreamHead, CommittedEventRef, CurrentSelector,
-    CurrentState, DetachedObjectSignature, DetachedSignatureContext, Event, EventKind, Hash,
-    RealmGhostId, RealmId, Result, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamRef,
-    WireError, WireResourceSelector,
+    CurrentState, DetachedObjectSignature, Event, EventKind, Hash, RealmGhostId, RealmId, Result,
+    ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamRef, WireError, WireResourceSelector,
 };
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
@@ -253,7 +252,6 @@ impl RealmGhostMaterialResponseBody {
             || input.expires_at <= now
             || input.expires_at - input.issued_at > TimeDelta::seconds(60)
             || head.stream_ref != stream
-            || self.signature.context != DetachedSignatureContext::RealmActorMaterial
         {
             return Err(invalid());
         }
@@ -268,7 +266,6 @@ impl RealmGhostMaterialResponseBody {
                                 current_state:
                                     CurrentState::Value {
                                         selector,
-                                        source_stream_ref,
                                         revision,
                                         value,
                                     },
@@ -278,7 +275,6 @@ impl RealmGhostMaterialResponseBody {
                 },
             ) if selector == &selectors[0]
                 && source_ref.stream_ref == stream
-                && source_stream_ref == &stream
                 && source_ref.commit_id == revision.commit_id
                 && source_ref.stream_position == revision.stream_position
                 && serde_json::from_value::<RealmGhostStatusValue>(value.clone())?

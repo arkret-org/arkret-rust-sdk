@@ -107,7 +107,6 @@ fn fixture() -> (
                 kind: CapabilityGrantExactCurrentSelectorKind::CapabilityGrant,
                 grant_id: id.clone(),
             },
-            source_stream_ref: grant_commit.stream_ref.clone(),
             revision: CurrentRevision {
                 commit_id: grant_commit.commit_id.clone(),
                 stream_position: 1,
@@ -253,14 +252,12 @@ fn realm_material_binds_governance_and_exact_resources() {
     );
     let mut wrong_source = outcome;
     if let ExactCurrentStateReadResponseBody::Present {
-        current_state: ExactCurrentState::CapabilityGrant(row),
         effective_stream_head,
         ..
     } = &mut wrong_source.current_states[0]
     {
         let stream =
             arkret_wire::StreamRef::from_scope(&different_scope.effective_scope, None).unwrap();
-        row.source_stream_ref = stream.clone();
         effective_stream_head.stream_ref = stream;
     }
     assert!(

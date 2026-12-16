@@ -30,31 +30,36 @@ pub fn assert_canonical_objects(commit: &StreamCommit, handoff: &RealmAuthorityH
         ],
     )
     .unwrap();
-    for (proof, body, expected, key) in [
+    for (proof, context, body, expected, key) in [
         (
             &commit.signature,
+            arkret_wire::DetachedSignatureContext::StreamCommit,
             &unsigned_commit,
             "commit_signing_b64",
             "old_public_key_b64",
         ),
         (
             &handoff.old_authority_signature,
+            arkret_wire::DetachedSignatureContext::RealmAuthorityHandoffOld,
             &unsigned_handoff,
             "handoff_old_signing_b64",
             "old_public_key_b64",
         ),
         (
             &handoff.new_authority_acceptance_signature,
+            arkret_wire::DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance,
             &unsigned_handoff,
             "handoff_new_signing_b64",
             "new_public_key_b64",
         ),
     ] {
+        let signed_digest =
+            arkret_signatures::detached_object::detached_object_signed_digest(body).unwrap();
         assert_eq!(
             arkret_signatures::detached_object::detached_object_signing_bytes(
-                proof.context,
+                context,
                 &proof.verification_method,
-                &proof.signed_digest,
+                &signed_digest,
                 proof.created_at,
             )
             .unwrap(),
@@ -63,7 +68,7 @@ pub fn assert_canonical_objects(commit: &StreamCommit, handoff: &RealmAuthorityH
         arkret_signatures::detached_object::verify_detached_object_signature(
             proof,
             body,
-            proof.context,
+            context,
             &arkret_signatures::PublicKeyMaterial::Ed25519Raw { bytes: bytes(key) },
         )
         .unwrap();

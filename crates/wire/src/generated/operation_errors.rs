@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=195
+// Entries: operations=190
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -39,12 +39,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::AppletRegistrationUnauthorized),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[
-        OperationSpecificError::Code(ErrorCode::AppletRegistrationEpochEvidenceDeactivated),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::AuthoringRequestExpired),
-        OperationSpecificError::Code(ErrorCode::AppletRegistrationUnauthorized),
-    ],
     &[],
     &[],
     &[],
@@ -87,20 +81,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[
-        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::DidNotFound),
-        OperationSpecificError::Code(ErrorCode::UnsupportedDidMethod),
-    ],
-    &[
-        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeExpired),
-        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeAlreadyConsumed),
-    ],
-    &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
@@ -108,6 +88,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceReanchorAuthorizeMismatch),
         OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
         OperationSpecificError::Code(ErrorCode::DeviceRevoked),
+    ],
+    &[
+        OperationSpecificError::Reason(ReasonCode::ProofInvalid),
+        OperationSpecificError::Code(ErrorCode::ReauthenticationRequired),
     ],
     &[
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
@@ -185,12 +169,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::SessionGrantReplayIndeterminate),
     ],
+    &[],
     &[
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    &[],
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
@@ -301,8 +285,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Reason(ReasonCode::ErasureReceiptAuthorityInvalid),
         OperationSpecificError::Reason(ReasonCode::ErasureReceiptProofInvalid),
-        OperationSpecificError::Reason(ReasonCode::ErasureReceiptStubBindingMismatch),
-        OperationSpecificError::Reason(ReasonCode::ErasureReceiptStubDigestMismatch),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
@@ -343,9 +325,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::TrackDisabled),
         OperationSpecificError::Reason(ReasonCode::UnknownEventKind),
         OperationSpecificError::Code(ErrorCode::UnsupportedFeature),
-        OperationSpecificError::Reason(ReasonCode::AuthorityScopeCustomUnsupported),
         OperationSpecificError::Code(ErrorCode::CapabilityDenied),
-        OperationSpecificError::Reason(ReasonCode::AuthorityScopeMismatch),
         OperationSpecificError::Reason(ReasonCode::PatchAtomicConflict),
         OperationSpecificError::Reason(ReasonCode::PrimaryTrackRequired),
         OperationSpecificError::Reason(ReasonCode::RealmAliasHomographForbidden),
@@ -399,7 +379,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[
@@ -445,7 +424,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::DidNotFound),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
         OperationSpecificError::Code(ErrorCode::UnsupportedDidMethod),
@@ -494,19 +472,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::ServiceIdentityProviderUnavailable),
         OperationSpecificError::Code(ErrorCode::DidNotFound),
     ],
-    &[
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
-        OperationSpecificError::Code(ErrorCode::CursorExpired),
-        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-    ],
     &[OperationSpecificError::Code(
         ErrorCode::SourceRefsUnverifiable,
     )],
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::RevisionStale),
         OperationSpecificError::Code(ErrorCode::StreamDropped),
         OperationSpecificError::Code(ErrorCode::StreamResyncRequired),
@@ -537,7 +508,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
@@ -599,7 +569,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::RevisionStale),
     ],
     &[
@@ -609,7 +578,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::RevisionStale),
     ],
     &[
@@ -634,7 +602,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::StreamDropped),
         OperationSpecificError::Code(ErrorCode::StreamResyncRequired),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
@@ -680,10 +647,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
     ],
-    &[
-        OperationSpecificError::Code(ErrorCode::CursorInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
-    ],
+    &[OperationSpecificError::Code(ErrorCode::CursorInvalid)],
+    &[],
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
@@ -704,7 +669,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -752,9 +716,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::UnknownEventKind),
         OperationSpecificError::Code(ErrorCode::UnsupportedProfilePatchPath),
         OperationSpecificError::Code(ErrorCode::UnsupportedFeature),
-        OperationSpecificError::Reason(ReasonCode::AuthorityScopeCustomUnsupported),
         OperationSpecificError::Code(ErrorCode::CapabilityDenied),
-        OperationSpecificError::Reason(ReasonCode::AuthorityScopeMismatch),
         OperationSpecificError::Reason(ReasonCode::PatchAtomicConflict),
         OperationSpecificError::Reason(ReasonCode::PrimaryTrackRequired),
         OperationSpecificError::Reason(ReasonCode::RealmAliasHomographForbidden),
@@ -765,6 +727,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::WatchMustBeSelf),
         OperationSpecificError::Reason(ReasonCode::AgentKeyScopeReauthorizationRequired),
         OperationSpecificError::Reason(ReasonCode::PollCloseNotCreator),
+        OperationSpecificError::Code(ErrorCode::AuthoringRequestExpired),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     &[
@@ -805,7 +768,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
     ],
     &[
         OperationSpecificError::Reason(ReasonCode::KeyBackupWireSchemaRequired),
@@ -834,9 +796,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[OperationSpecificError::Code(
         ErrorCode::KeyTransparencyProofMissing,
     )],
-    &[],
-    &[],
-    &[],
     &[
         OperationSpecificError::Code(ErrorCode::IceConfigDenied),
         OperationSpecificError::Code(ErrorCode::TurnCredentialExpired),
@@ -875,7 +834,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     &[
@@ -909,13 +867,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[
@@ -965,7 +921,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
@@ -986,13 +941,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Code(ErrorCode::CursorRevoked),
         OperationSpecificError::Reason(ReasonCode::InvalidCursor),
     ],
     &[

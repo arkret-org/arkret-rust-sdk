@@ -375,13 +375,11 @@ impl AgentAuthorityState {
         }
         let CurrentState::Value {
             selector,
-            source_stream_ref,
             revision,
             value,
         } = &key.current_state;
         if !matches!(selector, arkret_wire::CurrentSelector::AgentKey { agent_id, agent_key_id }
                 if agent_id == &self.agent_id && agent_key_id.as_str() == binding.agent_key_id.as_str())
-            || source_stream_ref != &key_commit.stream_ref
             || revision.commit_id != key.commit_id
             || revision.stream_position != key_commit.stream_position
         {
@@ -414,7 +412,6 @@ impl AgentAuthorityState {
         }
         let CurrentState::Value {
             selector,
-            source_stream_ref,
             revision,
             value,
         } = &lifecycle.current_state;
@@ -459,7 +456,6 @@ impl AgentAuthorityState {
             ),
         };
         if !matches!(selector, arkret_wire::CurrentSelector::AgentStatus { agent_id } if agent_id == &self.agent_id)
-            || source_stream_ref != &lifecycle_commit.stream_ref
             || revision.commit_id != lifecycle.commit_id
             || revision.stream_position != lifecycle_commit.stream_position
             || value.as_str() != Some(expected_status)

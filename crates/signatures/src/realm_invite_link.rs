@@ -4,7 +4,7 @@ use arkret_models_collaboration::governance::realm_invite_link::{
     RealmInviteLinkProof, RealmInviteLinkProofAlgorithm, RealmInviteLinkSecret,
     realm_invite_link_proof_bytes,
 };
-use arkret_wire::{AccountId, Hash, RealmId, RealmInviteLinkId, RequestId};
+use arkret_wire::{AccountId, RealmId, RealmInviteLinkId, RequestId};
 use ed25519_dalek::{Signer, SigningKey, VerifyingKey};
 
 /// Only the public key is published in the creation Event.
@@ -49,7 +49,6 @@ pub fn sign_realm_invite_link_proof(
     let signature = SigningKey::from_bytes(secret.seed_bytes()).sign(&bytes);
     Ok(RealmInviteLinkProof {
         signature_algorithm: RealmInviteLinkProofAlgorithm::Ed25519,
-        transcript_digest: Hash::new(arkret_canonical::sha256_digest(&bytes))?,
         signature: arkret_canonical::base64url_encode(signature.to_bytes()),
     })
 }

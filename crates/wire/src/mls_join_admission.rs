@@ -120,27 +120,17 @@ pub struct KeyPackageDisposalRequestBody {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeyPackageDisposalProof {
-    pub issuer_station_id: DidCoreId,
-    pub owner: MlsJoinSigner,
-    pub keypackage_ref: NonEmptyString,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
-    pub signature: KeyOperationSignature,
-}
-
-impl KeyPackageDisposalProof {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        signing_bytes(self, DomainPrefix::AK_KEYPACKAGE_DISPOSAL_V1)
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum KeyPackageDisposalResponseBody {
-    Proof { proof: Box<KeyPackageDisposalProof> },
-    Pending { pending: ClaimFinalityPending },
+    Disposable {
+        disposable: bool,
+        keypackage_ref: NonEmptyString,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        closed_at: DateTime<Utc>,
+    },
+    Pending {
+        pending: ClaimFinalityPending,
+    },
 }
 
 /// A GC query carries the immutable proof originally issued by the recipient Station.

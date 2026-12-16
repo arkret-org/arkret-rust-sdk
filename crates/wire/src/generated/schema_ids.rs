@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=240, active=240
+// Entries: schema_ids=237, active=237
 
 use serde::{Deserialize, Serialize};
 
@@ -37,6 +37,7 @@ pub enum SchemaId {
     AppletEdgeOperationsV1,
     AppletInstallAuthoringV1,
     AppletInstallAuthoringRequestBasisV1,
+    AppletInstallIntentV1,
     AppletInstallOperationsV1,
     AppletInstallPlanV1,
     AppletManagedActorAuthoringRequestV1,
@@ -84,7 +85,6 @@ pub enum SchemaId {
     DeviceReanchorV1,
     DeviceRevocationStateV1,
     DidBindingContractsV1,
-    DidWebvhWitnessReceiptV1,
     DirectConversationOperationsV1,
     DirectoryOperationsV1,
     DndScheduleV1,
@@ -93,7 +93,6 @@ pub enum SchemaId {
     EncryptedIndexManifestV1,
     ErasureReceiptV1,
     ErasureReceiptOperationsV1,
-    ErasureVerificationStubV1,
     EventV1,
     EventAdmissionOverlayV1,
     EventPayloadV1,
@@ -121,7 +120,6 @@ pub enum SchemaId {
     KeyTransparencyV1,
     KeypackageOperationsV1,
     KeysOperationsV1,
-    ManagementReviewOperationsV1,
     MediaIceConfigurationResponseBodyV1,
     MediaMetadataV1,
     MediaOperationsV1,
@@ -206,7 +204,6 @@ pub enum SchemaId {
     ScopeRetirementProofV1,
     SdkConformanceClaimV1,
     SearchServiceV1,
-    SecurityRotationLocalCommitV1,
     SecurityTransactionV1,
     ServiceDescribeV1,
     ServiceIdentityBundleV1,
@@ -281,6 +278,7 @@ impl SchemaId {
         Self::AppletEdgeOperationsV1,
         Self::AppletInstallAuthoringV1,
         Self::AppletInstallAuthoringRequestBasisV1,
+        Self::AppletInstallIntentV1,
         Self::AppletInstallOperationsV1,
         Self::AppletInstallPlanV1,
         Self::AppletManagedActorAuthoringRequestV1,
@@ -328,7 +326,6 @@ impl SchemaId {
         Self::DeviceReanchorV1,
         Self::DeviceRevocationStateV1,
         Self::DidBindingContractsV1,
-        Self::DidWebvhWitnessReceiptV1,
         Self::DirectConversationOperationsV1,
         Self::DirectoryOperationsV1,
         Self::DndScheduleV1,
@@ -337,7 +334,6 @@ impl SchemaId {
         Self::EncryptedIndexManifestV1,
         Self::ErasureReceiptV1,
         Self::ErasureReceiptOperationsV1,
-        Self::ErasureVerificationStubV1,
         Self::EventV1,
         Self::EventAdmissionOverlayV1,
         Self::EventPayloadV1,
@@ -365,7 +361,6 @@ impl SchemaId {
         Self::KeyTransparencyV1,
         Self::KeypackageOperationsV1,
         Self::KeysOperationsV1,
-        Self::ManagementReviewOperationsV1,
         Self::MediaIceConfigurationResponseBodyV1,
         Self::MediaMetadataV1,
         Self::MediaOperationsV1,
@@ -450,7 +445,6 @@ impl SchemaId {
         Self::ScopeRetirementProofV1,
         Self::SdkConformanceClaimV1,
         Self::SearchServiceV1,
-        Self::SecurityRotationLocalCommitV1,
         Self::SecurityTransactionV1,
         Self::ServiceDescribeV1,
         Self::ServiceIdentityBundleV1,
@@ -525,6 +519,7 @@ impl SchemaId {
         Self::AppletEdgeOperationsV1,
         Self::AppletInstallAuthoringV1,
         Self::AppletInstallAuthoringRequestBasisV1,
+        Self::AppletInstallIntentV1,
         Self::AppletInstallOperationsV1,
         Self::AppletInstallPlanV1,
         Self::AppletManagedActorAuthoringRequestV1,
@@ -572,7 +567,6 @@ impl SchemaId {
         Self::DeviceReanchorV1,
         Self::DeviceRevocationStateV1,
         Self::DidBindingContractsV1,
-        Self::DidWebvhWitnessReceiptV1,
         Self::DirectConversationOperationsV1,
         Self::DirectoryOperationsV1,
         Self::DndScheduleV1,
@@ -581,7 +575,6 @@ impl SchemaId {
         Self::EncryptedIndexManifestV1,
         Self::ErasureReceiptV1,
         Self::ErasureReceiptOperationsV1,
-        Self::ErasureVerificationStubV1,
         Self::EventV1,
         Self::EventAdmissionOverlayV1,
         Self::EventPayloadV1,
@@ -609,7 +602,6 @@ impl SchemaId {
         Self::KeyTransparencyV1,
         Self::KeypackageOperationsV1,
         Self::KeysOperationsV1,
-        Self::ManagementReviewOperationsV1,
         Self::MediaIceConfigurationResponseBodyV1,
         Self::MediaMetadataV1,
         Self::MediaOperationsV1,
@@ -694,7 +686,6 @@ impl SchemaId {
         Self::ScopeRetirementProofV1,
         Self::SdkConformanceClaimV1,
         Self::SearchServiceV1,
-        Self::SecurityRotationLocalCommitV1,
         Self::SecurityTransactionV1,
         Self::ServiceDescribeV1,
         Self::ServiceIdentityBundleV1,
@@ -819,6 +810,8 @@ impl SchemaId {
     /// grants; no managed Account.
     pub const APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1: &'static str =
         "ak.schema.applet_install_authoring_request_basis.v1";
+    /// Closed unsigned administrator Applet installation intent for preview.
+    pub const APPLET_INSTALL_INTENT_V1: &'static str = "ak.schema.applet_install_intent.v1";
     /// Closed request/response DTO bundle for ak.self.applet.install.command.prepare.v1 and
     /// ak.applet.install.
     pub const APPLET_INSTALL_OPERATIONS_V1: &'static str = "ak.schema.applet_install_operations.v1";
@@ -973,12 +966,6 @@ impl SchemaId {
     /// mechanically extracted evidence dependency record, per-pin limited-trust record, and the
     /// freshness profile row every authority call site references.
     pub const DID_BINDING_CONTRACTS_V1: &'static str = "ak.schema.did_binding_contracts.v1";
-    /// Arkret-layer record that a named did:webvh witness was observed attesting a specific log
-    /// versionId. Separate object family from ak.schema.identity_receipt.v1, whose witness_role
-    /// describes a DID registry consensus role rather than a method-native witness; both are
-    /// returned by ak.root.identity.receipts.read.list.v1 as a tagged union discriminated on
-    /// schema. Never substitutes for verifying the standard did-witness.json proofs.
-    pub const DID_WEBVH_WITNESS_RECEIPT_V1: &'static str = "ak.schema.did_webvh_witness_receipt.v1";
     /// Closed carriers for the Direct Conversation resolver and single-sided founding: the
     /// query-only resolve request and tagged outcome, permanent coordinates, the resolver blocker
     /// set and verified founding-authority evidence. Founding defines no second acceptance receipt.
@@ -1001,8 +988,6 @@ impl SchemaId {
     /// receipts
     pub const ERASURE_RECEIPT_OPERATIONS_V1: &'static str =
         "ak.schema.erasure_receipt_operations.v1";
-    /// Minimal retained verification stub bound by erasure-receipt.retained_stub_digest
-    pub const ERASURE_VERIFICATION_STUB_V1: &'static str = "ak.schema.erasure_verification_stub.v1";
     pub const EVENT_V1: &'static str = "ak.schema.event.v1";
     pub const EVENT_ADMISSION_OVERLAY_V1: &'static str = "ak.schema.event_admission_overlay.v1";
     pub const EVENT_PAYLOAD_V1: &'static str = "ak.schema.event_payload.v1";
@@ -1074,10 +1059,6 @@ impl SchemaId {
     /// Closed request/response DTO bundle for ak.self.keys.read.lookup.v1,
     /// ak.peer.keys.read.lookup.v1, and key backup put/list/delete/unlock operations.
     pub const KEYS_OPERATIONS_V1: &'static str = "ak.schema.keys_operations.v1";
-    /// Private durable management review requests, decisions and outcome; pending carries no
-    /// authority.
-    pub const MANAGEMENT_REVIEW_OPERATIONS_V1: &'static str =
-        "ak.schema.management_review_operations.v1";
     pub const MEDIA_ICE_CONFIGURATION_RESPONSE_BODY_V1: &'static str =
         "ak.schema.media_ice_configuration_response_body.v1";
     pub const MEDIA_METADATA_V1: &'static str = "ak.schema.media_metadata.v1";
@@ -1305,9 +1286,6 @@ impl SchemaId {
     pub const SDK_CONFORMANCE_CLAIM_V1: &'static str = "ak.schema.sdk_conformance_claim.v1";
     /// Privacy-preserving search index manifest, blind index query, and policy shapes.
     pub const SEARCH_SERVICE_V1: &'static str = "ak.schema.search_service.v1";
-    /// Typed local-device commit artifact for the terminal SecurityRotationTransaction step.
-    pub const SECURITY_ROTATION_LOCAL_COMMIT_V1: &'static str =
-        "ak.schema.security_rotation_local_commit.v1";
     /// Single-submit Recovery success or durable multi-step SecurityRotation resource.
     pub const SECURITY_TRANSACTION_V1: &'static str = "ak.schema.security_transaction.v1";
     /// Canonical ServiceDescribe response for ak.server.read.describe.v1 and per-surface describe
@@ -1459,6 +1437,7 @@ impl SchemaId {
             Self::AppletInstallAuthoringRequestBasisV1 => {
                 Self::APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1
             }
+            Self::AppletInstallIntentV1 => Self::APPLET_INSTALL_INTENT_V1,
             Self::AppletInstallOperationsV1 => Self::APPLET_INSTALL_OPERATIONS_V1,
             Self::AppletInstallPlanV1 => Self::APPLET_INSTALL_PLAN_V1,
             Self::AppletManagedActorAuthoringRequestV1 => {
@@ -1516,7 +1495,6 @@ impl SchemaId {
             Self::DeviceReanchorV1 => Self::DEVICE_REANCHOR_V1,
             Self::DeviceRevocationStateV1 => Self::DEVICE_REVOCATION_STATE_V1,
             Self::DidBindingContractsV1 => Self::DID_BINDING_CONTRACTS_V1,
-            Self::DidWebvhWitnessReceiptV1 => Self::DID_WEBVH_WITNESS_RECEIPT_V1,
             Self::DirectConversationOperationsV1 => Self::DIRECT_CONVERSATION_OPERATIONS_V1,
             Self::DirectoryOperationsV1 => Self::DIRECTORY_OPERATIONS_V1,
             Self::DndScheduleV1 => Self::DND_SCHEDULE_V1,
@@ -1525,7 +1503,6 @@ impl SchemaId {
             Self::EncryptedIndexManifestV1 => Self::ENCRYPTED_INDEX_MANIFEST_V1,
             Self::ErasureReceiptV1 => Self::ERASURE_RECEIPT_V1,
             Self::ErasureReceiptOperationsV1 => Self::ERASURE_RECEIPT_OPERATIONS_V1,
-            Self::ErasureVerificationStubV1 => Self::ERASURE_VERIFICATION_STUB_V1,
             Self::EventV1 => Self::EVENT_V1,
             Self::EventAdmissionOverlayV1 => Self::EVENT_ADMISSION_OVERLAY_V1,
             Self::EventPayloadV1 => Self::EVENT_PAYLOAD_V1,
@@ -1553,7 +1530,6 @@ impl SchemaId {
             Self::KeyTransparencyV1 => Self::KEY_TRANSPARENCY_V1,
             Self::KeypackageOperationsV1 => Self::KEYPACKAGE_OPERATIONS_V1,
             Self::KeysOperationsV1 => Self::KEYS_OPERATIONS_V1,
-            Self::ManagementReviewOperationsV1 => Self::MANAGEMENT_REVIEW_OPERATIONS_V1,
             Self::MediaIceConfigurationResponseBodyV1 => {
                 Self::MEDIA_ICE_CONFIGURATION_RESPONSE_BODY_V1
             }
@@ -1652,7 +1628,6 @@ impl SchemaId {
             Self::ScopeRetirementProofV1 => Self::SCOPE_RETIREMENT_PROOF_V1,
             Self::SdkConformanceClaimV1 => Self::SDK_CONFORMANCE_CLAIM_V1,
             Self::SearchServiceV1 => Self::SEARCH_SERVICE_V1,
-            Self::SecurityRotationLocalCommitV1 => Self::SECURITY_ROTATION_LOCAL_COMMIT_V1,
             Self::SecurityTransactionV1 => Self::SECURITY_TRANSACTION_V1,
             Self::ServiceDescribeV1 => Self::SERVICE_DESCRIBE_V1,
             Self::ServiceIdentityBundleV1 => Self::SERVICE_IDENTITY_BUNDLE_V1,
@@ -1744,6 +1719,7 @@ impl SchemaId {
             Self::AppletInstallAuthoringRequestBasisV1 => {
                 "schemas/applet-install-authoring.schema.json"
             }
+            Self::AppletInstallIntentV1 => "schemas/applet-install-authoring.schema.json",
             Self::AppletInstallOperationsV1 => "schemas/applet-install-operations.schema.json",
             Self::AppletInstallPlanV1 => "schemas/applet-install-plan.schema.json",
             Self::AppletManagedActorAuthoringRequestV1 => {
@@ -1805,7 +1781,6 @@ impl SchemaId {
             Self::DeviceReanchorV1 => "schemas/device-reanchor.schema.json",
             Self::DeviceRevocationStateV1 => "schemas/device-revocation-state.schema.json",
             Self::DidBindingContractsV1 => "schemas/did-binding-contracts.schema.json",
-            Self::DidWebvhWitnessReceiptV1 => "schemas/did-webvh-witness-receipt.schema.json",
             Self::DirectConversationOperationsV1 => {
                 "schemas/direct-conversation-operations.schema.json"
             }
@@ -1816,7 +1791,6 @@ impl SchemaId {
             Self::EncryptedIndexManifestV1 => "schemas/search-service.schema.json",
             Self::ErasureReceiptV1 => "schemas/erasure-receipt.schema.json",
             Self::ErasureReceiptOperationsV1 => "schemas/erasure-receipt-operations.schema.json",
-            Self::ErasureVerificationStubV1 => "schemas/erasure-verification-stub.schema.json",
             Self::EventV1 => "schemas/event-envelope.schema.json",
             Self::EventAdmissionOverlayV1 => "schemas/event-admission-overlay.schema.json",
             Self::EventPayloadV1 => "schemas/event-payload.schema.json",
@@ -1844,9 +1818,6 @@ impl SchemaId {
             Self::KeyTransparencyV1 => "schemas/key-transparency.schema.json",
             Self::KeypackageOperationsV1 => "schemas/keypackage-operations.schema.json",
             Self::KeysOperationsV1 => "schemas/keys-operations.schema.json",
-            Self::ManagementReviewOperationsV1 => {
-                "schemas/management-review-operations.schema.json"
-            }
             Self::MediaIceConfigurationResponseBodyV1 => {
                 "schemas/media-ice-configuration-response-body.schema.json"
             }
@@ -1943,7 +1914,6 @@ impl SchemaId {
             Self::ScopeRetirementProofV1 => "schemas/content-encryption.schema.json",
             Self::SdkConformanceClaimV1 => "schemas/sdk-conformance-claim.schema.json",
             Self::SearchServiceV1 => "schemas/search-service.schema.json",
-            Self::SecurityRotationLocalCommitV1 => "schemas/security-transaction.schema.json",
             Self::SecurityTransactionV1 => "schemas/security-transaction.schema.json",
             Self::ServiceDescribeV1 => "schemas/service-describe.schema.json",
             Self::ServiceIdentityBundleV1 => "schemas/service-identity-bundle.schema.json",
@@ -2029,6 +1999,7 @@ impl SchemaId {
             Self::APPLET_INSTALL_AUTHORING_REQUEST_BASIS_V1 => {
                 Some(Self::AppletInstallAuthoringRequestBasisV1)
             }
+            Self::APPLET_INSTALL_INTENT_V1 => Some(Self::AppletInstallIntentV1),
             Self::APPLET_INSTALL_OPERATIONS_V1 => Some(Self::AppletInstallOperationsV1),
             Self::APPLET_INSTALL_PLAN_V1 => Some(Self::AppletInstallPlanV1),
             Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_V1 => {
@@ -2090,7 +2061,6 @@ impl SchemaId {
             Self::DEVICE_REANCHOR_V1 => Some(Self::DeviceReanchorV1),
             Self::DEVICE_REVOCATION_STATE_V1 => Some(Self::DeviceRevocationStateV1),
             Self::DID_BINDING_CONTRACTS_V1 => Some(Self::DidBindingContractsV1),
-            Self::DID_WEBVH_WITNESS_RECEIPT_V1 => Some(Self::DidWebvhWitnessReceiptV1),
             Self::DIRECT_CONVERSATION_OPERATIONS_V1 => Some(Self::DirectConversationOperationsV1),
             Self::DIRECTORY_OPERATIONS_V1 => Some(Self::DirectoryOperationsV1),
             Self::DND_SCHEDULE_V1 => Some(Self::DndScheduleV1),
@@ -2099,7 +2069,6 @@ impl SchemaId {
             Self::ENCRYPTED_INDEX_MANIFEST_V1 => Some(Self::EncryptedIndexManifestV1),
             Self::ERASURE_RECEIPT_V1 => Some(Self::ErasureReceiptV1),
             Self::ERASURE_RECEIPT_OPERATIONS_V1 => Some(Self::ErasureReceiptOperationsV1),
-            Self::ERASURE_VERIFICATION_STUB_V1 => Some(Self::ErasureVerificationStubV1),
             Self::EVENT_V1 => Some(Self::EventV1),
             Self::EVENT_ADMISSION_OVERLAY_V1 => Some(Self::EventAdmissionOverlayV1),
             Self::EVENT_PAYLOAD_V1 => Some(Self::EventPayloadV1),
@@ -2127,7 +2096,6 @@ impl SchemaId {
             Self::KEY_TRANSPARENCY_V1 => Some(Self::KeyTransparencyV1),
             Self::KEYPACKAGE_OPERATIONS_V1 => Some(Self::KeypackageOperationsV1),
             Self::KEYS_OPERATIONS_V1 => Some(Self::KeysOperationsV1),
-            Self::MANAGEMENT_REVIEW_OPERATIONS_V1 => Some(Self::ManagementReviewOperationsV1),
             Self::MEDIA_ICE_CONFIGURATION_RESPONSE_BODY_V1 => {
                 Some(Self::MediaIceConfigurationResponseBodyV1)
             }
@@ -2232,7 +2200,6 @@ impl SchemaId {
             Self::SCOPE_RETIREMENT_PROOF_V1 => Some(Self::ScopeRetirementProofV1),
             Self::SDK_CONFORMANCE_CLAIM_V1 => Some(Self::SdkConformanceClaimV1),
             Self::SEARCH_SERVICE_V1 => Some(Self::SearchServiceV1),
-            Self::SECURITY_ROTATION_LOCAL_COMMIT_V1 => Some(Self::SecurityRotationLocalCommitV1),
             Self::SECURITY_TRANSACTION_V1 => Some(Self::SecurityTransactionV1),
             Self::SERVICE_DESCRIBE_V1 => Some(Self::ServiceDescribeV1),
             Self::SERVICE_IDENTITY_BUNDLE_V1 => Some(Self::ServiceIdentityBundleV1),

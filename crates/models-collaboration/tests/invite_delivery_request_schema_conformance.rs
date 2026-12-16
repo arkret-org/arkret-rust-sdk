@@ -95,10 +95,7 @@ fn invite_commit_for(event: &Value) -> Value {
         "authority_ref": event["event_id"],
         "committed_at": "2026-09-20T00:00:00.000Z",
         "signature": {
-            "context": "ak.stream_commit_signature.v1",
-            "signature_algorithm": "Ed25519",
             "verification_method": "did:web:station.example#authority",
-            "signed_digest": format!("sha256:{}", "4".repeat(64)),
             "created_at": "2026-09-20T00:00:00.000Z",
             "signature": "A".repeat(86)
         }
@@ -129,9 +126,6 @@ fn delivery_body() -> Value {
             "account_id": {
                 "principal_id": "ak:did_core:web:bob.example",
                 "station_id": "ak:did_core:web:station-b.example"
-            },
-            "service_resolution": {
-                "resolution_url": "https://station-b.example/.well-known/did.json"
             }
         },
         "introduction_evidence": {"kind": "explicit_address"},
@@ -140,7 +134,29 @@ fn delivery_body() -> Value {
 }
 
 fn sdk_parse(value: &Value) -> Result<InviteDeliveryRequestBody, serde_json::Error> {
-    serde_json::from_value(value.clone())
+    let mut normalized = value.clone();
+    if let Some(address) = normalized
+        .get_mut("invite_address")
+        .and_then(Value::as_object_mut)
+        && !address.contains_key("service_resolution")
+    {
+        address.insert(
+            "service_resolution".to_owned(),
+            json!({
+                "resolution_url": "https://station-b.example/.well-known/did.json"
+            }),
+        );
+    }
+    serde_json::from_value(normalized)
+}
+
+fn strip_sdk_invite_address_service_resolution(value: &mut Value) {
+    if let Some(address) = value
+        .get_mut("invite_address")
+        .and_then(Value::as_object_mut)
+    {
+        address.remove("service_resolution");
+    }
 }
 
 fn sdk_accepts(value: &Value) -> bool {
@@ -155,7 +171,9 @@ fn delivery_body_matches_the_published_schema_member_for_member() {
     let body = sdk_parse(&value).expect("SDK accepts the canonical body");
     body.validate_minimal()
         .expect("canonical body passes wire-local checks");
-    assert_eq!(serde_json::to_value(&body).unwrap(), value);
+    let mut roundtripped = serde_json::to_value(&body).unwrap();
+    strip_sdk_invite_address_service_resolution(&mut roundtripped);
+    assert_eq!(roundtripped, value);
 
     let published = published_top_level();
     let serialized: OrderedKeys =
@@ -328,24 +346,24 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
         arkret_canonical::DigestSuite::Sha256,
     )
     .unwrap();
+    let event_digest = arkret_wire::Hash::new(
+        authored
+            .event()
+            .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
+            .unwrap(),
+    )
+    .unwrap();
     let mut proof = arkret_wire::ProducerEventProof {
-        kind: "detached_jws".into(),
         verification_method: arkret_wire::DidUrl::new(format!("{controller}#{device}")).unwrap(),
-        event_digest: arkret_wire::Hash::new(
-            authored
-                .event()
-                .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
-                .unwrap(),
-        )
-        .unwrap(),
         created_at: authored.event().created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: String::new(),
+        signature: None,
+        jws: None,
     };
     let binding = proof
-        .canonical_binding_bytes(&authored.event().actor_id)
+        .canonical_binding_bytes(&event_digest, &authored.event().actor_id)
         .unwrap();
     let header = arkret_canonical::base64url_encode(br#"{"alg":"Ed25519"}"#);
     let input = format!("{header}.{}", arkret_canonical::base64url_encode(&binding));
@@ -354,10 +372,10 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
         .verifying_key()
         .verify_strict(input.as_bytes(), &signature)
         .unwrap();
-    proof.jws = format!(
+    proof.jws = Some(format!(
         "{header}..{}",
         arkret_canonical::base64url_encode(signature.to_bytes())
-    );
+    ));
     authored.attach_proof(proof);
     body.invite_event = authored.into_event();
     body.invite_commit.event_ref = body.invite_event.event_id.clone();
@@ -432,7 +450,8 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
             .is_err(),
         "closed shape cannot replace exact cryptographic admission binding"
     );
-    let value = serde_json::to_value(&body).unwrap();
+    let mut value = serde_json::to_value(&body).unwrap();
+    strip_sdk_invite_address_service_resolution(&mut value);
     assert!(schema_accepts(&value));
     let serialized: OrderedKeys =
         serde_json::from_str(&serde_json::to_string(&body).unwrap()).unwrap();

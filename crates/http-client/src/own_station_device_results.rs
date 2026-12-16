@@ -47,9 +47,7 @@ pub fn validate_device_snapshot_scope(
         || snapshot.retention_and_history_floor.stream_floors.len() != 1
         || snapshot.retention_and_history_floor.stream_floors[0].stream_ref != expected
         || snapshot.current_state_entries.iter().any(|row| match row {
-            CurrentState::Value {
-                selector, source_stream_ref, ..
-            } => source_stream_ref != &expected || matches!(
+            CurrentState::Value { selector, .. } => matches!(
                 selector, arkret_wire::CurrentSelector::MlsGroup { scope_ref } if scope_ref != scope
             ),
         })
@@ -706,8 +704,6 @@ impl OwnStationDeviceClient {
                 || item.metadata.authorization_binding.recipient_ref != item.admission.recipient_ref
                 || item.metadata.authorization_binding.device_generation
                     != item.admission.device_generation
-                || item.admission.signature.context
-                    != arkret_wire::DetachedSignatureContext::RealmActorContentBackupAdmission
                 || item.admission.signature.created_at != item.admission.accepted_at
                 || value.active_series.secret_storage.series_id() != Some(&item.metadata.series_id)
             {

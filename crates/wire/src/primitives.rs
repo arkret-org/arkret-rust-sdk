@@ -1214,13 +1214,51 @@ fn proof_audience_covers_expected(proof: Option<&Audience>, expected: Option<&Au
     }
 }
 
+/// Fixed Base64URL protected header for default Ed25519 bare signatures (`{"alg":"Ed25519"}`).
+pub const ED25519_DETACHED_JWS_HEADER: &str = "eyJhbGciOiJFZDI1NTE5In0";
+
+pub fn is_raw_ed25519_signature(value: &str) -> bool {
+    value.len() == 86
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+pub fn reconstruct_effective_detached_jws(
+    signature: Option<&str>,
+    jws: Option<&str>,
+) -> Result<String> {
+    match (signature, jws) {
+        (Some(sig), None) => {
+            if !is_raw_ed25519_signature(sig) {
+                return Err(WireError::Protocol(
+                    "proof signature must be 86-char unpadded base64url Ed25519 bytes".to_owned(),
+                ));
+            }
+            Ok(format!("{ED25519_DETACHED_JWS_HEADER}..{sig}"))
+        }
+        (None, Some(detached)) => {
+            if !is_compact_detached_jws(detached) {
+                return Err(WireError::Protocol(
+                    "proof JWS is not compact detached JWS".to_owned(),
+                ));
+            }
+            Ok(detached.to_owned())
+        }
+        (Some(_), Some(_)) => Err(WireError::Protocol(
+            "proof must not carry both signature and jws".to_owned(),
+        )),
+        (None, None) => Err(WireError::Protocol(
+            "proof requires either signature or jws".to_owned(),
+        )),
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ProducerEventProof {
-    pub kind: String,
     pub verification_method: DidUrl,
-    pub event_digest: Hash,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1229,7 +1267,10 @@ pub struct ProducerEventProof {
     pub audience: Option<Audience>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub proof_purpose: Option<PayloadProofPurpose>,
-    pub jws: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jws: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1288,14 +1329,30 @@ impl UnsignedPayloadProof {
     pub fn finalize(self, jws: impl Into<String>) -> Result<PayloadProof> {
         self.validate_production()?;
         let proof = PayloadProof {
-            kind: self.kind,
             verification_method: self.verification_method,
-            payload_digest: self.payload_digest,
+            payload_digest: Some(self.payload_digest),
             created_at: self.created_at,
             domain: self.domain,
             audience: self.audience,
             proof_purpose: self.proof_purpose,
-            jws: jws.into(),
+            signature: None,
+            jws: Some(jws.into()),
+        };
+        proof.validate_production()?;
+        Ok(proof)
+    }
+
+    pub fn finalize_signature(self, signature: impl Into<String>) -> Result<PayloadProof> {
+        self.validate_production()?;
+        let proof = PayloadProof {
+            verification_method: self.verification_method,
+            payload_digest: Some(self.payload_digest),
+            created_at: self.created_at,
+            domain: self.domain,
+            audience: self.audience,
+            proof_purpose: self.proof_purpose,
+            signature: Some(signature.into()),
+            jws: None,
         };
         proof.validate_production()?;
         Ok(proof)
@@ -1406,9 +1463,9 @@ pub fn service_operation_proof_binding_bytes(
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct PayloadProof {
-    pub kind: String,
     pub verification_method: DidUrl,
-    pub payload_digest: Hash,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payload_digest: Option<Hash>,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1417,15 +1474,22 @@ pub struct PayloadProof {
     pub audience: Option<Audience>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub proof_purpose: Option<PayloadProofPurpose>,
-    pub jws: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jws: Option<String>,
 }
 
 impl PayloadProof {
-    pub fn unsigned(&self) -> UnsignedPayloadProof {
+    pub fn effective_detached_jws(&self) -> Result<String> {
+        reconstruct_effective_detached_jws(self.signature.as_deref(), self.jws.as_deref())
+    }
+
+    pub fn unsigned_with_digest(&self, payload_digest: Hash) -> UnsignedPayloadProof {
         UnsignedPayloadProof {
-            kind: self.kind.clone(),
+            kind: proof_kind::DETACHED_JWS.to_owned(),
             verification_method: self.verification_method.clone(),
-            payload_digest: self.payload_digest.clone(),
+            payload_digest,
             created_at: self.created_at,
             domain: self.domain.clone(),
             audience: self.audience.clone(),
@@ -1433,17 +1497,16 @@ impl PayloadProof {
         }
     }
 
+    pub fn unsigned(&self) -> UnsignedPayloadProof {
+        self.unsigned_with_digest(
+            self.payload_digest
+                .clone()
+                .unwrap_or_else(|| Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
+        )
+    }
+
     pub fn validate(&self) -> Result<()> {
-        if self.kind.is_empty() {
-            return Err(WireError::Protocol(
-                "proof kind must not be empty".to_owned(),
-            ));
-        }
-        if !is_compact_detached_jws(&self.jws) {
-            return Err(WireError::Protocol(
-                "proof JWS must use compact detached JWS syntax".to_owned(),
-            ));
-        }
+        let _ = self.effective_detached_jws()?;
         if self
             .domain
             .as_deref()
@@ -1460,14 +1523,7 @@ impl PayloadProof {
     }
 
     pub fn validate_production(&self) -> Result<()> {
-        self.validate()?;
-        if self.kind != proof_kind::DETACHED_JWS {
-            return Err(WireError::Protocol(format!(
-                "unsupported production proof kind: {}",
-                self.kind
-            )));
-        }
-        Ok(())
+        self.validate()
     }
 }
 
@@ -1519,9 +1575,6 @@ pub struct CriticalExtension {
 /// line with the verifiers (`alg == "Ed25519"`).
 pub const PRODUCTION_ALGORITHMS: &[&str] = &["Ed25519"];
 
-/// Proof kinds that indicate development/test mode and are rejected in production.
-const DEV_PROOF_KINDS: &[&str] = &["dev", "test", "mock", "stub", "dummy"];
-
 /// Hard replay/freshness tolerance for matching a proof to its expected
 /// binding payload. This is the same hard ceiling as the default HLC future
 /// skew guard in encoding.md §7.2, but proof binding only has a binary
@@ -1535,9 +1588,17 @@ impl ProducerEventProof {
         Ok(canonical::from_canonical_json_slice(bytes)?)
     }
 
-    pub fn binding_payload(&self, actor_id: &ActorId) -> SignatureBindingPayload {
+    pub fn effective_detached_jws(&self) -> Result<String> {
+        reconstruct_effective_detached_jws(self.signature.as_deref(), self.jws.as_deref())
+    }
+
+    pub fn binding_payload(
+        &self,
+        event_digest: &Hash,
+        actor_id: &ActorId,
+    ) -> SignatureBindingPayload {
         SignatureBindingPayload {
-            payload_digest: self.event_digest.clone(),
+            payload_digest: event_digest.clone(),
             actor_id: actor_id.clone(),
             verification_method: self.verification_method.clone(),
             created_at: self.created_at,
@@ -1548,53 +1609,55 @@ impl ProducerEventProof {
 
     /// Build the canonical **proof binding object** that the detached JWS
     /// signs (encoding.md §6 / event-and-patch.md §3): a canonical-JSON
-    /// object over `{event_digest, actor_id, verification_method,
+    /// object over `{context, event_digest, actor_id, verification_method,
     /// created_at, domain?, audience?}`.
-    ///
-    /// The detached-JWS payload MUST be these bytes — **not** the raw
-    /// canonical Event bytes — so that `created_at`, `domain`, `audience`
-    /// and `verification_method` are cryptographically covered by the
-    /// signature, not just compared as plaintext. `created_at` is emitted
-    /// in canonical UTC `YYYY-MM-DDTHH:MM:SS.sssZ` form so the wire field
-    /// and transcript contain the same byte-identical timestamp string.
-    pub fn canonical_binding_bytes(&self, actor_id: &ActorId) -> Result<Vec<u8>> {
-        self.canonical_binding_bytes_with_context(actor_id, EVENT_PROOF_BINDING_CONTEXT)
+    pub fn canonical_binding_bytes(
+        &self,
+        event_digest: &Hash,
+        actor_id: &ActorId,
+    ) -> Result<Vec<u8>> {
+        self.canonical_binding_bytes_with_context(
+            event_digest,
+            actor_id,
+            EVENT_PROOF_BINDING_CONTEXT,
+        )
     }
 
     fn canonical_binding_bytes_with_context(
         &self,
+        event_digest: &Hash,
         actor_id: &ActorId,
         context: &str,
     ) -> Result<Vec<u8>> {
         Ok(canonical::canonical_json_bytes(
-            &self.binding_object_with_context(actor_id, context)?,
+            &self.binding_object_with_context(event_digest, actor_id, context)?,
         )?)
     }
 
     /// The proof binding object as a [`serde_json::Value`] (key order is
     /// irrelevant — canonical JSON re-sorts by JCS). Shared by signer and
     /// verifier so both derive identical transcripts.
-    pub fn binding_object(&self, actor_id: &ActorId) -> Value {
-        self.binding_object_with_context(actor_id, EVENT_PROOF_BINDING_CONTEXT)
+    pub fn binding_object(&self, event_digest: &Hash, actor_id: &ActorId) -> Value {
+        self.binding_object_with_context(event_digest, actor_id, EVENT_PROOF_BINDING_CONTEXT)
             .expect("the fixed event proof context is non-empty")
     }
 
-    fn binding_object_with_context(&self, actor_id: &ActorId, context: &str) -> Result<Value> {
+    fn binding_object_with_context(
+        &self,
+        event_digest: &Hash,
+        actor_id: &ActorId,
+        context: &str,
+    ) -> Result<Value> {
         if context.trim().is_empty() {
             return Err(WireError::Protocol(
                 "proof binding context must not be empty".to_owned(),
             ));
         }
         let mut obj = serde_json::Map::new();
-        // Fixed signing-context domain tag (encoding.md §2): every Event proof
-        // binding MUST carry `context = "ak.event_proof.v1"` so an Event proof
-        // signature cannot be confused with another object family's binding
-        // (receipts, snapshot witnesses, handle claims each use their own
-        // context). Key order is irrelevant — canonical JSON re-sorts by JCS.
         obj.insert("context".to_owned(), Value::String(context.to_owned()));
         obj.insert(
             "event_digest".to_owned(),
-            Value::String(self.event_digest.as_str().to_owned()),
+            Value::String(event_digest.as_str().to_owned()),
         );
         obj.insert("actor_id".to_owned(), serde_json::to_value(actor_id)?);
         obj.insert(
@@ -1618,20 +1681,8 @@ impl ProducerEventProof {
     }
 
     /// Validate proof structural requirements.
-    ///
-    /// Rejects empty JWS and kind values. The signature layer validates the
-    /// protected JOSE `alg`; the Arkret wrapper deliberately does not repeat it.
     pub fn validate(&self) -> Result<()> {
-        if !is_compact_detached_jws(&self.jws) {
-            return Err(WireError::Protocol(
-                "proof JWS is not compact detached JWS".to_owned(),
-            ));
-        }
-        if self.kind != proof_kind::DETACHED_JWS {
-            return Err(WireError::Protocol(
-                "producer proof kind must equal detached_jws".to_owned(),
-            ));
-        }
+        let _ = self.effective_detached_jws()?;
         if self
             .domain
             .as_deref()
@@ -1652,28 +1703,12 @@ impl ProducerEventProof {
         Ok(())
     }
 
-    /// Validate that this proof uses a production-grade algorithm and kind.
-    ///
-    /// Rejects dev/test proof kinds. The cryptographic verifier rejects an
-    /// unsupported protected-header algorithm.
+    /// Validate that this proof uses a production-grade shape.
     pub fn validate_production(&self) -> Result<()> {
-        self.validate()?;
-        if DEV_PROOF_KINDS
-            .iter()
-            .any(|k| self.kind.eq_ignore_ascii_case(k))
-        {
-            return Err(WireError::Protocol(format!(
-                "production proofs must not use dev/test kind: {}",
-                self.kind
-            )));
-        }
-        Ok(())
+        self.validate()
     }
 
     /// Validate that the proof's structural fields match the expected binding.
-    ///
-    /// Checks: verification_method, event_digest, created_at (within tolerance),
-    /// domain, and audience.
     pub fn validate_binding(&self, expected: &SignatureBindingPayload) -> Result<()> {
         self.validate_binding_with_requirements(expected, ProofBindingRequirements::local())
     }
@@ -1689,11 +1724,6 @@ impl ProducerEventProof {
                 "proof verification_method '{}' does not match expected '{}'",
                 self.verification_method, expected.verification_method
             )));
-        }
-        if self.event_digest != expected.payload_digest {
-            return Err(WireError::Protocol(
-                "proof event_digest does not match expected digest".to_owned(),
-            ));
         }
         let diff = if self.created_at > expected.created_at {
             self.created_at - expected.created_at

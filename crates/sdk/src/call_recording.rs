@@ -75,25 +75,20 @@ impl BoundRecordingSource {
         }
         let mut matches = snapshot.current_state_entries.iter().filter_map(|row| {
             let CurrentState::Value {
-                selector,
-                source_stream_ref,
-                value,
-                ..
+                selector, value, ..
             } = row;
             match selector {
                 CurrentSelector::MlsGroup { scope_ref } if scope_ref == group.scope() => {
-                    Some((source_stream_ref, value))
+                    Some(value)
                 }
                 _ => None,
             }
         });
-        let (stream, value) = matches
+        let value = matches
             .next()
             .ok_or_else(|| protocol("current winning MLS source unavailable"))?;
-        if matches.next().is_some() || stream != &StreamRef::from_scope(group.scope(), None)? {
-            return Err(protocol(
-                "recording current has duplicate or wrong-stream MLS source",
-            ));
+        if matches.next().is_some() {
+            return Err(protocol("recording current has duplicate MLS source"));
         }
         let value: MlsGroupValue = serde_json::from_value(value.clone())?;
         if material.request().target_commit_event_ref != value.current_mls_commit_event_ref

@@ -300,7 +300,6 @@ where
 
 #[cfg(test)]
 mod tests {
-    use arkret_wire::DomainSeparationId;
     use chrono::TimeZone;
 
     use super::*;
@@ -389,7 +388,7 @@ mod tests {
             [
                 "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
                 JTI,
-                DomainSeparationId::WEBSOCKET_AUTH_V1,
+                "ak.websocket_auth.v1",
             ]
         );
     }

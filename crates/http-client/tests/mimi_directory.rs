@@ -38,12 +38,14 @@ fn authority() -> MimiDirectoryAuthority {
     authority_with(document())
 }
 fn sign(mut directory: ProviderDirectory) -> ProviderDirectory {
-    directory.proof.0.payload_digest = directory.payload_digest().unwrap();
-    directory.proof.0.jws = arkret_signatures::sign_ed25519_detached_jws(
-        &key(),
-        &directory.proof_binding_bytes().unwrap(),
-    )
-    .unwrap();
+    directory.proof.0.payload_digest = Some(directory.payload_digest().unwrap());
+    directory.proof.0.jws = Some(
+        arkret_signatures::sign_ed25519_detached_jws(
+            &key(),
+            &directory.proof_binding_bytes().unwrap(),
+        )
+        .unwrap(),
+    );
     directory
 }
 fn directory() -> ProviderDirectory {
@@ -58,7 +60,7 @@ fn directory() -> ProviderDirectory {
             "features":["notify"],"mls_cipher_suites":["MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519"],
             "content_profiles":["application/mimi-content"],"room_policy_components":["membership"]
         },
-        "proof":{"kind":"detached_jws","verification_method":"did:web:provider.example#assertion",
+        "proof":{"verification_method":"did:web:provider.example#assertion",
             "created_at":arkret_canonical::format_timestamp_canonical(now()),
             "payload_digest":format!("sha256:{}","0".repeat(64)),"jws":"eyJhbGciOiJFZDI1NTE5In0..AA"}
     })).unwrap())
@@ -130,21 +132,25 @@ fn projection_digest_and_all_security_metadata_substitutions_fail() {
 #[test]
 fn projection_only_and_adjacent_context_signatures_are_not_directory_proofs() {
     let mut value = directory();
-    value.proof.0.jws = arkret_signatures::sign_ed25519_detached_jws(
-        &key(),
-        &value.unsigned_projection_bytes().unwrap(),
-    )
-    .unwrap();
+    value.proof.0.jws = Some(
+        arkret_signatures::sign_ed25519_detached_jws(
+            &key(),
+            &value.unsigned_projection_bytes().unwrap(),
+        )
+        .unwrap(),
+    );
     assert!(!accepts(value));
     let mut value = directory();
     let mut binding: serde_json::Value =
         serde_json::from_slice(&value.proof_binding_bytes().unwrap()).unwrap();
     binding["context"] = json!(arkret_wire::ProofContextId::EVENT_PROOF_V1);
-    value.proof.0.jws = arkret_signatures::sign_ed25519_detached_jws(
-        &key(),
-        &arkret_canonical::canonical_json_bytes(&binding).unwrap(),
-    )
-    .unwrap();
+    value.proof.0.jws = Some(
+        arkret_signatures::sign_ed25519_detached_jws(
+            &key(),
+            &arkret_canonical::canonical_json_bytes(&binding).unwrap(),
+        )
+        .unwrap(),
+    );
     assert!(!accepts(value));
 }
 

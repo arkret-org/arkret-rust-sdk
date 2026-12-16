@@ -351,7 +351,10 @@ fn validate_proof(
     proof.validate()?;
     if proof.domain.as_deref() != Some(domain)
         || proof.proof_purpose.as_ref() != Some(&purpose)
-        || &proof.payload_digest != digest
+        || proof
+            .payload_digest
+            .as_ref()
+            .is_some_and(|carried| carried != digest)
     {
         return Err(protocol("handle claim proof transcript mismatch"));
     }
@@ -374,10 +377,14 @@ struct HandleClaimProofSigningInput<'a> {
 /// revocation proofs. The JWS covers all proof role/binding metadata as well
 /// as the domain-separated payload digest.
 pub fn handle_claim_proof_signing_bytes(proof: &PayloadProof) -> Result<Vec<u8>> {
+    let payload_digest = proof
+        .payload_digest
+        .as_ref()
+        .ok_or_else(|| protocol("handle claim proof requires payload_digest"))?;
     arkret_canonical::canonical_json_bytes(&HandleClaimProofSigningInput {
-        kind: &proof.kind,
+        kind: arkret_wire::proof_kind::DETACHED_JWS,
         verification_method: &proof.verification_method,
-        payload_digest: &proof.payload_digest,
+        payload_digest,
         created_at: proof.created_at,
         domain: &proof.domain,
         audience: &proof.audience,

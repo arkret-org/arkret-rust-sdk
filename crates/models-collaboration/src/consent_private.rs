@@ -265,17 +265,13 @@ mod tests {
     #[test]
     fn private_handoff_commitment_binds_salt_and_complete_frozen_cut() {
         let request = request();
-        let manifest = crate::authority_commit::PcrPrivateHandoffManifest {
+        let manifest = crate::authority_commit::ManagementPrivateHandoffManifest {
             realm_id: request.realm_id.clone(),
-            holder_account_id: request.holder_account_id,
             governance_generation: 2,
-            effective_stream_head: CommitStreamHead {
-                stream_ref: StreamRef::Realm {
-                    realm_id: request.realm_id,
-                },
-                stream_position: 9,
-                commit_id: StreamCommitId::from_digest([17; 32]),
-            },
+            final_stream_heads_digest: arkret_wire::Hash::new(arkret_canonical::sha256_digest(
+                b"heads-digest",
+            ))
+            .unwrap(),
             nonce: arkret_canonical::base64url_encode([7; 16]),
             state_digest: arkret_wire::Hash::new(arkret_canonical::sha256_digest(
                 b"complete native state",
@@ -287,7 +283,7 @@ mod tests {
         changed.nonce = arkret_canonical::base64url_encode([8; 16]);
         assert_ne!(original, changed.digest().unwrap());
         changed = manifest.clone();
-        changed.effective_stream_head.stream_position += 1;
+        changed.governance_generation += 1;
         assert_ne!(original, changed.digest().unwrap());
         changed = manifest;
         changed.state_digest =

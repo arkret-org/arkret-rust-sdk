@@ -28,7 +28,6 @@ fn control_http_metadata_is_closed_canonical_and_bound_to_private_realm() {
             },
             stream_position: 0,
         },
-        nonce: arkret_canonical::base64url_encode([82; 16]),
     };
     let header = metadata.to_header_value().unwrap();
     assert_eq!(
@@ -51,9 +50,6 @@ fn control_http_metadata_is_closed_canonical_and_bound_to_private_realm() {
     wrong.control_ref.stream_ref = StreamRef::RealmControl {
         realm_id: RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [83; 32])),
     };
-    assert!(wrong.to_header_value().is_err());
-    wrong = metadata;
-    wrong.nonce = "short".into();
     assert!(wrong.to_header_value().is_err());
 }
 
@@ -470,7 +466,7 @@ fn creation_rejects_changed_actor_scope_proof_and_native_history() {
     };
     assert!(arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer).is_err());
     let mut altered = candidate.clone();
-    altered.control_signature.context = DetachedSignatureContext::RealmActorControlAcceptance;
+    altered.control_signature.created_at += chrono::Duration::seconds(1);
     assert!(arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer).is_err());
     assert!(
         arkret::author_realm_actor_create(
@@ -577,12 +573,6 @@ fn recovery_service_originals_verify_without_business_grants_and_bind_all_source
                 RealmActorControlResetPayload {
                     target_actor_id: begin.target_actor_id.clone(),
                     recovery_begin_ref: begin.recovery_ref.clone(),
-                    expected_recovery_commit_id: begin.recovery_ref.commit_id.clone(),
-                    expected_manager_commit_id: begin.manager_ref.commit_id.clone(),
-                    expected_control_commit_id: begin.expected_control_commit_id.clone(),
-                    expected_device_generation_commit_id: begin
-                        .expected_device_generation_commit_id
-                        .clone(),
                     published_method_history_evidence: creation.method_history_evidence.clone(),
                 },
             )
@@ -631,9 +621,11 @@ fn recovery_service_originals_verify_without_business_grants_and_bind_all_source
         let mut bad = original.clone();
         bad.recovery_ref.stream_position += 1;
         assert!(verify(bad).is_err());
-        let mut bad = original.clone();
-        bad.manager_ref.commit_id = StreamCommitId::from_digest([91; 32]);
-        assert!(verify(bad).is_err());
+        if !reset {
+            let mut bad = original.clone();
+            bad.manager_ref.commit_id = StreamCommitId::from_digest([91; 32]);
+            assert!(verify(bad).is_err());
+        }
         let mut bad = original.clone();
         bad.actor_id = begin.target_actor_id.clone();
         assert!(verify(bad).is_err());
@@ -894,6 +886,9 @@ fn private_current_material_requires_exact_original_source_coordinates() {
     .unwrap();
     let case = &fixture["cases"][3];
     let mut value = case["unsigned_projection"].clone();
+    if let Some(entry) = value["material"]["entries"][0]["current_state"].as_object_mut() {
+        entry.remove("source_stream_ref");
+    }
     value["signature"] = case["signature"].clone();
     let material: RealmActorMaterialResponseBody = serde_json::from_value(value.clone()).unwrap();
     material.validate().unwrap();

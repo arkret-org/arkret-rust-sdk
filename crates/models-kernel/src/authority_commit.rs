@@ -15,11 +15,11 @@ use arkret_schema::{
     RealmBootstrapPresence, RealmBootstrapProfile, realm_bootstrap_profile_descriptor,
 };
 use arkret_wire::{
-    AccountDeviceProducer, ActorId, CommitStreamHead, DetachedSignatureContext, DidCoreId, DidUrl,
-    ErrorCode, Event, EventAdmissionSubmission, EventId, EventKind, Hash,
-    MembershipCompensationDelegationRef, MlsCommitSubmission, MlsWelcomeDelivery,
-    RealmAuthorityBundle, RealmAuthorityHandoff, RealmId, RealmStateSnapshot, Result, StreamCommit,
-    StreamCommitId, StreamRef, UuidV7, WireError, detached_signature_service_id,
+    AccountDeviceProducer, ActorId, CommitStreamHead, DidCoreId, DidUrl, ErrorCode, Event,
+    EventAdmissionSubmission, EventId, EventKind, Hash, MembershipCompensationDelegationRef,
+    MlsCommitSubmission, MlsWelcomeDelivery, RealmAuthorityBundle, RealmAuthorityHandoff, RealmId,
+    RealmStateSnapshot, Result, StreamCommit, StreamCommitId, StreamRef, UuidV7, WireError,
+    detached_signature_service_id,
 };
 use chrono::{DateTime, Utc};
 pub use organization_genesis::*;
@@ -611,6 +611,13 @@ impl HistoricalProducerSignerFact {
             Self::MembershipCompensation(f) => f.validate_commit_binding(full, suite),
         }
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HistoricalProducerSignerFactEntry {
+    pub target: arkret_wire::CommittedEventRef,
+    pub producer_signer_fact: HistoricalProducerSignerFact,
 }
 
 impl HistoricalProducerSignerFactEntry {
@@ -2016,38 +2023,20 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
         let private_purpose =
             arkret_wire::GenesisGovernance::from_genesis(&self.authority_bundle.genesis_event)?
                 .is_principal_control();
-        match (
-            &self.pcr_private_state,
-            &self.handoff.pcr_private_state_digest,
-            private_purpose,
-        ) {
-            (Some(manifest), Some(digest), true) => {
-                let nonce = arkret_canonical::base64url_decode(&manifest.nonce)?;
-                if manifest.realm_id != self.handoff.realm_id
-                    || manifest.governance_generation != self.handoff.from_generation
-                    || !self
-                        .final_stream_heads
-                        .contains(&manifest.effective_stream_head)
-                    || manifest.effective_stream_head.stream_ref
-                        != (StreamRef::Realm {
-                            realm_id: manifest.realm_id.clone(),
-                        })
-                    || nonce.len() < 16
-                    || manifest.nonce.len() > 64
-                    || arkret_canonical::base64url_encode(&nonce) != manifest.nonce
-                    || !manifest.state_digest.as_str().starts_with("sha256:")
-                    || digest.as_str() != arkret_canonical::canonical_sha256(manifest)?
-                {
+        match (&self.private_state, &self.handoff.private_state_digest) {
+            (Some(manifest), Some(digest)) => {
+                if digest.as_str() != arkret_canonical::canonical_sha256(manifest)? {
                     return Err(WireError::Protocol(
-                        "PCR handoff private manifest does not bind the signed frozen cut".into(),
+                        "handoff private_state manifest does not match signed private_state_digest"
+                            .into(),
                     ));
                 }
-                manifest.holder_account_id.validate()?;
             }
-            (None, None, false) => {}
+            (None, None) if !private_purpose => {}
             _ => {
                 return Err(WireError::Protocol(
-                    "PCR handoff requires its exact private manifest and signed digest".into(),
+                    "handoff requires matching private_state manifest and private_state_digest"
+                        .into(),
                 ));
             }
         }
@@ -2064,45 +2053,6 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
                 "handoff snapshot content address mismatch".into(),
             ));
         }
-        match (
-            &self.handoff.historical_signer_facts_digest,
-            &self.historical_signer_facts,
-        ) {
-            (Some(digest), Some(entries))
-                if digest == &historical_signer_facts_digest(entries)? => {}
-            (None, None) => {}
-            _ => {
-                return Err(WireError::Protocol(
-                    "handoff inventory and original signed digest mismatch".into(),
-                ));
-            }
-        }
-        if self
-            .historical_signer_facts
-            .as_ref()
-            .is_some_and(|entries| {
-                entries
-                    .iter()
-                    .any(|entry| entry.target.stream_ref.realm_id() != Some(&self.handoff.realm_id))
-            })
-        {
-            return Err(WireError::Protocol(
-                "handoff signer inventory belongs to another Realm".into(),
-            ));
-        }
-        match (
-            &self.management_private_state,
-            &self.handoff.management_private_state_digest,
-        ) {
-            (Some(manifest), Some(_)) => manifest.validate_handoff(&self.handoff)?,
-            (None, None) => {}
-            _ => {
-                return Err(WireError::Protocol(
-                    "management private handoff manifest and signed digest must occur together"
-                        .into(),
-                ));
-            }
-        }
         self.authority_bundle.validate_shape()?;
         let genesis: crate::events_payloads::realm::RealmCreatePayload = serde_json::from_value(
             serde_json::to_value(&self.authority_bundle.genesis_event.payload)?,
@@ -2111,38 +2061,6 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
             return Err(WireError::Protocol(
                 "a private Sidecar cannot enter a handoff".into(),
             ));
-        }
-        let private_control = matches!(
-            genesis.object.purpose,
-            crate::events_payloads::realm::RealmPurpose::PrincipalControl
-                | crate::events_payloads::realm::RealmPurpose::AgentControl
-        );
-        match (
-            &self.pcr_private_state,
-            &self.handoff.pcr_private_state_digest,
-        ) {
-            (Some(manifest), Some(digest)) if private_control => {
-                manifest.validate()?;
-                if manifest.realm_id != self.handoff.realm_id
-                    || manifest.governance_generation != self.handoff.from_generation
-                    || self
-                        .final_stream_heads
-                        .iter()
-                        .find(|head| matches!(head.stream_ref, StreamRef::Realm { .. }))
-                        != Some(&manifest.effective_stream_head)
-                    || manifest.digest()? != *digest
-                {
-                    return Err(WireError::Protocol(
-                        "PCR private handoff manifest and signed final cut differ".into(),
-                    ));
-                }
-            }
-            (None, None) if !private_control => {}
-            _ => {
-                return Err(WireError::Protocol(
-                    "PCR private handoff manifest applicability mismatch".into(),
-                ));
-            }
         }
         if self.final_stream_heads.is_empty()
             || !self
@@ -2180,7 +2098,6 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
             || self.snapshot.realm_id.as_ref() != Some(&self.handoff.realm_id)
             || self.snapshot.governance_generation != self.handoff.from_generation
             || self.snapshot.visible_stream_heads != self.final_stream_heads
-            || self.snapshot.signature.context != DetachedSignatureContext::RealmSnapshot
             || detached_signature_service_id(&self.snapshot.signature)?
                 != self.handoff.from_service_id
             || self.authority_bundle.realm_id != self.handoff.realm_id
@@ -2235,40 +2152,13 @@ impl ManagementPrivateHandoffManifest {
         if self.realm_id != handoff.realm_id
             || self.governance_generation != handoff.from_generation
             || self.final_stream_heads_digest != handoff.final_stream_heads_digest
-            || handoff.management_private_state_digest.as_ref() != Some(&self.digest()?)
+            || handoff.private_state_digest.as_deref() != Some(self.digest()?.as_str())
         {
             return Err(WireError::Protocol(
-                "management private handoff manifest differs from the signed frozen cut".into(),
+                "private handoff manifest differs from the signed frozen cut".into(),
             ));
         }
         Ok(())
-    }
-}
-
-impl PcrPrivateHandoffManifest {
-    pub fn validate(&self) -> Result<()> {
-        let nonce = arkret_canonical::base64url_decode(&self.nonce).map_err(|_| {
-            WireError::Protocol("PCR private handoff nonce must be Base64URL".into())
-        })?;
-        if nonce.len() < 16
-            || self.nonce.len() > 64
-            || arkret_canonical::base64url_encode(&nonce) != self.nonce
-            || !self.state_digest.as_str().starts_with("sha256:")
-            || self.effective_stream_head.stream_ref
-                != (StreamRef::Realm {
-                    realm_id: self.realm_id.clone(),
-                })
-        {
-            return Err(WireError::Protocol(
-                "PCR private handoff nonce, digest or Realm head invalid".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn digest(&self) -> Result<Hash> {
-        self.validate()?;
-        Ok(Hash::new(arkret_canonical::canonical_sha256(self)?)?)
     }
 }
 
@@ -2308,6 +2198,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
     /// floor.
     pub fn validate_imported_signer_facts(
         &self,
+        entries: &[HistoricalProducerSignerFactEntry],
         imported: &[arkret_wire::CommittedEventFullView],
     ) -> Result<()> {
         self.validate_shape()?;
@@ -2333,10 +2224,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
                 ));
             }
         }
-        validate_historical_signer_fact_inventory(
-            self.historical_signer_facts.as_deref().unwrap_or(&[]),
-            imported,
-        )
+        validate_historical_signer_fact_inventory(entries, imported)
     }
 }
 
@@ -2470,16 +2358,11 @@ pub fn validate_new_producer_admission_fact(
 
 impl AuthorityRealmAuthorityHandoffRequestBody {
     pub fn validate_new_handoff(&self) -> Result<()> {
-        if self.handoff.historical_signer_facts_digest.is_none()
-            || self.historical_signer_facts.is_none()
-        {
-            return Err(WireError::Protocol("new authority handoff requires the complete signer inventory, including an empty inventory".into()));
+        if self.handoff.private_state_digest.is_none() || self.private_state.is_none() {
+            return Err(WireError::Protocol(
+                "new authority handoff requires private_state manifest and signed private_state_digest".into(),
+            ));
         }
-        self.management_private_state.as_ref().ok_or_else(|| {
-            WireError::Protocol(
-                "new authority handoff requires the management private manifest even for empty state".into(),
-            )
-        })?.validate_handoff(&self.handoff)?;
         self.validate_shape()
     }
 }
@@ -2672,10 +2555,6 @@ impl RealmRecoveryServiceHistoricalSignerFact {
             EventKind::RealmActorControlReset => {
                 if event.payload.get("recovery_begin_ref")
                     != Some(&serde_json::to_value(&self.recovery_ref)?)
-                    || event.payload.get("expected_recovery_commit_id")
-                        != Some(&serde_json::to_value(&self.recovery_ref.commit_id)?)
-                    || event.payload.get("expected_manager_commit_id")
-                        != Some(&serde_json::to_value(&self.manager_ref.commit_id)?)
                 {
                     return Err(invalid());
                 }
@@ -2940,7 +2819,6 @@ impl ProjectHeadFreshness {
         request.validate()?;
         if &self.destination_station_id != destination
             || self.request_nonce != request.request_nonce
-            || self.signature.context != DetachedSignatureContext::ProjectHeadFreshness
             || &detached_signature_service_id(&self.signature)? != governance
             || self.evaluated_at > now
             || self.expires_at <= now

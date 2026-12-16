@@ -461,7 +461,6 @@
         "CallInvitationSendResponseBody",
         "CallInvitationAdmissionRequestBody",
         "CallInvitationAdmissionDecision",
-        "CallInvitationDeliveryView",
         "CallInvitationJoinContext",
         "CallVoluntaryJoinContext",
         "CallRefreshJoinContext",
@@ -973,7 +972,6 @@
         "schemas/mimi-operations.schema.json"
       ],
       "provides": [
-        "Ciphertext",
         "Identifier"
       ]
     },
@@ -1677,11 +1675,9 @@
       ],
       "provides": [
         "AccountDeviceHistoricalSignerFact",
-        "HistoricalProducerSignerFactEntry",
         "PeerStreamScanResponseBody",
         "AuthorityRealmAuthorityHandoffRequestBody",
         "CommittedEventSubmission",
-        "PcrPrivateHandoffManifest",
         "ManagementPrivateHandoffManifest",
         "RealmDeviceHistoricalSignerFactKind",
         "RealmDeviceHistoricalSignerFact",
@@ -1944,9 +1940,7 @@
         "schemas/erasure-receipt.schema.json",
         "schemas/time.schema.json"
       ],
-      "provides": [
-        "ErasurePeerReceipt"
-      ]
+      "provides": []
     },
     {
       "generator": "closed-models",
@@ -2175,7 +2169,6 @@
         "ContentRecoveryScopeCleanupRetired",
         "ContentRecoveryScopeCleanupResponseBody",
         "ContentScopeRetirementSigningKey",
-        "ContentScopeRetirementDeliverySigningKey",
         "ContentRecoveryScopeCleanupSelfResponseBody"
       ]
     },

@@ -477,9 +477,8 @@ pub use arkret_wire::{
 pub use content_backup_source::verify_content_backup_source_signature;
 pub use keypackage_claim_receipt::{
     verified_keypackage_consume_signing_key, verify_keypackage_claim_attestation,
-    verify_keypackage_claim_outcome, verify_keypackage_disposal, verify_mls_claim_finality,
-    verify_mls_join_device_check, verify_mls_join_receipt_signature,
-    verify_peer_keypackage_claim_receipt_signature,
+    verify_keypackage_claim_outcome, verify_mls_claim_finality, verify_mls_join_device_check,
+    verify_mls_join_receipt_signature, verify_peer_keypackage_claim_receipt_signature,
     verify_peer_keypackage_consume_receipt_signature,
     verify_peer_keypackage_terminal_receipt_signature,
 };

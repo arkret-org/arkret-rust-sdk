@@ -86,35 +86,20 @@ pub struct RealmAuthorityHandoff {
     pub from_service_id: DidCoreId,
     pub to_service_id: DidCoreId,
     pub final_stream_heads_digest: Hash,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_optional_original_digest"
-    )]
-    pub historical_signer_facts_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_optional_original_digest"
-    )]
-    pub pcr_private_state_digest: Option<Hash>,
     pub snapshot_ref: RealmSnapshotId,
     pub change_event_ref: EventId,
     pub change_commit_id: StreamCommitId,
     pub old_authority_signature: DetachedObjectSignature,
     pub new_authority_acceptance_signature: DetachedObjectSignature,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub management_private_state_digest: Option<Hash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub mls_admission_floor_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub private_state_digest: Option<String>,
 }
 
 /// Counterpart: `stream-commit.schema.json`.

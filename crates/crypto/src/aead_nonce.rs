@@ -162,7 +162,7 @@ fn protocol_error(reason: &str, detail: &str) -> Error {
 fn validate_aead_nonce_len(nonce_len: usize) -> Result<()> {
     if nonce_len < AEAD_NONCE_COUNTER_LEN {
         return Err(protocol_error(
-            ReasonCode::AEAD_NONCE_DERIVATION_INVALID,
+            "aead_nonce_invalid",
             "AEAD nonce length cannot encode a u64 counter",
         ));
     }
@@ -172,7 +172,7 @@ fn validate_aead_nonce_len(nonce_len: usize) -> Result<()> {
 fn validate_aead_nonce_context(context: &AeadNonceContext) -> Result<()> {
     if context.mls_group_id.is_empty() || context.sender_domain.is_empty() {
         return Err(protocol_error(
-            ReasonCode::AEAD_NONCE_DERIVATION_INVALID,
+            "aead_nonce_invalid",
             "mls_group_id and sender_domain must be non-empty",
         ));
     }
@@ -206,7 +206,7 @@ pub fn verify_aead_sender_nonce(
 pub(crate) fn canonical_nonce_counter(supplied_nonce: &[u8], nonce_len: usize) -> Result<u64> {
     if supplied_nonce.len() != nonce_len {
         return Err(protocol_error(
-            ReasonCode::AEAD_NONCE_DERIVATION_INVALID,
+            "aead_nonce_invalid",
             "AEAD nonce length does not match the declared AEAD profile",
         ));
     }
@@ -217,7 +217,7 @@ pub(crate) fn canonical_nonce_counter(supplied_nonce: &[u8], nonce_len: usize) -
         .any(|byte| *byte != 0)
     {
         return Err(protocol_error(
-            ReasonCode::AEAD_NONCE_DERIVATION_INVALID,
+            "aead_nonce_invalid",
             "AEAD nonce is not canonical full-width I2OSP of a u64 counter",
         ));
     }

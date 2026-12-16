@@ -1703,11 +1703,16 @@ impl AccountBindingReceipt {
             && self.lease_fence > 0
             && (self.binding_kind != AccountBindingKind::PublishedDid
                 || self.operation_status == IdentityCreationOperationStatus::Accepted);
+        let expected_digest = self.canonical_payload_digest()?;
         if !branch_valid
             || self.did_version_id.is_empty()
             || project_did_to_core_id(&self.did)?.as_str() != self.principal_id.as_str()
             || self.proof.created_at != self.issued_at
-            || self.proof.payload_digest != self.canonical_payload_digest()?
+            || self
+                .proof
+                .payload_digest
+                .as_ref()
+                .is_some_and(|digest| digest != &expected_digest)
             || proof_controller != self.account_authority_id
         {
             return Err(WireError::Protocol(
@@ -1723,9 +1728,10 @@ impl AccountBindingReceipt {
         // the fully typed unsigned proof metadata and every receipt binding,
         // but deliberately do not require the final signature at this stage.
         self.validate_proof_binding_fields()?;
+        let payload_digest = self.canonical_payload_digest()?;
         canonical::canonical_json_bytes(&AccountBindingReceiptProofBinding {
             context: arkret_wire::ProofContextId::ACCOUNT_BINDING_RECEIPT_PROOF_V1,
-            payload_digest: &self.proof.payload_digest,
+            payload_digest: &payload_digest,
             account_authority_id: &self.account_authority_id,
             account_subject: &self.account_subject,
             principal_id: &self.principal_id,
@@ -1916,20 +1922,20 @@ mod account_handoff_tests {
             registration_anchor_digest: Hash::new(format!("sha256:{}", "c".repeat(64))).unwrap(),
             issued_at: now,
             proof: PayloadProof {
-                kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new(
                     "did:webvh:z6mkaccountauthority:auth.example#service-key-1".to_owned(),
                 )
                 .unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at: now,
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: String::new(),
+                signature: None,
+                jws: Some(String::new()),
             },
         };
-        receipt.proof.payload_digest = receipt.canonical_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.canonical_payload_digest().unwrap());
 
         receipt.canonical_proof_binding_bytes().unwrap();
         assert!(receipt.validate_shape().is_err());

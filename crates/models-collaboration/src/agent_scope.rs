@@ -397,7 +397,11 @@ impl AgentRequestedScopeDisclosure {
 
     pub fn canonical_proof_binding_bytes(&self, proof: &PayloadProof) -> Result<Vec<u8>> {
         let payload_digest = self.payload_digest()?;
-        if proof.payload_digest != payload_digest {
+        if proof
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &payload_digest)
+        {
             return Err(WireError::Protocol(
                 "agent requested-scope disclosure proof digest mismatch".into(),
             ));
@@ -441,7 +445,11 @@ impl AgentRequestedScopeDisclosure {
         let digest = self.payload_digest()?;
         for proof in &self.proofs {
             proof.validate_production()?;
-            if proof.payload_digest != digest {
+            if proof
+                .payload_digest
+                .as_ref()
+                .is_some_and(|carried| carried != &digest)
+            {
                 return Err(WireError::Protocol(
                     "agent requested-scope disclosure proof digest mismatch".into(),
                 ));

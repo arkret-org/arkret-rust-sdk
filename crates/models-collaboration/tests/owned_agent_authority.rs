@@ -64,7 +64,7 @@ fn exact_owned_grant_outcome_binds_value_and_disallows_never_written() {
     let value = serde_json::json!({
         "status":"present",  "governance_generation":"0",
         "effective_stream_head":{"stream_ref":{"kind":"realm","realm_id":grant["realm_id"]}, "commit_id":commit,"stream_position":9},
-        "current_state":{"selector":request.selector,"source_stream_ref":{"kind":"realm","realm_id":grant["realm_id"]},"revision":{"commit_id":commit,"stream_position":9},"value":grant}
+        "current_state":{"selector":request.selector,"revision":{"commit_id":commit,"stream_position":9},"value":grant}
     });
     let outcome: ExactCurrentStateReadResponseBody = serde_json::from_value(value.clone()).unwrap();
     outcome.validate_for_request(&request, 0).unwrap();

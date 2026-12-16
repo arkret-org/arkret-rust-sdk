@@ -96,7 +96,14 @@ impl ProviderDirectory {
     /// The registry binding signs the projection digest AND proof metadata.
     /// Signing only the projection would leave freshness unauthenticated.
     pub fn proof_binding_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
-        if self.proof.0.payload_digest != self.payload_digest()? {
+        let expected_digest = self.payload_digest()?;
+        if self
+            .proof
+            .0
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &expected_digest)
+        {
             return Err(arkret_wire::WireError::Protocol(
                 "MIMI directory projection digest mismatch".into(),
             ));
@@ -105,7 +112,7 @@ impl ProviderDirectory {
         let object = binding.as_object_mut().expect("typed projection object");
         object.insert(
             "payload_digest".into(),
-            serde_json::to_value(&self.proof.0.payload_digest)?,
+            serde_json::to_value(&expected_digest)?,
         );
         object.insert(
             "verification_method".into(),

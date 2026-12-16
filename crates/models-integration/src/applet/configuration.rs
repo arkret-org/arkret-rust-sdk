@@ -278,7 +278,6 @@ fn transcript<T: Serialize>(value: &T, domain: &str) -> Result<Vec<u8>> {
         .remove("proof");
     use arkret_canonical::generated::binding_prefixes::DomainPrefix;
     let prefix = match domain {
-        "ak.applet.configuration_command.v1" => DomainPrefix::AK_APPLET_CONFIGURATION_COMMAND_V1,
         "ak.applet.configuration_outcome.v1" => DomainPrefix::AK_APPLET_CONFIGURATION_OUTCOME_V1,
         _ => return Err(invalid("unregistered Applet configuration signing domain")),
     };
@@ -307,36 +306,15 @@ fn sign<T: Serialize, S: PayloadSigner + ?Sized>(
 }
 
 impl AppletConfigurationExecutionRequestBody {
-    pub const SIGNATURE_DOMAIN: &str = DomainSeparationId::APPLET_CONFIGURATION_COMMAND_V1;
-
-    pub fn signature_payload(&self) -> Result<Vec<u8>> {
-        transcript(self, Self::SIGNATURE_DOMAIN)
-    }
-
-    pub fn sign<S: PayloadSigner + ?Sized>(&mut self, signer: &S) -> Result<()> {
-        self.proof = sign(
-            self,
-            Self::SIGNATURE_DOMAIN,
-            &self.governance_station_id,
-            signer,
-        )?;
-        Ok(())
-    }
-
-    /// The consumer additionally verifies the signature and current authority
-    /// chain. Old intent coordinates stay immutable across a lawful handoff.
+    /// The consumer additionally verifies the RFC 9421 HTTP signature and current
+    /// authority chain. Old intent coordinates stay immutable across a lawful handoff.
     pub fn validate_at(&self, at: DateTime<Utc>) -> Result<()> {
         self.intent.validate()?;
         if self.issued_at > at || self.expires_at <= at || self.issued_at >= self.expires_at {
             return Err(invalid("execution request is outside its signed window"));
         }
-        if !arkret_wire::is_compact_detached_jws(&self.proof.jws)
-            || crate::applet_models::verification_method_controller(
-                &self.proof.verification_method,
-            )? != self.governance_station_id
-            || self.governance_generation < self.intent.governance_generation
-        {
-            return Err(invalid("execution proof or governance generation differs"));
+        if self.governance_generation < self.intent.governance_generation {
+            return Err(invalid("execution governance generation differs"));
         }
         bounded(self)
     }

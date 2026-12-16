@@ -38,10 +38,9 @@ use arkret_models_collaboration::sync_frames::account_subscribe::{
     StreamTraceValidator,
 };
 use arkret_models_identity::{
-    AccountCursorRevokeRequestBody, AccountCursorRevokeResponseBody, AccountHandoffRequestBody,
-    AccountHandoffResponseBody, AccountLogoutRequestBody, AccountLogoutResponseBody,
-    AccountOnboardingState, IdentityAbandonmentRequestBody, IdentityAbandonmentResponseBody,
-    IdentityBindingChallengeRequestBody, IdentityBindingChallengeResponseBody,
+    AccountHandoffRequestBody, AccountHandoffResponseBody, AccountLogoutRequestBody,
+    AccountLogoutResponseBody, AccountOnboardingState, IdentityAbandonmentRequestBody,
+    IdentityAbandonmentResponseBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
 use reqwest::Response;
@@ -214,21 +213,6 @@ impl Client {
         Ok(snapshot)
     }
 
-    /// `POST /_arkret/gate/account/identity-binding-challenges`
-    /// (`ak.gate.account.command.issue_identity_binding_challenge.v1`). The
-    /// client must use `Authorization: DPoP <account_handoff_grant>` and a
-    /// matching per-request DPoP proof.
-    pub async fn auth_issue_identity_binding_challenge(
-        &self,
-        req: &IdentityBindingChallengeRequestBody,
-    ) -> Result<IdentityBindingChallengeResponseBody> {
-        self.send_operation(
-            Operation::GateAccountCommandIssueIdentityBindingChallengeV1,
-            req,
-        )
-        .await
-    }
-
     /// `POST /_arkret/gate/account/session-grants`
     /// (`ak.gate.account.command.issue_session_grant.v1`): exchange a body-borne
     /// passkey / OIDC / device / DID proof for a session grant. This is
@@ -305,15 +289,15 @@ impl Client {
             .await
     }
 
-    /// `POST /_arkret/open/device-pairing/requests`
-    /// (`ak.open.device_pairing.command.stage.v1`). Unauthenticated: the
-    /// not-yet-authorized device stages its device key and gets back a short
-    /// `device_pairing_request_id` + `pairing_code` to encode into its QR.
+    /// `POST /_arkret/gate/account/device-pairing/requests`
+    /// (`ak.gate.account.command.stage_device_pairing.v1`). Authenticated with
+    /// `Authorization: DPoP <account_handoff_grant>`: stages the candidate
+    /// device key and returns a short `device_pairing_request_id` + `pairing_code`.
     pub async fn device_pairing_stage(
         &self,
         request: &DevicePairingStageRequestBody,
     ) -> Result<DevicePairingStageResponseBody> {
-        self.send_operation(Operation::OpenDevicePairingCommandStageV1, request)
+        self.send_operation(Operation::GateAccountCommandStageDevicePairingV1, request)
             .await
     }
 
@@ -583,14 +567,6 @@ impl Client {
             failed: false,
             round_budget: Default::default(),
         })
-    }
-
-    pub async fn account_cursor_revoke(
-        &self,
-        request: &AccountCursorRevokeRequestBody,
-    ) -> Result<AccountCursorRevokeResponseBody> {
-        self.send_operation(Operation::SelfAccountCommandRevokeCursorV1, request)
-            .await
     }
 
     pub async fn contacts_request(

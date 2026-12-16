@@ -178,7 +178,13 @@ impl IdentityReceipt {
                 ));
             }
         }
-        if self.payload_digest()? != self.signature.payload_digest {
+        let expected_digest = self.payload_digest()?;
+        if self
+            .signature
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &expected_digest)
+        {
             return Err(WireError::Protocol(
                 "identity receipt payload_digest does not match canonical receipt bytes".to_owned(),
             ));
@@ -220,9 +226,8 @@ pub struct DidWebvhWitnessReceipt {
 }
 
 impl DidWebvhWitnessReceipt {
-    pub const SCHEMA: &'static str = SchemaId::DID_WEBVH_WITNESS_RECEIPT_V1;
-    pub const PROOF_BINDING_CONTEXT: &'static str =
-        ProofContextId::DID_WEBVH_WITNESS_RECEIPT_PROOF_V1;
+    pub const SCHEMA: &'static str = "ak.schema.did_webvh_witness_receipt.v1";
+    pub const PROOF_BINDING_CONTEXT: &'static str = "ak.did_webvh_witness_receipt_proof.v1";
 
     pub fn payload_digest(&self) -> Result<Hash> {
         let value = canonical::unsigned_value(self, &["signature"])?;
@@ -237,9 +242,17 @@ impl DidWebvhWitnessReceipt {
             "context".to_owned(),
             Value::String(Self::PROOF_BINDING_CONTEXT.to_owned()),
         );
+        let expected_digest = self.payload_digest()?;
         object.insert(
             "payload_digest".to_owned(),
-            Value::String(self.signature.payload_digest.as_str().to_owned()),
+            Value::String(
+                self.signature
+                    .payload_digest
+                    .as_ref()
+                    .unwrap_or(&expected_digest)
+                    .as_str()
+                    .to_owned(),
+            ),
         );
         object.insert(
             "issuer_id".to_owned(),
@@ -277,11 +290,11 @@ impl DidWebvhWitnessReceipt {
     }
 
     pub fn validate_proof_binding(&self) -> Result<()> {
-        if self.schema != SchemaId::DID_WEBVH_WITNESS_RECEIPT_V1 {
+        if self.schema != "ak.schema.did_webvh_witness_receipt.v1" {
             return Err(WireError::Protocol(format!(
                 "did:webvh witness receipt schema '{}' is not {schemaid_did_webvh_witness_receipt_v1}",
                 self.schema,
-                schemaid_did_webvh_witness_receipt_v1 = SchemaId::DID_WEBVH_WITNESS_RECEIPT_V1
+                schemaid_did_webvh_witness_receipt_v1 = "ak.schema.did_webvh_witness_receipt.v1"
             )));
         }
         ReceiptId::new(self.receipt_id.clone())?;
@@ -353,7 +366,13 @@ impl DidWebvhWitnessReceipt {
                 ));
             }
         }
-        if self.payload_digest()? != self.signature.payload_digest {
+        let expected_digest = self.payload_digest()?;
+        if self
+            .signature
+            .payload_digest
+            .as_ref()
+            .is_some_and(|digest| digest != &expected_digest)
+        {
             return Err(WireError::Protocol(
                 "did:webvh witness receipt payload_digest does not match canonical receipt bytes"
                     .to_owned(),
@@ -390,7 +409,7 @@ impl<'de> Deserialize<'de> for IdentityReceiptEvidence {
             Some(SchemaId::IDENTITY_RECEIPT_V1) => serde_json::from_value(value)
                 .map(Self::Registry)
                 .map_err(serde::de::Error::custom),
-            Some(SchemaId::DID_WEBVH_WITNESS_RECEIPT_V1) => serde_json::from_value(value)
+            Some("ak.schema.did_webvh_witness_receipt.v1") => serde_json::from_value(value)
                 .map(Self::DidWebvhWitness)
                 .map_err(serde::de::Error::custom),
             Some(schema) => Err(serde::de::Error::custom(format!(
@@ -413,7 +432,7 @@ mod tests {
     fn witness_receipt() -> DidWebvhWitnessReceipt {
         let created_at = Utc.with_ymd_and_hms(2026, 7, 29, 0, 0, 0).unwrap();
         let mut receipt = DidWebvhWitnessReceipt {
-            schema: SchemaId::DID_WEBVH_WITNESS_RECEIPT_V1.to_owned(),
+            schema: "ak.schema.did_webvh_witness_receipt.v1".to_owned(),
             receipt_id: "ak:receipt:01984e00-0000-7000-8000-000000000001".to_owned(),
             subject_did: Did::new("did:webvh:z6mkfixture:subject.example").unwrap(),
             version_id: "1-QmFixtureVersion".to_owned(),
@@ -434,20 +453,20 @@ mod tests {
             expires_at: created_at + chrono::Duration::hours(24),
             created_at,
             signature: PayloadProof {
-                kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new(
                     "did:webvh:z6mkfixture:starid.example#service-key",
                 )
                 .unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at,
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: "e30..c2ln".to_owned(),
+                signature: None,
+                jws: Some("e30..c2ln".to_owned()),
             },
         };
-        receipt.signature.payload_digest = receipt.payload_digest().unwrap();
+        receipt.signature.payload_digest = Some(receipt.payload_digest().unwrap());
         receipt
     }
 
@@ -483,7 +502,6 @@ mod tests {
             "witness_role": "writer",
             "created_at": "2026-07-15T00:00:00.000Z",
             "signature": {
-                "kind": "detached_jws",
                 "verification_method": "did:webvh:z6mkfixture:registry.example#service-key",
                 "payload_digest":
                     "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -516,7 +534,6 @@ mod tests {
             "witness_role": "writer",
             "created_at": "2026-07-15T00:00:00.000Z",
             "signature": {
-                "kind": "detached_jws",
                 "verification_method": "did:webvh:z6mkfixture:registry.example#service-key",
                 "payload_digest":
                     "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -525,7 +542,7 @@ mod tests {
             }
         }))
         .unwrap();
-        receipt.signature.payload_digest = receipt.payload_digest().unwrap();
+        receipt.signature.payload_digest = Some(receipt.payload_digest().unwrap());
         receipt.validate_proof_binding().unwrap();
         let binding: Value =
             serde_json::from_slice(&receipt.proof_binding_bytes().unwrap()).unwrap();

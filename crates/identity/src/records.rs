@@ -120,9 +120,13 @@ fn verify_receipt_with_document(
             "identity receipt registry_id does not match proof controller".to_owned(),
         ));
     }
+    let effective_jws = receipt
+        .signature
+        .effective_detached_jws()
+        .map_err(|err| IdentityError::Protocol(err.to_string()))?;
     verify_jws_with_document_relationship(
         &receipt.proof_binding_bytes()?,
-        &receipt.signature.jws,
+        &effective_jws,
         &receipt.signature.verification_method,
         registry_did,
         document,

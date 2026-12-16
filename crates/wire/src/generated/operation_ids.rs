@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=195
+// Entries: registered=190
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +12,6 @@ pub enum ServiceOperationId {
     EdgeAppletCommandTransactionV1,
     EdgeAppletConfigurationCommandExecuteV1,
     EdgeAppletGhostReadResolveV1,
-    EdgeAppletManagedActorCommandAuthorV1,
     EdgeAppletReadDescribeV1,
     EdgeAppletReadPingV1,
     EdgeAppletReadProtocolMetadataV1,
@@ -27,10 +26,9 @@ pub enum ServiceOperationId {
     FindDirectoryReadSearchRealmsV1,
     GateAccountCommandAbandonIdentityCreationV1,
     GateAccountCommandFinalizeDevicePairingV1,
-    GateAccountCommandIssueDidBindingChallengeV1,
-    GateAccountCommandIssueIdentityBindingChallengeV1,
     GateAccountCommandIssueRecoveryCompletionGrantV1,
     GateAccountCommandIssueRecoveryPolicyApprovalV1,
+    GateAccountCommandIssueSecurityRotationApprovalV1,
     GateAccountCommandIssueSessionGrantV1,
     GateAccountCommandLogoutV1,
     GateAccountCommandPairDeviceV1,
@@ -38,10 +36,10 @@ pub enum ServiceOperationId {
     GateAccountCommandRegisterV1,
     GateAccountCommandRequestErasureV1,
     GateAccountCommandRevokeSessionV1,
+    GateAccountCommandStageDevicePairingV1,
     GateAccountExchangeCreateHandoffV1,
     GateAccountReadClaimDevicePairingCodeV1,
     GateAccountReadOnboardingV1,
-    OpenDevicePairingCommandStageV1,
     OpenDevicePairingReadResolveV1,
     OpenDevicePairingReadStatusV1,
     OpenIdentityReadResolutionV1,
@@ -101,7 +99,6 @@ pub enum ServiceOperationId {
     RootIdentityRegistryReadDescribeV1,
     RootIdentityServiceRegistrationCommandEnsureV1,
     RootIdentityServiceRegistrationResourceGetV1,
-    SelfAccountCommandRevokeCursorV1,
     SelfAccountReadViewerV1,
     SelfAccountStreamSubscribeV1,
     SelfAccountDataReadListV1,
@@ -138,6 +135,7 @@ pub enum ServiceOperationId {
     SelfContactCommandScopeUpdateV1,
     SelfContactCommandTombstoneV1,
     SelfContactReadListV1,
+    SelfContactReadPrestateV1,
     SelfCurrentPrincipalReadResolveV1,
     SelfCurrentStateReadExactV1,
     SelfDeviceMessagesCommandAckV1,
@@ -166,9 +164,6 @@ pub enum ServiceOperationId {
     SelfKeysKeypackagesReadDisposalV1,
     SelfKeysKeypackagesUploadCreateV1,
     SelfKeysReadLookupV1,
-    SelfManagementReviewCommandDecideV1,
-    SelfManagementReviewCommandRequestV1,
-    SelfManagementReviewReadStatusV1,
     SelfMediaReadIceConfigV1,
     SelfMediaServiceBindingReadResolveV1,
     SelfMlsCommandIssueJoinReceiptV1,
@@ -210,7 +205,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::EDGE_APPLET_COMMAND_TRANSACTION_V1,
     ServiceOperationId::EDGE_APPLET_CONFIGURATION_COMMAND_EXECUTE_V1,
     ServiceOperationId::EDGE_APPLET_GHOST_READ_RESOLVE_V1,
-    ServiceOperationId::EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1,
     ServiceOperationId::EDGE_APPLET_READ_DESCRIBE_V1,
     ServiceOperationId::EDGE_APPLET_READ_PING_V1,
     ServiceOperationId::EDGE_APPLET_READ_PROTOCOL_METADATA_V1,
@@ -225,10 +219,9 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::FIND_DIRECTORY_READ_SEARCH_REALMS_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ABANDON_IDENTITY_CREATION_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_FINALIZE_DEVICE_PAIRING_V1,
-    ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_DID_BINDING_CHALLENGE_V1,
-    ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_IDENTITY_BINDING_CHALLENGE_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1,
+    ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_SECURITY_ROTATION_APPROVAL_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_LOGOUT_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_PAIR_DEVICE_V1,
@@ -236,10 +229,10 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_COMMAND_REGISTER_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_REQUEST_ERASURE_V1,
     ServiceOperationId::GATE_ACCOUNT_COMMAND_REVOKE_SESSION_V1,
+    ServiceOperationId::GATE_ACCOUNT_COMMAND_STAGE_DEVICE_PAIRING_V1,
     ServiceOperationId::GATE_ACCOUNT_EXCHANGE_CREATE_HANDOFF_V1,
     ServiceOperationId::GATE_ACCOUNT_READ_CLAIM_DEVICE_PAIRING_CODE_V1,
     ServiceOperationId::GATE_ACCOUNT_READ_ONBOARDING_V1,
-    ServiceOperationId::OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1,
     ServiceOperationId::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1,
     ServiceOperationId::OPEN_DEVICE_PAIRING_READ_STATUS_V1,
     ServiceOperationId::OPEN_IDENTITY_READ_RESOLUTION_V1,
@@ -299,7 +292,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::ROOT_IDENTITY_REGISTRY_READ_DESCRIBE_V1,
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_COMMAND_ENSURE_V1,
     ServiceOperationId::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1,
-    ServiceOperationId::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1,
     ServiceOperationId::SELF_ACCOUNT_READ_VIEWER_V1,
     ServiceOperationId::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
     ServiceOperationId::SELF_ACCOUNT_DATA_READ_LIST_V1,
@@ -336,6 +328,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_CONTACT_COMMAND_SCOPE_UPDATE_V1,
     ServiceOperationId::SELF_CONTACT_COMMAND_TOMBSTONE_V1,
     ServiceOperationId::SELF_CONTACT_READ_LIST_V1,
+    ServiceOperationId::SELF_CONTACT_READ_PRESTATE_V1,
     ServiceOperationId::SELF_CURRENT_PRINCIPAL_READ_RESOLVE_V1,
     ServiceOperationId::SELF_CURRENT_STATE_READ_EXACT_V1,
     ServiceOperationId::SELF_DEVICE_MESSAGES_COMMAND_ACK_V1,
@@ -364,9 +357,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1,
     ServiceOperationId::SELF_KEYS_READ_LOOKUP_V1,
-    ServiceOperationId::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1,
-    ServiceOperationId::SELF_MANAGEMENT_REVIEW_COMMAND_REQUEST_V1,
-    ServiceOperationId::SELF_MANAGEMENT_REVIEW_READ_STATUS_V1,
     ServiceOperationId::SELF_MEDIA_READ_ICE_CONFIG_V1,
     ServiceOperationId::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1,
     ServiceOperationId::SELF_MLS_COMMAND_ISSUE_JOIN_RECEIPT_V1,
@@ -448,7 +438,6 @@ impl ServiceOperationId {
         Self::EdgeAppletCommandTransactionV1,
         Self::EdgeAppletConfigurationCommandExecuteV1,
         Self::EdgeAppletGhostReadResolveV1,
-        Self::EdgeAppletManagedActorCommandAuthorV1,
         Self::EdgeAppletReadDescribeV1,
         Self::EdgeAppletReadPingV1,
         Self::EdgeAppletReadProtocolMetadataV1,
@@ -463,10 +452,9 @@ impl ServiceOperationId {
         Self::FindDirectoryReadSearchRealmsV1,
         Self::GateAccountCommandAbandonIdentityCreationV1,
         Self::GateAccountCommandFinalizeDevicePairingV1,
-        Self::GateAccountCommandIssueDidBindingChallengeV1,
-        Self::GateAccountCommandIssueIdentityBindingChallengeV1,
         Self::GateAccountCommandIssueRecoveryCompletionGrantV1,
         Self::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+        Self::GateAccountCommandIssueSecurityRotationApprovalV1,
         Self::GateAccountCommandIssueSessionGrantV1,
         Self::GateAccountCommandLogoutV1,
         Self::GateAccountCommandPairDeviceV1,
@@ -474,10 +462,10 @@ impl ServiceOperationId {
         Self::GateAccountCommandRegisterV1,
         Self::GateAccountCommandRequestErasureV1,
         Self::GateAccountCommandRevokeSessionV1,
+        Self::GateAccountCommandStageDevicePairingV1,
         Self::GateAccountExchangeCreateHandoffV1,
         Self::GateAccountReadClaimDevicePairingCodeV1,
         Self::GateAccountReadOnboardingV1,
-        Self::OpenDevicePairingCommandStageV1,
         Self::OpenDevicePairingReadResolveV1,
         Self::OpenDevicePairingReadStatusV1,
         Self::OpenIdentityReadResolutionV1,
@@ -537,7 +525,6 @@ impl ServiceOperationId {
         Self::RootIdentityRegistryReadDescribeV1,
         Self::RootIdentityServiceRegistrationCommandEnsureV1,
         Self::RootIdentityServiceRegistrationResourceGetV1,
-        Self::SelfAccountCommandRevokeCursorV1,
         Self::SelfAccountReadViewerV1,
         Self::SelfAccountStreamSubscribeV1,
         Self::SelfAccountDataReadListV1,
@@ -574,6 +561,7 @@ impl ServiceOperationId {
         Self::SelfContactCommandScopeUpdateV1,
         Self::SelfContactCommandTombstoneV1,
         Self::SelfContactReadListV1,
+        Self::SelfContactReadPrestateV1,
         Self::SelfCurrentPrincipalReadResolveV1,
         Self::SelfCurrentStateReadExactV1,
         Self::SelfDeviceMessagesCommandAckV1,
@@ -602,9 +590,6 @@ impl ServiceOperationId {
         Self::SelfKeysKeypackagesReadDisposalV1,
         Self::SelfKeysKeypackagesUploadCreateV1,
         Self::SelfKeysReadLookupV1,
-        Self::SelfManagementReviewCommandDecideV1,
-        Self::SelfManagementReviewCommandRequestV1,
-        Self::SelfManagementReviewReadStatusV1,
         Self::SelfMediaReadIceConfigV1,
         Self::SelfMediaServiceBindingReadResolveV1,
         Self::SelfMlsCommandIssueJoinReceiptV1,
@@ -649,8 +634,6 @@ impl ServiceOperationId {
         "ak.edge.applet.configuration.command.execute.v1";
     pub const EDGE_APPLET_GHOST_READ_RESOLVE_V1: &'static str =
         "ak.edge.applet.ghost.read.resolve.v1";
-    pub const EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1: &'static str =
-        "ak.edge.applet.managed_actor.command.author.v1";
     pub const EDGE_APPLET_READ_DESCRIBE_V1: &'static str = "ak.edge.applet.read.describe.v1";
     pub const EDGE_APPLET_READ_PING_V1: &'static str = "ak.edge.applet.read.ping.v1";
     pub const EDGE_APPLET_READ_PROTOCOL_METADATA_V1: &'static str =
@@ -675,14 +658,12 @@ impl ServiceOperationId {
         "ak.gate.account.command.abandon_identity_creation.v1";
     pub const GATE_ACCOUNT_COMMAND_FINALIZE_DEVICE_PAIRING_V1: &'static str =
         "ak.gate.account.command.finalize_device_pairing.v1";
-    pub const GATE_ACCOUNT_COMMAND_ISSUE_DID_BINDING_CHALLENGE_V1: &'static str =
-        "ak.gate.account.command.issue_did_binding_challenge.v1";
-    pub const GATE_ACCOUNT_COMMAND_ISSUE_IDENTITY_BINDING_CHALLENGE_V1: &'static str =
-        "ak.gate.account.command.issue_identity_binding_challenge.v1";
     pub const GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1: &'static str =
         "ak.gate.account.command.issue_recovery_completion_grant.v1";
     pub const GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1: &'static str =
         "ak.gate.account.command.issue_recovery_policy_approval.v1";
+    pub const GATE_ACCOUNT_COMMAND_ISSUE_SECURITY_ROTATION_APPROVAL_V1: &'static str =
+        "ak.gate.account.command.issue_security_rotation_approval.v1";
     pub const GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1: &'static str =
         "ak.gate.account.command.issue_session_grant.v1";
     pub const GATE_ACCOUNT_COMMAND_LOGOUT_V1: &'static str = "ak.gate.account.command.logout.v1";
@@ -696,13 +677,13 @@ impl ServiceOperationId {
         "ak.gate.account.command.request_erasure.v1";
     pub const GATE_ACCOUNT_COMMAND_REVOKE_SESSION_V1: &'static str =
         "ak.gate.account.command.revoke_session.v1";
+    pub const GATE_ACCOUNT_COMMAND_STAGE_DEVICE_PAIRING_V1: &'static str =
+        "ak.gate.account.command.stage_device_pairing.v1";
     pub const GATE_ACCOUNT_EXCHANGE_CREATE_HANDOFF_V1: &'static str =
         "ak.gate.account.exchange.create_handoff.v1";
     pub const GATE_ACCOUNT_READ_CLAIM_DEVICE_PAIRING_CODE_V1: &'static str =
         "ak.gate.account.read.claim_device_pairing_code.v1";
     pub const GATE_ACCOUNT_READ_ONBOARDING_V1: &'static str = "ak.gate.account.read.onboarding.v1";
-    pub const OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1: &'static str =
-        "ak.open.device_pairing.command.stage.v1";
     pub const OPEN_DEVICE_PAIRING_READ_RESOLVE_V1: &'static str =
         "ak.open.device_pairing.read.resolve.v1";
     pub const OPEN_DEVICE_PAIRING_READ_STATUS_V1: &'static str =
@@ -806,8 +787,6 @@ impl ServiceOperationId {
         "ak.root.identity.service_registration.command.ensure.v1";
     pub const ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1: &'static str =
         "ak.root.identity.service_registration.resource.get.v1";
-    pub const SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1: &'static str =
-        "ak.self.account.command.revoke_cursor.v1";
     pub const SELF_ACCOUNT_READ_VIEWER_V1: &'static str = "ak.self.account.read.viewer.v1";
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
@@ -862,6 +841,7 @@ impl ServiceOperationId {
     pub const SELF_CONTACT_COMMAND_TOMBSTONE_V1: &'static str =
         "ak.self.contact.command.tombstone.v1";
     pub const SELF_CONTACT_READ_LIST_V1: &'static str = "ak.self.contact.read.list.v1";
+    pub const SELF_CONTACT_READ_PRESTATE_V1: &'static str = "ak.self.contact.read.prestate.v1";
     pub const SELF_CURRENT_PRINCIPAL_READ_RESOLVE_V1: &'static str =
         "ak.self.current_principal.read.resolve.v1";
     pub const SELF_CURRENT_STATE_READ_EXACT_V1: &'static str =
@@ -915,12 +895,6 @@ impl ServiceOperationId {
     pub const SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1: &'static str =
         "ak.self.keys.keypackages.upload.create.v1";
     pub const SELF_KEYS_READ_LOOKUP_V1: &'static str = "ak.self.keys.read.lookup.v1";
-    pub const SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1: &'static str =
-        "ak.self.management_review.command.decide.v1";
-    pub const SELF_MANAGEMENT_REVIEW_COMMAND_REQUEST_V1: &'static str =
-        "ak.self.management_review.command.request.v1";
-    pub const SELF_MANAGEMENT_REVIEW_READ_STATUS_V1: &'static str =
-        "ak.self.management_review.read.status.v1";
     pub const SELF_MEDIA_READ_ICE_CONFIG_V1: &'static str = "ak.self.media.read.ice_config.v1";
     pub const SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1: &'static str =
         "ak.self.media_service_binding.read.resolve.v1";
@@ -985,9 +959,6 @@ impl ServiceOperationId {
                 Self::EDGE_APPLET_CONFIGURATION_COMMAND_EXECUTE_V1
             }
             Self::EdgeAppletGhostReadResolveV1 => Self::EDGE_APPLET_GHOST_READ_RESOLVE_V1,
-            Self::EdgeAppletManagedActorCommandAuthorV1 => {
-                Self::EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1
-            }
             Self::EdgeAppletReadDescribeV1 => Self::EDGE_APPLET_READ_DESCRIBE_V1,
             Self::EdgeAppletReadPingV1 => Self::EDGE_APPLET_READ_PING_V1,
             Self::EdgeAppletReadProtocolMetadataV1 => Self::EDGE_APPLET_READ_PROTOCOL_METADATA_V1,
@@ -1010,17 +981,14 @@ impl ServiceOperationId {
             Self::GateAccountCommandFinalizeDevicePairingV1 => {
                 Self::GATE_ACCOUNT_COMMAND_FINALIZE_DEVICE_PAIRING_V1
             }
-            Self::GateAccountCommandIssueDidBindingChallengeV1 => {
-                Self::GATE_ACCOUNT_COMMAND_ISSUE_DID_BINDING_CHALLENGE_V1
-            }
-            Self::GateAccountCommandIssueIdentityBindingChallengeV1 => {
-                Self::GATE_ACCOUNT_COMMAND_ISSUE_IDENTITY_BINDING_CHALLENGE_V1
-            }
             Self::GateAccountCommandIssueRecoveryCompletionGrantV1 => {
                 Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1
             }
             Self::GateAccountCommandIssueRecoveryPolicyApprovalV1 => {
                 Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1
+            }
+            Self::GateAccountCommandIssueSecurityRotationApprovalV1 => {
+                Self::GATE_ACCOUNT_COMMAND_ISSUE_SECURITY_ROTATION_APPROVAL_V1
             }
             Self::GateAccountCommandIssueSessionGrantV1 => {
                 Self::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1
@@ -1035,6 +1003,9 @@ impl ServiceOperationId {
                 Self::GATE_ACCOUNT_COMMAND_REQUEST_ERASURE_V1
             }
             Self::GateAccountCommandRevokeSessionV1 => Self::GATE_ACCOUNT_COMMAND_REVOKE_SESSION_V1,
+            Self::GateAccountCommandStageDevicePairingV1 => {
+                Self::GATE_ACCOUNT_COMMAND_STAGE_DEVICE_PAIRING_V1
+            }
             Self::GateAccountExchangeCreateHandoffV1 => {
                 Self::GATE_ACCOUNT_EXCHANGE_CREATE_HANDOFF_V1
             }
@@ -1042,7 +1013,6 @@ impl ServiceOperationId {
                 Self::GATE_ACCOUNT_READ_CLAIM_DEVICE_PAIRING_CODE_V1
             }
             Self::GateAccountReadOnboardingV1 => Self::GATE_ACCOUNT_READ_ONBOARDING_V1,
-            Self::OpenDevicePairingCommandStageV1 => Self::OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1,
             Self::OpenDevicePairingReadResolveV1 => Self::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1,
             Self::OpenDevicePairingReadStatusV1 => Self::OPEN_DEVICE_PAIRING_READ_STATUS_V1,
             Self::OpenIdentityReadResolutionV1 => Self::OPEN_IDENTITY_READ_RESOLUTION_V1,
@@ -1132,7 +1102,6 @@ impl ServiceOperationId {
             Self::RootIdentityServiceRegistrationResourceGetV1 => {
                 Self::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1
             }
-            Self::SelfAccountCommandRevokeCursorV1 => Self::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1,
             Self::SelfAccountReadViewerV1 => Self::SELF_ACCOUNT_READ_VIEWER_V1,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
             Self::SelfAccountDataReadListV1 => Self::SELF_ACCOUNT_DATA_READ_LIST_V1,
@@ -1179,6 +1148,7 @@ impl ServiceOperationId {
             Self::SelfContactCommandScopeUpdateV1 => Self::SELF_CONTACT_COMMAND_SCOPE_UPDATE_V1,
             Self::SelfContactCommandTombstoneV1 => Self::SELF_CONTACT_COMMAND_TOMBSTONE_V1,
             Self::SelfContactReadListV1 => Self::SELF_CONTACT_READ_LIST_V1,
+            Self::SelfContactReadPrestateV1 => Self::SELF_CONTACT_READ_PRESTATE_V1,
             Self::SelfCurrentPrincipalReadResolveV1 => Self::SELF_CURRENT_PRINCIPAL_READ_RESOLVE_V1,
             Self::SelfCurrentStateReadExactV1 => Self::SELF_CURRENT_STATE_READ_EXACT_V1,
             Self::SelfDeviceMessagesCommandAckV1 => Self::SELF_DEVICE_MESSAGES_COMMAND_ACK_V1,
@@ -1221,13 +1191,6 @@ impl ServiceOperationId {
             Self::SelfKeysKeypackagesReadDisposalV1 => Self::SELF_KEYS_KEYPACKAGES_READ_DISPOSAL_V1,
             Self::SelfKeysKeypackagesUploadCreateV1 => Self::SELF_KEYS_KEYPACKAGES_UPLOAD_CREATE_V1,
             Self::SelfKeysReadLookupV1 => Self::SELF_KEYS_READ_LOOKUP_V1,
-            Self::SelfManagementReviewCommandDecideV1 => {
-                Self::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1
-            }
-            Self::SelfManagementReviewCommandRequestV1 => {
-                Self::SELF_MANAGEMENT_REVIEW_COMMAND_REQUEST_V1
-            }
-            Self::SelfManagementReviewReadStatusV1 => Self::SELF_MANAGEMENT_REVIEW_READ_STATUS_V1,
             Self::SelfMediaReadIceConfigV1 => Self::SELF_MEDIA_READ_ICE_CONFIG_V1,
             Self::SelfMediaServiceBindingReadResolveV1 => {
                 Self::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1
@@ -1293,9 +1256,6 @@ impl ServiceOperationId {
                 Some(Self::EdgeAppletConfigurationCommandExecuteV1)
             }
             Self::EDGE_APPLET_GHOST_READ_RESOLVE_V1 => Some(Self::EdgeAppletGhostReadResolveV1),
-            Self::EDGE_APPLET_MANAGED_ACTOR_COMMAND_AUTHOR_V1 => {
-                Some(Self::EdgeAppletManagedActorCommandAuthorV1)
-            }
             Self::EDGE_APPLET_READ_DESCRIBE_V1 => Some(Self::EdgeAppletReadDescribeV1),
             Self::EDGE_APPLET_READ_PING_V1 => Some(Self::EdgeAppletReadPingV1),
             Self::EDGE_APPLET_READ_PROTOCOL_METADATA_V1 => {
@@ -1328,17 +1288,14 @@ impl ServiceOperationId {
             Self::GATE_ACCOUNT_COMMAND_FINALIZE_DEVICE_PAIRING_V1 => {
                 Some(Self::GateAccountCommandFinalizeDevicePairingV1)
             }
-            Self::GATE_ACCOUNT_COMMAND_ISSUE_DID_BINDING_CHALLENGE_V1 => {
-                Some(Self::GateAccountCommandIssueDidBindingChallengeV1)
-            }
-            Self::GATE_ACCOUNT_COMMAND_ISSUE_IDENTITY_BINDING_CHALLENGE_V1 => {
-                Some(Self::GateAccountCommandIssueIdentityBindingChallengeV1)
-            }
             Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_COMPLETION_GRANT_V1 => {
                 Some(Self::GateAccountCommandIssueRecoveryCompletionGrantV1)
             }
             Self::GATE_ACCOUNT_COMMAND_ISSUE_RECOVERY_POLICY_APPROVAL_V1 => {
                 Some(Self::GateAccountCommandIssueRecoveryPolicyApprovalV1)
+            }
+            Self::GATE_ACCOUNT_COMMAND_ISSUE_SECURITY_ROTATION_APPROVAL_V1 => {
+                Some(Self::GateAccountCommandIssueSecurityRotationApprovalV1)
             }
             Self::GATE_ACCOUNT_COMMAND_ISSUE_SESSION_GRANT_V1 => {
                 Some(Self::GateAccountCommandIssueSessionGrantV1)
@@ -1355,6 +1312,9 @@ impl ServiceOperationId {
             Self::GATE_ACCOUNT_COMMAND_REVOKE_SESSION_V1 => {
                 Some(Self::GateAccountCommandRevokeSessionV1)
             }
+            Self::GATE_ACCOUNT_COMMAND_STAGE_DEVICE_PAIRING_V1 => {
+                Some(Self::GateAccountCommandStageDevicePairingV1)
+            }
             Self::GATE_ACCOUNT_EXCHANGE_CREATE_HANDOFF_V1 => {
                 Some(Self::GateAccountExchangeCreateHandoffV1)
             }
@@ -1362,9 +1322,6 @@ impl ServiceOperationId {
                 Some(Self::GateAccountReadClaimDevicePairingCodeV1)
             }
             Self::GATE_ACCOUNT_READ_ONBOARDING_V1 => Some(Self::GateAccountReadOnboardingV1),
-            Self::OPEN_DEVICE_PAIRING_COMMAND_STAGE_V1 => {
-                Some(Self::OpenDevicePairingCommandStageV1)
-            }
             Self::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1 => Some(Self::OpenDevicePairingReadResolveV1),
             Self::OPEN_DEVICE_PAIRING_READ_STATUS_V1 => Some(Self::OpenDevicePairingReadStatusV1),
             Self::OPEN_IDENTITY_READ_RESOLUTION_V1 => Some(Self::OpenIdentityReadResolutionV1),
@@ -1474,9 +1431,6 @@ impl ServiceOperationId {
             Self::ROOT_IDENTITY_SERVICE_REGISTRATION_RESOURCE_GET_V1 => {
                 Some(Self::RootIdentityServiceRegistrationResourceGetV1)
             }
-            Self::SELF_ACCOUNT_COMMAND_REVOKE_CURSOR_V1 => {
-                Some(Self::SelfAccountCommandRevokeCursorV1)
-            }
             Self::SELF_ACCOUNT_READ_VIEWER_V1 => Some(Self::SelfAccountReadViewerV1),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
             Self::SELF_ACCOUNT_DATA_READ_LIST_V1 => Some(Self::SelfAccountDataReadListV1),
@@ -1535,6 +1489,7 @@ impl ServiceOperationId {
             }
             Self::SELF_CONTACT_COMMAND_TOMBSTONE_V1 => Some(Self::SelfContactCommandTombstoneV1),
             Self::SELF_CONTACT_READ_LIST_V1 => Some(Self::SelfContactReadListV1),
+            Self::SELF_CONTACT_READ_PRESTATE_V1 => Some(Self::SelfContactReadPrestateV1),
             Self::SELF_CURRENT_PRINCIPAL_READ_RESOLVE_V1 => {
                 Some(Self::SelfCurrentPrincipalReadResolveV1)
             }
@@ -1597,15 +1552,6 @@ impl ServiceOperationId {
                 Some(Self::SelfKeysKeypackagesUploadCreateV1)
             }
             Self::SELF_KEYS_READ_LOOKUP_V1 => Some(Self::SelfKeysReadLookupV1),
-            Self::SELF_MANAGEMENT_REVIEW_COMMAND_DECIDE_V1 => {
-                Some(Self::SelfManagementReviewCommandDecideV1)
-            }
-            Self::SELF_MANAGEMENT_REVIEW_COMMAND_REQUEST_V1 => {
-                Some(Self::SelfManagementReviewCommandRequestV1)
-            }
-            Self::SELF_MANAGEMENT_REVIEW_READ_STATUS_V1 => {
-                Some(Self::SelfManagementReviewReadStatusV1)
-            }
             Self::SELF_MEDIA_READ_ICE_CONFIG_V1 => Some(Self::SelfMediaReadIceConfigV1),
             Self::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1 => {
                 Some(Self::SelfMediaServiceBindingReadResolveV1)
@@ -1833,31 +1779,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::EdgeAppletManagedActorCommandAuthorV1,
-        http_method: "POST",
-        http_path: "/_arkret/edge/applet/managed-actors/author",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/applet-install-authoring.schema.json#/$defs/author_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/applet-install-authoring.schema.json#/$defs/author_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some(
-                "The operation admits no Arkret Event; independently, the Applet service atomically persists the subject/request-digest ledger, exact request and bundle, Applet Service signer root, actor key custody, method history, and provision state before returning",
-            ),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::EdgeAppletReadDescribeV1,
@@ -2134,56 +2055,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::GateAccountCommandIssueDidBindingChallengeV1,
-        http_method: "POST",
-        http_path: "/_arkret/gate/account/did-binding-challenges",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("request_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/did_binding_challenge_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/did_binding_challenge_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some(
-                "persists_only_a_service_local_single_use_challenge_no_event_is_authored",
-            ),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::GateAccountCommandIssueIdentityBindingChallengeV1,
-        http_method: "POST",
-        http_path: "/_arkret/gate/account/identity-binding-challenges",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("request_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/identity_binding_challenge_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/account-operations.schema.json#/$defs/identity_binding_challenge_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some(
-                "persists_only_a_service_local_single_use_challenge_and_holder_authenticated_did_operation_checkpoint_no_event_is_authored",
-            ),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
         http_method: "POST",
         http_path: "/_arkret/gate/account/recovery-session-grants/issue",
@@ -2223,6 +2094,31 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: Some(
             "{\"operation_id\":\"ak.gate.account.command.issue_recovery_policy_approval.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::GateAccountCommandIssueSecurityRotationApprovalV1,
+        http_method: "POST",
+        http_path: "/_arkret/gate/account/security-rotation-approvals",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("none"),
+        retry_safe: Some(false),
+        request_schema_ref: Some(
+            "schemas/security-transaction.schema.json#/$defs/security_rotation_approval_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/security-transaction.schema.json#/$defs/security_rotation_aa_approval",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.gate.account.command.issue_security_rotation_approval.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -2406,6 +2302,31 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::GateAccountCommandStageDevicePairingV1,
+        http_method: "POST",
+        http_path: "/_arkret/gate/account/device-pairing/requests",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: Some("none"),
+        retry_safe: Some(false),
+        request_schema_ref: Some(
+            "schemas/device-pairing.schema.json#/$defs/device_pairing_stage_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/device-pairing.schema.json#/$defs/device_pairing_stage_response_body",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.gate.account.command.stage_device_pairing.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::GateAccountExchangeCreateHandoffV1,
         http_method: "POST",
         http_path: "/_arkret/gate/account/authentication-handoffs",
@@ -2466,31 +2387,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("reads_only_the_current_service_local_account_onboarding_projection"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::OpenDevicePairingCommandStageV1,
-        http_method: "POST",
-        http_path: "/_arkret/open/device-pairing/requests",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/device-pairing.schema.json#/$defs/device_pairing_stage_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/device-pairing.schema.json#/$defs/device_pairing_stage_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.open.device_pairing.command.stage.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
             branch_contract_json: None,
         }),
     },
@@ -3107,9 +3003,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         success_shape_kind: "typed_response",
         idempotency_mechanism: Some("idempotency_key"),
         retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/erasure-receipt-operations.schema.json#/$defs/erasure_receipt_package",
-        ),
+        request_schema_ref: Some("schemas/erasure-receipt.schema.json"),
         response_schema_ref: Some(
             "schemas/erasure-receipt-operations.schema.json#/$defs/erasure_receipt_submit_response_body",
         ),
@@ -3133,9 +3027,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: None,
         retry_safe: None,
         request_schema_ref: None,
-        response_schema_ref: Some(
-            "schemas/erasure-receipt-operations.schema.json#/$defs/erasure_receipt_package",
-        ),
+        response_schema_ref: Some("schemas/erasure-receipt.schema.json"),
         uncertain_outcome: None,
         durable_effect: None,
     },
@@ -3718,29 +3610,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfAccountCommandRevokeCursorV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/account/cursor/revoke",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/AccountCursorRevokeRequestBody",
-        ),
-        response_schema_ref: Some(
-            "schemas/service-operation-dtos.schema.json#/$defs/AccountCursorRevokeResponseBody",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAccountReadViewerV1,
@@ -4354,12 +4223,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::Branched,
-            target: None,
+            kind: DurableEffectKind::EventLog,
+            target: Some(DurableEventTarget::Static(&["ak.contact.rejected"])),
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.rejected\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
-            ),
+            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4379,12 +4246,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::Branched,
-            target: None,
+            kind: DurableEffectKind::EventLog,
+            target: Some(DurableEventTarget::Static(&["ak.contact.requested"])),
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.requested\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
-            ),
+            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4404,12 +4269,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::Branched,
-            target: None,
+            kind: DurableEffectKind::EventLog,
+            target: Some(DurableEventTarget::Static(&["ak.contact.accepted"])),
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.accepted\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
-            ),
+            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4429,12 +4292,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::Branched,
-            target: None,
+            kind: DurableEffectKind::EventLog,
+            target: Some(DurableEventTarget::Static(&["ak.contact.scope.update"])),
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.scope.update\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
-            ),
+            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4454,12 +4315,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::Branched,
-            target: None,
+            kind: DurableEffectKind::EventLog,
+            target: Some(DurableEventTarget::Static(&["ak.contact.tombstone"])),
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Prepare reserves exact signing material; only commit can append a durable Contact Event.\",\"request_path\":\"/phase\"},\"effect_branches\":[{\"effect\":{\"kind\":\"none\",\"rationale\":\"Only the private signing reservation and its retry record are persisted; no Contact Event or StreamCommit is appended.\"},\"equals\":\"prepare\"},{\"effect\":{\"event_kinds\":[\"ak.contact.tombstone\"],\"kind\":\"event_log\"},\"otherwise\":true}]}",
-            ),
+            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4473,6 +4332,24 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/contact-operations.schema.json#/$defs/contact_page"),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfContactReadPrestateV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/contacts/prestate",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/contact-operations.schema.json#/$defs/contact_prestate_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/contact-operations.schema.json#/$defs/contact_prestate_response_body",
+        ),
         uncertain_outcome: None,
         durable_effect: None,
     },
@@ -5070,79 +4947,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfManagementReviewCommandDecideV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/management-reviews/decisions",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/management-review-operations.schema.json#/$defs/management_review_decision_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/management-review-operations.schema.json#/$defs/response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some(
-                "Private durable review state only; no Event, grant or membership is created.",
-            ),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfManagementReviewCommandRequestV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/management-reviews/requests",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/management-review-operations.schema.json#/$defs/management_review_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/management-review-operations.schema.json#/$defs/response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some(
-                "Private durable review state only; no Event, grant or membership is created.",
-            ),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfManagementReviewReadStatusV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/management-reviews/status",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/management-review-operations.schema.json#/$defs/management_review_status_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/management-review-operations.schema.json#/$defs/response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("Read-only authorized exact material."),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfMediaReadIceConfigV1,

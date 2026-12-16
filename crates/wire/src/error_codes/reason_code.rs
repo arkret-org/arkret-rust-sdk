@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=310, reserved_not_emitted=29
+// Entries: reason_codes=303, reserved_not_emitted=29
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -16,7 +16,6 @@ pub enum ReasonCode {
     AccountStatusTransitionInvalid,
     AccountabilityGrantMissing,
     AeadNonceCounterReplay,
-    AeadNonceDerivationInvalid,
     AgentDeactivated,
     AgentGrantExceedsKeyScope,
     AgentKeyAuthorizationExpired,
@@ -38,8 +37,6 @@ pub enum ReasonCode {
     AudienceMismatch,
     AuthorityExpiryWidening,
     AuthorityRegrantDenied,
-    AuthorityScopeCustomUnsupported,
-    AuthorityScopeMismatch,
     BackendUnavailable,
     BackupDeleteBreaksLiveKeyCoverage,
     BackupOmitsInUseSecret,
@@ -66,7 +63,6 @@ pub enum ReasonCode {
     CrossRealmStructuralRelation,
     CursorExpired,
     CursorIntegrityInvalid,
-    CursorRevoked,
     DecryptionPending,
     DependencyMissing,
     DeviceDirectoryUnavailable,
@@ -95,8 +91,6 @@ pub enum ReasonCode {
     ErasurePendingIsTerminal,
     ErasureReceiptAuthorityInvalid,
     ErasureReceiptProofInvalid,
-    ErasureReceiptStubBindingMismatch,
-    ErasureReceiptStubDigestMismatch,
     ErasureRequestAlreadyPending,
     EventIdDigestMismatch,
     ExternalRateLimited,
@@ -111,7 +105,6 @@ pub enum ReasonCode {
     HandleHolderAcceptanceMissing,
     HandleHomographForbidden,
     HistoricalDidEvidenceInvalid,
-    HistoricalOnly,
     HlcLogicalOverflow,
     HumanApprovalRequired,
     IdentityCreationAlreadyAccepted,
@@ -338,7 +331,6 @@ impl ReasonCode {
     pub const ACCOUNT_STATUS_TRANSITION_INVALID: &'static str = "account_status_transition_invalid";
     pub const ACCOUNTABILITY_GRANT_MISSING: &'static str = "accountability_grant_missing";
     pub const AEAD_NONCE_COUNTER_REPLAY: &'static str = "aead_nonce_counter_replay";
-    pub const AEAD_NONCE_DERIVATION_INVALID: &'static str = "aead_nonce_derivation_invalid";
     pub const AGENT_DEACTIVATED: &'static str = "agent_deactivated";
     pub const AGENT_GRANT_EXCEEDS_KEY_SCOPE: &'static str = "agent_grant_exceeds_key_scope";
     pub const AGENT_KEY_AUTHORIZATION_EXPIRED: &'static str = "agent_key_authorization_expired";
@@ -367,9 +359,6 @@ impl ReasonCode {
     pub const AUDIENCE_MISMATCH: &'static str = "audience_mismatch";
     pub const AUTHORITY_EXPIRY_WIDENING: &'static str = "authority_expiry_widening";
     pub const AUTHORITY_REGRANT_DENIED: &'static str = "authority_regrant_denied";
-    pub const AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED: &'static str =
-        "authority_scope_custom_unsupported";
-    pub const AUTHORITY_SCOPE_MISMATCH: &'static str = "authority_scope_mismatch";
     pub const BACKEND_UNAVAILABLE: &'static str = "backend_unavailable";
     pub const BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE: &'static str =
         "backup_delete_breaks_live_key_coverage";
@@ -397,7 +386,6 @@ impl ReasonCode {
     pub const CROSS_REALM_STRUCTURAL_RELATION: &'static str = "cross_realm_structural_relation";
     pub const CURSOR_EXPIRED: &'static str = "cursor_expired";
     pub const CURSOR_INTEGRITY_INVALID: &'static str = "cursor_integrity_invalid";
-    pub const CURSOR_REVOKED: &'static str = "cursor_revoked";
     pub const DECRYPTION_PENDING: &'static str = "decryption_pending";
     pub const DEPENDENCY_MISSING: &'static str = "dependency_missing";
     pub const DEVICE_DIRECTORY_UNAVAILABLE: &'static str = "device_directory_unavailable";
@@ -439,10 +427,6 @@ impl ReasonCode {
     pub const ERASURE_PENDING_IS_TERMINAL: &'static str = "erasure_pending_is_terminal";
     pub const ERASURE_RECEIPT_AUTHORITY_INVALID: &'static str = "erasure_receipt_authority_invalid";
     pub const ERASURE_RECEIPT_PROOF_INVALID: &'static str = "erasure_receipt_proof_invalid";
-    pub const ERASURE_RECEIPT_STUB_BINDING_MISMATCH: &'static str =
-        "erasure_receipt_stub_binding_mismatch";
-    pub const ERASURE_RECEIPT_STUB_DIGEST_MISMATCH: &'static str =
-        "erasure_receipt_stub_digest_mismatch";
     pub const ERASURE_REQUEST_ALREADY_PENDING: &'static str = "erasure_request_already_pending";
     pub const EVENT_ID_DIGEST_MISMATCH: &'static str = "event_id_digest_mismatch";
     pub const EXTERNAL_RATE_LIMITED: &'static str = "external_rate_limited";
@@ -458,7 +442,6 @@ impl ReasonCode {
     pub const HANDLE_HOLDER_ACCEPTANCE_MISSING: &'static str = "handle_holder_acceptance_missing";
     pub const HANDLE_HOMOGRAPH_FORBIDDEN: &'static str = "handle_homograph_forbidden";
     pub const HISTORICAL_DID_EVIDENCE_INVALID: &'static str = "historical_did_evidence_invalid";
-    pub const HISTORICAL_ONLY: &'static str = "historical_only";
     pub const HLC_LOGICAL_OVERFLOW: &'static str = "hlc_logical_overflow";
     pub const HUMAN_APPROVAL_REQUIRED: &'static str = "human_approval_required";
     pub const IDENTITY_CREATION_ALREADY_ACCEPTED: &'static str =
@@ -705,7 +688,6 @@ impl ReasonCode {
             Self::AccountStatusTransitionInvalid => Self::ACCOUNT_STATUS_TRANSITION_INVALID,
             Self::AccountabilityGrantMissing => Self::ACCOUNTABILITY_GRANT_MISSING,
             Self::AeadNonceCounterReplay => Self::AEAD_NONCE_COUNTER_REPLAY,
-            Self::AeadNonceDerivationInvalid => Self::AEAD_NONCE_DERIVATION_INVALID,
             Self::AgentDeactivated => Self::AGENT_DEACTIVATED,
             Self::AgentGrantExceedsKeyScope => Self::AGENT_GRANT_EXCEEDS_KEY_SCOPE,
             Self::AgentKeyAuthorizationExpired => Self::AGENT_KEY_AUTHORIZATION_EXPIRED,
@@ -735,8 +717,6 @@ impl ReasonCode {
             Self::AudienceMismatch => Self::AUDIENCE_MISMATCH,
             Self::AuthorityExpiryWidening => Self::AUTHORITY_EXPIRY_WIDENING,
             Self::AuthorityRegrantDenied => Self::AUTHORITY_REGRANT_DENIED,
-            Self::AuthorityScopeCustomUnsupported => Self::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED,
-            Self::AuthorityScopeMismatch => Self::AUTHORITY_SCOPE_MISMATCH,
             Self::BackendUnavailable => Self::BACKEND_UNAVAILABLE,
             Self::BackupDeleteBreaksLiveKeyCoverage => Self::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE,
             Self::BackupOmitsInUseSecret => Self::BACKUP_OMITS_IN_USE_SECRET,
@@ -763,7 +743,6 @@ impl ReasonCode {
             Self::CrossRealmStructuralRelation => Self::CROSS_REALM_STRUCTURAL_RELATION,
             Self::CursorExpired => Self::CURSOR_EXPIRED,
             Self::CursorIntegrityInvalid => Self::CURSOR_INTEGRITY_INVALID,
-            Self::CursorRevoked => Self::CURSOR_REVOKED,
             Self::DecryptionPending => Self::DECRYPTION_PENDING,
             Self::DependencyMissing => Self::DEPENDENCY_MISSING,
             Self::DeviceDirectoryUnavailable => Self::DEVICE_DIRECTORY_UNAVAILABLE,
@@ -810,8 +789,6 @@ impl ReasonCode {
             Self::ErasurePendingIsTerminal => Self::ERASURE_PENDING_IS_TERMINAL,
             Self::ErasureReceiptAuthorityInvalid => Self::ERASURE_RECEIPT_AUTHORITY_INVALID,
             Self::ErasureReceiptProofInvalid => Self::ERASURE_RECEIPT_PROOF_INVALID,
-            Self::ErasureReceiptStubBindingMismatch => Self::ERASURE_RECEIPT_STUB_BINDING_MISMATCH,
-            Self::ErasureReceiptStubDigestMismatch => Self::ERASURE_RECEIPT_STUB_DIGEST_MISMATCH,
             Self::ErasureRequestAlreadyPending => Self::ERASURE_REQUEST_ALREADY_PENDING,
             Self::EventIdDigestMismatch => Self::EVENT_ID_DIGEST_MISMATCH,
             Self::ExternalRateLimited => Self::EXTERNAL_RATE_LIMITED,
@@ -826,7 +803,6 @@ impl ReasonCode {
             Self::HandleHolderAcceptanceMissing => Self::HANDLE_HOLDER_ACCEPTANCE_MISSING,
             Self::HandleHomographForbidden => Self::HANDLE_HOMOGRAPH_FORBIDDEN,
             Self::HistoricalDidEvidenceInvalid => Self::HISTORICAL_DID_EVIDENCE_INVALID,
-            Self::HistoricalOnly => Self::HISTORICAL_ONLY,
             Self::HlcLogicalOverflow => Self::HLC_LOGICAL_OVERFLOW,
             Self::HumanApprovalRequired => Self::HUMAN_APPROVAL_REQUIRED,
             Self::IdentityCreationAlreadyAccepted => Self::IDENTITY_CREATION_ALREADY_ACCEPTED,
@@ -1077,7 +1053,6 @@ impl ReasonCode {
             Self::ACCOUNT_STATUS_TRANSITION_INVALID => Self::AccountStatusTransitionInvalid,
             Self::ACCOUNTABILITY_GRANT_MISSING => Self::AccountabilityGrantMissing,
             Self::AEAD_NONCE_COUNTER_REPLAY => Self::AeadNonceCounterReplay,
-            Self::AEAD_NONCE_DERIVATION_INVALID => Self::AeadNonceDerivationInvalid,
             Self::AGENT_DEACTIVATED => Self::AgentDeactivated,
             Self::AGENT_GRANT_EXCEEDS_KEY_SCOPE => Self::AgentGrantExceedsKeyScope,
             Self::AGENT_KEY_AUTHORIZATION_EXPIRED => Self::AgentKeyAuthorizationExpired,
@@ -1107,8 +1082,6 @@ impl ReasonCode {
             Self::AUDIENCE_MISMATCH => Self::AudienceMismatch,
             Self::AUTHORITY_EXPIRY_WIDENING => Self::AuthorityExpiryWidening,
             Self::AUTHORITY_REGRANT_DENIED => Self::AuthorityRegrantDenied,
-            Self::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED => Self::AuthorityScopeCustomUnsupported,
-            Self::AUTHORITY_SCOPE_MISMATCH => Self::AuthorityScopeMismatch,
             Self::BACKEND_UNAVAILABLE => Self::BackendUnavailable,
             Self::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE => Self::BackupDeleteBreaksLiveKeyCoverage,
             Self::BACKUP_OMITS_IN_USE_SECRET => Self::BackupOmitsInUseSecret,
@@ -1135,7 +1108,6 @@ impl ReasonCode {
             Self::CROSS_REALM_STRUCTURAL_RELATION => Self::CrossRealmStructuralRelation,
             Self::CURSOR_EXPIRED => Self::CursorExpired,
             Self::CURSOR_INTEGRITY_INVALID => Self::CursorIntegrityInvalid,
-            Self::CURSOR_REVOKED => Self::CursorRevoked,
             Self::DECRYPTION_PENDING => Self::DecryptionPending,
             Self::DEPENDENCY_MISSING => Self::DependencyMissing,
             Self::DEVICE_DIRECTORY_UNAVAILABLE => Self::DeviceDirectoryUnavailable,
@@ -1182,8 +1154,6 @@ impl ReasonCode {
             Self::ERASURE_PENDING_IS_TERMINAL => Self::ErasurePendingIsTerminal,
             Self::ERASURE_RECEIPT_AUTHORITY_INVALID => Self::ErasureReceiptAuthorityInvalid,
             Self::ERASURE_RECEIPT_PROOF_INVALID => Self::ErasureReceiptProofInvalid,
-            Self::ERASURE_RECEIPT_STUB_BINDING_MISMATCH => Self::ErasureReceiptStubBindingMismatch,
-            Self::ERASURE_RECEIPT_STUB_DIGEST_MISMATCH => Self::ErasureReceiptStubDigestMismatch,
             Self::ERASURE_REQUEST_ALREADY_PENDING => Self::ErasureRequestAlreadyPending,
             Self::EVENT_ID_DIGEST_MISMATCH => Self::EventIdDigestMismatch,
             Self::EXTERNAL_RATE_LIMITED => Self::ExternalRateLimited,
@@ -1198,7 +1168,6 @@ impl ReasonCode {
             Self::HANDLE_HOLDER_ACCEPTANCE_MISSING => Self::HandleHolderAcceptanceMissing,
             Self::HANDLE_HOMOGRAPH_FORBIDDEN => Self::HandleHomographForbidden,
             Self::HISTORICAL_DID_EVIDENCE_INVALID => Self::HistoricalDidEvidenceInvalid,
-            Self::HISTORICAL_ONLY => Self::HistoricalOnly,
             Self::HLC_LOGICAL_OVERFLOW => Self::HlcLogicalOverflow,
             Self::HUMAN_APPROVAL_REQUIRED => Self::HumanApprovalRequired,
             Self::IDENTITY_CREATION_ALREADY_ACCEPTED => Self::IdentityCreationAlreadyAccepted,
@@ -1551,11 +1520,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "An AEAD-encrypted payload (encrypted_payload, blob attachment, to_device, etc.) repeated a per-(key_ref, epoch, device_id) counter already seen by the receiver. The receiver MUST reject the payload before AEAD decryption to prevent attempted nonce reuse against a valid sender device. See zh/crypto-media/media-and-blob.md §3.1 and zh/conformance/encoding.md §10.1.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::AEAD_NONCE_DERIVATION_INVALID,
-        applies_to: &["event_envelope", "encoding"],
-        description: "An AEAD nonce on the wire does not match the deterministic derivation from MLS-Exporter context {key_ref, epoch, purpose} plus (device_id, monotonic counter) mandated by zh/crypto-media/media-and-blob.md §3.1. Producers MUST NOT emit naive random nonces under shared MLS application keys; receivers MUST reject such payloads to enforce the cross-implementation nonce-uniqueness contract.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::AGENT_DEACTIVATED,
         applies_to: &["auth_decision", "service_call", "event_envelope"],
         description: "A request targeted an Agent principal whose current `agent_status` current state is `deactivated` (terminal). The endpoint MUST fail closed and no resume path exists. The accepted parent lifecycle witness is sufficient to make all subordinate authorization ineffective; asynchronous cleanup need not synthesize key/grant revoke Events and cannot restore authority. Callers MUST NOT treat this as transient. See zh/identity/key-management.md §3.6.1.",
@@ -1659,16 +1623,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::AUTHORITY_REGRANT_DENIED,
         applies_to: &["event_envelope", "auth_decision"],
         description: "A grant was issued from a ref carrying authority_regrant_allowed=false, or declares a max_authority_depth above what its refs leave. With authority_regrant_allowed=false the child's max_authority_depth MUST be 0 and no further grant may name it. See zh/authz/capabilities.md §6 / §10.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::AUTHORITY_SCOPE_CUSTOM_UNSUPPORTED,
-        applies_to: &["event_envelope", "auth_decision"],
-        description: "A grant declared `authority_scope=custom`, which v1 does not define an evaluable semantics for. The reducer MUST reject (schema_violation) until a future profile assigns custom-scope evaluation rules. See zh/authz/constraint-schema.md §7.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::AUTHORITY_SCOPE_MISMATCH,
-        applies_to: &["event_envelope", "auth_decision"],
-        description: "A child grant violated its issuer authority's `authority_scope`: `narrowing_only` requires the child resources/actions to be a strict-or-equal subset that narrows at least one axis, and `same_scope` requires the child to match the issuer authority's scope exactly. The reducer MUST reject a child that exceeds or fails to satisfy the declared narrowing discipline. See zh/authz/constraint-schema.md §7.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKEND_UNAVAILABLE,
@@ -1798,12 +1752,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::CURSOR_INTEGRITY_INVALID,
         applies_to: &["client_sync", "encoding"],
-        description: "Cursor failed the stateful handle integrity check: h is unknown, its stored binding has expired, or account/device/service/operation/filter/purpose binding does not match. A fresh foreign-service cursor and an unknown tampered handle MUST both use this code; the wire contains no public issuer proof. Syntax failures use invalid_cursor, wire expires_at expiry uses cursor_expired, and explicit revocation of a valid binding uses cursor_revoked. Reject before any server-side advancement, discard only the affected surface cursor, rebuild its baseline, and preserve verified Commits, MLS private state and delivery ACKs.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::CURSOR_REVOKED,
-        applies_to: &["client_sync", "encoding"],
-        description: "Cursor passed syntax and integrity validation but is present in the issuing service's revocation set. Treated as an authority revocation, not tamper; endpoint MUST NOT advance server-side state.",
+        description: "Cursor failed the stateful handle integrity check: h is unknown, its stored binding has expired, or account/device/service/operation/filter/purpose/issuing-session binding does not match. A fresh foreign-service cursor and an unknown tampered handle MUST both use this code; the wire contains no public issuer proof. Syntax failures use invalid_cursor and wire expires_at expiry uses cursor_expired. Reject before any server-side advancement, discard only the affected surface cursor, rebuild its baseline, and preserve verified Commits, MLS private state and delivery ACKs.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DECRYPTION_PENDING,
@@ -1946,16 +1895,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "One or more required erasure receipt proofs fail canonical transcript, signature, threshold or validity-window verification. The receiver MUST reject before deletion or durable acknowledgement.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::ERASURE_RECEIPT_STUB_BINDING_MISMATCH,
-        applies_to: &["account_status", "identity_resolution", "service_call"],
-        description: "The retained stub carried with an erasure receipt does not bind the receipt scope, subject, terminal status or required verification coordinates. The receiver MUST reject before deletion or durable acknowledgement.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::ERASURE_RECEIPT_STUB_DIGEST_MISMATCH,
-        applies_to: &["account_status", "identity_resolution"],
-        description: "Retained erasure stub bytes do not match retained_stub_digest in the erasure receipt. Verifier MUST reject the receipt and treat the erasure as not completed (fail closed).",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::ERASURE_REQUEST_ALREADY_PENDING,
         applies_to: &["account_status"],
         description: "Sub-reason for failed_precondition on ak.gate.account.command.request_erasure.v1: the account already holds a live self-initiated erasure intent whose erasure_pending AccountStatusRecord has not yet been signed. The client MUST NOT submit a second distinct request; it either awaits the recorded intent or withdraws it inside the deployment-granted withdrawal window. Once the record is signed, requests fail at authentication with account_erased instead. See zh/identity/account-lifecycle.md section 8.1.",
@@ -2030,11 +1969,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Frozen registration-time or Event accepted-at DID evidence could not be replayed. The verifier never substitutes current DID state.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::HISTORICAL_ONLY,
-        applies_to: &["push_notify_request"],
-        description: "Historical-only diagnostic for endpoints that explicitly register this outcome; it does not bypass current authentication and is not emitted by the closed peer event submit path after origin service-key revocation.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::HLC_LOGICAL_OVERFLOW,
         applies_to: &["local_clock"],
         description: "A local HLC allocator reached ffff without an advance of the physical clock. No signed bytes may be emitted with a wrapped counter.",
@@ -2097,7 +2031,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::INVALID_CURSOR,
         applies_to: &["client_sync", "encoding"],
-        description: "Cursor payload fails the cursor syntax or schema before integrity verification. HTTP endpoints surface this as top-level param_invalid with reason_code invalid_cursor. Wire expires_at expiry uses cursor_expired; unknown handles, including a fresh foreign-service handle, and cross-binding failures use cursor_integrity_invalid; explicit revocation of a valid binding uses cursor_revoked.",
+        description: "Cursor payload fails the cursor syntax or schema before integrity verification. HTTP endpoints surface this as top-level param_invalid with reason_code invalid_cursor. Wire expires_at expiry uses cursor_expired; unknown handles, including a fresh foreign-service handle, and cross-binding/cross-session failures use cursor_integrity_invalid.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVALID_ENCODING,

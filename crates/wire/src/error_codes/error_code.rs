@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=143, reserved_not_emitted=62
+// Entries: error_codes=142, reserved_not_emitted=62
 
 use serde::{Deserialize, Serialize};
 
@@ -67,7 +67,6 @@ pub enum ErrorCode {
     CursorExpired,
     CursorIntegrityInvalid,
     CursorInvalid,
-    CursorRevoked,
     DependencyMissing,
     DeviceGenerationFenced,
     DeviceReanchorAuthorityMismatch,
@@ -226,7 +225,6 @@ impl ErrorCode {
         Self::CursorExpired,
         Self::CursorIntegrityInvalid,
         Self::CursorInvalid,
-        Self::CursorRevoked,
         Self::DependencyMissing,
         Self::DeviceGenerationFenced,
         Self::DeviceReanchorAuthorityMismatch,
@@ -372,7 +370,6 @@ impl ErrorCode {
     pub const CURSOR_EXPIRED: &'static str = "cursor_expired";
     pub const CURSOR_INTEGRITY_INVALID: &'static str = "cursor_integrity_invalid";
     pub const CURSOR_INVALID: &'static str = "cursor_invalid";
-    pub const CURSOR_REVOKED: &'static str = "cursor_revoked";
     pub const DEPENDENCY_MISSING: &'static str = "dependency_missing";
     pub const DEVICE_GENERATION_FENCED: &'static str = "device_generation_fenced";
     pub const DEVICE_REANCHOR_AUTHORITY_MISMATCH: &'static str =
@@ -530,7 +527,6 @@ impl ErrorCode {
             Self::CursorExpired => "cursor_expired",
             Self::CursorIntegrityInvalid => "cursor_integrity_invalid",
             Self::CursorInvalid => "cursor_invalid",
-            Self::CursorRevoked => "cursor_revoked",
             Self::DependencyMissing => "dependency_missing",
             Self::DeviceGenerationFenced => "device_generation_fenced",
             Self::DeviceReanchorAuthorityMismatch => "device_reanchor_authority_mismatch",
@@ -690,7 +686,6 @@ impl ErrorCode {
             "cursor_expired" => Some(Self::CursorExpired),
             "cursor_integrity_invalid" => Some(Self::CursorIntegrityInvalid),
             "cursor_invalid" => Some(Self::CursorInvalid),
-            "cursor_revoked" => Some(Self::CursorRevoked),
             "dependency_missing" => Some(Self::DependencyMissing),
             "device_generation_fenced" => Some(Self::DeviceGenerationFenced),
             "device_reanchor_authority_mismatch" => Some(Self::DeviceReanchorAuthorityMismatch),
@@ -1186,7 +1181,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1, canonical body `{v, purpose, issued_at, expires_at, h}`): the h handle is unknown, its stored binding has expired, or the binding does not match the authenticated account/device/service/operation/filter/purpose. A fresh cursor issued by another service and an unknown tampered handle are indistinguishable at this service and MUST both fail with this code. Syntax failures use param_invalid with invalid_cursor; wire expires_at expiry uses cursor_expired; an explicitly revoked valid binding uses cursor_revoked. Before any server-side advancement, reject and rebuild only the affected surface baseline without deleting verified Commits, MLS private state or delivery ACKs.",
+        description: "Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1, canonical body `{v, purpose, issued_at, expires_at, h}`): the h handle is unknown, its stored binding has expired, or the binding (including the private issuing-session identity for standard SessionGrant self continuation/pagination) does not match the authenticated account/device/service/operation/filter/purpose. A fresh cursor issued by another service and an unknown tampered handle are indistinguishable at this service and MUST both fail with this code. Syntax failures use param_invalid with invalid_cursor; wire expires_at expiry uses cursor_expired. Before any server-side advancement, reject and rebuild only the affected surface baseline without deleting verified Commits, MLS private state or delivery ACKs.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CursorInvalid,
@@ -1197,16 +1192,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         scope: "endpoint",
         applies_to: &[],
         description: "The supplied cursor fails syntax, schema, purpose, binding, or integrity validation before the operation can advance state. Welcome recipient discovery also uses this code when its bound current eligibility revision changed or its frozen window is no longer retained; unrelated StreamCommit advancement alone does not invalidate it.",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::CursorRevoked,
-        type_uri: "https://arkret.org/problems/cursor_revoked",
-        title: "Cursor revoked",
-        http_status: 410,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "Cursor integrity is valid but the issuing service has explicitly revoked this cursor authority before TTL expiry. Endpoint MUST NOT advance subscription position, barrier wait, or dropped recovery state; caller MUST restart from a fresh cursor. To-device queue deletion is decoupled from cursors and unaffected (client-sync.md §10.1).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DependencyMissing,

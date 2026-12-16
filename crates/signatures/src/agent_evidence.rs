@@ -107,7 +107,7 @@ mod tests {
         AgentDetachedJws, ControllerAccountEligibility, ControllerAccountGateBasis,
         ControllerAccountStatus,
     };
-    use arkret_wire::{DidUrl, Hash, proof_kind};
+    use arkret_wire::{DidUrl, Hash};
 
     use super::*;
 
@@ -141,7 +141,6 @@ mod tests {
             issued_at: "2026-09-16T00:00:00.000Z".parse().unwrap(),
             expires_at: "2026-09-16T00:05:00.000Z".parse().unwrap(),
             proof: AgentDetachedJws {
-                kind: NonEmptyString::new(proof_kind::DETACHED_JWS.to_owned()).unwrap(),
                 jws: NonEmptyString::new("unsigned".to_owned()).unwrap(),
             },
         };
@@ -260,25 +259,14 @@ mod tests {
         );
     }
 
-    /// `proof.kind` is inside the signed bytes, so re-labelling the proof
-    /// breaks the signature rather than silently changing its meaning.
     #[test]
-    fn the_proof_kind_is_covered_by_the_signature() {
+    fn unknown_proof_kind_is_rejected_on_wire() {
         let signing_key = key(61);
         let mut gate = unsigned();
         sign_controller_account_gate_attestation(&mut gate, &signing_key).unwrap();
-        gate.proof.kind = NonEmptyString::new("data_integrity".to_owned()).unwrap();
-
-        assert!(
-            verify_controller_account_gate_attestation(
-                &gate,
-                &principal(),
-                &authority(),
-                &public(&signing_key),
-                inside_window(),
-            )
-            .is_err()
-        );
+        let mut wire = serde_json::to_value(&gate).unwrap();
+        wire["proof"]["kind"] = serde_json::json!("detached_jws");
+        assert!(serde_json::from_value::<ControllerAccountGateAttestation>(wire).is_err());
     }
 
     #[test]

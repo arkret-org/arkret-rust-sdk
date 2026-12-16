@@ -120,14 +120,15 @@ fn event_value() -> serde_json::Value {
     )
     .unwrap();
     authored.attach_proof(ProducerEventProof {
-        kind: "detached_jws".to_owned(),
         verification_method: DidUrl::new("did:webvh:z6mkfixture#key-1").unwrap(),
-        event_digest: event_digest.clone(),
         created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: arkret_wire::test_support::structural_only_detached_jws(&event_digest),
+        signature: None,
+        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+            &event_digest,
+        )),
     });
     serde_json::to_value(authored.into_event()).unwrap()
 }

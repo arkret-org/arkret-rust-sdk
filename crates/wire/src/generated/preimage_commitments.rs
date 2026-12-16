@@ -153,7 +153,7 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
-        schema_file: "schemas/erasure-verification-stub.schema.json",
+        schema_file: "schemas/erasure-receipt.schema.json",
         json_pointer: "/$defs/trigger/oneOf/0/properties/event_id",
         commitment: PreimageCommitment::FixedEvent,
     },

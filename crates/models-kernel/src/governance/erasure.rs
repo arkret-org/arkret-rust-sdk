@@ -288,13 +288,6 @@ pub struct ErasureReceipt {
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub issued_at: Option<DateTime<Utc>>,
     pub proofs: Vec<ErasureReceiptProof>,
-    /// Cross-Station erasure fanout aggregate status. Absent on
-    /// receipts that do not drive fanout tracking.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fanout_status: Option<ErasureFanoutStatus>,
-    /// Per-peer fanout acknowledgement records backing `fanout_status`.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub peer_receipts: Vec<ErasurePeerReceipt>,
 }
 
 impl ErasureReceipt {
@@ -383,7 +376,7 @@ impl ErasureReceipt {
                 "erasure_receipt_stub_digest_mismatch".to_owned(),
             ));
         }
-        if retained_stub.stub_schema != SchemaId::ERASURE_VERIFICATION_STUB_V1
+        if retained_stub.stub_schema != "ak.schema.erasure_verification_stub.v1"
             || retained_stub.receipt_id != self.receipt_id
             || retained_stub.trigger != self.trigger
             || retained_stub.completed_at != self.completed_at
@@ -469,8 +462,6 @@ mod tests {
             completed_at: arkret_canonical::normalize_timestamp_canonical(Utc::now()),
             issued_at: None,
             proofs: Vec::new(),
-            fanout_status: None,
-            peer_receipts: Vec::new(),
         };
         receipt.proofs.push(ErasureReceiptProof {
             verification_method: DidUrl::new("did:web:issuer.example#notary-key").unwrap(),

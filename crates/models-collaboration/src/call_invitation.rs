@@ -108,11 +108,6 @@ impl CallInvitationAdmissionRequestBody {
         match self.admission_phase {
             CallInvitationAdmissionPhase::ProductDelivery
                 if self.focus_id.is_none() && self.desired_media.is_none() => {}
-            CallInvitationAdmissionPhase::MediaToken
-                if self.focus_id.as_ref().is_some_and(|f| !f.is_empty())
-                    && self.desired_media.as_ref().is_some_and(|m| {
-                        m.is_nonempty() && m.is_subset_of(&self.invitation.media)
-                    }) => {}
             _ => return Err(invalid("call admission phase fields or media differ")),
         }
         Ok(())
@@ -179,29 +174,6 @@ impl CallInvitationAdmissionDecision {
     }
 }
 
-impl CallInvitationDeliveryView {
-    pub fn validate_for_envelope(
-        &self,
-        envelope: &arkret_wire::SignalEnvelope,
-        holder: &arkret_wire::AccountId,
-    ) -> arkret_wire::Result<()> {
-        self.invitation.validate_for_envelope(envelope)?;
-        self.request.validate()?;
-        if &self.invitation.holder_account_id != holder
-            || self.request.invitation != self.invitation
-            || &self.request.envelope != envelope
-            || self.request.admission_phase != CallInvitationAdmissionPhase::ProductDelivery
-            || !self.decision.admitted
-            || self.decision.request_digest != canonical_request_digest(&self.request)?
-        {
-            return Err(invalid(
-                "call delivery is not the exact admitted holder request",
-            ));
-        }
-        Ok(())
-    }
-}
-
 impl ConsentCurrentReadResponseBody {
     pub fn current_permissions(
         &self,
@@ -251,7 +223,6 @@ impl ConsentCurrentReadResponseBody {
         if let ConsentCurrentReadState::Present { current_state } = &self.current {
             let crate::events_payloads::consent::ConsentPeer::Actor { actor_id } = &request.peer;
             if &current_state.selector.peer_id != actor_id
-                || current_state.source_stream_ref != self.effective_stream_head.stream_ref
                 || current_state.revision.stream_position
                     > self.effective_stream_head.stream_position
             {
@@ -300,7 +271,6 @@ impl HumanSelfConsentCurrentReadResponseBody {
         if let ConsentCurrentReadState::Present { current_state } = &self.current {
             let crate::events_payloads::consent::ConsentPeer::Actor { actor_id } = &request.peer;
             if &current_state.selector.peer_id != actor_id
-                || current_state.source_stream_ref != self.effective_stream_head.stream_ref
                 || current_state.revision.stream_position
                     > self.effective_stream_head.stream_position
             {

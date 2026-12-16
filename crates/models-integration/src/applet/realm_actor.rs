@@ -1,6 +1,6 @@
 //! Realm-owned Applet identities and control transactions.
 
-use arkret_wire::{DetachedSignatureContext, Result, SchemaId, ScopeRef, WireError};
+use arkret_wire::{Result, SchemaId, ScopeRef, WireError};
 
 #[path = "generated/realm_actor_contracts.rs"]
 mod contracts;
@@ -45,14 +45,9 @@ impl RealmActorControlHttpMetadata {
             != (ScopeRef::RealmControl {
                 realm_id: actor.realm_id.clone(),
             })
-            || !(22..=128).contains(&self.nonce.len())
-            || !self
-                .nonce
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
         {
             return Err(WireError::Protocol(
-                "invalid Realm control reference or nonce".into(),
+                "invalid Realm control reference".into(),
             ));
         }
         Ok(())
@@ -103,7 +98,6 @@ impl RealmActorCreatePayload {
                 != actor.principal_id
             || boundary.to_method_history_head != self.initial_resolution.method_history_head
             || boundary.to_version_id != self.initial_resolution.version_id
-            || signature.context != DetachedSignatureContext::RealmActorCreation
             || signature.verification_method != self.control_method_kid
             || signature.created_at >= self.expires_at
         {
@@ -238,7 +232,6 @@ pub fn realm_actor_creation_current_rows(
         .into_iter()
         .map(|(selector, value)| CurrentState::Value {
             selector,
-            source_stream_ref: stream.clone(),
             revision: CurrentRevision {
                 commit_id: commit.commit_id.clone(),
                 stream_position: commit.stream_position,

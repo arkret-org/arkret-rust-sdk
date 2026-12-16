@@ -1,7 +1,7 @@
 //! One-shot producer Event proof construction.
 
 use arkret_canonical::{base64url_encode, canonical};
-use arkret_wire::{Audience, AuthoredEvent, ProducerEventProof, proof_kind};
+use arkret_wire::{Audience, AuthoredEvent, ProducerEventProof};
 use chrono::{DateTime, Utc};
 
 use crate::{Error, EventSigner, Result};
@@ -52,9 +52,11 @@ pub fn sign_event<S: EventSigner + ?Sized>(
     event.verify_identity()?;
     let verification_method = arkret_wire::DidUrl::new(signer.verification_method().to_owned())
         .map_err(|error| Error::Protocol(error.to_owned()))?;
-    if let Some(existing) = event.producer_proof.as_ref().filter(|proof| {
-        proof.kind == proof_kind::DETACHED_JWS && proof.verification_method != verification_method
-    }) {
+    if let Some(existing) = event
+        .producer_proof
+        .as_ref()
+        .filter(|proof| proof.verification_method != verification_method)
+    {
         return Err(Error::Protocol(format!(
             "Event already carries a producer proof for {}",
             existing.verification_method
@@ -66,23 +68,21 @@ pub fn sign_event<S: EventSigner + ?Sized>(
         canonical::canonical_json_bytes(&event.digest_payload()?)?,
     ))?;
     let mut proof = ProducerEventProof {
-        kind: proof_kind::DETACHED_JWS.to_owned(),
         verification_method,
-        event_digest,
         created_at: canonical::normalize_timestamp_canonical(
             options.created_at.unwrap_or_else(Utc::now),
         ),
         domain: options.domain,
         audience: options.audience,
         proof_purpose: None,
-        jws: String::new(),
+        signature: None,
+        jws: None,
     };
-    let binding = proof.canonical_binding_bytes(&event.actor_id)?;
+    let binding = proof.canonical_binding_bytes(&event_digest, &event.actor_id)?;
     let signature = signer
         .sign(&binding)
         .map_err(|error| Error::Protocol(error.to_string()))?;
-    let header = base64url_encode(br#"{"alg":"Ed25519"}"#);
-    proof.jws = format!("{header}..{}", base64url_encode(signature));
+    proof.signature = Some(base64url_encode(signature));
     event.attach_proof(proof);
     Ok(())
 }

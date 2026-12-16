@@ -34,7 +34,6 @@ pub const CONTROLLER_ACCOUNT_GATE_MAX_VALIDITY_SECONDS: i64 = 300;
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentDetachedJws {
-    pub kind: NonEmptyString,
     pub jws: NonEmptyString,
 }
 
@@ -149,12 +148,6 @@ impl ControllerAccountGateAttestation {
             return Err(gate_error(
                 ErrorCode::SchemaViolation,
                 "controller gate must carry the controller gate attestation schema id",
-            ));
-        }
-        if self.proof.kind.as_str() != arkret_wire::proof_kind::DETACHED_JWS {
-            return Err(gate_error(
-                ErrorCode::SchemaViolation,
-                "controller gate proof must be a detached JWS",
             ));
         }
         if self.status.eligibility() != self.eligibility {
@@ -423,7 +416,6 @@ mod tests {
             "issued_at": "2026-09-16T00:00:00.000Z",
             "expires_at": "2026-09-16T00:05:00.000Z",
             "proof": {
-                "kind": "detached_jws",
                 "jws": "eyJhbGciOiJFZERTQSJ9..signature"
             }
         })
@@ -561,7 +553,7 @@ mod tests {
         let domain = arkret_wire::DomainSeparationId::CONTROLLER_ACCOUNT_GATE_V1;
         let text = String::from_utf8(bytes.clone()).unwrap();
         assert!(text.starts_with(&format!("{domain}\n")));
-        assert!(text.contains("\"kind\":\"detached_jws\""));
+        assert!(!text.contains("\"kind\":\"detached_jws\""));
         assert!(!text.contains(gate.proof.jws.as_str()));
 
         let mut rotated = gate.clone();

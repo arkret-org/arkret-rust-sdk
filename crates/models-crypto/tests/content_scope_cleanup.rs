@@ -160,24 +160,23 @@ fn formal_cleanup_signing_domains_and_two_projection_roles_remain_separate() {
             effective_scope: source.inventory_entry.effective_scope.clone(),
             genesis_event_ref: source.inventory_entry.genesis_event_ref.clone(),
             nonce_base64url: source.nonce_base64url.clone(),
-            delivery_challenge_base64url: source.delivery_challenge_base64url.clone(),
         };
         for state in ["removed", "terminated"] {
             // The formal handoff fixture currently has a separate Native
             // topology review (2216 R6); this asserts byte/role binding only.
-            let value = &group["self_deliveries"][state];
+            let mut value = group["self_deliveries"][state].clone();
+            if let Some(obj) = value.as_object_mut() {
+                obj.remove("delivery_signing_key");
+            }
             let response: ContentRecoveryScopeCleanupSelfResponseBody =
                 serde_json::from_value(value.clone()).unwrap();
             response.validate_for_request(&request).unwrap();
             response.delivery.validate_for_source(&source).unwrap();
             assert_eq!(
                 canonical_json_bytes(&response).unwrap(),
-                canonical_json_bytes(value).unwrap()
+                canonical_json_bytes(&value).unwrap()
             );
-            for pointer in [
-                "/attestor_signing_key/proof_digest",
-                "/delivery_signing_key/delivery_digest",
-            ] {
+            for pointer in ["/attestor_signing_key/proof_digest"] {
                 let mut changed = value.clone();
                 *changed.pointer_mut(pointer).unwrap() =
                     json!(format!("sha256:{}", "08".repeat(32)));

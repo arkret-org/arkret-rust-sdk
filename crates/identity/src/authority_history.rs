@@ -100,9 +100,13 @@ pub fn verify_account_binding_receipt_at_issuance(
     let binding_bytes = receipt
         .canonical_proof_binding_bytes()
         .map_err(|error| AuthorityHistoryVerificationError::InvalidReceipt(error.to_string()))?;
+    let effective_jws = receipt
+        .proof
+        .effective_detached_jws()
+        .map_err(|error| AuthorityHistoryVerificationError::InvalidReceipt(error.to_string()))?;
     verify_jws_with_document_relationship(
         &binding_bytes,
-        &receipt.proof.jws,
+        &effective_jws,
         &receipt.proof.verification_method,
         &authority_did,
         &authority_document,
@@ -235,23 +239,25 @@ mod tests {
             registration_anchor_digest: Hash::new(format!("sha256:{}", "22".repeat(32))).unwrap(),
             issued_at,
             proof: PayloadProof {
-                kind: "detached_jws".to_owned(),
                 verification_method,
-                payload_digest: Hash::new(format!("sha256:{}", "00".repeat(32))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "00".repeat(32))).unwrap()),
                 created_at: issued_at,
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: "placeholder".to_owned(),
+                signature: None,
+                jws: Some("placeholder".to_owned()),
             },
         };
-        receipt.proof.payload_digest = receipt.canonical_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.canonical_payload_digest().unwrap());
         let binding = receipt.canonical_proof_binding_bytes().unwrap();
-        receipt.proof.jws = arkret_signatures::jws::sign_jws_ed25519(
-            &binding,
-            &SigningKey::from_bytes(&inception.did_key_seed),
-        )
-        .unwrap();
+        receipt.proof.jws = Some(
+            arkret_signatures::jws::sign_jws_ed25519(
+                &binding,
+                &SigningKey::from_bytes(&inception.did_key_seed),
+            )
+            .unwrap(),
+        );
         let history = IdentityLogListResponseBody {
             did: authority_did,
             method: DidMethodUri::Webvh,
@@ -284,8 +290,9 @@ mod tests {
             AuthorityHistoryVerificationError::Unavailable(_)
         ));
 
-        let last = receipt.proof.jws.pop().unwrap();
-        receipt.proof.jws.push(if last == 'A' { 'B' } else { 'A' });
+        let jws = receipt.proof.jws.as_mut().unwrap();
+        let last = jws.pop().unwrap();
+        jws.push(if last == 'A' { 'B' } else { 'A' });
         let invalid = verify_account_binding_receipt_at_issuance(
             &receipt,
             &FrozenResolver { outcome: history },

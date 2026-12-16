@@ -169,7 +169,6 @@ pub enum MemberJoinAttribution {
 #[serde(deny_unknown_fields)]
 pub struct CurrentMemberJoinOrigin {
     pub selector: MemberJoinOriginSelector,
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: MemberJoinOriginValue,
 }
@@ -277,49 +276,33 @@ pub enum SidecarExactValue {
 #[serde(deny_unknown_fields)]
 pub struct SidecarExactCurrentState {
     pub selector: SidecarRowSelector,
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: SidecarExactValue,
 }
 impl SidecarExactCurrentState {
     fn matches(&self, requested: &SidecarExactSelector) -> bool {
-        let StreamRef::Realm { realm_id: id } = &self.source_stream_ref else {
-            return false;
-        };
         match (&self.selector, &self.value, requested) {
             (
                 SidecarRowSelector::Sidecar { realm_id },
                 SidecarExactValue::Sidecar(value),
                 SidecarExactSelector::Sidecar {},
-            ) => realm_id == id && &value.id == id && value.validate_shape().is_ok(),
+            ) => &value.id == realm_id && value.validate_shape().is_ok(),
             (
                 SidecarRowSelector::SidecarContext {
-                    realm_id,
-                    source_context_ref,
+                    source_context_ref, ..
                 },
                 SidecarExactValue::Context(value),
                 SidecarExactSelector::SidecarContext {
                     source_context_ref: expected,
                 },
-            ) => {
-                realm_id == id
-                    && source_context_ref == expected
-                    && &value.source_context_ref == expected
-            }
+            ) => source_context_ref == expected && &value.source_context_ref == expected,
             (
-                SidecarRowSelector::SidecarExchangeControls {
-                    realm_id,
-                    strand_id,
-                },
+                SidecarRowSelector::SidecarExchangeControls { strand_id, .. },
                 SidecarExactValue::ExchangeControls(value),
                 SidecarExactSelector::SidecarExchangeControls {
                     strand_id: expected,
                 },
-            ) => {
-                realm_id == id
-                    && strand_id == expected
-                    && value.validate_for_strand(expected).is_ok()
-            }
+            ) => strand_id == expected && value.validate_for_strand(expected).is_ok(),
             _ => false,
         }
     }
@@ -329,7 +312,6 @@ impl SidecarExactCurrentState {
 #[serde(deny_unknown_fields)]
 pub struct CurrentCalendarScheduleSource {
     pub selector: CalendarScheduleSourceExactSelector,
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: arkret_wire::CalendarScheduleSourceValue,
 }
@@ -351,7 +333,6 @@ pub struct CapabilityGrantExactCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentCapabilityGrant {
     pub selector: CapabilityGrantExactCurrentSelector,
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: crate::governance::grant_constraint::CapabilityGrant,
 }
@@ -375,7 +356,6 @@ pub struct AppletRegistrationExactCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentAppletRegistration {
     pub selector: AppletRegistrationExactCurrentSelector,
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: Box<crate::applet::AppletRegistrationPayload>,
 }
@@ -416,7 +396,6 @@ pub struct PolicyExactCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentPolicy {
     pub selector: PolicyExactCurrentSelector,
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: crate::governance::operation_wire::PolicySetValue,
 }
@@ -476,8 +455,6 @@ impl PeerExactCurrentStateReadRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct CurrentRelation {
     pub selector: RelationExactCurrentSelector,
-    /// Exact stream of the covering StreamCommit named by `revision.commit_id`.
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: Relation,
 }
@@ -555,8 +532,6 @@ impl ModerationStateValue {
 #[serde(deny_unknown_fields)]
 pub struct CurrentModerationState {
     pub selector: ModerationStateExactCurrentSelector,
-    /// Exact stream of the covering StreamCommit named by `revision.commit_id`.
-    pub source_stream_ref: StreamRef,
     pub revision: CurrentRevision,
     pub value: ModerationStateValue,
 }
@@ -579,12 +554,6 @@ impl ExactCurrentState {
     /// Structural cut binding shared by exact reads and Applet material supply.
     /// This does not grant either read authority or authenticate the head.
     pub(crate) fn validate_covering_head(&self, head: &CommitStreamHead) -> Result<()> {
-        if self.source_stream_ref() != &head.stream_ref {
-            return Err(WireError::Protocol(
-                "exact-current source stream differs from the effective stream head or Realm"
-                    .into(),
-            ));
-        }
         let revision = self.revision();
         if revision.stream_position > head.stream_position
             || (revision.stream_position == head.stream_position
@@ -608,20 +577,6 @@ impl ExactCurrentState {
             Self::CapabilityGrant(entry) => &entry.revision,
             Self::Policy(entry) => &entry.revision,
             Self::CalendarScheduleSource(entry) => &entry.revision,
-        }
-    }
-
-    fn source_stream_ref(&self) -> &StreamRef {
-        match self {
-            Self::MemberJoinOrigin(entry) => &entry.source_stream_ref,
-            Self::Sidecar(entry) => &entry.source_stream_ref,
-            Self::Relation(entry) => &entry.source_stream_ref,
-            Self::ModerationState(entry) => &entry.source_stream_ref,
-            Self::AgentInteraction(entry) => &entry.source_stream_ref,
-            Self::AppletRegistration(entry) => &entry.source_stream_ref,
-            Self::CapabilityGrant(entry) => &entry.source_stream_ref,
-            Self::Policy(entry) => &entry.source_stream_ref,
-            Self::CalendarScheduleSource(entry) => &entry.source_stream_ref,
         }
     }
 
@@ -686,28 +641,14 @@ impl ExactCurrentState {
 
     fn validate_value(&self, realm_id: &RealmId) -> Result<()> {
         match self {
-            Self::MemberJoinOrigin(entry) => {
-                if matches!(&entry.source_stream_ref,StreamRef::Realm{realm_id:source} if source==realm_id)
-                {
-                    Ok(())
-                } else {
-                    Err(WireError::Protocol(
-                        "join origin requires the Realm stream".into(),
-                    ))
-                }
-            }
+            Self::MemberJoinOrigin(_) => Ok(()),
             Self::Sidecar(entry) => {
                 let row_realm_id = match &entry.selector {
                     SidecarRowSelector::Sidecar { realm_id }
                     | SidecarRowSelector::SidecarContext { realm_id, .. }
                     | SidecarRowSelector::SidecarExchangeControls { realm_id, .. } => realm_id,
                 };
-                if row_realm_id != realm_id
-                    || !matches!(
-                        &entry.source_stream_ref,
-                        StreamRef::Realm { realm_id: source } if source == realm_id
-                    )
-                {
+                if row_realm_id != realm_id {
                     return Err(WireError::Protocol(
                         "Sidecar exact-current entry differs from requested Realm".into(),
                     ));
@@ -717,10 +658,6 @@ impl ExactCurrentState {
             Self::AppletRegistration(entry) => {
                 if entry.value.applet_id != entry.selector.applet_id
                     || entry.value.service_id != entry.selector.service_id
-                    || entry.source_stream_ref
-                        != (StreamRef::Realm {
-                            realm_id: realm_id.clone(),
-                        })
                 {
                     return Err(WireError::Protocol(
                         "Applet registration current binding mismatch".into(),
@@ -730,11 +667,7 @@ impl ExactCurrentState {
             }
             Self::Policy(entry) => {
                 entry.value.validate()?;
-                if &entry.selector.policy_id != entry.value.policy_id()
-                    || !matches!(&entry.source_stream_ref,
-                        StreamRef::Realm { realm_id: source }
-                        if source == realm_id)
-                {
+                if &entry.selector.policy_id != entry.value.policy_id() {
                     return Err(WireError::Protocol(
                         "exact Policy current binding mismatch".into(),
                     ));
@@ -755,17 +688,15 @@ impl ExactCurrentState {
             }
             Self::CalendarScheduleSource(entry) => entry.value.validate_for_current(
                 realm_id,
-                &entry.source_stream_ref,
+                &StreamRef::Realm {
+                    realm_id: realm_id.clone(),
+                },
                 &entry.revision,
             ),
             Self::CapabilityGrant(entry) => {
                 if entry.value.id != entry.selector.grant_id
                     || entry.value.realm_id.as_ref() != Some(realm_id)
                     || entry.value.owned_agent_issuer().is_none()
-                    || entry.source_stream_ref
-                        != (StreamRef::Realm {
-                            realm_id: realm_id.clone(),
-                        })
                 {
                     return Err(WireError::Protocol(
                         "exact-current grant identity or Realm stream mismatch".into(),
@@ -773,18 +704,7 @@ impl ExactCurrentState {
                 }
                 Ok(())
             }
-            Self::AgentInteraction(entry) => {
-                if entry.source_stream_ref
-                    != (StreamRef::Realm {
-                        realm_id: realm_id.clone(),
-                    })
-                {
-                    return Err(WireError::Protocol(
-                        "Agent interaction current must use the Realm stream".into(),
-                    ));
-                }
-                Ok(())
-            }
+            Self::AgentInteraction(_) => Ok(()),
             Self::Relation(entry) => {
                 entry.selector.primary_conflict_domain.validate()?;
                 if &entry.value.realm_id != realm_id {
@@ -1009,7 +929,6 @@ pub fn validate_calendar_current_pairs(
     for entry in entries {
         let R::Value {
             selector,
-            source_stream_ref,
             revision,
             value,
         } = entry;
@@ -1019,15 +938,16 @@ pub fn validate_calendar_current_pairs(
                     return Err(reject("Calendar source selector is duplicated"));
                 }
                 let mut paired = entries.iter().filter_map(|entry| {
-                    let R::Value { selector, source_stream_ref, revision, value } = entry;
-                    matches!(selector, S::Strand { strand_id: id } if id == strand_id).then_some((source_stream_ref, revision, value))
+                    let R::Value { selector, revision, value } = entry;
+                    matches!(selector, S::Strand { strand_id: id } if id == strand_id).then_some((revision, value))
                 });
-                let (stream, basis, strand_value) = paired.next().ok_or_else(|| reject("Calendar source lacks its paired Strand"))?;
-                if paired.next().is_some() || stream != source_stream_ref || basis != revision {
+                let (basis, strand_value) = paired.next().ok_or_else(|| reject("Calendar source lacks its paired Strand"))?;
+                if paired.next().is_some() || basis != revision {
                     return Err(reject("Calendar source and Strand do not share one exact cut"));
                 }
                 let source: arkret_wire::CalendarScheduleSourceValue = serde_json::from_value(value.clone())?;
-                source.validate_for_current(realm, stream, basis)?;
+                let stream = StreamRef::Realm { realm_id: realm.clone() };
+                source.validate_for_current(realm, &stream, basis)?;
                 let strand: crate::objects::strand::Strand = serde_json::from_value(strand_value.clone())?;
                 let scope = arkret_wire::ScopeRef::realm(strand.realm_id.clone());
                 if source.effective_scope != scope { return Err(reject("Calendar source scope differs from its Strand")); }
@@ -1098,13 +1018,11 @@ mod calendar_current_pair_tests {
                     selector: CurrentSelector::Strand {
                         strand_id: id.clone(),
                     },
-                    source_stream_ref: stream.clone(),
                     revision: revision.clone(),
                     value: serde_json::to_value(strand).unwrap(),
                 },
                 CurrentState::Value {
                     selector: CurrentSelector::CalendarScheduleSource { strand_id: id },
-                    source_stream_ref: stream,
                     revision,
                     value: serde_json::to_value(source).unwrap(),
                 },

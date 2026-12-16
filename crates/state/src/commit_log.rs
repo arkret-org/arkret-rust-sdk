@@ -232,8 +232,8 @@ mod tests {
     use arkret_canonical::DigestSuite;
     use arkret_identifiers::{DidCoreId, EventId, RealmId, StreamCommitId};
     use arkret_wire::{
-        ActorId, Base64UrlString, DetachedObjectSignature, DetachedSignatureAlgorithm,
-        DetachedSignatureContext, DidUrl, EventKind, Hash, ScopeRef, StreamCommitAuthorityRef,
+        ActorId, Base64UrlString, DetachedObjectSignature, DidUrl, EventKind, ScopeRef,
+        StreamCommitAuthorityRef,
     };
     use chrono::{TimeZone, Utc};
 
@@ -283,10 +283,7 @@ mod tests {
             committed_at: Utc.with_ymd_and_hms(2026, 9, 16, 0, 0, 1).unwrap(),
             producer_signer_fact_digest: None,
             signature: DetachedObjectSignature {
-                context: DetachedSignatureContext::StreamCommit,
-                signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
                 verification_method: DidUrl::new("did:web:authority.example#key-1").unwrap(),
-                signed_digest: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
                 created_at: Utc.with_ymd_and_hms(2026, 9, 16, 0, 0, 1).unwrap(),
                 signature: Base64UrlString::new("AA").unwrap(),
             },

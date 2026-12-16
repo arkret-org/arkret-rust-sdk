@@ -420,12 +420,9 @@ mod history {
     use chrono::TimeZone;
 
     use super::*;
-    fn signature(context: DetachedSignatureContext) -> DetachedObjectSignature {
+    fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
         DetachedObjectSignature {
-            context,
-            signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
             verification_method: DidUrl::new("did:web:station.example#key-1").unwrap(),
-            signed_digest: Hash::new(format!("sha256:{}", "11".repeat(32))).unwrap(),
             created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
             signature: Base64UrlString::new("AQ").unwrap(),
         }
@@ -458,22 +455,16 @@ mod history {
         )
         .unwrap();
         event.producer_proof = Some(ProducerEventProof {
-            kind: "detached_jws".into(),
             verification_method: DidUrl::new(
                 "did:web:owner.example#ak:device:019a0000-0000-7000-8000-000000000001",
-            )
-            .unwrap(),
-            event_digest: Hash::new(
-                event
-                    .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
-                    .unwrap(),
             )
             .unwrap(),
             created_at,
             domain: None,
             audience: None,
             proof_purpose: None,
-            jws: "a..b".into(),
+            signature: None,
+            jws: Some("a..b".into()),
         });
         let mut commit = test_support::structural_stream_commit_at(
             &event,
@@ -515,7 +506,6 @@ mod history {
                 selector: CurrentSelector::Sidecar {
                     realm_id: sidecar_realm_id.clone(),
                 },
-                source_stream_ref: target.clone(),
                 revision: CurrentRevision {
                     commit_id: commit.commit_id.clone(),
                     stream_position: 0,
@@ -555,15 +545,10 @@ mod history {
         assert!(wrong.validate_purpose().is_err());
         let mut wrong = snapshot.clone();
         let mut member = wrong.current_state_entries[0].clone();
-        let CurrentState::Value {
-            selector,
-            source_stream_ref,
-            ..
-        } = &mut member;
+        let CurrentState::Value { selector, .. } = &mut member;
         *selector = CurrentSelector::MemberState {
             actor_id: original.event.actor_id,
         };
-        *source_stream_ref = wrong.history_basis.as_ref().unwrap().stream_ref.clone();
         wrong.current_state_entries.push(member);
         assert!(wrong.validate_purpose().is_err());
         let mut wrong = snapshot;

@@ -52,18 +52,41 @@ def authority(data):
     proof_members = ('old_authority_signature', 'new_authority_acceptance_signature')
     core = {k: v for k, v in handoff.items() if k not in ('handoff_id', *proof_members)}
     handoff['handoff_id'] = 'ak:realm_authority_handoff:' + b64(b'\x01' + hashlib.sha256(canonical(core)).digest())
-    for body, members, selected_keys, transcripts in (
-        (commit, ('signature',), keys[:1], ('commit_signing_b64',)),
-        (handoff, proof_members, keys, ('handoff_old_signing_b64', 'handoff_new_signing_b64')),
+    for body, members, contexts, selected_keys, transcripts in (
+        (
+            commit,
+            ('signature',),
+            ('ak.stream_commit_signature.v1',),
+            keys[:1],
+            ('commit_signing_b64',),
+        ),
+        (
+            handoff,
+            proof_members,
+            (
+                'ak.realm_authority_handoff_old_signature.v1',
+                'ak.realm_authority_handoff_new_acceptance_signature.v1',
+            ),
+            keys,
+            ('handoff_old_signing_b64', 'handoff_new_signing_b64'),
+        ),
     ):
         unsigned = {k: v for k, v in body.items() if k not in members}
-        for member, key, transcript in zip(members, selected_keys, transcripts):
+        for member, context, key, transcript in zip(members, contexts, selected_keys, transcripts):
             proof = body[member]
-            proof.pop('sig', None)
-            proof['signed_digest'] = digest(canonical(unsigned))
-            binding = {k: v for k, v in proof.items() if k != 'signature'}
-            signing = proof['context'].encode() + b'\n' + canonical(binding)
-            proof['signature'] = b64(key.sign(signing))
+            binding = {
+                'context': context,
+                'created_at': proof['created_at'],
+                'signature_algorithm': 'Ed25519',
+                'signed_digest': digest(canonical(unsigned)),
+                'verification_method': proof['verification_method'],
+            }
+            signing = context.encode() + b'\n' + canonical(binding)
+            body[member] = {
+                'verification_method': proof['verification_method'],
+                'created_at': proof['created_at'],
+                'signature': b64(key.sign(signing)),
+            }
             data[transcript] = b64(signing)
     data['commit_canonical_b64'] = b64(canonical(commit))
     data['handoff_canonical_b64'] = b64(canonical(handoff))

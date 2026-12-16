@@ -716,13 +716,10 @@ impl Client {
         if self.realm_actor_control_signature_identity.is_some()
             && let Some(value) = request.headers().get(control_header)
         {
-            let mut metadata =
+            let metadata =
                 arkret_models_integration::RealmActorControlHttpMetadata::from_header_value(
                     value.to_str().map_err(|e| Error::Protocol(e.to_string()))?,
                 )?;
-            let mut nonce = [0u8; 32];
-            getrandom::fill(&mut nonce).map_err(|e| Error::Protocol(e.to_string()))?;
-            metadata.nonce = arkret_canonical::base64url_encode(nonce);
             request.headers_mut().insert(
                 control_header,
                 HeaderValue::from_str(&metadata.to_header_value()?)

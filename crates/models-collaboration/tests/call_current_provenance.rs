@@ -17,9 +17,7 @@ fn commit(byte: u8, position: u64) -> StreamCommit {
     let id = StreamCommitId::from_digest(sha256_bytes(canonical_json_bytes(&value).unwrap()));
     value["commit_id"] = json!(id);
     value["signature"] = json!({
-        "context":"ak.stream_commit_signature.v1", "signature_algorithm":"Ed25519",
         "verification_method":"did:web:station.example#authority",
-        "signed_digest":format!("sha256:{}", "0".repeat(64)),
         "created_at":"2026-10-15T00:00:00.000Z", "signature":"A".repeat(86)
     });
     serde_json::from_value(value).unwrap()
@@ -343,7 +341,10 @@ fn a_binding_expired_at_its_accepting_commit_cannot_form_an_effective_entry() {
     assert!(
         roster
             .validate_for_axis(
-                &serde_json::from_value(row["source_stream_ref"].clone()).unwrap(),
+                &serde_json::from_value(
+                    row["value"]["entries"][0]["source_commit"]["stream_ref"].clone(),
+                )
+                .unwrap(),
                 &serde_json::from_value(row["revision"].clone()).unwrap()
             )
             .is_err()

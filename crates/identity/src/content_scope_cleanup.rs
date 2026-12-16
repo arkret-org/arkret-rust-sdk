@@ -4,8 +4,7 @@
 
 use arkret_models_crypto::{
     ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupSelfResponseBody,
-    ContentScopeRetirementDeliverySigningKey, ContentScopeRetirementProof,
-    ContentScopeRetirementSigningKey, KeyOperationSignature,
+    ContentScopeRetirementProof, ContentScopeRetirementSigningKey, KeyOperationSignature,
 };
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
@@ -223,7 +222,6 @@ fn verify_delivery(
         return Ok(ContentRecoveryScopeCleanupSelfResponseBody {
             delivery: response.clone(),
             attestor_signing_key: None,
-            delivery_signing_key: None,
         });
     };
     let proof = &result.cleanup.retirement_proof;
@@ -271,7 +269,7 @@ fn verify_delivery(
     {
         return Err(invalid("delivery is not live current governance"));
     }
-    let delivery_key = verify_signature(
+    let _delivery_key = verify_signature(
         delivery_resolution.ok_or_else(|| invalid("current delivery Service history is absent"))?,
         &delivery.governance_station_id,
         delivery.attested_at,
@@ -286,14 +284,6 @@ fn verify_delivery(
             verification_method: verification_method.clone(),
             public_key_base64url: arkret_wire::Base64UrlString::new(
                 arkret_canonical::base64url_encode(original_key),
-            )
-            .map_err(invalid)?,
-        }),
-        delivery_signing_key: Some(ContentScopeRetirementDeliverySigningKey {
-            delivery_digest: Hash::new(arkret_canonical::canonical_sha256(delivery)?)?,
-            verification_method: delivery.verification_method.clone(),
-            public_key_base64url: arkret_wire::Base64UrlString::new(
-                arkret_canonical::base64url_encode(delivery_key),
             )
             .map_err(invalid)?,
         }),

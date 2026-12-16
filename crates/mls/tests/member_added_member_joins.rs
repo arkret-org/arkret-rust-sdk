@@ -5,10 +5,10 @@
 use arkret_mls::{ArkretMlsGroup, ArkretMlsIdentity, ArkretMlsSigner, MlsMemberAdditionArtifacts};
 use arkret_models_crypto::{MlsCommitPayload, MlsGovernanceBindingPayload, MlsKeyPackageState};
 use arkret_wire::{
-    AccountId, ActorId, CommittedEventFullView, DetachedObjectSignature,
-    DetachedSignatureAlgorithm, DetachedSignatureContext, DeviceId, DidCoreId, DidUrl, EndpointId,
-    Event, EventId, EventKind, Hash, KeypackageClaimId, MlsWelcomeDelivery, MlsWelcomeDeliveryId,
-    RealmId, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
+    AccountId, ActorId, CommittedEventFullView, DetachedObjectSignature, DetachedSignatureContext,
+    DeviceId, DidCoreId, DidUrl, EndpointId, Event, EventId, EventKind, Hash, KeypackageClaimId,
+    MlsWelcomeDelivery, MlsWelcomeDeliveryId, RealmId, ScopeRef, StreamCommit,
+    StreamCommitAuthorityRef, StreamCommitId, StreamRef,
 };
 
 const REALM: &str = "ak:realm:ASZ1iAvlGxgLC_-P6WHoR9vfijpaxbI5hoSwBx8zWTcT";
@@ -549,12 +549,9 @@ fn scope() -> ScopeRef {
     }
 }
 
-fn signature(context: DetachedSignatureContext) -> DetachedObjectSignature {
+fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
     DetachedObjectSignature {
-        context,
-        signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
         verification_method: DidUrl::new("did:web:station.example#authority").unwrap(),
-        signed_digest: Hash::new(format!("sha256:{}", "3".repeat(64))).unwrap(),
         created_at: chrono::Utc::now(),
         signature: arkret_wire::Base64UrlString::new("c2lnbmF0dXJl".to_owned()).unwrap(),
     }

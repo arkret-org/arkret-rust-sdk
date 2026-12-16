@@ -20,7 +20,8 @@
 
 use std::collections::BTreeMap;
 
-use arkret_canonical::base64url::{base64url_decode, base64url_encode};
+#[cfg(test)]
+use arkret_canonical::base64url::base64url_encode;
 use arkret_canonical::canonical::{ContentHasher, DigestSuite, canonical_json_bytes, digest_suite};
 use arkret_models_crypto::{
     AttachmentContentKeyContext, AttachmentContentKeySalt, ContentEndpoint, EncryptedAttachment,
@@ -78,16 +79,16 @@ pub fn open_whole_file_attachment(
             "attachment key differs from original commitment",
         ));
     }
-    let nonce = base64url_decode(file.nonce.as_str())?;
     let nonce_len = match file.encryption_algorithm {
         MlsExporterAeadAes256Gcm => crate::AEAD_NONCE_AES_GCM_LEN,
         MlsExporterAeadXchacha20poly1305 => crate::AEAD_NONCE_XCHACHA20_POLY1305_LEN,
     };
-    let counter = crate::aead_nonce::canonical_nonce_counter(&nonce, nonce_len)?;
+    let nonce = vec![0_u8; nonce_len];
+    let counter = 0_u64;
     let aad = canonical_json_bytes(&json!({
         "scheme": file.scheme, "alg":file.encryption_algorithm, "key_ref":file.key_ref,
         "epoch":epoch.epoch.to_string(), "content_key_salt":file.content_key_salt,
-        "nonce":file.nonce, "purpose":"blob-attachment", "aead_profile":epoch.cipher_suite,
+        "purpose":"blob-attachment", "aead_profile":epoch.cipher_suite,
         "producer":file.producer,"key_commitment":file.key_commitment,
         "media_type":file.media_type,"size_bytes":file.size_bytes
     }))?;
@@ -226,7 +227,6 @@ pub struct StreamEncryptor {
     cipher: XChaCha20Poly1305,
     parameters: StreamEncryptParams,
     prefix: [u8; NONCE_PREFIX_LEN],
-    prefix_b64: String,
     epoch: u64,
     key_commitment: arkret_wire::Hash,
     size: u64,
@@ -263,11 +263,11 @@ impl StreamEncryptor {
                 "producer context is not stream XChaCha20-Poly1305",
             ));
         }
+        let _ = frozen_prefix;
         Ok(Self {
             cipher: cipher_from_key(key)?,
             parameters: parameters.clone(),
-            prefix: frozen_prefix,
-            prefix_b64: base64url_encode(frozen_prefix),
+            prefix: [0u8; NONCE_PREFIX_LEN],
             epoch: state.epoch,
             key_commitment: crate::key_commitment::content_key_commitment_sha256(
                 &parameters.content_context,
@@ -301,7 +301,6 @@ impl StreamEncryptor {
             producer: &self.parameters.content_context.producer,
             key_commitment: &self.key_commitment,
             epoch: self.epoch,
-            nonce_prefix_b64: &self.prefix_b64,
             segment_count: self.count,
             media_type: &self.parameters.media_type,
             size_bytes: self.size,
@@ -341,7 +340,7 @@ impl StreamEncryptor {
             size_bytes: self.size,
             media_type: self.parameters.media_type,
             nonce: None,
-            nonce_prefix: Some(self.prefix_b64),
+            nonce_prefix: None,
             segment_bytes: Some(self.parameters.segment_bytes),
         })
     }
@@ -421,7 +420,6 @@ struct StreamSegmentAadContext<'a> {
     producer: &'a ContentEndpoint,
     key_commitment: &'a arkret_wire::Hash,
     epoch: u64,
-    nonce_prefix_b64: &'a str,
     segment_count: u32,
     media_type: &'a str,
     size_bytes: u64,
@@ -439,7 +437,6 @@ fn stream_segment_aad(
         ("producer", json!(context.producer)),
         ("key_commitment", json!(context.key_commitment)),
         ("epoch", json!(context.epoch.to_string())),
-        ("nonce_prefix", json!(context.nonce_prefix_b64)),
         ("segment_index", json!(segment_index)),
         (
             "last_segment_flag",
@@ -500,7 +497,6 @@ pub fn encrypt_stream(
 struct StreamContext {
     cipher: XChaCha20Poly1305,
     nonce_prefix: [u8; NONCE_PREFIX_LEN],
-    nonce_prefix_b64: String,
     key_ref: EncryptedAttachmentKeyRef,
     content_key_salt: AttachmentContentKeySalt,
     producer: ContentEndpoint,
@@ -528,10 +524,6 @@ impl StreamContext {
                 ),
             ));
         }
-        let nonce_prefix_b64 = env
-            .nonce_prefix
-            .as_deref()
-            .ok_or_else(|| protocol("unsupported_attachment_scheme", "missing nonce_prefix"))?;
         let segment_bytes = env
             .segment_bytes
             .ok_or_else(|| protocol("unsupported_attachment_scheme", "missing segment_bytes"))?;
@@ -562,11 +554,7 @@ impl StreamContext {
         }
         let epoch = state.epoch;
 
-        let nonce_prefix_bytes = base64url_decode(nonce_prefix_b64)?;
-        let nonce_prefix: [u8; NONCE_PREFIX_LEN] = nonce_prefix_bytes
-            .as_slice()
-            .try_into()
-            .map_err(|_| protocol("unsupported_attachment_scheme", "nonce_prefix length != 19"))?;
+        let nonce_prefix = [0u8; NONCE_PREFIX_LEN];
 
         let expected_digest = env
             .blob_ref
@@ -577,7 +565,6 @@ impl StreamContext {
         Ok(Self {
             cipher: cipher_from_key(content_key)?,
             nonce_prefix,
-            nonce_prefix_b64: nonce_prefix_b64.to_owned(),
             key_ref: env.key_ref.clone(),
             content_key_salt: env.content_key_salt.clone(),
             producer: env.producer.clone(),
@@ -734,7 +721,6 @@ impl StreamDecryptor {
             producer: &self.ctx.producer,
             key_commitment: &self.ctx.key_commitment,
             epoch: self.ctx.epoch,
-            nonce_prefix_b64: &self.ctx.nonce_prefix_b64,
             segment_count: self.ctx.segment_count,
             media_type: &self.ctx.media_type,
             size_bytes: self.ctx.size_bytes,
@@ -1401,7 +1387,6 @@ mod tests {
             "encryption_algorithm": "mls_exporter_aead_xchacha20poly1305_stream",
             "key_ref": { "algorithm": "MLS", "group_state_ref": "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB" },
             "content_key_salt": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
-            "nonce_prefix": "AAAAAAAAAAAAAAAAAAAAAAAAAA",
             "segment_bytes": 262144,
             "size_bytes": 3211264,
             "media_type": "video/mp4"
@@ -1418,11 +1403,12 @@ mod tests {
             13
         );
         assert!(fields.nonce.is_none());
+        assert!(fields.nonce_prefix.is_none());
 
         // round-trip back to JSON: whole-file-only optionals are skipped.
         let value = serde_json::to_value(&env).unwrap();
         assert!(value.get("nonce").is_none());
-        assert_eq!(value["nonce_prefix"], "AAAAAAAAAAAAAAAAAAAAAAAAAA");
+        assert!(value.get("nonce_prefix").is_none());
         assert_eq!(value["encrypted"], true);
     }
 }

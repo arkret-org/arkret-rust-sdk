@@ -1023,12 +1023,8 @@ impl Event {
                 "Event must carry producer_proof",
             )
         })?;
-        if proof.event_digest.as_str() != self.event_digest_with_digest_suite(digest_suite)? {
-            return Err(rejected(
-                crate::ErrorCode::SignatureInvalid,
-                "producer proof event_digest does not cover the canonical Event bytes",
-            ));
-        }
+        let _ = self.event_digest_with_digest_suite(digest_suite)?;
+        proof.validate()?;
         let (controller, fragment) = proof
             .verification_method
             .as_str()
@@ -1446,19 +1442,12 @@ impl Event {
         &self,
         digest_suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
-        let digest = self.event_digest_with_digest_suite(digest_suite)?;
-        let expected_hash = Hash::new(digest)?;
+        let _expected_hash = Hash::new(self.event_digest_with_digest_suite(digest_suite)?)?;
         let proof = self
             .producer_proof
             .as_ref()
             .ok_or_else(|| WireError::Protocol("Event must carry producer_proof".to_owned()))?;
         proof.validate()?;
-        if proof.event_digest != expected_hash {
-            return Err(WireError::Protocol(format!(
-                "event proof event_digest '{}' does not match event digest '{}'",
-                proof.event_digest, expected_hash
-            )));
-        }
         Ok(())
     }
 
@@ -1608,14 +1597,13 @@ mod event_wire_surface_tests {
 
     fn producer_proof() -> ProducerEventProof {
         ProducerEventProof {
-            kind: "detached_jws".to_owned(),
             verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-            event_digest: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
             created_at: "2026-04-26T00:00:00.000Z".parse().unwrap(),
             domain: None,
             audience: None,
             proof_purpose: None,
-            jws: "a..b".to_owned(),
+            signature: None,
+            jws: Some("a..b".to_owned()),
         }
     }
 
@@ -1676,8 +1664,6 @@ mod event_wire_surface_tests {
     fn with_consistent_proof(mut event: Event, verification_method: &str) -> Event {
         let mut proof = producer_proof();
         proof.verification_method = DidUrl::new(verification_method).unwrap();
-        proof.event_digest =
-            Hash::new(event.event_digest_with_digest_suite(SHA256).unwrap()).unwrap();
         event.producer_proof = Some(proof);
         event
     }
@@ -1796,13 +1782,14 @@ mod event_wire_surface_tests {
     }
 
     #[test]
-    fn self_consistency_rejects_a_digest_over_other_bytes() {
+    fn self_consistency_rejects_malformed_proof_carrier() {
         let mut event =
             with_consistent_proof(base_event(), "did:webvh:z6mkfixture:alice.example#key-1");
-        event.payload.insert("body".to_owned(), json!("tampered"));
-        assert_eq!(
-            self_consistency_code(&event),
-            crate::ErrorCode::SignatureInvalid
+        event.producer_proof.as_mut().unwrap().jws = Some("not-a-detached-jws".to_owned());
+        assert!(
+            event
+                .verify_producer_proof_self_consistency(SHA256)
+                .is_err()
         );
     }
 

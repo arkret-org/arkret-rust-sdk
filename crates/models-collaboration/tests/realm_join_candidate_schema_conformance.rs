@@ -193,7 +193,6 @@ fn link_target() -> Value {
 fn link_proof_shape() -> Value {
     json!({
         "signature_algorithm": "Ed25519",
-        "transcript_digest": format!("sha256:{}", "00".repeat(32)),
         "signature": "A".repeat(86)
     })
 }

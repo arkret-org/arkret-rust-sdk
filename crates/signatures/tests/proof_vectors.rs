@@ -216,14 +216,16 @@ fn dev_proof_kind_vectors_match_wire_validation() {
             None,
             "header..signature",
         );
-        let envelope_result = proof.validate_production();
         if v.expect_rejected {
+            let mut wire = serde_json::to_value(&proof).unwrap();
+            wire["kind"] = serde_json::json!(v.kind);
             assert!(
-                envelope_result.is_err(),
-                "vector '{}' envelope should be rejected",
+                serde_json::from_value::<arkret_wire::ProducerEventProof>(wire).is_err(),
+                "vector '{}' envelope with legacy kind should be rejected on wire",
                 v.name
             );
         } else {
+            let envelope_result = proof.validate_production();
             assert!(
                 envelope_result.is_ok(),
                 "vector '{}' envelope should be accepted: {:?}",

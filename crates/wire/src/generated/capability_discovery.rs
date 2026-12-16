@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=25 features=11
+// Entries: operation_bundles=24 features=10
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -52,7 +52,7 @@ pub const DISCOVERY_BOOTSTRAP_BINDING: OperationBindingPair = OperationBindingPa
 
 pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.applet_service.applet.v1",
+        operation_bundle_id: "ak.operation_bundle.applet_service.applet_current.v1",
         service_kind: ServiceKind::AppletService,
         members: &[
             OperationBindingPair {
@@ -65,10 +65,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::EdgeAppletConfigurationCommandExecuteV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::EdgeAppletManagedActorCommandAuthorV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -204,15 +200,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.account_authority.v1",
+        operation_bundle_id: "ak.operation_bundle.station.account_authority_current.v1",
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountCommandAbandonIdentityCreationV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandIssueDidBindingChallengeV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -226,19 +218,19 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.account_authority_support.v1",
+        operation_bundle_id: "ak.operation_bundle.station.account_authority_support_current.v1",
         service_kind: ServiceKind::Station,
         members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandIssueIdentityBindingChallengeV1,
-                binding_kind: BindingKind::HttpJson,
-            },
             OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountCommandIssueRecoveryCompletionGrantV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountCommandIssueRecoveryPolicyApprovalV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountCommandIssueSecurityRotationApprovalV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -272,11 +264,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.account_gate_pairing.v1",
+        operation_bundle_id: "ak.operation_bundle.station.account_gate_pairing_current.v1",
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountCommandFinalizeDevicePairingV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountCommandStageDevicePairingV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -388,13 +384,9 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.device_pairing_handoff.v1",
+        operation_bundle_id: "ak.operation_bundle.station.device_pairing_handoff_read.v1",
         service_kind: ServiceKind::Station,
         members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::OpenDevicePairingCommandStageV1,
-                binding_kind: BindingKind::HttpJson,
-            },
             OperationBindingPair {
                 operation_id: ServiceOperationId::OpenDevicePairingReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
@@ -406,7 +398,7 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.http_core_current.v1",
+        operation_bundle_id: "ak.operation_bundle.station.http_core_active.v1",
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
@@ -546,10 +538,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfAccountCommandRevokeCursorV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfAccountReadViewerV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -647,6 +635,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfContactReadListV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfContactReadPrestateV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -878,24 +870,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.management_review.v1",
-        service_kind: ServiceKind::Station,
-        members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfManagementReviewCommandDecideV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfManagementReviewCommandRequestV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfManagementReviewReadStatusV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-        ],
-    },
-    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.mimi_interop.v1",
         service_kind: ServiceKind::Station,
         members: &[
@@ -1062,20 +1036,6 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         conflicts: &[],
     },
     FeatureDescriptor {
-        feature_id: "ak.feature.cursor_revoke_high_assurance.v1",
-        status: FeatureStatus::Active,
-        defined_in: "zh/sync/client-sync.md#1221-cursor-revokehigh-assurance-optional",
-        service_kinds: &[],
-        required_operation_pairs: &[OperationBindingPair {
-            operation_id: ServiceOperationId::SelfAccountCommandRevokeCursorV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
-        required_profiles: &[],
-        required_limits: &[],
-        semantic_guarantees: &[],
-        conflicts: &[],
-    },
-    FeatureDescriptor {
         feature_id: "ak.feature.detached_jws.v1",
         status: FeatureStatus::Active,
         defined_in: "zh/conformance/encoding.md",
@@ -1213,8 +1173,6 @@ pub fn feature_descriptor(feature_id: &str) -> Option<&'static FeatureDescriptor
 impl FeatureDescriptor {
     pub const BLOB_RESUMABLE_UPLOAD_TUS_V1: &'static str =
         "ak.feature.blob.resumable_upload.tus.v1";
-    pub const CURSOR_REVOKE_HIGH_ASSURANCE_V1: &'static str =
-        "ak.feature.cursor_revoke_high_assurance.v1";
     pub const DETACHED_JWS_V1: &'static str = "ak.feature.detached_jws.v1";
     pub const DIRECT_CONVERSATION_REALM_ROLE_V1: &'static str =
         "ak.feature.direct_conversation_realm_role.v1";
@@ -1230,8 +1188,8 @@ impl FeatureDescriptor {
 }
 
 impl OperationBundleDescriptor {
-    pub const APPLET_SERVICE_APPLET_V1: &'static str =
-        "ak.operation_bundle.applet_service.applet.v1";
+    pub const APPLET_SERVICE_APPLET_CURRENT_V1: &'static str =
+        "ak.operation_bundle.applet_service.applet_current.v1";
     pub const APPLET_SERVICE_SERVICE_RESOLUTION_V1: &'static str =
         "ak.operation_bundle.applet_service.service_resolution.v1";
     pub const DIRECTORY_SERVICE_PUBLIC_READ_V1: &'static str =
@@ -1242,29 +1200,27 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.push_gateway.http_notify.v1";
     pub const PUSH_GATEWAY_REGISTRATION_HANDOFF_V1: &'static str =
         "ak.operation_bundle.push_gateway.registration_handoff.v1";
-    pub const STATION_ACCOUNT_AUTHORITY_V1: &'static str =
-        "ak.operation_bundle.station.account_authority.v1";
-    pub const STATION_ACCOUNT_AUTHORITY_SUPPORT_V1: &'static str =
-        "ak.operation_bundle.station.account_authority_support.v1";
-    pub const STATION_ACCOUNT_GATE_PAIRING_V1: &'static str =
-        "ak.operation_bundle.station.account_gate_pairing.v1";
+    pub const STATION_ACCOUNT_AUTHORITY_CURRENT_V1: &'static str =
+        "ak.operation_bundle.station.account_authority_current.v1";
+    pub const STATION_ACCOUNT_AUTHORITY_SUPPORT_CURRENT_V1: &'static str =
+        "ak.operation_bundle.station.account_authority_support_current.v1";
+    pub const STATION_ACCOUNT_GATE_PAIRING_CURRENT_V1: &'static str =
+        "ak.operation_bundle.station.account_gate_pairing_current.v1";
     pub const STATION_AGENT_RUNTIME_V1: &'static str =
         "ak.operation_bundle.station.agent_runtime.v1";
     pub const STATION_APPLET_V1: &'static str = "ak.operation_bundle.station.applet.v1";
     pub const STATION_APPLET_INSTALL_V1: &'static str =
         "ak.operation_bundle.station.applet_install.v1";
-    pub const STATION_DEVICE_PAIRING_HANDOFF_V1: &'static str =
-        "ak.operation_bundle.station.device_pairing_handoff.v1";
-    pub const STATION_HTTP_CORE_CURRENT_V1: &'static str =
-        "ak.operation_bundle.station.http_core_current.v1";
+    pub const STATION_DEVICE_PAIRING_HANDOFF_READ_V1: &'static str =
+        "ak.operation_bundle.station.device_pairing_handoff_read.v1";
+    pub const STATION_HTTP_CORE_ACTIVE_V1: &'static str =
+        "ak.operation_bundle.station.http_core_active.v1";
     pub const STATION_HTTP_PEER_WATCH_CURRENT_V1: &'static str =
         "ak.operation_bundle.station.http_peer_watch_current.v1";
     pub const STATION_INVITE_DELIVERY_V1: &'static str =
         "ak.operation_bundle.station.invite_delivery.v1";
     pub const STATION_KEYPACKAGE_CLAIM_READ_V1: &'static str =
         "ak.operation_bundle.station.keypackage_claim_read.v1";
-    pub const STATION_MANAGEMENT_REVIEW_V1: &'static str =
-        "ak.operation_bundle.station.management_review.v1";
     pub const STATION_MIMI_INTEROP_V1: &'static str = "ak.operation_bundle.station.mimi_interop.v1";
     pub const STATION_PUSH_V1: &'static str = "ak.operation_bundle.station.push.v1";
     pub const STATION_REALM_AUTHORITY_HANDOFF_V1: &'static str =

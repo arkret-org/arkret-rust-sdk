@@ -53,7 +53,6 @@ impl ContentRecoveryScopeCleanupRequestBody {
         sha256_ref(&self.inventory_digest)?;
         self.effective_scope.validate_chat()?;
         bytes32(&self.nonce_base64url)?;
-        bytes32(&self.delivery_challenge_base64url)?;
         Ok(())
     }
 }
@@ -339,7 +338,7 @@ impl ContentRecoveryScopeCleanupSelfResponseBody {
         self.delivery.validate_shape()?;
         match &self.delivery {
             ContentRecoveryScopeCleanupResponseBody::Pending(_)
-                if self.attestor_signing_key.is_none() && self.delivery_signing_key.is_none() =>
+                if self.attestor_signing_key.is_none() =>
             {
                 Ok(())
             }
@@ -348,25 +347,15 @@ impl ContentRecoveryScopeCleanupSelfResponseBody {
                     .attestor_signing_key
                     .as_ref()
                     .ok_or_else(|| WireError::Protocol("original proof key missing".into()))?;
-                let current = self
-                    .delivery_signing_key
-                    .as_ref()
-                    .ok_or_else(|| WireError::Protocol("current delivery key missing".into()))?;
                 let proof = result.cleanup.retirement_proof.coordinates();
-                let delivery = &result.delivery_attestation;
                 bytes32(old.public_key_base64url.as_str())?;
-                bytes32(current.public_key_base64url.as_str())?;
                 if proof.replacement.authorization_event_ref != request.authorization_event_ref
                     || *proof.inventory_digest != request.inventory_digest
                     || *proof.effective_scope != request.effective_scope
                     || *proof.genesis_event_ref != request.genesis_event_ref
                     || proof.nonce != request.nonce_base64url
-                    || delivery.delivery_challenge_base64url != request.delivery_challenge_base64url
-                    || old.proof_digest != delivery.proof_digest
                     || old.verification_method != *proof.method
-                    || current.delivery_digest.as_str()
-                        != arkret_canonical::canonical_sha256(delivery)?
-                    || current.verification_method != delivery.verification_method
+                    || old.proof_digest != result.delivery_attestation.proof_digest
                 {
                     return protocol(
                         "self retirement response differs from the exact request or projected keys",

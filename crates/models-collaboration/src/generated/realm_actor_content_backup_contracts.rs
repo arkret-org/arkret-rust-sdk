@@ -8,7 +8,6 @@
 #[serde(deny_unknown_fields)]
 pub struct CurrentRealmActorKeyBackupActiveSeries {
     pub selector: RealmActorKeyBackupActiveSeriesSelector,
-    pub source_stream_ref: arkret_wire::StreamRef,
     pub revision: arkret_wire::CurrentRevision,
     pub value: RealmActorKeyBackupActiveSeriesValue,
 }

@@ -915,17 +915,17 @@ mod tests {
             issued_at,
             expires_at: issued_at + chrono::Duration::minutes(5),
             proofs: vec![PayloadProof {
-                kind: "detached_jws".to_owned(),
                 verification_method: DidUrl::new(format!("{controller_did}#key-1")).unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at: issued_at,
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: "eyJhbGciOiJFZDI1NTE5In0..c2ln".to_owned(),
+                signature: None,
+                jws: Some("eyJhbGciOiJFZDI1NTE5In0..c2ln".to_owned()),
             }],
         };
-        disclosure.proofs[0].payload_digest = disclosure.payload_digest().unwrap();
+        disclosure.proofs[0].payload_digest = Some(disclosure.payload_digest().unwrap());
         let mut tampered_disclosure = disclosure.clone();
         tampered_disclosure.requested_scope.actions.clear();
         assert!(tampered_disclosure.validate().is_err());

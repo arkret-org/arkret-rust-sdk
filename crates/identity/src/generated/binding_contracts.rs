@@ -47,8 +47,5 @@ pub struct FreshnessProfile {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub fresh_for_ms: Option<u64>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub stale_grace_ms: Option<u64>,
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub hard_expiry_ms: Option<u64>,
-    pub stale_behavior: StaleBehavior,
 }

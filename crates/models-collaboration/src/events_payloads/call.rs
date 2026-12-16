@@ -1865,14 +1865,13 @@ pub fn call_current_source_commits(rows: &[CurrentState]) -> Result<Vec<StreamCo
     for row in rows {
         let CurrentState::Value {
             selector,
-            source_stream_ref,
             revision,
             value,
         } = row;
         let sources = match selector {
             CurrentSelector::CallRoster { .. } => {
                 let roster: CallRosterCurrentValue = serde_json::from_value(value.clone())?;
-                roster.validate_for_axis(source_stream_ref, revision)?;
+                roster.validate_for_axis(&roster.last_source.source_commit.stream_ref, revision)?;
                 roster
                     .entries
                     .into_iter()
@@ -1882,7 +1881,10 @@ pub fn call_current_source_commits(rows: &[CurrentState]) -> Result<Vec<StreamCo
             }
             CurrentSelector::CallModeration { .. } => {
                 let moderation: CallModerationCurrentValue = serde_json::from_value(value.clone())?;
-                moderation.validate_for_axis(source_stream_ref, revision)?;
+                moderation.validate_for_axis(
+                    &moderation.last_source.source_commit.stream_ref,
+                    revision,
+                )?;
                 moderation
                     .entries
                     .into_iter()

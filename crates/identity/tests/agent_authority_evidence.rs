@@ -190,9 +190,7 @@ fn commit(
         "stream_position":previous.map_or(0,|p|p.stream_position+1),
         "previous_commit_ref":previous.map(|p|&p.commit_id), "event_ref":event.event_id,
         "governance_generation":"0","authority_ref":genesis.event_id,"committed_at":at,
-        "signature":{"context":"ak.stream_commit_signature.v1","signature_algorithm":"Ed25519",
-          "verification_method":station.method,"signed_digest":format!("sha256:{}","0".repeat(64)),
-          "created_at":at,"signature":"AA"}
+        "signature":{"verification_method":station.method,"created_at":at,"signature":"AA"}
     }))
     .unwrap();
     let mut body = serde_json::to_value(&commit).unwrap();
@@ -299,7 +297,6 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let current = |commit: &StreamCommit, selector: CurrentSelector, value: serde_json::Value| {
         CurrentState::Value {
             selector,
-            source_stream_ref: commit.stream_ref.clone(),
             revision: CurrentRevision {
                 commit_id: commit.commit_id.clone(),
                 stream_position: commit.stream_position,
@@ -373,7 +370,6 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         issued_at: at,
         expires_at: expires,
         proof: AgentDetachedJws {
-            kind: NonEmptyString::new("detached_jws").unwrap(),
             jws: NonEmptyString::new("placeholder").unwrap(),
         },
     };
@@ -382,7 +378,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
             .unwrap(),
     )
     .unwrap();
-    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"eligibility":"active","status":"active","basis":{"kind":"account_binding_default","binding_version":1,"binding_receipt_digest":digest},"basis_digest":digest,"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"kind":"detached_jws","jws":"placeholder"}})).unwrap();
+    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"eligibility":"active","status":"active","basis":{"kind":"account_binding_default","binding_version":1,"binding_receipt_digest":digest},"basis_digest":digest,"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"jws":"placeholder"}})).unwrap();
     gate.basis_digest = gate.expected_basis_digest().unwrap();
     arkret_signatures::agent_evidence::sign_controller_account_gate_attestation(
         &mut gate,

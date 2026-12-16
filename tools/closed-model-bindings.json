@@ -518,22 +518,10 @@
                 "type": "Option<u64>",
                 "attributes": []
               },
-              "stale_grace_ms": {
-                "name": "stale_grace_ms",
-                "visibility": "pub",
-                "type": "Option<u64>",
-                "attributes": []
-              },
               "hard_expiry_ms": {
                 "name": "hard_expiry_ms",
                 "visibility": "pub",
                 "type": "Option<u64>",
-                "attributes": []
-              },
-              "stale_behavior": {
-                "name": "stale_behavior",
-                "visibility": "pub",
-                "type": "StaleBehavior",
                 "attributes": []
               }
             }
@@ -792,30 +780,6 @@
                 "type": "AgentKeyScope",
                 "attributes": []
               },
-              "authorized_event_ref": {
-                "name": "authorized_event_ref",
-                "visibility": "pub",
-                "type": "Option<EventId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "authorized_verification_method": {
-                "name": "authorized_verification_method",
-                "visibility": "pub",
-                "type": "Option<DidUrl>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "authorized_public_key_digest": {
-                "name": "authorized_public_key_digest",
-                "visibility": "pub",
-                "type": "Option<Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
               "active_authorizations": {
                 "name": "active_authorizations",
                 "visibility": "pub",
@@ -971,12 +935,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "signer_resolution_evidence_ref": {
-                "name": "signer_resolution_evidence_ref",
-                "visibility": "pub",
-                "type": "SignerEvidenceRef",
-                "attributes": []
-              },
               "authenticated_signer_evidence": {
                 "name": "authenticated_signer_evidence",
                 "visibility": "pub",
@@ -2884,12 +2842,6 @@
                 "name": "selector",
                 "visibility": "pub",
                 "type": "CurrentSelector",
-                "attributes": []
-              },
-              "source_stream_ref": {
-                "name": "source_stream_ref",
-                "visibility": "pub",
-                "type": "StreamRef",
                 "attributes": []
               },
               "revision": {
@@ -4951,38 +4903,6 @@
       "output": "crates/models-collaboration/src/objects/generated/interop_contracts.rs",
       "inline": true,
       "types": [
-        {
-          "name": "Ciphertext",
-          "schema": "mimi-operations.schema.json#/$defs/ciphertext",
-          "rust": {
-            "signature": "pub struct Ciphertext",
-            "attributes": [
-              "/// Counterpart for `spec/v1/artifacts/schemas/mimi-operations.schema.json#/$defs/ciphertext`.",
-              "#[derive(Clone, Debug, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "content_type": {
-                "name": "content_type",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "ciphertext_digest": {
-                "name": "ciphertext_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
-              },
-              "payload": {
-                "name": "payload",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              }
-            }
-          }
-        },
         {
           "name": "Identifier",
           "schema": "mimi-operations.schema.json#/$defs/identifier",
@@ -10177,18 +10097,6 @@
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
-              "sender_actor_id": {
-                "name": "sender_actor_id",
-                "visibility": "pub",
-                "type": "ActorId",
-                "attributes": []
-              },
-              "ciphertext": {
-                "name": "ciphertext",
-                "visibility": "pub",
-                "type": "Option<MimiCiphertext>",
-                "attributes": []
-              },
               "mls_group_id": {
                 "name": "mls_group_id",
                 "visibility": "pub",
@@ -10196,28 +10104,6 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
-              },
-              "epoch": {
-                "name": "epoch",
-                "visibility": "pub",
-                "type": "Option<u64>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "associated_data": {
-                "name": "associated_data",
-                "visibility": "pub",
-                "type": "Option<MimiOpaquePayload>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "sender_endpoint": {
-                "name": "sender_endpoint",
-                "visibility": "pub",
-                "type": "arkret_wire::EndpointId",
-                "attributes": []
               },
               "event_submission": {
                 "name": "event_submission",
@@ -11377,14 +11263,6 @@
                 "type": "RealmSnapshotId",
                 "attributes": []
               },
-              "historical_signer_facts_digest": {
-                "name": "historical_signer_facts_digest",
-                "visibility": "pub",
-                "type": "Option<Hash>",
-                "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"deserialize_optional_original_digest\"\n    )]"
-                ]
-              },
               "change_event_ref": {
                 "name": "change_event_ref",
                 "visibility": "pub",
@@ -11409,20 +11287,6 @@
                 "type": "DetachedObjectSignature",
                 "attributes": []
               },
-              "pcr_private_state_digest": {
-                "name": "pcr_private_state_digest",
-                "visibility": "pub",
-                "type": "Option<Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"deserialize_optional_original_digest\")]"
-                ]
-              },
-              "management_private_state_digest": {
-                "name": "management_private_state_digest",
-                "type": "Option<Hash>",
-                "visibility": "pub",
-                "attributes": []
-              },
               "mls_admission_floor_at": {
                 "name": "mls_admission_floor_at",
                 "visibility": "pub",
@@ -11430,6 +11294,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
+                ]
+              },
+              "private_state_digest": {
+                "name": "private_state_digest",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               }
             }
@@ -12267,31 +12139,6 @@
           }
         },
         {
-          "name": "HistoricalProducerSignerFactEntry",
-          "schema": "authority-commit-operations.schema.json#/$defs/historical_producer_signer_fact_entry",
-          "rust": {
-            "signature": "pub struct HistoricalProducerSignerFactEntry",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "target": {
-                "name": "target",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "producer_signer_fact": {
-                "name": "producer_signer_fact",
-                "visibility": "pub",
-                "type": "HistoricalProducerSignerFact",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
           "name": "PeerStreamScanResponseBody",
           "schema": "authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body/oneOf/0",
           "rust": {
@@ -12364,25 +12211,13 @@
                 "type": "RealmAuthorityBundle",
                 "attributes": []
               },
-              "historical_signer_facts": {
-                "name": "historical_signer_facts",
+              "private_state": {
+                "name": "private_state",
                 "visibility": "pub",
-                "type": "Option<Vec<HistoricalProducerSignerFactEntry>>",
+                "type": "Option<serde_json::Value>",
                 "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"crate::serde_absence::deserialize_non_null_optional\"\n    )]"
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
-              },
-              "pcr_private_state": {
-                "name": "pcr_private_state",
-                "visibility": "pub",
-                "type": "Option<PcrPrivateHandoffManifest>",
-                "attributes": []
-              },
-              "management_private_state": {
-                "name": "management_private_state",
-                "type": "Option<ManagementPrivateHandoffManifest>",
-                "visibility": "pub",
-                "attributes": []
               }
             }
           }
@@ -12440,55 +12275,6 @@
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"crate::serde_absence::deserialize_non_null_optional\"\n    )]"
                 ]
-              }
-            }
-          }
-        },
-        {
-          "name": "PcrPrivateHandoffManifest",
-          "schema": "authority-commit-operations.schema.json#/$defs/pcr_private_handoff_manifest",
-          "rust": {
-            "signature": "pub struct PcrPrivateHandoffManifest",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "realm_id": {
-                "name": "realm_id",
-                "visibility": "pub",
-                "type": "RealmId",
-                "attributes": []
-              },
-              "holder_account_id": {
-                "name": "holder_account_id",
-                "visibility": "pub",
-                "type": "arkret_wire::AccountId",
-                "attributes": []
-              },
-              "governance_generation": {
-                "name": "governance_generation",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": []
-              },
-              "effective_stream_head": {
-                "name": "effective_stream_head",
-                "visibility": "pub",
-                "type": "CommitStreamHead",
-                "attributes": []
-              },
-              "nonce": {
-                "name": "nonce",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "state_digest": {
-                "name": "state_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
               }
             }
           }
@@ -12951,12 +12737,6 @@
                 "name": "selector",
                 "visibility": "pub",
                 "type": "AgentInteractionExactCurrentSelector",
-                "attributes": []
-              },
-              "source_stream_ref": {
-                "name": "source_stream_ref",
-                "visibility": "pub",
-                "type": "StreamRef",
                 "attributes": []
               },
               "revision": {
@@ -14475,54 +14255,7 @@
     {
       "output": "crates/models-kernel/src/governance/generated/erasure_contracts.rs",
       "inline": true,
-      "types": [
-        {
-          "name": "ErasurePeerReceipt",
-          "schema": "erasure-receipt.schema.json#/properties/peer_receipts/items",
-          "rust": {
-            "signature": "pub struct ErasurePeerReceipt",
-            "attributes": [
-              "/// One per-peer fanout acknowledgement record maintained by the issuing server",
-              "/// (mirrors `erasure-receipt.schema.json` `peer_receipts[]`). One entry per peer",
-              "/// Station that ever held this Realm's content.",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "peer_id": {
-                "name": "peer_id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "status": {
-                "name": "status",
-                "visibility": "pub",
-                "type": "ErasurePeerStatus",
-                "attributes": []
-              },
-              "receipt_id": {
-                "name": "receipt_id",
-                "visibility": "pub",
-                "type": "Option<String>",
-                "attributes": [
-                  "#[serde(skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "acknowledged_at": {
-                "name": "acknowledged_at",
-                "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
-                "attributes": [
-                  "#[serde(skip_serializing_if = \"Option::is_none\")]",
-                  "#[serde(\n        default,\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
-                ]
-              }
-            }
-          }
-        }
-      ]
+      "types": []
     },
     {
       "output": "crates/models-collaboration/src/objects/generated/blob_contracts.rs",
@@ -14859,38 +14592,6 @@
           }
         },
         {
-          "name": "CallInvitationDeliveryView",
-          "schema": "call-invitation-operations.schema.json#/$defs/delivery_view",
-          "rust": {
-            "signature": "pub struct CallInvitationDeliveryView",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]",
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "invitation": {
-                "name": "invitation",
-                "visibility": "pub",
-                "type": "CallInvitationEnvelope",
-                "attributes": []
-              },
-              "request": {
-                "name": "request",
-                "visibility": "pub",
-                "type": "CallInvitationAdmissionRequestBody",
-                "attributes": []
-              },
-              "decision": {
-                "name": "decision",
-                "visibility": "pub",
-                "type": "CallInvitationAdmissionDecision",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
           "name": "CallInvitationJoinContext",
           "schema": "call-invitation-operations.schema.json#/$defs/invitation_join_context",
           "rust": {
@@ -15046,12 +14747,6 @@
                 "name": "selector",
                 "visibility": "pub",
                 "type": "ConsentCurrentSelector",
-                "attributes": []
-              },
-              "source_stream_ref": {
-                "name": "source_stream_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::StreamRef",
                 "attributes": []
               },
               "revision": {
@@ -16764,12 +16459,6 @@
                 "visibility": "pub",
                 "type": "arkret_wire::CommittedEventRef",
                 "attributes": []
-              },
-              "nonce": {
-                "name": "nonce",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
               }
             }
           }
@@ -17088,30 +16777,6 @@
                 "name": "recovery_begin_ref",
                 "visibility": "pub",
                 "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "expected_recovery_commit_id": {
-                "name": "expected_recovery_commit_id",
-                "visibility": "pub",
-                "type": "arkret_wire::StreamCommitId",
-                "attributes": []
-              },
-              "expected_manager_commit_id": {
-                "name": "expected_manager_commit_id",
-                "visibility": "pub",
-                "type": "arkret_wire::StreamCommitId",
-                "attributes": []
-              },
-              "expected_control_commit_id": {
-                "name": "expected_control_commit_id",
-                "visibility": "pub",
-                "type": "arkret_wire::StreamCommitId",
-                "attributes": []
-              },
-              "expected_device_generation_commit_id": {
-                "name": "expected_device_generation_commit_id",
-                "visibility": "pub",
-                "type": "arkret_wire::StreamCommitId",
                 "attributes": []
               },
               "published_method_history_evidence": {
@@ -17710,20 +17375,6 @@
                   "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]"
                 ]
               },
-              "cleanup_inventory_digest": {
-                "name": "cleanup_inventory_digest",
-                "visibility": "pub",
-                "type": "Option<arkret_wire::Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
-                ]
-              },
-              "cleanup_completed": {
-                "name": "cleanup_completed",
-                "visibility": "pub",
-                "type": "bool",
-                "attributes": []
-              },
               "inventory_blob_ref": {
                 "name": "inventory_blob_ref",
                 "visibility": "pub",
@@ -17873,10 +17524,6 @@
           "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/attestor_signing_key"
         },
         {
-          "name": "ContentScopeRetirementDeliverySigningKey",
-          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/delivery_signing_key"
-        },
-        {
           "name": "ContentRecoveryScopeCleanupSelfResponseBody",
           "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body",
           "rust": {
@@ -17897,12 +17544,6 @@
                 "name": "attestor_signing_key",
                 "visibility": "pub",
                 "type": "Option<ContentScopeRetirementSigningKey>",
-                "attributes": []
-              },
-              "delivery_signing_key": {
-                "name": "delivery_signing_key",
-                "visibility": "pub",
-                "type": "Option<ContentScopeRetirementDeliverySigningKey>",
                 "attributes": []
               }
             }
@@ -19613,12 +19254,6 @@
                 "name": "selector",
                 "visibility": "pub",
                 "type": "RealmActorKeyBackupActiveSeriesSelector",
-                "attributes": []
-              },
-              "source_stream_ref": {
-                "name": "source_stream_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::StreamRef",
                 "attributes": []
               },
               "revision": {

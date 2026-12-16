@@ -1,6 +1,5 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-// Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/service-operation-dtos.schema.json
@@ -90,15 +89,6 @@ pub struct KeyState {
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
     pub requested_scope: AgentKeyScope,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub authorized_event_ref: Option<EventId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub authorized_verification_method: Option<DidUrl>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub authorized_public_key_digest: Option<Hash>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub active_authorizations: Vec<AgentKeyAuthorizationState>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -157,6 +147,5 @@ pub struct SidecarPage {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyStateCurrentSignerEvidence {
-    pub signer_resolution_evidence_ref: SignerEvidenceRef,
     pub authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence,
 }

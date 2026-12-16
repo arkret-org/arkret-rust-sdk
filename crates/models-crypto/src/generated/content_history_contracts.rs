@@ -185,13 +185,6 @@ pub struct ContentRecoveryCheckpoint {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub restored_event_count: u64,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub cleanup_inventory_digest: Option<arkret_wire::Hash>,
-    pub cleanup_completed: bool,
     pub inventory_blob_ref: arkret_wire::BlobRef,
     #[serde(
         default,
@@ -396,7 +389,6 @@ pub struct ContentRecoveryScopeCleanupRequestBody {
     pub effective_scope: arkret_wire::ScopeRef,
     pub genesis_event_ref: arkret_wire::EventId,
     pub nonce_base64url: String,
-    pub delivery_challenge_base64url: String,
 }
 
 /// Counterpart:
@@ -514,18 +506,6 @@ pub struct ContentScopeRetirementSigningKey {
     pub public_key_base64url: arkret_wire::Base64UrlString,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/
-/// delivery_signing_key`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContentScopeRetirementDeliverySigningKey {
-    pub delivery_digest: arkret_wire::Hash,
-    pub verification_method: arkret_wire::DidUrl,
-    pub public_key_base64url: arkret_wire::Base64UrlString,
-}
-
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -538,10 +518,4 @@ pub struct ContentRecoveryScopeCleanupSelfResponseBody {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attestor_signing_key: Option<ContentScopeRetirementSigningKey>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub delivery_signing_key: Option<ContentScopeRetirementDeliverySigningKey>,
 }

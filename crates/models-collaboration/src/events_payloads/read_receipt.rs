@@ -29,9 +29,7 @@ impl ReadReceiptPolicyPayload {
 impl CurrentScopeReadReceiptPolicy {
     /// Enforce the selector/source binding after current proof verification.
     pub fn validate(&self) -> Result<()> {
-        if self.selector != CurrentSelector::ScopeReadReceiptPolicy
-            || !matches!(self.source_stream_ref, StreamRef::Realm { .. })
-        {
+        if self.selector != CurrentSelector::ScopeReadReceiptPolicy {
             return Err(WireError::Protocol(
                 "receipt policy requires its Realm stream".to_owned(),
             ));
@@ -48,11 +46,8 @@ mod tests {
 
     #[test]
     fn current_binds_the_exact_scope_and_resolves_only_its_own_defaults() {
-        let realm = "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5";
-        let scope = json!({"kind":"realm","realm_id":realm});
         let wire = json!({
             "selector":{"kind":"scope_read_receipt_policy"},
-            "source_stream_ref":scope,
             "revision":{"commit_id":"ak:stream_commit:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5","stream_position":1},
             "value":{"visibility":"private"}
         });
@@ -67,10 +62,6 @@ mod tests {
             current.value.resolved().visibility,
             ReadReceiptVisibility::Private
         );
-        let mut wrong_stream = wire.clone();
-        wrong_stream["source_stream_ref"] = json!({"kind":"realm_control","realm_id":realm});
-        let current: CurrentScopeReadReceiptPolicy = serde_json::from_value(wrong_stream).unwrap();
-        assert!(current.validate().is_err());
         let mut empty = wire;
         empty["value"] = json!({});
         let current: CurrentScopeReadReceiptPolicy = serde_json::from_value(empty).unwrap();

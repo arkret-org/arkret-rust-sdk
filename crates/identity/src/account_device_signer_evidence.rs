@@ -459,14 +459,15 @@ pub fn verify_historical_account_device_event_signature(
 /// cut.
 pub fn verify_handoff_account_device_signer_inventory(
     request: &arkret_models_kernel::authority_commit::AuthorityRealmAuthorityHandoffRequestBody,
+    entries: &[arkret_models_kernel::authority_commit::HistoricalProducerSignerFactEntry],
     imported: &[arkret_wire::CommittedEventFullView],
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
     keys: &dyn crate::realm_authority_chain::RealmAuthorityKeyDirectory,
 ) -> Result<Vec<VerifiedAccountDeviceHistoricalSignerFact>> {
     request.validate_new_handoff()?;
-    request.validate_imported_signer_facts(imported)?;
+    request.validate_imported_signer_facts(entries, imported)?;
     let mut verified = Vec::new();
-    for entry in request.historical_signer_facts.as_deref().unwrap_or(&[]) {
+    for entry in entries {
         let full = imported
             .iter()
             .find(|full| {

@@ -202,10 +202,7 @@ impl DetachedSignatureContext {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DetachedObjectSignature {
-    pub context: DetachedSignatureContext,
-    pub signature_algorithm: DetachedSignatureAlgorithm,
     pub verification_method: DidUrl,
-    pub signed_digest: Hash,
     #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     pub signature: Base64UrlString,
@@ -383,11 +380,6 @@ impl StreamCommit {
                 "non-genesis stream position requires previous_commit_ref".to_owned(),
             ));
         }
-        if self.signature.context != DetachedSignatureContext::StreamCommit {
-            return Err(WireError::Protocol(
-                "StreamCommit requires the realm commit signature context".to_owned(),
-            ));
-        }
         Ok(())
     }
 
@@ -443,35 +435,17 @@ pub struct CommitStreamHead {
 impl RealmAuthorityHandoff {
     pub fn validate_shape(&self) -> Result<()> {
         if self
-            .pcr_private_state_digest
+            .private_state_digest
             .as_ref()
-            .is_some_and(|digest| !digest.as_str().starts_with("sha256:"))
+            .is_some_and(|digest| !digest.starts_with("sha256:"))
         {
             return Err(WireError::Protocol(
-                "PCR private state digest requires fixed SHA256".into(),
-            ));
-        }
-        if self
-            .historical_signer_facts_digest
-            .as_ref()
-            .is_some_and(|digest| !digest.as_str().starts_with("sha256:"))
-        {
-            return Err(WireError::Protocol(
-                "handoff signer inventory digest requires fixed SHA256".into(),
+                "handoff private_state_digest requires fixed SHA256".into(),
             ));
         }
         if self.from_generation.checked_add(1) != Some(self.to_generation) {
             return Err(WireError::Protocol(
                 "authority handoff generations must be consecutive".to_owned(),
-            ));
-        }
-        if self.old_authority_signature.context
-            != DetachedSignatureContext::RealmAuthorityHandoffOld
-            || self.new_authority_acceptance_signature.context
-                != DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance
-        {
-            return Err(WireError::Protocol(
-                "authority handoff signatures use the wrong domain context".to_owned(),
             ));
         }
         if detached_signature_service_id(&self.old_authority_signature)? != self.from_service_id
@@ -556,7 +530,6 @@ impl RealmAuthorityCurrentAssertion {
             != (StreamRef::Realm {
                 realm_id: self.realm_id.clone(),
             })
-            || self.signature.context != DetachedSignatureContext::RealmAuthorityCurrentAssertion
             || !(22..=128).contains(&nonce_len)
         {
             return Err(WireError::Protocol(
@@ -842,10 +815,9 @@ impl RealmAuthorityBundle {
         let private_control = governance.is_principal_control();
         for transition in &self.authority_transitions {
             transition.validate_shape()?;
-            if transition.handoff.pcr_private_state_digest.is_some() != private_control {
+            if private_control && transition.handoff.private_state_digest.is_none() {
                 return Err(WireError::Protocol(
-                    "handoff private state commitment applicability differs from inception purpose"
-                        .into(),
+                    "PCR handoff requires private_state_digest commitment".into(),
                 ));
             }
             if transition.handoff.realm_id != self.realm_id
@@ -1031,10 +1003,7 @@ impl RealmStateSnapshot {
         let mut seen = std::collections::BTreeSet::new();
         for row in &self.current_state_entries {
             let CurrentState::Value {
-                selector,
-                source_stream_ref,
-                revision,
-                ..
+                selector, revision, ..
             } = row;
             if !seen.insert(crate::canonical::canonical_json_bytes(selector)?) {
                 return Err(reject());
@@ -1050,10 +1019,9 @@ impl RealmStateSnapshot {
                 (_, CurrentSelector::MemberState { .. }) if private => {
                     return Err(reject());
                 }
-                _ if *source_stream_ref == basis.stream_ref
-                    && (revision.stream_position < basis.anchor_position
-                        || (revision.stream_position == basis.anchor_position
-                            && revision.commit_id == basis.anchor_commit_ref)) => {}
+                _ if revision.stream_position < basis.anchor_position
+                    || (revision.stream_position == basis.anchor_position
+                        && revision.commit_id == basis.anchor_commit_ref) => {}
                 _ => return Err(reject()),
             }
         }
@@ -1097,7 +1065,7 @@ impl RealmStateSnapshot {
         if !basis.accepted_dependency_refs.is_empty() {
             return Err(reject());
         }
-        let CurrentState::Value { source_stream_ref, revision, value, .. } = self.current_state_entries.iter()
+        let CurrentState::Value { revision, value, .. } = self.current_state_entries.iter()
             .find(|row| matches!(row, CurrentState::Value { selector: CurrentSelector::Sidecar { realm_id: found }, .. } if found == realm_id))
             .ok_or_else(reject)?;
         if value["state"].as_str() != Some("active")
@@ -1109,16 +1077,14 @@ impl RealmStateSnapshot {
                 .and_then(|id| RealmId::new(id.to_owned()).ok())
                 .is_none()
             || self.governance_generation != 0
-            || self.signature.context != DetachedSignatureContext::RealmSnapshot
             || detached_signature_service_id(&self.signature)? != basis.account_id.station_id
-            || source_stream_ref != &basis.stream_ref
             || revision.stream_position != 0
         {
             return Err(reject());
         }
         let reference = CommittedEventRef {
             event_id: realm_id.event_id(),
-            stream_ref: source_stream_ref.clone(),
+            stream_ref: basis.stream_ref.clone(),
             commit_id: revision.commit_id.clone(),
             stream_position: revision.stream_position,
         };
@@ -1186,11 +1152,6 @@ impl MlsWelcomeDelivery {
             ));
         }
         self.effective_scope.canonical_effective_scope_key_bytes()?;
-        if self.producer_proof.context != DetachedSignatureContext::MlsWelcomeDelivery {
-            return Err(WireError::Protocol(
-                "MLS Welcome delivery requires its dedicated signature context".to_owned(),
-            ));
-        }
         Ok(())
     }
 }
@@ -3362,7 +3323,6 @@ pub struct MlsGroupValue {
 pub enum CurrentState {
     Value {
         selector: CurrentSelector,
-        source_stream_ref: StreamRef,
         revision: CurrentRevision,
         value: Value,
     },
@@ -3372,12 +3332,11 @@ impl CurrentState {
     /// Current join revision for this exact Realm and complete actor identity.
     pub fn active_realm_member_revision(
         &self,
-        parent_realm: &RealmId,
+        _parent_realm: &RealmId,
         member: &ActorId,
     ) -> Option<CurrentRevision> {
         let Self::Value {
             selector: CurrentSelector::MemberState { actor_id },
-            source_stream_ref: StreamRef::Realm { realm_id },
             revision,
             value,
         } = self
@@ -3385,7 +3344,6 @@ impl CurrentState {
             return None;
         };
         (actor_id == member
-            && realm_id == parent_realm
             && serde_json::from_value::<MemberStateValue>(value.clone())
                 .is_ok_and(|current| current.membership == MembershipState::Join))
         .then(|| revision.clone())

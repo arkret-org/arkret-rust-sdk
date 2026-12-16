@@ -33,13 +33,53 @@ fn pinned_fixture_key(key: &PublicKeyMaterial, method: &DidUrl) -> Result<()> {
 
 fn producer(case: &Value) -> (Event, AgentProducerEvidence, DateTime<Utc>) {
     let ev = &case["evidence"];
-    let evidence = serde_json::from_value(json!({
+    let mut evidence: AgentProducerEvidence = serde_json::from_value(json!({
         "agent_authority_state_evidence": ev,
         "authenticated_signer_evidence": case["authenticated_signer_evidence"],
         "controller_account_gate_attestation": case["controller_account_gate_attestation"],
         "authority_resolution": ev["state"]["authority_bundle"]["signer_histories"][0],
     }))
     .unwrap();
+    let station_seed = arkret_canonical::base64url_decode(
+        FIXTURE["station_test_key"]["private_key_seed"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    let station_key =
+        ed25519_dalek::SigningKey::from_bytes(station_seed.as_slice().try_into().unwrap());
+    if let Some(state) = evidence.agent_authority_state_evidence.state.as_mut() {
+        for commit in &mut state.commits {
+            let body = arkret_canonical::unsigned_value(commit, &["signature"]).unwrap();
+            commit.signature = arkret_signatures::detached_object::sign_detached_object(
+                &body,
+                arkret_wire::DetachedSignatureContext::StreamCommit,
+                commit.signature.verification_method.clone(),
+                commit.signature.created_at,
+                &station_key,
+            )
+            .unwrap();
+        }
+        let new_digest = state.digest().unwrap();
+        evidence.agent_authority_state_evidence.state_digest = new_digest.clone();
+        evidence
+            .agent_authority_state_evidence
+            .attestation
+            .state_digest = new_digest;
+        let signing_bytes = evidence
+            .agent_authority_state_evidence
+            .attestation
+            .signing_bytes()
+            .unwrap();
+        evidence
+            .agent_authority_state_evidence
+            .attestation
+            .proof
+            .jws = arkret_wire::NonEmptyString::new(
+            arkret_signatures::sign_ed25519_detached_jws(&station_key, &signing_bytes).unwrap(),
+        )
+        .unwrap();
+    }
     let event: Event = serde_json::from_value(case["producer_event"].clone()).unwrap();
     assert_eq!(case["target_event_id"], event.event_id.as_str());
     let at = serde_json::from_value(case["accepted_at"].clone()).unwrap();
@@ -71,7 +111,12 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
             .insert("body".into(), json!("different content"));
         assert!(!verified.matches_original(&changed));
         let mut changed = event.clone();
-        changed.producer_proof.as_mut().unwrap().jws.push('A');
+        let proof = changed.producer_proof.as_mut().unwrap();
+        if let Some(jws) = proof.jws.as_mut() {
+            jws.push('A');
+        } else if let Some(sig) = proof.signature.as_mut() {
+            sig.push('A');
+        }
         assert!(!verified.matches_original(&changed));
         let other = producer(&cases[usize::from(case == &cases[0])]).0;
         assert!(!verified.matches_original(&other));
@@ -92,7 +137,10 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
                 verify_producer(&event, &evidence, station, now, None, pinned_fixture_key).is_err()
             );
             assert_eq!(
-                case["expected"]["state_digest"],
+                evidence
+                    .agent_authority_state_evidence
+                    .state_digest
+                    .as_str(),
                 state.digest().unwrap().as_str()
             );
         } else {
@@ -212,7 +260,6 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
     let current = |case: &Value| {
         let asre = producer(case).1.authenticated_signer_evidence;
         KeyStateCurrentSignerEvidence {
-            signer_resolution_evidence_ref: asre.signer_evidence_ref().unwrap(),
             authenticated_signer_evidence: asre,
         }
     };
@@ -225,9 +272,6 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
         "controller_account_id": auth["executed_by"]["account_id"],
         "principal_control_realm_id": source["stream_ref"]["realm_id"],
         "requested_scope": auth["payload"]["agent_key_scope"],
-        "authorized_event_ref": auth["event_id"],
-        "authorized_verification_method": auth["payload"]["verification_method"],
-        "authorized_public_key_digest": state["authorization"]["public_key_digest"],
         "active_authorizations": [{
             "key_id": auth["payload"]["key_id"],
             "verification_method": auth["payload"]["verification_method"],

@@ -628,28 +628,15 @@ impl HistoryRecoveryProgress {
     }
 }
 
-fn validate_checkpoint_cleanup(
-    state: &ContentRecoveryState,
-    completed: bool,
-    blob: Option<&arkret_wire::BlobRef>,
-    digest: Option<&arkret_wire::Hash>,
-) -> Result<()> {
-    match (state, completed, blob, digest) {
-        (ContentRecoveryState::Pending, false, None, None) => Ok(()),
-        (ContentRecoveryState::Ready, true, Some(_), Some(digest)) => sha256_ref(digest),
-        _ => protocol("recovery checkpoint state and cleanup evidence disagree"),
-    }
-}
-
 impl ContentRecoveryCheckpoint {
     pub fn validate(&self) -> Result<()> {
         self.replacement.validate()?;
-        validate_checkpoint_cleanup(
-            &self.state,
-            self.cleanup_completed,
-            self.cleanup_blob_ref.as_ref(),
-            self.cleanup_inventory_digest.as_ref(),
-        )
+        match (&self.state, self.cleanup_blob_ref.as_ref()) {
+            (ContentRecoveryState::Pending, None) | (ContentRecoveryState::Ready, Some(_)) => {
+                Ok(())
+            }
+            _ => protocol("recovery checkpoint state and cleanup_blob_ref disagree"),
+        }
     }
 }
 

@@ -219,11 +219,10 @@ impl RealmJoinBootstrapAssembly {
 #[cfg(test)]
 mod tests {
     use arkret_wire::{
-        Base64UrlString, DetachedObjectSignature, DetachedSignatureAlgorithm,
-        DetachedSignatureContext, DidCoreId, DidUrl, Event, EventId, EventKind, Hash,
-        HistoryAccess, RealmAuthorityBundle, RealmAuthorityCurrentAssertion, RealmId,
-        RealmSnapshotId, RealmStateSnapshot, RequestId, RetentionAndHistoryFloor, ScopeRef,
-        StreamCommit, StreamCommitAuthorityRef, StreamCommitId,
+        Base64UrlString, DetachedObjectSignature, DetachedSignatureContext, DidCoreId, DidUrl,
+        Event, EventId, EventKind, Hash, HistoryAccess, RealmAuthorityBundle,
+        RealmAuthorityCurrentAssertion, RealmId, RealmSnapshotId, RealmStateSnapshot, RequestId,
+        RetentionAndHistoryFloor, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamCommitId,
     };
     use chrono::{TimeZone, Utc};
     use serde_json::json;
@@ -246,12 +245,9 @@ mod tests {
         }
     }
 
-    fn signature(context: DetachedSignatureContext) -> DetachedObjectSignature {
+    fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
         DetachedObjectSignature {
-            context,
-            signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
             verification_method: DidUrl::new("did:web:station.example#key-1").unwrap(),
-            signed_digest: Hash::new(format!("sha256:{}", "11".repeat(32))).unwrap(),
             created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
             signature: Base64UrlString::new("AQ").unwrap(),
         }

@@ -437,7 +437,7 @@ mod tests {
         };
         let digest = core.claim_digest().unwrap();
         for proof in &mut core.proofs {
-            proof.payload_digest = digest.clone();
+            proof.payload_digest = Some(digest.clone());
         }
         let mut claim = HandleClaim {
             schema: HandleClaim::SCHEMA.to_owned(),
@@ -456,7 +456,7 @@ mod tests {
             ),
         };
         claim.verified_at = Some(evaluated_at);
-        claim.status_proof.payload_digest = claim.status_digest().unwrap();
+        claim.status_proof.payload_digest = Some(claim.status_digest().unwrap());
         claim
     }
 
@@ -474,14 +474,14 @@ mod tests {
         audience: Option<&str>,
     ) -> PayloadProof {
         PayloadProof {
-            kind: "detached_jws".to_owned(),
             verification_method: DidUrl::new("did:webvh:z6mkfixture:issuer.example#key-1").unwrap(),
-            payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+            payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
             created_at,
             domain: Some(domain.to_owned()),
             audience: audience.map(|value| Audience::Single(value.to_owned())),
             proof_purpose: Some(purpose),
-            jws: "eyJhbGciOiJFZDI1NTE5In0..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".to_owned(),
+            signature: None,
+            jws: Some("eyJhbGciOiJFZDI1NTE5In0..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".to_owned()),
         }
     }
 

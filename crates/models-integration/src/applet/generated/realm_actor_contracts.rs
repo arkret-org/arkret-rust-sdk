@@ -221,7 +221,6 @@ pub struct RealmActorManagerAcceptanceTranscript {
 pub struct RealmActorControlHttpMetadata {
     pub actor_id: arkret_wire::ActorId,
     pub control_ref: arkret_wire::CommittedEventRef,
-    pub nonce: String,
 }
 
 /// Counterpart: `realm-actor.schema.json#/$defs/resource/properties/kind`.
@@ -312,10 +311,6 @@ pub struct RealmActorRecoveryAcceptanceTranscript {
 pub struct RealmActorControlResetPayload {
     pub target_actor_id: arkret_wire::ActorId,
     pub recovery_begin_ref: arkret_wire::CommittedEventRef,
-    pub expected_recovery_commit_id: arkret_wire::StreamCommitId,
-    pub expected_manager_commit_id: arkret_wire::StreamCommitId,
-    pub expected_control_commit_id: arkret_wire::StreamCommitId,
-    pub expected_device_generation_commit_id: arkret_wire::StreamCommitId,
     pub published_method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
 }
 

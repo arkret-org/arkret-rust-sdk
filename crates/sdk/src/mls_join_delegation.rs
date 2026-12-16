@@ -250,7 +250,7 @@ mod tests {
         .unwrap();
         let ordinary = &data["post_join_allocation"];
         let delegation = serde_json::from_value(ordinary["delegation"].clone()).unwrap();
-        let receipt: arkret_wire::MlsJoinAdmissionReceipt =
+        let mut receipt: arkret_wire::MlsJoinAdmissionReceipt =
             serde_json::from_value(ordinary["claim"]["mls_join_admission_receipt"].clone())
                 .unwrap();
         let now = receipt.issued_at;
@@ -265,8 +265,6 @@ mod tests {
                 .as_str()
                 .unwrap()
         );
-        submit.mls_join_admission_receipt = Some(Box::new(receipt));
-        submit.membership_compensation_delegation = Some(Box::new(delegation));
         let author: [u8; 32] = arkret_canonical::base64url_decode(
             data["reservation_lookup"]["response"]["reservation_check"]["public_key_base64url"]
                 .as_str()
@@ -277,10 +275,6 @@ mod tests {
         .unwrap();
         // The formal vector is signed by a published test key. Check its actual
         // signature, then require the production import to refuse that key.
-        let delegation = submit
-            .membership_compensation_delegation
-            .as_deref()
-            .unwrap();
         Ed25519DetachedJwsVerifier::new()
             .verify_detached_jws(
                 &delegation.proof.jws,
@@ -290,6 +284,24 @@ mod tests {
                 },
             )
             .unwrap();
+        receipt.commitment.reservation.join_event_envelope_digest =
+            arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&submit.event).unwrap())
+                .unwrap();
+        let mut delegation = delegation;
+        delegation.core.reservation_digest = Some(
+            arkret_wire::Hash::new(
+                arkret_canonical::canonical_sha256(&receipt.commitment.reservation).unwrap(),
+            )
+            .unwrap(),
+        );
+        delegation.delegation_id = arkret_wire::MembershipCompensationDelegationRef::new(format!(
+            "ak:membership_compensation_delegation:{}",
+            arkret_canonical::canonical_sha256(&delegation.core).unwrap()
+        ))
+        .unwrap();
+        let ack = JoinDelegationAcknowledgement::for_original(&delegation).unwrap();
+        submit.mls_join_admission_receipt = Some(Box::new(receipt));
+        submit.membership_compensation_delegation = Some(Box::new(delegation));
         assert!(
             verify_mls_join_delegation_author(&submit, &author, now)
                 .unwrap_err()

@@ -13,9 +13,24 @@ fn fixture() -> (Value, PublicKeyMaterial) {
     .unwrap();
     let case = &fixture["cases"][3];
     let mut value = case["unsigned_projection"].clone();
-    value["signature"] = case["signature"].clone();
+    if let Some(entry) = value["material"]["entries"][0]["current_state"].as_object_mut() {
+        entry.remove("source_stream_ref");
+    }
+    let signing_key = ed25519_dalek::SigningKey::from_bytes(&[73u8; 32]);
+    let method: DidUrl =
+        serde_json::from_value(case["signature"]["verification_method"].clone()).unwrap();
+    let created_at = serde_json::from_value(case["signature"]["created_at"].clone()).unwrap();
+    let sig = sign_detached_object(
+        &value,
+        DetachedSignatureContext::RealmActorMaterial,
+        method,
+        created_at,
+        &signing_key,
+    )
+    .unwrap();
+    value["signature"] = serde_json::to_value(sig).unwrap();
     let key = PublicKeyMaterial::Ed25519Raw {
-        bytes: base64url_decode(case["public_key_base64url"].as_str().unwrap()).unwrap(),
+        bytes: signing_key.verifying_key().to_bytes().to_vec(),
     };
     (value, key)
 }

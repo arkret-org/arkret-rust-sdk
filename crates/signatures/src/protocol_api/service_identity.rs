@@ -57,12 +57,9 @@ pub fn verify_registration_receipt_proof(
     let public_key = crate::proof::PublicKeyMaterial::Ed25519Raw {
         bytes: public_key.to_vec(),
     };
+    let effective_jws = receipt.proof.effective_detached_jws()?;
     Ed25519DetachedJwsVerifier
-        .verify_detached_jws(
-            &receipt.proof.jws,
-            &receipt.proof_binding_bytes()?,
-            &public_key,
-        )
+        .verify_detached_jws(&effective_jws, &receipt.proof_binding_bytes()?, &public_key)
         .map(|_| ())
         .map_err(|_| {
             Error::Protocol("service registration receipt signature is invalid".to_owned())
@@ -75,9 +72,7 @@ mod tests {
     use arkret_models_identity::service_identity::{
         CanonicalServiceUrl, ServiceDidVerificationMethod, ServiceRegistrationKey,
     };
-    use arkret_wire::{
-        Did, DidUrl, Hash, PayloadProof, ServiceKind, project_did_to_core_id, proof_kind,
-    };
+    use arkret_wire::{Did, DidUrl, Hash, PayloadProof, ServiceKind, project_did_to_core_id};
 
     use super::*;
 
@@ -104,18 +99,18 @@ mod tests {
             issued_at: "2026-07-15T00:00:01.000Z".parse().unwrap(),
             provider_id,
             proof: PayloadProof {
-                kind: proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new(format!("{provider_did}#service-key")).unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at: "2026-07-15T00:00:01.000Z".parse().unwrap(),
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: "placeholder".to_owned(),
+                signature: None,
+                jws: Some("placeholder".to_owned()),
             },
         };
         receipt.registration_receipt_id = receipt.expected_registration_receipt_id().unwrap();
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         receipt
     }
 

@@ -168,7 +168,6 @@ pub fn verify_realm_actor_backup_packet(
         .and_then(|item| item.root_context.as_ref())
         .ok_or_else(|| Error::Protocol("packet lacks its single root context".into()))?;
     if packet.actor_id.as_realm_actor_id() != Some(&admission.realm_actor_id)
-        || admission.signature.context != DetachedSignatureContext::RealmActorContentBackupAdmission
         || packet.backup_id != admission.backup_id
         || packet.ciphertext_digest != admission.ciphertext_digest
         || admission.envelope_digest.as_str() != arkret_canonical::canonical_sha256(packet)?

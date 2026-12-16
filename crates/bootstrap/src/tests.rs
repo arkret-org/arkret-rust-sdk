@@ -7,7 +7,7 @@ use arkret_models_identity::handle::HandleVisibility;
 use arkret_wire::{
     AccountId, ActorId, AuthorizationRef, DeviceId, Did, DidCoreId, DidUrl, Discoverability,
     EventKind, GenesisSalt, Hash, HistoryAccess, JoinRule, NonEmptyString, ProducerEventProof,
-    RealmId, ScopeRef, TrustDomainId, project_did_to_core_id, proof_kind,
+    RealmId, ScopeRef, TrustDomainId, project_did_to_core_id,
 };
 
 use crate::{
@@ -73,21 +73,14 @@ fn self_principal_input() -> SelfPrincipalPcrCreateInput {
 }
 
 fn attach_test_proof(event: &mut arkret_wire::AuthoredEvent, verification_method: &str) {
-    let event_digest = Hash::new(
-        event
-            .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
-            .unwrap(),
-    )
-    .unwrap();
     event.attach_proof(ProducerEventProof {
-        kind: proof_kind::DETACHED_JWS.to_owned(),
         verification_method: DidUrl::new(verification_method).unwrap(),
-        event_digest,
         created_at: event.created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: "eyJhbGciOiJFZERTQSJ9..AA".to_owned(),
+        signature: None,
+        jws: Some("eyJhbGciOiJFZERTQSJ9..AA".to_owned()),
     });
 }
 

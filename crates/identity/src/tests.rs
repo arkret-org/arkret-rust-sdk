@@ -809,21 +809,24 @@ fn did_resolver_verifies_event_proof_from_did_document_key() {
     .unwrap();
     let builder = arkret_signatures::EventProofBuilder::new();
     let canonical_bytes = builder.envelope_bytes(&event).unwrap();
+    let event_digest =
+        Hash::new(arkret_canonical::canonical::sha256_digest(&canonical_bytes)).unwrap();
     let mut proof = ProducerEventProof {
-        kind: "detached_jws".to_owned(),
         verification_method,
-        event_digest: Hash::new(arkret_canonical::canonical::sha256_digest(&canonical_bytes))
-            .unwrap(),
         created_at: Utc::now(),
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: String::new(),
+        signature: None,
+        jws: None,
     };
     // Spec §6: the detached JWS signs the canonical proof binding object,
     // not the raw event bytes. `actor_id` is the Event envelope actor.
-    let binding_bytes = proof.canonical_binding_bytes(&event.actor_id).unwrap();
-    proof.jws = arkret_signatures::jws::sign_jws_ed25519(&binding_bytes, &signing_key).unwrap();
+    let binding_bytes = proof
+        .canonical_binding_bytes(&event_digest, &event.actor_id)
+        .unwrap();
+    proof.jws =
+        Some(arkret_signatures::jws::sign_jws_ed25519(&binding_bytes, &signing_key).unwrap());
 
     let verified = verify_event_proof_with_did_resolver(
         &event,
@@ -866,21 +869,24 @@ fn did_resolver_binds_event_proof_to_executed_by_when_present() {
     );
     let builder = arkret_signatures::EventProofBuilder::new();
     let canonical_bytes = builder.envelope_bytes(&event).unwrap();
+    let event_digest =
+        Hash::new(arkret_canonical::canonical::sha256_digest(&canonical_bytes)).unwrap();
     let mut proof = ProducerEventProof {
-        kind: "detached_jws".to_owned(),
         verification_method,
-        event_digest: Hash::new(arkret_canonical::canonical::sha256_digest(&canonical_bytes))
-            .unwrap(),
         created_at: Utc::now(),
         domain: None,
         audience: None,
         proof_purpose: None,
-        jws: String::new(),
+        signature: None,
+        jws: None,
     };
     // Binding object actor_id is the Event envelope `actor_id` (here
     // `controller`), even though the controller binding uses `executed_by`.
-    let binding_bytes = proof.canonical_binding_bytes(&event.actor_id).unwrap();
-    proof.jws = arkret_signatures::jws::sign_jws_ed25519(&binding_bytes, &signing_key).unwrap();
+    let binding_bytes = proof
+        .canonical_binding_bytes(&event_digest, &event.actor_id)
+        .unwrap();
+    proof.jws =
+        Some(arkret_signatures::jws::sign_jws_ed25519(&binding_bytes, &signing_key).unwrap());
 
     let verified = verify_event_proof_with_did_resolver(
         &event,

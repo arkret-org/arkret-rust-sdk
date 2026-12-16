@@ -183,13 +183,13 @@ mod tests {
             "status":status, "issued_at":arkret_canonical::format_timestamp_canonical(at),
             "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::days(90)),
             "issuer_id":"ak:did_core:web:registry.example",
-            "proof":{"kind":arkret_wire::proof_kind::DETACHED_JWS,"verification_method":"did:web:registry.example#key",
+            "proof":{"verification_method":"did:web:registry.example#key",
             "payload_digest":format!("sha256:{}", "0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(at),
             "jws":signer.sign_detached_jws(b"pending")}
         })).unwrap();
         receipt.registration_receipt_id = receipt.expected_receipt_id().unwrap();
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
-        receipt.proof.jws = signer.sign_detached_jws(&receipt.proof_signing_bytes().unwrap());
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
+        receipt.proof.jws = Some(signer.sign_detached_jws(&receipt.proof_signing_bytes().unwrap()));
         receipt.validate().unwrap();
         OrganizationRegistrationResponseBody {
             registration_receipt: receipt,
@@ -335,8 +335,8 @@ mod tests {
             "verification_method":proof.verification_method,"created_at":proof.created_at});
         let bytes = arkret_canonical::canonical_json_bytes(&transcript).unwrap();
         proof.payload_digest =
-            arkret_wire::Hash::new(arkret_canonical::sha256_digest(&bytes)).unwrap();
-        proof.jws = signer.sign_detached_jws(&bytes);
+            Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(&bytes)).unwrap());
+        proof.jws = Some(signer.sign_detached_jws(&bytes));
         request.validate().unwrap();
         for variant in 0..5 {
             let mut response = output.clone();
@@ -358,12 +358,12 @@ mod tests {
             }
             let r = &mut response.registration_receipt;
             r.registration_receipt_id = r.expected_receipt_id().unwrap();
-            r.proof.payload_digest = r.expected_payload_digest().unwrap();
+            r.proof.payload_digest = Some(r.expected_payload_digest().unwrap());
             let registry = arkret_signatures::Ed25519DetachedJwsSigner::from_seed(
                 [27; 32],
                 "did:web:registry.example#key".to_owned(),
             );
-            r.proof.jws = registry.sign_detached_jws(&r.proof_signing_bytes().unwrap());
+            r.proof.jws = Some(registry.sign_detached_jws(&r.proof_signing_bytes().unwrap()));
             response.validate().unwrap();
             let (client, capture) = reply(serde_json::to_value(response).unwrap()).await;
             assert_eq!(

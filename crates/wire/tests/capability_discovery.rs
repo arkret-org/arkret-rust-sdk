@@ -45,7 +45,7 @@ fn alternate_carrier_membership_is_typed() {
 
 #[test]
 fn station_http_core_current_advertises_service_resolution() {
-    let bundle = operation_bundle_descriptor("ak.operation_bundle.station.http_core_current.v1")
+    let bundle = operation_bundle_descriptor("ak.operation_bundle.station.http_core_active.v1")
         .expect("Station HTTP core bundle must be registered");
 
     assert_eq!(bundle.service_kind, ServiceKind::Station);
@@ -56,17 +56,13 @@ fn station_http_core_current_advertises_service_resolution() {
 }
 
 #[test]
-fn station_device_pairing_handoff_bundle_closes_all_three_open_operations() {
+fn station_device_pairing_handoff_bundle_closes_open_read_operations() {
     let bundle =
-        operation_bundle_descriptor("ak.operation_bundle.station.device_pairing_handoff.v1")
-            .expect("Station device-pairing handoff bundle must be registered");
+        operation_bundle_descriptor("ak.operation_bundle.station.device_pairing_handoff_read.v1")
+            .expect("Station device-pairing handoff read bundle must be registered");
 
     assert_eq!(bundle.service_kind, ServiceKind::Station);
-    assert_eq!(bundle.members.len(), 3);
-    assert!(bundle.contains(
-        ServiceOperationId::OpenDevicePairingCommandStageV1,
-        BindingKind::HttpJson,
-    ));
+    assert_eq!(bundle.members.len(), 2);
     assert!(bundle.contains(
         ServiceOperationId::OpenDevicePairingReadResolveV1,
         BindingKind::HttpJson,
@@ -96,9 +92,10 @@ fn current_station_bundles_have_exact_optional_members() {
         assert!(bundle.contains(member, BindingKind::HttpJson));
     }
     let pairing =
-        operation_bundle_descriptor("ak.operation_bundle.station.account_gate_pairing.v1").unwrap();
+        operation_bundle_descriptor("ak.operation_bundle.station.account_gate_pairing_current.v1")
+            .unwrap();
     assert_eq!(pairing.service_kind, ServiceKind::Station);
-    assert_eq!(pairing.members.len(), 2);
+    assert_eq!(pairing.members.len(), 3);
     assert!(pairing.contains(
         ServiceOperationId::GateAccountCommandFinalizeDevicePairingV1,
         BindingKind::HttpJson,

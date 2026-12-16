@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=35, special_forms=15, actions=145, approval_carriers=4, schemas=240,
+// Entries: id_kinds=35, special_forms=15, actions=145, approval_carriers=4, schemas=237,
 // account_data_patterns=23
 
 use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
@@ -3239,6 +3239,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/applet-install-authoring.schema.json",
     },
     SchemaDescriptor {
+        schema_id: SchemaId::APPLET_INSTALL_INTENT_V1,
+        file: "schemas/applet-install-authoring.schema.json",
+    },
+    SchemaDescriptor {
         schema_id: SchemaId::APPLET_INSTALL_OPERATIONS_V1,
         file: "schemas/applet-install-operations.schema.json",
     },
@@ -3427,10 +3431,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/did-binding-contracts.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::DID_WEBVH_WITNESS_RECEIPT_V1,
-        file: "schemas/did-webvh-witness-receipt.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::DIRECT_CONVERSATION_OPERATIONS_V1,
         file: "schemas/direct-conversation-operations.schema.json",
     },
@@ -3461,10 +3461,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::ERASURE_RECEIPT_OPERATIONS_V1,
         file: "schemas/erasure-receipt-operations.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::ERASURE_VERIFICATION_STUB_V1,
-        file: "schemas/erasure-verification-stub.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::EVENT_V1,
@@ -3573,10 +3569,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::KEYS_OPERATIONS_V1,
         file: "schemas/keys-operations.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::MANAGEMENT_REVIEW_OPERATIONS_V1,
-        file: "schemas/management-review-operations.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::MEDIA_ICE_CONFIGURATION_RESPONSE_BODY_V1,
@@ -3913,10 +3905,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::SEARCH_SERVICE_V1,
         file: "schemas/search-service.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::SECURITY_ROTATION_LOCAL_COMMIT_V1,
-        file: "schemas/security-transaction.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::SECURITY_TRANSACTION_V1,

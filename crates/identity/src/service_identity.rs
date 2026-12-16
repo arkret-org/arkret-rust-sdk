@@ -601,7 +601,7 @@ mod tests {
         ServiceWebvhInceptionOperation,
     };
     use arkret_wire::{
-        Did, DidCoreId, DidUrl, Hash, PayloadProof, ServiceKind, project_did_to_core_id, proof_kind,
+        Did, DidCoreId, DidUrl, Hash, PayloadProof, ServiceKind, project_did_to_core_id,
     };
     use chrono::{DateTime, Utc};
     use rand_core::SeedableRng;
@@ -696,18 +696,18 @@ mod tests {
             issued_at: "2026-07-15T00:00:01.000Z".parse().unwrap(),
             provider_id,
             proof: PayloadProof {
-                kind: proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new(format!("{provider_did}#service-key")).unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at: "2026-07-15T00:00:01.000Z".parse().unwrap(),
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: "placeholder".to_owned(),
+                signature: None,
+                jws: Some("placeholder".to_owned()),
             },
         };
         receipt.registration_receipt_id = receipt.expected_registration_receipt_id().unwrap();
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         receipt.proof = arkret_signatures::service_identity::sign_registration_receipt_proof(
             &receipt,
             &ed25519_dalek::SigningKey::from_bytes(&[11; 32]),
@@ -886,7 +886,8 @@ mod tests {
         );
         current_receipt.registration_receipt_id =
             current_receipt.expected_registration_receipt_id().unwrap();
-        current_receipt.proof.payload_digest = current_receipt.expected_payload_digest().unwrap();
+        current_receipt.proof.payload_digest =
+            Some(current_receipt.expected_payload_digest().unwrap());
         current_receipt.proof =
             arkret_signatures::service_identity::sign_registration_receipt_proof(
                 &current_receipt,
@@ -1063,21 +1064,21 @@ mod tests {
             issued_at,
             provider_id: project_did_to_core_id(&provider_did).unwrap(),
             proof: PayloadProof {
-                kind: proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new(format!(
                     "{provider_did}#{PROVIDER_ASSERTION_FRAGMENT}"
                 ))
                 .unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at: issued_at,
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                jws: "placeholder".to_owned(),
+                signature: None,
+                jws: Some("placeholder".to_owned()),
             },
         };
         receipt.registration_receipt_id = receipt.expected_registration_receipt_id().unwrap();
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         receipt.proof = arkret_signatures::service_identity::sign_registration_receipt_proof(
             &receipt,
             &ed25519_dalek::SigningKey::from_bytes(provider_assertion_seed),

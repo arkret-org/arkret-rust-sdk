@@ -455,7 +455,7 @@ mod event_proof {
     use arkret_signatures::{
         Ed25519DetachedJwsVerifier, EventProofBuilder, sign_ed25519_detached_jws,
     };
-    use arkret_wire::{EventId, RealmId, ScopeRef, proof_kind};
+    use arkret_wire::{EventId, RealmId, ScopeRef};
     use chrono::TimeZone;
 
     use super::*;
@@ -493,15 +493,17 @@ mod event_proof {
             .expect("canonical envelope bytes")
     }
 
+    fn event_digest(event: &Event) -> Hash {
+        Hash::new(arkret_canonical::canonical::sha256_digest(envelope_bytes(
+            event,
+        )))
+        .expect("valid digest")
+    }
+
     /// A proof whose `jws` still has to be filled in.
-    fn unsigned_proof(event: &Event) -> ProducerEventProof {
+    fn unsigned_proof(_event: &Event) -> ProducerEventProof {
         ProducerEventProof {
-            kind: proof_kind::DETACHED_JWS.to_owned(),
             verification_method: verification_method(),
-            event_digest: Hash::new(arkret_canonical::canonical::sha256_digest(envelope_bytes(
-                event,
-            )))
-            .expect("valid digest"),
             created_at: arkret_canonical::canonical::normalize_timestamp_canonical(
                 Utc.with_ymd_and_hms(2026, 4, 26, 0, 0, 0)
                     .single()
@@ -510,7 +512,8 @@ mod event_proof {
             domain: None,
             audience: None,
             proof_purpose: None,
-            jws: String::new(),
+            signature: None,
+            jws: None,
         }
     }
 
@@ -519,9 +522,9 @@ mod event_proof {
     fn signed_proof(event: &Event) -> ProducerEventProof {
         let mut proof = unsigned_proof(event);
         let binding_bytes = proof
-            .canonical_binding_bytes(&event.actor_id)
+            .canonical_binding_bytes(&event_digest(event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = sign_ed25519_detached_jws(&signing_key(), &binding_bytes).expect("sign");
+        proof.jws = Some(sign_ed25519_detached_jws(&signing_key(), &binding_bytes).expect("sign"));
         proof
     }
 
@@ -587,8 +590,10 @@ mod event_proof {
         let event = event();
         let envelope = envelope_bytes(&event);
         let mut proof = unsigned_proof(&event);
-        let binding_bytes = proof.canonical_binding_bytes(&event.actor_id).unwrap();
-        proof.jws = sign_ed25519_detached_jws(&fixture_key, &binding_bytes).unwrap();
+        let binding_bytes = proof
+            .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
+            .unwrap();
+        proof.jws = Some(sign_ed25519_detached_jws(&fixture_key, &binding_bytes).unwrap());
         let public_key = PublicKeyMaterial::Ed25519Raw {
             bytes: fixture_key.verifying_key().as_bytes().to_vec(),
         };
@@ -626,7 +631,7 @@ mod event_proof {
             assert!(matches!(
                 verify_event_proof_with_binding(
                     &ProducerEventProof {
-                        jws: "malformed-jws".to_owned(),
+                        jws: Some("malformed-jws".to_owned()),
                         ..proof.clone()
                     },
                     &envelope,
@@ -651,7 +656,7 @@ mod event_proof {
         let event = event();
         let bytes = envelope_bytes(&event);
         let mut proof = unsigned_proof(&event);
-        proof.jws = sign_ed25519_detached_jws(&signing_key(), &bytes).expect("sign");
+        proof.jws = Some(sign_ed25519_detached_jws(&signing_key(), &bytes).expect("sign"));
 
         let error = verify_event_proof_with_binding(&proof, &bytes, &event.actor_id, &accepted)
             .unwrap_err();
@@ -662,7 +667,7 @@ mod event_proof {
         // ...while the generic detached-JWS primitive happily accepts it,
         // which is exactly the relaxation this API exists to prevent.
         Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(&proof.jws, &bytes, &public_key())
+            .verify_detached_jws(proof.jws.as_deref().unwrap(), &bytes, &public_key())
             .expect("the generic profile verifies the envelope-bytes signature");
     }
 
@@ -675,12 +680,12 @@ mod event_proof {
         let event = event();
         let mut proof = unsigned_proof(&event);
         let binding_bytes = proof
-            .canonical_binding_bytes(&event.actor_id)
+            .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = detached_jws_with_header(
+        proof.jws = Some(detached_jws_with_header(
             serde_json::json!({"alg": "Ed25519", "kid": verification_method().as_str()}),
             &binding_bytes,
-        );
+        ));
 
         let error = verify_event_proof_with_binding(
             &proof,
@@ -696,7 +701,7 @@ mod event_proof {
         // The generic profile accepts the very same JWS — proving the
         // header hygiene is genuinely stricter here, not incidentally so.
         Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(&proof.jws, &binding_bytes, &public_key())
+            .verify_detached_jws(proof.jws.as_deref().unwrap(), &binding_bytes, &public_key())
             .expect("the generic profile accepts a `kid` header");
     }
 
@@ -707,9 +712,12 @@ mod event_proof {
         let event = event();
         let mut proof = unsigned_proof(&event);
         let binding_bytes = proof
-            .canonical_binding_bytes(&event.actor_id)
+            .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = detached_jws_with_header(serde_json::json!({"alg": "ES256"}), &binding_bytes);
+        proof.jws = Some(detached_jws_with_header(
+            serde_json::json!({"alg": "ES256"}),
+            &binding_bytes,
+        ));
 
         let error = verify_event_proof_with_binding(
             &proof,
@@ -723,7 +731,7 @@ mod event_proof {
             "an unsupported protected header algorithm must be rejected, got {error}"
         );
         let generic_error = Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(&proof.jws, &binding_bytes, &public_key())
+            .verify_detached_jws(proof.jws.as_deref().unwrap(), &binding_bytes, &public_key())
             .unwrap_err();
         assert!(
             matches!(generic_error, arkret_signatures::VerifierError::Backend(_)),
@@ -738,12 +746,12 @@ mod event_proof {
         let event = event();
         let mut proof = unsigned_proof(&event);
         let binding_bytes = proof
-            .canonical_binding_bytes(&event.actor_id)
+            .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = detached_jws_with_header(
+        proof.jws = Some(detached_jws_with_header(
             serde_json::json!({"alg": "Ed25519", "crit": ["b64"]}),
             &binding_bytes,
-        );
+        ));
         assert!(
             verify_event_proof_with_binding(
                 &proof,
@@ -956,9 +964,7 @@ fn high_profile() -> FreshnessProfile {
         risk_tier: crate::binding::DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(3_600_000),
-        stale_grace_ms: None,
         hard_expiry_ms: Some(86_400_000),
-        stale_behavior: crate::binding::StaleBehavior::SynchronousRefreshOrFailClosed,
     }
 }
 

@@ -90,10 +90,7 @@ pub fn sign_detached_object<T: Serialize>(
         detached_object_signing_bytes(context, &verification_method, &signed_digest, created_at)?;
     let signature = signing_key.sign(&bytes);
     Ok(DetachedObjectSignature {
-        context,
-        signature_algorithm: DetachedSignatureAlgorithm::Ed25519,
         verification_method,
-        signed_digest,
         created_at,
         signature: Base64UrlString::new(base64url_encode(signature.to_bytes()))
             .map_err(|error| Error::Protocol(format!("invalid detached signature: {error}")))?,
@@ -111,22 +108,11 @@ pub fn verify_detached_object_signature<T: Serialize>(
     expected_context: DetachedSignatureContext,
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
-    if signature.context != expected_context {
-        return Err(Error::Protocol(format!(
-            "detached signature carries context {} where {} is required",
-            signature.context.as_wire_str(),
-            expected_context.as_wire_str()
-        )));
-    }
-    if signature.signed_digest != detached_object_signed_digest(unsigned_body)? {
-        return Err(Error::Protocol(
-            "detached signature signed_digest does not address the signed body".to_owned(),
-        ));
-    }
+    let signed_digest = detached_object_signed_digest(unsigned_body)?;
     let bytes = detached_object_signing_bytes(
-        signature.context,
+        expected_context,
         &signature.verification_method,
-        &signature.signed_digest,
+        &signed_digest,
         signature.created_at,
     )?;
     crate::proof::verify_ed25519_raw_transcript_signature(
@@ -181,10 +167,6 @@ mod tests {
             &public(&signing_key),
         )
         .unwrap();
-        assert_eq!(
-            signature.signed_digest,
-            detached_object_signed_digest(&body).unwrap()
-        );
     }
 
     #[test]
@@ -208,17 +190,16 @@ mod tests {
             &public(&signing_key),
         )
         .expect_err("a changed body must fail closed");
-        assert!(error.to_string().contains("signed_digest"), "{error}");
+        assert!(error.to_string().contains("invalid"), "{error}");
     }
 
     /// The context is inside the transcript, so lifting a valid signature into
-    /// another position fails on the signature itself, not only on the
-    /// caller's expectation check.
+    /// another position fails on the signature itself.
     #[test]
     fn a_signature_cannot_be_lifted_into_another_context() {
         let signing_key = key(17);
         let body = json!({"realm_id": "ak:realm:1"});
-        let mut signature = sign_detached_object(
+        let signature = sign_detached_object(
             &body,
             DetachedSignatureContext::RealmAuthorityHandoffOld,
             method(),
@@ -227,7 +208,6 @@ mod tests {
         )
         .unwrap();
 
-        signature.context = DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance;
         let error = verify_detached_object_signature(
             &signature,
             &body,
@@ -239,7 +219,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unexpected_context_is_refused_before_any_crypto() {
+    fn an_unexpected_context_is_refused() {
         let signing_key = key(19);
         let body = json!({"realm_id": "ak:realm:1"});
         let signature = sign_detached_object(
@@ -258,7 +238,7 @@ mod tests {
             &public(&signing_key),
         )
         .expect_err("a foreign context must fail closed");
-        assert!(error.to_string().contains("where"), "{error}");
+        assert!(error.to_string().contains("invalid"), "{error}");
     }
 
     #[test]

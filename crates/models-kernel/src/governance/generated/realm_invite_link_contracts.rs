@@ -19,7 +19,6 @@ pub enum RealmInviteLinkProofAlgorithm {
 #[serde(deny_unknown_fields)]
 pub struct RealmInviteLinkProof {
     pub signature_algorithm: RealmInviteLinkProofAlgorithm,
-    pub transcript_digest: arkret_wire::Hash,
     pub signature: String,
 }
 
@@ -75,7 +74,6 @@ pub struct RealmInviteLinkRevokePayload {
 #[serde(deny_unknown_fields)]
 pub struct RealmInviteLinkAcceptPayload {
     pub realm_invite_link_id: arkret_wire::RealmInviteLinkId,
-    pub subject_account_id: arkret_wire::AccountId,
     pub request_id: arkret_wire::RequestId,
     pub link_proof: RealmInviteLinkProof,
     #[serde(

@@ -333,10 +333,6 @@ impl AppletAuthorityMaterialResponseBody {
                 if registration_seen
                     || row.selector.applet_id != *applet
                     || row.selector.service_id != self.service_id
-                    || row.source_stream_ref
-                        != (arkret_wire::StreamRef::Realm {
-                            realm_id: request.effective_scope.require_realm_id()?.clone(),
-                        })
                 {
                     return Err(WireError::Protocol(
                         "Applet material includes an unrelated registration current".into(),
@@ -562,8 +558,7 @@ fn validate_present_current_states_for_scope(
         heads.push(effective_stream_head);
         if let crate::exact_current_state::ExactCurrentState::CapabilityGrant(grant) = entry
             && (grant.value.id != grant.selector.grant_id
-                || grant.value.realm_id.as_ref() != Some(realm)
-                || grant.source_stream_ref != grant_stream)
+                || grant.value.realm_id.as_ref() != Some(realm))
         {
             return Err(WireError::Protocol(
                 "Applet material grant selector, Realm or stream differs from its value or scope"
@@ -815,18 +810,6 @@ mod authority_material_current_tests {
             )
             .is_err()
         );
-        let mut other_realm = present.clone();
-        other_realm["current_state"]["source_stream_ref"]["realm_id"] =
-            json!(arkret_wire::RealmId::from_event_id(
-                &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [99; 32])
-            ));
-        assert!(
-            validate_present_current_states_for_scope(
-                &scope,
-                &decode(&json!([other_realm])).unwrap()
-            )
-            .is_err()
-        );
         let mut other_generation = present.clone();
         other_generation["governance_generation"] = json!(
             (arkret_canonical::serde_helpers::parse_uint64_decimal_value(
@@ -887,7 +870,7 @@ mod authority_material_current_tests {
             "status":"present", "governance_generation":"0",
             "effective_stream_head":{"stream_ref":stream, "commit_id":commit,"stream_position":9},
             "current_state":{"selector":{"kind":"capability_grant","grant_id":grant_id},
-                "source_stream_ref":stream,"revision":{"commit_id":commit,"stream_position":9},"value":grant}
+                "revision":{"commit_id":commit,"stream_position":9},"value":grant}
         });
         let scope = arkret_wire::ScopeRef::Realm { realm_id: realm };
         validate_present_current_states_for_scope(&scope, &decode(&json!([value])).unwrap())
@@ -896,23 +879,11 @@ mod authority_material_current_tests {
             arkret_canonical::DigestSuite::Sha256,
             [85; 32],
         ));
-        let foreign_scope = arkret_wire::ScopeRef::Realm {
-            realm_id: foreign.clone(),
-        };
+        let foreign_scope = arkret_wire::ScopeRef::Realm { realm_id: foreign };
         assert!(
             validate_present_current_states_for_scope(
                 &foreign_scope,
                 &decode(&json!([value])).unwrap()
-            )
-            .is_err()
-        );
-        let mut wrong_source = value.clone();
-        wrong_source["current_state"]["source_stream_ref"] =
-            json!(arkret_wire::StreamRef::Realm { realm_id: foreign });
-        assert!(
-            validate_present_current_states_for_scope(
-                &scope,
-                &decode(&json!([wrong_source])).unwrap()
             )
             .is_err()
         );

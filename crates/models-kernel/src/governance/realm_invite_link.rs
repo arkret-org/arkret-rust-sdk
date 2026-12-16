@@ -190,11 +190,9 @@ pub fn realm_invite_link_proof_bytes(
 }
 
 impl RealmInviteLinkProof {
-    pub fn validate_transcript(&self, bytes: &[u8]) -> Result<()> {
+    pub fn validate_transcript(&self, _bytes: &[u8]) -> Result<()> {
         let signature = arkret_canonical::base64url_decode(&self.signature)?;
-        if self.transcript_digest != arkret_wire::Hash::new(arkret_canonical::sha256_digest(bytes))?
-            || signature.len() != 64
-            || arkret_canonical::base64url_encode(&signature) != self.signature
+        if signature.len() != 64 || arkret_canonical::base64url_encode(&signature) != self.signature
         {
             return Err(WireError::Protocol(
                 "invalid Realm invite link possession proof".into(),

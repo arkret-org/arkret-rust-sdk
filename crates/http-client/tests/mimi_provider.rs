@@ -34,7 +34,7 @@ fn scope() -> ScopeRef {
     }
 }
 fn proof() -> PayloadProof {
-    serde_json::from_value(json!({"kind":"detached_jws","verification_method":"did:web:alice.example#device-1", "payload_digest":format!("sha256:{}","0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(chrono::Utc::now()),"domain":"ak:trust_domain:station.example","audience":"ak:did_core:web:station.example","jws":"pending"})).unwrap()
+    serde_json::from_value(json!({"verification_method":"did:web:alice.example#device-1", "payload_digest":format!("sha256:{}","0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(chrono::Utc::now()),"domain":"ak:trust_domain:station.example","audience":"ak:did_core:web:station.example","jws":"pending"})).unwrap()
 }
 fn trust_domain() -> arkret_wire::TrustDomainId {
     "ak:trust_domain:testing.example".parse().unwrap()
@@ -87,13 +87,15 @@ fn key_material_fixture_keeps_milliseconds_at_whole_seconds() {
 }
 fn request_consent() -> MimiRequestConsentRequestBody {
     let mut v:MimiRequestConsentRequestBody=serde_json::from_value(json!({"requester_actor_id":actor(),"holder_account_id":AccountId::new(core("bob"),core("station")),"purpose":"voice_call","proofs":[proof()]})).unwrap();
-    v.proofs[0].payload_digest = v.payload_digest().unwrap();
-    v.proofs[0].jws = arkret_signatures::jws::sign_jws_ed25519(
-        &v.unsigned_proof_binding_bytes(&v.proofs[0].unsigned())
-            .unwrap(),
-        &SigningKey::from_bytes(&[4; 32]),
-    )
-    .unwrap();
+    v.proofs[0].payload_digest = Some(v.payload_digest().unwrap());
+    v.proofs[0].jws = Some(
+        arkret_signatures::jws::sign_jws_ed25519(
+            &v.unsigned_proof_binding_bytes(&v.proofs[0].unsigned())
+                .unwrap(),
+            &SigningKey::from_bytes(&[4; 32]),
+        )
+        .unwrap(),
+    );
     v
 }
 fn update_consent() -> MimiUpdateConsentRequestBody {
@@ -133,13 +135,15 @@ fn update_consent() -> MimiUpdateConsentRequestBody {
         reason: None,
         expires_at: None,
     };
-    v.signature.payload_digest = v.payload_digest().unwrap();
-    v.signature.jws = arkret_signatures::jws::sign_jws_ed25519(
-        &v.unsigned_signature_binding_bytes(&v.signature.unsigned())
-            .unwrap(),
-        &SigningKey::from_bytes(&[4; 32]),
-    )
-    .unwrap();
+    v.signature.payload_digest = Some(v.payload_digest().unwrap());
+    v.signature.jws = Some(
+        arkret_signatures::jws::sign_jws_ed25519(
+            &v.unsigned_signature_binding_bytes(&v.signature.unsigned())
+                .unwrap(),
+            &SigningKey::from_bytes(&[4; 32]),
+        )
+        .unwrap(),
+    );
     v
 }
 fn room_request() -> MimiRoomUpdateRequestBody {
@@ -346,9 +350,9 @@ async fn submit_message_retries_the_same_original_with_the_home_provider_signatu
     .unwrap();
     let event = event.into_event();
     let request = serde_json::from_value(json!({
-        "sender_actor_id":event.actual_signer(),"sender_endpoint":{"kind":"device","device_id":device},
         "event_submission":{"event":event}
-    })).unwrap();
+    }))
+    .unwrap();
     let response = json!({"delivery":{"status":"rejected"}});
     let (client, handle) = server(vec![(503, json!({})), (200, response)]);
     let client = client

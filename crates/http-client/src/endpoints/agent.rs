@@ -137,10 +137,7 @@ impl Client {
             || signer.signer_kind != arkret_models_identity::AuthenticatedSignerKind::Agent
             || signer.subject_id.as_str() != agent_id
             || signer.verification_method != view.verification_method
-            || view
-                .current_signer_evidence
-                .validate_against(&view.current_signer_evidence.signer_resolution_evidence_ref)
-                .is_err()
+            || signer.signer_evidence_ref().is_err()
         {
             return Err(Error::Protocol(
                 "Agent runtime projection differs from its signer evidence".to_owned(),
@@ -291,7 +288,6 @@ fn require_runtime_key(
         || jwk
             .kid()
             .is_some_and(|kid| kid.as_str() != connection.verification_method.as_str())
-        || !root.matches_ref(&view.current_signer_evidence.signer_resolution_evidence_ref)?
         || raw.as_deref() != Some(local_key.as_slice())
     {
         return Err(Error::Protocol(
@@ -404,7 +400,6 @@ mod tests {
             "verification_method":connection.verification_method,
             "authorized_event_ref":connection.authorized_event_ref,
             "current_signer_evidence":{
-                "signer_resolution_evidence_ref":root.signer_evidence_ref().unwrap(),
                 "authenticated_signer_evidence":root
             }
         }))
@@ -419,10 +414,6 @@ mod tests {
         let evidence = &mut changed.current_signer_evidence;
         evidence.authenticated_signer_evidence.authority_commit_id =
             arkret_wire::StreamCommitId::from_digest([1; 32]);
-        evidence.signer_resolution_evidence_ref = evidence
-            .authenticated_signer_evidence
-            .signer_evidence_ref()
-            .unwrap();
         assert!(require_runtime_key(&changed, &connection, &local).is_err());
     }
 

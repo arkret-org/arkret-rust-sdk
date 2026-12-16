@@ -746,7 +746,7 @@ pub struct SecurityRotationLocalCommit {
 
 impl SecurityRotationLocalCommit {
     pub fn validate(&self) -> Result<()> {
-        if self.schema != SchemaId::SECURITY_ROTATION_LOCAL_COMMIT_V1 {
+        if self.schema != "ak.schema.security_rotation_local_commit.v1" {
             return protocol("security rotation local commit schema is invalid");
         }
         require_sha256("prepared_plan_digest", &self.prepared_plan_digest)

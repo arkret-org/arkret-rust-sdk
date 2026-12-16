@@ -18,7 +18,6 @@ fn attachment() -> Value {
         "content_key_salt": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
         "producer": fixture["kats"][0]["context"]["producer"],
         "key_commitment": format!("sha256:{}", "77".repeat(32)),
-        "nonce_prefix": "AAAAAAAAAAAAAAAAAAAAAAAAAA",
         "segment_bytes": 262144,
         "size_bytes": 300000,
         "media_type": "text/markdown"

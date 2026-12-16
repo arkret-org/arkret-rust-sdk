@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use arkret_identity::binding::{
     DidBindingPurpose, DidBindingStatus, DidFreshnessRiskTier, FreshnessProfile, LimitedTrust,
-    StaleBehavior, VerifiedDidBinding, VerifiedDidBindingDocumentInput,
+    VerifiedDidBinding, VerifiedDidBindingDocumentInput,
 };
 use arkret_identity::binding_digest::{DidBindingEvidenceReceipt, MethodEvidence};
 use arkret_identity::binding_store::{
@@ -145,9 +145,7 @@ fn freshness_profile() -> FreshnessProfile {
         risk_tier: DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(1_800_000),
-        stale_grace_ms: None,
         hard_expiry_ms: Some(86_400_000),
-        stale_behavior: StaleBehavior::SynchronousRefreshOrFailClosed,
     }
 }
 
@@ -311,9 +309,7 @@ fn a_stale_binding_blocks_a_fresh_authority_call_but_not_a_low_risk_one() {
         risk_tier: DidFreshnessRiskTier::Low,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(1_800_000),
-        stale_grace_ms: None,
         hard_expiry_ms: Some(86_400_000),
-        stale_behavior: StaleBehavior::AcceptedWithoutNetwork,
     };
     resolve_and_verify_binding(&relaxed_spy, &relaxed_store, &relaxed, now).expect("first resolve");
     assert_eq!(relaxed_spy.calls(), 1);

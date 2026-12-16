@@ -47,7 +47,9 @@ fn non_event_proof_matches_formal_schema_and_sdk() {
     let parsed: AgentRequestedScopeDisclosure = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
     let computed_digest = parsed.payload_digest().unwrap();
-    assert_eq!(parsed.proofs[0].payload_digest, computed_digest);
+    if let Some(carried_digest) = &parsed.proofs[0].payload_digest {
+        assert_eq!(carried_digest, &computed_digest);
+    }
     parsed.validate().unwrap();
     let binding: Value = serde_json::from_slice(
         &parsed

@@ -62,8 +62,6 @@ pub enum CallInvitationSendStatus {
 pub enum CallInvitationAdmissionPhase {
     #[serde(rename = "product_delivery")]
     ProductDelivery,
-    #[serde(rename = "media_token")]
-    MediaToken,
 }
 
 /// Counterpart:
@@ -175,16 +173,6 @@ pub struct CallInvitationAdmissionDecision {
     pub proof: CallInvitationAdmissionProof,
 }
 
-/// Counterpart: `call-invitation-operations.schema.json#/$defs/delivery_view`.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct CallInvitationDeliveryView {
-    pub invitation: CallInvitationEnvelope,
-    pub request: CallInvitationAdmissionRequestBody,
-    pub decision: CallInvitationAdmissionDecision,
-}
-
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/invitation_join_context`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -256,7 +244,6 @@ pub struct ConsentCurrentSelector {
 #[serde(deny_unknown_fields)]
 pub struct CurrentConsent {
     pub selector: ConsentCurrentSelector,
-    pub source_stream_ref: arkret_wire::StreamRef,
     pub revision: arkret_wire::CurrentRevision,
     pub value: crate::consent_operations::ConsentValue,
 }

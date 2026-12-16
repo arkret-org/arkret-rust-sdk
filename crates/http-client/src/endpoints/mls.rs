@@ -181,7 +181,7 @@ impl Client {
         let response: MlsRemovalTargetsReadResponseBody = self
             .send_operation(Operation::SelfMlsReadRemovalTargetsV1, request)
             .await?;
-        response.validate_for_request(request, chrono::Utc::now())?;
+        response.validate_for_request(request)?;
         Ok(response)
     }
 
@@ -195,7 +195,7 @@ impl Client {
         let response: MlsRemovalTargetsReadResponseBody = self
             .send_operation(Operation::PeerMlsReadRemovalTargetsV1, request)
             .await?;
-        response.validate_for_request(request, chrono::Utc::now())?;
+        response.validate_for_request(request)?;
         Ok(response)
     }
 }

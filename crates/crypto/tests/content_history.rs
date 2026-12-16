@@ -356,8 +356,13 @@ fn closed_models_reject_missing_scheme_unknown_strategy_and_fake_ready() {
     let mut coordinate = f["kat"]["root_context"].clone();
     coordinate["encryption_backup_strategy"] = serde_json::json!("ak.encryption_backup.unknown.v1");
     assert!(serde_json::from_value::<ContentRootContext>(coordinate).is_err());
+    let mut raw_checkpoint = f["recovery_checkpoint"].clone();
+    if let Some(obj) = raw_checkpoint.as_object_mut() {
+        obj.remove("cleanup_completed");
+        obj.remove("cleanup_inventory_digest");
+    }
     let mut checkpoint: arkret_models_crypto::ContentRecoveryCheckpoint =
-        serde_json::from_value(f["recovery_checkpoint"].clone()).unwrap();
+        serde_json::from_value(raw_checkpoint).unwrap();
     checkpoint.validate().unwrap();
     checkpoint.cleanup_blob_ref = None;
     assert!(checkpoint.validate().is_err());

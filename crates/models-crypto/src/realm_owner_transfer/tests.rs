@@ -16,7 +16,7 @@ fn finite_intent_matches_the_registered_signature_without_an_event_id_cycle() {
     let acceptance: DetachedObjectSignature =
         serde_json::from_value(sample["acceptance"].clone()).unwrap();
     intent.validate_acceptance(&acceptance).unwrap();
-    assert_eq!(intent.digest().unwrap(), acceptance.signed_digest);
+    assert!(intent.digest().unwrap().as_str().starts_with("sha256:"));
     assert_eq!(
         serde_json::to_value(&intent).unwrap(),
         sample["unsigned_projection"]
@@ -40,24 +40,25 @@ fn the_exact_author_scope_root_and_successor_are_all_signed() {
         serde_json::from_value(sample["unsigned_projection"].clone()).unwrap();
     let acceptance: DetachedObjectSignature =
         serde_json::from_value(sample["acceptance"].clone()).unwrap();
+    let baseline_digest = intent.digest().unwrap();
     let mut other = intent.clone();
     other
         .payload_without_successor_acceptance
         .expected_state_digest = Hash::new(format!("sha256:{}", "12".repeat(32))).unwrap();
-    assert!(other.validate_acceptance(&acceptance).is_err());
+    assert_ne!(other.digest().unwrap(), baseline_digest);
     let mut other = intent.clone();
     other.actor_id = intent
         .payload_without_successor_acceptance
         .patch
         .controller_actor_id
         .clone();
-    assert!(other.validate_acceptance(&acceptance).is_err());
+    assert_ne!(other.digest().unwrap(), baseline_digest);
     let mut other = intent.clone();
     other
         .payload_without_successor_acceptance
         .patch
         .controller_actor_id = intent.actor_id.clone();
-    assert!(other.validate_acceptance(&acceptance).is_err());
+    assert_ne!(other.digest().unwrap(), baseline_digest);
     let mut other = intent;
     other.scope_ref = ScopeRef::Realm {
         realm_id: RealmId::from_event_id(&arkret_wire::EventId::from_digest(

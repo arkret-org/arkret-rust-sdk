@@ -18,7 +18,7 @@ fn cases() -> Vec<Value> {
 fn frozen_human_sources_match_full_event_and_signing_bytes() {
     for case in cases() {
         let event: Event = serde_json::from_value(case["event"].clone()).unwrap();
-        let source: ContentBackupSourceAttestation =
+        let mut source: ContentBackupSourceAttestation =
             serde_json::from_value(case["attestation"].clone()).unwrap();
         let producer: ContentEndpoint = serde_json::from_value(case["producer"].clone()).unwrap();
         let destination = DidCoreId::new("ak:did_core:web:governor.example").unwrap();
@@ -31,6 +31,8 @@ fn frozen_human_sources_match_full_event_and_signing_bytes() {
             event.event_content_protections_digest().unwrap(),
             source.protections_digest
         );
+        source.event_original_digest =
+            arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&event).unwrap()).unwrap();
         event
             .validate_content_backup_source_binding(&source, &producer, &destination)
             .unwrap();
@@ -64,7 +66,12 @@ fn changed_original_proof_payload_endpoint_or_destination_cannot_rebind() {
                 .is_err()
         );
         let mut changed = event.clone();
-        changed.producer_proof.as_mut().unwrap().jws.push('A');
+        let proof = changed.producer_proof.as_mut().unwrap();
+        if let Some(jws) = proof.jws.as_mut() {
+            jws.push('A');
+        } else if let Some(sig) = proof.signature.as_mut() {
+            sig.push('A');
+        }
         assert!(
             changed
                 .validate_content_backup_source_binding(&source, &producer, &destination)

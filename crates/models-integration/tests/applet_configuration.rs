@@ -68,10 +68,6 @@ fn configuration_transcripts_match_formal_signature_vectors() {
         .unwrap();
     outcome.validate_for(&request.intent).unwrap();
     assert_eq!(
-        hex(&request.signature_payload().unwrap()),
-        command["payload_hex"]
-    );
-    assert_eq!(
         hex(&outcome.signature_payload().unwrap()),
         result["payload_hex"]
     );
@@ -91,8 +87,8 @@ fn handoff_refresh_preserves_intent_and_changes_the_signed_command() {
         refreshed.intent.digest().unwrap()
     );
     assert_ne!(
-        request.signature_payload().unwrap(),
-        refreshed.signature_payload().unwrap()
+        request.governance_generation,
+        refreshed.governance_generation
     );
     refreshed.governance_generation = request.intent.governance_generation - 1;
     assert!(

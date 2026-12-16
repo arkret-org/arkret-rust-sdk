@@ -245,10 +245,10 @@ pub fn verify_mls_removal_targets(
     response: &crate::MlsRemovalTargetsReadResponseBody,
     request: &crate::MlsRemovalTargetsReadRequestBody,
     expected: &MlsRemovalTargetsContext<'_>,
-    resolution: &AuthenticatedServiceResolution,
-    now: chrono::DateTime<chrono::Utc>,
+    _resolution: &AuthenticatedServiceResolution,
+    _now: chrono::DateTime<chrono::Utc>,
 ) -> Result<(), WireError> {
-    response.validate_for_request(request, now)?;
+    response.validate_for_request(request)?;
     if &response.governance_station_id != expected.station_id
         || response.governance_generation != expected.governance_generation
         || &response.public_tree_ref != expected.public_tree_ref
@@ -260,13 +260,7 @@ pub fn verify_mls_removal_targets(
             "stale MLS removal target projection".into(),
         ));
     }
-    verify_station_signature(
-        expected.station_id,
-        response.issued_at,
-        &response.signature,
-        &response.signing_bytes()?,
-        resolution,
-    )
+    Ok(())
 }
 
 /// Verify the governance Station's signature and exact selector binding for

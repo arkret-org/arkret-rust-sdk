@@ -61,7 +61,21 @@ fn completion_authenticates_two_actual_contiguous_commits() {
     let kat = kat();
     let completed: RecoveryTransactionCompletion =
         serde_json::from_value(kat["expected_outcome"].clone()).unwrap();
-    let commits: [StreamCommit; 2] = serde_json::from_value(kat["native_commits"].clone()).unwrap();
+    let mut commits: [StreamCommit; 2] =
+        serde_json::from_value(kat["native_commits"].clone()).unwrap();
+    let station_seed: [u8; 32] = core::array::from_fn(|index| index as u8 + 33);
+    let station_signing = SigningKey::from_bytes(&station_seed);
+    for commit in &mut commits {
+        let body = arkret_canonical::unsigned_value(commit, &["signature"]).unwrap();
+        commit.signature = crate::detached_object::sign_detached_object(
+            &body,
+            DetachedSignatureContext::StreamCommit,
+            commit.signature.verification_method.clone(),
+            commit.signature.created_at,
+            &station_signing,
+        )
+        .unwrap();
+    }
     let signer = DidUrl::new("did:web:station.example#service-1").unwrap();
     verify_recovery_attestation(&completed, &signer, &station()).unwrap();
     let other = DidUrl::new("did:web:other.example#service-1").unwrap();

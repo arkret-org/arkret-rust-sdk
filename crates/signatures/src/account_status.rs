@@ -26,9 +26,10 @@ pub fn verify_account_status_record(
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
     record.validate_shape()?;
+    let effective_jws = record.proof.effective_detached_jws()?;
     Ed25519DetachedJwsVerifier::new()
         .verify_detached_jws(
-            &record.proof.jws,
+            &effective_jws,
             &record.canonical_proof_binding_bytes()?,
             public_key,
         )
@@ -54,9 +55,10 @@ pub fn verify_account_status_receipt(
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
     receipt.validate_shape()?;
+    let effective_jws = receipt.proof.effective_detached_jws()?;
     Ed25519DetachedJwsVerifier::new()
         .verify_detached_jws(
-            &receipt.proof.jws,
+            &effective_jws,
             &receipt.canonical_proof_binding_bytes()?,
             public_key,
         )

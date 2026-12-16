@@ -79,10 +79,7 @@ pub fn structural_stream_commit_at(
         )),
         committed_at,
         signature: crate::DetachedObjectSignature {
-            context: crate::DetachedSignatureContext::StreamCommit,
-            signature_algorithm: crate::DetachedSignatureAlgorithm::Ed25519,
             verification_method,
-            signed_digest: Hash::new(format!("sha256:{}", "3".repeat(64))).unwrap(),
             created_at: committed_at,
             signature: crate::Base64UrlString::new("c2lnbmF0dXJl".to_owned()).unwrap(),
         },

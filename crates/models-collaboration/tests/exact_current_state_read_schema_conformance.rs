@@ -149,13 +149,13 @@ fn moderation_never_written_is_rejected_by_schema_and_sdk() {
 }
 
 #[test]
-fn missing_source_stream_is_rejected_by_schema_and_sdk() {
+fn extra_source_stream_is_rejected_by_schema_and_sdk() {
     let fixture = fixture();
     let mut value = moderation_outcome(&fixture);
-    value["current_state"]
-        .as_object_mut()
-        .unwrap()
-        .remove("source_stream_ref");
+    value["current_state"]["source_stream_ref"] = json!({
+        "kind": "realm",
+        "realm_id": "ak:realm:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
+    });
     assert!(!schema_accepts(
         "#/$defs/exact_current_state_read_response_body",
         &value
@@ -184,18 +184,6 @@ fn stale_or_mismatched_same_cut_response_fails_closed() {
     future_revision["current_state"]["revision"]["stream_position"] = json!(13);
     let outcome: ExactCurrentStateReadResponseBody =
         serde_json::from_value(future_revision).unwrap();
-    assert!(outcome.validate_for_request(&request, 4).is_err());
-
-    let mut other_stream = value.clone();
-    other_stream["current_state"]["source_stream_ref"] = json!({
-        "kind": "realm",
-        "realm_id": "ak:realm:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9"
-    });
-    assert!(schema_accepts(
-        "#/$defs/exact_current_state_read_response_body",
-        &other_stream
-    ));
-    let outcome: ExactCurrentStateReadResponseBody = serde_json::from_value(other_stream).unwrap();
     assert!(outcome.validate_for_request(&request, 4).is_err());
 
     let mut wrong_head_commit = value;

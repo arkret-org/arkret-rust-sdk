@@ -281,10 +281,10 @@ impl AgentPairingBootstrap {
 // agent-operations.schema.json#/$defs/key_state/properties/current_signer_evidence.
 
 impl KeyStateCurrentSignerEvidence {
-    /// Compare the carried content address with the recomputed and expected references.
+    /// Compare the recomputed content address against the expected reference.
     pub fn validate_against(&self, expected_ref: &SignerEvidenceRef) -> Result<()> {
         let recomputed = self.authenticated_signer_evidence.signer_evidence_ref()?;
-        if recomputed != self.signer_resolution_evidence_ref || &recomputed != expected_ref {
+        if &recomputed != expected_ref {
             return Err(WireError::Protocol(
                 "Agent signer evidence reference does not address its carried evidence".to_owned(),
             ));
@@ -310,9 +310,6 @@ impl KeyState {
         let has_evidence = self.current_signer_evidence.is_some();
         if has_evidence != self.current_key_authorization.is_some()
             || has_evidence == self.active_authorizations.is_empty()
-            || has_evidence != self.authorized_event_ref.is_some()
-            || has_evidence != self.authorized_verification_method.is_some()
-            || has_evidence != self.authorized_public_key_digest.is_some()
         {
             return Err(WireError::Protocol(
                 "active Agent key state must carry its complete signer evidence and reference"
@@ -320,7 +317,9 @@ impl KeyState {
             ));
         }
         if let Some(evidence) = &self.current_signer_evidence {
-            evidence.validate_against(&evidence.signer_resolution_evidence_ref)?;
+            let _ = evidence
+                .authenticated_signer_evidence
+                .signer_evidence_ref()?;
             let source = self.current_key_authorization.as_ref().ok_or_else(|| {
                 WireError::Protocol("active Agent key source is absent".to_owned())
             })?;
@@ -365,9 +364,6 @@ impl KeyState {
                         realm_id: self.principal_control_realm_id.clone(),
                     })
                 || commit.event_ref != event.event_id
-                || self.authorized_event_ref.as_ref() != Some(&event.event_id)
-                || self.authorized_verification_method.as_ref() != Some(&key.verification_method)
-                || self.authorized_public_key_digest.as_ref() != Some(&key.public_key_digest)
                 || key.agent_id != self.agent_id
                 || key.controller_principal_id != self.controller_account_id.principal_id
                 || evidence.authenticated_signer_evidence.authority_commit_id != commit.commit_id
@@ -689,7 +685,7 @@ mod tests {
         for (name, value) in fields {
             assert_eq!(value, &receipt[name]);
         }
-        let mut key: KeyState = serde_json::from_value(serde_json::json!({
+        let key: KeyState = serde_json::from_value(serde_json::json!({
             "agent_id":principal,
             "controller_account_id":target.controller_account_id,
             "principal_control_realm_id":target.principal_control_realm_id,
@@ -698,8 +694,6 @@ mod tests {
         }))
         .unwrap();
         assert!(target.connection(&key).unwrap().is_none());
-        key.authorized_event_ref = Some(target.principal_control_realm_id.event_id());
-        assert!(target.connection(&key).is_err());
         for status in ["awaiting_controller_event", "awaiting_pcr_genesis"] {
             receipt["status"] = serde_json::json!(status);
             assert!(serde_json::from_value::<AgentProvisionComplete>(receipt.clone()).is_err());
@@ -923,11 +917,12 @@ impl AgentRuntimeTargetConfig {
         let Some(source) = &key.current_key_authorization else {
             return Ok(None);
         };
-        let Some(method) = &key.authorized_verification_method else {
+        let Some(evidence) = &key.current_signer_evidence else {
             return Err(WireError::Protocol(
-                "Agent authorization omitted the method".into(),
+                "Agent authorization omitted signer evidence".into(),
             ));
         };
+        let method = &evidence.authenticated_signer_evidence.verification_method;
         let connection = AgentRuntimeConnectionConfig {
             station_base_url: self.station_base_url.clone(),
             auth_base_url: self.auth_base_url.clone(),

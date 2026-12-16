@@ -25,9 +25,10 @@ pub fn verify_push_registration_installation_receipt(
 ) -> Result<(), WireError> {
     receipt.validate_for_handoff(request, source_station_id, destination_gateway_id)?;
     let binding = receipt.proof_binding_bytes()?;
+    let effective_jws = receipt.proof.effective_detached_jws()?;
     Ed25519DetachedJwsVerifier::new()
         .verify_detached_jws(
-            &receipt.proof.jws,
+            &effective_jws,
             &binding,
             &PublicKeyMaterial::Ed25519Raw {
                 bytes: verifying_key.to_bytes().to_vec(),
@@ -85,22 +86,23 @@ mod tests {
             destination_gateway_id: destination_gateway_id.clone(),
             stored_at,
             proof: PayloadProof {
-                kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
                 verification_method: DidUrl::new("did:web:gateway.example#push-receipt-key")
                     .unwrap(),
-                payload_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
+                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
                 created_at: stored_at,
                 domain: None,
                 audience: Some(Audience::Single(source_station_id.as_str().to_owned())),
                 proof_purpose: None,
-                jws: "pending..signature".to_owned(),
+                signature: None,
+                jws: Some("pending..signature".to_owned()),
             },
         };
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         let signing_key = SigningKey::from_bytes(&[61; 32]);
-        receipt.proof.jws =
+        receipt.proof.jws = Some(
             sign_ed25519_detached_jws(&signing_key, &receipt.proof_binding_bytes().unwrap())
-                .unwrap();
+                .unwrap(),
+        );
         (
             request,
             receipt,
@@ -127,9 +129,10 @@ mod tests {
     fn rejects_binding_tampering_before_detached_jws_verification() {
         let (request, mut receipt, source, destination, signing_key) = fixture();
         receipt.registration_id = PushRegistrationId::new("other_registration_0123456789").unwrap();
-        let last = receipt.proof.jws.pop().unwrap();
-        receipt.proof.jws.push(if last == 'A' { 'B' } else { 'A' });
-        receipt.proof.payload_digest = receipt.expected_payload_digest().unwrap();
+        let jws = receipt.proof.jws.as_mut().unwrap();
+        let last = jws.pop().unwrap();
+        jws.push(if last == 'A' { 'B' } else { 'A' });
+        receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         let error = verify_push_registration_installation_receipt(
             &receipt,
             &request,
@@ -149,8 +152,9 @@ mod tests {
     #[test]
     fn rejects_signature_tampering_and_wrong_gateway_key() {
         let (request, mut receipt, source, destination, signing_key) = fixture();
-        let last = receipt.proof.jws.pop().unwrap();
-        receipt.proof.jws.push(if last == 'A' { 'B' } else { 'A' });
+        let jws = receipt.proof.jws.as_mut().unwrap();
+        let last = jws.pop().unwrap();
+        jws.push(if last == 'A' { 'B' } else { 'A' });
         assert!(
             verify_push_registration_installation_receipt(
                 &receipt,

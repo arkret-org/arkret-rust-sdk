@@ -1324,10 +1324,7 @@ mod managed_scope_tests {
             }
         }
         assert!(
-            applet_managed_device_scope_rule(
-                ServiceOperationId::SelfManagementReviewCommandRequestV1
-            )
-            .is_none()
+            applet_managed_device_scope_rule(ServiceOperationId::SelfAccountReadViewerV1).is_none()
         );
     }
 

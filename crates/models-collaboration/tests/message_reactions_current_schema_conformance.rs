@@ -34,12 +34,14 @@ fn sdk_accepts(value: &Value) -> bool {
         .is_some_and(|row| match row {
             CurrentState::Value {
                 selector: CurrentSelector::MessageReactions { target_ref },
-                source_stream_ref,
                 revision,
                 value,
             } => serde_json::from_value::<MessageReactionsCurrentValue>(value)
                 .ok()
                 .is_some_and(|current| {
+                    let source_stream_ref = arkret_wire::StreamRef::Realm {
+                        realm_id: REALM.parse().unwrap(),
+                    };
                     let head = CommitStreamHead {
                         stream_ref: source_stream_ref.clone(),
                         stream_position: revision.stream_position,
@@ -74,7 +76,7 @@ fn row() -> Value {
         "commit_id":arkret_wire::StreamCommitId::from_digest([seed;32]),"stream_ref":{"kind":"realm","realm_id":REALM},"stream_position":position})
     };
     json!({"selector":{"kind":"message_reactions","target_ref":TARGET},
-        "source_stream_ref":{"kind":"realm","realm_id":REALM},"revision":{"commit_id":COMMIT,"stream_position":9},
+        "revision":{"commit_id":COMMIT,"stream_position":9},
         "value":{"entries":[
             {"actor_id":actor("ak:did_core:web:a-station.example"),"key":"+1","source":source(0x21,1)},
             {"actor_id":actor("ak:did_core:web:b-station.example"),"key":"+1","source":source(0x42,2)}]}})
@@ -85,9 +87,11 @@ fn current(value: &Value) -> MessageReactionsCurrentValue {
 fn revision(value: &Value) -> CurrentRevision {
     serde_json::from_value(value["revision"].clone()).unwrap()
 }
-fn head(value: &Value) -> CommitStreamHead {
+fn head(_value: &Value) -> CommitStreamHead {
     CommitStreamHead {
-        stream_ref: serde_json::from_value(value["source_stream_ref"].clone()).unwrap(),
+        stream_ref: arkret_wire::StreamRef::Realm {
+            realm_id: REALM.parse().unwrap(),
+        },
         stream_position: 12,
         commit_id: arkret_wire::StreamCommitId::from_digest([0x77; 32]),
     }

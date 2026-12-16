@@ -15,9 +15,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::objects::mimi::{
-    MimiCiphertext, MimiConsentPurpose, MimiDelivery, MimiDeliveryStatus, MimiFailure,
-    MimiIdentifier, MimiIdentifierMatch, MimiNotification, MimiNotificationRouting,
-    MimiOhttpContext, MimiOpaquePayload, MimiRoomUpdate,
+    MimiConsentPurpose, MimiDelivery, MimiDeliveryStatus, MimiFailure, MimiIdentifier,
+    MimiIdentifierMatch, MimiNotification, MimiNotificationRouting, MimiOhttpContext,
+    MimiRoomUpdate,
 };
 
 impl MimiRoomUpdateRequestBody {
@@ -349,9 +349,7 @@ fn mimi_proof_binding_bytes(
 
 #[cfg(test)]
 mod tests {
-    use arkret_wire::{
-        Audience, DidCoreId, DidUrl, EventId, RealmId, ScopeRef, proof_kind, test_support,
-    };
+    use arkret_wire::{Audience, DidCoreId, DidUrl, EventId, RealmId, ScopeRef, test_support};
     use chrono::TimeZone;
     use serde_json::json;
 
@@ -379,16 +377,16 @@ mod tests {
 
     fn fixture_proof() -> PayloadProof {
         PayloadProof {
-            kind: proof_kind::DETACHED_JWS.to_owned(),
             verification_method: DidUrl::new("did:web:alice.example#device-1").unwrap(),
-            payload_digest: Hash::new(format!("sha256:{}", "ab".repeat(32))).unwrap(),
+            payload_digest: Some(Hash::new(format!("sha256:{}", "ab".repeat(32))).unwrap()),
             created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
             domain: Some("ak:trust_domain:station.example".to_owned()),
             audience: Some(Audience::Single(
                 "ak:did_core:web:station.example".to_owned(),
             )),
             proof_purpose: None,
-            jws: "eyJhbGciOiJFZERTQSJ9..c2ln".to_owned(),
+            signature: None,
+            jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
         }
     }
 
@@ -494,7 +492,7 @@ mod tests {
         let mut unsigned = body;
         unsigned.proofs = Vec::new();
         let mut proof = fixture_proof();
-        proof.payload_digest = unsigned.payload_digest().unwrap();
+        proof.payload_digest = Some(unsigned.payload_digest().unwrap());
 
         let bytes = unsigned
             .unsigned_proof_binding_bytes(&proof.unsigned())
@@ -606,7 +604,7 @@ mod tests {
 
     #[test]
     fn mimi_removal_cannot_synthesize_a_decision_when_another_scope_exists() {
-        use arkret_wire::{ConsentScope, CurrentRevision, StreamCommitId, StreamRef};
+        use arkret_wire::{ConsentScope, CurrentRevision, StreamCommitId};
 
         use crate::call_invitation::{
             ConsentCurrentSelector, ConsentCurrentSelectorKind, CurrentConsent,
@@ -637,9 +635,6 @@ mod tests {
                     kind: ConsentCurrentSelectorKind::Consent,
                     peer_id: peer.clone(),
                 },
-                source_stream_ref: StreamRef::Realm {
-                    realm_id: request.consent_event.event.require_realm_id().unwrap(),
-                },
                 revision: revision.clone(),
                 value: ConsentValue {
                     permissions: serde_json::from_value(permissions.clone()).unwrap(),
@@ -657,7 +652,7 @@ mod tests {
 
     #[test]
     fn mimi_replacement_binds_exact_current_and_preserves_unrelated_optional_members() {
-        use arkret_wire::{ConsentScope, CurrentRevision, StreamCommitId, StreamRef};
+        use arkret_wire::{ConsentScope, CurrentRevision, StreamCommitId};
 
         use crate::call_invitation::{
             ConsentCurrentSelector, ConsentCurrentSelectorKind, CurrentConsent,
@@ -671,7 +666,7 @@ mod tests {
             commit_id: StreamCommitId::from_digest([17; 32]),
             stream_position: 7,
         };
-        let current=CurrentConsent{selector:ConsentCurrentSelector{kind:ConsentCurrentSelectorKind::Consent,peer_id:peer.clone()},source_stream_ref:StreamRef::Realm{realm_id:request.consent_event.event.require_realm_id().unwrap()},revision:revision.clone(),value:ConsentValue{permissions:serde_json::from_value(json!([{"consent_scope":"voice_call","expires_at":"2020-01-01T00:00:00.000Z"},{"consent_scope":"presence","constraints":[],"reason":""}])).unwrap()}};
+        let current=CurrentConsent{selector:ConsentCurrentSelector{kind:ConsentCurrentSelectorKind::Consent,peer_id:peer.clone()},revision:revision.clone(),value:ConsentValue{permissions:serde_json::from_value(json!([{"consent_scope":"voice_call","expires_at":"2020-01-01T00:00:00.000Z"},{"consent_scope":"presence","constraints":[],"reason":""}])).unwrap()}};
         let replacement = |permissions: Value| json!({"peer":{"kind":"actor","actor_id":peer},"expected_commit_id":revision.commit_id,"permissions":permissions});
         request.consent_event = consent_event(
             EventKind::ConsentReplace,
@@ -734,7 +729,7 @@ mod tests {
             serde_json::from_value(update_consent_value("accept", EventKind::ConsentReplace))
                 .unwrap();
         let mut proof = fixture_proof();
-        proof.payload_digest = body.payload_digest().unwrap();
+        proof.payload_digest = Some(body.payload_digest().unwrap());
 
         let bytes = body
             .unsigned_signature_binding_bytes(&proof.unsigned())
@@ -755,7 +750,7 @@ mod tests {
         // digest that no longer matches the unsigned body is refused rather
         // than silently re-derived.
         let mut stale = proof;
-        stale.payload_digest = Hash::new(format!("sha256:{}", "cd".repeat(32))).unwrap();
+        stale.payload_digest = Some(Hash::new(format!("sha256:{}", "cd".repeat(32))).unwrap());
         assert!(
             body.unsigned_signature_binding_bytes(&stale.unsigned())
                 .is_err()
@@ -766,7 +761,6 @@ mod tests {
 impl MimiSubmitMessageRequestBody {
     /// Verify all bindings which depend only on the signed original and the two Stations.
     pub fn validate_for_stations(&self, source: &DidCoreId, governor: &DidCoreId) -> Result<()> {
-        use arkret_wire::EndpointId::{AgentRuntime, Device};
         self.event_submission.validate()?;
         let event = &self.event_submission.event;
         let invalid = |s: &str| WireError::Protocol(s.to_owned());
@@ -780,74 +774,60 @@ impl MimiSubmitMessageRequestBody {
                 | EventKind::RelationCreate
                 | EventKind::RelationUpdate
                 | EventKind::RelationTombstone
-        ) || event.actual_signer() != &self.sender_actor_id
-        {
+        ) {
             return Err(invalid("MIMI requires an allowed participant-signed Event"));
         }
-        let proof = event
+        let sender_actor_id = event.actual_signer();
+        let _proof = event
             .producer_proof
             .as_ref()
             .ok_or_else(|| invalid("missing MIMI Event proof"))?;
         let remote = source != governor;
-        if let Some(account) = self.sender_actor_id.as_account_id() {
+        if let Some(account) = sender_actor_id.as_account_id() {
             if &account.station_id != source {
                 return Err(invalid("MIMI source differs from the producer Station"));
             }
-        } else if remote
-            || self.sender_actor_id.as_realm_actor_id().is_none()
-            || !matches!(self.sender_endpoint, Device { .. })
-        {
+        } else if remote || sender_actor_id.as_realm_actor_id().is_none() {
             return Err(invalid("MIMI Realm Device requires its local governor"));
         }
-        let is_device = match &self.sender_endpoint {
-            Device { device_id }
-                if proof
-                    .verification_method
-                    .as_str()
-                    .split_once('#')
-                    .map(|(_, f)| f)
-                    == Some(device_id.as_str()) =>
-            {
-                true
-            }
-            AgentRuntime {
-                verification_method,
-            } if verification_method == &proof.verification_method => false,
-            _ => return Err(invalid("MIMI endpoint differs from the signed Event")),
-        };
-        if self.producer_device_evidence.is_some() != (remote && is_device)
-            || self.producer_agent_evidence.is_some() != (remote && !is_device)
-        {
+        if self.producer_device_evidence.is_some() && self.producer_agent_evidence.is_some() {
             return Err(invalid(
-                "MIMI producer evidence differs from its route or endpoint",
+                "MIMI request cannot carry both device and agent producer evidence",
             ));
         }
+        if !remote
+            && (self.producer_device_evidence.is_some() || self.producer_agent_evidence.is_some())
+        {
+            return Err(invalid(
+                "same-Station MIMI request must omit cross-Station producer evidence",
+            ));
+        }
+        if remote
+            && self.producer_device_evidence.is_none()
+            && self.producer_agent_evidence.is_none()
+        {
+            return Err(invalid(
+                "cross-Station MIMI request requires producer evidence",
+            ));
+        }
+        let is_device = self.producer_agent_evidence.is_none();
         let slot = event
             .payload
             .get("encrypted_content")
             .or_else(|| event.payload.get("encrypted_payload"));
-        if self.content_backup_source.is_some() != (remote && slot.is_some())
-            || self.ciphertext.is_some() != slot.is_some()
-            || self.epoch.is_some() != slot.is_some()
+        if self.content_backup_source.is_some() != (remote && is_device && slot.is_some())
             || (event.payload.contains_key("encrypted_metadata") && slot.is_none())
         {
             return Err(invalid(
                 "MIMI encrypted slot carriers differ from the original",
             ));
         }
-        if let (Some(slot), Some(ciphertext)) = (slot, self.ciphertext.as_ref()) {
-            let bytes = arkret_canonical::canonical_json_bytes(slot)?;
-            let envelope: arkret_models_crypto::EncryptedEnvelope =
-                serde_json::from_value(slot.clone())?;
-            if self.mls_group_id.as_ref() != Some(&event.scope_ref.canonical_mls_group_id()?)
-                || self.epoch != Some(envelope.encryption_context.epoch())
-                || ciphertext.payload.as_str() != arkret_canonical::base64url_encode(&bytes)
-                || ciphertext.ciphertext_digest.as_str() != arkret_canonical::sha256_digest(&bytes)
-            {
-                return Err(invalid(
-                    "MIMI ciphertext or epoch differs from the original encrypted slot",
-                ));
-            }
+        if slot.is_some()
+            && self.mls_group_id.as_ref() != Some(&event.scope_ref.canonical_mls_group_id()?)
+        {
+            return Err(invalid(
+                "MIMI mls_group_id differs from the original encrypted slot",
+            ));
         }
         Ok(())
     }
@@ -1112,14 +1092,13 @@ pub struct MimiProxyDownloadRequestBody {
 
 #[cfg(test)]
 mod mimi_relay_tests {
-    use arkret_wire::{AccountId, DidCoreId, DidUrl, proof_kind};
+    use arkret_wire::{AccountId, DidCoreId, DidUrl};
     use chrono::TimeZone;
     use serde_json::json;
 
     use super::*;
 
     const EVENT: &str = "ak:event:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const DEVICE: &str = "ak:device:0198ff00-0000-7000-8000-000000000001";
     const DIGEST: &str = "sha256:1111111111111111111111111111111111111111111111111111111111111111";
 
     fn identifier_query_request_value() -> Value {
@@ -1137,16 +1116,16 @@ mod mimi_relay_tests {
         body.validate().unwrap();
         assert_eq!(serde_json::to_value(&body).unwrap(), value);
         let proof = PayloadProof {
-            kind: proof_kind::DETACHED_JWS.to_owned(),
             verification_method: DidUrl::new("did:web:provider.example#key-1").unwrap(),
-            payload_digest: body.payload_digest().unwrap(),
+            payload_digest: Some(body.payload_digest().unwrap()),
             created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
             domain: Some(ProofContextId::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1.to_owned()),
             audience: Some(arkret_wire::Audience::Single(
                 "ak:did_core:web:station.example".to_owned(),
             )),
             proof_purpose: None,
-            jws: "eyJhbGciOiJFZERTQSJ9..c2ln".to_owned(),
+            signature: None,
+            jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
         };
         let transcript = String::from_utf8(body.proof_binding_bytes(&proof).unwrap()).unwrap();
         assert!(transcript.contains(ProofContextId::MIMI_IDENTIFIER_QUERY_REQUEST_PROOF_V1));
@@ -1160,7 +1139,7 @@ mod mimi_relay_tests {
         anonymous.proofs.clear();
         assert_eq!(anonymous.payload_digest().unwrap(), digest_with_proof);
         let mut anonymous_proof = proof;
-        anonymous_proof.payload_digest = digest_with_proof;
+        anonymous_proof.payload_digest = Some(digest_with_proof);
         let unsigned_transcript = String::from_utf8(
             anonymous
                 .unsigned_proof_binding_bytes(&anonymous_proof.unsigned())
@@ -1213,24 +1192,12 @@ mod mimi_relay_tests {
 
     fn submit_body_value() -> Value {
         json!({
-            "sender_actor_id": sender(),
-            "sender_endpoint": {"kind":"device","device_id":DEVICE},
             "event_submission": {"event":{
                 "event_id": EVENT, "kind":"ak.message.create",
                 "scope_ref":{"kind":"realm","realm_id":"ak:realm:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
                 "actor_id":sender(),"created_at":"2026-09-16T00:00:00.000Z","payload":{}
             }},
-            "ciphertext": {
-                "content_type": "application/mls",
-                "ciphertext_digest": DIGEST,
-                "payload": "Y2lwaGVydGV4dA"
-            },
-            "mls_group_id": "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R4",
-            "epoch": "7",
-            "associated_data": {
-                "content_type": "application/octet-stream",
-                "payload_digest": DIGEST
-            }
+            "mls_group_id": "QjKOSorlqs3IquY7OikTUTy_Z0mMiL0X2mK4jAOT4R4"
         })
     }
 
@@ -1256,7 +1223,6 @@ mod mimi_relay_tests {
                 "mapped_operation_id": "example",
                 "arkret_event_id": EVENT,
                 "proof": {
-                    "kind": "detached_jws",
                     "verification_method": "did:web:provider.example#notary-key",
                     "payload_digest": DIGEST,
                     "created_at": "2026-07-11T00:00:00.000Z",
@@ -1270,27 +1236,20 @@ mod mimi_relay_tests {
     fn submit_request_round_trips_in_schema_property_order() {
         let body: MimiSubmitMessageRequestBody =
             serde_json::from_value(submit_body_value()).unwrap();
-        assert_eq!(
-            serde_json::to_value(&body.sender_endpoint).unwrap()["device_id"],
-            DEVICE
-        );
-        assert_eq!(body.epoch, Some(7));
         assert_eq!(serde_json::to_value(&body).unwrap(), submit_body_value());
     }
 
     #[test]
     fn only_sender_endpoint_and_original_submission_are_required() {
-        for member in ["sender_actor_id", "sender_endpoint", "event_submission"] {
-            let mut missing = submit_body_value();
-            missing.as_object_mut().unwrap().remove(member);
-            assert!(
-                serde_json::from_value::<MimiSubmitMessageRequestBody>(missing).is_err(),
-                "{member} must be required"
-            );
-        }
+        let mut missing = submit_body_value();
+        missing.as_object_mut().unwrap().remove("event_submission");
+        assert!(
+            serde_json::from_value::<MimiSubmitMessageRequestBody>(missing).is_err(),
+            "event_submission must be required"
+        );
         let mut minimal = submit_body_value();
         let object = minimal.as_object_mut().unwrap();
-        for member in ["mls_group_id", "epoch", "ciphertext", "associated_data"] {
+        for member in ["mls_group_id", "content_backup_source"] {
             object.remove(member);
         }
         let body: MimiSubmitMessageRequestBody = serde_json::from_value(minimal.clone()).unwrap();
@@ -1392,16 +1351,16 @@ mod mimi_relay_tests {
         );
 
         let proof = PayloadProof {
-            kind: proof_kind::DETACHED_JWS.to_owned(),
             verification_method: DidUrl::new("did:web:provider.example#key-1").unwrap(),
-            payload_digest: outcome.payload_digest().unwrap(),
+            payload_digest: Some(outcome.payload_digest().unwrap()),
             created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
             domain: Some(ProofContextId::MIMI_IDENTIFIER_QUERY_OUTCOME_PROOF_V1.to_owned()),
             audience: Some(arkret_wire::Audience::Single(
                 "ak:did_core:web:station.example".to_owned(),
             )),
             proof_purpose: None,
-            jws: "eyJhbGciOiJFZERTQSJ9..c2ln".to_owned(),
+            signature: None,
+            jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
         };
         let bytes = outcome.proof_binding_bytes(&proof).unwrap();
         let transcript = String::from_utf8(bytes).unwrap();
@@ -1415,14 +1374,14 @@ mod mimi_relay_tests {
             serde_json::from_value(identifier_outcome_value()).unwrap();
         let without_proofs = outcome.payload_digest().unwrap();
         outcome.proofs.push(PayloadProof {
-            kind: proof_kind::DETACHED_JWS.to_owned(),
             verification_method: DidUrl::new("did:web:provider.example#key-1").unwrap(),
-            payload_digest: without_proofs.clone(),
+            payload_digest: Some(without_proofs.clone()),
             created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
             domain: None,
             audience: None,
             proof_purpose: None,
-            jws: "eyJhbGciOiJFZERTQSJ9..c2ln".to_owned(),
+            signature: None,
+            jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
         });
         assert_eq!(outcome.payload_digest().unwrap(), without_proofs);
         assert!(
@@ -1502,7 +1461,7 @@ mod mimi_relay_tests {
         let body: MimiSubmitMessageRequestBody =
             serde_json::from_value(submit_body_value()).unwrap();
         assert_eq!(
-            body.sender_actor_id.as_account_id(),
+            body.event_submission.event.actual_signer().as_account_id(),
             Some(&AccountId::new(
                 DidCoreId::new("ak:did_core:webvh:z6mksender").unwrap(),
                 DidCoreId::new("ak:did_core:web:station.example").unwrap(),
