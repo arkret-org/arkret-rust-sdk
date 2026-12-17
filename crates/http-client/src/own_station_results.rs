@@ -490,8 +490,11 @@ impl OwnStationStateClient {
                 "historical signer request uses another full Account",
             ));
         }
-        let value = self.client.signer_keys_query(request).await?;
-        self.bind(request.clone(), value)
+        let frozen = request.clone();
+        let wire = self.client.fetch_signer_keys(&frozen).await?;
+        self.check_session()?;
+        let value = wire.bind(&frozen)?;
+        self.bind(frozen, value)
     }
     pub async fn keypackages_claim_query(
         &self,
@@ -663,6 +666,88 @@ mod tests {
         source.0.lock().unwrap().epoch += 1;
         assert!(carried.own_station_result_client().is_err());
         assert!(own.http_client().is_err());
+    }
+
+    #[tokio::test]
+    async fn signer_query_requires_original_session_during_io_and_consumption() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let source = Arc::new(Source(Mutex::new(session(format!(
+            "http://{}/",
+            listener.local_addr().unwrap()
+        )))));
+        let captured = source.snapshot().unwrap();
+        let raw = crate::ClientBuilder::new(url::Url::parse(&captured.binding.base_url).unwrap())
+            .allow_insecure_localhost()
+            .auth(Auth::Bearer("session-token".into()))
+            .build()
+            .unwrap();
+        let own = OwnStationStateClient::new(raw.clone(), captured.binding.clone(), source.clone())
+            .unwrap();
+        let carried = own.http_client().unwrap();
+        let mut query = SignerKeysQueryRequestBody {
+            known_endpoint_bundle_ids: vec![],
+            request_id: arkret_wire::RequestId::new(
+                "ak:request:d8764019-0000-7000-8000-000000000000",
+            )
+            .unwrap(),
+            stream_ref: arkret_wire::StreamRef::Realm {
+                realm_id: RealmId::new("ak:realm:AfF-hFqRoMbajXkPapH-xaq0xwK-UKt2ph2zTs9JZRAO")
+                    .unwrap(),
+            },
+            recipient_account_id: Some(captured.account_id().clone()),
+            recipient_actor_id: None,
+            queries: vec![
+                arkret_models_identity::SignerKeyQuerySelector::CurrentAdmission {
+                    sender: arkret_models_identity::CurrentSignerKeyQuerySender::AccountDevice {
+                        actor: arkret_wire::ActorId::account(captured.account_id().clone()),
+                        device_id: arkret_wire::DeviceId::new(
+                            "ak:device:01964137-0000-7000-8000-000000000001",
+                        )
+                        .unwrap(),
+                        verification_method: arkret_wire::DidUrl::new(
+                            "did:web:alice.example#device-1",
+                        )
+                        .unwrap(),
+                    },
+                },
+            ],
+        };
+        assert!(raw.signer_keys_query(&query).await.is_err());
+        let mut wrong = query.clone();
+        wrong.recipient_account_id.as_mut().unwrap().principal_id =
+            DidCoreId::new("ak:did_core:web:bob.example").unwrap();
+        assert!(carried.signer_keys_query(&wrong).await.is_err());
+        let server_source = source.clone();
+        let body=serde_json::json!({"request_id":query.request_id,"stream_ref":query.stream_ref,"resolutions":[{"status":"unavailable"}]}).to_string();
+        let server = tokio::spawn(async move {
+            for ordinal in 0..2 {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0; 8192];
+                let n = socket.read(&mut buf).await.unwrap();
+                let sent = String::from_utf8_lossy(&buf[..n]);
+                assert!(
+                    sent.to_ascii_lowercase()
+                        .contains("authorization: bearer session-token")
+                );
+                if ordinal == 1 {
+                    server_source.0.lock().unwrap().instance = Some(Default::default());
+                }
+                socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",body.len(),body).as_bytes()).await.unwrap();
+            }
+        });
+        let bound = own.signer_keys_query(&query).await.unwrap();
+        let original = query.clone();
+        query.queries.clear();
+        assert_eq!(bound.request(), &original);
+        assert!(matches!(
+            carried.signer_keys_query(&original).await,
+            Err(Error::OwnStationSessionChanged)
+        ));
+        server.await.unwrap();
+        assert!(matches!(
+            bound.value(),
+            Err(Error::OwnStationSessionChanged)
+        ));
     }
 
     #[tokio::test]

@@ -9,8 +9,8 @@ use arkret_wire::{CommittedEventRef, CurrentRevision, ErrorCode, Result, WireErr
 use serde::{Deserialize, Serialize};
 
 pub const SELF_SIGNER_REQUEST_MAX_BYTES: usize = 64 * 1024;
-pub const SELF_SIGNER_RESULT_MAX_BYTES: usize = 64 * 1024;
-pub const SELF_SIGNER_OUTCOME_MAX_BYTES: usize = 512 * 1024;
+pub const SELF_SIGNER_RESULT_MAX_BYTES: usize = 16 * 1024;
+pub const SELF_SIGNER_OUTCOME_MAX_BYTES: usize = 1024 * 1024;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -159,6 +159,40 @@ mod tests {
     use super::*;
 
     const REALM: &str = "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19";
+
+    #[test]
+    fn signer_limits_are_inclusive_and_apply_to_canonical_octets() {
+        for (limit, request, code) in [
+            (
+                SELF_SIGNER_REQUEST_MAX_BYTES,
+                true,
+                ErrorCode::PayloadTooLarge,
+            ),
+            (
+                SELF_SIGNER_RESULT_MAX_BYTES,
+                false,
+                ErrorCode::LimitExceeded,
+            ),
+            (
+                SELF_SIGNER_OUTCOME_MAX_BYTES,
+                false,
+                ErrorCode::LimitExceeded,
+            ),
+        ] {
+            // Account for the two JCS quotes and a multi-byte character.
+            let mut input = format!("é{}", "x".repeat(limit - 4));
+            assert_eq!(
+                arkret_canonical::canonical_json_bytes(&input)
+                    .unwrap()
+                    .len(),
+                limit
+            );
+            validate_self_signer_bytes(&input, limit, request).unwrap();
+            input.push('x');
+            assert!(matches!(validate_self_signer_bytes(&input,limit,request),
+                Err(WireError::ProtocolCode {code:observed,..}) if observed==code));
+        }
+    }
 
     fn realm_id() -> RealmId {
         RealmId::new(REALM).unwrap()

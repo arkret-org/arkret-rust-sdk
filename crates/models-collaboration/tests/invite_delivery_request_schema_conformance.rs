@@ -478,3 +478,77 @@ fn crate_payload(body: &InviteDeliveryRequestBody) -> Value {
     .to_value()
     .unwrap()
 }
+
+#[test]
+fn independently_signed_locators_project_to_distinct_private_commitments() {
+    use arkret_models_collaboration::governance::invite_addressing::{
+        IntroductionEvidence, InviteDeliveryEvidence, PrincipalLocator,
+    };
+    let fixture: Value = serde_json::from_slice(
+        &fs::read(artifacts_dir().join("fixtures/invite-new-source-quota-fixture.json")).unwrap(),
+    )
+    .unwrap();
+    let mut previous = None;
+    for case in fixture["locator_delivery"]["same_account"]
+        .as_array()
+        .unwrap()
+    {
+        let original = &case["original"];
+        let mut locator: PrincipalLocator = serde_json::from_value(original.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&locator).unwrap(), *original);
+        let transcript = locator
+            .proof_signing_bytes(&locator.proofs[0].proof)
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&transcript).unwrap(),
+            case["transcript"]
+        );
+        let source = IntroductionEvidence::LocatorRef {
+            principal_locator: locator.clone(),
+        };
+        let evidence = source.delivery_evidence().unwrap();
+        assert_eq!(serde_json::to_value(&evidence).unwrap(), case["delivery"]);
+        let digest = source.delivery_digest().unwrap();
+        assert_eq!(
+            digest.as_str(),
+            case["introduction_evidence_digest"].as_str().unwrap()
+        );
+        assert_ne!(previous.as_ref(), Some(&digest));
+        previous = Some(digest);
+        assert!(!format!("{source:?} {evidence:?}").contains("sha256:"));
+        assert!(
+            serde_json::from_value::<InviteDeliveryEvidence>(serde_json::to_value(source).unwrap())
+                .is_err()
+        );
+        assert!(serde_json::from_value::<IntroductionEvidence>(case["delivery"].clone()).is_err());
+        locator.proofs[0].proof.jws = Some("unexpected.second.encoding".into());
+        assert!(locator.delivery_reference().is_err());
+        locator.proofs[0].proof.jws = None;
+        locator.locator_ref_digest = locator.payload_digest().unwrap();
+        assert!(locator.delivery_reference().is_err());
+    }
+    assert!(previous.is_some());
+}
+
+#[test]
+fn locator_resolution_floor_and_explicit_clear_are_preserved() {
+    use arkret_models_collaboration::governance::invite_addressing::{
+        InviteLocatorIssueRequestBody, InviteLocatorResolveRequestBody,
+    };
+    for size in [31, 32, 512, 513] {
+        let token = "a".repeat(size);
+        let body = InviteLocatorResolveRequestBody::new(&token);
+        assert_eq!(body.validate_minimal().is_ok(), (32..=512).contains(&size));
+        assert!(!format!("{body:?}").contains(&token));
+    }
+    let mut value = json!({"display_hint":null});
+    let parse =
+        |v: &Value| serde_json::from_value::<InviteLocatorIssueRequestBody>(v.clone()).unwrap();
+    assert!(parse(&value).validate_minimal().is_err());
+    value["replaces_locator_id"] = json!("ak:invite_locator:01964137-0000-7000-8000-000000000001");
+    let request = parse(&value);
+    request.validate_minimal().unwrap();
+    assert_eq!(serde_json::to_value(request).unwrap(), value);
+    value.as_object_mut().unwrap().remove("display_hint");
+    assert!(parse(&value).display_hint.is_none());
+}

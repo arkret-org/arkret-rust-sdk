@@ -1,6 +1,6 @@
 {
   "summary": {
-    "total": 456,
+    "total": 455,
     "scope": {
       "repositories": [
         "arkret-rust-sdk",
@@ -74,24 +74,24 @@
     },
     "by_category": {
       "closed_dispatch": 2,
-      "json_authoring": 103,
+      "json_authoring": 102,
       "json_path_mutation": 77,
       "paired_api": 12,
       "public_value_field": 262
     },
     "by_classification": {
       "independent": 11,
-      "internal_or_fixture": 21,
+      "internal_or_fixture": 20,
       "open_json": 43,
       "polymorphic_boundary": 381
     },
     "by_lifecycle": {
-      "retained_boundary": 456
+      "retained_boundary": 455
     },
     "by_decision": {
       "independent": 13,
       "open": 43,
-      "raw": 400
+      "raw": 399
     },
     "by_owner_repository": {
       "arkret-rust-sdk": 160,
@@ -102,14 +102,14 @@
       "flagon": 1,
       "floria": 9,
       "garth": 3,
-      "inkson": 45
+      "inkson": 44
     },
     "by_schema_shape": {
       "closed": 5,
       "open_json": 3,
       "open_json_container": 4,
       "open_map": 37,
-      "unknown": 407
+      "unknown": 406
     }
   },
   "entries": [
@@ -9212,31 +9212,6 @@
       "test": "cargo test -p inkson --lib state::to_device_raw",
       "reason": "Accepted Invite-create receipts update local pending-member profiles. This exact JSON is written to the bounded local raw-operation cache after submission succeeds; it is not a POST body and must not be mistaken for an authoritative wire DTO.",
       "evidence": "json!({ \"kind\": event_kind_str::INVITE_CREATE, \"invite_id\": invite_id, \"invitee_account_id\": account, \"state\": \"pending\", \"event_id\": event_id, })"
-    },
-    {
-      "finding": "json_authoring:inkson/src/views/realm_admin/members_panel/controller.rs::invite_resolved_target:4ff2ae43eb732554",
-      "category": "json_authoring",
-      "rust_field": null,
-      "crate": null,
-      "file": "inkson/src/views/realm_admin/members_panel/controller.rs",
-      "path": "inkson/src/views/realm_admin/members_panel/controller.rs",
-      "owner": "invite_resolved_target",
-      "owner_repository": "inkson",
-      "symbol": "invite_resolved_target",
-      "field": "event_id,kind,state",
-      "discriminator": "kind,state",
-      "data_field": "event_id,kind,state",
-      "rust_type": null,
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "inkson/src/state/to_device_raw.rs::{append_raw_operation,upsert_raw_operation}; typed SDK Event submission preceding the cache write",
-      "action": "Accepted Invite-create receipt plus the local invitee display label. This exact JSON is written to the bounded local raw-operation cache after submission succeeds; it is not a POST body and must not be mistaken for an authoritative wire DTO.",
-      "test": "cargo test -p inkson --lib state::to_device_raw",
-      "reason": "Accepted Invite-create receipt plus the local invitee display label. This exact JSON is written to the bounded local raw-operation cache after submission succeeds; it is not a POST body and must not be mistaken for an authoritative wire DTO.",
-      "evidence": "json!({ \"kind\": event_kind_str::INVITE_CREATE, \"invite_id\": invite_id.clone(), \"invitee_account_id\": invitee.account_id().clone(), \"invitee_label\": invitee_label.clone(), \"state\": \"pending\", \"event_id\": submitted.event_id, })"
     },
     {
       "finding": "json_authoring:inkson/src/views/realm_admin/members_panel/controller.rs::terminate_pending_invite:1dbc1dc7206edced",

@@ -486,13 +486,13 @@ impl OwnStationDeviceClient {
         if request.recipient_actor_id.as_ref() != Some(&self.context.actor_id)
             || request.recipient_account_id.is_some()
         {
-            return Err(protocol(
-                "historical signer request belongs to another Account",
-            ));
+            return Err(protocol("signer request belongs to another Device actor"));
         }
-        let value = self.client.signer_keys_query(request).await?;
-        value.validate_for_request(request)?;
-        self.bind(request.clone(), value)
+        let frozen = request.clone();
+        let wire = self.client.fetch_signer_keys(&frozen).await?;
+        self.check_context()?;
+        let value = wire.bind(&frozen)?;
+        self.bind(frozen, value)
     }
 
     pub async fn keypackages_claim_query(

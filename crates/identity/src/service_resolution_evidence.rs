@@ -15,6 +15,78 @@ use crate::{
     verify_did_webvh_v1_chain_and_witness_bytes,
 };
 
+/// Verify the recipient Station's acceptance against authenticated method
+/// history, independently of the HTTPS origin. Callers resolve the current
+/// Station route first. Only the scanning client has the original token.
+pub fn verify_principal_locator(
+    locator: &arkret_models_kernel::governance::invite_addressing::PrincipalLocator,
+    expected: &arkret_wire::AccountId,
+    resolution: &AuthenticatedServiceResolution,
+    token: Option<&str>,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    use arkret_models_kernel::governance::invite_addressing::PrincipalLocatorProofPurpose;
+    use arkret_signatures::Ed25519DetachedJwsVerifier;
+    let invalid = || IdentityError::Protocol("invalid principal locator acceptance".into());
+    locator.validate_minimal().map_err(wire)?;
+    if &locator.account_id != expected
+        || locator.issued_at > now
+        || now >= locator.expires_at
+        || resolution.service_kind != "station"
+        || resolution.service_id != expected.station_id || token.is_some_and(|t| {
+        arkret_models_kernel::governance::invite_addressing::InviteLocatorResolveRequestBody::new(t)
+            .validate_minimal()
+            .is_err()
+            || arkret_canonical::sha256_digest(t.as_bytes()) != locator.locator_ref_digest.as_str()
+    }) {
+        return Err(invalid());
+    }
+    verify_authenticated_service_resolution_history(resolution, &expected.station_id, now)?;
+    for entry in &locator.proofs {
+        let proof = &entry.proof;
+        if entry.proof_purpose != PrincipalLocatorProofPurpose::RecipientServiceAcceptance
+            || proof.proof_purpose.is_some()
+            || proof.created_at < locator.issued_at
+            || proof.created_at > now
+            || proof.created_at >= locator.expires_at
+        {
+            return Err(invalid());
+        }
+        let document =
+            authenticated_service_document_at(resolution, &expected.station_id, proof.created_at)?;
+        crate::validate_verification_method_relationship(
+            &document,
+            &proof.verification_method,
+            &document.id,
+            crate::DidVerificationRelationship::AssertionMethod,
+        )
+        .map_err(|_| invalid())?;
+        let key = crate::resolve_verification_method_key_from_document(
+            &document,
+            proof.verification_method.as_str(),
+        )
+        .map_err(|_| invalid())?;
+        let transcript = locator.proof_signing_bytes(proof).map_err(wire)?;
+        match (proof.signature.as_deref(), proof.jws.as_deref()) {
+            (Some(signature), None) => {
+                arkret_signatures::proof::verify_ed25519_raw_transcript_signature(
+                    &transcript,
+                    signature,
+                    &key.public_key,
+                )
+            }
+            (None, Some(jws)) => Ed25519DetachedJwsVerifier::new().verify_detached_jws(
+                jws,
+                &transcript,
+                &key.public_key,
+            ),
+            _ => return Err(invalid()),
+        }
+        .map_err(|_| invalid())?;
+    }
+    Ok(())
+}
+
 /// Build and verify the complete retained WebVH resolution closure served by
 /// the open service-resolution operation.
 pub fn build_authenticated_webvh_service_resolution(

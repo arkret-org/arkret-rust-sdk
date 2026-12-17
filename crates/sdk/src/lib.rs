@@ -136,9 +136,10 @@ pub use arkret_models_collaboration::agent_interaction::*;
 pub use arkret_models_collaboration::agent_operations::*;
 pub use arkret_models_collaboration::agent_scope::{
     AGENT_RUNTIME_KEY_BINDING_KIND, AGENT_RUNTIME_KEY_POSSESSION_PROOF_CONTEXT,
-    AgentKeyPairRequestBody, AgentRequestedScopeDisclosure, AgentRuntimeApprovalRequestBody,
-    AgentRuntimeKeyAlgorithm, AgentRuntimeKeyPossessionProof, AgentRuntimeKeyPossessionProofKind,
-    agent_requested_scope_digest, agent_runtime_key_binding_digest,
+    AgentKeyPairRequestBody, AgentRequestedScopeDisclosure, AgentRequestedScopeDisclosureProof,
+    AgentRuntimeApprovalRequestBody, AgentRuntimeKeyAlgorithm, AgentRuntimeKeyPossessionProof,
+    AgentRuntimeKeyPossessionProofKind, agent_requested_scope_digest,
+    agent_runtime_key_binding_digest,
 };
 pub use arkret_models_collaboration::applet_installation_authority::*;
 pub use arkret_models_collaboration::authority_commit::{

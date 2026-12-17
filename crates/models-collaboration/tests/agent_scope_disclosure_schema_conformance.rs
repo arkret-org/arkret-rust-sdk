@@ -47,9 +47,10 @@ fn non_event_proof_matches_formal_schema_and_sdk() {
     let parsed: AgentRequestedScopeDisclosure = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
     let computed_digest = parsed.payload_digest().unwrap();
-    if let Some(carried_digest) = &parsed.proofs[0].payload_digest {
-        assert_eq!(carried_digest, &computed_digest);
-    }
+    assert_eq!(
+        computed_digest.as_str(),
+        "sha256:b5a52d809a2c38c4c10f64f99c9ec78ca5855f078abe626a2042140bf3654a1b"
+    );
     parsed.validate().unwrap();
     let binding: Value = serde_json::from_slice(
         &parsed
@@ -66,10 +67,43 @@ fn non_event_proof_matches_formal_schema_and_sdk() {
         "ak.agent_requested_scope_disclosure_proof.v1"
     );
 
-    let mut event_proof = value;
-    let proof = event_proof["proofs"][0].as_object_mut().unwrap();
-    let digest = proof.remove("payload_digest").unwrap();
-    proof.insert("event_digest".to_owned(), digest);
-    assert!(!schema_accepts(&event_proof));
-    assert!(serde_json::from_value::<AgentRequestedScopeDisclosure>(event_proof).is_err());
+    assert_eq!(binding["created_at"], value["proofs"][0]["created_at"]);
+    let proof = &value["proofs"][0];
+    let mut other = proof.clone();
+    other["verification_method"] = "did:web:other.example#key".into();
+    for proofs in [
+        serde_json::json!([]),
+        serde_json::json!([proof, proof]),
+        serde_json::json!([proof, other]),
+        serde_json::json!([other, proof]),
+    ] {
+        let mut bad = value.clone();
+        bad["proofs"] = proofs;
+        assert!(!schema_accepts(&bad));
+        assert!(serde_json::from_value::<AgentRequestedScopeDisclosure>(bad).is_err());
+    }
+    for field in [
+        "payload_digest",
+        "audience",
+        "signature",
+        "domain",
+        "purpose",
+        "event_digest",
+        "extra",
+    ] {
+        let mut bad = value.clone();
+        bad["proofs"][0][field] = binding
+            .get(field)
+            .cloned()
+            .unwrap_or_else(|| "unexpected".into());
+        assert!(!schema_accepts(&bad), "{field}");
+        assert!(
+            serde_json::from_value::<AgentRequestedScopeDisclosure>(bad).is_err(),
+            "{field}"
+        );
+    }
+    let mut bare = value;
+    bare["proofs"][0]["jws"] = parsed.proofs[0].jws.split("..").nth(1).unwrap().into();
+    assert!(!schema_accepts(&bare));
+    assert!(serde_json::from_value::<AgentRequestedScopeDisclosure>(bare).is_err());
 }

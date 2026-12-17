@@ -37,16 +37,31 @@ impl Client {
         &self,
         request: &SignerKeysQueryRequestBody,
     ) -> Result<SignerKeyQueryResponseBody> {
+        self.own_station_result_client()?
+            .ok_or_else(|| {
+                Error::Protocol(
+                    "signer query requires a bound own-Station session or Device client".into(),
+                )
+            })?
+            .signer_keys_query(request)
+            .await?
+            .into_value()
+    }
+
+    /// The session and Device adapters validate their original live context
+    /// after I/O, before copying any local selectors onto this wire value.
+    pub(crate) async fn fetch_signer_keys(
+        &self,
+        request: &SignerKeysQueryRequestBody,
+    ) -> Result<SignerKeyQueryResponseWire> {
         request.validate()?;
         let builder = self.operation_request(Operation::SelfSignerKeysReadResolveV1)?;
         let builder = self.canonical_json_body(builder, request)?;
-        let outcome: SignerKeyQueryResponseWire = self
-            .send_json_limited(
-                builder,
-                arkret_models_identity::SELF_SIGNER_OUTCOME_MAX_BYTES,
-            )
-            .await?;
-        Ok(outcome.bind(request)?)
+        self.send_json_limited(
+            builder,
+            arkret_models_identity::SELF_SIGNER_OUTCOME_MAX_BYTES,
+        )
+        .await
     }
 
     /// `POST /_arkret/self/agents` (`ak.self.agent.command.provision.v1`).

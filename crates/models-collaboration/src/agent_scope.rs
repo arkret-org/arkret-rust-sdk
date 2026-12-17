@@ -3,8 +3,8 @@
 pub use arkret_models_identity::AgentRuntimePublicKey;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
-    Base64UrlString, Did, DidCoreId, DidUrl, EventAdmissionSubmission, Hash, NonEmptyString,
-    OpaqueLocalId, PayloadProof, ProofContextId, RequestId, Result, SchemaId, WireError, canonical,
+    Base64UrlString, Did, DidCoreId, DidUrl, DomainSeparationId, EventAdmissionSubmission, Hash,
+    NonEmptyString, OpaqueLocalId, RequestId, Result, SchemaId, WireError, canonical,
     project_did_to_core_id,
 };
 use chrono::{DateTime, Utc};
@@ -362,6 +362,38 @@ impl AgentRuntimeKeyPossessionProof {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct AgentRequestedScopeDisclosureProof {
+    pub verification_method: DidUrl,
+    #[serde(with = "canonical_timestamp")]
+    pub created_at: DateTime<Utc>,
+    #[serde(deserialize_with = "deserialize_disclosure_jws")]
+    pub jws: String,
+}
+
+fn is_disclosure_jws(jws: &str) -> bool {
+    jws.strip_prefix("eyJhbGciOiJFZDI1NTE5In0..")
+        .is_some_and(|signature| {
+            signature.len() == 86
+                && arkret_canonical::base64url_decode(signature)
+                    .is_ok_and(|bytes| bytes.len() == 64)
+        })
+}
+
+fn deserialize_disclosure_jws<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<String, D::Error> {
+    let jws = String::deserialize(d)?;
+    if !is_disclosure_jws(&jws) {
+        return Err(serde::de::Error::custom(
+            "expected a detached Ed25519 controller JWS",
+        ));
+    }
+    Ok(jws)
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgentRequestedScopeDisclosure {
     pub schema: SchemaId,
     pub request_id: RequestId,
@@ -375,7 +407,7 @@ pub struct AgentRequestedScopeDisclosure {
     pub issued_at: DateTime<Utc>,
     #[serde(with = "canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
-    pub proofs: Vec<PayloadProof>,
+    pub proofs: [AgentRequestedScopeDisclosureProof; 1],
 }
 
 impl AgentRequestedScopeDisclosure {
@@ -393,19 +425,13 @@ impl AgentRequestedScopeDisclosure {
         .map_err(Into::into)
     }
 
-    pub fn canonical_proof_binding_bytes(&self, proof: &PayloadProof) -> Result<Vec<u8>> {
+    pub fn canonical_proof_binding_bytes(
+        &self,
+        proof: &AgentRequestedScopeDisclosureProof,
+    ) -> Result<Vec<u8>> {
         let payload_digest = self.payload_digest()?;
-        if proof
-            .payload_digest
-            .as_ref()
-            .is_some_and(|digest| digest != &payload_digest)
-        {
-            return Err(WireError::Protocol(
-                "agent requested-scope disclosure proof digest mismatch".into(),
-            ));
-        }
         canonical::canonical_json_bytes(&serde_json::json!({
-            "context": ProofContextId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1,
+            "context": DomainSeparationId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1,
             "payload_digest": payload_digest,
             "agent_id": self.agent_id,
             "controller_principal_id": self.controller_principal_id,
@@ -413,7 +439,7 @@ impl AgentRequestedScopeDisclosure {
             "audience": self.audience,
             "challenge": self.challenge,
             "verification_method": proof.verification_method,
-            "created_at": proof.created_at,
+            "created_at": canonical::format_timestamp_canonical(proof.created_at),
         }))
         .map_err(Into::into)
     }
@@ -424,9 +450,10 @@ impl AgentRequestedScopeDisclosure {
                 "agent requested-scope disclosure schema is invalid".into(),
             ));
         }
-        if self.challenge.as_str().len() < 16 {
+        if self.challenge.as_str().chars().count() < 16 {
             return Err(WireError::Protocol(
-                "agent requested-scope disclosure challenge must contain at least 16 bytes".into(),
+                "agent requested-scope disclosure challenge must contain at least 16 characters"
+                    .into(),
             ));
         }
         let lifetime = self.expires_at.signed_duration_since(self.issued_at);
@@ -435,23 +462,27 @@ impl AgentRequestedScopeDisclosure {
                 "agent requested-scope disclosure lifetime must be within 1..=300 seconds".into(),
             ));
         }
-        if self.proofs.is_empty() {
+        let [proof] = &self.proofs;
+        if proof.created_at < self.issued_at || proof.created_at >= self.expires_at {
             return Err(WireError::Protocol(
-                "agent requested-scope disclosure requires a controller proof".into(),
+                "controller proof is outside the presentation window".into(),
             ));
         }
-        let digest = self.payload_digest()?;
-        for proof in &self.proofs {
-            proof.validate_production()?;
-            if proof
-                .payload_digest
-                .as_ref()
-                .is_some_and(|carried| carried != &digest)
-            {
-                return Err(WireError::Protocol(
-                    "agent requested-scope disclosure proof digest mismatch".into(),
-                ));
-            }
+        if !is_disclosure_jws(&proof.jws) {
+            return Err(WireError::Protocol(
+                "expected a detached Ed25519 controller JWS".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Check the admission cut separately from inspection of retained evidence.
+    pub fn validate_at(&self, now: DateTime<Utc>) -> Result<()> {
+        self.validate()?;
+        if now < self.proofs[0].created_at || now >= self.expires_at {
+            return Err(WireError::Protocol(
+                "controller disclosure is future or expired".into(),
+            ));
         }
         Ok(())
     }

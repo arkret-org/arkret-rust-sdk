@@ -8,8 +8,8 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=32, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=78, aead_profiles=2
+// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=4,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=79, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -18,7 +18,6 @@ pub enum ProofContextId {
     AccountStatusRecordProofV1,
     AccountStatusReplicationReceiptProofV1,
     AccountabilityGrantProofV1,
-    AgentRequestedScopeDisclosureProofV1,
     AgentRuntimeKeyClaimProofV1,
     AgentSessionRefreshProofV1,
     AppletPackageProofV1,
@@ -54,7 +53,6 @@ impl ProofContextId {
         Self::AccountStatusRecordProofV1,
         Self::AccountStatusReplicationReceiptProofV1,
         Self::AccountabilityGrantProofV1,
-        Self::AgentRequestedScopeDisclosureProofV1,
         Self::AgentRuntimeKeyClaimProofV1,
         Self::AgentSessionRefreshProofV1,
         Self::AppletPackageProofV1,
@@ -90,8 +88,6 @@ impl ProofContextId {
     pub const ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1: &'static str =
         "ak.account_status_replication_receipt_proof.v1";
     pub const ACCOUNTABILITY_GRANT_PROOF_V1: &'static str = "ak.accountability_grant_proof.v1";
-    pub const AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1: &'static str =
-        "ak.agent_requested_scope_disclosure_proof.v1";
     pub const AGENT_RUNTIME_KEY_CLAIM_PROOF_V1: &'static str =
         "ak.agent_runtime_key_claim_proof.v1";
     pub const AGENT_SESSION_REFRESH_PROOF_V1: &'static str = "ak.agent_session_refresh_proof.v1";
@@ -145,9 +141,6 @@ impl ProofContextId {
                 Self::ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1
             }
             Self::AccountabilityGrantProofV1 => Self::ACCOUNTABILITY_GRANT_PROOF_V1,
-            Self::AgentRequestedScopeDisclosureProofV1 => {
-                Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1
-            }
             Self::AgentRuntimeKeyClaimProofV1 => Self::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1,
             Self::AgentSessionRefreshProofV1 => Self::AGENT_SESSION_REFRESH_PROOF_V1,
             Self::AppletPackageProofV1 => Self::APPLET_PACKAGE_PROOF_V1,
@@ -202,9 +195,6 @@ impl ProofContextId {
                 Some(Self::AccountStatusReplicationReceiptProofV1)
             }
             Self::ACCOUNTABILITY_GRANT_PROOF_V1 => Some(Self::AccountabilityGrantProofV1),
-            Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1 => {
-                Some(Self::AgentRequestedScopeDisclosureProofV1)
-            }
             Self::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1 => Some(Self::AgentRuntimeKeyClaimProofV1),
             Self::AGENT_SESSION_REFRESH_PROOF_V1 => Some(Self::AgentSessionRefreshProofV1),
             Self::APPLET_PACKAGE_PROOF_V1 => Some(Self::AppletPackageProofV1),
@@ -266,6 +256,7 @@ pub enum DomainSeparationId {
     AccountabilityScopeSetV1,
     AgentBirthAnchorBindingV1,
     AgentAuthorityStateEvidenceV1,
+    AgentRequestedScopeDisclosureProofV1,
     AppletConfigurationOutcomeV1,
     AppletManagedActorAuthoringRequestProofV1,
     ApprovalSignatureV1,
@@ -348,6 +339,7 @@ impl DomainSeparationId {
         Self::AccountabilityScopeSetV1,
         Self::AgentBirthAnchorBindingV1,
         Self::AgentAuthorityStateEvidenceV1,
+        Self::AgentRequestedScopeDisclosureProofV1,
         Self::AppletConfigurationOutcomeV1,
         Self::AppletManagedActorAuthoringRequestProofV1,
         Self::ApprovalSignatureV1,
@@ -430,6 +422,8 @@ impl DomainSeparationId {
     pub const AGENT_BIRTH_ANCHOR_BINDING_V1: &'static str = "ak.agent.birth_anchor_binding.v1";
     pub const AGENT_AUTHORITY_STATE_EVIDENCE_V1: &'static str =
         "ak.agent_authority_state_evidence.v1";
+    pub const AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1: &'static str =
+        "ak.agent_requested_scope_disclosure_proof.v1";
     pub const APPLET_CONFIGURATION_OUTCOME_V1: &'static str = "ak.applet.configuration_outcome.v1";
     pub const APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1: &'static str =
         "ak.applet_managed_actor_authoring_request_proof.v1";
@@ -557,6 +551,9 @@ impl DomainSeparationId {
             Self::AccountabilityScopeSetV1 => Self::ACCOUNTABILITY_SCOPE_SET_V1,
             Self::AgentBirthAnchorBindingV1 => Self::AGENT_BIRTH_ANCHOR_BINDING_V1,
             Self::AgentAuthorityStateEvidenceV1 => Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1,
+            Self::AgentRequestedScopeDisclosureProofV1 => {
+                Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1
+            }
             Self::AppletConfigurationOutcomeV1 => Self::APPLET_CONFIGURATION_OUTCOME_V1,
             Self::AppletManagedActorAuthoringRequestProofV1 => {
                 Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1
@@ -688,6 +685,9 @@ impl DomainSeparationId {
             Self::ACCOUNTABILITY_SCOPE_SET_V1 => Some(Self::AccountabilityScopeSetV1),
             Self::AGENT_BIRTH_ANCHOR_BINDING_V1 => Some(Self::AgentBirthAnchorBindingV1),
             Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1 => Some(Self::AgentAuthorityStateEvidenceV1),
+            Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1 => {
+                Some(Self::AgentRequestedScopeDisclosureProofV1)
+            }
             Self::APPLET_CONFIGURATION_OUTCOME_V1 => Some(Self::AppletConfigurationOutcomeV1),
             Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1 => {
                 Some(Self::AppletManagedActorAuthoringRequestProofV1)
@@ -1068,22 +1068,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "audience?",
         ],
         schema_ref: "schemas/accountability-grant.schema.json",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::AgentRequestedScopeDisclosureProofV1,
-        context: "ak.agent_requested_scope_disclosure_proof.v1",
-        object_family: "agent_requested_scope_disclosure",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "controller_principal_id",
-            "agent_id",
-            "verification_method",
-            "created_at",
-            "domain?",
-            "audience?",
-        ],
-        schema_ref: "schemas/agent-requested-scope-disclosure.schema.json",
     },
     ProofContextDescriptor {
         id: ProofContextId::AgentRuntimeKeyClaimProofV1,

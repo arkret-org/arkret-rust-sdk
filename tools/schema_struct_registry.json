@@ -1659,6 +1659,10 @@
       "schema": "agent-operations.schema.json#/$defs/agent_presence"
     },
     {
+      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRequestedScopeDisclosureProof",
+      "schema": "agent-requested-scope-disclosure.schema.json#/$defs/disclosure_proof"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRequestedScopeDisclosure",
       "schema": "agent-requested-scope-disclosure.schema.json"
     },

@@ -4265,7 +4265,7 @@
               "introduction_evidence": {
                 "name": "introduction_evidence",
                 "visibility": "pub",
-                "type": "IntroductionEvidence",
+                "type": "InviteDeliveryEvidence",
                 "attributes": []
               }
             }
@@ -21761,6 +21761,12 @@
       "schema": "agent-operations.schema.json#/$defs/agent_presence",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRequestedScopeDisclosureProof",
+      "schema": "agent-requested-scope-disclosure.schema.json#/$defs/disclosure_proof",
+      "category": "domain_semantics",
+      "reason": "Bind the single compact controller JWS and its signed presentation timestamp to the closed disclosure proof."
     },
     {
       "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRequestedScopeDisclosure",

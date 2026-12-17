@@ -127,6 +127,17 @@ fn historical_request_and_station_response_match_the_published_schema() {
         "#/$defs/query_response_body",
         outcome.clone(),
     );
+    let mut wrong_branch = outcome.clone();
+    wrong_branch["resolutions"][0]["principal_kind"] = "account".into();
+    let wrong: SignerKeyQueryResponseWire = serde_json::from_value(wrong_branch).unwrap();
+    assert!(wrong.bind(&request).is_err());
+    let mut invalid_revision = outcome.clone();
+    invalid_revision["resolutions"][0]["key"]["revision"]["stream_position"] = 6.into();
+    let wrong: SignerKeyQueryResponseWire = serde_json::from_value(invalid_revision).unwrap();
+    assert!(wrong.bind(&request).is_err());
+    let mut echo = outcome.clone();
+    echo["resolutions"][0]["selector"] = historical_selector();
+    assert!(serde_json::from_value::<SignerKeyQueryResponseWire>(echo).is_err());
     let parsed: SignerKeyQueryResponseWire = serde_json::from_value(outcome).unwrap();
     // An omitted dictionary entry is valid only for the exact cache declaration.
     parsed.clone().bind(&request).unwrap();
@@ -160,5 +171,22 @@ fn human_current_privacy_fixture_matches_sdk_and_schema() {
                 case["name"]
             );
         }
+    }
+}
+
+#[test]
+fn canonical_query_and_each_wire_slot_budget_follow_the_schema() {
+    let schema = schema_value();
+    let definitions = schema["$defs"].as_object().unwrap();
+    for (name, definition) in definitions {
+        let Some(limit) = definition.get("x-arkret-max-canonical-bytes") else {
+            continue;
+        };
+        let expected = match name.as_str() {
+            "query_request_body" => arkret_models_identity::SELF_SIGNER_REQUEST_MAX_BYTES,
+            "query_response_body" => arkret_models_identity::SELF_SIGNER_OUTCOME_MAX_BYTES,
+            _ => arkret_models_identity::SELF_SIGNER_RESULT_MAX_BYTES,
+        };
+        assert_eq!(limit, &json!(expected), "{name}");
     }
 }

@@ -27,6 +27,23 @@ use serde_json::Value;
 
 use crate::error::{Error, Result};
 
+/// Verify the single detached JWS using an independently authorized controller
+/// key. Admission additionally requires the current challenge, window, birth
+/// commitment and a single atomic consume by the verifier.
+pub fn verify_requested_scope_disclosure_proof(
+    disclosure: &AgentRequestedScopeDisclosure,
+    key: &crate::PublicKeyMaterial,
+) -> std::result::Result<(), crate::VerifierError> {
+    disclosure
+        .validate()
+        .map_err(|e| crate::VerifierError::Binding(e.to_string()))?;
+    let [proof] = &disclosure.proofs;
+    let bytes = disclosure
+        .canonical_proof_binding_bytes(proof)
+        .map_err(|e| crate::VerifierError::Binding(e.to_string()))?;
+    crate::protocol_api::proof::verify_detached_jws_over(&proof.jws, &bytes, key)
+}
+
 /// A runtime-key request body together with the digest of the runtime key it
 /// carries. v1 has one Agent runtime key digest domain, the SHA-256 of the
 /// decoded 32-byte Ed25519 key, so this is the same value the controller-side
@@ -183,8 +200,17 @@ impl<'a> RuntimeKeyRequestBuilder<'a> {
         requested_scope_disclosure
             .validate()
             .map_err(|error| Error::Protocol(error.to_string()))?;
+        let pairing_id = self.bootstrap.pairing_request_id.as_str();
+        let request_uuid = pairing_id
+            .strip_prefix("agent_pairing_request:")
+            .ok_or_else(|| Error::Protocol("invalid pairing challenge identifier".to_owned()))?;
         if requested_scope_disclosure.agent_id != self.bootstrap.agent_id
             || requested_scope_disclosure.verifier_id != self.bootstrap.service_id
+            || requested_scope_disclosure.request_id.as_str()
+                != format!("ak:request:{request_uuid}")
+            || requested_scope_disclosure.challenge.as_str() != pairing_id
+            || requested_scope_disclosure.audience.as_str()
+                != "ak.gate.account.command.pair_agent_key.v1"
         {
             return Err(Error::Protocol(
                 "scope disclosure is not bound to this pairing".to_owned(),
@@ -197,6 +223,13 @@ impl<'a> RuntimeKeyRequestBuilder<'a> {
         )?;
         let payload = AgentKeyAuthorizePayload::try_from(&authorize_event)
             .map_err(|error| Error::Protocol(error.to_string()))?;
+        if payload.accountable_principal_id != requested_scope_disclosure.controller_principal_id
+            || payload.agent_id != requested_scope_disclosure.agent_id
+        {
+            return Err(Error::Protocol(
+                "scope presentation and key authorization principals differ".into(),
+            ));
+        }
         let own = self.public_key()?;
         if serde_json::to_value(&payload.public_key)? != own {
             return Err(Error::Protocol(
@@ -584,9 +617,7 @@ pub fn verify_agent_runtime_key_claim(
 #[cfg(test)]
 mod tests {
     use arkret_models_collaboration::events_payloads::agent::AgentKeyScope;
-    use arkret_wire::{
-        DeviceId, Did, DidCoreId, EventId, PayloadProof, RealmId, RequestId, SchemaId,
-    };
+    use arkret_wire::{DeviceId, Did, DidCoreId, EventId, RealmId, RequestId, SchemaId};
     use chrono::TimeZone;
     use serde_json::json;
 
@@ -912,21 +943,31 @@ mod tests {
             challenge: NonEmptyString::new(pairing_request_id).unwrap(),
             issued_at,
             expires_at: issued_at + chrono::Duration::minutes(5),
-            proofs: vec![PayloadProof {
-                verification_method: DidUrl::new(format!("{controller_did}#key-1")).unwrap(),
-                payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
-                created_at: issued_at,
-                domain: None,
-                audience: None,
-                proof_purpose: None,
-                signature: None,
-                jws: Some("eyJhbGciOiJFZDI1NTE5In0..c2ln".to_owned()),
-            }],
+            proofs: [
+                arkret_models_collaboration::agent_scope::AgentRequestedScopeDisclosureProof {
+                    verification_method: DidUrl::new(format!("{controller_did}#key-1")).unwrap(),
+                    created_at: issued_at,
+                    jws: String::new(),
+                },
+            ],
         };
-        disclosure.proofs[0].payload_digest = Some(disclosure.payload_digest().unwrap());
+        let controller = SigningKey::from_bytes(&[43; 32]);
+        let controller_key = crate::PublicKeyMaterial::Ed25519Raw {
+            bytes: controller.verifying_key().to_bytes().to_vec(),
+        };
+        disclosure.proofs[0].jws = crate::sign_ed25519_detached_jws(
+            &controller,
+            &disclosure
+                .canonical_proof_binding_bytes(&disclosure.proofs[0])
+                .unwrap(),
+        )
+        .unwrap();
+        verify_requested_scope_disclosure_proof(&disclosure, &controller_key).unwrap();
         let mut tampered_disclosure = disclosure.clone();
         tampered_disclosure.requested_scope.actions.clear();
-        assert!(tampered_disclosure.validate().is_err());
+        assert!(
+            verify_requested_scope_disclosure_proof(&tampered_disclosure, &controller_key).is_err()
+        );
         let bootstrap = AgentPairingBootstrap {
             runtime_identity: None,
             arkret_base_url: "https://arkret.example".to_owned(),
@@ -977,6 +1018,39 @@ mod tests {
         .unwrap();
 
         let approval = builder.build_approval_request().unwrap();
+        for field in [
+            "challenge",
+            "audience",
+            "request_id",
+            "controller_principal_id",
+        ] {
+            let mut wrong = serde_json::to_value(&disclosure).unwrap();
+            wrong[field] = match field {
+                "controller_principal_id" => "ak:did_core:web:other.example",
+                "request_id" => "ak:request:01970000-0000-7000-8000-000000000023",
+                _ => "unrelated-pairing-endpoint",
+            }
+            .into();
+            let mut altered: AgentRequestedScopeDisclosure = serde_json::from_value(wrong).unwrap();
+            altered.proofs[0].jws = crate::sign_ed25519_detached_jws(
+                &controller,
+                &altered
+                    .canonical_proof_binding_bytes(&altered.proofs[0])
+                    .unwrap(),
+            )
+            .unwrap();
+            verify_requested_scope_disclosure_proof(&altered, &controller_key).unwrap();
+            assert!(
+                builder
+                    .build_key_pair_request(
+                        arkret_wire::OpaqueLocalId::new("approval-request-1").unwrap(),
+                        altered,
+                        authorize_event.clone()
+                    )
+                    .is_err(),
+                "{field}"
+            );
+        }
         let pairing = builder
             .build_key_pair_request(
                 arkret_wire::OpaqueLocalId::new("approval-request-1").unwrap(),
@@ -1002,6 +1076,62 @@ mod tests {
             pairing.body.authorize_event.event.payload["verification_method"],
             serde_json::to_value(verification_method).unwrap()
         );
+    }
+
+    #[test]
+    fn compact_disclosure_verifies_original_controller_kat() {
+        let fixture =
+            arkret_schema_conformance::spec_json_artifact("fixtures/agent-vectors-fixture.json")
+                .unwrap();
+        let case = fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == "agent_requested_scope_privacy")
+            .unwrap();
+        let disclosure: AgentRequestedScopeDisclosure =
+            serde_json::from_value(case["disclosure"].clone()).unwrap();
+        let key = crate::PublicKeyMaterial::Ed25519Raw {
+            bytes: base64url_decode("11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo").unwrap(),
+        };
+        verify_requested_scope_disclosure_proof(&disclosure, &key).unwrap();
+        disclosure.validate_at(disclosure.issued_at).unwrap();
+        assert!(
+            disclosure
+                .validate_at(disclosure.issued_at - chrono::Duration::milliseconds(1))
+                .is_err()
+        );
+        assert!(disclosure.validate_at(disclosure.expires_at).is_err());
+        let mut future = disclosure.clone();
+        future.proofs[0].created_at += chrono::Duration::milliseconds(1);
+        assert!(future.validate_at(disclosure.issued_at).is_err());
+        let mut expired = disclosure;
+        expired.expires_at = expired.issued_at + chrono::Duration::milliseconds(300_001);
+        assert!(expired.validate().is_err());
+        for field in [
+            "agent_id",
+            "controller_principal_id",
+            "verifier_id",
+            "audience",
+            "challenge",
+            "request_id",
+        ] {
+            let mut altered = case["disclosure"].clone();
+            altered[field] = match field {
+                "agent_id" | "controller_principal_id" | "verifier_id" => {
+                    serde_json::json!("ak:did_core:web:unrelated.example")
+                }
+                "request_id" => {
+                    serde_json::json!("ak:request:01970000-0000-7000-8000-000000000021")
+                }
+                _ => serde_json::json!("other-target-000001"),
+            };
+            let wrong = serde_json::from_value(altered).unwrap();
+            assert!(
+                verify_requested_scope_disclosure_proof(&wrong, &key).is_err(),
+                "{field}"
+            );
+        }
     }
 
     #[test]

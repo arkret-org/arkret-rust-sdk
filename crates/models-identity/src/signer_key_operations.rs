@@ -731,6 +731,70 @@ pub enum SignerKeyResolution {
 }
 
 impl SignerKeyResolution {
+    /// Cross-check observable row substitutions before any consumer installs
+    /// this batch. Cached originals still require the consumer's own key,
+    /// authorization, history and purpose-specific signature verification.
+    fn validate_original(&self, bundle: &arkret_wire::EndpointAuthBundle) -> Result<()> {
+        use arkret_wire::EndpointSubject;
+        let mismatch = || {
+            self_signer_error(
+                ErrorCode::StateMismatch,
+                "signer result does not match the endpoint original for its slot",
+            )
+        };
+        let key = match self {
+            Self::CurrentDeviceResolved { key, .. } => &key.public_key_base64url,
+            Self::CurrentResolved { key, .. }
+            | Self::HistoricalResolved { key, .. }
+            | Self::CompensationDeviceResolved { key, .. } => &key.public_key_base64url,
+            _ => return Err(mismatch()),
+        };
+        let selector = self.selector();
+        let account = selector.actor().as_account_id().ok_or_else(mismatch)?;
+        let matches = match bundle
+            .capability_certificates
+            .last()
+            .map(|cert| &cert.endpoint_subject)
+        {
+            None => {
+                let anchor = &bundle
+                    .generation_entries
+                    .last()
+                    .ok_or_else(mismatch)?
+                    .certificate;
+                account == &bundle.account_id
+                    && selector.device_id() == Some(&anchor.anchor_device_id)
+                    && key == &anchor.anchor_signing_key
+            }
+            Some(EndpointSubject::HumanDevice {
+                device_id,
+                signing_key,
+                ..
+            }) => {
+                account == &bundle.account_id
+                    && selector.device_id() == Some(device_id)
+                    && key == signing_key
+            }
+            Some(EndpointSubject::OwnedAgentRuntime {
+                agent_id,
+                verification_method,
+                signing_key,
+                ..
+            }) => {
+                selector.device_id().is_none()
+                    && &account.principal_id == agent_id
+                    && account.station_id == bundle.account_id.station_id
+                    && selector.verification_method() == verification_method
+                    && key == signing_key
+            }
+            Some(EndpointSubject::EphemeralSession { .. }) => false,
+        };
+        if !matches {
+            return Err(mismatch());
+        }
+        Ok(())
+    }
+
     pub fn endpoint_auth_bundle_id(&self) -> Option<&arkret_wire::EndpointAuthBundleId> {
         match self {
             Self::CurrentDeviceResolved {
@@ -812,7 +876,13 @@ impl SignerKeyResolution {
     }
 
     pub fn validate_for_stream(&self, stream: &StreamRef) -> Result<()> {
-        validate_self_signer_bytes(self, SELF_SIGNER_RESULT_MAX_BYTES, false)?;
+        // The slot budget applies to the compact response. Selectors belong
+        // to the frozen request, never to the response byte budget.
+        validate_self_signer_bytes(
+            &SignerKeyResolutionWire::try_from(self)?,
+            SELF_SIGNER_RESULT_MAX_BYTES,
+            false,
+        )?;
         self.selector().validate_for_stream(stream)?;
         match self {
             Self::HistoricalRealmDeviceResolved { selector, key, .. } => {
@@ -1840,6 +1910,15 @@ impl SignerKeyQueryResponseBody {
                 .filter_map(SignerKeyResolution::endpoint_auth_bundle_id)
                 .filter(|id| !cached.contains(*id)),
         )?;
+        for resolution in &self.resolutions {
+            if let Some(id) = resolution.endpoint_auth_bundle_id()
+                && let Ok(index) = self
+                    .endpoint_auth_bundles
+                    .binary_search_by(|row| row.endpoint_auth_bundle_id.cmp(id))
+            {
+                resolution.validate_original(&self.endpoint_auth_bundles[index].bundle)?;
+            }
+        }
         if !self
             .resolutions
             .iter()

@@ -240,7 +240,7 @@ fn two_hop_batch(rotations: u8) -> (SignerKeysQueryRequestBody, SignerKeyQueryRe
     }
     let first = delegate(&fixture.endpoint_auth_bundle, 95, 96, at);
     let (mut request, mut response) = messages(&fixture);
-    for seed in (14..=65).chain(71..=82) {
+    for seed in (14..=65).chain(80..=91) {
         let entry = delegate(&first, 96, seed, at);
         let row = verified(&fixture, &entry, at);
         request.queries.push(row.selector().clone());
@@ -280,16 +280,22 @@ fn full_batch_at_inception_is_within_budget() {
 
 #[test]
 fn rotated_history_response_limit_is_enforced_without_truncation() {
-    let (mut request, mut response) = two_hop_batch(3);
-    assert_eq!(SELF_SIGNER_OUTCOME_MAX_BYTES, 512 * 1024);
-    for expected in [548_747, 540_176, 531_605] {
-        let size = measure(&request, &mut response);
-        assert_eq!(size, expected);
-        assert!(size > SELF_SIGNER_OUTCOME_MAX_BYTES);
-        if request.queries.len() == 63 {
-            // Even when the dictionary fits, the complete response must fit.
-            assert_eq!(bytes(&response.endpoint_auth_bundles), 524_098);
-        }
+    assert_eq!(SELF_SIGNER_OUTCOME_MAX_BYTES, 1024 * 1024);
+    assert_eq!(
+        arkret_models_identity::SELF_SIGNER_RESULT_MAX_BYTES,
+        16 * 1024
+    );
+    assert_eq!(
+        arkret_models_identity::SELF_SIGNER_REQUEST_MAX_BYTES,
+        64 * 1024
+    );
+    let (request, mut response) = two_hop_batch(3);
+    assert_eq!(measure(&request, &mut response), 548_747);
+    response.validate_for_request(&request).unwrap();
+
+    let (mut request, mut response) = two_hop_batch(11);
+    let mut rejected = 0;
+    while measure(&request, &mut response) > SELF_SIGNER_OUTCOME_MAX_BYTES {
         assert!(matches!(
             response.validate_for_request(&request),
             Err(WireError::ProtocolCode {
@@ -297,14 +303,63 @@ fn rotated_history_response_limit_is_enforced_without_truncation() {
                 ..
             })
         ));
-        // A separate smaller query must include exactly the remaining originals.
+        rejected += 1;
         let row = response.resolutions.pop().unwrap();
         request.queries.pop().unwrap();
         response
             .endpoint_auth_bundles
             .retain(|entry| Some(&entry.endpoint_auth_bundle_id) != row.endpoint_auth_bundle_id());
     }
-    assert_eq!(request.queries.len(), 61);
-    assert_eq!(measure(&request, &mut response), 523_034);
+    assert!(rejected > 0);
     response.validate_for_request(&request).unwrap();
+}
+
+#[test]
+fn frozen_signer_slots_reject_swapped_device_originals_and_preserve_unavailable() {
+    use arkret_models_identity::SignerKeyQueryResponseWire;
+    let at = "2026-09-10T00:00:00Z".parse().unwrap();
+    let fixture = originals(at);
+    let (mut request, mut response) = messages(&fixture);
+    for seed in 20..24 {
+        let entry = delegate(&fixture.endpoint_auth_bundle, 95, seed, at);
+        let row = verified(&fixture, &entry, at);
+        request.queries.push(row.selector().clone());
+        if seed == 20 || seed == 23 {
+            response.resolutions.push(row);
+            response.endpoint_auth_bundles.push(entry);
+        } else {
+            response.resolutions.push(SignerKeyResolution::Unavailable {
+                selector: row.selector().clone(),
+            });
+        }
+    }
+    response
+        .endpoint_auth_bundles
+        .sort_by(|a, b| a.endpoint_auth_bundle_id.cmp(&b.endpoint_auth_bundle_id));
+    let wire: SignerKeyQueryResponseWire =
+        serde_json::from_value(serde_json::to_value(&response).unwrap()).unwrap();
+    assert_eq!(wire.clone().bind(&request).unwrap(), response);
+    let mut swapped = wire.clone();
+    swapped.resolutions.swap(0, 3);
+    assert!(swapped.bind(&request).is_err());
+    let mut less = wire.clone();
+    less.resolutions.remove(1);
+    assert!(less.bind(&request).is_err());
+    let mut more = wire.clone();
+    more.resolutions.push(wire.resolutions[1].clone());
+    assert!(more.bind(&request).is_err());
+    let mut wrong = wire.clone();
+    wrong.request_id = RequestId::new("ak:request:d8764019-0000-7000-8000-000000000001").unwrap();
+    assert!(wrong.bind(&request).is_err());
+    let mut missing = wire.clone();
+    missing.endpoint_auth_bundles.clear();
+    assert!(missing.bind(&request).is_err());
+    let mut wrong = wire;
+    wrong.stream_ref = StreamRef::Realm {
+        realm_id: arkret_wire::RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [88; 32],
+        )),
+    };
+    assert!(wrong.bind(&request).is_err());
 }

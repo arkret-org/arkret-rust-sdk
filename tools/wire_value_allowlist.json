@@ -4126,18 +4126,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_authoring:inkson/src/views/realm_admin/members_panel/controller.rs::invite_resolved_target:4ff2ae43eb732554",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "inkson/src/state/to_device_raw.rs::{append_raw_operation,upsert_raw_operation}; typed SDK Event submission preceding the cache write",
-      "owner_repository": "inkson",
-      "action": "Accepted Invite-create receipt plus the local invitee display label. This exact JSON is written to the bounded local raw-operation cache after submission succeeds; it is not a POST body and must not be mistaken for an authoritative wire DTO.",
-      "test": "cargo test -p inkson --lib state::to_device_raw",
-      "reason": "Accepted Invite-create receipt plus the local invitee display label. This exact JSON is written to the bounded local raw-operation cache after submission succeeds; it is not a POST body and must not be mistaken for an authoritative wire DTO.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "json_authoring:inkson/src/views/realm_admin/members_panel/controller.rs::terminate_pending_invite:1dbc1dc7206edced",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",

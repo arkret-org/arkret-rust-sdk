@@ -5,7 +5,25 @@ use arkret_models_collaboration::governance::invite_addressing::{
 };
 use arkret_wire::ServiceOperationId as Operation;
 
+use crate::client_internals::{MAX_RESPONSE_BODY_BYTES, read_body_limited};
 use crate::{Client, Result};
+
+// Delivery commits to the complete signed original. Never discard a null,
+// duplicate member or other non-roundtripping input before deriving D.
+fn decode_locator(bytes: &[u8]) -> Result<PrincipalLocator> {
+    let invalid = || crate::Error::Protocol("invalid signed locator representation".into());
+    let raw = arkret_canonical::canonical::parse_json_rejecting_duplicate_keys_within(
+        bytes,
+        MAX_RESPONSE_BODY_BYTES,
+    )
+    .map_err(|_| invalid())?;
+    let locator: PrincipalLocator = serde_json::from_value(raw.clone()).map_err(|_| invalid())?;
+    if serde_json::to_value(&locator).map_err(|_| invalid())? != raw {
+        return Err(invalid());
+    }
+    locator.validate_minimal().map_err(|_| invalid())?;
+    Ok(locator)
+}
 
 impl Client {
     /// Resolve public introduction evidence without forwarding session credentials.
@@ -18,18 +36,31 @@ impl Client {
             self.public_request(Operation::OpenInviteLocatorReadResolveV1)?,
             request,
         )?;
-        let locator: PrincipalLocator = self.send_json(builder).await?;
-        locator.validate_minimal()?;
+        let response = self.send_response(builder).await?;
+        let bytes = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
+        let locator = decode_locator(&bytes)?;
+        if locator.locator_ref_digest.as_str()
+            != arkret_canonical::sha256_digest(request.locator_token.as_bytes())
+        {
+            return Err(crate::Error::Protocol(
+                "locator does not answer the scanned token".into(),
+            ));
+        }
         Ok(locator)
     }
 
     pub async fn issue_invite_locator(
         &self,
         request: &InviteLocatorIssueRequestBody,
+        idempotency_key: &str,
     ) -> Result<InviteLocatorIssueResponseBody> {
         request.validate_minimal()?;
-        self.send_operation(Operation::SelfInviteLocatorCommandIssueV1, request)
-            .await
+        self.send_invite_command(
+            Operation::SelfInviteLocatorCommandIssueV1,
+            request,
+            idempotency_key,
+        )
+        .await
     }
 
     /// Revoke one owned locator; retries retain the first revocation timestamp.
@@ -56,6 +87,20 @@ impl Client {
         idempotency_key: &str,
     ) -> Result<InviteDeliveryResponseBody> {
         request.validate_minimal()?;
+        self.send_invite_command(
+            Operation::SelfInvitesCommandDispatchV1,
+            request,
+            idempotency_key,
+        )
+        .await
+    }
+
+    async fn send_invite_command<T: serde::Serialize, R: serde::de::DeserializeOwned>(
+        &self,
+        operation: Operation,
+        request: &T,
+        idempotency_key: &str,
+    ) -> Result<R> {
         if idempotency_key.trim().is_empty() || idempotency_key.len() > 256 {
             return Err(crate::Error::Protocol(
                 "invalid invite idempotency key".into(),
@@ -66,9 +111,30 @@ impl Client {
             idempotency_key,
         )?;
         let builder = self
-            .operation_request(Operation::SelfInvitesCommandDispatchV1)?
+            .operation_request(operation)?
             .header(crate::HEADER_IDEMPOTENCY_KEY, idempotency_key);
         self.send_json(self.canonical_json_body(builder, request)?)
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_locator;
+
+    #[test]
+    fn resolver_requires_the_exact_signed_original() {
+        let path = arkret_schema_conformance::default_spec_artifacts_dir()
+            .unwrap()
+            .join("fixtures/invite-new-source-quota-fixture.json");
+        let fixture: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let mut value = fixture["locator_delivery"]["same_account"][0]["original"].clone();
+        let valid = value.to_string();
+        assert!(decode_locator(valid.as_bytes()).is_ok());
+        let duplicate = format!(r#"{{"schema":"ignored",{}"#, &valid[1..]);
+        assert!(decode_locator(duplicate.as_bytes()).is_err());
+        value["proofs"][0]["proof"]["domain"] = serde_json::Value::Null;
+        assert!(decode_locator(value.to_string().as_bytes()).is_err());
     }
 }

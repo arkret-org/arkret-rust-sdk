@@ -29,16 +29,23 @@ pub const INVITE_LOCATOR_MIN_TTL_MS: u64 = 60_000;
 pub const INVITE_LOCATOR_MAX_TTL_MS: u64 = 3_600_000;
 
 fn validate_locator_token_shape(value: &str) -> bool {
-    (22..=512).contains(&value.len())
+    (32..=512).contains(&value.len())
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InviteLocatorResolveRequestBody {
     pub locator_token: String,
+}
+
+impl std::fmt::Debug for InviteLocatorResolveRequestBody {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InviteLocatorResolveRequestBody")
+            .finish_non_exhaustive()
+    }
 }
 
 impl InviteLocatorResolveRequestBody {
@@ -49,9 +56,9 @@ impl InviteLocatorResolveRequestBody {
     }
 
     pub fn validate_minimal(&self) -> Result<()> {
-        if !validate_locator_token_shape(self.locator_token.trim()) {
+        if !validate_locator_token_shape(&self.locator_token) {
             return Err(WireError::Protocol(
-                "invite locator token must be base64url and carry at least 128-bit entropy"
+                "invite locator token must be base64url and carry at least 192-bit entropy"
                     .to_owned(),
             ));
         }
@@ -84,10 +91,10 @@ pub struct InviteLocatorIssueRequestBody {
     pub one_time_use: Option<bool>,
     #[serde(
         default,
-        deserialize_with = "deserialize_non_null_optional",
+        deserialize_with = "crate::serde_absence::deserialize_present_nullable",
         skip_serializing_if = "Option::is_none"
     )]
-    pub display_hint: Option<PrincipalLocatorDisplayHint>,
+    pub display_hint: Option<Option<PrincipalLocatorDisplayHint>>,
 }
 
 impl InviteLocatorIssueRequestBody {
@@ -102,7 +109,12 @@ impl InviteLocatorIssueRequestBody {
                 "invite locator ttl_ms must be between 60000 and 3600000".to_owned(),
             ));
         }
-        if let Some(display_hint) = &self.display_hint {
+        if self.replaces_locator_id.is_none() && matches!(self.display_hint, Some(None)) {
+            return Err(WireError::Protocol(
+                "only replacement may clear display_hint".into(),
+            ));
+        }
+        if let Some(Some(display_hint)) = &self.display_hint {
             display_hint.validate_minimal()?;
         }
         Ok(())
@@ -122,7 +134,7 @@ impl InviteLocatorRevokeRequestBody {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct InviteLocatorIssueResponseBody {
@@ -132,6 +144,13 @@ pub struct InviteLocatorIssueResponseBody {
     pub expires_at: DateTime<Utc>,
     #[serde(rename = "single_use")]
     pub one_time_use: bool,
+}
+
+impl std::fmt::Debug for InviteLocatorIssueResponseBody {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InviteLocatorIssueResponseBody")
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -159,23 +178,37 @@ impl InviteAddress {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct PrincipalLocator {
     pub schema: String,
     pub account_id: AccountId,
     pub service_resolution: ServiceResolutionCarrier,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub route_assistance: Option<RouteAssistance>,
     #[serde(with = "canonical_timestamp")]
     pub issued_at: DateTime<Utc>,
     #[serde(with = "canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     pub locator_ref_digest: Hash,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub display_hint: Option<PrincipalLocatorDisplayHint>,
     pub proofs: Vec<PrincipalLocatorProof>,
+}
+
+impl std::fmt::Debug for PrincipalLocator {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PrincipalLocator").finish_non_exhaustive()
+    }
 }
 
 impl PrincipalLocator {
@@ -190,7 +223,7 @@ impl PrincipalLocator {
     /// controller; it does not replace the context-separated signed binding.
     pub fn proof_signing_bytes(&self, proof: &DetachedPayloadProof) -> Result<Vec<u8>> {
         let payload_digest = self.payload_digest()?;
-        if proof.payload_digest != payload_digest {
+        if proof.payload_digest.as_ref() != Some(&payload_digest) || proof.proof_purpose.is_some() {
             return Err(WireError::Protocol(
                 "principal locator proof payload digest mismatch".to_owned(),
             ));
@@ -209,6 +242,13 @@ impl PrincipalLocator {
             binding["audience"] = serde_json::to_value(audience)?;
         }
         Ok(arkret_canonical::canonical_json_bytes(&binding)?)
+    }
+
+    /// Private delivery reference, including every proof. The caller must
+    /// verify the issuing Station and time window before using this value.
+    pub fn delivery_reference(&self) -> Result<Hash> {
+        self.validate_minimal()?;
+        Ok(Hash::new(arkret_canonical::canonical_sha256(self)?)?)
     }
 
     pub fn invite_address(&self) -> InviteAddress {
@@ -239,6 +279,25 @@ impl PrincipalLocator {
                 "principal_locator.proofs MUST include recipient_service_acceptance".to_owned(),
             ));
         }
+        self.account_id.validate()?;
+        if let Some(hint) = &self.display_hint {
+            hint.validate_minimal()?;
+        }
+        let digest = self.payload_digest()?;
+        for entry in &self.proofs {
+            let proof = &entry.proof;
+            if proof.proof_purpose.is_some()
+                || proof.payload_digest.as_ref() != Some(&digest)
+                || proof.created_at < self.issued_at
+                || proof.created_at >= self.expires_at
+                || !matches!((proof.signature.as_deref(), proof.jws.as_deref()),
+                    (Some(value), None) | (None, Some(value)) if !value.is_empty())
+            {
+                return Err(WireError::Protocol(
+                    "invalid principal locator proof".into(),
+                ));
+            }
+        }
         Ok(())
     }
 }
@@ -261,9 +320,17 @@ fn validate_service_resolution_carrier(
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct PrincipalLocatorDisplayHint {
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub display_name_hint: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub avatar_blob_ref: Option<BlobRef>,
 }
 
@@ -286,7 +353,6 @@ impl PrincipalLocatorDisplayHint {
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum PrincipalLocatorProofPurpose {
-    SubjectLocatorAuthorization,
     RecipientServiceAcceptance,
 }
 
@@ -346,6 +412,101 @@ impl IntroductionEvidence {
     }
 }
 
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[allow(clippy::large_enum_variant)]
+pub enum InviteDeliveryEvidence {
+    LocatorRef {
+        principal_locator_digest: Hash,
+    },
+    ConsentGrant {
+        #[serde(rename = "consent_grant_event_id")]
+        consent_grant_ref: EventId,
+    },
+    SharedRealm {
+        realm_id: RealmId,
+        #[serde(rename = "inviter_member_event_id")]
+        inviter_member_ref: EventId,
+        #[serde(rename = "invitee_member_event_id")]
+        invitee_member_ref: EventId,
+    },
+    HandleClaim {
+        handle: Handle,
+        handle_claim: Box<HandleClaim>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        resolved_by: Option<DidCoreId>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            with = "optional_canonical_timestamp"
+        )]
+        resolved_at: Option<DateTime<Utc>>,
+    },
+    ExplicitAddress,
+}
+
+impl InviteDeliveryEvidence {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::LocatorRef { .. } => "locator_ref",
+            Self::ConsentGrant { .. } => "consent_grant",
+            Self::SharedRealm { .. } => "shared_realm",
+            Self::HandleClaim { .. } => "handle_claim",
+            Self::ExplicitAddress => "explicit_address",
+        }
+    }
+}
+
+impl std::fmt::Debug for InviteDeliveryEvidence {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InviteDeliveryEvidence")
+            .field("kind", &self.kind())
+            .finish_non_exhaustive()
+    }
+}
+
+impl IntroductionEvidence {
+    /// Project the self-only first-hop material onto the exact peer commitment.
+    pub fn delivery_evidence(&self) -> Result<InviteDeliveryEvidence> {
+        use InviteDeliveryEvidence as Delivery;
+        Ok(match self {
+            Self::LocatorRef { principal_locator } => Delivery::LocatorRef {
+                principal_locator_digest: principal_locator.delivery_reference()?,
+            },
+            Self::ConsentGrant { consent_grant_ref } => Delivery::ConsentGrant {
+                consent_grant_ref: consent_grant_ref.clone(),
+            },
+            Self::SharedRealm {
+                realm_id,
+                inviter_member_ref,
+                invitee_member_ref,
+            } => Delivery::SharedRealm {
+                realm_id: realm_id.clone(),
+                inviter_member_ref: inviter_member_ref.clone(),
+                invitee_member_ref: invitee_member_ref.clone(),
+            },
+            Self::HandleClaim {
+                handle,
+                handle_claim,
+                resolved_by,
+                resolved_at,
+            } => Delivery::HandleClaim {
+                handle: handle.clone(),
+                handle_claim: handle_claim.clone(),
+                resolved_by: resolved_by.clone(),
+                resolved_at: *resolved_at,
+            },
+            Self::ExplicitAddress => Delivery::ExplicitAddress,
+        })
+    }
+
+    pub fn delivery_digest(&self) -> Result<Hash> {
+        Ok(Hash::new(arkret_canonical::canonical_sha256(
+            &self.delivery_evidence()?,
+        )?)?)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SelfInviteDispatchRequestBody {
@@ -364,6 +525,12 @@ pub struct SelfInviteDispatchRequestBody {
     pub signed_invite_event: Option<Event>,
     pub invite_address: InviteAddress,
     pub introduction_evidence: IntroductionEvidence,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub service_resolution: Option<ServiceResolutionCarrier>,
 }
 
 impl SelfInviteDispatchRequestBody {
@@ -373,13 +540,26 @@ impl SelfInviteDispatchRequestBody {
                 "invite_delivery_request.schema mismatch".to_owned(),
             ));
         }
+        if let IntroductionEvidence::LocatorRef { principal_locator } = &self.introduction_evidence
+        {
+            principal_locator.validate_minimal()?;
+            if self.service_resolution.is_some()
+                || principal_locator.account_id != self.invite_address.account_id
+            {
+                return Err(WireError::Protocol(
+                    "locator address or route mismatch".into(),
+                ));
+            }
+        } else if let Some(route) = &self.service_resolution {
+            validate_service_resolution_carrier(&self.invite_address.account_id.station_id, route)?;
+        }
         match (&self.invite_id, &self.signed_invite_event) {
             (Some(_), None) => {}
             (None, Some(event)) if event.kind == arkret_wire::EventKind::InviteCreate => {
                 let suite = event.event_id.digest_suite_code().digest_suite();
                 event.verify_event_id_matches_content_with_digest_suite(suite)?;
                 event.verify_producer_proof_self_consistency(suite)?;
-                let digest = arkret_canonical::canonical_sha256(&self.introduction_evidence)?;
+                let digest = self.introduction_evidence.delivery_digest()?;
                 if event.payload.get("invitee_account_id")
                     != Some(&serde_json::to_value(&self.invite_address.account_id)?)
                     || event
@@ -410,7 +590,7 @@ impl InviteDeliveryRequestBody {
         producer_signer_fact: Option<crate::authority_commit::AccountDeviceHistoricalSignerFact>,
         authority_locator_hints: Vec<RealmJoinCandidate>,
         invite_address: InviteAddress,
-        introduction_evidence: IntroductionEvidence,
+        introduction_evidence: InviteDeliveryEvidence,
     ) -> Result<Self> {
         let request = Self {
             schema: SchemaId::INVITE_DELIVERY_REQUEST_V1.to_owned(),
@@ -432,6 +612,20 @@ impl InviteDeliveryRequestBody {
         if self.invite_event.kind != arkret_wire::EventKind::InviteCreate {
             return Err(WireError::Protocol(
                 "invite delivery requires the original Invite create Event".into(),
+            ));
+        }
+        let digest = arkret_canonical::canonical_sha256(&self.introduction_evidence)?;
+        if self.invite_event.payload.get("invitee_account_id")
+            != Some(&serde_json::to_value(&self.invite_address.account_id)?)
+            || self
+                .invite_event
+                .payload
+                .get("introduction_evidence_digest")
+                .and_then(serde_json::Value::as_str)
+                != Some(digest.as_str())
+        {
+            return Err(WireError::Protocol(
+                "invite delivery differs from the original signed commitment".into(),
             ));
         }
         let suite = arkret_canonical::canonical::digest_suite(

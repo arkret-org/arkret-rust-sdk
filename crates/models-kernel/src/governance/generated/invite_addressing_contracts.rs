@@ -68,5 +68,5 @@ pub struct InviteDeliveryRequestBody {
     pub producer_signer_fact: Option<crate::authority_commit::AccountDeviceHistoricalSignerFact>,
     pub authority_locator_hints: Vec<RealmJoinCandidate>,
     pub invite_address: InviteAddress,
-    pub introduction_evidence: IntroductionEvidence,
+    pub introduction_evidence: InviteDeliveryEvidence,
 }
