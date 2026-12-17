@@ -29,7 +29,7 @@ impl PeerRealmActorMaterialRequestBody {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(tag = "purpose", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(tag = "material_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RealmActorMaterialRequestBody {
     Current {
         actor_id: ActorId,

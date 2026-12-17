@@ -17,7 +17,7 @@ use super::{
 };
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(tag = "purpose", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(tag = "material_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RealmGhostMaterialRequestBody {
     Current {
         realm_ghost_id: RealmGhostId,

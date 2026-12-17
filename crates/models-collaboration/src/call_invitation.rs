@@ -174,6 +174,45 @@ impl CallInvitationAdmissionDecision {
     }
 }
 
+fn validate_consent_current_cut(
+    realm_id: &arkret_wire::RealmId,
+    head: &arkret_wire::CommitStreamHead,
+    current: &ConsentCurrentReadState,
+    request: &ConsentCurrentReadRequestBody,
+    evaluated_at: chrono::DateTime<chrono::Utc>,
+    expires_at: chrono::DateTime<chrono::Utc>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> arkret_wire::Result<()> {
+    if evaluated_at > now
+        || expires_at <= now
+        || expires_at.signed_duration_since(evaluated_at) > chrono::TimeDelta::seconds(30)
+        || head.stream_ref
+            != (arkret_wire::StreamRef::Realm {
+                realm_id: realm_id.clone(),
+            })
+    {
+        return Err(invalid(
+            "Consent current read has an invalid authority cut or window",
+        ));
+    }
+    if let ConsentCurrentReadState::Present { current_state } = current {
+        let crate::events_payloads::consent::ConsentPeer::Actor { actor_id } = &request.peer;
+        let revision = &current_state.revision;
+        if &current_state.selector.peer_id != actor_id
+            || revision.stream_position == 0
+            || revision.stream_position > head.stream_position
+            || (revision.stream_position == head.stream_position
+                && revision.commit_id != head.commit_id)
+        {
+            return Err(invalid(
+                "Consent read contains an unrelated current subject or revision",
+            ));
+        }
+        current_state.value.validate()?;
+    }
+    Ok(())
+}
+
 impl ConsentCurrentReadResponseBody {
     pub fn current_permissions(
         &self,
@@ -205,34 +244,22 @@ impl ConsentCurrentReadResponseBody {
         now: chrono::DateTime<chrono::Utc>,
     ) -> arkret_wire::Result<()> {
         request.validate()?;
-        if !valid_nonce(&request.nonce)
-            || self.request_digest != canonical_request_digest(request)?
+        if self.request_digest != canonical_request_digest(request)?
             || self.governance_generation != generation
-            || self.evaluated_at > now
-            || self.expires_at <= now
-            || self.expires_at > self.evaluated_at + chrono::Duration::seconds(30)
-            || self.effective_stream_head.stream_ref
-                != (arkret_wire::StreamRef::Realm {
-                    realm_id: self.realm_id.clone(),
-                })
         {
             return Err(invalid(
-                "Consent current read is stale or bound to a different request",
+                "Consent current read is bound to a different request or generation",
             ));
         }
-        if let ConsentCurrentReadState::Present { current_state } = &self.current {
-            let crate::events_payloads::consent::ConsentPeer::Actor { actor_id } = &request.peer;
-            if &current_state.selector.peer_id != actor_id
-                || current_state.revision.stream_position
-                    > self.effective_stream_head.stream_position
-            {
-                return Err(invalid(
-                    "Consent read contains an unrelated current subject or revision",
-                ));
-            }
-            current_state.value.validate()?;
-        }
-        Ok(())
+        validate_consent_current_cut(
+            &self.realm_id,
+            &self.effective_stream_head,
+            &self.current,
+            request,
+            self.evaluated_at,
+            self.expires_at,
+            now,
+        )
     }
 
     pub fn permits(
@@ -256,31 +283,20 @@ impl HumanSelfConsentCurrentReadResponseBody {
         request.validate()?;
         if self.request_digest != canonical_request_digest(request)?
             || self.governance_generation != 0
-            || self.expires_at <= self.evaluated_at
-            || self.expires_at <= now
-            || self.expires_at > self.evaluated_at + chrono::Duration::seconds(30)
-            || self.effective_stream_head.stream_ref
-                != (arkret_wire::StreamRef::Realm {
-                    realm_id: self.realm_id.clone(),
-                })
         {
             return Err(invalid(
-                "Human self Consent current read is stale, non-zero generation, or bound to a different request",
+                "Human self Consent current read is bound to a different request or non-zero generation",
             ));
         }
-        if let ConsentCurrentReadState::Present { current_state } = &self.current {
-            let crate::events_payloads::consent::ConsentPeer::Actor { actor_id } = &request.peer;
-            if &current_state.selector.peer_id != actor_id
-                || current_state.revision.stream_position
-                    > self.effective_stream_head.stream_position
-            {
-                return Err(invalid(
-                    "Human self Consent read contains an unrelated current subject or revision",
-                ));
-            }
-            current_state.value.validate()?;
-        }
-        Ok(())
+        validate_consent_current_cut(
+            &self.realm_id,
+            &self.effective_stream_head,
+            &self.current,
+            request,
+            self.evaluated_at,
+            self.expires_at,
+            now,
+        )
     }
 
     pub fn permits(
