@@ -23730,6 +23730,12 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletManagedDeviceMetadata",
+      "schema": "applet-device-authentication.schema.json",
+      "category": "domain_semantics",
+      "reason": "Keep canonical base64url header encoding and exact Realm actor/scope binding on the typed model. Enforce its complete field set against the closed metadata schema."
+    },
+    {
       "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallResponseBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_install_response_body",
       "category": "domain_semantics",

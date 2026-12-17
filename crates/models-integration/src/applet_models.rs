@@ -1610,7 +1610,8 @@ fn deserialize_preview_name<'de, D: serde::Deserializer<'de>>(
     Ok(Some(name))
 }
 
-/// Covered RFC9421 metadata for one accepted Realm actor Device.
+/// Stable RFC 9421 metadata for one accepted Realm actor Device.
+/// Fresh nonces belong exclusively to the transport Signature-Input.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1620,7 +1621,6 @@ pub struct AppletManagedDeviceMetadata {
     pub authorization_event_id: EventId,
     pub applet_id: AppletId,
     pub effective_scope: ScopeRef,
-    pub nonce: String,
 }
 impl AppletManagedDeviceMetadata {
     pub const HEADER: &'static str = "Arkret-Managed-Device";
@@ -1636,14 +1636,6 @@ impl AppletManagedDeviceMetadata {
             ));
         }
 
-        if !(22..=128).contains(&self.nonce.len())
-            || !self
-                .nonce
-                .bytes()
-                .all(|v| v.is_ascii_alphanumeric() || v == b'_' || v == b'-')
-        {
-            return Err(WireError::Protocol("invalid managed Device nonce".into()));
-        }
         if !matches!(self.effective_scope, ScopeRef::Realm { .. }) {
             return Err(WireError::Protocol(
                 "managed Device needs business scope".into(),

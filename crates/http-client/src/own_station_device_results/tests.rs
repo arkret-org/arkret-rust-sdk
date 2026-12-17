@@ -28,7 +28,6 @@ fn native(base: &str) -> (Client, Arc<Source>) {
         effective_scope: ScopeRef::Realm {
             realm_id: RealmId::from_event_id(&event),
         },
-        nonce: arkret_canonical::base64url_encode([125; 16]),
     };
     let binding = OwnStationDeviceBinding {
         service_id: station.clone(),

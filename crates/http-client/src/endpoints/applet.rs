@@ -286,7 +286,7 @@ impl Client {
         self
     }
     /// Configure accepted Device transport. Every HTTP attempt, including an
-    /// automatic retry, receives a fresh random nonce before signing.
+    /// automatic retry, uses a fresh Signature-Input nonce over the same metadata.
     pub fn with_managed_device_http_signer(
         mut self,
         metadata: arkret_models_integration::AppletManagedDeviceMetadata,
@@ -796,8 +796,16 @@ mod native_retry_tests {
                 ),
                 applet_id: applet_id.clone(),
                 effective_scope: scope.clone(),
-                nonce: arkret_canonical::base64url_encode([84; 16]),
             };
+            // D4-3 removes the second nonce from the covered metadata. Even a
+            // canonical, correctly sized legacy nonce must not be ignored.
+            let mut legacy = serde_json::to_value(&metadata).unwrap();
+            assert_eq!(legacy.as_object().unwrap().len(), 5);
+            legacy["nonce"] = arkret_canonical::base64url_encode([84; 16]).into();
+            let legacy_header = arkret_canonical::base64url_encode(
+                arkret_canonical::canonical_json_bytes(&legacy).unwrap(),
+            );
+            assert!(AppletManagedDeviceMetadata::from_header_value(&legacy_header).is_err());
             let event = Event {
                 event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [85; 32]),
                 kind: EventKind::MessageCreate,
@@ -883,19 +891,12 @@ mod native_retry_tests {
                         AppletManagedDeviceMetadata::HEADER,
                     ))
                     .unwrap();
-                    assert_ne!(presented.nonce, expected_metadata.nonce);
-                    assert_eq!(
-                        arkret_canonical::base64url_decode(&presented.nonce)
-                            .unwrap()
-                            .len(),
-                        16
-                    );
-                    let mut identity = presented.clone();
-                    identity.nonce = expected_metadata.nonce.clone();
-                    assert_eq!(identity, expected_metadata);
+                    assert_eq!(presented, expected_metadata);
+                    let nonce = &verified.signature_input.nonce;
+                    assert_eq!(arkret_canonical::base64url_decode(nonce).unwrap().len(), 16);
                     assert!(
-                        nonces.insert(presented.nonce.clone()),
-                        "a consumed Device nonce cannot authenticate a retry"
+                        nonces.insert(nonce.clone()),
+                        "a consumed HTTP nonce cannot authenticate a retry"
                     );
                     assert!(signatures.insert(header(&headers, "signature").to_owned()));
                     let received: EventAdmissionSubmission = serde_json::from_slice(&body).unwrap();
@@ -926,10 +927,11 @@ mod native_retry_tests {
                     } else {
                         originals.insert(key, body.clone());
                     }
-                    // Altering just the covered nonce invalidates this attempt.
+                    // Altering the stable authorization invalidates the transport signature.
                     let mut altered = headers.clone();
                     let mut altered_metadata = presented;
-                    altered_metadata.nonce = expected_metadata.nonce.clone();
+                    altered_metadata.authorization_event_id =
+                        EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [84; 32]);
                     altered
                         .iter_mut()
                         .find(|(name, _)| {
@@ -1028,7 +1030,6 @@ mod native_retry_tests {
             authorization_event_id: authorization.clone(),
             applet_id: AppletId::new("ak:applet:01964137-0000-7000-8000-000000000092").unwrap(),
             effective_scope: scope.clone(),
-            nonce: arkret_canonical::base64url_encode([95; 16]),
         };
         let method = format!("did:webvh:zmanaged:managed.example#{device}");
         let at = arkret_canonical::normalize_timestamp_canonical(chrono::Utc::now());
@@ -1061,6 +1062,7 @@ mod native_retry_tests {
         let expected = original.clone();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
+        let expected_metadata = metadata.clone();
         let receiver = tokio::spawn(async move {
             let policy = SignatureVerificationPolicy::for_scenario(
                 HttpSignatureScenario::AppletManagedDeviceV1,
@@ -1083,7 +1085,7 @@ mod native_retry_tests {
                     name.as_str(),
                     "authorization" | "dpop" | "source-service-id"
                 )));
-                verify_signed_canonical_json_message(
+                let verified = verify_signed_canonical_json_message(
                     "POST",
                     &format!("http://{address}/_arkret/self/keys/keypackages/claim"),
                     &address.to_string(),
@@ -1123,9 +1125,14 @@ mod native_retry_tests {
                     AppletManagedDeviceMetadata::HEADER,
                 ))
                 .unwrap();
-                assert!(!metadata.nonce.is_empty());
-                assert_ne!(previous_nonce.as_ref(), Some(&metadata.nonce));
-                previous_nonce = Some(metadata.nonce);
+                assert_eq!(metadata, expected_metadata);
+                let nonce = verified.signature_input.nonce;
+                assert_eq!(
+                    arkret_canonical::base64url_decode(&nonce).unwrap().len(),
+                    16
+                );
+                assert_ne!(previous_nonce.as_ref(), Some(&nonce));
+                previous_nonce = Some(nonce);
                 let status = "503 Service Unavailable";
                 stream.write_all(format!("HTTP/1.1 {status}\r\nContent-Type: application/problem+json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}").as_bytes()).await.unwrap();
             }

@@ -2991,6 +2991,10 @@
       "schema": "applet-install-operations.schema.json#/$defs/applet_scope_rejection"
     },
     {
+      "rust_type": "crates/models-integration/src/applet_models.rs::AppletManagedDeviceMetadata",
+      "schema": "applet-device-authentication.schema.json"
+    },
+    {
       "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallResponseBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_install_response_body"
     },
