@@ -609,6 +609,7 @@ impl OwnStationDeviceClient {
                 "native PUT differs from its exact original requester or scope",
             ));
         }
+        let upload = packet.upload_for_path(&packet.backup_id)?;
         let value: arkret_models_crypto::RealmActorBackupPutResponseBody = self
             .client
             .send_operation_with_options(
@@ -616,7 +617,7 @@ impl OwnStationDeviceClient {
                     Operation::SelfKeysBackupsResourceReplaceV1,
                     &packet.backup_id,
                 )?,
-                packet,
+                &upload,
                 &crate::ClientRequestOptions::new().idempotency_key(idempotency_key),
             )
             .await?;
