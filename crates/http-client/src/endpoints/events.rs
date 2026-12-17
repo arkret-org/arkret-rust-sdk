@@ -497,7 +497,7 @@ impl Client {
         snapshot_id: &RealmSnapshotId,
     ) -> Result<RealmStateSnapshot> {
         let snapshot: RealmStateSnapshot = self
-            .send_json(self.realm_state_snapshot_by_ref_request(stream_ref, snapshot_id)?)
+            .send_json(self.realm_state_snapshot_by_ref_request(snapshot_id)?)
             .await?;
         snapshot
             .validate_purpose()
@@ -533,7 +533,6 @@ impl Client {
 
     fn realm_state_snapshot_by_ref_request(
         &self,
-        stream_ref: &StreamRef,
         snapshot_id: &RealmSnapshotId,
     ) -> Result<crate::request::PlannedRequest> {
         reject_path_segment(snapshot_id.as_str())?;
@@ -541,10 +540,9 @@ impl Client {
             Operation::SelfRealmStateSnapshotResourceGetV1,
             snapshot_id.as_str(),
         )?;
-        Ok(self.operation_request(path)?.query(&[(
-            "stream_ref",
-            arkret_canonical::canonical::canonical_json_string(stream_ref)?,
-        )]))
+        // The issued snapshot ID identifies the resource. Check the expected
+        // stream locally against the response, never send it as a query.
+        self.operation_request(path)
     }
 
     /// Read one exact Relation primary-domain or moderation-target current
@@ -696,16 +694,10 @@ mod tests {
     }
 
     #[test]
-    fn exact_snapshot_request_uses_registered_selector_and_reference() {
-        let realm_id = realm(1);
+    fn exact_snapshot_request_uses_only_the_registered_reference() {
         let snapshot_id = RealmSnapshotId::from_digest([0x42; 32]);
         let request = client()
-            .realm_state_snapshot_by_ref_request(
-                &StreamRef::Realm {
-                    realm_id: realm_id.clone(),
-                },
-                &snapshot_id,
-            )
+            .realm_state_snapshot_by_ref_request(&snapshot_id)
             .unwrap()
             .build()
             .unwrap();
@@ -716,15 +708,7 @@ mod tests {
                 snapshot_id.as_str()
             )
         );
-        assert_eq!(
-            request.url().query_pairs().collect::<Vec<_>>(),
-            vec![(
-                "stream_ref".into(),
-                arkret_canonical::canonical::canonical_json_string(&StreamRef::Realm { realm_id })
-                    .unwrap()
-                    .into()
-            )]
-        );
+        assert!(request.url().query().is_none());
     }
 
     #[test]
