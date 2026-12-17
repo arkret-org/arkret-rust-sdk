@@ -1,5 +1,6 @@
 //! Both exact-current branches enforce the same source revision and freshness bounds.
 
+use arkret_canonical::format_timestamp_canonical;
 use arkret_models_collaboration::call_invitation::{
     ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody,
     HumanSelfConsentCurrentReadResponseBody,
@@ -133,8 +134,12 @@ fn consent_current_time_window_includes_evaluation_but_excludes_expiration() {
         (0, 30_001, false, "overlong window"),
     ] {
         let mut value = original.clone();
-        value["evaluated_at"] = json!(now + TimeDelta::milliseconds(evaluated_delta_ms));
-        value["expires_at"] = json!(now + TimeDelta::milliseconds(expires_delta_ms));
+        value["evaluated_at"] = json!(format_timestamp_canonical(
+            now + TimeDelta::milliseconds(evaluated_delta_ms)
+        ));
+        value["expires_at"] = json!(format_timestamp_canonical(
+            now + TimeDelta::milliseconds(expires_delta_ms)
+        ));
         assert_cut(&request, value, now, valid, label);
     }
 }
