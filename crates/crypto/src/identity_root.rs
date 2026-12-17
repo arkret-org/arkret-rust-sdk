@@ -287,6 +287,72 @@ fn multikey(prefix: &[u8; 2], public_key: &[u8; 32]) -> String {
     format!("z{}", arkret_canonical::multibase::encode_base58btc(bytes))
 }
 
+/// Build the first recovery-unlock policy before the device signs its transcript.
+/// The caller must replace the placeholder signature before publication.
+pub fn initial_recovery_policy_draft(
+    principal_did: &arkret_wire::Did,
+    account_id: &arkret_wire::AccountId,
+    trust_domain: arkret_wire::TrustDomainId,
+    key_material: &IdentityRecoveryKeyMaterial,
+    verification_method: &str,
+    policy_id: arkret_wire::PolicyId,
+    issued_at: chrono::DateTime<chrono::Utc>,
+) -> arkret_wire::Result<arkret_models_crypto::RecoveryPolicy> {
+    use arkret_models_crypto::{
+        RecoveryBackupHpkeSuite, RecoveryKeyAgreementAlgorithm, RecoveryKeyAgreementEntry,
+        RecoveryKeyAgreementUse, RecoveryKeyEntry, RecoveryPolicy, RecoveryPolicySignatureProof,
+        RecoverySignatureAlgorithm,
+    };
+    use arkret_wire::{DidUrl, WireError};
+    let key_expires_at = issued_at + chrono::Duration::days(3650);
+    let recovery_proof_ref = DidUrl::new(format!("{principal_did}#recovery-proof-0"))
+        .map_err(|error| WireError::Protocol(error.to_string()))?;
+    let backup_hpke_ref = DidUrl::new(format!("{principal_did}#backup-hpke-0"))
+        .map_err(|error| WireError::Protocol(error.to_string()))?;
+    let typed_policy = RecoveryPolicy {
+        schema: arkret_wire::SchemaId::RECOVERY_POLICY_V1.to_owned(),
+        policy_id,
+        account_id: account_id.clone(),
+        policy_revision: 1,
+        supersedes_id: None,
+        trust_domain,
+        methods: vec![arkret_wire::RecoveryMethod::RecoveryUnlock {
+            keys: vec![RecoveryKeyEntry {
+                verification_method: recovery_proof_ref,
+                public_key_multibase: key_material.recovery_proof_public_key_multikey.clone(),
+                signature_algorithm: RecoverySignatureAlgorithm::Ed25519,
+                not_before: issued_at,
+                expires_at: key_expires_at,
+                revoked_at: None,
+                backup_hpke: RecoveryKeyAgreementEntry {
+                    key_agreement_ref: backup_hpke_ref,
+                    key_agreement_algorithm: RecoveryKeyAgreementAlgorithm::X25519,
+                    public_key_multibase: key_material.backup_hpke_public_key_multikey.clone(),
+                    hpke_suites: vec![RecoveryBackupHpkeSuite::X25519AeadChacha20Poly1305V1],
+                    r#use: RecoveryKeyAgreementUse::BackupHpke,
+                    not_before: issued_at,
+                    expires_at: key_expires_at,
+                    revoked_at: None,
+                },
+            }],
+        }],
+        cooldown_ms: None,
+        issued_at,
+        not_before: None,
+        expires_at: None,
+        signature_proof: RecoveryPolicySignatureProof {
+            verification_method: DidUrl::new(verification_method.to_owned())
+                .map_err(|error| WireError::Protocol(error.to_string()))?,
+            signature_algorithm: RecoverySignatureAlgorithm::Ed25519,
+            signature: arkret_wire::Base64UrlString::new("AA".to_owned())
+                .map_err(|e| WireError::Protocol(e.to_string()))?,
+        },
+        extra: Default::default(),
+    };
+    typed_policy.validate_shape()?;
+    Ok(typed_policy)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -287,23 +287,30 @@ impl Client {
     pub async fn device_pairing_create(
         &self,
         request: &DevicePairingCreateRequestBody,
+        idempotency_key: &arkret_wire::IdempotencyKey,
     ) -> Result<DevicePairingCreateResponseBody> {
-        self.send_operation(Operation::GateAccountDevicePairingCommandCreateV1, request)
-            .await
+        self.send_operation_with_options(
+            Operation::GateAccountDevicePairingCommandCreateV1,
+            request,
+            &ClientRequestOptions::new().idempotency_key(idempotency_key.as_str()),
+        )
+        .await
     }
 
-    /// `POST /_arkret/gate/account/device-pairing/code-claims`
+    /// `POST /_arkret/gate/account/device-pairings/claim-code`
     /// (`ak.gate.account.device_pairing.command.claim_code.v1`). Authenticated,
-    /// body-only: an accepted device of the account exchanges the eight-
+    /// an accepted device of the account exchanges the eight-
     /// character code for the same bootstrap and byte-equivalent target proof
     /// the short-link resolve returns. Claiming authorizes nothing.
     pub async fn device_pairing_claim_code(
         &self,
         request: &DevicePairingCodeClaimRequestBody,
+        idempotency_key: &arkret_wire::IdempotencyKey,
     ) -> Result<DevicePairingCodeClaimResponseBody> {
-        self.send_operation(
+        self.send_operation_with_options(
             Operation::GateAccountDevicePairingCommandClaimCodeV1,
             request,
+            &ClientRequestOptions::new().idempotency_key(idempotency_key.as_str()),
         )
         .await
     }

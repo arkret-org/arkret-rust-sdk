@@ -87,6 +87,15 @@ fn method_egress_guard(
 }
 
 impl Client {
+    /// Whether an explicitly configured discovery scope covers this HTTPS URL.
+    pub fn permits_loopback_discovery(&self, url: &Url) -> bool {
+        url.scheme() == "https"
+            && self
+                .loopback_method_scope
+                .as_ref()
+                .is_some_and(|scope| scope.permits(url).unwrap_or(false))
+    }
+
     /// Resolve a complete service DID through its registered method adapter.
     ///
     /// The own-Station open resolution endpoint publishes only that Station.
