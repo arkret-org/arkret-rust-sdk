@@ -24,7 +24,7 @@ pub struct PreviewPolicyPayloadValueToken {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PreviewPolicyPayloadValue {
-    pub mode: String,
+    pub preview_kind: String,
     pub audiences: Vec<String>,
     pub fields: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
