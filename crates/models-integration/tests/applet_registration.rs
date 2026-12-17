@@ -903,12 +903,10 @@ fn signed_bot_basis_checks_display_names() {
     }
 }
 
-#[test]
-fn install_preview_has_only_package_and_unsigned_intent() {
-    let package = finalized_package_with_required_fields();
+fn preview_request(package: AppletPackage) -> AppletInstallPrepareRequestBody {
     let scope = ScopeRef::Realm { realm_id: realm() };
     let authority_ref = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [43; 32]);
-    let request = AppletInstallPrepareRequestBody {
+    AppletInstallPrepareRequestBody {
         install_intent: AppletInstallIntent {
             schema: "ak.schema.applet_install_intent.v1".to_owned(),
             target_station_id: actor("station"),
@@ -933,14 +931,107 @@ fn install_preview_has_only_package_and_unsigned_intent() {
             expected_registration_epoch: package.registration_epoch.clone(),
             expected_commit_id: None,
             issued_at: package.created_at,
-            authority_ref: authority_ref.clone(),
+            authority_ref,
             capability_grants: vec![arkret_models_integration::InstallCapabilityGrantIntent {
                 actions: vec!["ak.message.create".to_owned()],
                 constraints: vec![],
             }],
         },
         applet_package: package,
+    }
+}
+
+#[test]
+fn install_preview_preserves_explicit_ghost_permissions_without_implying_lookup() {
+    use arkret_models_collaboration::governance::grant_constraint::{
+        GhostChannelBinding, GrantConstraint, IssuerAuthorityRef,
     };
+    let resolve = arkret_wire::CapabilityActionId::REALM_GHOST_RESOLVE.to_owned();
+    let message = "ak.message.create".to_owned();
+    let mut package = package_with_required_fields();
+    package.requested_scopes.push(resolve.clone());
+    package
+        .stamp_registration_epoch(&sample_epoch_evidence(&package.service_id))
+        .unwrap();
+    stamp_and_sign_test_package(&mut package);
+    let mut request = preview_request(package);
+    let package = &request.applet_package;
+    let intent = &mut request.install_intent;
+    intent
+        .approval_request
+        .approve_actions
+        .push(resolve.clone());
+    let authority = IssuerAuthorityRef::Grant {
+        grant_id: arkret_wire::GrantId::from_event_id(&intent.authority_ref),
+    };
+    let root = IssuerAuthorityRef::RealmRoot {
+        realm_id: realm(),
+        authority_event_ref: intent.authority_ref.clone(),
+        authority_generation: 1,
+    };
+    let mut binding = GrantConstraint::applet_authority(
+        intent.applet_id.clone(),
+        ActorId::service(intent.service_id.clone()),
+        intent.expected_registration_epoch.clone(),
+    );
+    let namespace =
+        serde_json::from_value(json!({"protocol":"slack","instance_id":"T123"})).unwrap();
+    binding.allowed_channel_bindings = Some(vec![GhostChannelBinding {
+        protocol: "slack".into(),
+        instance_id: "T123".into(),
+        location_id: "C42".into(),
+        strand_id: arkret_wire::StrandId::from_event_id(&intent.authority_ref),
+    }]);
+    intent.capability_grants[0].constraints = vec![binding.clone()];
+    let (scopes, events) = intent.project_grants(package, authority.clone()).unwrap();
+    assert_eq!(scopes[0].constraints, [binding.clone()]);
+    assert_eq!(
+        serde_json::to_value(&events[0]).unwrap()["payload"]["grant"]["constraints"],
+        json!([binding])
+    );
+
+    intent.capability_grants[0].actions = vec![resolve.clone()];
+    assert!(intent.validate_for(package).is_err());
+    binding.ghost_external_namespace = Some(namespace);
+    intent.capability_grants[0].constraints = vec![binding.clone()];
+    assert!(intent.validate_for(package).is_err());
+    binding.allowed_channel_bindings = None;
+    binding.ghost_lookup_namespaces = Some(vec![binding.ghost_external_namespace.take().unwrap()]);
+    intent.capability_grants[0].constraints = vec![binding.clone()];
+    assert!(intent.project_grants(package, root).is_err());
+    let (scopes, events) = intent.project_grants(package, authority.clone()).unwrap();
+    assert_eq!(scopes[0].constraints, [binding.clone()]);
+    assert_eq!(
+        serde_json::to_value(&events[0]).unwrap()["payload"]["grant"]["constraints"],
+        json!([binding])
+    );
+    for actions in [vec![message.clone()], vec![message, resolve.clone()]] {
+        intent.capability_grants[0].actions = actions;
+        assert!(intent.validate_for(package).is_err());
+    }
+    intent.capability_grants[0].actions = vec![resolve];
+    for control in [
+        GrantConstraint::authority_control(0, true),
+        GrantConstraint::authority_control(1, false),
+    ] {
+        intent.capability_grants[0].constraints = vec![binding.clone(), control];
+        assert!(intent.project_grants(package, authority.clone()).is_err());
+    }
+    intent.capability_grants[0].constraints = vec![
+        binding.clone(),
+        GrantConstraint::authority_control(0, false),
+    ];
+    intent.project_grants(package, authority).unwrap();
+    let mut conflicting = binding.clone();
+    conflicting.ghost_lookup_namespaces.as_mut().unwrap()[0].instance_id = "T999".into();
+    intent.capability_grants[0].constraints = vec![binding, conflicting];
+    assert!(intent.validate_for(package).is_err());
+}
+
+#[test]
+fn install_preview_has_only_package_and_unsigned_intent() {
+    let request = preview_request(finalized_package_with_required_fields());
+    let authority_ref = request.install_intent.authority_ref.clone();
     let authority =
         arkret_models_collaboration::governance::grant_constraint::IssuerAuthorityRef::RealmRoot {
             realm_id: realm(),

@@ -1805,6 +1805,8 @@ impl AppletInstallIntent {
                 if c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority) {
                     if !supplied {
                         authority.ghost_external_namespace = c.ghost_external_namespace.clone();
+                        authority.ghost_lookup_namespaces = c.ghost_lookup_namespaces.clone();
+                        authority.allowed_channel_bindings = c.allowed_channel_bindings.clone();
                     }
                     if c != &authority {
                         return Err(invalid_install("conflicting applet authority constraint"));
@@ -1821,6 +1823,15 @@ impl AppletInstallIntent {
             {
                 return Err(invalid_install(
                     "ghost creation requires an exact external namespace",
+                ));
+            }
+            let resolve = arkret_wire::CapabilityActionId::REALM_GHOST_RESOLVE;
+            if actions.iter().any(|action| action == resolve)
+                != authority.ghost_lookup_namespaces.is_some()
+                || (authority.ghost_lookup_namespaces.is_some() && actions.len() != 1)
+            {
+                return Err(invalid_install(
+                    "ghost lookup requires a dedicated action and explicit lookup namespaces",
                 ));
             }
             constraints.insert(canonical::canonical_json_bytes(&authority)?, authority);
@@ -1866,6 +1877,16 @@ impl AppletInstallIntent {
         let scopes = self.normalized_grants()?;
         let mut events = BTreeMap::new();
         for scope in &scopes {
+            if scope
+                .actions
+                .iter()
+                .any(|a| a == arkret_wire::CapabilityActionId::REALM_GHOST_RESOLVE)
+                && !matches!(authority, IssuerAuthorityRef::Grant { .. })
+            {
+                return Err(invalid_install(
+                    "ghost lookup requires an explicit administrator grant",
+                ));
+            }
             let payload = serde_json::json!({"grant":{
                 "schema":arkret_wire::SchemaId::CAPABILITY_V1,"realm_id":realm,"issuer_actor_id":self.install_actor_id,
                 "subject":ActorId::service(self.service_id.clone()),"resources":[arkret_wire::WireResourceSelector::realm(realm.clone())],
