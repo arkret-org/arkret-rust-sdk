@@ -416,16 +416,19 @@ impl MlsJoinReservation {
                     == Some("join")
                     && event.payload.get("member_actor_id") == Some(&serde_json::to_value(target)?)
             }
-            "ak.invite.accept" | "ak.realm_invite_link.accept" => {
-                let subject = if event.kind.as_str() == "ak.invite.accept" {
-                    "invitee_account_id"
-                } else {
-                    "subject_account_id"
-                };
+            // governance-objects §5.3: a directed acceptance names its
+            // account only in the envelope. Admission checks the stored target.
+            "ak.invite.accept" => {
+                &event.actor_id == target
+                    && target.as_account_id().is_some()
+                    && event.payload.get("invitee_account_id").is_none()
+            }
+            "ak.realm_invite_link.accept" => {
                 &event.actor_id == target
                     && target.as_account_id().is_some_and(|account| {
-                        serde_json::to_value(account)
-                            .is_ok_and(|expected| event.payload.get(subject) == Some(&expected))
+                        serde_json::to_value(account).is_ok_and(|expected| {
+                            event.payload.get("subject_account_id") == Some(&expected)
+                        })
                     })
             }
             _ => false,

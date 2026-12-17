@@ -239,3 +239,31 @@ fn closed_batch_receipts_round_trip_without_reopening_an_allocation() {
         assert!(invalid.validate_shape().is_err());
     }
 }
+
+#[test]
+fn directed_acceptance_binds_the_complete_envelope_account_without_a_payload_mirror() {
+    use arkret_models_crypto::MlsJoinReservation;
+    use arkret_wire::{Event, InviteId};
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let mut reservation: MlsJoinReservation = serde_json::from_value(
+        fixture["resigned_member_events"]["cases"][0]["new_reservation"].clone(),
+    )
+    .unwrap();
+    let mut body = fixture["reserved_member_event"].clone();
+    body["actor_id"] = serde_json::to_value(&reservation.target.actor_id).unwrap();
+    body["kind"] = Value::from("ak.invite.accept");
+    body["payload"] = serde_json::json!({
+        "invite_id": InviteId::from_event_id(&reservation.join_event_ref),
+        "expected_state": "pending"
+    });
+    let mut event: Event = serde_json::from_value(body).unwrap();
+    event.event_id = event
+        .derive_event_id_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
+        .unwrap();
+    reservation.join_event_ref = event.event_id.clone();
+    reservation.join_event_envelope_digest =
+        arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&event).unwrap()).unwrap();
+    reservation.verify_member_event(&event).unwrap();
+    reservation.target.actor_id = reservation.committer.actor_id.clone();
+    assert!(reservation.verify_member_event(&event).is_err());
+}

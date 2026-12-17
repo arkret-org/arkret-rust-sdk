@@ -310,6 +310,12 @@ pub struct PeerRegisteredAtomicUnitRequestBody {
     #[serde(rename = "submission_kind")]
     pub branch: RegisteredAtomicUnitBranch,
     pub unit: PeerRegisteredAtomicUnit,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -451,7 +457,21 @@ impl PeerAuthoritySubmitRequestBody {
                 }
                 Ok(())
             }
-            Self::RegisteredAtomicUnit(value) => value.unit.validate(),
+            Self::RegisteredAtomicUnit(value) => {
+                value.unit.validate()?;
+                let events: &[CommittedEventSubmission] = match &value.unit {
+                    PeerRegisteredAtomicUnit::DirectConversationFounding(unit) => {
+                        &unit.committed_events
+                    }
+                    PeerRegisteredAtomicUnit::MembershipCompensation(_) => &[],
+                };
+                arkret_wire::validate_endpoint_auth_dictionary(
+                    &value.endpoint_auth_bundles,
+                    events
+                        .iter()
+                        .filter_map(|e| e.producer_signer_fact.as_ref()?.user_bundle_id()),
+                )
+            }
         }
     }
 }
