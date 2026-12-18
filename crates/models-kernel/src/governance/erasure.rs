@@ -530,5 +530,3 @@ mod tests {
         assert!(invalid.validate_minimal().is_err());
     }
 }
-
-include!("generated/erasure_contracts.rs");

@@ -114,20 +114,34 @@ class Generator:
         self.names.update(bindings["references"])
         self.local_aliases: dict[str, str] = {}
         self.inputs: set[str] = set()
+        self._doc_cache: dict[str, dict] = {}
+        self.output_inputs: dict[str, set[str]] = {}
+
+    def _load_schema_doc(self, file: str) -> dict:
+        cached = self._doc_cache.get(file)
+        if cached is not None:
+            return cached
+        raw = (self.schemas / file).read_bytes()
+        doc = json.loads(raw)
+
+        def rebase(value):
+            if isinstance(value, dict):
+                return {
+                    key: normalize(child, file) if key == "$ref" else rebase(child)
+                    for key, child in value.items()
+                }
+            return [rebase(child) for child in value] if isinstance(value, list) else value
+
+        rebased = rebase(doc)
+        self._doc_cache[file] = rebased
+        return rebased
 
     def node(self, pointer: str) -> dict:
         file, _, fragment = pointer.partition("#")
         if Path(file).name != file:
             raise ValueError(f"schema path escapes root: {file}")
-        raw = (self.schemas / file).read_bytes()
         self.inputs.add(file)
-        node = json.loads(raw)
-        def rebase(value):
-            if isinstance(value, dict):
-                return {key: normalize(child, file) if key == "$ref" else rebase(child)
-                        for key, child in value.items()}
-            return [rebase(child) for child in value] if isinstance(value, list) else value
-        node = rebase(node)
+        node = self._load_schema_doc(file)
         for part in fragment.split("/")[1:]:
             token = part.replace("~1", "/").replace("~0", "~")
             while isinstance(node, dict) and token not in node and "$ref" in node:
@@ -603,22 +617,38 @@ class Generator:
                     self.names[row["schema"]] = row["name"]
                     self.local_aliases[qualified] = row["name"]
             contents = "\n".join(self.declaration(row) for row in family["types"])
-            if family["output"].endswith("/call_contracts.rs"):
+            if "state_write_indices" in family:
+                spec = family["state_write_indices"]
+                event_kind = spec["event_kind"]
+                state_families = spec["state_families"]
                 path = self.schemas.parent / "registry" / "contract-registry.json"
                 raw = path.read_bytes()
                 registry = json.loads(raw)
-                event = next(row for row in registry["event_kind_registry"]["event_kinds"]
-                             if row["event_kind"] == "ak.call.state")
-                for kind in ("call_roster", "call_moderation"):
-                    indices = [i for i, row in enumerate(event["state_writes"])
-                               if row["state_family"] == kind]
+                matching_events = [
+                    row for row in registry["event_kind_registry"]["event_kinds"]
+                    if row["event_kind"] == event_kind
+                ]
+                if len(matching_events) != 1:
+                    raise ValueError(f"State write index event kind is not unique: {event_kind}")
+                event = matching_events[0]
+                for kind in state_families:
+                    indices = [
+                        i for i, row in enumerate(event["state_writes"])
+                        if row["state_family"] == kind
+                    ]
                     if len(indices) != 1:
-                        raise ValueError(f"Call axis lacks one canonical write index: {kind}")
+                        raise ValueError(f"State write axis lacks one canonical write index: {kind}")
                     contents += f"\npub const {kind.upper()}_WRITE_INDEX: usize = {indices[0]};\n"
                 self.inputs.add("../registry/contract-registry.json")
 
+            normalized_inputs = sorted(
+                path.removeprefix("../") if path.startswith("../") else f"schemas/{path}"
+                for path in self.inputs
+            )
+            self.output_inputs[family["output"]] = set(normalized_inputs)
+
             header = ["// @generated; do not edit by hand.", "// Generator: tools/generate-closed-models.py"]
-            header.extend(f"// Input: schemas/{path}" for path in sorted(self.inputs))
+            header.extend(f"// Input: {path}" for path in normalized_inputs)
             header.append("// Bindings: tools/closed-model-bindings.json")
             outputs[family["output"]] = "\n".join(header) + "\n\n" + contents
         self.names = qualified_names
@@ -639,6 +669,90 @@ def validate_manifest_provides(bindings, manifest):
             raise ValueError('closed-model provides differ from actual generated declarations')
 
 
+def validate_manifest_dependencies(manifest, output_inputs):
+    for entry in manifest['entries']:
+        if entry['generator'] != 'closed-models':
+            continue
+        entry_outputs = entry['outputs']
+        if not any(out in output_inputs for out in entry_outputs):
+            continue
+        if not all(out in output_inputs for out in entry_outputs):
+            continue
+        actual = set().union(*(output_inputs[out] for out in entry_outputs))
+        root_artifacts = set(entry.get('artifacts', []))
+        transitive_artifacts = set(entry.get('transitive_artifacts', []))
+        overlap = root_artifacts & transitive_artifacts
+        if overlap:
+            raise ValueError(
+                f"closed-model entry {entry_outputs} repeats root artifacts in transitive_artifacts: {sorted(overlap)}"
+            )
+        declared = root_artifacts | transitive_artifacts
+        missing = sorted(actual - declared)
+        if missing:
+            raise ValueError(
+                f"closed-model entry {entry_outputs} read undeclared artifact inputs: {missing}"
+            )
+        stale_transitive = sorted(transitive_artifacts - actual)
+        if stale_transitive:
+            raise ValueError(
+                f"closed-model entry {entry_outputs} lists unread transitive_artifacts: {stale_transitive}"
+            )
+
+
+def generate_binding_prefixes(artifacts_dir: Path, manifest: dict) -> tuple[str, str]:
+    prefix_path = "crates/canonical/src/generated/binding_prefixes.rs"
+    prefix_outputs = [
+        path for entry in manifest["entries"]
+        if entry["generator"] == "binding-prefixes"
+        for path in entry["outputs"]
+    ]
+    if prefix_outputs != [prefix_path]:
+        raise ValueError("binding prefix generation manifest mismatch")
+    raw = (artifacts_dir / "registry/proof-context-registry.json").read_bytes()
+    lines = [
+        "// @generated by tools/generate-closed-models.py; do not edit.",
+        "// Input: registry/proof-context-registry.json",
+        "",
+        "pub struct DomainPrefix;",
+        "",
+        "impl DomainPrefix {",
+    ]
+    for row in json.loads(raw)["domain_separations"]:
+        if "prefix_bytes_hex" not in row:
+            continue
+        prefix = bytes.fromhex(row["prefix_bytes_hex"])
+        name = re.sub(r"[^A-Za-z0-9]", "_", row["domain"]).upper()
+        lines.append(f"    pub const {name}: &'static [u8] = &[{', '.join(str(byte) for byte in prefix)}];")
+    return prefix_path, "\n".join(lines + ["}", ""])
+
+
+def generate_rejected_profile_markers(artifacts_dir: Path, manifest: dict) -> tuple[str, str]:
+    retired_path = "crates/wire/src/generated/rejected_profile_markers.rs"
+    retired_outputs = [
+        path for entry in manifest["entries"]
+        if entry["generator"] == "rejected-profile-markers"
+        for path in entry["outputs"]
+    ]
+    if retired_outputs != [retired_path]:
+        raise ValueError("retired profile marker manifest mismatch")
+    raw = (artifacts_dir / "registry/contract-registry.json").read_bytes()
+    lines = [
+        "// @generated by tools/generate-closed-models.py; do not edit.",
+        "// Rejection markers only; these are never active or claimable profiles.",
+        "// Input: registry/contract-registry.json",
+        "",
+        "pub struct RejectedProfileId;",
+        "",
+        "impl RejectedProfileId {",
+    ]
+    for row in json.loads(raw)["rejected_profile_markers"]:
+        if row["behavior"] != "reject_without_activation_or_registration":
+            raise ValueError("retired profiles must remain rejection-only")
+        name = row["profile_id"].removeprefix("ak.profile.").replace(".", "_").upper()
+        lines.append(f'    pub const {name}: &\'static str = {json.dumps(row["profile_id"])};')
+    return retired_path, "\n".join(lines + ["}", ""])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts-dir", required=True, type=Path)
@@ -656,7 +770,9 @@ def main():
     selected_outputs = set(args.output) or None
     if selected_outputs is not None and not selected_outputs.issubset(declared):
         raise ValueError("selected output is not declared in the closed-model generation manifest")
-    outputs = Generator(args.artifacts_dir / "schemas", bindings).generate(selected_outputs)
+    generator = Generator(args.artifacts_dir / "schemas", bindings)
+    outputs = generator.generate(selected_outputs)
+    validate_manifest_dependencies(manifest, generator.output_inputs)
     registry = json.loads((ROOT / "schema_struct_registry.json").read_text(encoding="utf-8"))
     generated = {family["output"] + "::" + row["name"]: row["schema"] for family in bindings["families"] for row in family["types"]}
     retained = {row["rust_type"]: row for row in bindings["retained_models"]}
@@ -670,30 +786,10 @@ def main():
     for row in [*bindings["retained_models"], *bindings["retained_exemptions"]]:
         if row["category"] not in {"domain_semantics", "artifact_expression", "internal_implementation"} or len(row["reason"]) < 50:
             raise ValueError(f"unreviewed retained generation boundary: {row['rust_type']}")
-    prefix_path = "crates/canonical/src/generated/binding_prefixes.rs"
-    prefix_outputs = [path for entry in manifest["entries"] if entry["generator"] == "binding-prefixes" for path in entry["outputs"]]
-    if prefix_outputs != [prefix_path]:
-        raise ValueError("binding prefix generation manifest mismatch")
-    raw = (args.artifacts_dir / "registry/proof-context-registry.json").read_bytes()
-    lines = ["// @generated by tools/generate-closed-models.py; do not edit.", "// Input: registry/proof-context-registry.json", "", "pub struct DomainPrefix;", "", "impl DomainPrefix {"]
-    for row in json.loads(raw)["domain_separations"]:
-        if "prefix_bytes_hex" not in row:
-            continue
-        prefix = bytes.fromhex(row["prefix_bytes_hex"])
-        name = re.sub(r"[^A-Za-z0-9]", "_", row["domain"]).upper()
-        lines.append(f"    pub const {name}: &'static [u8] = &[{', '.join(str(byte) for byte in prefix)}];")
-    outputs[prefix_path] = "\n".join(lines + ["}", ""])
-    retired_path = "crates/wire/src/generated/rejected_profile_markers.rs"
-    if [path for entry in manifest["entries"] if entry["generator"] == "rejected-profile-markers" for path in entry["outputs"]] != [retired_path]:
-        raise ValueError("retired profile marker manifest mismatch")
-    raw = (args.artifacts_dir / "registry/contract-registry.json").read_bytes()
-    lines = ["// @generated by tools/generate-closed-models.py; do not edit.", "// Rejection markers only; these are never active or claimable profiles.", "// Input: registry/contract-registry.json", "", "pub struct RejectedProfileId;", "", "impl RejectedProfileId {"]
-    for row in json.loads(raw)["rejected_profile_markers"]:
-        if row["behavior"] != "reject_without_activation_or_registration":
-            raise ValueError("retired profiles must remain rejection-only")
-        name = row["profile_id"].removeprefix("ak.profile.").replace(".", "_").upper()
-        lines.append(f'    pub const {name}: &\'static str = {json.dumps(row["profile_id"])};')
-    outputs[retired_path] = "\n".join(lines + ["}", ""])
+    prefix_path, prefix_contents = generate_binding_prefixes(args.artifacts_dir, manifest)
+    outputs[prefix_path] = prefix_contents
+    retired_path, retired_contents = generate_rejected_profile_markers(args.artifacts_dir, manifest)
+    outputs[retired_path] = retired_contents
     for relative, contents in outputs.items():
         if selected_outputs is not None and relative not in selected_outputs:
             continue

@@ -13,6 +13,35 @@ $artifacts = (Resolve-Path -LiteralPath $ArtifactsDir).Path
 $manifestPath = Join-Path $PSScriptRoot 'spec-generation-manifest.json'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 
+function Get-ToolchainVersion {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Command,
+        [string[]]$Arguments = @()
+    )
+    try {
+        $output = & $Command @Arguments 2>&1
+        $firstLine = @(
+            $output |
+                ForEach-Object { $_.ToString().Trim() } |
+                Where-Object { $_ }
+        ) | Select-Object -First 1
+        if ($LASTEXITCODE -eq 0 -and $firstLine) {
+            return $firstLine
+        }
+        return "unavailable (exit $LASTEXITCODE)"
+    }
+    catch {
+        return "unavailable ($($_.Exception.Message))"
+    }
+}
+
+$rustcVersion = Get-ToolchainVersion -Command 'rustc' -Arguments @('--version')
+$rustfmtVersion = Get-ToolchainVersion -Command 'rustfmt' -Arguments @('+nightly', '--version')
+$pythonVersion = Get-ToolchainVersion -Command 'python' -Arguments @('--version')
+$pwshVersion = "pwsh $($PSVersionTable.PSVersion)"
+Write-Host "Toolchain versions: $rustcVersion | $rustfmtVersion | $pythonVersion | $pwshVersion"
+
 $declaredOutputs = @(
     $manifest.entries |
         ForEach-Object { $_.outputs } |
@@ -25,6 +54,10 @@ $duplicates = @(
 )
 if ($duplicates.Count -ne 0) {
     throw "generation manifest declares duplicate outputs: $($duplicates.Name -join ', ')"
+}
+$declaredOutputSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+foreach ($relative in $declaredOutputs) {
+    [void]$declaredOutputSet.Add($relative)
 }
 
 & python (Join-Path $PSScriptRoot 'check-spec-generation-inputs.py') --artifacts-dir $artifacts --manifest $manifestPath
@@ -39,7 +72,24 @@ if ($LASTEXITCODE -ne 0) {
 # exactly like a deliberate partial commit and has to be unpicked by hand.
 # Nothing reaches the tracked tree until every generator, rustfmt and the
 # manifest completeness check have all succeeded.
-$temporaryParent = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd(
+$rawTemporaryParent = $null
+try {
+    $metadataLines = & cargo metadata --format-version 1 --no-deps --manifest-path (Join-Path $repoRoot 'Cargo.toml') 2>$null
+    if ($LASTEXITCODE -eq 0 -and $metadataLines) {
+        $metadata = ($metadataLines -join "`n") | ConvertFrom-Json
+        if ($metadata.target_directory) {
+            $rawTemporaryParent = [string]$metadata.target_directory
+        }
+    }
+}
+catch {
+    $rawTemporaryParent = $null
+}
+if ([string]::IsNullOrWhiteSpace($rawTemporaryParent)) {
+    $rawTemporaryParent = [System.IO.Path]::GetTempPath()
+}
+New-Item -ItemType Directory -Force -Path $rawTemporaryParent | Out-Null
+$temporaryParent = (Resolve-Path -LiteralPath $rawTemporaryParent).Path.TrimEnd(
     [System.IO.Path]::DirectorySeparatorChar,
     [System.IO.Path]::AltDirectorySeparatorChar
 )
@@ -47,7 +97,7 @@ $temporaryRoot = Join-Path $temporaryParent (
     'arkret-sdk-generated-' + [System.Guid]::NewGuid().ToString('N')
 )
 New-Item -ItemType Directory -Path $temporaryRoot | Out-Null
-$targetRoot = $temporaryRoot
+$targetRoot = (Resolve-Path -LiteralPath $temporaryRoot).Path
 
 try {
     $eventOutput = Join-Path $targetRoot 'crates/wire/src/generated/event_kinds.rs'
@@ -78,6 +128,30 @@ try {
         throw 'Rust spec code generation failed'
     }
 
+    $missingGenerated = [System.Collections.Generic.List[string]]::new()
+    foreach ($relative in $declaredOutputs) {
+        $generated = Join-Path $targetRoot $relative
+        if (!(Test-Path -LiteralPath $generated)) {
+            $missingGenerated.Add($relative)
+        }
+    }
+    if ($missingGenerated.Count -ne 0) {
+        $sortedMissing = @($missingGenerated | Sort-Object -Unique)
+        throw ("generator did not produce declared output(s):`n  - " + ($sortedMissing -join "`n  - "))
+    }
+
+    $undeclaredGenerated = [System.Collections.Generic.List[string]]::new()
+    Get-ChildItem -LiteralPath $targetRoot -Recurse -File -Filter '*.rs' | ForEach-Object {
+        $relative = $_.FullName.Substring($targetRoot.Length + 1).Replace('\', '/')
+        if (!$declaredOutputSet.Contains($relative)) {
+            $undeclaredGenerated.Add($relative)
+        }
+    }
+    if ($undeclaredGenerated.Count -ne 0) {
+        $sortedUndeclared = @($undeclaredGenerated | Sort-Object -Unique)
+        throw ("generator produced undeclared output(s):`n  - " + ($sortedUndeclared -join "`n  - "))
+    }
+
     $allOutputs = @(
         $declaredOutputs |
             ForEach-Object { Join-Path $targetRoot $_ }
@@ -87,25 +161,25 @@ try {
         throw 'rustfmt failed for registry generated outputs'
     }
 
-    foreach ($relative in $declaredOutputs) {
-        $generated = Join-Path $targetRoot $relative
-        if (!(Test-Path -LiteralPath $generated)) {
-            throw "generator did not produce declared output: $relative"
-        }
-        if ($Check) {
+    $missingTracked = [System.Collections.Generic.List[string]]::new()
+    $driftedTracked = [System.Collections.Generic.List[string]]::new()
+    $staleTracked = [System.Collections.Generic.List[string]]::new()
+
+    if ($Check) {
+        foreach ($relative in $declaredOutputs) {
+            $generated = Join-Path $targetRoot $relative
             $tracked = Join-Path $repoRoot $relative
             if (!(Test-Path -LiteralPath $tracked)) {
-                throw "missing generated output: $relative"
+                $missingTracked.Add($relative)
+                continue
             }
             $generatedBytes = [System.IO.File]::ReadAllBytes($generated)
             $trackedBytes = [System.IO.File]::ReadAllBytes($tracked)
             if (![System.Linq.Enumerable]::SequenceEqual($generatedBytes, $trackedBytes)) {
-                throw "generated output drift: $relative"
+                $driftedTracked.Add($relative)
             }
         }
-    }
-
-    if (!$Check) {
+    } else {
         # Every declared output exists and is formatted. Copy is byte-for-byte
         # so the LF endings the generators pin survive the move, and it happens
         # only after the last thing that can fail has already succeeded.
@@ -142,43 +216,75 @@ try {
             $declaredOutputs | ForEach-Object { ($_ -replace '/[^/]+$', '') }
         ) | Sort-Object -Unique
     )
+    $generatedRootSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($relativeRoot in $generatedRoots) {
-        $root = Join-Path $repoRoot $relativeRoot
-        if (!(Test-Path -LiteralPath $root)) {
-            continue
-        }
-        Get-ChildItem -LiteralPath $root -File -Filter '*.rs' | ForEach-Object {
+        [void]$generatedRootSet.Add($relativeRoot)
+    }
+
+    $knownSdkGeneratorHeaderPattern = '^// @generated(; do not edit by hand\.| by tools/generate-(closed-models\.py|http-operation-metadata\.py|sdk-event-kinds\.ps1|sdk-profile-requirements\.py)\b)'
+    $unknownGeneratedFiles = [System.Collections.Generic.List[string]]::new()
+    $cratesRoot = Join-Path $repoRoot 'crates'
+
+    if (Test-Path -LiteralPath $cratesRoot) {
+        Get-ChildItem -LiteralPath $cratesRoot -Recurse -File -Filter '*.rs' | ForEach-Object {
             $text = Get-Content -LiteralPath $_.FullName -Raw
-            if ($text -notmatch '@generated') {
+            if ($null -eq $text -or $text -notmatch '@generated') {
                 return
             }
             $relative = $_.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
-            if ($relative -in $declaredOutputs) {
+            if ($declaredOutputSet.Contains($relative)) {
                 return
             }
             # A `@generated` file the manifest no longer declares is a leftover
-            # of a removed generator entry. Synchronizing removes it in the same
-            # pass that writes the current outputs, so a generation run leaves
-            # exactly the declared set behind. `-Check` must not mutate the
-            # tracked tree, so there it stays a hard CI failure.
+            # of a removed generator entry or an unknown generated artifact.
+            # `-Check` collects all stale/undeclared files without mutating the
+            # tracked tree. Sync mode only auto-deletes files inside known
+            # generated roots or carrying a known SDK generator header so
+            # hand-written or third-party files are never accidentally removed.
             if ($Check) {
-                throw "stale or undeclared generated output: $relative"
+                $staleTracked.Add($relative)
+                return
             }
-            Remove-Item -LiteralPath $_.FullName -Force
-            Write-Host "Removed stale generated output: $relative"
+            $relativeDir = $relative -replace '/[^/]+$', ''
+            if ($generatedRootSet.Contains($relativeDir) -or $text -match $knownSdkGeneratorHeaderPattern) {
+                Remove-Item -LiteralPath $_.FullName -Force
+                Write-Host "Removed stale generated output: $relative"
+            } else {
+                $unknownGeneratedFiles.Add($relative)
+            }
         }
     }
 
     if ($Check) {
+        $checkProblems = [System.Collections.Generic.List[string]]::new()
+        foreach ($path in ($missingTracked | Sort-Object -Unique)) {
+            $checkProblems.Add("missing generated output: $path")
+        }
+        foreach ($path in ($driftedTracked | Sort-Object -Unique)) {
+            $checkProblems.Add("generated output drift: $path")
+        }
+        foreach ($path in ($staleTracked | Sort-Object -Unique)) {
+            $checkProblems.Add("stale or undeclared generated output: $path")
+        }
+        if ($checkProblems.Count -ne 0) {
+            throw ("generated surface check failed ($($checkProblems.Count) issue(s)):`n  - " + ($checkProblems -join "`n  - "))
+        }
         Write-Host "Generated registry surfaces match $artifacts"
     } else {
+        if ($unknownGeneratedFiles.Count -ne 0) {
+            $sortedUnknown = @($unknownGeneratedFiles | Sort-Object -Unique)
+            throw ("found unknown @generated file(s) outside allowed roots:`n  - " + ($sortedUnknown -join "`n  - "))
+        }
         Write-Host "Synchronized generated registry surfaces from $artifacts"
     }
 }
 finally {
     if ($null -ne $temporaryRoot -and (Test-Path -LiteralPath $temporaryRoot)) {
         $resolvedTemporaryRoot = (Resolve-Path -LiteralPath $temporaryRoot).Path
-        $resolvedTemporaryParent = Split-Path -Parent $resolvedTemporaryRoot
+        $resolvedTemporaryParent = (Split-Path -Parent $resolvedTemporaryRoot).TrimEnd(
+            [System.IO.Path]::DirectorySeparatorChar,
+            [System.IO.Path]::AltDirectorySeparatorChar
+        )
         $temporaryLeaf = Split-Path -Leaf $resolvedTemporaryRoot
         if (![string]::Equals($resolvedTemporaryParent, $temporaryParent,
                 [System.StringComparison]::OrdinalIgnoreCase) -or

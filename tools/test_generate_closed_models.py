@@ -460,6 +460,98 @@ class ClosedModelsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.generate()
 
+    def test_doc_cache_preserves_inputs_across_families_and_order(self):
+        shared = {"$defs": {"shared_id": {"type": "string", "minLength": 1}}}
+        (self.root / "shared.schema.json").write_text(json.dumps(shared), encoding="utf-8")
+        first = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["id"],
+            "properties": {"id": {"$ref": "shared.schema.json#/$defs/shared_id"}},
+        }
+        second = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["other_id"],
+            "properties": {"other_id": {"$ref": "shared.schema.json#/$defs/shared_id"}},
+        }
+        (self.root / "first.schema.json").write_text(json.dumps(first), encoding="utf-8")
+        (self.root / "second.schema.json").write_text(json.dumps(second), encoding="utf-8")
+        bindings = {
+            "references": {"shared.schema.json#/$defs/shared_id": "String"},
+            "families": [
+                {"output": "first.rs", "types": [{"name": "First", "schema": "first.schema.json"}]},
+                {"output": "second.rs", "types": [{"name": "Second", "schema": "second.schema.json"}]},
+            ],
+        }
+        gen_forward = module.Generator(self.root, copy.deepcopy(bindings))
+        out_forward = gen_forward.generate()
+        bindings_rev = copy.deepcopy(bindings)
+        bindings_rev["families"].reverse()
+        gen_reverse = module.Generator(self.root, bindings_rev)
+        out_reverse = gen_reverse.generate()
+        self.assertEqual(out_forward, out_reverse)
+        self.assertEqual(gen_forward.output_inputs["first.rs"], {"schemas/first.schema.json", "schemas/shared.schema.json"})
+        self.assertEqual(gen_forward.output_inputs["second.rs"], {"schemas/second.schema.json", "schemas/shared.schema.json"})
+        self.assertEqual(gen_forward.output_inputs, gen_reverse.output_inputs)
+
+    def test_validate_manifest_dependencies_detects_missing_overlap_and_stale(self):
+        output_inputs = {"out.rs": {"schemas/root.schema.json", "schemas/common.schema.json"}}
+        valid_manifest = {
+            "entries": [{
+                "generator": "closed-models",
+                "outputs": ["out.rs"],
+                "artifacts": ["schemas/root.schema.json"],
+                "transitive_artifacts": ["schemas/common.schema.json"],
+            }]
+        }
+        module.validate_manifest_dependencies(valid_manifest, output_inputs)
+
+        missing_manifest = copy.deepcopy(valid_manifest)
+        missing_manifest["entries"][0]["transitive_artifacts"] = []
+        with self.assertRaisesRegex(ValueError, "undeclared artifact inputs"):
+            module.validate_manifest_dependencies(missing_manifest, output_inputs)
+
+        overlap_manifest = copy.deepcopy(valid_manifest)
+        overlap_manifest["entries"][0]["transitive_artifacts"] = ["schemas/root.schema.json", "schemas/common.schema.json"]
+        with self.assertRaisesRegex(ValueError, "repeats root artifacts"):
+            module.validate_manifest_dependencies(overlap_manifest, output_inputs)
+
+        stale_manifest = copy.deepcopy(valid_manifest)
+        stale_manifest["entries"][0]["transitive_artifacts"] = ["schemas/common.schema.json", "schemas/unused.schema.json"]
+        with self.assertRaisesRegex(ValueError, "unread transitive_artifacts"):
+            module.validate_manifest_dependencies(stale_manifest, output_inputs)
+
+    def test_explicit_state_write_indices_independent_of_output_filename(self):
+        registry_dir = self.root.parent / "registry"
+        registry_dir.mkdir(exist_ok=True)
+        (registry_dir / "contract-registry.json").write_text(
+            json.dumps({
+                "event_kind_registry": {
+                    "event_kinds": [{
+                        "event_kind": "ak.call.state",
+                        "state_writes": [
+                            {"state_family": "call_roster"},
+                            {"state_family": "call_moderation"},
+                        ],
+                    }]
+                }
+            }),
+            encoding="utf-8",
+        )
+        self.bindings["families"][0]["output"] = "renamed_calls.rs"
+        self.bindings["families"][0]["state_write_indices"] = {
+            "event_kind": "ak.call.state",
+            "state_families": ["call_roster", "call_moderation"],
+        }
+        (self.root / "example.schema.json").write_text(json.dumps(self.schema), encoding="utf-8")
+        gen = module.Generator(self.root, self.bindings)
+        output = gen.generate()["renamed_calls.rs"]
+        self.assertIn("pub const CALL_ROSTER_WRITE_INDEX: usize = 0;", output)
+        self.assertIn("pub const CALL_MODERATION_WRITE_INDEX: usize = 1;", output)
+        self.assertIn("// Input: registry/contract-registry.json", output)
+        self.assertIn("registry/contract-registry.json", gen.output_inputs["renamed_calls.rs"])
+
 
 if __name__ == "__main__":
     unittest.main()

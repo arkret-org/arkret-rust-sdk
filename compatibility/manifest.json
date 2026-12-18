@@ -127,7 +127,6 @@
       "required_fields": [
         "event_id",
         "kind",
-        "realm_id",
         "scope_ref",
         "actor_id",
         "created_at",

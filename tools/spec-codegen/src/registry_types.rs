@@ -755,6 +755,11 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             .as_array()
             .with_context(|| format!("{operation_id} operation_specific is not an array"))?;
         let mut seen = BTreeSet::new();
+        writeln!(output, "    // {operation_id}")?;
+        if entries.is_empty() {
+            output.push_str("    &[],\n");
+            continue;
+        }
         output.push_str("    &[\n");
         for entry in entries {
             let code = entry
@@ -3469,6 +3474,54 @@ mod tests {
                 .unwrap_err()
                 .to_string()
                 .contains("repeats applies_to")
+        );
+    }
+
+    #[test]
+    fn operation_errors_emits_operation_id_comments_for_empty_and_nonempty_slices() {
+        let output =
+            generate_operation_errors(&spec_artifacts()).expect("generate operation errors");
+        let lines: Vec<&str> = output.contents.lines().collect();
+        let table_start = lines
+            .iter()
+            .position(|line| {
+                *line == "pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &["
+            })
+            .expect("OPERATION_SPECIFIC_ERRORS table start");
+        let table_end = lines[table_start + 1..]
+            .iter()
+            .position(|line| *line == "];")
+            .map(|offset| table_start + 1 + offset)
+            .expect("OPERATION_SPECIFIC_ERRORS table end");
+        let mut empty_slices = 0usize;
+        let mut nonempty_slices = 0usize;
+        for index in (table_start + 1)..table_end {
+            match lines[index] {
+                "    &[]," => {
+                    assert!(
+                        lines[index - 1].starts_with("    // ak."),
+                        "empty slice at line {} missing operation_id comment: {:?}",
+                        index + 1,
+                        lines[index - 1]
+                    );
+                    empty_slices += 1;
+                }
+                "    &[" => {
+                    assert!(
+                        lines[index - 1].starts_with("    // ak."),
+                        "non-empty slice at line {} missing operation_id comment: {:?}",
+                        index + 1,
+                        lines[index - 1]
+                    );
+                    nonempty_slices += 1;
+                }
+                _ => {}
+            }
+        }
+        assert!(empty_slices > 0, "expected at least one empty error slice");
+        assert!(
+            nonempty_slices > 0,
+            "expected at least one non-empty error slice"
         );
     }
 

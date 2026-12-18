@@ -1,6 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-// Input: schemas/../registry/contract-registry.json
+// Input: registry/contract-registry.json
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/blob-operations.schema.json
 // Input: schemas/call-recording-artifact.schema.json

@@ -31,25 +31,28 @@ def check_inputs(artifacts_dir: Path, generation_manifest: Path) -> None:
         registry_roles[path] = row
 
     for entry in manifest["entries"]:
-        for pattern in entry.get("artifacts", []):
-            if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
-                raise ValueError(f"artifact input escapes artifacts root: {pattern}")
-            matches = glob.glob(str(artifacts_dir / pattern))
-            if not matches:
-                raise ValueError(f"artifact input matches no file: {pattern}")
-            for match in matches:
-                path = Path(match).resolve(strict=True)
-                if not path.is_relative_to(artifacts_dir) or not path.is_file():
+        if not entry.get("outputs"):
+            raise ValueError(f"generation manifest entry has empty outputs: {entry.get('owner')}/{entry.get('generator')}")
+        for field in ("artifacts", "transitive_artifacts"):
+            for pattern in entry.get(field, []):
+                if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
                     raise ValueError(f"artifact input escapes artifacts root: {pattern}")
-                relative = path.relative_to(artifacts_dir).as_posix()
-                if relative.startswith("registry/"):
-                    row = registry_roles.get(relative)
-                    if row is None:
-                        raise ValueError(f"unregistered registry input: {relative}")
-                    if row.get("source_role") != "canonical":
-                        raise ValueError(f"derived registry cannot be a generation input: {relative}")
-                if path.suffix == ".json":
-                    read_artifact_json(path)
+                matches = glob.glob(str(artifacts_dir / pattern))
+                if not matches:
+                    raise ValueError(f"artifact input matches no file: {pattern}")
+                for match in matches:
+                    path = Path(match).resolve(strict=True)
+                    if not path.is_relative_to(artifacts_dir) or not path.is_file():
+                        raise ValueError(f"artifact input escapes artifacts root: {pattern}")
+                    relative = path.relative_to(artifacts_dir).as_posix()
+                    if relative.startswith("registry/"):
+                        row = registry_roles.get(relative)
+                        if row is None:
+                            raise ValueError(f"unregistered registry input: {relative}")
+                        if row.get("source_role") != "canonical":
+                            raise ValueError(f"derived registry cannot be a generation input: {relative}")
+                    if path.suffix == ".json":
+                        read_artifact_json(path)
 
 
 def main() -> None:

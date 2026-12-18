@@ -115,7 +115,9 @@ pub use extension_manifest::{
 pub use extension_map::XExtensionMap;
 pub use generated::*;
 pub use genesis_salt::GenesisSalt;
-pub use http_operation_metadata::{HttpResponseDescriptor, IdempotencyCarrier};
+pub use http_operation_metadata::{
+    HttpDefaultResponseDescriptor, HttpResponseDescriptor, IdempotencyCarrier,
+};
 pub use ingress_budget::WireBodyClass;
 pub use object_address::*;
 pub use object_ref::is_object_ref;

@@ -2,7 +2,7 @@ use arkret_wire::{AuthoritySetPolicyKind, AuthoritySetSourceKind, BindingKind, T
 
 #[test]
 fn generated_http_metadata_preserves_head_and_exact_key_carriers() {
-    use arkret_wire::{IdempotencyCarrier, ServiceOperationId};
+    use arkret_wire::{HttpDefaultResponseDescriptor, IdempotencyCarrier, ServiceOperationId};
 
     let head = ServiceOperationId::SelfBlobResourceHeadV1.http_responses();
     assert!(!head.is_empty());
@@ -40,6 +40,23 @@ fn generated_http_metadata_preserves_head_and_exact_key_carriers() {
     );
     assert_eq!(
         ServiceOperationId::PeerEventsCommandSubmitV1.idempotency_carrier(),
+        None
+    );
+
+    let default_problem = Some(HttpDefaultResponseDescriptor {
+        problem_body: true,
+        headers: &[],
+        required_headers: &[],
+    });
+    for op in [
+        ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
+        ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+        ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
+    ] {
+        assert_eq!(op.http_default_response(), default_problem);
+    }
+    assert_eq!(
+        ServiceOperationId::SelfContactCommandRequestV1.http_default_response(),
         None
     );
 }
