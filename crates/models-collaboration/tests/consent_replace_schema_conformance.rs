@@ -5,14 +5,14 @@ use std::fs;
 use arkret_models_collaboration::consent_operations::{
     ConsentCurrentReadRequestBody, ConsentRequestRequestBody, CurrentConsent,
 };
-use arkret_models_collaboration::events_payloads::consent::ConsentReplacePayload;
 use arkret_models_collaboration::events_payloads::direct_conversation::{
     DirectConversationBindingCurrentValue, DirectConversationBoundPayload,
 };
-use arkret_models_collaboration::governance::holder_quarantine::{
+use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
+use arkret_models_kernel::events_payloads::consent::ConsentReplacePayload;
+use arkret_models_kernel::governance::holder_quarantine::{
     HolderQuarantineEntry, HolderQuarantineInvalidation,
 };
-use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -95,7 +95,7 @@ fn every_formal_case_has_matching_schema_and_sdk_decisions_without_losing_option
 
 #[test]
 fn consent_introduction_is_an_event_id_and_current_revision_is_not_its_wire_shape() {
-    use arkret_models_collaboration::governance::invite_addressing::IntroductionEvidence;
+    use arkret_models_kernel::governance::invite_addressing::IntroductionEvidence;
     use serde_json::json;
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let mut registry =

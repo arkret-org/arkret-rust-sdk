@@ -111,7 +111,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # the sole low-level crypto-model packet/receipt/secret carriers. This is a
     # data-to-data edge; the reverse edge and crypto behavior remain forbidden.
     "arkret-models-integration": _WIRE
-    | {"arkret-models-identity", "arkret-models-collaboration", "arkret-models-crypto"},
+    | {"arkret-models-identity", "arkret-models-collaboration", "arkret-models-crypto", "arkret-models-kernel"},
     "arkret-models-discovery": _WIRE | {"arkret-models-identity"},
     "arkret-schema": _WIRE,
     "arkret-deployment-contracts": _WIRE | {"arkret-models-kernel"},
@@ -143,6 +143,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-identity",
         "arkret-models-crypto",
         "arkret-models-collaboration",
+        "arkret-models-kernel",
         "arkret-models-discovery",
         "arkret-schema",
     },
@@ -255,6 +256,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-identity",
         "arkret-models-crypto",
         "arkret-models-collaboration",
+        "arkret-models-kernel",
         "arkret-models-discovery",
         "arkret-models-integration",
         "arkret-push",

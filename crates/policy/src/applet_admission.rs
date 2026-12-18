@@ -2,10 +2,10 @@
 
 use arkret_models_collaboration::applet_installation_authority::AppletInstallationAuthority;
 use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_integration::AppletRegistrationPayload;
+use arkret_models_kernel::governance::grant_constraint::{
     CapabilitySubject, GrantConstraintEffect, GrantConstraintKind, GrantConstraintSubkind,
 };
-use arkret_models_integration::AppletRegistrationPayload;
 use arkret_wire::{ActorId, DidCoreId, Event, GrantId, Result, WireError};
 
 /// Authenticate the frozen authority Events with the caller's historical

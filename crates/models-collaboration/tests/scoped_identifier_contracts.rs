@@ -1,5 +1,5 @@
 use arkret_models_collaboration::events_payloads::preview::PreviewPolicyPayloadValueToken;
-use arkret_models_collaboration::governance::realm_governance::{
+use arkret_models_kernel::governance::realm_governance::{
     RealmLinkDirection, RealmLinkKind, RealmLinkListQuery,
 };
 use arkret_wire::{EventId, RealmPolicyActionId};
@@ -85,7 +85,7 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
     use arkret_models_collaboration::events_payloads::agent::{
         AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentKeySupersession,
     };
-    use arkret_models_collaboration::governance::agent_artifacts::AgentKeyAuthorizationState;
+    use arkret_models_kernel::governance::agent_artifacts::AgentKeyAuthorizationState;
     use arkret_wire::{CurrentSelector, RealmId};
     let event_id = EventId::from_digest(arkret_wire::canonical::DigestSuite::Sha256, [8; 32]);
     let realm_id = RealmId::from_event_id(&event_id);

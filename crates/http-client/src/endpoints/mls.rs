@@ -1,10 +1,10 @@
 //! Typed MLS historical authority operations.
 
-use arkret_models_collaboration::mls_group_state_material::{
+use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialRequestBody, MlsGroupStateMaterialResponseBody,
     MlsMemberGroupStateMaterialReadRequestBody,
 };
-use arkret_models_collaboration::mls_roster_authority::{
+use arkret_models_kernel::mls_roster_authority::{
     MlsMemberRosterAuthorityReadRequestBody, MlsRemovalTargetsReadRequestBody,
     MlsRemovalTargetsReadResponseBody, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody,
@@ -72,7 +72,7 @@ impl Client {
     /// Operation: `ak.peer.mls.recovery_scope.command.reconcile.v1`.
     pub async fn peer_mls_reconcile_recovery_scope(
         &self,
-        request: &arkret_models_collaboration::content_history::ContentRecoveryScopeCleanupSource,
+        request: &arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource,
     ) -> Result<arkret_models_crypto::ContentRecoveryScopeCleanupResponseBody> {
         request.validate_shape()?;
         let result: arkret_models_crypto::ContentRecoveryScopeCleanupResponseBody = self
@@ -153,11 +153,10 @@ impl Client {
     pub async fn self_mls_roster_authority(
         &self,
         request: &MlsMemberRosterAuthorityReadRequestBody,
-    ) -> Result<
-        arkret_models_collaboration::mls_roster_authority::MlsSelfRosterAuthorityReadResponseBody,
-    > {
+    ) -> Result<arkret_models_kernel::mls_roster_authority::MlsSelfRosterAuthorityReadResponseBody>
+    {
         request.validate()?;
-        let page: arkret_models_collaboration::mls_roster_authority::MlsSelfRosterAuthorityReadResponseBody =
+        let page: arkret_models_kernel::mls_roster_authority::MlsSelfRosterAuthorityReadResponseBody =
             self.send_operation(Operation::SelfMlsRosterAuthorityReadResolveV1, request).await?;
         page.roster.validate_continuation()?;
         Ok(page)

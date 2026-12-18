@@ -27,7 +27,7 @@ pub struct MimiSubmitMessageRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub content_backup_source: Option<crate::content_history::ContentBackupSource>,
+    pub content_backup_source: Option<arkret_models_kernel::content_history::ContentBackupSource>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"

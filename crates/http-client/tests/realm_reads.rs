@@ -3,9 +3,7 @@
 use std::io::{Read, Write};
 
 use arkret_http_client::{Auth, Client, DpopAuth};
-use arkret_models_collaboration::governance::realm_governance::{
-    RealmLinkDirection, RealmLinkKind,
-};
+use arkret_models_kernel::governance::realm_governance::{RealmLinkDirection, RealmLinkKind};
 use arkret_wire::RealmId;
 use serde_json::{Value, json};
 const REALM: &str = "ak:realm:ATYL-87CDhaLQem29G2JQCXbZ_8zuu7khej2MbrsGLK6";

@@ -1,6 +1,6 @@
 //! Possession proofs for client-generated Realm invite credentials.
 
-use arkret_models_collaboration::governance::realm_invite_link::{
+use arkret_models_kernel::governance::realm_invite_link::{
     RealmInviteLinkProof, RealmInviteLinkProofAlgorithm, RealmInviteLinkSecret,
     realm_invite_link_proof_bytes,
 };

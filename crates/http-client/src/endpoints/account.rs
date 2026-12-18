@@ -2,9 +2,6 @@
 //! endpoint methods on [`Client`].
 
 use arkret_identity::VerifiedSubmission;
-use arkret_models_collaboration::account_operations::{
-    AccountRegisterRequestBody, AccountRegisterResponseBody, AccountView,
-};
 use arkret_models_collaboration::consent_operations::{
     ConsentRequestRequestBody, ConsentRequestResponseBody,
 };
@@ -13,25 +10,8 @@ use arkret_models_collaboration::contact_operations::{
     ContactPage, ContactPrestateRequestBody, ContactPrestateResponseBody, ContactRejectRequestBody,
     ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
 };
-use arkret_models_collaboration::device_pairing::{
-    AccountDevicePairRequestBody, AccountDevicePairResponseBody, DevicePairingBootstrap,
-    DevicePairingCodeClaimRequestBody, DevicePairingCodeClaimResponseBody,
-    DevicePairingConfirmRequestBody, DevicePairingCreateRequestBody,
-    DevicePairingCreateResponseBody, DevicePairingProposeRequestBody,
-    DevicePairingResolveRequestBody, DevicePairingStatusRequestBody,
-    DevicePairingStatusResponseBody,
-};
 use arkret_models_collaboration::direct_conversation::{
     DirectConversationResolveRequestBody, DirectConversationResolveResponseBody,
-};
-use arkret_models_collaboration::governance::invite_addressing::InviteReceivePolicy;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-use arkret_models_collaboration::session_grants::{
-    AgentSessionGrantProofInput, AgentSessionGrantSigningInput, AgentSessionGrantTarget,
-    RequestedAgentSessionGrantScope,
-};
-use arkret_models_collaboration::session_grants::{
-    SessionGrantRefreshRequestBody, SessionGrantRequestBody, SessionGrantResponseBody,
 };
 use arkret_models_collaboration::sync_frames::account_subscribe::{
     AccountSubscribeBatch, AccountSubscribeFrame, AccountSubscribeFrameKind,
@@ -42,6 +22,26 @@ use arkret_models_identity::{
     AccountHandoffRequestBody, AccountHandoffResponseBody, AccountLogoutRequestBody,
     AccountLogoutResponseBody, AccountOnboardingState, IdentityAbandonmentRequestBody,
     IdentityAbandonmentResponseBody,
+};
+use arkret_models_kernel::account_operations::{
+    AccountRegisterRequestBody, AccountRegisterResponseBody, AccountView,
+};
+use arkret_models_kernel::device_pairing::{
+    AccountDevicePairRequestBody, AccountDevicePairResponseBody, DevicePairingBootstrap,
+    DevicePairingCodeClaimRequestBody, DevicePairingCodeClaimResponseBody,
+    DevicePairingConfirmRequestBody, DevicePairingCreateRequestBody,
+    DevicePairingCreateResponseBody, DevicePairingProposeRequestBody,
+    DevicePairingResolveRequestBody, DevicePairingStatusRequestBody,
+    DevicePairingStatusResponseBody,
+};
+use arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+use arkret_models_kernel::session_grants::{
+    AgentSessionGrantProofInput, AgentSessionGrantSigningInput, AgentSessionGrantTarget,
+    RequestedAgentSessionGrantScope,
+};
+use arkret_models_kernel::session_grants::{
+    SessionGrantRefreshRequestBody, SessionGrantRequestBody, SessionGrantResponseBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
 use reqwest::Response;
@@ -785,14 +785,16 @@ mod tests {
             }
         });
         let proof = &value["accepted_device_possession_proof"];
-        let digest = arkret_models_collaboration::session_grant_bodies::session_grant_refresh_request_digest(
-            &arkret_wire::SessionGrantSecret::from_bytes([42; 32]),
-            &serde_json::from_value(proof["predecessor_session_grant_ref"].clone()).unwrap(),
-            &serde_json::from_value(proof["account_id"]["principal_id"].clone()).unwrap(),
-            &serde_json::from_value(proof["device_id"].clone()).unwrap(),
-            &serde_json::from_value(proof["audience_id"].clone()).unwrap(),
-            proof["holder_jkt"].as_str().unwrap(),
-        ).unwrap();
+        let digest =
+            arkret_models_kernel::session_grant_bodies::session_grant_refresh_request_digest(
+                &arkret_wire::SessionGrantSecret::from_bytes([42; 32]),
+                &serde_json::from_value(proof["predecessor_session_grant_ref"].clone()).unwrap(),
+                &serde_json::from_value(proof["account_id"]["principal_id"].clone()).unwrap(),
+                &serde_json::from_value(proof["device_id"].clone()).unwrap(),
+                &serde_json::from_value(proof["audience_id"].clone()).unwrap(),
+                proof["holder_jkt"].as_str().unwrap(),
+            )
+            .unwrap();
         value["accepted_device_possession_proof"]["session_intent_digest"] =
             serde_json::to_value(digest).unwrap();
         serde_json::from_value(value).unwrap()

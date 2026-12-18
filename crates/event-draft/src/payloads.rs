@@ -3,10 +3,10 @@
 use std::collections::BTreeMap;
 
 use arkret_models_collaboration::events_payloads::ContentBlock;
-use arkret_models_collaboration::governance::agent_participation::AgentParticipationPolicy;
 use arkret_models_collaboration::objects::profiles::StrandTrack;
 use arkret_models_collaboration::objects::strand::StrandMetadata;
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
+use arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy;
 use arkret_wire::{ActorId, ObjectStage, ObjectState, RealmId, SchemaId, StrandId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

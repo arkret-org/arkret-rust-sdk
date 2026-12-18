@@ -1,4 +1,4 @@
-use arkret_models_collaboration::governance::invite_addressing::{
+use arkret_models_kernel::governance::invite_addressing::{
     InviteDeliveryResponseBody, InviteLocatorIssueRequestBody, InviteLocatorIssueResponseBody,
     InviteLocatorResolveRequestBody, InviteLocatorRevokeRequestBody,
     InviteLocatorRevokeResponseBody, PrincipalLocator, SelfInviteDispatchRequestBody,

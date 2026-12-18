@@ -1,4 +1,4 @@
-use arkret_models_collaboration::governance::operation_wire::{
+use arkret_models_kernel::governance::operation_wire::{
     ManagementOperation, ManagementReviewRequirement, PolicyResourceSelector,
 };
 use arkret_wire::{AccountId, ActorId, EventId, PolicyEffect, RealmId, SpaceId, StrandId};

@@ -1528,7 +1528,9 @@ impl MlsCreatorBootstrapRejection {
             ))?;
         payload.validate()?;
         let matches = |reference: &arkret_wire::BlobRef, bytes: &[u8]| -> Result<bool> {
-            let digest = crate::mls_group_state_material::material_digest_from_ref(reference)?;
+            let digest = arkret_models_kernel::mls_group_state_material::material_digest_from_ref(
+                reference,
+            )?;
             Ok(digest.as_str()
                 == arkret_canonical::canonical::digest(digest.digest_suite()?, bytes))
         };

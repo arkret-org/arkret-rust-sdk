@@ -5,7 +5,7 @@
 //! verified ownership, and resolved actual resource facts from one enforcing cut.
 //! An allow result still requires controller, grant, membership and delivery gates.
 
-use arkret_models_collaboration::governance::operation_wire::{
+use arkret_models_kernel::governance::operation_wire::{
     AgentPolicyOperation, AgentPolicyTarget, Policy, PolicyResourceKind, PolicyResourceSelector,
     PolicyRuleKind,
 };

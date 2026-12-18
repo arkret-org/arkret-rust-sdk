@@ -1,10 +1,10 @@
 //! One authenticated transient delivery, including scoped product authority.
+use arkret_models_kernel::governance::grant_constraint::CapabilityGrant;
+use arkret_models_kernel::governance::operation_wire::Policy;
 use arkret_wire::*;
 use serde::{Deserialize, Serialize};
 
 use crate::events_payloads::agent::AgentKeyScope;
-use crate::governance::grant_constraint::CapabilityGrant;
-use crate::governance::operation_wire::Policy;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -331,9 +331,9 @@ impl RealmSignalProductAuthority {
         ) -> Result<()> {
             let mut seen = std::collections::BTreeSet::new();
             if grants.len() > 64 || grants.iter().any(|grant|
-                grant.status != crate::governance::grant_constraint::CapabilityGrantStatus::Active
+                grant.status != arkret_models_kernel::governance::grant_constraint::CapabilityGrantStatus::Active
                 || grant.realm_id.as_ref() != Some(realm)
-                || !matches!(&grant.subject, crate::governance::grant_constraint::CapabilitySubject::Actor(subject) if subject == actor)
+                || !matches!(&grant.subject, arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(subject) if subject == actor)
                 || !seen.insert(grant.id.clone())) {
                 return Err(WireError::Protocol("Signal product grants differ from the verified actor".into()));
             }

@@ -13,7 +13,7 @@
 //! goes through `ak.self.events.command.submit.v1` like any other Control
 //! Move.
 
-use arkret_models_collaboration::governance::realm_join_intake::{
+use arkret_models_kernel::governance::realm_join_intake::{
     PeerRealmJoinBootstrapRequestBody, PeerRealmJoinBootstrapResponseBody,
     PeerRealmJoinPreviewRequestBody, PeerRealmJoinPreviewResponseBody,
     SelfRealmJoinPrepareRequestBody, SelfRealmJoinPrepareResponseBody,

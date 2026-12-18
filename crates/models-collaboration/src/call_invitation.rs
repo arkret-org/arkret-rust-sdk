@@ -196,7 +196,8 @@ fn validate_consent_current_cut(
         ));
     }
     if let ConsentCurrentReadState::Present { current_state } = current {
-        let crate::events_payloads::consent::ConsentPeer::Actor { actor_id } = &request.peer;
+        let arkret_models_kernel::events_payloads::consent::ConsentPeer::Actor { actor_id } =
+            &request.peer;
         let revision = &current_state.revision;
         if &current_state.selector.peer_id != actor_id
             || revision.stream_position == 0
@@ -216,7 +217,7 @@ fn validate_consent_current_cut(
 impl ConsentCurrentReadResponseBody {
     pub fn current_permissions(
         &self,
-    ) -> Option<&[crate::events_payloads::consent::ConsentPermission]> {
+    ) -> Option<&[arkret_models_kernel::events_payloads::consent::ConsentPermission]> {
         match &self.current {
             ConsentCurrentReadState::Present { current_state } => {
                 Some(&current_state.value.permissions)
@@ -404,7 +405,7 @@ impl<'de> serde::Deserialize<'de> for ConsentCurrentReadState {
 }
 
 fn permission_permits(
-    permission: &crate::events_payloads::consent::ConsentPermission,
+    permission: &arkret_models_kernel::events_payloads::consent::ConsentPermission,
     scope: arkret_wire::ConsentScope,
     now: chrono::DateTime<chrono::Utc>,
 ) -> bool {

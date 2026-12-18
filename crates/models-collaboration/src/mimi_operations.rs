@@ -203,7 +203,7 @@ impl MimiUpdateConsentRequestBody {
             ));
         }
         self.consent_event.validate()?;
-        let payload: crate::events_payloads::consent::ConsentReplacePayload =
+        let payload: arkret_models_kernel::events_payloads::consent::ConsentReplacePayload =
             serde_json::from_value(serde_json::to_value(&event.payload)?)?;
         payload.validate()?;
         Ok(())
@@ -217,7 +217,7 @@ impl MimiUpdateConsentRequestBody {
         scope: arkret_wire::ConsentScope,
         current: Option<&crate::call_invitation::CurrentConsent>,
     ) -> Result<()> {
-        use crate::events_payloads::consent::{ConsentPeer, ConsentReplacePayload};
+        use arkret_models_kernel::events_payloads::consent::{ConsentPeer, ConsentReplacePayload};
         self.validate_consent_event()?;
         let payload: ConsentReplacePayload =
             serde_json::from_value(serde_json::to_value(&self.consent_event.event.payload)?)?;

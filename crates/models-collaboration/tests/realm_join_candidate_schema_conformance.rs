@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 
-use arkret_models_collaboration::governance::realm_join_intake::{
+use arkret_models_kernel::governance::realm_join_intake::{
     PeerRealmJoinPreviewRequestBody, RealmJoinCandidate, RealmJoinIntent, RealmJoinTarget,
     SelfRealmJoinPrepareRequestBody, SelfRealmJoinPreviewRequestBody,
     canonicalize_authority_locator_hints,

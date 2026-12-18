@@ -943,7 +943,7 @@ fn preview_request(package: AppletPackage) -> AppletInstallPrepareRequestBody {
 
 #[test]
 fn install_preview_preserves_explicit_ghost_permissions_without_implying_lookup() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         GhostChannelBinding, GrantConstraint, IssuerAuthorityRef,
     };
     let resolve = arkret_wire::CapabilityActionId::REALM_GHOST_RESOLVE.to_owned();
@@ -1033,7 +1033,7 @@ fn install_preview_has_only_package_and_unsigned_intent() {
     let request = preview_request(finalized_package_with_required_fields());
     let authority_ref = request.install_intent.authority_ref.clone();
     let authority =
-        arkret_models_collaboration::governance::grant_constraint::IssuerAuthorityRef::RealmRoot {
+        arkret_models_kernel::governance::grant_constraint::IssuerAuthorityRef::RealmRoot {
             realm_id: realm(),
             authority_event_ref: authority_ref,
             authority_generation: 1,
@@ -1084,7 +1084,11 @@ fn install_preview_has_only_package_and_unsigned_intent() {
         serde_json::to_value(commit).unwrap()
     );
     let mut second = update.capability_grants[0].clone();
-    second.constraints.push(arkret_models_collaboration::governance::grant_constraint::GrantConstraint::authority_control(1,false));
+    second.constraints.push(
+        arkret_models_kernel::governance::grant_constraint::GrantConstraint::authority_control(
+            1, false,
+        ),
+    );
     update.capability_grants.push(second);
     let first = update
         .project_grants(&request.applet_package, authority.clone())

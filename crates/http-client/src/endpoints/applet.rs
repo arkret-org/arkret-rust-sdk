@@ -145,8 +145,7 @@ impl Client {
         &self,
         realm: &arkret_wire::RealmId,
         subject: &arkret_wire::ActorId,
-    ) -> Result<arkret_models_collaboration::governance::authorization::EffectiveGrantSnapshot>
-    {
+    ) -> Result<arkret_models_kernel::governance::authorization::EffectiveGrantSnapshot> {
         subject.validate()?;
         self.send_operation(
             Operation::SelfAuthzEffectiveGrantReadResolveV1,
@@ -256,12 +255,12 @@ impl Client {
         }
         let service = arkret_wire::ActorId::service(registration.service_id.clone());
         for original in &material.grant_events {
-            let payload: arkret_models_collaboration::events_payloads::capability::CapabilityGrantPayload =
+            let payload: arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload =
                 serde_json::from_value(serde_json::to_value(&original.event.payload)?)?;
-            if !matches!(&payload.grant.subject, arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(subject) if subject == &service)
+            if !matches!(&payload.grant.subject, arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(subject) if subject == &service)
                 || payload.grant.constraints.iter().filter(|constraint| {
-                    constraint.constraint_kind == arkret_models_collaboration::governance::grant_constraint::GrantConstraintKind::AuthorityControl
-                        && constraint.constraint_subkind == Some(arkret_models_collaboration::governance::grant_constraint::GrantConstraintSubkind::AppletAuthority)
+                    constraint.constraint_kind == arkret_models_kernel::governance::grant_constraint::GrantConstraintKind::AuthorityControl
+                        && constraint.constraint_subkind == Some(arkret_models_kernel::governance::grant_constraint::GrantConstraintSubkind::AppletAuthority)
                 }).any(|binding| binding.registration_epoch.as_ref() != Some(&registration.registration_epoch))
             {
                 return Err(crate::Error::Protocol("Applet material historical grants differ from their original registration Service or epoch".into()));

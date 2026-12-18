@@ -3,12 +3,12 @@
 //! recovery evidence. Writer private MLS state and endpoint keys are dropped.
 
 use arkret_canonical::{DigestSuite, canonical_json_bytes, canonical_sha256, sha256_bytes};
-use arkret_models_collaboration::mls_roster_authority::{
-    MlsRosterAuthorityManifest, MlsRosterAuthorityReadResponseBody, MlsRosterSigningKey,
-};
 use arkret_models_crypto::{
     ContentEncryptionAlgorithm, ContentProtection, ContentPurpose, ContentRootSecret,
     EventContentPreEncryptionHeader, EventContentRoutingContext,
+};
+use arkret_models_kernel::mls_roster_authority::{
+    MlsRosterAuthorityManifest, MlsRosterAuthorityReadResponseBody, MlsRosterSigningKey,
 };
 use arkret_wire::{
     ActorId, Base64UrlString, BlobRef, DidCoreId, DidUrl, EncryptedPayloadScheme, RealmId,
@@ -503,8 +503,8 @@ fn historical_public_material_rejects_wrong_epoch_root_basis_and_signed_leaf_sub
 }
 
 fn later_reader_fixture() -> Fixture {
-    use arkret_models_collaboration::mls_roster_authority::MlsRosterAddSigningKeys;
     use arkret_models_crypto::MlsKeyPackageState;
+    use arkret_models_kernel::mls_roster_authority::MlsRosterAddSigningKeys;
 
     let (mut input, mut group) = fixture_with_group();
     let (_, template, _) = super::super::tests::signed_two_page_roster();

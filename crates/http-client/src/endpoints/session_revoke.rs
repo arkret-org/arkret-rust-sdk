@@ -1,6 +1,6 @@
 //! Standard Account Authority SessionGrant revocation.
 
-use arkret_models_collaboration::account_lifecycle::{
+use arkret_models_kernel::account_lifecycle::{
     SessionRevokeRequestBody, SessionRevokeResponseBody,
 };
 use arkret_wire::{ServiceOperationId, SessionGrantId};

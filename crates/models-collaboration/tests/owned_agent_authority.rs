@@ -1,7 +1,7 @@
 //! Owned Agent carriers are checked against the normative canonical cases.
 use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
 use arkret_models_collaboration::exact_current_state::ExactCurrentStateReadRequestBody;
-use arkret_models_collaboration::governance::operation_wire::{PolicyRule, PolicySetStatePayload};
+use arkret_models_kernel::governance::operation_wire::{PolicyRule, PolicySetStatePayload};
 use serde_json::Value;
 
 fn owned_grant_value() -> Value {
@@ -26,7 +26,7 @@ fn owned_grant_value() -> Value {
 
 #[test]
 fn original_issuer_identity_survives_terminal_status_but_not_station_or_ref_changes() {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilityGrant, CapabilityGrantStatus,
     };
     let mut grant: CapabilityGrant = serde_json::from_value(owned_grant_value()).unwrap();
@@ -173,7 +173,7 @@ fn agent_rule_cannot_hide_generic_conditions_or_cross_kind_fields() {
 
 #[test]
 fn project_bootstrap_rejects_private_sidecar_selectors_and_roots() {
-    use arkret_models_collaboration::governance::realm_join_intake::PeerRealmJoinBootstrapRequestBody;
+    use arkret_models_kernel::governance::realm_join_intake::PeerRealmJoinBootstrapRequestBody;
     use serde_json::json;
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let fixture: Value = serde_json::from_slice(

@@ -272,13 +272,14 @@ impl AppletAuthorityMaterialResponseBody {
         applet: &arkret_wire::AppletId,
         request: &AppletAuthorityMaterialRequestBody,
     ) -> Result<()> {
-        use crate::events_payloads::capability::{
+        use arkret_models_kernel::events_payloads::capability::{
             CapabilityGrantCreateBody, CapabilityGrantPayload,
         };
-        use crate::exact_current_state::ExactCurrentState;
-        use crate::governance::grant_constraint::{
+        use arkret_models_kernel::governance::grant_constraint::{
             CapabilitySubject, GrantConstraintKind, GrantConstraintSubkind,
         };
+
+        use crate::exact_current_state::ExactCurrentState;
 
         request.validate()?;
         self.validate_structural()?;

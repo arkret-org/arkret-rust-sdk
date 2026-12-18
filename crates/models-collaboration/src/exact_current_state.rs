@@ -6,6 +6,10 @@
 
 use std::sync::OnceLock;
 
+use arkret_models_kernel::events_payloads::moderation::{
+    ModerationDecisionLiftPayload, ModerationDecisionPayload, ModerationReviewResolution,
+    ModerationReviewResolvePayload,
+};
 pub use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use arkret_wire::{
     CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, Result, StreamRef, WireError,
@@ -14,10 +18,6 @@ use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::agent_interaction::{AgentInteractionExactCurrentSelector, CurrentAgentInteraction};
-use crate::events_payloads::moderation::{
-    ModerationDecisionLiftPayload, ModerationDecisionPayload, ModerationReviewResolution,
-    ModerationReviewResolvePayload,
-};
 use crate::objects::relation::{Relation, RelationPrimaryConflictDomain};
 
 /// A formal `object_ref` restricted by the exact schema pattern at decode time.
@@ -333,7 +333,7 @@ pub struct CapabilityGrantExactCurrentSelector {
 pub struct CurrentCapabilityGrant {
     pub selector: CapabilityGrantExactCurrentSelector,
     pub revision: CurrentRevision,
-    pub value: crate::governance::grant_constraint::CapabilityGrant,
+    pub value: arkret_models_kernel::governance::grant_constraint::CapabilityGrant,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -403,7 +403,7 @@ mod policy_projection;
 pub struct CurrentPolicy {
     pub selector: PolicyExactCurrentSelector,
     pub revision: CurrentRevision,
-    pub value: crate::governance::operation_wire::PolicySetValue,
+    pub value: arkret_models_kernel::governance::operation_wire::PolicySetValue,
 }
 
 /// `ak.self.current_state.read.exact.v1` request body.
@@ -700,7 +700,7 @@ impl ExactCurrentState {
                     ));
                 }
                 match &entry.value {
-                    crate::governance::operation_wire::PolicySetValue::Governance(policy)
+                    arkret_models_kernel::governance::operation_wire::PolicySetValue::Governance(policy)
                         if matches!(
                             policy.policy_kind,
                             arkret_wire::PolicyKind::Agent | arkret_wire::PolicyKind::Applet

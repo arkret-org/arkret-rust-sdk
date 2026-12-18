@@ -4,8 +4,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use arkret_models_collaboration::events_payloads::CapabilityGrantCreateBody;
-use arkret_models_collaboration::governance::authorization::EffectiveGrantSnapshot;
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_kernel::governance::authorization::EffectiveGrantSnapshot;
+use arkret_models_kernel::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, IssuerAuthorityRef,
 };
 use arkret_schema::ProtocolSchemaRegistry;

@@ -1671,7 +1671,7 @@ impl AppletInstallResponseBody {
     }
 }
 
-use arkret_models_collaboration::governance::grant_constraint::{
+use arkret_models_kernel::governance::grant_constraint::{
     GrantConstraint, GrantConstraintSubkind, IssuerAuthorityRef,
 };
 

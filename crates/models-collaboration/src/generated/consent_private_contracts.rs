@@ -105,7 +105,7 @@ pub enum ConsentPrivateInvitePolicyCommandKind {
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInvitePolicyCommand {
     pub kind: ConsentPrivateInvitePolicyCommandKind,
-    pub body: crate::governance::invite_addressing::InviteReceivePolicy,
+    pub body: arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy,
 }
 
 /// Counterpart:
@@ -114,7 +114,7 @@ pub struct ConsentPrivateInvitePolicyCommand {
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInviteDeliveryBody {
     pub notification_source_service_id: arkret_wire::DidCoreId,
-    pub delivery: crate::governance::invite_addressing::InviteDeliveryRequestBody,
+    pub delivery: arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody,
 }
 
 /// Counterpart:
@@ -179,7 +179,7 @@ pub enum ConsentPrivateCommand {
 pub struct ConsentPrivateHolderQuarantineCell {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub revision: u64,
-    pub content: crate::governance::holder_quarantine::HolderQuarantine,
+    pub content: arkret_models_kernel::governance::holder_quarantine::HolderQuarantine,
 }
 
 /// Counterpart:
@@ -190,7 +190,7 @@ pub struct ConsentPrivateHolderQuarantineCell {
 pub struct ConsentPrivateInviteDeliveryCell {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub revision: u64,
-    pub content: crate::governance::invite_addressing::InviteDelivery,
+    pub content: arkret_models_kernel::governance::invite_addressing::InviteDelivery,
 }
 
 /// Counterpart:
@@ -201,7 +201,7 @@ pub struct ConsentPrivateInviteDeliveryCell {
 pub struct ConsentPrivateInviteReceivePolicyCell {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub revision: u64,
-    pub content: crate::governance::invite_addressing::InviteReceivePolicy,
+    pub content: arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy,
 }
 
 /// Counterpart:
@@ -277,7 +277,7 @@ pub enum ConsentPrivateInviteDeliveryOutcomeKind {
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInviteDeliveryResponseBody {
     pub kind: ConsentPrivateInviteDeliveryOutcomeKind,
-    pub body: crate::governance::invite_addressing::InviteDeliveryResponseBody,
+    pub body: arkret_models_kernel::governance::invite_addressing::InviteDeliveryResponseBody,
 }
 
 /// Counterpart:

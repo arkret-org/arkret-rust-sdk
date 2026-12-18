@@ -5,13 +5,12 @@
 //! the single Event submission DTO; the Station submits those exact bytes and
 //! never co-signs, rebuilds or synthesizes the Event.
 
+use arkret_models_kernel::events_payloads::consent::ConsentPeer;
 use arkret_wire::{
     AccountId, ConsentRequestScope, ConsentScope, CurrentRevision, Result, WireError,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-
-use crate::events_payloads::consent::ConsentPeer;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -150,6 +149,6 @@ pub use crate::call_invitation::{
 
 impl ConsentValue {
     pub fn validate(&self) -> Result<()> {
-        crate::events_payloads::consent::validate_permissions(&self.permissions)
+        arkret_models_kernel::events_payloads::consent::validate_permissions(&self.permissions)
     }
 }

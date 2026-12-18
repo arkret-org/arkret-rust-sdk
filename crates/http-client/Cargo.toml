@@ -33,6 +33,7 @@ tls-rustls = [
 ]
 
 [dependencies]
+arkret-models-kernel = { workspace = true }
 arkret-push.workspace = true
 arkret-canonical = { workspace = true }
 arkret-egress-policy = { workspace = true }

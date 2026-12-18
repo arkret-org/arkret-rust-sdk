@@ -3,7 +3,7 @@
 use std::io::{Read, Write};
 
 use arkret_http_client::{Auth, Client, DpopAuth, Error};
-use arkret_models_collaboration::governance::invite_addressing::*;
+use arkret_models_kernel::governance::invite_addressing::*;
 
 #[tokio::test]
 async fn revoke_posts_typed_body_with_dpop_and_rejects_another_locator() {

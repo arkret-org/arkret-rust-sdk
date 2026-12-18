@@ -6,13 +6,13 @@ use arkret_models_collaboration::agent_operations::{
     AgentProvisionRequestBody, AgentProvisionResponseBody, AgentRuntimeConnectionConfig,
     AgentRuntimeSelfView, AgentRuntimeTargetConfig, AgentView, SidecarPage, SidecarView,
 };
-use arkret_models_collaboration::governance::agent_participation::AgentParticipationResponseBody;
 use arkret_models_collaboration::sidecar_operations::{
     SidecarEnsureJournalEntry, SidecarEnsureResponseBody,
 };
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeyQueryResponseWire, SignerKeysQueryRequestBody,
 };
+use arkret_models_kernel::governance::agent_participation::AgentParticipationResponseBody;
 use arkret_wire::{RealmId, ServiceOperationId as Operation};
 
 use crate::request::bind;

@@ -272,7 +272,7 @@ pub struct ConsentCurrentReadProof {
 #[serde(deny_unknown_fields)]
 pub struct ConsentCurrentReadRequestBody {
     pub holder_account_id: arkret_wire::AccountId,
-    pub peer: crate::events_payloads::consent::ConsentPeer,
+    pub peer: arkret_models_kernel::events_payloads::consent::ConsentPeer,
     pub audience_actor_id: arkret_wire::ActorId,
     pub nonce: String,
 }

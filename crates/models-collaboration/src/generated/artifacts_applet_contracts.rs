@@ -78,7 +78,7 @@ pub struct E2eePolicy {
 pub struct ScopeGrant {
     pub actions: Vec<String>,
     pub realm_ids: Vec<RealmId>,
-    pub constraints: Vec<crate::governance::grant_constraint::GrantConstraint>,
+    pub constraints: Vec<arkret_models_kernel::governance::grant_constraint::GrantConstraint>,
 }
 
 /// Counterpart: `applet-install-plan.schema.json#/$defs/denied_scope`.

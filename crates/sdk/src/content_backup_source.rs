@@ -1,6 +1,6 @@
 //! Historical Service signature only; native custody and original binding are independent.
 
-use arkret_models_collaboration::content_history::ContentBackupSource;
+use arkret_models_kernel::content_history::ContentBackupSource;
 use arkret_wire::WireError;
 
 /// Verify the owning Station's Service signature at its original observation.

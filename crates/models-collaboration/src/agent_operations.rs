@@ -6,6 +6,7 @@
 
 pub use arkret_models_identity::AgentLifecycleState;
 use arkret_models_identity::{AuthenticatedSignerResolutionEvidence, ResolutionCommitment};
+use arkret_models_kernel::governance::agent_artifacts::AgentKeyAuthorizationState;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     AccountId, BlobRef, Did, DidCoreId, DidUrl, EventAdmissionSubmission, EventId, Hash,
@@ -18,7 +19,6 @@ use serde_json::Value;
 
 pub use crate::agent_scope::AgentKeyPairRequestBody;
 use crate::events_payloads::agent::AgentKeyScope;
-use crate::governance::agent_artifacts::AgentKeyAuthorizationState;
 use crate::sidecar::{Sidecar, SidecarAccessReadiness, SidecarMlsContext};
 use crate::string_marker;
 

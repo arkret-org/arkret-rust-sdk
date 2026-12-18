@@ -5,9 +5,7 @@
 use std::path::PathBuf;
 use std::{fmt, fs};
 
-use arkret_models_collaboration::governance::invite_addressing::{
-    InviteDelivery, InviteDeliveryEntry,
-};
+use arkret_models_kernel::governance::invite_addressing::{InviteDelivery, InviteDeliveryEntry};
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde::Deserialize;

@@ -3,7 +3,6 @@
 //! and MIMI interop shapes, blob artifacts, productivity profiles, and
 //! read-cursor/read-receipt/notification wire shapes.
 
-pub mod account_status;
 pub mod blob;
 pub mod calendar_projection;
 pub mod calendar_recurrence;
@@ -19,7 +18,6 @@ pub mod queries;
 pub mod query_projection;
 pub mod read_receipts;
 pub mod realm;
-pub mod realm_alias;
 pub mod relation;
 pub mod space;
 pub mod strand;

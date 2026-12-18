@@ -64,7 +64,7 @@ pub struct Realm {
     pub updated_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_participation:
-        Option<crate::governance::agent_participation::AgentParticipationPolicy>,
+        Option<arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_authority_lifetime_ms: Option<u64>,
 }

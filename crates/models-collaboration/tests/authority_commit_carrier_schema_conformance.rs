@@ -980,8 +980,8 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     use arkret_models_collaboration::authority_commit::{
         AccountDeviceHistoricalSignerFact, HistoricalProducerSignerFact,
     };
-    use arkret_models_collaboration::content_history::ContentRecoverySource;
     use arkret_models_crypto::{ContentRecoveryBinding, ContentRecoverySourceAttestation};
+    use arkret_models_kernel::content_history::ContentRecoverySource;
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     use ed25519_dalek::Signer as _;
 

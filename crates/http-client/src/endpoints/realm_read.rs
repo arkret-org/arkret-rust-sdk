@@ -1,5 +1,5 @@
 //! Registered, caller-authorized Realm reads using the shared wire DTOs.
-use arkret_models_collaboration::governance::realm_governance::{
+use arkret_models_kernel::governance::realm_governance::{
     RealmLinkDirection, RealmLinkKind, RealmLinkList, RealmLinkListQuery, RealmLinkPage,
     RealmOrganizationRelationshipList, RealmOrganizationRelationshipPage,
 };

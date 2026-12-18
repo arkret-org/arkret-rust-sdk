@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use arkret_models_identity::account::AccountDataEntry;
+use arkret_models_kernel::device_messages::RecipientDelivery;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::{
     AccountId, ActorId, CommittedEventView, Cursor, Event, EventId, RealmId, Result, SchemaId,
@@ -16,7 +17,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::device_messages::RecipientDelivery;
 use crate::objects::read_receipts::{NotificationIdentity, OrdinaryProjectionContent};
 use crate::sync_frames::account_sync::{
     AccountSubscribeRealmSummary, AccountSubscribeUnreadCounts, RealmStreamWindow,

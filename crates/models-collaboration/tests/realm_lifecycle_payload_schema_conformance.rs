@@ -1,6 +1,6 @@
 use std::fs;
 
-use arkret_models_collaboration::governance::realm_lifecycle::{
+use arkret_models_kernel::governance::realm_lifecycle::{
     RealmDiscoverability, RealmDiscoveryPayload, RealmJoinRulePayload, RealmJoinRuleValue,
 };
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
@@ -59,7 +59,7 @@ fn realm_join_rule_and_discovery_have_only_formal_author_fields() {
 
 #[test]
 fn member_count_hysteresis_counts_match_the_exact_formal_boundaries() {
-    use arkret_models_collaboration::governance::realm_lifecycle::MemberCountHysteresis;
+    use arkret_models_kernel::governance::realm_lifecycle::MemberCountHysteresis;
     for value in [
         json!({"absolute_count":2}),
         json!({"ratio_basis_points":1000}),

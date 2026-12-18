@@ -1,10 +1,6 @@
 //! Blob, key, key-backup, and device-message endpoint methods on [`Client`].
 
 use arkret_canonical::base64url::base64_standard_encode;
-use arkret_models_collaboration::device_messages::{
-    DeviceMessagesAcknowledgementRequestBody, DeviceMessagesAcknowledgementResponseBody,
-    DeviceMessagesGetResponseBody, DeviceMessagesSendRequestBody, DeviceMessagesSendResponseBody,
-};
 use arkret_models_collaboration::objects::blob::{
     BlobPresignRequestBody, BlobPresignResponseBody, BlobStorageEncryption, BlobUploadMetadata,
     BlobUploadResponseBody,
@@ -17,6 +13,10 @@ use arkret_models_crypto::{
 };
 use arkret_models_discovery::{ServiceDescribe, TransportBinding};
 use arkret_models_identity::account::{AccountDataEntry, AccountDataPage};
+use arkret_models_kernel::device_messages::{
+    DeviceMessagesAcknowledgementRequestBody, DeviceMessagesAcknowledgementResponseBody,
+    DeviceMessagesGetResponseBody, DeviceMessagesSendRequestBody, DeviceMessagesSendResponseBody,
+};
 use arkret_wire::{BlobRef, ServiceOperationId as Operation};
 use reqwest::Method;
 use reqwest::header::{HeaderMap, RANGE};

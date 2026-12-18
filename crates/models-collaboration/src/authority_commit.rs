@@ -121,8 +121,9 @@ impl DirectConversationFoundingForward {
     /// Validate exact originals and bind the winning participant to the contact
     /// pair. The static founder selects the immutable governance Station only.
     pub fn validate(&self) -> Result<()> {
+        use arkret_models_kernel::governance::membership_invite::MembershipPayload;
+
         use crate::events_payloads::RealmCreatePayload;
-        use crate::governance::membership_invite::MembershipPayload;
         let invalid = || WireError::ProtocolCode {
             code: arkret_wire::ErrorCode::SchemaViolation,
             message: "Direct Conversation producer, pair, or founding Station mismatch".into(),

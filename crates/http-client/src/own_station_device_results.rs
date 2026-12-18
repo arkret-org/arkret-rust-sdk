@@ -5,15 +5,8 @@
 
 use std::sync::Arc;
 
-use arkret_models_collaboration::device_messages::DeviceMessagesGetResponseBody;
 use arkret_models_collaboration::exact_current_state::{
     ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
-};
-use arkret_models_collaboration::mls_group_state_material::{
-    MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
-};
-use arkret_models_collaboration::mls_roster_authority::{
-    MlsMemberRosterAuthorityReadRequestBody, MlsSelfRosterAuthorityReadResponseBody,
 };
 use arkret_models_crypto::{KeyPackagesClaimQueryRequestBody, KeyPackagesClaimResponseBody};
 use arkret_models_discovery::{ServiceDescribe, TransportBinding};
@@ -21,6 +14,13 @@ use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
 };
 use arkret_models_integration::AppletManagedDeviceMetadata;
+use arkret_models_kernel::device_messages::DeviceMessagesGetResponseBody;
+use arkret_models_kernel::mls_group_state_material::{
+    MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
+};
+use arkret_models_kernel::mls_roster_authority::{
+    MlsMemberRosterAuthorityReadRequestBody, MlsSelfRosterAuthorityReadResponseBody,
+};
 use arkret_wire::{
     ActorId, AppletId, CommittedEventView, CurrentState, DeviceId, EventId, RealmSnapshotId,
     RealmStateSnapshot, ScopeRef, ServiceOperationId as Operation, StreamRef,

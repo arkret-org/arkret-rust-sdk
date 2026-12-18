@@ -1,5 +1,5 @@
-use arkret_models_collaboration::governance::membership_invite::InviteAcceptPayload;
-use arkret_models_collaboration::governance::realm_invite_link::RealmInviteLinkAcceptPayload;
+use arkret_models_kernel::governance::membership_invite::InviteAcceptPayload;
+use arkret_models_kernel::governance::realm_invite_link::RealmInviteLinkAcceptPayload;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;

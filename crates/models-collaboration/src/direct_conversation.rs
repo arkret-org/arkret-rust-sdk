@@ -2,6 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_models_kernel::governance::membership_invite::{
+    MembershipPayload, MembershipPayloadState,
+};
 use arkret_wire::{
     Event, EventId, EventKind, Hash, RealmId, Result, StrandId, WireError, canonical,
 };
@@ -9,7 +12,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::contact_operations::ContactPeer;
 use crate::events_payloads::{RealmCreatePayload, StrandCreatePayload};
-use crate::governance::membership_invite::{MembershipPayload, MembershipPayloadState};
 use crate::objects::direct_conversation::{
     DirectConversationAuthorizationBasis, DirectConversationFoundingAuthorityEvidence,
     DirectConversationRealmRole,

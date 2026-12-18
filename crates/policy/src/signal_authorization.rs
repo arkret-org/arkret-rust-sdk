@@ -1,10 +1,10 @@
 //! Recipient product decisions over one delivery's authority-qualified material.
-use arkret_models_collaboration::governance::grant_constraint::CapabilityGrant;
-use arkret_models_collaboration::governance::operation_wire::AgentPolicyOperation;
 use arkret_models_collaboration::{
     RealmSignalProductAuthority, SidecarSignalAction, SidecarSignalProductAuthority,
     SidecarSignalSender,
 };
+use arkret_models_kernel::governance::grant_constraint::CapabilityGrant;
+use arkret_models_kernel::governance::operation_wire::AgentPolicyOperation;
 use arkret_wire::{
     ActorId, CapabilityActionId, ScopeRef, SidecarContextRef, StrandId, WireResourceSelector,
 };
@@ -320,7 +320,7 @@ fn resource_actions_allowed(
         return false;
     };
     if authority.current_realm_head.stream_ref != (arkret_wire::StreamRef::Realm { realm_id: realm.clone() })
-        || authority.grants.iter().chain(current_grants).any(|g| !matches!(&g.subject, arkret_models_collaboration::governance::grant_constraint::CapabilitySubject::Actor(actor) if actor == sender)) { return false; }
+        || authority.grants.iter().chain(current_grants).any(|g| !matches!(&g.subject, arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(actor) if actor == sender)) { return false; }
     for &action in required_actions {
         let actions = [action];
         let operation = AuthorizationOperation {
@@ -420,12 +420,10 @@ fn resource_actions_allowed(
 /// server, quota or extension inputs cannot be assumed to match or not match.
 /// Known action/resource mismatch excludes a rule before unknown predicates.
 pub fn product_policies_allow(
-    policies: &[arkret_models_collaboration::governance::operation_wire::Policy],
+    policies: &[arkret_models_kernel::governance::operation_wire::Policy],
     operation: &AuthorizationOperation<'_>,
 ) -> bool {
-    use arkret_models_collaboration::governance::operation_wire::{
-        PolicyResourceKind, PolicyRuleKind,
-    };
+    use arkret_models_kernel::governance::operation_wire::{PolicyResourceKind, PolicyRuleKind};
     use arkret_wire::{PolicyEffect, PolicyKind};
     fn rank(effect: &PolicyEffect) -> u8 {
         match effect {
@@ -519,7 +517,7 @@ pub fn product_policies_allow(
 
 #[cfg(test)]
 mod tests {
-    use arkret_models_collaboration::governance::grant_constraint::{
+    use arkret_models_kernel::governance::grant_constraint::{
         CapabilitySubject, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     };
     use arkret_wire::{AccountId, CommitStreamHead, StreamCommitId, StreamRef};
@@ -586,7 +584,7 @@ mod tests {
     fn policy(
         rules: serde_json::Value,
         default: &str,
-    ) -> arkret_models_collaboration::governance::operation_wire::Policy {
+    ) -> arkret_models_kernel::governance::operation_wire::Policy {
         serde_json::from_value(serde_json::json!({
             "id":"ak:policy:0198ff00-0000-7000-8000-000000000001", "schema":"ak.schema.policy.v1", "realm_id":REALM,
             "policy_kind":"access", "rules":rules, "default_effect":default,
@@ -918,7 +916,7 @@ mod tests {
         evidence.agent.as_mut().unwrap().key_scope.actions =
             vec![CapabilityActionId::MESSAGE_CREATE.into()];
         assert!(!gate(&evidence));
-        let deny: arkret_models_collaboration::governance::operation_wire::Policy = serde_json::from_value(serde_json::json!({
+        let deny: arkret_models_kernel::governance::operation_wire::Policy = serde_json::from_value(serde_json::json!({
             "id":"ak:policy:0198ff00-0000-7000-8000-000000000001", "schema":"ak.schema.policy.v1", "realm_id":REALM,
             "policy_kind":"agent", "rules":[{"rule_id":"deny_execute","kind":"agent","effect":"deny","priority":0,"agent_target":{"kind":"all"},"agent_operations":["execute"]}], "default_effect":"allow", "created_by":actor("ak:did_core:web:station-a.example"), "created_at":"2026-10-01T00:00:00.000Z"
         })).unwrap();
@@ -1032,7 +1030,7 @@ mod tests {
             .clear();
         assert!(!allowed(&evidence));
         evidence = valid;
-        let deny: arkret_models_collaboration::governance::operation_wire::Policy = serde_json::from_value(serde_json::json!({
+        let deny: arkret_models_kernel::governance::operation_wire::Policy = serde_json::from_value(serde_json::json!({
             "id":"ak:policy:0198ff00-0000-7000-8000-000000000001", "schema":"ak.schema.policy.v1", "realm_id":REALM,
             "policy_kind":"agent", "rules":[{"rule_id":"deny_execute","kind":"agent","effect":"deny","priority":0,"agent_target":{"kind":"all"},"agent_operations":["execute"]}], "default_effect":"allow", "created_by":actor("ak:did_core:web:station-a.example"), "created_at":"2026-10-01T00:00:00.000Z"
         })).unwrap();

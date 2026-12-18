@@ -8,7 +8,7 @@ use arkret_mls::call_recording::{
     FencedRecordingWriter, FencedTranscriptWriter, InstalledRecordingEpoch, RecordingEpochFence,
     RecordingStreamParameters,
 };
-use arkret_models_collaboration::mls_group_state_material::{
+use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
 };
 use arkret_wire::{

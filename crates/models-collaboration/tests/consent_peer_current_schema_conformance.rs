@@ -3,14 +3,14 @@ use std::fs;
 
 use arkret_models_collaboration::call_invitation::{ConsentCurrentReadRequestBody, CurrentConsent};
 use arkret_models_collaboration::consent_operations::ConsentRequestRequestBody;
-use arkret_models_collaboration::events_payloads::consent::ConsentReplacePayload;
 use arkret_models_collaboration::events_payloads::direct_conversation::{
     DirectConversationBindingCurrentValue, DirectConversationBoundPayload,
 };
-use arkret_models_collaboration::governance::holder_quarantine::{
+use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
+use arkret_models_kernel::events_payloads::consent::ConsentReplacePayload;
+use arkret_models_kernel::governance::holder_quarantine::{
     HolderQuarantineEntry, HolderQuarantineInvalidation,
 };
-use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
 use serde_json::Value;
 
 #[test]

@@ -1,9 +1,9 @@
-use arkret_models_collaboration::mls_roster_authority::{
+use arkret_models_identity::{AuthenticatedServiceResolution, DidDocument};
+use arkret_models_kernel::mls_roster_authority::{
     MlsRosterAddSigningKeys, MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody, MlsRosterRecord, MlsRosterSigningKey,
     MlsSelfRosterAuthorityReadResponseBody,
 };
-use arkret_models_identity::{AuthenticatedServiceResolution, DidDocument};
 use arkret_wire::{ActorId, DidCoreId, DidUrl, EventId, WireError};
 
 /// Original native authority, source signature and RFC path verified together.
@@ -18,7 +18,7 @@ pub struct VerifiedMlsRosterRecoveryRecord {
 pub fn verify_mls_roster_recovery_record(
     record: &MlsRosterRecord,
     accepted_base: &arkret_wire::CommittedEventFullView,
-    material: &arkret_models_collaboration::mls_group_state_material::MlsGroupStateMaterialResponseBody,
+    material: &arkret_models_kernel::mls_group_state_material::MlsGroupStateMaterialResponseBody,
     authority: &arkret_identity::realm_authority_chain::VerifiedRealmAuthority,
     keys: &dyn arkret_identity::realm_authority_chain::RealmAuthorityKeyDirectory,
 ) -> Result<VerifiedMlsRosterRecoveryRecord, WireError> {
@@ -120,9 +120,9 @@ pub fn verify_mls_roster_recovery_record(
 #[cfg(feature = "mls")]
 pub fn verify_mls_recovery_roster_path(
     record: &MlsRosterRecord,
-    material: &arkret_models_collaboration::mls_group_state_material::MlsGroupStateMaterialResponseBody,
+    material: &arkret_models_kernel::mls_group_state_material::MlsGroupStateMaterialResponseBody,
 ) -> Result<(), WireError> {
-    use arkret_models_collaboration::mls_group_state_material::MlsGroupStateMaterialRequestBody;
+    use arkret_models_kernel::mls_group_state_material::MlsGroupStateMaterialRequestBody;
     record.validate_shape()?;
     let MlsRosterRecord::Recovery {
         commit_event,
@@ -595,8 +595,7 @@ fn roster_error(error: impl std::fmt::Display) -> WireError {
 fn checked_recovery_key(
     record: &MlsRosterRecord,
     verified: &VerifiedMlsRosterRecoveryRecord,
-) -> Result<arkret_models_collaboration::mls_roster_authority::MlsRosterRecoverySigningKey, WireError>
-{
+) -> Result<arkret_models_kernel::mls_roster_authority::MlsRosterRecoverySigningKey, WireError> {
     let MlsRosterRecord::Recovery {
         recovery_source, ..
     } = record
@@ -618,7 +617,7 @@ fn checked_recovery_key(
         ));
     }
     Ok(
-        arkret_models_collaboration::mls_roster_authority::MlsRosterRecoverySigningKey {
+        arkret_models_kernel::mls_roster_authority::MlsRosterRecoverySigningKey {
             record_digest: verified.record_digest.clone(),
             public_key_base64url: verified.public_key_base64url.clone(),
         },
@@ -809,7 +808,7 @@ fn verify_self_station_signature(
 /// Station. This is not a portable proof or a native history verifier.
 pub fn verify_mls_member_roster_authority_pages(
     pages: &[MlsSelfRosterAuthorityReadResponseBody],
-    request: &arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+    request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
 ) -> Result<MlsRosterAuthorityReadRequestBody, WireError> {
     let manifest = &pages
         .first()
@@ -831,7 +830,7 @@ pub fn verify_mls_member_roster_authority_pages(
 /// endpoint-bound roster. The controller's private PCR need not be disclosed.
 pub fn verified_sidecar_root_context(
     pages: &[MlsSelfRosterAuthorityReadResponseBody],
-    request: &arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+    request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
     cipher_suite: &str,
     creation: &arkret_wire::Event,
 ) -> Result<arkret_models_crypto::ContentRootContext, WireError> {
@@ -1030,7 +1029,7 @@ pub fn mls_self_roster_authority_page_encoded_size(
         .filter(|record| matches!(record, MlsRosterRecord::Recovery { .. }))
         .map(|record| {
             Ok(
-                arkret_models_collaboration::mls_roster_authority::MlsRosterRecoverySigningKey {
+                arkret_models_kernel::mls_roster_authority::MlsRosterRecoverySigningKey {
                     record_digest: arkret_wire::Hash::new(
                         arkret_canonical::canonical_sha256(record).map_err(roster_error)?,
                     )
@@ -1074,10 +1073,10 @@ mod roster_bindings {
     use std::collections::{BTreeMap, BTreeSet};
 
     use arkret_mls::MlsVerifiedLeafBinding;
-    use arkret_models_collaboration::mls_group_state_material::{
+    use arkret_models_crypto::MlsEndpointIdentity;
+    use arkret_models_kernel::mls_group_state_material::{
         MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
     };
-    use arkret_models_crypto::MlsEndpointIdentity;
     use arkret_wire::EndpointId;
 
     use super::*;
@@ -1174,7 +1173,7 @@ mod roster_bindings {
     pub fn install_verified_mls_self_roster_bindings(
         group: &mut crate::mls::ArkretMlsGroup,
         pages: &[MlsSelfRosterAuthorityReadResponseBody],
-        request: &arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+        request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
         material: &MlsGroupStateMaterialResponseBody,
     ) -> Result<(), String> {
         install_verified_mls_self_roster_bindings_with_recovery(
@@ -1189,7 +1188,7 @@ mod roster_bindings {
     pub fn install_verified_mls_self_roster_bindings_with_recovery(
         group: &mut crate::mls::ArkretMlsGroup,
         pages: &[MlsSelfRosterAuthorityReadResponseBody],
-        request: &arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+        request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
         material: &MlsGroupStateMaterialResponseBody,
         recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
     ) -> Result<(), String> {
@@ -1788,7 +1787,7 @@ mod roster_bindings {
 
         #[test]
         fn verify_mls_removal_targets_accepts_call_scope_and_rejects_stale_or_unbound() {
-            use arkret_models_collaboration::mls_roster_authority::{
+            use arkret_models_kernel::mls_roster_authority::{
                 MlsRemovalTargetsReadRequestBody, MlsRemovalTargetsReadResponseBody,
             };
             use arkret_wire::{

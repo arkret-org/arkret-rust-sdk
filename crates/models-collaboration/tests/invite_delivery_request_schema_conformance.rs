@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::{fmt, fs};
 
-use arkret_models_collaboration::governance::invite_addressing::InviteDeliveryRequestBody;
+use arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody;
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde::Deserialize;
@@ -289,9 +289,10 @@ fn delivery_body() -> Value {
         serde_json::from_value(value["invite_event"].clone()).unwrap();
     let mut commit: arkret_wire::StreamCommit =
         serde_json::from_value(value["invite_commit"].clone()).unwrap();
-    let address: arkret_models_collaboration::governance::invite_addressing::InviteAddress =
+    let address: arkret_models_kernel::governance::invite_addressing::InviteAddress =
         serde_json::from_value(value["invite_address"].clone()).unwrap();
-    let evidence: arkret_models_collaboration::governance::invite_addressing::InviteDeliveryEvidence = serde_json::from_value(value["introduction_evidence"].clone()).unwrap();
+    let evidence: arkret_models_kernel::governance::invite_addressing::InviteDeliveryEvidence =
+        serde_json::from_value(value["introduction_evidence"].clone()).unwrap();
     // This schema case uses an actual device-produced Invite, not the principal-key approval KAT.
     use ed25519_dalek::{Signer as _, SigningKey};
     let device =
@@ -460,10 +461,10 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
 
 fn crate_payload(
     event: &arkret_wire::Event,
-    address: &arkret_models_collaboration::governance::invite_addressing::InviteAddress,
-    evidence: &arkret_models_collaboration::governance::invite_addressing::InviteDeliveryEvidence,
+    address: &arkret_models_kernel::governance::invite_addressing::InviteAddress,
+    evidence: &arkret_models_kernel::governance::invite_addressing::InviteDeliveryEvidence,
 ) -> Value {
-    arkret_models_collaboration::governance::membership_invite::InviteCreatePayload::new(
+    arkret_models_kernel::governance::membership_invite::InviteCreatePayload::new(
         address.account_id.clone(),
         arkret_wire::Hash::new(arkret_canonical::canonical_sha256(evidence).unwrap()).unwrap(),
         event.created_at + chrono::Duration::hours(1),
@@ -474,7 +475,7 @@ fn crate_payload(
 
 #[test]
 fn independently_signed_locators_project_to_distinct_private_commitments() {
-    use arkret_models_collaboration::governance::invite_addressing::{
+    use arkret_models_kernel::governance::invite_addressing::{
         IntroductionEvidence, InviteDeliveryEvidence, PrincipalLocator,
     };
     let fixture: Value = serde_json::from_slice(
@@ -525,7 +526,7 @@ fn independently_signed_locators_project_to_distinct_private_commitments() {
 
 #[test]
 fn locator_resolution_floor_and_explicit_clear_are_preserved() {
-    use arkret_models_collaboration::governance::invite_addressing::{
+    use arkret_models_kernel::governance::invite_addressing::{
         InviteLocatorIssueRequestBody, InviteLocatorResolveRequestBody,
     };
     for size in [31, 32, 512, 513] {

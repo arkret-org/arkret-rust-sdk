@@ -1,12 +1,12 @@
 //! Canonical device-pairing challenge transcript generation and verification.
 
-use arkret_models_collaboration::device_pairing::{
+use arkret_models_collaboration::events_payloads::SignatureMaterial;
+use arkret_models_kernel::device_pairing::{
     DevicePairingBootstrap, DevicePairingCode, DevicePairingCreateRequestBody,
     DevicePairingCreateResponseBody, DevicePairingNonce, DevicePairingRequestId,
     DevicePairingTargetProof, UnsignedDevicePairingTargetProof,
 };
-use arkret_models_collaboration::events_payloads::SignatureMaterial;
-use arkret_models_collaboration::governance::agent_artifacts::{DeviceMetadata, PublicKey};
+use arkret_models_kernel::governance::agent_artifacts::{DeviceMetadata, PublicKey};
 use arkret_wire::{AccountId, Hash, NonEmptyString};
 #[cfg(test)]
 use arkret_wire::{Base64UrlString, DeviceId};
@@ -316,7 +316,7 @@ mod tests {
             .unwrap(),
             NonEmptyString::new("hpke-public-key-fixture").unwrap(),
             vec![NonEmptyString::new("Ed25519").unwrap()],
-            arkret_models_collaboration::device_pairing::PairingProofContext {
+            arkret_models_kernel::device_pairing::PairingProofContext {
                 gate_audience_uri: challenge.gate_audience_uri.clone(),
                 client_nonce: challenge.client_nonce.clone(),
                 issued_at: challenge.expires_at - chrono::Duration::minutes(1),
@@ -436,7 +436,7 @@ mod tests {
             arkret_wire::DidKey::new(format!("did:key:{multibase}")).unwrap(),
             NonEmptyString::new("hpke-public-key-fixture").unwrap(),
             vec![NonEmptyString::new("Ed25519").unwrap()],
-            arkret_models_collaboration::device_pairing::PairingProofContext {
+            arkret_models_kernel::device_pairing::PairingProofContext {
                 gate_audience_uri: "https://account.example".into(),
                 client_nonce: DevicePairingNonce::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
                 issued_at: "2026-11-01T00:00:00.000Z".parse().unwrap(),
@@ -508,7 +508,7 @@ mod tests {
             )
         ))
         .unwrap();
-        let context = arkret_models_collaboration::device_pairing::PairingProofContext {
+        let context = arkret_models_kernel::device_pairing::PairingProofContext {
             gate_audience_uri: "https://account.example".into(),
             client_nonce: DevicePairingNonce::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
             issued_at: "2026-11-01T00:00:00.000Z".parse().unwrap(),

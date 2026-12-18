@@ -4,7 +4,7 @@ use arkret_models_collaboration::call_invitation::{
     ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody,
 };
 use arkret_models_collaboration::consent_operations::ConsentValue;
-use arkret_models_collaboration::events_payloads::consent::ConsentReplacePayload;
+use arkret_models_kernel::events_payloads::consent::ConsentReplacePayload;
 use arkret_wire::ConsentScope;
 use serde_json::json;
 
@@ -78,7 +78,7 @@ fn permission_read(
     })).unwrap();
     let realm = "ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI";
     let commit = arkret_wire::StreamCommitId::from_digest([28; 32]);
-    let arkret_models_collaboration::events_payloads::consent::ConsentPeer::Actor { actor_id } =
+    let arkret_models_kernel::events_payloads::consent::ConsentPeer::Actor { actor_id } =
         &request.peer;
     let outcome=serde_json::from_value(json!({
         "request_digest":request.digest().unwrap(),"realm_id":realm,"governance_generation":"0",

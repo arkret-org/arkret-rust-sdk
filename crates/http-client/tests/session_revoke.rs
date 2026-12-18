@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use arkret_http_client::{Auth, Client, DpopAuth, RetryConfig};
-use arkret_models_collaboration::account_lifecycle::SessionRevokeRequestBody;
+use arkret_models_kernel::account_lifecycle::SessionRevokeRequestBody;
 use arkret_wire::{DidCoreId, ServiceOperationId, SessionGrantId};
 use serde_json::{Value, json};
 

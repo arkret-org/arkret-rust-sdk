@@ -122,9 +122,6 @@ pub use arkret_keystore::{
     KeyBytes, KeyStore, KeyStoreError, LinuxSecretServiceKeyStore, MacOsKeychainKeyStore,
     WindowsProtectedKeyStore, durable_platform_keystore,
 };
-pub use arkret_models_collaboration::account_lifecycle::*;
-pub use arkret_models_collaboration::account_operations::*;
-pub use arkret_models_collaboration::account_status::*;
 pub use arkret_models_collaboration::actor_profile_resolution::*;
 pub use arkret_models_collaboration::agent_interaction::*;
 pub use arkret_models_collaboration::agent_operations::*;
@@ -158,14 +155,10 @@ pub use arkret_models_collaboration::call_signal::{
 };
 pub use arkret_models_collaboration::consent_operations::*;
 pub use arkret_models_collaboration::contact_operations::*;
-pub use arkret_models_collaboration::content_history::*;
-pub use arkret_models_collaboration::device_messages::*;
-pub use arkret_models_collaboration::device_pairing::*;
 pub use arkret_models_collaboration::direct_conversation::*;
 pub use arkret_models_collaboration::event_query::*;
 pub use arkret_models_collaboration::event_sync::*;
 pub use arkret_models_collaboration::events_payloads::agent::*;
-pub use arkret_models_collaboration::events_payloads::audit::*;
 pub use arkret_models_collaboration::events_payloads::call::*;
 pub use arkret_models_collaboration::events_payloads::event_wire::*;
 pub use arkret_models_collaboration::events_payloads::mention::*;
@@ -175,47 +168,14 @@ pub use arkret_models_collaboration::governance::accountability::{
     ACCOUNTABILITY_SCOPE_SET_CONTEXT, AccountabilityGrantPayload, AccountabilityGrantStatus,
     AccountabilityScope, AccountabilityScopeKind,
 };
-pub use arkret_models_collaboration::governance::agent_artifacts::*;
-pub use arkret_models_collaboration::governance::agent_membership_cascade::*;
-pub use arkret_models_collaboration::governance::agent_participation::*;
-pub use arkret_models_collaboration::governance::audit::{AccessKind, AuditPolicyAccessPayload};
-pub use arkret_models_collaboration::governance::authorization::*;
-pub use arkret_models_collaboration::governance::erasure::*;
-pub use arkret_models_collaboration::governance::grant_constraint::*;
-pub use arkret_models_collaboration::governance::invite_addressing::*;
-pub use arkret_models_collaboration::governance::membership_invite::*;
-pub use arkret_models_collaboration::governance::mls_activation::*;
-pub use arkret_models_collaboration::governance::moderation::*;
-pub use arkret_models_collaboration::governance::operation_wire::*;
 pub use arkret_models_collaboration::governance::peer_contact::*;
-pub use arkret_models_collaboration::governance::plaintext_visibility::*;
-pub use arkret_models_collaboration::governance::realm_governance::*;
-pub use arkret_models_collaboration::governance::realm_invite_link::*;
-pub use arkret_models_collaboration::governance::realm_join_bootstrap::{
-    RealmJoinBootstrapAssembly, RealmJoinBootstrapStreamScan,
-};
-pub use arkret_models_collaboration::governance::realm_join_intake::{
-    AUTHORITY_LOCATOR_HINTS_MAX, AuthorityLocatorSource, PUBLIC_PREVIEW_DISPLAY_NAME_MAX_CHARS,
-    PeerRealmJoinBootstrapRequestBody, PeerRealmJoinBootstrapResponseBody,
-    PeerRealmJoinPreviewRequestBody, PeerRealmJoinPreviewResponseBody, RealmJoinCandidate,
-    RealmJoinCandidateServiceKind, RealmJoinIntent, RealmJoinTarget, RealmPublicPreview,
-    SelfRealmJoinPrepareRequestBody, SelfRealmJoinPrepareResponseBody,
-    SelfRealmJoinPreviewRequestBody, SelfRealmJoinPreviewResponseBody,
-    canonicalize_authority_locator_hints, validate_authority_locator_hints,
-};
-pub use arkret_models_collaboration::governance::realm_lifecycle::*;
 pub use arkret_models_collaboration::mention_composer::*;
 pub use arkret_models_collaboration::message_authoring::{
     MessageAuthoringContent, MessageAuthoringIntent, MessageEncryptionContext,
     MessageSubmitRequestBody,
 };
 pub use arkret_models_collaboration::mimi_operations::*;
-pub use arkret_models_collaboration::mls_group_state_material::*;
-pub use arkret_models_collaboration::mls_roster_authority::*;
 pub use arkret_models_collaboration::object_lifecycle::*;
-pub use arkret_models_collaboration::objects::account_status::{
-    AccountStatus, AccountStatusTransitionRejection,
-};
 pub use arkret_models_collaboration::objects::blob::*;
 pub use arkret_models_collaboration::objects::calendar_projection::*;
 pub use arkret_models_collaboration::objects::calendar_recurrence::*;
@@ -230,13 +190,9 @@ pub use arkret_models_collaboration::objects::queries::*;
 pub use arkret_models_collaboration::objects::query_projection::*;
 pub use arkret_models_collaboration::objects::read_receipts::*;
 pub use arkret_models_collaboration::objects::realm::*;
-pub use arkret_models_collaboration::objects::realm_alias::*;
 pub use arkret_models_collaboration::objects::relation::*;
 pub use arkret_models_collaboration::objects::space::*;
 pub use arkret_models_collaboration::objects::strand::*;
-pub use arkret_models_collaboration::principal_operations::*;
-pub use arkret_models_collaboration::session_grant_bodies::*;
-pub use arkret_models_collaboration::session_grants::*;
 pub use arkret_models_collaboration::sidecar::*;
 pub use arkret_models_collaboration::sidecar_operations::*;
 pub use arkret_models_collaboration::signal_message_stream::*;
@@ -343,7 +299,51 @@ pub use arkret_models_integration::applet_audit_payload::*;
 pub use arkret_models_integration::applet_install_plan::*;
 pub use arkret_models_integration::applet_models::*;
 pub use arkret_models_integration::artifacts_applet::*;
+pub use arkret_models_kernel::account_lifecycle::*;
+pub use arkret_models_kernel::account_operations::*;
+pub use arkret_models_kernel::account_status::*;
+pub use arkret_models_kernel::content_history::*;
+pub use arkret_models_kernel::device_messages::*;
+pub use arkret_models_kernel::device_pairing::*;
+pub use arkret_models_kernel::events_payloads::audit::*;
+pub use arkret_models_kernel::governance::agent_artifacts::*;
+pub use arkret_models_kernel::governance::agent_membership_cascade::*;
+pub use arkret_models_kernel::governance::agent_participation::*;
+pub use arkret_models_kernel::governance::audit::{AccessKind, AuditPolicyAccessPayload};
+pub use arkret_models_kernel::governance::authorization::*;
+pub use arkret_models_kernel::governance::erasure::*;
+pub use arkret_models_kernel::governance::grant_constraint::*;
+pub use arkret_models_kernel::governance::invite_addressing::*;
+pub use arkret_models_kernel::governance::membership_invite::*;
+pub use arkret_models_kernel::governance::mls_activation::*;
+pub use arkret_models_kernel::governance::moderation::*;
+pub use arkret_models_kernel::governance::operation_wire::*;
+pub use arkret_models_kernel::governance::plaintext_visibility::*;
+pub use arkret_models_kernel::governance::realm_governance::*;
+pub use arkret_models_kernel::governance::realm_invite_link::*;
+pub use arkret_models_kernel::governance::realm_join_bootstrap::{
+    RealmJoinBootstrapAssembly, RealmJoinBootstrapStreamScan,
+};
+pub use arkret_models_kernel::governance::realm_join_intake::{
+    AUTHORITY_LOCATOR_HINTS_MAX, AuthorityLocatorSource, PUBLIC_PREVIEW_DISPLAY_NAME_MAX_CHARS,
+    PeerRealmJoinBootstrapRequestBody, PeerRealmJoinBootstrapResponseBody,
+    PeerRealmJoinPreviewRequestBody, PeerRealmJoinPreviewResponseBody, RealmJoinCandidate,
+    RealmJoinCandidateServiceKind, RealmJoinIntent, RealmJoinTarget, RealmPublicPreview,
+    SelfRealmJoinPrepareRequestBody, SelfRealmJoinPrepareResponseBody,
+    SelfRealmJoinPreviewRequestBody, SelfRealmJoinPreviewResponseBody,
+    canonicalize_authority_locator_hints, validate_authority_locator_hints,
+};
+pub use arkret_models_kernel::governance::realm_lifecycle::*;
+pub use arkret_models_kernel::mls_group_state_material::*;
+pub use arkret_models_kernel::mls_roster_authority::*;
+pub use arkret_models_kernel::objects::account_status::{
+    AccountStatus, AccountStatusTransitionRejection,
+};
+pub use arkret_models_kernel::objects::realm_alias::*;
+pub use arkret_models_kernel::principal_operations::*;
+pub use arkret_models_kernel::session_grant_bodies::*;
 pub use arkret_models_kernel::session_grants as session_grant;
+pub use arkret_models_kernel::session_grants::*;
 pub use arkret_policy::authz::*;
 pub use arkret_policy::profile_claim::{
     ClaimedProfile, ProfileClaim, ProfileClaimError, ProfileClaimKind, ProfileValidator,

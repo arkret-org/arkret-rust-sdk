@@ -6,16 +6,16 @@ use std::collections::BTreeMap;
 use arkret_event_draft::EventContentEnvelopesExt as _;
 use arkret_mls::{MlsPublicGroupTracker, MlsVerifiedLeafBinding};
 use arkret_models_collaboration::events_payloads::MlsGenesisPayload;
-use arkret_models_collaboration::mls_group_state_material::{
-    MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
-};
-use arkret_models_collaboration::mls_roster_authority::{
-    MlsMemberRosterAuthorityReadRequestBody, MlsRosterAuthorityReadRequestBody, MlsRosterRecord,
-    MlsSelfRosterAuthorityReadResponseBody,
-};
 use arkret_models_crypto::{
     ContentEndpoint, ContentRootContext, EncryptedEnvelope, EventContentMaterial, MlsCommitPayload,
     MlsGovernanceBindingPayload,
+};
+use arkret_models_kernel::mls_group_state_material::{
+    MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
+};
+use arkret_models_kernel::mls_roster_authority::{
+    MlsMemberRosterAuthorityReadRequestBody, MlsRosterAuthorityReadRequestBody, MlsRosterRecord,
+    MlsSelfRosterAuthorityReadResponseBody,
 };
 use arkret_wire::{CommittedEventFullView, Event, EventId, EventKind};
 

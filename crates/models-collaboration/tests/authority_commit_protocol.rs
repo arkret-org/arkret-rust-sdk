@@ -1,7 +1,7 @@
-use arkret_models_collaboration::governance::realm_join_intake::{
+use arkret_models_collaboration::objects::realm::Realm;
+use arkret_models_kernel::governance::realm_join_intake::{
     AuthorityLocatorSource, RealmJoinCandidate, RealmJoinCandidateServiceKind, RealmJoinTarget,
 };
-use arkret_models_collaboration::objects::realm::Realm;
 use arkret_wire::{ActorId, DidCoreId, RealmId, StreamRef, TrustDomainId};
 
 fn realm_id() -> RealmId {

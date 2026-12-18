@@ -86,7 +86,7 @@ pub fn agent_grant_scope_within_key(
     ceiling: &AgentKeyScope,
     actions: &[String],
     resources: &[arkret_wire::WireResourceSelector],
-    constraints: &[crate::governance::grant_constraint::GrantConstraint],
+    constraints: &[arkret_models_kernel::governance::grant_constraint::GrantConstraint],
 ) -> Result<bool> {
     if actions
         .iter()

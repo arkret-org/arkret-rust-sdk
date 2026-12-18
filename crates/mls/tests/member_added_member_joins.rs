@@ -18,8 +18,8 @@ const REALM: &str = "ak:realm:ASZ1iAvlGxgLC_-P6WHoR9vfijpaxbI5hoSwBx8zWTcT";
 #[test]
 fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     use arkret_mls::{MlsVerifiedLeafBinding, PreparedMlsRecoveryExternalCommit};
-    use arkret_models_collaboration::mls_group_state_material::MlsGroupStateMaterialResponseBody;
     use arkret_models_crypto::{ContentEndpoint, ContentRecoveryBinding, MlsCommitEnvelope};
+    use arkret_models_kernel::mls_group_state_material::MlsGroupStateMaterialResponseBody;
     use arkret_wire::{Base64UrlString, BlobRef, MlsGroupValue, NonEmptyString};
 
     fn blob(bytes: &[u8]) -> BlobRef {

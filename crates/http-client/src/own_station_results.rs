@@ -12,18 +12,18 @@ use arkret_models_collaboration::authority_commit::{
 use arkret_models_collaboration::exact_current_state::{
     ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
-use arkret_models_collaboration::mls_group_state_material::{
-    MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
-};
-use arkret_models_collaboration::mls_roster_authority::{
-    MlsMemberRosterAuthorityReadRequestBody, MlsRemovalTargetsReadRequestBody,
-    MlsRemovalTargetsReadResponseBody, MlsSelfRosterAuthorityReadResponseBody,
-};
 use arkret_models_crypto::{KeyPackagesClaimQueryRequestBody, KeyPackagesClaimResponseBody};
 use arkret_models_discovery::StationConnectionBinding;
 use arkret_models_identity::CurrentPrincipalResponseBody;
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
+};
+use arkret_models_kernel::mls_group_state_material::{
+    MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
+};
+use arkret_models_kernel::mls_roster_authority::{
+    MlsMemberRosterAuthorityReadRequestBody, MlsRemovalTargetsReadRequestBody,
+    MlsRemovalTargetsReadResponseBody, MlsSelfRosterAuthorityReadResponseBody,
 };
 use arkret_wire::{
     AccountId, CommittedEventView, DidCoreId, EventId, RealmId, RealmSnapshotId,

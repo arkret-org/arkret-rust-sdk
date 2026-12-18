@@ -1,7 +1,7 @@
 //! Pure Agent Policy configuration preflight (managed-governance section 1).
 //! Support facts describe an enforcing backend, never protocol legality or authority.
 
-use arkret_models_collaboration::governance::operation_wire::{
+use arkret_models_kernel::governance::operation_wire::{
     AgentPolicyOperation, Policy, PolicyResourceKind, PolicyRuleKind,
 };
 use arkret_wire::{PolicyKind, ScopeRef, ServiceOperationId, WireError};

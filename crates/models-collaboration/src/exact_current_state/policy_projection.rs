@@ -3,6 +3,9 @@
 //! Reconstruct the complete domain document before evaluating authority.
 
 use arkret_models_crypto::recovery_policy::{RecoveryPolicy, RecoveryPolicySignatureProof};
+use arkret_models_kernel::governance::operation_wire::{
+    ManagementReviewRequirement, Policy, PolicyRule, PolicySetValue,
+};
 use arkret_wire::{
     AccountId, ActorId, CurrentRevision, ManagementOperation, PolicyEffect, PolicyId, PolicyKind,
     RealmId, RecoveryMethod, SchemaId, TrustDomainId, XExtensionMap,
@@ -11,9 +14,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{CurrentPolicy, PolicyExactCurrentSelector};
-use crate::governance::operation_wire::{
-    ManagementReviewRequirement, Policy, PolicyRule, PolicySetValue,
-};
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -1,5 +1,5 @@
 use arkret_models_collaboration::events_payloads::{JoinPolicyGate, ReadReceiptPolicyPayload};
-use arkret_models_collaboration::governance::realm_governance::RealmLinkKind;
+use arkret_models_kernel::governance::realm_governance::RealmLinkKind;
 use serde_json::json;
 
 const SOURCE_REALM: &str = "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19";

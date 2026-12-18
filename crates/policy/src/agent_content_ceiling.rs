@@ -1,5 +1,5 @@
 //! Read-only Agent ceilings shared by admission and recipient products.
-use arkret_models_collaboration::governance::operation_wire::{
+use arkret_models_kernel::governance::operation_wire::{
     AgentPolicyOperation, Policy, PolicyResourceKind, PolicyResourceSelector,
 };
 use arkret_wire::{AccountId, CapabilityActionId, PolicyEffect, RealmId, ServiceOperationId};

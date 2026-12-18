@@ -1,11 +1,11 @@
 use arkret_models_collaboration::events_payloads::preview::PreviewPolicyPayloadValueHistory;
-use arkret_models_collaboration::governance::grant_constraint::{
-    GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
-};
-use arkret_models_collaboration::governance::operation_wire::ManagementReviewRequirement;
-use arkret_models_collaboration::governance::realm_lifecycle::MemberCountHysteresis;
 use arkret_models_collaboration::objects::queries::{FieldFilter, Filter};
 use arkret_models_collaboration::sync_frames::account_subscribe::AccountFilter;
+use arkret_models_kernel::governance::grant_constraint::{
+    GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
+};
+use arkret_models_kernel::governance::operation_wire::ManagementReviewRequirement;
+use arkret_models_kernel::governance::realm_lifecycle::MemberCountHysteresis;
 use arkret_wire::{AccountId, ActorId};
 use serde::Serialize;
 use serde::de::DeserializeOwned;

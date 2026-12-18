@@ -9,5 +9,5 @@
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentValue {
-    pub permissions: Vec<crate::events_payloads::consent::ConsentPermission>,
+    pub permissions: Vec<arkret_models_kernel::events_payloads::consent::ConsentPermission>,
 }

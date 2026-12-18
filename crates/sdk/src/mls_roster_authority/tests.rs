@@ -650,14 +650,16 @@ pub(super) fn signed_two_page_roster() -> (
 #[test]
 fn roster_requests_and_signed_pages_share_the_opaque_cursor_bound() {
     let (mut request, mut pages, _) = signed_two_page_roster();
-    let mut member = arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-            installation_nonce:None,full_manifest_digest:None,
-        effective_scope: request.effective_scope.clone(),
-        target_commit_event_ref: request.target_commit_event_ref.clone(),
-        target_epoch: request.target_epoch,
-        caller_actor_id: request.caller_actor_id.clone(),
-        cursor: None,
-    };
+    let mut member =
+        arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
+            installation_nonce: None,
+            full_manifest_digest: None,
+            effective_scope: request.effective_scope.clone(),
+            target_commit_event_ref: request.target_commit_event_ref.clone(),
+            target_epoch: request.target_epoch,
+            caller_actor_id: request.caller_actor_id.clone(),
+            cursor: None,
+        };
     for (cursor, valid) in [
         (
             format!(
@@ -712,11 +714,16 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         })
         .collect::<Vec<_>>();
     verify_mls_self_roster_authority_pages(&projected, &request, governance, head).unwrap();
-    let member = arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-        installation_nonce:None,full_manifest_digest:None, effective_scope: request.effective_scope.clone(),
-        target_commit_event_ref: request.target_commit_event_ref.clone(),
-        target_epoch: request.target_epoch, caller_actor_id: request.caller_actor_id.clone(), cursor: None,
-    };
+    let member =
+        arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
+            installation_nonce: None,
+            full_manifest_digest: None,
+            effective_scope: request.effective_scope.clone(),
+            target_commit_event_ref: request.target_commit_event_ref.clone(),
+            target_epoch: request.target_epoch,
+            caller_actor_id: request.caller_actor_id.clone(),
+            cursor: None,
+        };
     assert_eq!(
         verify_mls_member_roster_authority_pages(&projected, &member).unwrap(),
         request
@@ -724,7 +731,12 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
     let mut unexpected_genesis = serde_json::to_value(&member).unwrap();
     unexpected_genesis["genesis_event_id"] =
         serde_json::to_value(&request.genesis_event_ref).unwrap();
-    assert!(serde_json::from_value::<arkret_models_collaboration::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody>(unexpected_genesis).is_err());
+    assert!(
+        serde_json::from_value::<
+            arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+        >(unexpected_genesis)
+        .is_err()
+    );
     for field in [
         "effective_scope",
         "mls_group_id",
@@ -1285,7 +1297,7 @@ fn roster_did_key_closure_survives_canonical_wire_round_trip() {
 }
 
 fn source_signed_by_real_service_history() -> (
-    arkret_models_collaboration::content_history::ContentBackupSource,
+    arkret_models_kernel::content_history::ContentBackupSource,
     arkret_models_identity::AuthenticatedServiceResolution,
     serde_json::Value,
 ) {
@@ -1318,7 +1330,7 @@ fn source_signed_by_real_service_history() -> (
         .unwrap(),
     };
     (
-        arkret_models_collaboration::content_history::ContentBackupSource {
+        arkret_models_kernel::content_history::ContentBackupSource {
             attestation: draft.into_attestation(signature).unwrap(),
             service_resolution_index: 0,
         },

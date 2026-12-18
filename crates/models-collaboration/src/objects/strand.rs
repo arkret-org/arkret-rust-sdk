@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
+use arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy;
 use arkret_wire::{
     ActorId, ObjectStage, ObjectState, RealmId, Result, SchemaId, SpaceId, StrandId, WireError,
 };
@@ -12,7 +13,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::events_payloads::ContentBlock;
-use crate::governance::agent_participation::AgentParticipationPolicy;
 use crate::objects::profiles::{
     STRAND_TRACK_NAME_DISCUSSION, STRAND_TRACK_NAME_SYNTHESIS, StrandTrack, resolve_primary_track,
     validate_strand_track_name,

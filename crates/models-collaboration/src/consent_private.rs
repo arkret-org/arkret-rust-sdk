@@ -312,7 +312,7 @@ impl ConsentPrivateEffects {
             && (cell.revision == 0
                 || cell.content.account_id != *holder
                 || cell.content.schema
-                    != crate::governance::invite_addressing::InviteReceivePolicy::SCHEMA)
+                    != arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy::SCHEMA)
         {
             return Err(invalid(
                 "private receive policy revision, schema or holder mismatch",
@@ -479,7 +479,7 @@ mod publication_tests {
         let other = arkret_wire::AccountId::new(governor.clone(), governor.clone());
         wrong.effects.invite_receive_policy = Some(ConsentPrivateInviteReceivePolicyCell {
             revision: 1,
-            content: crate::governance::invite_addressing::InviteReceivePolicy::spec_default(other),
+            content: arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy::spec_default(other),
         });
         assert!(validate(&wrong).is_err());
         let mut value = serde_json::to_value(&request).unwrap();

@@ -6429,7 +6429,7 @@
               "constraints": {
                 "name": "constraints",
                 "visibility": "pub",
-                "type": "Vec<crate::governance::grant_constraint::GrantConstraint>",
+                "type": "Vec<arkret_models_kernel::governance::grant_constraint::GrantConstraint>",
                 "attributes": []
               }
             }
@@ -10078,7 +10078,7 @@
               "content_backup_source": {
                 "name": "content_backup_source",
                 "visibility": "pub",
-                "type": "Option<crate::content_history::ContentBackupSource>",
+                "type": "Option<arkret_models_kernel::content_history::ContentBackupSource>",
                 "attributes": []
               },
               "producer_device_evidence": {
@@ -10505,7 +10505,7 @@
               "permissions": {
                 "name": "permissions",
                 "visibility": "pub",
-                "type": "Vec<crate::events_payloads::consent::ConsentPermission>",
+                "type": "Vec<arkret_models_kernel::events_payloads::consent::ConsentPermission>",
                 "attributes": []
               }
             }
@@ -14592,7 +14592,7 @@
               "peer": {
                 "name": "peer",
                 "visibility": "pub",
-                "type": "crate::events_payloads::consent::ConsentPeer",
+                "type": "arkret_models_kernel::events_payloads::consent::ConsentPeer",
                 "attributes": []
               },
               "audience_actor_id": {
@@ -14946,7 +14946,7 @@
               "body": {
                 "name": "body",
                 "visibility": "pub",
-                "type": "crate::governance::invite_addressing::InviteReceivePolicy",
+                "type": "arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy",
                 "attributes": []
               }
             }
@@ -14971,7 +14971,7 @@
               "delivery": {
                 "name": "delivery",
                 "visibility": "pub",
-                "type": "crate::governance::invite_addressing::InviteDeliveryRequestBody",
+                "type": "arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody",
                 "attributes": []
               }
             }
@@ -15090,7 +15090,7 @@
               "content": {
                 "name": "content",
                 "visibility": "pub",
-                "type": "crate::governance::holder_quarantine::HolderQuarantine",
+                "type": "arkret_models_kernel::governance::holder_quarantine::HolderQuarantine",
                 "attributes": []
               }
             }
@@ -15115,7 +15115,7 @@
               "content": {
                 "name": "content",
                 "visibility": "pub",
-                "type": "crate::governance::invite_addressing::InviteDelivery",
+                "type": "arkret_models_kernel::governance::invite_addressing::InviteDelivery",
                 "attributes": []
               }
             }
@@ -15140,7 +15140,7 @@
               "content": {
                 "name": "content",
                 "visibility": "pub",
-                "type": "crate::governance::invite_addressing::InviteReceivePolicy",
+                "type": "arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy",
                 "attributes": []
               }
             }
@@ -15295,7 +15295,7 @@
               "body": {
                 "name": "body",
                 "visibility": "pub",
-                "type": "crate::governance::invite_addressing::InviteDeliveryResponseBody",
+                "type": "arkret_models_kernel::governance::invite_addressing::InviteDeliveryResponseBody",
                 "attributes": []
               }
             }
