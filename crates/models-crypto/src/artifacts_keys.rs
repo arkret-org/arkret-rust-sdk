@@ -193,7 +193,9 @@ impl SecretStorageSecret {
         let raw: &[u8; 32] = bytes.as_slice().try_into().map_err(|_| {
             WireError::Protocol("mls_account_secret must decode to exactly 32 bytes".into())
         })?;
-        if self.secret_generation.is_none()
+        if self
+            .secret_generation
+            .is_none_or(|generation| generation > 9_007_199_254_740_991)
             || arkret_canonical::base64url_encode(raw) != self.secret_base64url.as_str()
         {
             return protocol(
@@ -218,6 +220,12 @@ impl SecretStorageSecret {
         {
             return protocol("secret_storage secret_id is invalid");
         }
+        if self
+            .secret_generation
+            .is_some_and(|generation| generation > 9_007_199_254_740_991)
+        {
+            return protocol("secret_generation exceeds the protocol integer bound");
+        }
         self.core_key_ref()?;
         if self.secret_base64url.as_str().is_empty() {
             return protocol("secret_storage secret bytes must not be empty");
@@ -231,6 +239,18 @@ mod secret_storage_extension_tests {
     use serde_json::json;
 
     use super::SecretStorageSecret;
+
+    #[test]
+    fn core_secret_generations_follow_the_wire_integer_bound() {
+        let raw = arkret_canonical::base64url_encode([7; 32]);
+        for generation in [0u64, 9_007_199_254_740_991, 9_007_199_254_740_992] {
+            let secret: SecretStorageSecret = serde_json::from_value(json!({"item_kind":"mls_account_secret","secret_id":"core", "secret_base64url":raw, "secret_generation":generation})).unwrap();
+            assert_eq!(
+                secret.validate().is_ok(),
+                generation <= 9_007_199_254_740_991
+            );
+        }
+    }
 
     #[test]
     fn secret_storage_item_accepts_only_registered_extension_keys() {

@@ -1,6 +1,6 @@
 {
   "generated_by": "tools/regenerate-independent-wire-kats.py",
-  "source_fixture_sha256": "0994f6c0607e8ea64fabd71262aeb5d7e4227e8e7d749dfe4464698c1ad78e17",
+  "source_fixture_sha256": "f468069d645ffd9c4630a8a5bbc96d2eac26968f1c57a968b0d40b12ccc8848c",
   "cases": {
     "device": {
       "challenge": {

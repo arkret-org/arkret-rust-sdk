@@ -41,7 +41,7 @@ fn validate_contents(contents: &[SecretStorageContentIndex]) -> Result<()> {
     Ok(())
 }
 
-fn serialize_nonempty_contents<S>(
+pub(crate) fn serialize_nonempty_contents<S>(
     contents: &[SecretStorageContentIndex],
     serializer: S,
 ) -> std::result::Result<S::Ok, S::Error>
@@ -52,7 +52,7 @@ where
     contents.serialize(serializer)
 }
 
-fn deserialize_nonempty_contents<'de, D>(
+pub(crate) fn deserialize_nonempty_contents<'de, D>(
     deserializer: D,
 ) -> std::result::Result<Vec<SecretStorageContentIndex>, D::Error>
 where
@@ -889,6 +889,19 @@ mod key_backup_extension_tests {
         changed["key_ref"] = json!(crate::core_item_key_ref_mls_account_secret(&[42; 32]));
         let duplicate_id = serde_json::from_value(changed).unwrap();
         assert!(super::validate_contents(&[valid, duplicate_id]).is_err());
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../../../../arkret/spec/v1/artifacts/fixtures/key-backup-hardening-fixture.json"
+        ))
+        .unwrap();
+        let packet: KeyBackup =
+            serde_json::from_value(fixture["cases"][1]["envelope"].clone()).unwrap();
+        let summary = json!({"backup_id":packet.backup_id, "actor_id":packet.actor_id, "backup_kind":packet.backup_kind,"backup_version":packet.backup_version,"series_id":packet.series_id,"series_sequence":packet.series_sequence,"created_at":fixture["cases"][1]["envelope"]["created_at"],"ciphertext_digest":packet.ciphertext_digest,"encryption":{"recipient_kind":packet.encryption.recipient_method},"contents":[first.clone()]});
+        serde_json::from_value::<crate::KeyBackupSummary>(summary.clone()).expect("closed backup metadata fixture");
+        for contents in [json!([]), json!([first.clone(), first.clone()])] {
+            let mut invalid = summary.clone();
+            invalid["contents"] = contents;
+            assert!(serde_json::from_value::<crate::KeyBackupSummary>(invalid).is_err());
+        }
         for invalid in [
             json!({"item_kind":"mls_account_secret", "secret_id":"core.1"}),
             json!({"item_kind":"account_data_namespace_key", "secret_id":"core.1", "key_ref":reference}),

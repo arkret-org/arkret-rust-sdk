@@ -116,6 +116,10 @@ pub struct KeyBackupSummary {
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub retention: Option<serde_json::Map<String, serde_json::Value>>,
+    #[serde(
+        serialize_with = "crate::key_backup::serialize_nonempty_contents",
+        deserialize_with = "crate::key_backup::deserialize_nonempty_contents"
+    )]
     pub contents: Vec<crate::SecretStorageContentIndex>,
     #[serde(
         default,
