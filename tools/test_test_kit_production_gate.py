@@ -18,7 +18,7 @@ class TestKitProductionGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest = '[package]\nname = "archive"\n[dependencies]\narkret-test-kit = "0.3.0"\n'
-            for path in ("arkret-work/evidence/source/Cargo.toml", ".codex-tmp/frozen/Cargo.toml",
+            for path in ("cowork/evidence/source/Cargo.toml", ".codex-tmp/frozen/Cargo.toml",
                          "cotest/artifacts/frozen/conflicted/Cargo.toml"):
                 write(root / path, manifest)
             write(root / 'cotest/artifacts/broken/Cargo.toml', '<<<<<<< archived conflict')
@@ -146,6 +146,18 @@ class TestKitProductionGateTests(unittest.TestCase):
             errors = audit(root, decisions)
         self.assertEqual(len(errors), 1)
         self.assertIn("stale decision for harness/Cargo.toml", errors[0])
+
+    def test_absent_repository_is_not_a_stale_decision_in_partial_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            decisions = root / "decisions.json"
+            decisions.write_text(json.dumps({"decisions": [{
+                "manifest": "harness/Cargo.toml",
+                "rationale": "this crate is itself a conformance harness without a production build",
+            }]}), encoding="utf-8")
+            self.assertEqual(audit(root, decisions), [])
+            (root / "harness").mkdir()
+            self.assertTrue(audit(root, decisions))
 
     def test_a_thin_rationale_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -19,8 +19,7 @@
 //! - `push_target_id` — canonical typed pairwise pseudonym validated by [`PushTargetId`].
 //! - `wakeup_kind` — closed enum (`message`, `mention`, `assignment`, `schedule`, `reaction`,
 //!   `call_invite`, `reminder`, `scheduled_send`, `expiry_invalidation`).
-//! - `badge`, `unread_count`, `count` — small non-negative integers (≤ `MAX_COUNT_VALUE`). May be
-//!   carried inside a `counts` object.
+//! - `counts` — the closed PushCounts shape: presence/bucket indicators and a bounded increment.
 //! - `push_hint` — closed enum (`new_message`, `incoming_call`, `mention_self`, `l10n_key`).
 //! - `push_hint_l10n_key` — required iff `push_hint == "l10n_key"`; ASCII alphanumeric/`._-`, <= 64
 //!   chars, never contains PII (`did:` / `ak:`).
@@ -55,11 +54,11 @@
 //! except inside `push_target_id` (which has its own opaque-pseudonym
 //! contract — see [`PushTargetId`]).
 
-use arkret_models_integration::PushTargetId;
 pub use arkret_models_integration::push_vocab::{
     ALLOWED_PUSH_HINTS, ALLOWED_WAKEUP_KINDS, MAX_COUNT_VALUE, is_valid_custom_wakeup_kind,
     is_valid_push_hint, is_valid_push_hint_l10n_key, is_valid_wakeup_kind,
 };
+use arkret_models_integration::{PushCounts, PushTargetId};
 use serde_json::Value;
 use thiserror::Error;
 
@@ -72,9 +71,6 @@ pub const ALLOWED_BLIND_FIELDS: &[&str] = &[
     "wakeup_kind",
     "push_hint",
     "push_hint_l10n_key",
-    "badge",
-    "unread_count",
-    "count",
     "counts",
 ];
 
@@ -222,6 +218,7 @@ pub fn sanitize_blind_payload_with(
                     if is_forbidden_payload_key(key) {
                         return Err(BlindPayloadError::forbidden(path));
                     }
+                    check_sensitive_literal(&path, key)?;
                     scan_forbidden(&path, value)?;
                 }
                 inner
@@ -322,47 +319,25 @@ fn validate_allowed_field(key: &str, value: &Value) -> Result<(), BlindPayloadEr
                 "push_hint_l10n_key must be a string",
             )),
         },
-        "badge" | "unread_count" | "count" => validate_count_number(key, value),
-        "counts" => validate_counts_tree(key, value),
+        "counts" => serde_json::from_value::<PushCounts>(value.clone())
+            .map(|_| ())
+            .map_err(|_| {
+                BlindPayloadError::invalid(
+                    key,
+                    "counts must match the closed blind push count contract",
+                )
+            }),
         _ => Ok(()),
     }
 }
 
-fn validate_count_number(path: &str, value: &Value) -> Result<(), BlindPayloadError> {
-    match value.as_u64() {
-        Some(n) if n <= MAX_COUNT_VALUE => Ok(()),
-        Some(_) => Err(BlindPayloadError::invalid(
-            path,
-            format!("count must be ≤ {MAX_COUNT_VALUE}"),
-        )),
-        None => Err(BlindPayloadError::invalid(
-            path,
-            "count must be a non-negative integer",
-        )),
-    }
-}
-
-fn validate_counts_tree(path: &str, value: &Value) -> Result<(), BlindPayloadError> {
-    match value {
-        Value::Object(map) => {
-            for (key, nested) in map {
-                let next_path = format!("{path}.{key}");
-                if is_forbidden_payload_key(key) {
-                    return Err(BlindPayloadError::forbidden(next_path));
-                }
-                validate_counts_tree(&next_path, nested)?;
-            }
-            Ok(())
-        }
-        Value::Number(_) => validate_count_number(path, value),
-        _ => Err(BlindPayloadError::invalid(
-            path,
-            "counts entries must be non-negative integers or nested objects of such",
-        )),
-    }
-}
-
 fn scan_forbidden(path: &str, value: &Value) -> Result<(), BlindPayloadError> {
+    if path.ends_with("push_target_id") {
+        return validate_allowed_field("push_target_id", value).map_err(|mut error| {
+            error.field_path = path.to_owned();
+            error
+        });
+    }
     match value {
         Value::Object(map) => {
             for (key, nested) in map {
@@ -370,6 +345,7 @@ fn scan_forbidden(path: &str, value: &Value) -> Result<(), BlindPayloadError> {
                 if is_forbidden_payload_key(key) {
                     return Err(BlindPayloadError::forbidden(next_path));
                 }
+                check_sensitive_literal(&next_path, key)?;
                 scan_forbidden(&next_path, nested)?;
             }
             Ok(())
@@ -386,12 +362,7 @@ fn scan_forbidden(path: &str, value: &Value) -> Result<(), BlindPayloadError> {
 }
 
 fn check_sensitive_literal(path: &str, raw: &str) -> Result<(), BlindPayloadError> {
-    // push_target_id can legitimately contain a `ak:pseudonym:push:` prefix
-    // (the allow-list path validates the rest of the token). For everything
-    // else `did:` or `ak:` substrings are correlation leaks.
-    if path.ends_with("push_target_id") {
-        return Ok(());
-    }
+    // Only separately validated push target IDs may contain Arkret pseudonyms.
     let lower = raw.to_ascii_lowercase();
     if lower.contains("did:") || lower.contains("ak:") {
         return Err(BlindPayloadError::sensitive(path));
@@ -572,7 +543,7 @@ mod tests {
                 "wakeup_kind": "message",
 
                 "push_hint": "new_message",
-                "counts": { "unread_count": 1 },
+                "counts": { "unread_increment_count": 1 },
             }
         })
     }
@@ -703,9 +674,21 @@ mod tests {
     #[test]
     fn rejects_oversized_count() {
         let mut v = ok_notification();
-        v["notification"]["counts"] = json!({ "unread_count": MAX_COUNT_VALUE + 1 });
+        v["notification"]["counts"] = json!({ "unread_increment_count": 100 });
         let err = sanitize_blind_payload(&v).unwrap_err();
         assert_eq!(err.reason_code, BlindPayloadReasonCode::InvalidFieldValue);
+    }
+
+    #[test]
+    fn counts_and_wrapper_targets_reject_correlation_identifiers() {
+        let mut value = ok_notification();
+        value["route_push_target_id"] = json!("did:webvh:example:alice.example");
+        assert!(sanitize_blind_payload(&value).is_err());
+        let mut value = ok_notification();
+        value["notification"]["counts"] = json!({"did:webvh:example:alice.example": 1});
+        assert!(sanitize_blind_payload(&value).is_err());
+        value["notification"]["counts"] = json!({"badge": true, "missed_call": "2-5"});
+        assert!(sanitize_blind_payload(&value).is_ok());
     }
 
     #[test]

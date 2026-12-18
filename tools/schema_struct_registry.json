@@ -4480,6 +4480,10 @@
       "schema": "endpoint-auth-bundle.schema.json#/$defs/recovery_policy_cert"
     },
     {
+      "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::RepublicationDeviceApproval",
+      "schema": "endpoint-auth-bundle.schema.json#/$defs/republication_device_approval"
+    },
+    {
       "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::AccountGenerationCert",
       "schema": "endpoint-auth-bundle.schema.json#/$defs/account_generation_cert"
     },

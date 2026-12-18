@@ -272,14 +272,14 @@ pub fn verify_ed25519_jwt_with_jwks(
         base64url_decode(parts[0]).map_err(|_| JwtVerificationError::MalformedJson)?;
     let claims_bytes =
         base64url_decode(parts[1]).map_err(|_| JwtVerificationError::MalformedJson)?;
-    let header: JsonWebTokenHeader =
-        serde_json::from_slice(&header_bytes).map_err(|_| JwtVerificationError::MalformedJson)?;
-    let claims: JsonWebTokenClaims =
-        serde_json::from_slice(&claims_bytes).map_err(|_| JwtVerificationError::MalformedJson)?;
-
-    if header.crit.is_some() {
+    let header_value = parse_jwt_json(&header_bytes)?;
+    if header_value.get("crit").is_some() {
         return Err(JwtVerificationError::UnsupportedCriticalHeader);
     }
+    let header: JsonWebTokenHeader =
+        serde_json::from_value(header_value).map_err(|_| JwtVerificationError::MalformedJson)?;
+    let claims: JsonWebTokenClaims = serde_json::from_value(parse_jwt_json(&claims_bytes)?)
+        .map_err(|_| JwtVerificationError::MalformedJson)?;
 
     let key = select_verification_key(jwks, header.kid.as_ref())?;
     let signature_bytes =
@@ -302,6 +302,14 @@ pub fn verify_ed25519_jwt_with_jwks(
         claims,
         key_id: key.kid,
     })
+}
+
+fn parse_jwt_json(bytes: &[u8]) -> Result<Value, JwtVerificationError> {
+    let value = arkret_canonical::canonical::parse_json_rejecting_duplicate_keys(bytes)
+        .map_err(|_| JwtVerificationError::MalformedJson)?;
+    arkret_canonical::canonical::validate_canonical_value(&value)
+        .map_err(|_| JwtVerificationError::MalformedJson)?;
+    Ok(value)
 }
 
 fn select_verification_key(
@@ -428,6 +436,20 @@ mod tests {
         }
         let jwks = serde_json::from_value(json!({ "keys": [jwk] })).unwrap();
         (jwt, jwks)
+    }
+
+    #[test]
+    fn rejects_duplicate_members_and_non_normalized_strings() {
+        for bytes in [
+            br#"{"iss":"one","iss":"two"}"#.as_slice(),
+            br#"{"sub":"e\u0301"}"#.as_slice(),
+        ] {
+            assert_eq!(
+                parse_jwt_json(bytes),
+                Err(JwtVerificationError::MalformedJson)
+            );
+        }
+        assert!(parse_jwt_json(br#"{ "typ": "JWT", "alg": "Ed25519" }"#).is_ok());
     }
 
     #[test]

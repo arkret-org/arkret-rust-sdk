@@ -108,6 +108,13 @@ pub fn did_webvh_parts(did: &Did) -> Option<(String, String, Option<u16>, Vec<St
     } else {
         (host_raw.to_owned(), None)
     };
+    if host.is_empty()
+        || !host
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
+    {
+        return None;
+    }
     let path = parts.map(ToOwned::to_owned).collect::<Vec<_>>();
     if path
         .iter()

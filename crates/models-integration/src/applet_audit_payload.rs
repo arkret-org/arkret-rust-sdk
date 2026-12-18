@@ -20,7 +20,7 @@ pub enum AppletBridgeVisibilityScope {
 #[serde(rename_all = "snake_case")]
 pub enum AppletBridgeErrorClass {
     ExternalNetwork,
-    Auth,
+    Authentication,
     Schema,
     RateLimit,
     Policy,

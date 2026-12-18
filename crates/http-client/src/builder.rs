@@ -457,11 +457,14 @@ impl ClientBuilder {
         // `Authorization` itself — so it keeps reqwest's default).
         #[cfg(not(target_arch = "wasm32"))]
         if self.http.is_none()
-            && self.transport.redirect.is_none()
-            && matches!(
-                self.auth,
-                Some(Auth::DeviceProof(_)) | Some(Auth::ServiceSignature(_)) | Some(Auth::Dpop(_))
-            )
+            && (self.http_message_signer.is_some()
+                || (self.transport.redirect.is_none()
+                    && matches!(
+                        self.auth,
+                        Some(Auth::DeviceProof(_))
+                            | Some(Auth::ServiceSignature(_))
+                            | Some(Auth::Dpop(_))
+                    )))
         {
             self.transport.redirect = Some(RedirectPolicy::None);
         }

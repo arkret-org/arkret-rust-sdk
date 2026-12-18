@@ -24,7 +24,7 @@ minor bump is breaking.
 The script lives in `arkret-rust-sdk/tools` so the multi-repository
 compatibility manifest can declare it as a check; the default workspace root is
 still two levels above the script, and the default report directory is still
-`arkret-work/reports/dep-matrix`.
+`arkret-rust-sdk/artifacts/dep-matrix`.
 
 Usage:
     python dep_matrix.py                      # write JSON + CSV + text summary
@@ -62,6 +62,7 @@ WORKSPACE_REPOS = [
     "chime",
     "codmin",
     "bridges",
+    "cadra",
 ]
 
 EXTERNAL_REPOS = [
@@ -877,7 +878,7 @@ def _main(argv: list[str] | None = None) -> int:
     out_dir = (
         Path(args.out_dir).resolve()
         if args.out_dir
-        else workspace_root / "arkret-work" / "reports" / "dep-matrix"
+        else workspace_root / "arkret-rust-sdk" / "artifacts" / "dep-matrix"
     )
 
     repos: list[dict] = []

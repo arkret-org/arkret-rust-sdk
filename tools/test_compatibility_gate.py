@@ -357,7 +357,7 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
         for command in expected.values():
             self.assertNotIn(" ".join(command), workflow)
         self.assertEqual(workflow.count("run: ./tools/sync-spec.ps1 -ArtifactsDir"), 1)
-        self.assertIn("run: cargo test --manifest-path tools/spec-codegen/Cargo.toml", workflow)
+        self.assertIn("run: cargo test --locked --manifest-path tools/spec-codegen/Cargo.toml", workflow)
         self.assertIn("run: cargo run -p arkret-schema-conformance --example spec_drift_report", workflow)
         self.assertIn("ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret/spec/v1/artifacts", workflow)
 

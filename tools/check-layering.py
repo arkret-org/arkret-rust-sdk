@@ -35,7 +35,6 @@ DATA_CRATES = (
     "arkret-models-collaboration",
     "arkret-models-integration",
     "arkret-models-discovery",
-    "arkret-models",
     "arkret-schema",
     "arkret-deployment-contracts",
     "arkret-policy",
@@ -116,14 +115,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     "arkret-models-integration": _WIRE
     | {"arkret-models-identity", "arkret-models-collaboration", "arkret-models-crypto"},
     "arkret-models-discovery": _WIRE | {"arkret-models-identity"},
-    "arkret-models": _WIRE
-    | {
-        "arkret-models-identity",
-        "arkret-models-crypto",
-        "arkret-models-collaboration",
-        "arkret-models-integration",
-        "arkret-models-discovery",
-    },
     "arkret-schema": _WIRE,
     "arkret-deployment-contracts": _WIRE | {"arkret-models-collaboration"},
     # R2 (frozen): no policy -> state edge.
@@ -150,12 +141,9 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-crypto",
         "arkret-models-collaboration",
     },
-    "arkret-lattice-registry": _WIRE
-    | {"arkret-models-collaboration", "arkret-schema", "arkret-state"},
     "arkret-bootstrap": {
         "arkret-canonical",
         "arkret-event-draft",
-        "arkret-lattice-registry",
         "arkret-models-collaboration",
         # Immutable provision options carry the SDK-owned AgentHistoryCustody.
         "arkret-models-crypto",

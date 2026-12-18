@@ -102,8 +102,13 @@ impl UiLocale {
     #[must_use]
     pub fn from_tag_list(list: &str) -> Option<Self> {
         let mut best: Option<(u16, usize, Self)> = None;
+        let separators: &[_] = if list.contains(';') || list.contains(',') {
+            &[',']
+        } else {
+            &[' ', '\t', '\n']
+        };
         for (position, entry) in list
-            .split([',', ' ', '\t', '\n'])
+            .split(separators)
             .filter(|entry| !entry.trim().is_empty())
             .enumerate()
         {
@@ -279,6 +284,11 @@ mod tests {
             Some(UiLocale::En)
         );
         assert_eq!(UiLocale::from_tag_list("zh;q=0, en;q=0"), None);
+        assert_eq!(UiLocale::from_tag_list("zh-CN; q=0"), None);
+        assert_eq!(
+            UiLocale::from_tag_list("zh-CN; q=0, en; q=0.1"),
+            Some(UiLocale::En)
+        );
     }
 
     #[test]

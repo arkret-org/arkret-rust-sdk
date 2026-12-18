@@ -1793,7 +1793,7 @@ impl ArkretMlsGroup {
             }
             _ => false,
         };
-        if !recipient_matches {
+        if !recipient_matches || delivery.recipient_actor_id != identity.actor_id {
             return Err(Error::Protocol(
                 "MLS Welcome recipient does not match this endpoint".to_owned(),
             ));

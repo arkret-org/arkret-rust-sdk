@@ -31,7 +31,7 @@
       ],
       "excluded_repositories": [
         "arkret",
-        "arkret-work",
+        "cowork",
         "cotest"
       ],
       "excluded_test_source_names": [

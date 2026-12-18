@@ -408,7 +408,8 @@ where
     from_canonical_json_slice(s.as_bytes())
 }
 
-fn validate_canonical_value(value: &Value) -> Result<()> {
+/// Validate JSON values without imposing a particular serialization order.
+pub fn validate_canonical_value(value: &Value) -> Result<()> {
     match value {
         Value::Null | Value::Bool(_) => Ok(()),
         Value::String(s) => validate_canonical_string(s),

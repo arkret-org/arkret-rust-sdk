@@ -115,7 +115,7 @@ SKIP_PATH_PARTS = {
 # output. They are not tracked production source, so scanning them would make
 # the inventory depend on whichever developer tools last ran in the checkout.
 GITIGNORED_GENERATED_DIRECTORIES = {"artifacts", "tools/spec-struct-proto/out"}
-NON_PRODUCTION_REPOSITORIES = {"arkret", "arkret-work", "cotest"}
+NON_PRODUCTION_REPOSITORIES = {"arkret", "cowork", "cotest"}
 VALID_CLASSIFICATIONS = {
     "closed_discriminated",
     "independent",

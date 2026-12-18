@@ -222,6 +222,7 @@ impl HttpDidResolver {
             .map_err(|error| Error::Protocol(error.to_string()))?;
         let builder = HttpClient::builder()
             .timeout(Duration::from_millis(DEFAULT_HTTP_DID_RESOLVER_TIMEOUT_MS))
+            .gzip(false)
             // The validated IP lock must determine the actual connection;
             // ambient proxies could otherwise resolve a different target.
             .no_proxy()

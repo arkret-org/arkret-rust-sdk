@@ -48,6 +48,7 @@ backup = [
     "dep:getrandom",
     "dep:hkdf",
     "dep:hmac",
+    "dep:subtle",
     "dep:zeroize",
 ]
 identity-root = [

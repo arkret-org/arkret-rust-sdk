@@ -69,3 +69,17 @@ fn consume_signer_rejects_invalid_digest_and_substituted_method_before_signing()
     receipt.keypackage_ref = NonEmptyString::new("sha256:truncated").unwrap();
     assert!(sign_keypackages_consume_request(&receipt, method, &seed).is_err());
 }
+
+#[test]
+fn rejects_small_order_public_key_and_signature() {
+    let mut identity = [0_u8; 32];
+    identity[0] = 1;
+    let mut signature = [0_u8; 64];
+    signature[0] = 1;
+    let method = "did:webvh:z6mkfixture:agent.example#runtime-1";
+    let signed = keypackage_signature_from_bytes(method, &signature).unwrap();
+    assert!(matches!(
+        verify_keypackage_signing_input(&identity, method, b"attacker chosen", &signed),
+        Err(KeyPackageSignatureError::VerificationFailed)
+    ));
+}

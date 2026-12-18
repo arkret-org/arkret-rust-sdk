@@ -485,7 +485,10 @@ impl Client {
         let Some(signer) = self.http_message_signer.as_ref() else {
             return Ok(request);
         };
-        if !is_http_message_signature_surface(request.url().path()) {
+        let path = request.url().path();
+        let mount = self.base_url.path().trim_end_matches('/');
+        let protocol_path = path.strip_prefix(mount).unwrap_or(path);
+        if !is_http_message_signature_surface(protocol_path) {
             return Ok(request);
         }
 
@@ -937,13 +940,22 @@ pub(crate) fn validate_header_value(name: &str, value: &str) -> Result<()> {
 }
 
 fn is_localhost(url: &Url) -> bool {
-    matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "::1"))
+    matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
 }
 
 fn reject_absolute_path(path: &str) -> Result<()> {
     if path.starts_with("//") || Url::parse(path).is_ok() {
         return Err(Error::Protocol(
             "request path must be relative to the Arkret service".to_owned(),
+        ));
+    }
+    let segments = path.split(['?', '#']).next().unwrap_or(path).split('/');
+    if segments.into_iter().any(|segment| {
+        let decoded = segment.to_ascii_lowercase().replace("%2e", ".");
+        matches!(decoded.as_str(), "." | "..")
+    }) {
+        return Err(Error::Protocol(
+            "request path contains dot segments".to_owned(),
         ));
     }
     Ok(())

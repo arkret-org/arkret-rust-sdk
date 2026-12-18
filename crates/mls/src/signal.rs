@@ -419,6 +419,9 @@ impl ArkretMlsGroup {
     }
 
     fn local_signal_sender_matches(&self, binding: &SignalAeadBinding<'_>) -> bool {
+        if binding.sender_actor_id != &self.identity.actor_id {
+            return false;
+        }
         match &self.identity.endpoint {
             MlsEndpointIdentity::HumanDevice {
                 principal_id,

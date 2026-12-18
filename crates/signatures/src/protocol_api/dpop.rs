@@ -1,7 +1,7 @@
 //! DPoP helper types for session-grant issuance and self-surface requests.
 
 use chrono::{DateTime, Utc};
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -53,6 +53,8 @@ pub enum DpopVerificationError {
     InvalidType,
     #[error("DPoP proof alg is not Ed25519")]
     InvalidAlgorithm,
+    #[error("DPoP critical headers are unsupported")]
+    UnsupportedCriticalHeader,
     #[error("DPoP proof header is missing a valid Ed25519 public JWK")]
     InvalidJwk,
     #[error("DPoP proof signature is invalid")]
@@ -99,6 +101,17 @@ pub fn canonicalize_dpop_htu(input: &str) -> std::result::Result<String, DpopVer
     Ok(uri.to_string())
 }
 
+fn parse_dpop_json(segment: &str) -> std::result::Result<Value, DpopVerificationError> {
+    let bytes = arkret_canonical::base64url_decode(segment)
+        .map_err(|_| DpopVerificationError::InvalidJson)?;
+    arkret_canonical::canonical::parse_json_rejecting_duplicate_keys(&bytes)
+        .and_then(|value| {
+            arkret_canonical::canonical::validate_canonical_value(&value)?;
+            Ok(value)
+        })
+        .map_err(|_| DpopVerificationError::InvalidJson)
+}
+
 pub fn verify_dpop_proof(
     request: &DpopVerificationRequest<'_>,
 ) -> std::result::Result<VerifiedDpopProof, DpopVerificationError> {
@@ -108,11 +121,12 @@ pub fn verify_dpop_proof(
     else {
         return Err(DpopVerificationError::Malformed);
     };
-    let header: DpopProtectedHeader = serde_json::from_slice(
-        &arkret_canonical::base64url_decode(header_b64)
-            .map_err(|_| DpopVerificationError::InvalidJson)?,
-    )
-    .map_err(|_| DpopVerificationError::InvalidJson)?;
+    let header_value = parse_dpop_json(header_b64)?;
+    if header_value.get("crit").is_some() {
+        return Err(DpopVerificationError::UnsupportedCriticalHeader);
+    }
+    let header: DpopProtectedHeader =
+        serde_json::from_value(header_value).map_err(|_| DpopVerificationError::InvalidJson)?;
     if header.typ != DPOP_PROOF_TYP {
         return Err(DpopVerificationError::InvalidType);
     }
@@ -134,17 +148,14 @@ pub fn verify_dpop_proof(
         .try_into()
         .map_err(|_| DpopVerificationError::SignatureInvalid)?;
     verifying_key
-        .verify(
+        .verify_strict(
             format!("{header_b64}.{payload_b64}").as_bytes(),
             &Signature::from_bytes(&signature_bytes),
         )
         .map_err(|_| DpopVerificationError::SignatureInvalid)?;
 
-    let claims: VerifiedDpopClaims = serde_json::from_slice(
-        &arkret_canonical::base64url_decode(payload_b64)
-            .map_err(|_| DpopVerificationError::InvalidJson)?,
-    )
-    .map_err(|_| DpopVerificationError::InvalidJson)?;
+    let claims: VerifiedDpopClaims = serde_json::from_value(parse_dpop_json(payload_b64)?)
+        .map_err(|_| DpopVerificationError::InvalidJson)?;
     for (name, value) in [
         ("jti", claims.jti.as_str()),
         ("htm", claims.htm.as_str()),
@@ -334,6 +345,20 @@ mod tests {
 
     fn signing_key() -> SigningKey {
         SigningKey::from_bytes(&[7_u8; 32])
+    }
+
+    #[test]
+    fn rejects_duplicate_members_and_non_normalized_strings() {
+        for bytes in [
+            br#"{"jti":"one","jti":"two"}"#.as_slice(),
+            br#"{"jwk":{"x":"one","x":"two"}}"#.as_slice(),
+            br#"{"jti":"e\u0301"}"#.as_slice(),
+        ] {
+            assert_eq!(
+                parse_dpop_json(&arkret_canonical::base64url_encode(bytes)),
+                Err(DpopVerificationError::InvalidJson)
+            );
+        }
     }
 
     #[test]

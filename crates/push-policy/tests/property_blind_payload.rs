@@ -16,7 +16,7 @@
 //! All proptest blocks use 64 cases to keep CI fast.
 
 use arkret_push_policy::blind_payload_sanitizer::{
-    BlindPayloadReasonCode, MAX_COUNT_VALUE, is_forbidden_payload_key, sanitize_blind_payload,
+    BlindPayloadReasonCode, is_forbidden_payload_key, sanitize_blind_payload,
     sanitize_blind_payload_strict,
 };
 use proptest::prelude::*;
@@ -420,19 +420,19 @@ proptest! {
         }
     }
 
-    /// Property 6 — counts above MAX_COUNT_VALUE are rejected; counts
+    /// Property 6 — increments above 99 are rejected; counts
     /// at or below are accepted.
     #[test]
-    fn count_boundary_is_enforced(n in 0u64..(MAX_COUNT_VALUE * 3)) {
+    fn count_boundary_is_enforced(n in 0u64..300) {
         let payload = json!({
             "notification": {
                 "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
                 "wakeup_kind": "message",
-                "counts": { "unread": n },
+                "counts": { "unread_increment_count": n },
             }
         });
         let outcome = sanitize_blind_payload(&payload);
-        if n <= MAX_COUNT_VALUE {
+        if n <= 99 {
             prop_assert!(outcome.is_ok(), "count {n} should be accepted");
         } else {
             prop_assert!(outcome.is_err(), "count {n} should be rejected");

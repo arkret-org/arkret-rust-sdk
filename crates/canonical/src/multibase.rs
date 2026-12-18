@@ -65,14 +65,14 @@ pub fn decode_multicodec_varint(bytes: &[u8]) -> Option<(u64, usize)> {
     let mut shift = 0u32;
     for (index, byte) in bytes.iter().copied().enumerate() {
         if index == 9 {
-            if byte > 1 {
+            if byte != 1 {
                 return None;
             }
             return Some((value | (u64::from(byte) << 63), index + 1));
         }
         value |= u64::from(byte & 0x7f) << shift;
         if byte & 0x80 == 0 {
-            return Some((value, index + 1));
+            return (index == 0 || byte != 0).then_some((value, index + 1));
         }
         shift += 7;
         if shift >= 64 {
@@ -249,6 +249,8 @@ mod tests {
         // Truncated: continuation bit set with no following byte.
         assert!(decode_multicodec_varint(&[0x80]).is_none());
         assert!(decode_multicodec_varint(&[0xff, 0x80]).is_none());
+        assert!(decode_multicodec_varint(&[0x80, 0x00]).is_none());
+        assert!(decode_multicodec_varint(&[0xed, 0x81, 0x00]).is_none());
         // Empty input carries no varint at all.
         assert!(decode_multicodec_varint(&[]).is_none());
         // Overlong: ten continuation bytes exceed the 64-bit ceiling.

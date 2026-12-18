@@ -397,11 +397,14 @@ pub struct AppletAcceptedSigningKeyEvidence {
 #[serde(deny_unknown_fields)]
 struct AppletDidMethodVersionEvidenceWire {
     method: String,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     version_id: Option<String>,
     #[serde(
         default,
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     version_created_at: Option<DateTime<Utc>>,
     #[serde(rename = "unversioned_refetch_performed")]

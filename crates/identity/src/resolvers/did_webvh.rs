@@ -252,10 +252,9 @@ impl DidWebvhResolver {
                 "did:webvh log rolls back to an earlier version".to_owned(),
             ));
         }
-        let terminal = verified.entries.last().is_some_and(webvh_is_terminal);
+        let terminal = entries.last().is_some_and(webvh_is_terminal);
         if terminal {
-            let witness_required = verified
-                .entries
+            let witness_required = entries
                 .iter()
                 .try_fold(false, |required, entry| {
                     parse_did_webvh_witness_policy(&entry.parameters)
@@ -898,14 +897,23 @@ fn verify_did_webvh_v1_internal(
                 "did:webvh entry versions are not sequential".to_owned(),
             ));
         }
-        if entry.parameters.get("scid").and_then(Value::as_str) != Some(scid.as_str()) {
+        if (index == 0 || entry.parameters.get("scid").is_some())
+            && entry.parameters.get("scid").and_then(Value::as_str) != Some(scid.as_str())
+        {
             return Err(IdentityError::Protocol(
                 "did:webvh log entry SCID does not match DID".to_owned(),
             ));
         }
-        if entry.parameters.get("method").and_then(Value::as_str) != Some("did:webvh:1.0") {
+        if (index == 0 || entry.parameters.get("method").is_some())
+            && entry.parameters.get("method").and_then(Value::as_str) != Some("did:webvh:1.0")
+        {
             return Err(IdentityError::Protocol(
                 "did:webvh log entry method must be did:webvh:1.0".to_owned(),
+            ));
+        }
+        if index > 0 && entry.version_created_at < entries[index - 1].version_created_at {
+            return Err(IdentityError::Protocol(
+                "did:webvh versionTime regresses".to_owned(),
             ));
         }
         let parameters = entry.parameters.as_object().expect("validated above");

@@ -4,7 +4,7 @@ use ed25519_dalek::SigningKey;
 use hpke::{Kem, Serializable};
 use sha2::Sha256;
 use thiserror::Error;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 const EXTRACT_SALT: &[u8] = b"arkret-identity-recovery-kdf-v1";
 const ROOT_INFO: &[u8] = b"arkret/did-update/root/v1";
@@ -34,12 +34,10 @@ pub enum IdentityRecoveryKdfError {
 /// Generate the canonical English 24-word BIP-39 presentation of a fresh
 /// 256-bit identity recovery secret.
 pub fn generate_bip39_identity_recovery_mnemonic() -> Result<String, IdentityRecoveryKdfError> {
-    let mut entropy = [0u8; 32];
-    getrandom::fill(&mut entropy)
+    let mut entropy = Zeroizing::new([0u8; 32]);
+    getrandom::fill(entropy.as_mut())
         .map_err(|error| IdentityRecoveryKdfError::Entropy(error.to_string()))?;
-    let result = format_bip39_identity_recovery_mnemonic(&entropy);
-    entropy.zeroize();
-    result
+    format_bip39_identity_recovery_mnemonic(entropy.as_ref())
 }
 
 /// Render exactly 32 bytes of recovery entropy as an English 24-word BIP-39
@@ -60,10 +58,10 @@ pub fn format_bip39_identity_recovery_mnemonic(
 pub fn normalize_bip39_identity_recovery_mnemonic(
     input: &str,
 ) -> Result<String, IdentityRecoveryKdfError> {
-    let collapsed = input.split_whitespace().collect::<Vec<_>>().join(" ");
-    let mnemonic =
-        bip39::Mnemonic::parse_in(bip39::Language::English, collapsed.to_ascii_lowercase())
-            .map_err(|error| IdentityRecoveryKdfError::InvalidMnemonic(error.to_string()))?;
+    let collapsed = Zeroizing::new(input.split_whitespace().collect::<Vec<_>>().join(" "));
+    let lowercase = Zeroizing::new(collapsed.to_ascii_lowercase());
+    let mnemonic = bip39::Mnemonic::parse_in(bip39::Language::English, lowercase.as_str())
+        .map_err(|error| IdentityRecoveryKdfError::InvalidMnemonic(error.to_string()))?;
     if mnemonic.word_count() != 24 {
         return Err(IdentityRecoveryKdfError::MnemonicMustHave24Words);
     }
@@ -125,8 +123,8 @@ pub fn bip39_identity_recovery_secret(
     mnemonic_utf8: &str,
     passphrase_utf8: &str,
 ) -> Result<[u8; 64], IdentityRecoveryKdfError> {
-    let normalized = normalize_bip39_identity_recovery_mnemonic(mnemonic_utf8)?;
-    let mnemonic = bip39::Mnemonic::parse_in(bip39::Language::English, normalized)
+    let normalized = Zeroizing::new(normalize_bip39_identity_recovery_mnemonic(mnemonic_utf8)?);
+    let mnemonic = bip39::Mnemonic::parse_in(bip39::Language::English, normalized.as_str())
         .map_err(|error| IdentityRecoveryKdfError::InvalidMnemonic(error.to_string()))?;
     Ok(mnemonic.to_seed(passphrase_utf8))
 }

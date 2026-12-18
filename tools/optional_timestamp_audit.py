@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-time reconciliation of optional canonical timestamp fields.
+"""Reconcile optional canonical timestamp fields with their normative schemas.
 
 For every field carrying
 ``#[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]``
@@ -215,6 +215,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--spec-root", type=Path, default=DEFAULT_SPEC_ROOT)
     parser.add_argument("--output", type=Path, default=DEFAULT_INVENTORY)
+    parser.add_argument("--check", action="store_true", help="check the committed inventory without writing")
     args = parser.parse_args()
 
     sites = run(args.spec_root)
@@ -224,6 +225,21 @@ def main() -> int:
         "counts": dict(sorted(counts.items())),
         "sites": [asdict(site) for site in sites],
     }
+    if args.check:
+        try:
+            expected = json.loads(args.output.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            print(f"cannot read timestamp inventory: {error}", file=sys.stderr)
+            return 1
+        # Source line numbers are diagnostic metadata, not a contract change.
+        for document in (expected, inventory):
+            for site in document["sites"]:
+                site.pop("line", None)
+        if expected != inventory:
+            print("optional timestamp inventory drift; run tools/optional_timestamp_audit.py", file=sys.stderr)
+            return 1
+        print("optional timestamp inventory matches source and spec")
+        return 0
     with args.output.open("w", encoding="utf-8", newline="\n") as output:
         output.write(json.dumps(inventory, indent=2, ensure_ascii=False) + "\n")
     print(f"total sites: {len(sites)}")

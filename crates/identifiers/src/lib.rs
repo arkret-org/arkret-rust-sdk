@@ -140,8 +140,8 @@ macro_rules! id_type {
 /// - [`uuid()`](#method.uuid) — the bare RFC 9562 UUIDv7 payload, the DB storage form. Wire /
 ///   `Display` / `as_str` keep the canonical `ak:<kind>:<uuid>` string, so the protocol surface is
 ///   unchanged.
-/// - [`from_uuid()`](#method.from_uuid) — rebuild the typed id from a bare DB uuid + this type's
-///   kind prefix.
+/// - [`try_from_uuid()`](#method.try_from_uuid) — rebuild the typed id from a bare DB uuid + this
+///   type's kind prefix.
 ///
 /// Hash-bearing kinds (`BlobRef`, `Hash`), `OperationId`, DIDs,
 /// cursors and `trust_domain` MUST stay on plain `id_type!` — they have no
@@ -180,7 +180,7 @@ macro_rules! uuid_id_type {
             /// this identifier with another kind's prefix or depend on an
             /// unsupported target clock.
             pub fn new_v7_at(unix_ms: u64) -> Self {
-                Self::from_uuid(uuid_v7_at(unix_ms))
+                Self(format!("{}{}", $prefix, uuid_v7_at(unix_ms)))
             }
 
             /// Bare RFC 9562 UUIDv7 payload — the database at-rest form.
@@ -193,8 +193,8 @@ macro_rules! uuid_id_type {
 
             /// Rebuild the canonical typed id from a bare DB uuid + this
             /// kind's prefix. Used at the persistence read boundary.
-            pub fn from_uuid(value: uuid::Uuid) -> Self {
-                Self(format!("{}{}", $prefix, value))
+            pub fn try_from_uuid(value: uuid::Uuid) -> Result<Self> {
+                Self::new(format!("{}{}", $prefix, value))
             }
         }
     };

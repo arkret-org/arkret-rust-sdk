@@ -33,6 +33,7 @@ use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
 use serde_json::{Map, Value, json};
 use sha2::{Sha256, Sha384, Sha512};
+use subtle::ConstantTimeEq;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::errors::KeyBackupError;
@@ -168,14 +169,14 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
                         .map_err(|error| KeyBackupError::Kdf(format!("pbkdf2 key: {error}")))?;
                     Mac::update(&mut mac, &salt);
                     Mac::update(&mut mac, &1u32.to_be_bytes());
-                    let mut u = mac.finalize().into_bytes().to_vec();
-                    let mut block = u.clone();
+                    let mut u = Zeroizing::new(mac.finalize().into_bytes().to_vec());
+                    let mut block = Zeroizing::new(u.to_vec());
                     for _ in 1..iterations {
                         let mut mac = <Hmac<$digest> as KeyInit>::new_from_slice(passphrase)
                             .map_err(|error| KeyBackupError::Kdf(format!("pbkdf2 key: {error}")))?;
                         Mac::update(&mut mac, &u);
-                        u = mac.finalize().into_bytes().to_vec();
-                        for (dst, src) in block.iter_mut().zip(&u) {
+                        u = Zeroizing::new(mac.finalize().into_bytes().to_vec());
+                        for (dst, src) in block.iter_mut().zip(u.iter()) {
                             *dst ^= src;
                         }
                     }
@@ -382,7 +383,7 @@ pub fn decrypt_vault(
     nonce_salt_b64: &str,
     ciphertext_base64url: &str,
 ) -> Result<Zeroizing<Vec<u8>>> {
-    let salt: [u8; VAULT_SALT_LEN] = base64url_decode(salt_b64.trim_end_matches('='))
+    let salt: [u8; VAULT_SALT_LEN] = base64url_decode(salt_b64)
         .map_err(|error| KeyBackupError::Encoding(format!("salt base64: {error}")))?
         .try_into()
         .map_err(|_| KeyBackupError::Encoding(format!("salt must be {VAULT_SALT_LEN} bytes")))?;
@@ -421,13 +422,13 @@ fn decrypt_vault_with_root(
     nonce_salt_b64: &str,
     ciphertext_base64url: &str,
 ) -> Result<Zeroizing<Vec<u8>>> {
-    let nonce: [u8; VAULT_NONCE_LEN] = base64url_decode(nonce_b64.trim_end_matches('='))
+    let nonce: [u8; VAULT_NONCE_LEN] = base64url_decode(nonce_b64)
         .map_err(|error| KeyBackupError::Encoding(format!("nonce base64: {error}")))?
         .try_into()
         .map_err(|_| KeyBackupError::Encoding(format!("nonce must be {VAULT_NONCE_LEN} bytes")))?;
-    let ciphertext = base64url_decode(ciphertext_base64url.trim_end_matches('='))
+    let ciphertext = base64url_decode(ciphertext_base64url)
         .map_err(|error| KeyBackupError::Encoding(format!("ciphertext base64: {error}")))?;
-    if binding.derive_nonce(root, nonce_salt_b64)? != nonce {
+    if !bool::from(binding.derive_nonce(root, nonce_salt_b64)?.ct_eq(&nonce)) {
         return Err(KeyBackupError::Aead(
             "vault decrypt failed: nonce derivation mismatch".to_owned(),
         ));
@@ -678,7 +679,7 @@ fn decrypt_key_backup_envelope_bytes(
             KeyBackupError::InvalidInput("key backup is missing nonce_salt".to_owned())
         })?;
 
-    let ciphertext_bytes = base64url_decode(envelope.ciphertext.as_str().trim_end_matches('='))
+    let ciphertext_bytes = base64url_decode(envelope.ciphertext.as_str())
         .map_err(|error| KeyBackupError::Encoding(format!("ciphertext base64: {error}")))?;
     if sha256_digest(&ciphertext_bytes) != envelope.ciphertext_digest.as_str() {
         return Err(KeyBackupError::InvalidInput(
@@ -687,8 +688,19 @@ fn decrypt_key_backup_envelope_bytes(
     }
 
     let kek = derive_vault_kek_from_kdf(passphrase, kdf)?;
-    if envelope.encryption.key_commitment.as_ref()
-        != Some(&key_commitment_value(&kek.key, envelope.backup_kind)?)
+    let expected_commitment = key_commitment_value(&kek.key, envelope.backup_kind)?;
+    if !envelope
+        .encryption
+        .key_commitment
+        .as_ref()
+        .is_some_and(|commitment| {
+            bool::from(
+                commitment
+                    .as_str()
+                    .as_bytes()
+                    .ct_eq(expected_commitment.as_str().as_bytes()),
+            )
+        })
     {
         return Err(KeyBackupError::InvalidInput(
             "key backup key_commitment mismatch".to_owned(),

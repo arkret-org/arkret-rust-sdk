@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CRATE = "arkret-test-kit"
 DEFAULT_DECISIONS = ROOT / "tools" / "test_kit_production_decisions.json"
 SKIPPED_DIRECTORIES = {".git", "target", "node_modules", ".shared-target", "artifacts"}
-NON_SOURCE_ROOTS = {"arkret-work", ".codex-tmp"}
+NON_SOURCE_ROOTS = {"cowork", ".codex-tmp"}
 DEV_SECTIONS = ("dev-dependencies", "dev_dependencies")
 
 
@@ -179,6 +179,11 @@ def audit(workspace_root: Path, decisions_path: Path) -> list[str]:
                 continue
             claimed.add(relative)
     for manifest in sorted(set(decisions) - claimed):
+        repository = Path(manifest).parts[0]
+        if not (workspace_root / repository).is_dir():
+            # A partial checkout cannot establish that an absent repository's
+            # decision has become stale. Required repositories are checked by CLI.
+            continue
         errors.append(
             f"stale decision for {manifest}: it no longer declares {CRATE} as a "
             "non-dev dependency"

@@ -764,7 +764,7 @@ impl Client {
     }
 }
 
-fn tus_offset(headers: &reqwest::header::HeaderMap) -> Result<usize> {
+fn tus_offset(headers: &HeaderMap) -> Result<usize> {
     headers
         .get("upload-offset")
         .and_then(|value| value.to_str().ok())
@@ -772,7 +772,7 @@ fn tus_offset(headers: &reqwest::header::HeaderMap) -> Result<usize> {
         .ok_or_else(|| Error::Protocol("missing or invalid Upload-Offset".to_owned()))
 }
 
-fn tus_blob_result(headers: &reqwest::header::HeaderMap) -> Result<BlobUploadResponseBody> {
+fn tus_blob_result(headers: &HeaderMap) -> Result<BlobUploadResponseBody> {
     let mut values = headers.get_all("arkret-blob-result").iter();
     let value = values
         .next()

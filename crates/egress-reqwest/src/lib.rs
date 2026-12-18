@@ -15,8 +15,8 @@
 //! [`EgressGuard::apply_to_client_builder`] installs the connect-time resolver
 //! for clients that dispatch to many targets; [`LockedEgressUrl`] is the
 //! per-target token for callers that pre-resolve one URL. A redirect is a new
-//! target and must repeat the whole sequence, so clients are expected to be
-//! built with `reqwest::redirect::Policy::none()`.
+//! target and must repeat the whole sequence, so both builder methods disable
+//! automatic redirects and ambient proxies.
 
 use std::collections::HashSet;
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
@@ -333,6 +333,8 @@ impl EgressGuard {
     /// Install this guard's scheme restriction and connect-time resolver.
     pub fn apply_to_client_builder(&self, builder: ClientBuilder) -> ClientBuilder {
         builder
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
             .https_only(!self.policy.allows_http())
             .dns_resolver(self.resolver())
     }
@@ -471,6 +473,9 @@ impl LockedEgressUrl {
 
     /// Pin the validated answer set so a second lookup cannot rebind the host.
     pub fn apply_to_client_builder(&self, builder: ClientBuilder) -> ClientBuilder {
+        let builder = builder
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none());
         match self.dns_override() {
             Some((host, addresses)) => builder.resolve_to_addrs(host, addresses),
             None => builder,

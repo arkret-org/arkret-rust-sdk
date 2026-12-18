@@ -150,6 +150,15 @@ where
             }
             loop {
                 if let Some(index) = state.buffer.iter().position(|byte| *byte == b'\n') {
+                    if index > MAX_SUBSCRIBE_FRAME_BYTES {
+                        state.finished = true;
+                        return Some((
+                            Err(Error::Protocol(format!(
+                                "subscribe frame exceeds {MAX_SUBSCRIBE_FRAME_BYTES} bytes"
+                            ))),
+                            state,
+                        ));
+                    }
                     let mut line = state.buffer.drain(..=index).collect::<Vec<u8>>();
                     line.pop();
                     if line.last() == Some(&b'\r') {
@@ -205,6 +214,14 @@ where
 /// Read a bounded subscribe response after close and split it into NDJSON
 /// lines. Used when the transport does not expose the body incrementally.
 pub(crate) async fn bounded_response_lines(response: reqwest::Response) -> Result<Vec<String>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let bytes = crate::client_internals::read_body_limited(
+        response,
+        crate::client_internals::MAX_RESPONSE_BODY_BYTES,
+    )
+    .await?;
+    // Browser Fetch does not expose readable streams on every transport.
+    #[cfg(target_arch = "wasm32")]
     let bytes = response
         .bytes()
         .await

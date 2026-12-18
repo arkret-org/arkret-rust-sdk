@@ -18,25 +18,25 @@
       "summary": "salvo 0.96 (pinned =0.96.0 in six repositories) depends on cookie 0.18, which still uses aes-gcm 0.10, sha2 0.10, hkdf 0.12, hmac 0.12, rand 0.8 and base64 0.22.",
       "owner": "coland",
       "expires_when": "salvo publishes a release on cookie 0.19 or later, or drops the cookie dependency from the feature set the servers enable.",
-      "verify": "python arkret-work/tools/dep_matrix.py --why aes-gcm  (cookie must disappear from the 0.10 column)"
+      "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why aes-gcm  (cookie must disappear from the 0.10 column)"
     },
     "dioxus-0.7.10-fullstack": {
       "summary": "dioxus is pinned exactly at =0.7.10 in inkson, coauth, flagon and codmin. dioxus-fullstack 0.7.10 pulls reqwest 0.12, gloo-net 0.6, gloo-utils 0.2 and base64 0.22; dioxus-web pulls gloo-timers 0.3; dioxus-desktop pulls rand 0.9 and (through tao/wry) windows 0.61.",
       "owner": "inkson",
       "expires_when": "dioxus publishes a release whose dioxus-fullstack depends on reqwest 0.13 and gloo-net 0.7, and the exact pin is moved to it in all four consumers at once.",
-      "verify": "python arkret-work/tools/dep_matrix.py --why reqwest  (dioxus-fullstack must disappear from the 0.12 column)"
+      "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why reqwest  (dioxus-fullstack must disappear from the 0.12 column)"
     },
     "wasm-getrandom-feature-alias": {
       "summary": "arkret-rust-sdk and inkson deliberately declare a second getrandom line under the alias getrandom_02 so the wasm32 `js` backend can be enabled on the 0.2 copy that ring / rand_core 0.6 / redox_users drag in. This is an intentional feature-unification alias, not an accidental duplicate, and the manifests say so.",
       "owner": "arkret-rust-sdk",
       "expires_when": "no dependency in any core repository resolves getrandom 0.2 any more; at that point the getrandom_02 alias must be deleted rather than kept.",
-      "verify": "python arkret-work/tools/dep_matrix.py --why getrandom"
+      "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why getrandom"
     },
     "legacy-phf-rand-0.7": {
       "summary": "phf_generator 0.8 (reached through the dioxus desktop tree) is the only consumer of rand 0.7 / rand_core 0.5 / getrandom 0.1 anywhere in the workspace. It is a build-time string-hash generator with no cryptographic role.",
       "owner": "inkson",
       "expires_when": "the dependency chain reaching phf_generator 0.8 upgrades to phf 0.11 or later.",
-      "verify": "python arkret-work/tools/dep_matrix.py --why rand  (the 0.7 column must be empty)"
+      "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why rand  (the 0.7 column must be empty)"
     }
   },
   "exemptions": [

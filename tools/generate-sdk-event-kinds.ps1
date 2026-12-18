@@ -73,7 +73,7 @@ function Get-EffectMetadata {
     if ($owner.kind -eq 'private_service_effect' -and $Row.reducer_input) { throw "$kind private service effect cannot be a shared reducer input" }
     if ($owner.kind -eq 'authority_commit_effect' -and ($Row.wire_scope -ne 'durable_event' -or !$Row.reducer_input)) { throw "$kind authority effect requires a durable reducer input" }
     if ($owner.kind -eq 'durable_fact_no_current_projection' -and $owner.defined_in -notmatch '^zh/.+\.md$') { throw "$kind durable fact must cite normative zh prose" }
-    if ($owner.kind -eq 'owned_gap' -and $owner.owner_report -notmatch '^arkret-work/tasks/spec-open/.+\.md$') { throw "$kind gap must cite its live specification owner" }
+    if ($owner.kind -eq 'owned_gap' -and $owner.owner_report -notmatch '^cowork/tasks/spec-open/.+\.md$') { throw "$kind gap must cite its live specification owner" }
     if ($owner.kind -in @('private_service_effect', 'authority_commit_effect')) {
         $services = @($artifact.service_contracts | Where-Object { $_.contract_id -eq $owner.service_contract_id -and $_.status -eq 'active' })
         if ($services.Count -ne 1) { throw "$kind ownership service contract is not uniquely active" }

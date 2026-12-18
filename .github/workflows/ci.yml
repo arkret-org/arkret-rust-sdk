@@ -38,9 +38,6 @@ jobs:
         with:
           toolchain: "1.99"
           components: clippy
-      - name: Resolve current compatible dependencies
-        working-directory: arkret-rust-sdk
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: arkret-rust-sdk
@@ -72,6 +69,14 @@ jobs:
           --check sdk.wire-value-regression --check sdk.wire-values
           --check sdk.deny-unknown-regression --check sdk.deny-unknown
           --report "${{ runner.temp }}/sdk-type-boundaries.json"
+      # The full multi-repository checks run in the compatibility train. CI
+      # also enforces the SDK side with the repositories checked out above.
+      - name: Check local dependency and wire ownership boundaries
+        run: |
+          python tools/wire_type_ownership_audit.py --workspace-root ..
+          python tools/test_kit_production_gate.py --workspace-root ..
+          python tools/dep_matrix.py --workspace-root .. --format text --fail-on-divergence --require-repository arkret-rust-sdk
+          python tools/optional_timestamp_audit.py --check
       - name: Preserve SDK type boundary results
         if: always()
         uses: actions/upload-artifact@v7
@@ -83,7 +88,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo tree -p arkret --edges normal > /tmp/arkret-default-tree.txt
+          cargo tree --locked -p arkret --edges normal > /tmp/arkret-default-tree.txt
           if grep -E '(^|[[:space:]])(openmls|reqwest|tokio|arkret-http-client|arkret-server) v' /tmp/arkret-default-tree.txt; then
             echo "default arkret feature pulled a heavy runtime dependency"
             exit 1
@@ -102,8 +107,8 @@ jobs:
           name: sdk-native-compile-results
           path: ${{ runner.temp }}/sdk-native-compile.json
           if-no-files-found: ignore
-      - run: cargo clippy --all-features --all-targets -- -D warnings
-      - run: cargo test --all-features
+      - run: cargo clippy --locked --all-features --all-targets -- -D warnings
+      - run: cargo test --locked --all-features
       # No `export_openapi` step: this repo has never contained that example,
       # so the job failed at the cargo target-resolution stage on every run and
       # never reached anything it was meant to check. The SDK consumes the
@@ -127,23 +132,21 @@ jobs:
         with:
           toolchain: "1.99"
           components: clippy
-      - name: Resolve current compatible dependencies
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - name: Install native Secret Service
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y dbus-x11 gnome-keyring libsecret-tools
-      - run: cargo clippy -j4 -p arkret-keystore --all-features --all-targets -- -D warnings
+      - run: cargo clippy --locked -j4 -p arkret-keystore --all-features --all-targets -- -D warnings
       - name: Native file and platform contracts
         if: runner.os != 'Linux'
-        run: cargo test -j4 -p arkret-keystore --all-features
+        run: cargo test --locked -j4 -p arkret-keystore --all-features
       - name: Native Secret Service contracts and process competition
         if: runner.os == 'Linux'
         shell: bash
         run: |
           bash tools/with-test-secret-service.sh bash -euo pipefail -c '
-            cargo test -j4 -p arkret-keystore --all-features
-            cargo test -j4 -p arkret-keystore --all-features --test first_creation -- --ignored --exact secret_service_processes_converge_on_one_first_key
+            cargo test --locked -j4 -p arkret-keystore --all-features
+            cargo test --locked -j4 -p arkret-keystore --all-features --test first_creation -- --ignored --exact secret_service_processes_converge_on_one_first_key
           '
 
   compatibility-manifest-authoring:
@@ -170,8 +173,6 @@ jobs:
         with:
           toolchain: "1.99"
           targets: wasm32-unknown-unknown
-      - name: Resolve current compatible dependencies
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - run: rustup target add wasm32-unknown-unknown
       - name: Run manifest SDK browser compile checks
@@ -196,14 +197,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99"
-      - name: Resolve current compatible dependencies
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - name: Build docs
         env:
           # Catch broken intra-doc links and missing-docs regressions early.
           RUSTDOCFLAGS: "-D rustdoc::broken_intra_doc_links -D warnings"
-        run: cargo doc --no-deps --all-features --workspace
+        run: cargo doc --locked --no-deps --all-features --workspace
 
   msrv:
     name: MSRV check
@@ -215,8 +214,6 @@ jobs:
           # Pinned MSRV — bumping requires a workspace Cargo.toml change and
           # a CHANGELOG entry. Keeping a separate job documents the contract.
           toolchain: "1.99"
-      - name: Resolve current compatible dependencies
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-features --locked
 
@@ -225,10 +222,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Resolve current compatible dependencies
-        run: cargo generate-lockfile
       - uses: EmbarkStudios/cargo-deny-action@v2
-        continue-on-error: true
         with:
           # `.deny.toml` at repo root drives the policy. Run all checks so
           # license, advisory, ban and source findings are all reported.
@@ -258,9 +252,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99"
-      - name: Resolve current compatible dependencies
-        working-directory: arkret-rust-sdk
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: arkret-rust-sdk
@@ -290,8 +281,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99"
-      - name: Resolve current compatible dependencies
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - run: python tools/check-publish-order.py
       - run: cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked --no-verify
@@ -328,22 +317,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99"
-      - name: Resolve current compatible dependencies
-        working-directory: arkret-rust-sdk
-        run: cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: arkret-rust-sdk
       - name: Verify Rust spec generator
         working-directory: arkret-rust-sdk
-        run: cargo test --manifest-path tools/spec-codegen/Cargo.toml
+        run: cargo test --locked --manifest-path tools/spec-codegen/Cargo.toml
+      - name: Compile fuzz targets against their committed lockfile
+        working-directory: arkret-rust-sdk
+        run: cargo check --locked --manifest-path fuzz/Cargo.toml
       - name: Install spec generation and independent wire KAT dependencies
         run: python -m pip install "cryptography>=41" "PyYAML>=6.0"
       - name: Run Python tool unit tests
         working-directory: arkret-rust-sdk
         run: |
           python -m unittest discover -s tools -p "test_*.py"
-          python -m unittest discover -s tools/tests -p "test_*.py"
       - name: Run manifest SDK schema and artifact checks
         working-directory: arkret-rust-sdk
         run: >-

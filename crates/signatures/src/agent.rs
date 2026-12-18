@@ -21,7 +21,7 @@ use arkret_wire::{
     RealmId, project_did_to_core_id,
 };
 use chrono::{DateTime, Utc};
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -608,9 +608,11 @@ pub fn verify_agent_runtime_key_claim(
         claim.proof_of_possession.expires_at,
     )?;
     let signature = Signature::from_bytes(&raw_sig);
-    verifying_key.verify(&transcript, &signature).map_err(|_| {
-        Error::Protocol("agent runtime key claim PoP signature is invalid".to_owned())
-    })?;
+    verifying_key
+        .verify_strict(&transcript, &signature)
+        .map_err(|_| {
+            Error::Protocol("agent runtime key claim PoP signature is invalid".to_owned())
+        })?;
     Ok((raw_pk, public_key_digest))
 }
 
@@ -762,8 +764,6 @@ mod tests {
 
     #[test]
     fn runtime_key_request_builder_signs_the_wire_timestamp_precision() {
-        use ed25519_dalek::Verifier as _;
-
         let signing_key = SigningKey::from_bytes(&[7_u8; 32]);
         let agent_did = Did::new("did:webvh:z6mkfixture:runtime-builder.agent.example").unwrap();
         let agent_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
@@ -809,7 +809,7 @@ mod tests {
         );
         signing_key
             .verifying_key()
-            .verify(&transcript, &signature)
+            .verify_strict(&transcript, &signature)
             .expect("signature must bind the timestamp sent on the wire");
     }
 

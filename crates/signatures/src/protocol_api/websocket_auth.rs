@@ -19,7 +19,7 @@ use arkret_wire::websocket_binding::{
     canonical_http_origin, validate_websocket_base_url, validate_websocket_session_grant,
 };
 use chrono::{DateTime, Utc};
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 
 use crate::{Error, Result};
 
@@ -221,7 +221,7 @@ pub fn verify_websocket_auth_proof(
         .try_into()
         .map_err(|_| WebSocketAuthError::SignatureInvalid)?;
     verifying_key
-        .verify(
+        .verify_strict(
             format!("{protected_b64}.{claims_b64}").as_bytes(),
             &Signature::from_bytes(&signature_bytes),
         )

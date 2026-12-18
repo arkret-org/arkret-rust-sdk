@@ -70,30 +70,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "closed_dispatch:starid/crates/server/src/handlers/resolve.rs::resolve_managed_did:2a86a573fb8f09c9",
-      "classification": "independent",
-      "lifecycle": "retained_boundary",
-      "decision": "independent",
-      "authority": "Rust Result<Option<ManagedDidRecord>, StoreError>",
-      "owner_repository": "starid",
-      "action": "Retain the typed storage-result match; do not treat nested receipt schema inspection as its payload.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The match discriminator is state.store.get_document(...).await Result state; the later receipt schema field is not selected by that Result and belongs to a separate typed receipt check.",
-      "adjudication": "manual"
-    },
-    {
-      "finding": "closed_dispatch:starid/crates/server/src/handlers/resolve.rs::resolve_managed_did:7711637191d84c86",
-      "classification": "independent",
-      "lifecycle": "retained_boundary",
-      "decision": "independent",
-      "authority": "Rust Result<Vec<StoredIdentityReceipt>, StoreError>",
-      "owner_repository": "starid",
-      "action": "Retain the storage-result match and exact SchemaId guard.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The match discriminator is list_receipts(...).await success/error; each receipt schema is independently compared to SchemaId::IDENTITY_RECEIPT_V1 before typed parsing.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "coauth/crates/account-types/src/passkey.rs::PasskeyAuthFinishRequestBody.assertion",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4138,18 +4114,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_authoring:starid/crates/server/src/handlers/resolve.rs::resolve_at_version:a899575d433dfec5",
-      "classification": "independent",
-      "lifecycle": "retained_boundary",
-      "decision": "independent",
-      "authority": "Starid historical did:webvh resolution response contract",
-      "owner_repository": "starid",
-      "action": "Retain the response object with independently derived historical state and metadata.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "state and metadata are sibling output fields in one historical resolution response; state does not discriminate metadata and both are computed independently from the committed log prefix.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "json_path_mutation:coauth/crates/backend/src/policy/cedar.rs::evaluate_action_at:541a997f4c0fa711",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -5174,83 +5138,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "body is a persisted heterogeneous realm-tree projection and kind is derived immediately beforehand by projection_kind_for_admin from that same subject/body; callers cannot supply an independent protocol kind, and the value is used only to construct MetadataSubject UI state.",
       "adjudication": "manual"
-    },
-    {
-      "finding": "starid/crates/server/src/store.rs::IdentityDocumentRecord.did_document",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "starid",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "starid/crates/server/src/store.rs::IdentityDocumentRecord.method_evidence",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "starid",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "starid/crates/server/src/store.rs::IdentityForkEvidenceRecord.operation",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "starid",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "starid/crates/server/src/store.rs::IdentityLogRecord.operation",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "starid",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "starid/crates/server/src/store.rs::IdentityReceiptRecord.receipt",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "starid",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "starid/crates/server/src/wire.rs::WebvhHealthDiagnostics.diagnostic_signature",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<Value>",
-      "owner_repository": "starid",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "starid/crates/server/src/wire.rs::WitnessAttestationRequestBody.proof",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "starid",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
       "finding": "tools/spec-codegen/src/model.rs::RealmBootstrapSlot.extra",
