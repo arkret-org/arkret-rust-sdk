@@ -84,7 +84,7 @@ pub struct SidecarAudienceConfirmPayload {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_audience_revision: u64,
     pub participant_authority: crate::sidecar::SidecarParticipantAuthorityPreimage,
-    pub encryption_mode: crate::sidecar::SidecarEncryptionMode,
+    pub encryption_mode: arkret_models_kernel::sidecar_types::SidecarEncryptionMode,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -97,7 +97,8 @@ pub struct SidecarAudienceConfirmPayload {
 impl SidecarAudienceConfirmPayload {
     pub fn validate(&self) -> Result<()> {
         let solo = self.participant_authority.mode == crate::sidecar::SidecarAudienceMode::Solo;
-        let mls = self.encryption_mode == crate::sidecar::SidecarEncryptionMode::MlsRequired;
+        let mls = self.encryption_mode
+            == arkret_models_kernel::sidecar_types::SidecarEncryptionMode::MlsRequired;
         if solo != self.epoch.is_some() || (solo && !mls) || mls != self.genesis_event_ref.is_some()
         {
             return Err(WireError::Protocol(

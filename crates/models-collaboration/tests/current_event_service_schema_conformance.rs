@@ -102,7 +102,7 @@ fn submit_and_peer_read_operations_use_the_current_authority_commit_types() {
 
 #[test]
 fn project_head_query_round_trips_on_the_peer_scan_branch() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         PeerStreamScanRequestBody, ProjectHeadBranch, ProjectHeadQuery,
     };
 

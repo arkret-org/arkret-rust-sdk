@@ -90,8 +90,8 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # Account-device signer evidence contains the crypto model's typed device
     # projection. Crypto models are now a leaf data domain: the former reverse
     # identity edge is removed, so the declared graph stays acyclic.
-    "arkret-models-identity": _WIRE | {"arkret-locale", "arkret-models-crypto"},
-    "arkret-models-crypto": _WIRE,
+    "arkret-models-identity": (_WIRE - {"arkret-identifiers"}) | {"arkret-locale", "arkret-models-crypto"},
+    "arkret-models-crypto": (_WIRE - {"arkret-identifiers"}),
     "arkret-models-kernel": _WIRE
     | {"arkret-models-identity", "arkret-models-crypto", "arkret-schema"},
     # Current-result DTOs validate the generated family schemas with the pure
@@ -110,9 +110,9 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # Native archive inventory owns full Event/fact material here and embeds
     # the sole low-level crypto-model packet/receipt/secret carriers. This is a
     # data-to-data edge; the reverse edge and crypto behavior remain forbidden.
-    "arkret-models-applet": _WIRE
+    "arkret-models-applet": (_WIRE - {"arkret-identifiers"})
     | {"arkret-models-identity", "arkret-models-collaboration", "arkret-models-crypto", "arkret-models-kernel"},
-    "arkret-models-discovery": _WIRE | {"arkret-models-identity"},
+    "arkret-models-discovery": (_WIRE - {"arkret-identifiers"}) | {"arkret-models-identity"},
     "arkret-schema": _WIRE,
     "arkret-deployment-contracts": _WIRE | {"arkret-models-kernel"},
     # R2 (frozen): no policy -> state edge.
@@ -123,8 +123,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     | {
         "arkret-event-draft",
         "arkret-schema",
-        "arkret-models-identity",
-        "arkret-models-crypto",
         "arkret-models-kernel",
         "arkret-models-collaboration",
         "arkret-models-applet",
@@ -137,15 +135,13 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # covers portable agent signer evidence when collaboration is enabled.
     # The same verifier projects lifecycle Event writes through arkret-schema's
     # generated registry, avoiding a duplicate hand-written cell projector.
-    "arkret-signatures": _WIRE
+    "arkret-signatures": (_WIRE - {"arkret-identifiers"})
     | {
         "arkret-push",
-        "arkret-event-draft",
         "arkret-models-identity",
         "arkret-models-crypto",
         "arkret-models-collaboration",
         "arkret-models-kernel",
-        "arkret-models-discovery",
         "arkret-schema",
     },
     # Dev-only spec drift/conformance tooling: it loads arkret artifacts
@@ -160,6 +156,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # deterministic signing material out of production dependency graphs.
     "arkret-test-kit": _WIRE
     | {
+        "arkret-models-kernel",
         # Deterministic PCR fixtures use the production genesis builder and
         # real HPKE/identity-root primitives. The test-kit production-boundary
         # gate independently forbids applications from normal-linking it.
@@ -186,7 +183,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # arkret-identity. The KeyStore-backed backend wraps a
     # `KeyStore` from arkret-keystore (a leaf crate, no arkret deps — the edge
     # is cycle-free), mirroring the batch 4b auth->keystore precedent.
-    "arkret-identity": _WIRE
+    "arkret-identity": (_WIRE - {"arkret-identifiers"})
     | {
         "arkret-schema",
         # Optional native-backup behavior verifies immutable identity sources,
@@ -212,11 +209,9 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # consumes the history response capability and envelope data owned by the
     # collaboration model crate. This remains a cycle-free behavior -> data
     # edge and does not give crypto access to collaboration behavior.
-    "arkret-crypto": _WIRE
+    "arkret-crypto": (_WIRE - {"arkret-identifiers"})
     | {
-        "arkret-models-identity",
         "arkret-models-crypto",
-        "arkret-models-kernel",
         "arkret-models-collaboration",
         "arkret-signatures",
     },
@@ -256,7 +251,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # of the outbound fetchers the SSRF deny-list exists for.
     # arkret-identity owns immutable verified publication carriers; schema owns
     # the native managed-operation contract descriptors used by this transport.
-    "arkret-http-client": _WIRE
+    "arkret-http-client": (_WIRE - {"arkret-identifiers"})
     | {
         "arkret-models-identity",
         "arkret-models-crypto",
@@ -269,21 +264,16 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-egress-reqwest",
         "arkret-identity",
         "arkret-retry",
-        "arkret-schema",
         "arkret-signatures",
     },
-    "arkret-server": _WIRE
+    "arkret-server": (_WIRE - {"arkret-identifiers"})
     | {
-        "arkret-models-identity",
-        "arkret-models-crypto",
-        "arkret-models-collaboration",
         "arkret-models-applet",
         "arkret-models-discovery",
         # Phase 5-f: the federation transaction bodies bind
         # `arkret_event_draft::Operation`, so the server endpoint contracts
         # consume them from arkret-event-draft directly (behavior depends on
         # data). event-draft has no server dep, so the edge is cycle-free.
-        "arkret-event-draft",
         "arkret-signatures",
     },
     "arkret-sdk-fuzz": {
@@ -343,6 +333,7 @@ def main() -> int:
     assert isinstance(packages, list)
 
     failures: list[str] = []
+    unused_edges: list[str] = []
 
     workspace = {pkg["name"]: pkg for pkg in packages}
 
@@ -365,6 +356,8 @@ def main() -> int:
         if UMBRELLA in arkret_deps:
             failures.append(f"{name}: depends on the umbrella `{UMBRELLA}`")
         allowed = ALLOWED_EDGES[name]
+        for dep in sorted(allowed - arkret_deps):
+            unused_edges.append(f"{name} -> {dep}")
         for dep in sorted(arkret_deps - {UMBRELLA}):
             if dep in allowed:
                 continue
@@ -401,6 +394,16 @@ def main() -> int:
                 f"{kernel_crate}: kernel default normal tree must not depend on extension model crates: {', '.join(forbidden_ext)}"
             )
 
+    umbrella_runtime = cached_tree(UMBRELLA) & {
+        "arkret-http-client", "arkret-mls", "arkret-server", "arkret-egress-reqwest",
+        "reqwest", "openmls", "salvo", "tokio",
+    }
+    if umbrella_runtime:
+        failures.append(f"{UMBRELLA}: default normal graph includes runtime crates: {', '.join(sorted(umbrella_runtime))}")
+    if unused_edges:
+        print("layering: registered but unused normal dependency edges:", file=sys.stderr)
+        for edge in unused_edges:
+            print(f"  {edge}", file=sys.stderr)
     if failures:
         print("layering violations:", file=sys.stderr)
         for failure in failures:

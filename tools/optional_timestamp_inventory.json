@@ -1,9 +1,8 @@
 {
-  "total": 155,
+  "total": 156,
   "counts": {
-    "internal": 46,
-    "optional_has_default": 104,
-    "optional_missing_default": 1,
+    "internal": 47,
+    "optional_has_default": 105,
     "required": 4
   },
   "sites": [
@@ -57,15 +56,15 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/registration_contracts.rs",
-      "line": 35,
+      "line": 36,
       "struct_name": "AppletDidMethodVersionEvidence",
       "field_name": "version_created_at",
       "field_type": "Option<DateTime<Utc>>",
-      "has_default": false,
+      "has_default": true,
       "has_skip": true,
       "schema_pointer": "applet-registration-epoch-transcript.schema.json#/$defs/did_method_version",
       "schema_source": "doc-pointer",
-      "classification": "optional_missing_default"
+      "classification": "optional_has_default"
     },
     {
       "file": "crates/models-applet/src/applet/realm_actor_material.rs",
@@ -74,6 +73,18 @@
       "field_name": "decided_at",
       "field_type": "Option<DateTime<Utc>>",
       "has_default": false,
+      "has_skip": false,
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
+    },
+    {
+      "file": "crates/models-applet/src/applet/registration.rs",
+      "line": 408,
+      "struct_name": "AppletDidMethodVersionEvidenceWire",
+      "field_name": "version_created_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
       "has_skip": false,
       "schema_pointer": null,
       "schema_source": "none",
@@ -1748,8 +1759,8 @@
       "classification": "internal"
     },
     {
-      "file": "crates/wire/src/authority_commit.rs",
-      "line": 3975,
+      "file": "crates/wire/src/authority_commit/reads.rs",
+      "line": 537,
       "struct_name": "EffectiveGrantsRequestBody",
       "field_name": "evaluation_at",
       "field_type": "Option<DateTime<Utc>>",

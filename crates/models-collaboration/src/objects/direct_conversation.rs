@@ -2,6 +2,9 @@
 
 use std::collections::BTreeSet;
 
+use arkret_models_kernel::events_payloads::realm::{
+    RealmCreatePayload, RealmGenesis, RealmPurpose,
+};
 use arkret_models_kernel::governance::membership_invite::MembershipPayload;
 use arkret_wire::{
     AccountId, ActorId, DidCoreId, Discoverability, EventId, GenesisSalt, Hash, HistoryAccess,
@@ -12,7 +15,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::contact_operations::{ContactRound, ContactRoundEvidenceBundle};
-use crate::events_payloads::{RealmCreatePayload, RealmGenesis, RealmPurpose, StrandCreatePayload};
+use crate::events_payloads::StrandCreatePayload;
 use crate::objects::profiles::{STRAND_TRACK_NAME_DISCUSSION, StrandTrack};
 use crate::objects::strand::Strand;
 

@@ -200,7 +200,7 @@ fn both_contact_participants_can_found_while_the_governance_station_stays_fixed(
 
 #[test]
 fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         authority_forward_body_digest, authority_forward_retry_bytes,
     };
     use serde_json::json;

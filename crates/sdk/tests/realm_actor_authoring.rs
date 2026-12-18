@@ -487,7 +487,7 @@ fn creation_rejects_changed_actor_scope_proof_and_native_history() {
 #[test]
 fn recovery_service_originals_verify_without_business_grants_and_bind_all_sources() {
     use arkret_event_draft::TypedEventDraft;
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         HistoricalProducerSignerFact, RealmRecoveryServiceHistoricalSignerFact,
     };
     use arkret_signatures::{SignEventOptions, sign_event};

@@ -674,7 +674,7 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
     use arkret_models_collaboration::events_payloads::agent::{
         AgentKeyAuthorizePayload, AgentKeyRevokePayload,
     };
-    use arkret_models_collaboration::events_payloads::realm::{RealmCreatePayload, RealmPurpose};
+    use arkret_models_kernel::events_payloads::realm::{RealmCreatePayload, RealmPurpose};
     let genesis: RealmCreatePayload =
         serde_json::from_value(serde_json::to_value(&state.pcr_genesis_event.payload)?)?;
     arkret_signatures::agent::verify_agent_genesis_birth(&state.pcr_genesis_event)

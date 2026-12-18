@@ -281,8 +281,8 @@ fn idempotency_is_an_http_header_and_cannot_appear_in_the_body() {
 }
 
 fn delivery_body() -> Value {
-    use arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact;
     use arkret_models_identity::ResolvedSignerKey;
+    use arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact;
     use arkret_wire::{CommittedEventRef, CurrentRevision, StreamCommitId};
     let mut value = delivery_body_seed();
     let mut event: arkret_wire::Event =

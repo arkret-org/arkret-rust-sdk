@@ -1,4 +1,5 @@
-use arkret_models_collaboration::events_payloads::{JoinPolicyGate, ReadReceiptPolicyPayload};
+use arkret_models_collaboration::events_payloads::ReadReceiptPolicyPayload;
+use arkret_models_kernel::events_payloads::join_policy::JoinPolicyGate;
 use arkret_models_kernel::governance::realm_governance::RealmLinkKind;
 use serde_json::json;
 

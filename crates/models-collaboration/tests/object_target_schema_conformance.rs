@@ -1,8 +1,9 @@
 //! Ordinary single-kind operation targets retain their concrete typed identity.
 
 use arkret_models_collaboration::events_payloads::{
-    ActorProfileUpdatePayload, ProfileRealmOverridePayload, StrandPatchPayload,
+    ProfileRealmOverridePayload, StrandPatchPayload,
 };
+use arkret_models_kernel::events_payloads::actor_profile::ActorProfileUpdatePayload;
 use arkret_schema_conformance::event_payload_validator_catalog;
 use serde::Serialize;
 use serde::de::DeserializeOwned;

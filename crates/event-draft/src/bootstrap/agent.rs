@@ -1,9 +1,9 @@
 //! Agent control-Realm bootstrap Event authoring.
 
-use arkret_models_collaboration::events_payloads::{
+use arkret_models_identity::ResolutionCommitment;
+use arkret_models_kernel::events_payloads::realm::{
     RealmCreatePayload, RealmGenesis, RealmPurpose,
 };
-use arkret_models_identity::ResolutionCommitment;
 use arkret_wire::{
     AccountId, ActorId, AuthorizationRef, DidCoreId, Discoverability, GenesisSalt, HistoryAccess,
     JoinRule, ScopeRef, SecurityClass, TrustDomainId, WireError, project_did_to_core_id,
@@ -69,7 +69,7 @@ pub struct AgentPcrCreateEventInput {
 /// Include the birth proof before computing any content-derived identifiers.
 pub fn build_owned_agent_genesis(
     input: AgentPcrCreateEventInput,
-    assertion: arkret_models_collaboration::events_payloads::BirthAnchorAssertion,
+    assertion: arkret_models_kernel::events_payloads::realm::BirthAnchorAssertion,
 ) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
     let controller = input.executed_by.as_account_id().ok_or_else(|| {
         WireError::Protocol("Agent PCR create executor must be the controller account".to_owned())

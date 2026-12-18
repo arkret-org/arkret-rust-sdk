@@ -332,7 +332,7 @@ mod tests {
             producer_signer_fact: None,
             genesis_event,
             authority_transitions: Vec::new(),
-            current_route_record: json!({}),
+            current_route_record: arkret_wire::test_support::structural_service_resolution(),
             current_assertion: RealmAuthorityCurrentAssertion {
                 realm_id: realm.clone(),
                 current_generation: 0,

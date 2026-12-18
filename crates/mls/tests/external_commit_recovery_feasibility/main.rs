@@ -11,11 +11,12 @@ use aes_gcm::aead::Aead;
 use aes_gcm::{Aes128Gcm, KeyInit, Nonce};
 use arkret_identifiers::project_did_to_core_id;
 use arkret_mls::{ARKRET_MLS_CIPHERSUITE, decode_leaf_credential};
-use arkret_models_collaboration::events_payloads::{
-    MlsDecodedProposalType, MlsProposalMemberBinding, MlsProposalSenderClass, MlsProposalType,
+use arkret_models_crypto::mls_basic_credential_identity;
+use arkret_models_kernel::events_payloads::mls::MlsProposalType;
+use arkret_models_kernel::events_payloads::mls_proposal_admission::{
+    MlsDecodedProposalType, MlsProposalMemberBinding, MlsProposalSenderClass,
     admit_inline_mls_proposal,
 };
-use arkret_models_crypto::mls_basic_credential_identity;
 use arkret_wire::{AccountId, ActorId, Did, DidCoreId, EventId, RealmId, ScopeRef};
 use openmls::prelude::*;
 use openmls_basic_credential::SignatureKeyPair;

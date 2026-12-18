@@ -942,7 +942,7 @@ impl AppletGhostLookupQuery {
     }
 
     pub fn validate(&self) -> Result<()> {
-        arkret_models_collaboration::events_payloads::GhostExternalNamespace {
+        arkret_models_kernel::events_payloads::realm::GhostExternalNamespace {
             protocol: self.protocol.clone(),
             instance_id: self.instance_id.clone(),
         }
@@ -974,7 +974,7 @@ pub struct AppletGhostLookupResponseBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub status: Option<arkret_models_collaboration::events_payloads::realm::RealmGhostStatus>,
+    pub status: Option<arkret_models_kernel::events_payloads::realm::RealmGhostStatus>,
 }
 
 impl AppletGhostLookupResponseBody {
@@ -1041,15 +1041,13 @@ mod actor_view_tests {
             &EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [8; 32]),
         ));
         let response = AppletGhostLookupResponseBody {
-            status: Some(
-                arkret_models_collaboration::events_payloads::realm::RealmGhostStatus::Paused,
-            ),
+            status: Some(arkret_models_kernel::events_payloads::realm::RealmGhostStatus::Paused),
             exists: true,
             actor_id: Some(actor),
             external_ref: Some(query.external_ref()),
         };
         response.validate_for_query(&query).unwrap();
-        let source = arkret_models_collaboration::events_payloads::GhostExternalRef {
+        let source = arkret_models_kernel::events_payloads::realm::GhostExternalRef {
             protocol: query.protocol.clone(),
             instance_id: query.instance_id.clone(),
             external_user_id: query.external_id.clone(),
@@ -1886,7 +1884,7 @@ impl AppletInstallIntent {
                 "issued_at":arkret_canonical::format_timestamp_canonical(self.issued_at),
                 "issuer_authority_refs":[authority]
             }});
-            let grant: arkret_models_collaboration::events_payloads::CapabilityGrantPayload =
+            let grant: arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload =
                 serde_json::from_value(payload.clone())?;
             grant.validate_identifiers()?;
             events.insert(
@@ -1960,7 +1958,7 @@ impl AppletInstallAuthoringRequestBasis {
         let mut common = None;
         let mut capability_grants = Vec::new();
         for event in &self.capability_grant_events {
-            let payload: arkret_models_collaboration::events_payloads::CapabilityGrantPayload =
+            let payload: arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload =
                 serde_json::from_value(serde_json::to_value(&event.payload)?)?;
             payload.validate_identifiers()?;
             let g = payload.grant;

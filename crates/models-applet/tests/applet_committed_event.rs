@@ -200,7 +200,7 @@ fn another_account_device_or_origin_station_is_not_a_matching_root() {
 
 #[test]
 fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         RealmDeviceHistoricalSignerFact, RealmDeviceHistoricalSignerFactKind,
     };
     use arkret_signatures::{Ed25519PayloadSigner, SignEventOptions, sign_event};

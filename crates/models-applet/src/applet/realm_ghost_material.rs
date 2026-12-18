@@ -1,6 +1,6 @@
 //! Exact, Account-authorized reads of lightweight Ghost control material.
-use arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact;
-use arkret_models_collaboration::events_payloads::realm::{
+use arkret_models_kernel::authority_commit::HistoricalProducerSignerFact;
+use arkret_models_kernel::events_payloads::realm::{
     RealmGhostProfileUpdatePayload, RealmGhostStatusSetPayload, RealmGhostStatusValue,
 };
 use arkret_wire::{

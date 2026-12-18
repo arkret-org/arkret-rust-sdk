@@ -1,6 +1,6 @@
 #![cfg(feature = "collaboration")]
 
-use arkret_models_collaboration::events_payloads::DeviceAuthorizePayload;
+use arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizePayload;
 use arkret_signatures::{
     verify_device_authorize_possession, verify_realm_device_authorize_possession,
 };

@@ -1,11 +1,11 @@
 //! Canonical device-pairing challenge transcript generation and verification.
 
-use arkret_models_collaboration::events_payloads::SignatureMaterial;
 use arkret_models_kernel::device_pairing::{
     DevicePairingBootstrap, DevicePairingCode, DevicePairingCreateRequestBody,
     DevicePairingCreateResponseBody, DevicePairingNonce, DevicePairingRequestId,
     DevicePairingTargetProof, UnsignedDevicePairingTargetProof,
 };
+use arkret_models_kernel::events_payloads::signature::SignatureMaterial;
 use arkret_models_kernel::governance::agent_artifacts::{DeviceMetadata, PublicKey};
 use arkret_wire::{AccountId, Hash, NonEmptyString};
 #[cfg(test)]

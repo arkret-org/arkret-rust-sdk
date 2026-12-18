@@ -1,6 +1,6 @@
 {
   "summary": {
-    "total": 450,
+    "total": 448,
     "scope": {
       "repositories": [
         "arkret-rust-sdk",
@@ -71,31 +71,31 @@
       "signatures": 18,
       "storage": 57,
       "storage-postgres": 1,
-      "wire": 11
+      "wire": 9
     },
     "by_category": {
       "closed_dispatch": 2,
       "json_authoring": 102,
       "json_path_mutation": 77,
       "paired_api": 12,
-      "public_value_field": 257
+      "public_value_field": 255
     },
     "by_classification": {
       "independent": 11,
       "internal_or_fixture": 20,
-      "open_json": 42,
-      "polymorphic_boundary": 377
+      "open_json": 41,
+      "polymorphic_boundary": 376
     },
     "by_lifecycle": {
-      "retained_boundary": 450
+      "retained_boundary": 448
     },
     "by_decision": {
       "independent": 13,
-      "open": 42,
-      "raw": 395
+      "open": 41,
+      "raw": 394
     },
     "by_owner_repository": {
-      "arkret-rust-sdk": 155,
+      "arkret-rust-sdk": 153,
       "bridges": 4,
       "coauth": 35,
       "codmin": 1,
@@ -106,8 +106,8 @@
       "inkson": 44
     },
     "by_schema_shape": {
-      "closed": 3,
-      "open_json": 3,
+      "closed": 2,
+      "open_json": 2,
       "open_json_container": 4,
       "open_map": 36,
       "unknown": 404
@@ -5740,56 +5740,6 @@
       "evidence": "public Option<&'a Value> field"
     },
     {
-      "finding": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle.current_route_record",
-      "category": "public_value_field",
-      "rust_field": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle.current_route_record",
-      "crate": "wire",
-      "file": "crates/wire/src/authority_commit.rs",
-      "path": "crates/wire/src/authority_commit.rs",
-      "owner": "RealmAuthorityBundle",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "RealmAuthorityBundle.current_route_record",
-      "field": "current_route_record",
-      "discriminator": null,
-      "data_field": "current_route_record",
-      "rust_type": "Value",
-      "spec_pointer": "realm-authority-bundle.schema.json#/properties/current_route_record",
-      "schema_shape": "closed",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "realm-authority-bundle.schema.json#/properties/current_route_record",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public Value field"
-    },
-    {
-      "finding": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle.producer_signer_fact",
-      "category": "public_value_field",
-      "rust_field": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle.producer_signer_fact",
-      "crate": "wire",
-      "file": "crates/wire/src/authority_commit.rs",
-      "path": "crates/wire/src/authority_commit.rs",
-      "owner": "RealmAuthorityBundle",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "RealmAuthorityBundle.producer_signer_fact",
-      "field": "producer_signer_fact",
-      "discriminator": null,
-      "data_field": "producer_signer_fact",
-      "rust_type": "Option<Value>",
-      "spec_pointer": "realm-authority-bundle.schema.json#/properties/producer_signer_fact",
-      "schema_shape": "open_json",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "realm-authority-bundle.schema.json#/properties/producer_signer_fact",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "evidence": "public Option<Value> field"
-    },
-    {
       "finding": "crates/wire/src/did_document.rs::W3cDidDocument.raw_properties",
       "category": "public_value_field",
       "rust_field": "crates/wire/src/did_document.rs::W3cDidDocument.raw_properties",
@@ -10415,37 +10365,12 @@
       "evidence": "value[\"signature\"] = serde_json::to_value(signature)?;"
     },
     {
-      "finding": "json_path_mutation:crates/wire/src/authority_commit.rs::canonical_id_bytes:fa751b582c4c97b1",
+      "finding": "json_path_mutation:crates/wire/src/authority_commit/current_state.rs::deserialize:83b431fc4fc21a99",
       "category": "json_path_mutation",
       "rust_field": null,
       "crate": null,
-      "file": "crates/wire/src/authority_commit.rs",
-      "path": "crates/wire/src/authority_commit.rs",
-      "owner": "canonical_id_bytes",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "canonical_id_bytes",
-      "field": "signature",
-      "discriminator": null,
-      "data_field": "signature",
-      "rust_type": null,
-      "spec_pointer": "stream-commit.schema.json",
-      "schema_shape": "unknown",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "stream-commit.schema.json",
-      "action": "Retain only this typed canonical projection or validated temporary conversion; do not extend it to unvalidated protocol authoring.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact operation validates a typed StreamCommit, serializes it, and removes only commit_id and signature to rederive the original immutable content ID. Every other actual member remains committed; the hash must equal the typed commit_id. It does not change a durable Commit or establish signer authority. The content ID and signature projections are separately specified in zh/sync/authority-commit-log.md section 3 and the normative producer fact commitment section.",
-      "evidence": "object.remove(\"signature\");"
-    },
-    {
-      "finding": "json_path_mutation:crates/wire/src/authority_commit.rs::deserialize:83b431fc4fc21a99",
-      "category": "json_path_mutation",
-      "rust_field": null,
-      "crate": null,
-      "file": "crates/wire/src/authority_commit.rs",
-      "path": "crates/wire/src/authority_commit.rs",
+      "file": "crates/wire/src/authority_commit/current_state.rs",
+      "path": "crates/wire/src/authority_commit/current_state.rs",
       "owner": "deserialize",
       "owner_repository": "arkret-rust-sdk",
       "symbol": "deserialize",
@@ -10463,6 +10388,31 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated.",
       "evidence": "wire.remove(\"kind\");"
+    },
+    {
+      "finding": "json_path_mutation:crates/wire/src/authority_commit/stream.rs::canonical_id_bytes:fa751b582c4c97b1",
+      "category": "json_path_mutation",
+      "rust_field": null,
+      "crate": null,
+      "file": "crates/wire/src/authority_commit/stream.rs",
+      "path": "crates/wire/src/authority_commit/stream.rs",
+      "owner": "canonical_id_bytes",
+      "owner_repository": "arkret-rust-sdk",
+      "symbol": "canonical_id_bytes",
+      "field": "signature",
+      "discriminator": null,
+      "data_field": "signature",
+      "rust_type": null,
+      "spec_pointer": null,
+      "schema_shape": "unknown",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning signature",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated.",
+      "evidence": "object.remove(\"signature\");"
     },
     {
       "finding": "json_path_mutation:crates/wire/src/event_envelope.rs::event_digest_preimage:9ef3f7535d446e9e",

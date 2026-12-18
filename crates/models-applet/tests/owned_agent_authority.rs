@@ -1,6 +1,6 @@
 //! Owned Agent carriers are checked against the normative canonical cases.
 use arkret_models_applet::exact_current_state::ExactCurrentStateReadRequestBody;
-use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
+use arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload;
 use arkret_models_kernel::governance::operation_wire::{PolicyRule, PolicySetStatePayload};
 use serde_json::Value;
 

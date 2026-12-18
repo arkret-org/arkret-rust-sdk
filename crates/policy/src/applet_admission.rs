@@ -2,7 +2,7 @@
 
 use arkret_models_applet::AppletRegistrationPayload;
 use arkret_models_applet::applet_installation_authority::AppletInstallationAuthority;
-use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
+use arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload;
 use arkret_models_kernel::governance::grant_constraint::{
     CapabilitySubject, GrantConstraintEffect, GrantConstraintKind, GrantConstraintSubkind,
 };

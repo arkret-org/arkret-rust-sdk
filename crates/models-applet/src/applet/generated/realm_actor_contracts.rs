@@ -389,15 +389,15 @@ pub struct RealmActorDeviceAuthorizationValue {
     pub device_key_algorithm: String,
     pub authorized_by: arkret_wire::DidCoreId,
     pub authorization_binding_kind:
-        arkret_models_collaboration::events_payloads::DeviceAuthorizationBindingKind,
+        arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizationBindingKind,
     #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub not_before: chrono::DateTime<chrono::Utc>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: chrono::DateTime<chrono::Utc>,
-    pub scopes: arkret_models_collaboration::events_payloads::AppletManagedDeviceScopes,
+    pub scopes: arkret_models_kernel::events_payloads::device_identity::AppletManagedDeviceScopes,
     pub applet_id: arkret_wire::AppletId,
-    pub device_signature: arkret_models_collaboration::events_payloads::SignatureMaterial,
+    pub device_signature: arkret_models_kernel::events_payloads::signature::SignatureMaterial,
     pub device_authorize_event_id: arkret_wire::EventId,
 }

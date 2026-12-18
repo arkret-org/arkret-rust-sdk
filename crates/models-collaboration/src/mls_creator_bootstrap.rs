@@ -2,11 +2,11 @@
 //! This record is never a wire request or a shared current-state value.
 
 use arkret_models_crypto::MlsGovernanceBindingPayload;
+use arkret_models_kernel::authority_commit::SelfAuthoritySubmitRequestBody;
+use arkret_models_kernel::events_payloads::mls::MlsGenesisBindingProposalCarrier;
 use arkret_wire::{ActorId, DeviceId, DidUrl, Event, EventId, EventKind, MlsGroupId, ScopeRef};
 use serde::{Deserialize, Serialize};
 
-use crate::authority_commit::SelfAuthoritySubmitRequestBody;
-use crate::events_payloads::MlsGenesisBindingProposalCarrier;
 use crate::internal_prelude::{Result, WireError};
 use crate::sync_frames::account_subscribe::RealmDetailBaseline;
 use crate::sync_frames::current_states::AccountStateView;
@@ -283,7 +283,7 @@ pub enum MlsCreatorBootstrapAuthority {
 #[serde(deny_unknown_fields)]
 pub struct MlsCreatorBootstrapOwnStationCut {
     snapshot: arkret_wire::RealmStateSnapshot,
-    realm_genesis: crate::events_payloads::RealmGenesis,
+    realm_genesis: arkret_models_kernel::events_payloads::realm::RealmGenesis,
     account_id: arkret_wire::AccountId,
     session_grant_ref: arkret_wire::SessionGrantRef,
     session_epoch: u64,
@@ -383,7 +383,7 @@ impl MlsCreatorBootstrapAuthority {
     /// after construction; these local coordinates cannot mint source trust.
     pub fn own_station(
         snapshot: arkret_wire::RealmStateSnapshot,
-        realm_genesis: crate::events_payloads::RealmGenesis,
+        realm_genesis: arkret_models_kernel::events_payloads::realm::RealmGenesis,
         account_id: arkret_wire::AccountId,
         session_grant_ref: arkret_wire::SessionGrantRef,
         session_epoch: u64,
@@ -826,7 +826,7 @@ impl MlsCreatorBootstrapEpochZero {
         Ok(())
     }
 
-    pub fn payload(&self) -> Result<crate::events_payloads::MlsGenesisPayload> {
+    pub fn payload(&self) -> Result<arkret_models_kernel::events_payloads::mls::MlsGenesisPayload> {
         serde_json::from_value(serde_json::Value::Object(
             self.unsigned_genesis.payload.clone().into_iter().collect(),
         ))
@@ -1028,12 +1028,13 @@ impl MlsCreatorBootstrapWinner {
         let authority_root = authority_root.into();
         accepted_create.validate_binding(intent)?;
         let suite = accepted_create.digest_suite();
-        let payload: crate::events_payloads::MlsGenesisPayload = serde_json::from_value(
-            serde_json::Value::Object(accepted.event.payload.clone().into_iter().collect()),
-        )
-        .map_err(|error| {
-            WireError::Protocol(format!("invalid winning Genesis payload: {error}"))
-        })?;
+        let payload: arkret_models_kernel::events_payloads::mls::MlsGenesisPayload =
+            serde_json::from_value(serde_json::Value::Object(
+                accepted.event.payload.clone().into_iter().collect(),
+            ))
+            .map_err(|error| {
+                WireError::Protocol(format!("invalid winning Genesis payload: {error}"))
+            })?;
         let bytes = arkret_canonical::canonical_json_bytes(&accepted.event)?;
         let value = Self {
             accepted_create: Box::new(accepted_create),
@@ -1071,12 +1072,13 @@ impl MlsCreatorBootstrapWinner {
         self.accepted
             .event
             .validate_proof_bindings_with_digest_suite(self.digest_suite)?;
-        let payload: crate::events_payloads::MlsGenesisPayload = serde_json::from_value(
-            serde_json::Value::Object(self.accepted.event.payload.clone().into_iter().collect()),
-        )
-        .map_err(|error| {
-            WireError::Protocol(format!("invalid winning Genesis payload: {error}"))
-        })?;
+        let payload: arkret_models_kernel::events_payloads::mls::MlsGenesisPayload =
+            serde_json::from_value(serde_json::Value::Object(
+                self.accepted.event.payload.clone().into_iter().collect(),
+            ))
+            .map_err(|error| {
+                WireError::Protocol(format!("invalid winning Genesis payload: {error}"))
+            })?;
         payload.validate()?;
         let producer = self.accepted.event.account_device_producer()?;
         let endpoint_matches = match &payload.creator_leaf_authority.endpoint {
@@ -1169,7 +1171,8 @@ pub struct MlsCreatorBootstrapArtifactChecks {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
     pub cipher_suite: String,
-    pub creator_leaf_authority: crate::events_payloads::MlsGenesisCreatorLeafAuthority,
+    pub creator_leaf_authority:
+        arkret_models_kernel::events_payloads::mls::MlsGenesisCreatorLeafAuthority,
     pub group_info_bytes: Vec<u8>,
     pub ratchet_tree_bytes: Vec<u8>,
 }
@@ -1511,7 +1514,7 @@ impl MlsCreatorBootstrapRejection {
         tree: &[u8],
     ) -> Result<bool> {
         self.validate_tombstone(&self.intent)?;
-        let payload: crate::events_payloads::MlsGenesisPayload =
+        let payload: arkret_models_kernel::events_payloads::mls::MlsGenesisPayload =
             serde_json::from_value(serde_json::Value::Object(
                 self.signed_genesis
                     .event()
@@ -2828,7 +2831,7 @@ impl MlsCreatorBootstrapAcceptedCreate {
                             || bundle.genesis_commit != self.covering_commit
                     }
                     MlsCreatorBootstrapAuthority::OwnStation(cut) => {
-                        let payload: crate::events_payloads::RealmCreatePayload =
+                        let payload: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
                             serde_json::from_value(serde_json::to_value(
                                 &self.accepted_event.payload,
                             )?)?;

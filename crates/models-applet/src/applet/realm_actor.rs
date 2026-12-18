@@ -245,7 +245,7 @@ impl RealmActorDeviceAuthorizationValue {
     /// Derive the exact current value from its original accepted authorization.
     /// The accepting transaction supplies the Commit separately.
     pub fn from_event(event: &arkret_wire::Event) -> Result<Self> {
-        use arkret_models_collaboration::events_payloads::{
+        use arkret_models_kernel::events_payloads::device_identity::{
             DeviceAuthorizationScopes, DeviceAuthorizePayload,
         };
         let actor = event

@@ -1,11 +1,11 @@
 #![cfg(feature = "extension")]
 
 use arkret_event_draft::{EventContentDraft, EventSpec, TypedEventDraft};
-use arkret_models_collaboration::events_payloads::RealmOrganizationPayload;
 use arkret_models_collaboration::events_payloads::agent::{
     AgentActionApprovePayload, AgentActionRejectPayload, AgentActionRequestPayload,
     AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentKeySupersession,
 };
+use arkret_models_kernel::events_payloads::realm::RealmOrganizationPayload;
 use arkret_wire::{
     AccountId, ActorId, DidCoreId, EventId, NonEmptyString, RealmId, ScopeRef, event_spec,
 };
@@ -172,8 +172,8 @@ where
 }
 #[test]
 fn media_configuration_and_roster_markers_apply_their_existing_validators() {
-    use arkret_models_collaboration::events_payloads::RealmMediaServicePayload;
     use arkret_models_collaboration::events_payloads::call::{CallRosterDelta, CallStatePayload};
+    use arkret_models_kernel::events_payloads::realm::RealmMediaServicePayload;
     let service:RealmMediaServicePayload=serde_json::from_value(json!({"value":{"service_id":"ak:did_core:web:media.example","modes":["sfu"],"foci":[{"focus_id":"valid","focus_kind":"livekit","token_endpoint":"https://media.example/token","connect_url":"wss://media.example/rtc"}]}})).unwrap();
     scoped::<event_spec::RealmMediaService>(service, |p, s| {
         p.value.foci[0].focus_id =
@@ -202,7 +202,7 @@ fn media_configuration_and_roster_markers_apply_their_existing_validators() {
 }
 #[test]
 fn capability_grant_marker_validates_all_constraint_identifiers_before_authoring() {
-    use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
+    use arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload;
     let grant:CapabilityGrantPayload=serde_json::from_value(json!({"grant":{"schema":"ak.schema.capability.v1","realm_id":scope().realm_id(),"issuer_actor_id":actor(),"subject":actor(),"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}],"constraints":[{"constraint_kind":"temporal","effect":"allow"}],"issued_at":"2026-11-12T00:00:00.000Z","issuer_authority_refs":[{"kind":"realm_root","realm_id":scope().realm_id(),"authority_event_id":event(),"authority_generation":"0"}]}})).unwrap();
     scoped::<event_spec::CapabilityGrant>(grant.clone(), |p, s| {
         p.grant.constraints[0].constraint_id = Some(s.into())

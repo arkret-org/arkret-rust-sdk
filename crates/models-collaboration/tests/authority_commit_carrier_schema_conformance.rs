@@ -4,10 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use arkret_models_collaboration::authority_commit::{
-    CommittedEventSubmission, DirectConversationFoundingDependencyMissingProblem,
-    PeerAuthorityForwardEventRequestBody, PeerAuthorityForwardMlsRequestBody,
     PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
-    SelfAuthoritySubmitRequestBody,
 };
 use arkret_models_crypto::{
     DeviceAuthorizationWindow, DeviceStatus, ForwardDeviceProjectionAttestation,
@@ -17,6 +14,11 @@ use arkret_models_identity::{
     AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
     ForwardAccountDeviceSignerEvidence, ResolutionMethodEvidenceBoundary,
     ResolutionMethodHistoryEvidence, W3cDidDocument, normalized_did_document_digest,
+};
+use arkret_models_kernel::authority_commit::{
+    CommittedEventSubmission, DirectConversationFoundingDependencyMissingProblem,
+    PeerAuthorityForwardEventRequestBody, PeerAuthorityForwardMlsRequestBody,
+    SelfAuthoritySubmitRequestBody,
 };
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
@@ -696,7 +698,7 @@ fn non_device_producer_forbids_producer_device_evidence() {
 
 #[test]
 fn mls_approval_supplement_matches_normative_transcript() {
-    use arkret_models_collaboration::authority_commit::mls_approval_comparison_digest;
+    use arkret_models_kernel::authority_commit::mls_approval_comparison_digest;
     let fixtures = artifacts_dir().join("fixtures");
     let fixture = |name: &str| -> Value {
         serde_json::from_slice(&fs::read(fixtures.join(name)).unwrap()).unwrap()
@@ -732,10 +734,8 @@ fn mls_approval_supplement_matches_normative_transcript() {
 #[test]
 fn mls_forward_presence_follows_the_commit_event_producer() {
     let evidence = producer_device_evidence();
-    let material = arkret_models_collaboration::authority_commit::MlsGroupStateMaterial::from_bytes(
-        &[0, 1],
-        &[2, 3],
-    );
+    let material =
+        arkret_models_kernel::authority_commit::MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]);
     let submission_for = |submission: Value| -> MlsCommitSubmission {
         let mut commit_event = submission["event"].clone();
         commit_event["kind"] = json!("ak.mls.commit");
@@ -778,19 +778,15 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
     );
 
     let original =
-        arkret_models_collaboration::authority_commit::authority_forward_retry_bytes(&request)
-            .unwrap();
+        arkret_models_kernel::authority_commit::authority_forward_retry_bytes(&request).unwrap();
     let mut probe = request;
     probe.producer_device_evidence = None;
     let bytes = |body: &PeerAuthorityForwardMlsRequestBody| {
-        arkret_models_collaboration::authority_commit::authority_forward_retry_bytes(body).unwrap()
+        arkret_models_kernel::authority_commit::authority_forward_retry_bytes(body).unwrap()
     };
     assert_eq!(bytes(&probe), original);
     probe.mls_group_state_material =
-        arkret_models_collaboration::authority_commit::MlsGroupStateMaterial::from_bytes(
-            &[0, 1],
-            &[2, 4],
-        );
+        arkret_models_kernel::authority_commit::MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 4]);
     assert_ne!(bytes(&probe), original);
 
     let account_key = submission_for(approved_event_submission());
@@ -888,7 +884,7 @@ fn genesis_material_is_refused_for_a_non_genesis_event() {
 
 #[test]
 fn genesis_material_is_canonical_bounded_base64url() {
-    use arkret_models_collaboration::authority_commit::MlsGroupStateMaterial;
+    use arkret_models_kernel::authority_commit::MlsGroupStateMaterial;
 
     let material = MlsGroupStateMaterial::from_bytes(&[0, 1, 0, 1], &[1, 2, 3, 4]);
     validate_fragment(
@@ -915,7 +911,7 @@ fn genesis_material_is_canonical_bounded_base64url() {
 
 #[test]
 fn genesis_material_members_bound_the_pair_to_the_group_state_material_response() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES, MlsGroupStateMaterial,
     };
 
@@ -977,10 +973,10 @@ fn backup_sources_reject_present_null_on_forward_carriers() {
 /// remain independently mandatory. Both signatures here are real Ed25519.
 #[test]
 fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_crypto::{ContentRecoveryBinding, ContentRecoverySourceAttestation};
+    use arkret_models_kernel::authority_commit::{
         AccountDeviceHistoricalSignerFact, HistoricalProducerSignerFact,
     };
-    use arkret_models_crypto::{ContentRecoveryBinding, ContentRecoverySourceAttestation};
     use arkret_models_kernel::content_history::ContentRecoverySource;
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     use ed25519_dalek::Signer as _;
@@ -1151,7 +1147,7 @@ fn service_terminal_grant_fact_binds_realm_governance_and_effect() {
         event: serde_json::from_value(source["event"].clone()).unwrap(),
         commit: serde_json::from_value(source["commit"].clone()).unwrap(),
     };
-    let fact: arkret_models_collaboration::authority_commit::ServiceHistoricalSignerFact =
+    let fact: arkret_models_kernel::authority_commit::ServiceHistoricalSignerFact =
         serde_json::from_value(source["producer_signer_fact"].clone()).unwrap();
     assert!(matches!(
         fact.key.effective_scope,
@@ -1270,6 +1266,8 @@ fn organization_bootstrap_reuses_the_existing_forward_without_a_human_descriptor
 fn remote_membership_compensation_uses_the_original_conditional_delegation() {
     use arkret_models_collaboration::authority_commit::{
         PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
+    };
+    use arkret_models_kernel::authority_commit::{
         SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
     };
     let fixture =
@@ -1309,9 +1307,8 @@ fn remote_membership_compensation_uses_the_original_conditional_delegation() {
 
 #[test]
 fn compensated_replication_requires_original_public_fact_and_hides_the_opening() {
-    use arkret_models_collaboration::authority_commit::{
-        MembershipCompensationFederationSubmission, PeerAuthoritySubmitRequestBody,
-    };
+    use arkret_models_collaboration::authority_commit::PeerAuthoritySubmitRequestBody;
+    use arkret_models_kernel::authority_commit::MembershipCompensationFederationSubmission;
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
             .unwrap();
@@ -1341,7 +1338,7 @@ fn compensated_replication_requires_original_public_fact_and_hides_the_opening()
 
 #[test]
 fn private_compensation_opening_matches_governor_commitment() {
-    use arkret_models_collaboration::authority_commit::MembershipCompensationOpening;
+    use arkret_models_kernel::authority_commit::MembershipCompensationOpening;
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
             .unwrap();
@@ -1412,7 +1409,7 @@ fn private_compensation_opening_matches_governor_commitment() {
 
 #[test]
 fn direct_founding_resolution_dictionary_is_exact_and_in_first_use_order() {
-    use arkret_models_collaboration::authority_commit::validate_forward_resolution_order;
+    use arkret_models_kernel::authority_commit::validate_forward_resolution_order;
     let (_, row) = evidence_and_resolution();
     let one = std::slice::from_ref(&row);
     validate_forward_resolution_order([0, 0, 0, 0], one).unwrap();

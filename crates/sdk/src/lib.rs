@@ -48,11 +48,14 @@
 
 #[cfg(feature = "client")]
 pub use arkret_http_client::submit_reserved_membership;
+#[cfg(feature = "extension-contact")]
+pub use arkret_identity::contact_authorization;
+#[cfg(feature = "extension-realm-actor")]
+pub use arkret_identity::managed_actor_authoring;
 pub use arkret_identity::mls_join_delegation::{
     JoinDelegationAcknowledgement, JoinDelegationExecutor, confirm_join_delegation_custody,
     verify_mls_join_delegation_author,
 };
-pub use arkret_identity::{contact_authorization, managed_actor_authoring};
 #[cfg(all(feature = "extension-call", feature = "client"))]
 pub use arkret_mls::bound_call_recording as call_recording;
 mod sdk_error;
@@ -122,6 +125,7 @@ pub use arkret_identity::keypackage_claim_receipt::{
     verify_peer_keypackage_consume_receipt_signature,
     verify_peer_keypackage_terminal_receipt_signature,
 };
+#[cfg(feature = "extension-realm-actor")]
 pub use arkret_identity::managed_actor_authoring::author_realm_actor_create;
 pub use arkret_identity::service_identity::{
     DidCoreIdentityBundle, DidCoreIdentityDiagnostic, DidCoreIdentityKeyRef,
@@ -173,16 +177,6 @@ pub use arkret_models_collaboration::agent_scope::{
     AgentRuntimeKeyPossessionProofKind, agent_requested_scope_digest,
     agent_runtime_key_binding_digest,
 };
-pub use arkret_models_collaboration::authority_commit::{
-    AccountDeviceHistoricalSignerFact, AgentRuntimeHistoricalSignerFact,
-    AgentRuntimeHistoricalSignerFactKind, CallServiceHistoricalSignerFact,
-    CallServiceHistoricalSignerFactKind, HistoricalProducerSignerFact,
-    HistoricalProducerSignerFactEntry, PeerStreamScanResponseBody, ProjectHead, ProjectHeadBranch,
-    ProjectHeadFreshness, ProjectHeadFreshnessUnsigned, ProjectHeadQuery, ProjectHeadStatus,
-    authority_forward_body_digest, historical_signer_facts_digest,
-    validate_historical_signer_fact_inventory, validate_new_account_device_admission_fact,
-    validate_new_account_device_admission_fact_for_purpose,
-};
 pub use arkret_models_collaboration::call_invitation::*;
 pub use arkret_models_collaboration::call_signal::{
     CallAnswerSignalData, CallCandidateSignalData, CallEndSignalData, CallErrorSignalData,
@@ -204,10 +198,6 @@ pub use arkret_models_collaboration::events_payloads::event_wire::*;
 pub use arkret_models_collaboration::events_payloads::mention::*;
 pub use arkret_models_collaboration::events_payloads::message::MessageTrackName;
 pub use arkret_models_collaboration::events_payloads::*;
-pub use arkret_models_collaboration::governance::accountability::{
-    ACCOUNTABILITY_SCOPE_SET_CONTEXT, AccountabilityGrantPayload, AccountabilityGrantStatus,
-    AccountabilityScope, AccountabilityScopeKind,
-};
 pub use arkret_models_collaboration::governance::peer_contact::*;
 pub use arkret_models_collaboration::mention_composer::*;
 pub use arkret_models_collaboration::message_authoring::{
@@ -334,10 +324,27 @@ pub use arkret_models_identity::{DID_WEBVH_V1_METHOD, validate_did_webvh_v1_meth
 pub use arkret_models_kernel::account_lifecycle::*;
 pub use arkret_models_kernel::account_operations::*;
 pub use arkret_models_kernel::account_status::*;
+pub use arkret_models_kernel::authority_commit::{
+    AccountDeviceHistoricalSignerFact, AgentRuntimeHistoricalSignerFact,
+    AgentRuntimeHistoricalSignerFactKind, AuthorityRealmAuthorityHandoffRequestBody,
+    CallServiceHistoricalSignerFact, CallServiceHistoricalSignerFactKind,
+    HistoricalProducerSignerFact, HistoricalProducerSignerFactEntry, PeerStreamScanResponseBody,
+    ProjectHead, ProjectHeadBranch, ProjectHeadFreshness, ProjectHeadFreshnessUnsigned,
+    ProjectHeadQuery, ProjectHeadStatus, authority_forward_body_digest,
+    historical_signer_facts_digest, validate_historical_signer_fact_inventory,
+    validate_new_account_device_admission_fact,
+    validate_new_account_device_admission_fact_for_purpose,
+};
 pub use arkret_models_kernel::content_history::*;
 pub use arkret_models_kernel::device_messages::*;
 pub use arkret_models_kernel::device_pairing::*;
 pub use arkret_models_kernel::events_payloads::audit::*;
+pub use arkret_models_kernel::events_payloads::event_wire::*;
+pub use arkret_models_kernel::events_payloads::*;
+pub use arkret_models_kernel::governance::accountability::{
+    ACCOUNTABILITY_SCOPE_SET_CONTEXT, AccountabilityGrantPayload, AccountabilityGrantStatus,
+    AccountabilityScope, AccountabilityScopeKind,
+};
 pub use arkret_models_kernel::governance::agent_artifacts::*;
 pub use arkret_models_kernel::governance::agent_membership_cascade::*;
 pub use arkret_models_kernel::governance::agent_participation::*;
@@ -376,6 +383,7 @@ pub use arkret_models_kernel::principal_operations::*;
 pub use arkret_models_kernel::session_grant_bodies::*;
 pub use arkret_models_kernel::session_grants as session_grant;
 pub use arkret_models_kernel::session_grants::*;
+pub use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
 pub use arkret_policy::authz::*;
 pub use arkret_policy::profile_claim::{
     ClaimedProfile, ProfileClaim, ProfileClaimError, ProfileClaimKind, ProfileValidator,

@@ -71,7 +71,7 @@ pub fn validate_resolved_actor_profile(row: &ResolvedActorProfile) -> Result<Act
     }
     let profile_id = match &event.kind {
         EventKind::ProfileCreate => {
-            let payload: crate::events_payloads::ActorProfileCreatePayload =
+            let payload: arkret_models_kernel::events_payloads::actor_profile::ActorProfileCreatePayload =
                 crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             if payload.object.principal_id != row.actor_profile.principal_id {
                 return Err(WireError::Protocol(
@@ -81,7 +81,7 @@ pub fn validate_resolved_actor_profile(row: &ResolvedActorProfile) -> Result<Act
             ActorProfileId::from_event_id(&event.event_id)
         }
         EventKind::ProfileUpdate => {
-            let payload: crate::events_payloads::ActorProfileUpdatePayload =
+            let payload: arkret_models_kernel::events_payloads::actor_profile::ActorProfileUpdatePayload =
                 crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             payload.actor_profile_id
         }

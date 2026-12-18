@@ -1,9 +1,9 @@
 //! Self-principal Realm bootstrap Event authoring.
 
-use arkret_models_collaboration::events_payloads::{
+use arkret_models_identity::ResolutionCommitment;
+use arkret_models_kernel::events_payloads::realm::{
     FoundingDeviceDescriptor, RealmCreatePayload, RealmGenesis, RealmPurpose,
 };
-use arkret_models_identity::ResolutionCommitment;
 use arkret_wire::{
     AccountId, ActorId, Did, DidCoreId, Discoverability, Event, EventKind, GenesisSalt,
     HistoryAccess, JoinRule, PcrGenesisUnit, ScopeRef, SecurityClass, TrustDomainId, WireError,

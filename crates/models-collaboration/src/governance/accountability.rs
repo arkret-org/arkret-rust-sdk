@@ -1,5 +1,5 @@
 use arkret_canonical::canonical;
-pub use arkret_models_kernel::governance::accountability::*;
+use arkret_models_kernel::governance::accountability::*;
 use arkret_wire::{Result, WireError};
 use chrono::{DateTime, Utc};
 

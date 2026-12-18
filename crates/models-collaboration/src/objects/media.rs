@@ -245,7 +245,7 @@ impl ConsentAdmissionCut {
 }
 
 /// Closed media backend registry used by both focus selection and token exchange.
-pub use arkret_models_kernel::objects::media_types::MediaBackendKind;
+use arkret_models_kernel::objects::media_types::MediaBackendKind;
 
 pub use crate::events_payloads::call::ParticipantBinding as CallMediaParticipantBinding;
 

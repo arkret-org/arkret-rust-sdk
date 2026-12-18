@@ -53,7 +53,7 @@ macro_rules! current_selector {
             impl ToSchema for $name {
                 fn to_schema(components: &mut Components) -> RefOr<Schema> {
                     compose_schema::<Self>(components, TypeId::of::<Self>(), &[], |components| {
-                        let name = components.assign_name::<Self>(NameRule::Auto);
+                        let name = components.assign_name::<Self>(NameRule::Force(concat!("arkret_wire.authority_commit.", stringify!($name))));
                         let reference = RefOr::Ref(Ref::new(format!("#/components/schemas/{name}")));
                         if !components.schemas.contains_key(&name) {
                             register_schema(components, name, build_schema);

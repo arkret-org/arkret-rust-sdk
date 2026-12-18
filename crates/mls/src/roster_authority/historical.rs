@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 
 use arkret_event_draft::EventContentEnvelopesExt as _;
-use arkret_models_collaboration::events_payloads::MlsGenesisPayload;
 use arkret_models_crypto::{
     ContentEndpoint, ContentRootContext, EncryptedEnvelope, EventContentMaterial, MlsCommitPayload,
     MlsGovernanceBindingPayload,
 };
+use arkret_models_kernel::events_payloads::mls::MlsGenesisPayload;
 use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
 };

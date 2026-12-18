@@ -5,10 +5,10 @@ use std::collections::BTreeMap;
 use arkret_canonical::base64url::base64url_decode;
 use arkret_canonical::canonical::canonical_json_bytes;
 use arkret_models_collaboration::events_payloads::call::ParticipantBinding;
-pub use arkret_models_collaboration::objects::media::MediaBackendKind;
 use arkret_models_collaboration::objects::media::{
     CallMediaTokenExchangeRequestBody, CallMediaTokenExchangeResponseBody, MediaBackendToken,
 };
+pub use arkret_models_kernel::objects::media_types::MediaBackendKind;
 use arkret_wire::{ActorId, CallId, Did, DidCoreId, EndpointId, ScopeRef};
 use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, VerifyingKey};

@@ -18,7 +18,7 @@ pub const PRINCIPAL_CONTROL_PURPOSE: &str = "principal_control";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Realm {
-    pub purpose: crate::events_payloads::RealmPurpose,
+    pub purpose: arkret_models_kernel::events_payloads::realm::RealmPurpose,
     pub id: RealmId,
     pub schema: String,
     pub title: String,
@@ -91,7 +91,7 @@ impl Realm {
         governance_station_id: DidCoreId,
     ) -> Self {
         Self {
-            purpose: crate::events_payloads::RealmPurpose::Collaboration,
+            purpose: arkret_models_kernel::events_payloads::realm::RealmPurpose::Collaboration,
             id,
             schema: Self::SCHEMA.to_owned(),
             title: title.into(),

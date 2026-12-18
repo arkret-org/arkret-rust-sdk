@@ -240,18 +240,15 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     .with_recovery_binding(recovery.clone())
     .unwrap();
     set_payload(&mut view, payload);
-    let publication =
-        arkret_models_collaboration::authority_commit::MlsGroupStateMaterial::from_bytes(
-            &new_info, &new_tree,
-        );
+    let publication = arkret_models_kernel::authority_commit::MlsGroupStateMaterial::from_bytes(
+        &new_info, &new_tree,
+    );
     assert_eq!(
         publication.decode_for_event(&view.event).unwrap(),
         (new_info.clone(), new_tree.clone())
     );
     let wrong_publication =
-        arkret_models_collaboration::authority_commit::MlsGroupStateMaterial::from_bytes(
-            &info, &tree,
-        );
+        arkret_models_kernel::authority_commit::MlsGroupStateMaterial::from_bytes(&info, &tree);
     assert_eq!(
         wrong_publication
             .decode_for_event(&view.event)

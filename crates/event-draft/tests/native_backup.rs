@@ -1,5 +1,5 @@
 use arkret_event_draft::EventSpec;
-use arkret_models_collaboration::events_payloads::KeyBackupActiveSeries;
+use arkret_models_kernel::events_payloads::key_backup::KeyBackupActiveSeries;
 use arkret_wire::event_spec;
 
 #[test]

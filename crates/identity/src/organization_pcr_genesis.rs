@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 
 use arkret_models_identity::{OrganizationGovernance, ResolutionCommitment};
+use arkret_models_kernel::authority_commit::OrganizationGenesisSignerFactExt as _;
 use arkret_signatures::PublicKeyMaterial;
 use arkret_wire::{
     AccountId, ActorId, ApprovalContext, ApprovalSignature, CapabilityActionId, DidUrl, ErrorCode,

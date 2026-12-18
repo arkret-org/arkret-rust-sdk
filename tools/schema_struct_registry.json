@@ -1571,7 +1571,7 @@
       "schema": "account-subscribe-frame.schema.json#/$defs/realm_stream_window/properties/e2ee_epoch"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MlsGroupValue",
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::MlsGroupValue",
       "schema": "current-state.schema.json#/$defs/mls_group_value"
     },
     {
@@ -3096,75 +3096,75 @@
       "schema": "dnd-schedule.schema.json#/$defs/dnd_settings"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::DetachedObjectSignature",
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::DetachedObjectSignature",
       "schema": "detached-object-signature.schema.json"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::CalendarMetadataContext",
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::CalendarMetadataContext",
       "schema": "current-state.schema.json#/$defs/calendar_metadata_context"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::CalendarScheduleSourceValue",
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::CalendarScheduleSourceValue",
       "schema": "current-state.schema.json#/$defs/calendar_schedule_source_value"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle",
+      "rust_type": "crates/wire/src/authority_commit/realm_authority.rs::RealmAuthorityBundle",
       "schema": "realm-authority-bundle.schema.json"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::RealmStateSnapshot",
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
       "schema": "realm-state-snapshot.schema.json"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MlsWelcomeDelivery",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsWelcomeDelivery",
       "schema": "mls-welcome-delivery.schema.json"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::EventAdmissionSubmission",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::EventAdmissionSubmission",
       "schema": "service-operation-dtos.schema.json#/$defs/EventAdmissionSubmission"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ApprovalSignatureInput",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ApprovalSignatureInput",
       "schema": "approval-signature.schema.json#/$defs/approval_signature_input"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ApprovalSignatureProof",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ApprovalSignatureProof",
       "schema": "approval-signature.schema.json#/$defs/approval_signature_proof"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ApprovalSignature",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ApprovalSignature",
       "schema": "approval-signature.schema.json"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::PcrGenesisUnit",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::PcrGenesisUnit",
       "schema": "principal-operations.schema.json#/$defs/pcr_genesis_unit"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MlsCommitHttpBody",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsCommitHttpBody",
       "schema": "authority-commit-operations.schema.json#/$defs/client_mls_commit_submission"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MemberStateValue",
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::MemberStateValue",
       "schema": "current-state.schema.json#/$defs/member_state_value"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::EventDisclosure",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::EventDisclosure",
       "schema": "service-operation-dtos.schema.json#/$defs/EventDisclosure"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::CommittedEventRef",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::CommittedEventRef",
       "schema": "authority-commit-operations.schema.json#/$defs/committed_event_ref"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::StreamScanResponseBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::StreamScanResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/stream_scan_response_body"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadableFloor",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::ReadableFloor",
       "schema": "authority-commit-operations.schema.json#/$defs/readable_floor"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::RealmAuthorityBundleRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::RealmAuthorityBundleRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/realm_authority_bundle_request_body"
     },
     {
@@ -3350,7 +3350,7 @@
       "schema": "event-payload.schema.json#/$defs/realm_policy_bundle_payload"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorPosition",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ReadCursorPosition",
       "schema": "read-cursor.schema.json#/$defs/position"
     },
     {
@@ -3387,7 +3387,7 @@
       "schema": "dnd-schedule.schema.json#/$defs/schedule"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::StreamScanRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::StreamScanRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/stream_scan_request_body",
       "manual_map": true
     },
@@ -3944,7 +3944,7 @@
       "schema": "did-binding-contracts.schema.json#/$defs/organization_governance"
     },
     {
-      "rust_type": "crates/models-kernel/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
+      "rust_type": "crates/wire/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact"
     },
     {
@@ -4306,7 +4306,7 @@
       "schema": "agent-operations.schema.json#/$defs/agent_runtime_key_claim_proof"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorMarker",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ReadCursorMarker",
       "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_marker"
     },
     {
@@ -4366,15 +4366,15 @@
       "schema": "device-pairing.schema.json#/$defs/pairing_proof_context"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::SnapshotHeadRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::SnapshotHeadRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/snapshot_head_request_body"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::EffectiveGrantsRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::EffectiveGrantsRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveGrantsRequestBody"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ServiceRegistrationResolveRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::ServiceRegistrationResolveRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResolveRequestBody"
     },
     {

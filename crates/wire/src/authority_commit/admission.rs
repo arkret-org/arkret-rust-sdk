@@ -1,0 +1,960 @@
+//! Admission contracts within the authority commit wire domain.
+
+use super::*;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.EndpointId"))
+)]
+pub enum EndpointId {
+    Device { device_id: DeviceId },
+    AgentRuntime { verification_method: DidUrl },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MlsWelcomeDelivery {
+    pub welcome_id: MlsWelcomeDeliveryId,
+    pub effective_scope: ScopeRef,
+    #[serde(rename = "commit_event_id")]
+    pub commit_event_ref: EventId,
+    pub recipient_actor_id: ActorId,
+    pub recipient_endpoint: EndpointId,
+    #[serde(rename = "keypackage_claim_id")]
+    pub keypackage_claim_ref: KeypackageClaimId,
+    pub ciphertext_base64url: Base64UrlString,
+    pub producer_proof: DetachedObjectSignature,
+}
+
+impl MlsWelcomeDelivery {
+    /// `recipient_mls_durable_receipt.welcome_digest`: SHA-256 over the JCS
+    /// bytes of the complete delivery, `producer_proof` included. The claim
+    /// destination records the same value on the claim ledger when it
+    /// enqueues the delivery (device-lifecycle §9, §9.2.3).
+    pub fn durable_receipt_digest(&self) -> Result<Hash> {
+        Ok(Hash::new(crate::canonical::canonical_sha256(self)?)?)
+    }
+
+    pub fn validate_shape(&self) -> Result<()> {
+        // One MiB of ciphertext per recipient, measured before base64url encoding.
+        const MAX_CIPHERTEXT_BYTES: usize = 1024 * 1024;
+        if self.ciphertext_base64url.as_str().len() > (MAX_CIPHERTEXT_BYTES * 4).div_ceil(3) {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::PayloadTooLarge,
+                message: "MLS Welcome ciphertext exceeds the per-recipient limit".into(),
+            });
+        }
+        let ciphertext = crate::base64url::base64url_decode(self.ciphertext_base64url.as_str())
+            .map_err(|_| {
+                WireError::Protocol("MLS Welcome ciphertext is not base64url".to_owned())
+            })?;
+        if ciphertext.is_empty()
+            || crate::base64url::base64url_encode(&ciphertext) != self.ciphertext_base64url.as_str()
+        {
+            return Err(WireError::Protocol(
+                "MLS Welcome ciphertext must be canonical unpadded base64url".to_owned(),
+            ));
+        }
+        self.effective_scope.canonical_effective_scope_key_bytes()?;
+        Ok(())
+    }
+}
+
+/// Largest decoded size of one Genesis Blob: the bytes whose unpadded
+/// base64url fills `MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS`. The complete
+/// encoded publication request independently retains its 8 MiB canonical
+/// operation-body bound; two maximum-sized Blobs cannot fit that request.
+pub const MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES: usize = 4_194_304;
+const MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS: usize = 5_592_406;
+
+impl MlsGroupStateMaterial {
+    #[must_use]
+    pub fn from_bytes(group_info: &[u8], ratchet_tree: &[u8]) -> Self {
+        Self {
+            group_info_base64url: crate::base64url::base64url_encode(group_info),
+            ratchet_tree_base64url: crate::base64url::base64url_encode(ratchet_tree),
+        }
+    }
+
+    /// Decoded GroupInfo and ratchet_tree bytes after the shape checks; every
+    /// failure is `schema_violation`.
+    pub fn decode(&self) -> Result<(Vec<u8>, Vec<u8>)> {
+        Ok((
+            decode_public_group_blob("group_info_base64url", &self.group_info_base64url)?,
+            decode_public_group_blob("ratchet_tree_base64url", &self.ratchet_tree_base64url)?,
+        ))
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        self.decode().map(drop)
+    }
+
+    /// Decode exact publication bytes and authenticate their original signed
+    /// content addresses before the MLS implementation verifies RFC state.
+    pub fn decode_for_event(&self, event: &Event) -> Result<(Vec<u8>, Vec<u8>)> {
+        if !matches!(
+            event.kind,
+            crate::EventKind::MlsGenesis | crate::EventKind::MlsCommit
+        ) {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::SchemaViolation,
+                message: "MLS publication requires Genesis or Commit".into(),
+            });
+        }
+        let (info, tree) = self.decode()?;
+        for (field, bytes) in [("group_info_ref", &info), ("ratchet_tree_ref", &tree)] {
+            let reference = event
+                .payload
+                .get(field)
+                .and_then(Value::as_str)
+                .and_then(|value| crate::BlobRef::new(value).ok())
+                .ok_or_else(|| WireError::ProtocolCode {
+                    code: crate::ErrorCode::SchemaViolation,
+                    message: format!("invalid MLS publication {field}"),
+                })?;
+            if !reference.matches_bytes(bytes) {
+                return Err(WireError::ProtocolCode {
+                    code: crate::ErrorCode::DigestMismatch,
+                    message: "MLS publication differs from original signed Blob ref".into(),
+                });
+            }
+        }
+        Ok((info, tree))
+    }
+}
+
+fn decode_public_group_blob(field: &str, encoded: &str) -> Result<Vec<u8>> {
+    let schema_violation = || WireError::ProtocolCode {
+        code: crate::ErrorCode::SchemaViolation,
+        message: format!("mls_group_state_material.{field} must be canonical unpadded base64url"),
+    };
+    if encoded.is_empty() || encoded.len() > MLS_GROUP_STATE_MATERIAL_MAX_ENCODED_CHARS {
+        return Err(schema_violation());
+    }
+    let bytes = crate::base64url::base64url_decode(encoded).map_err(|_| schema_violation())?;
+    if crate::base64url::base64url_encode(&bytes) != encoded {
+        return Err(schema_violation());
+    }
+    Ok(bytes)
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.EventAdmissionSubmission"))
+)]
+pub struct EventAdmissionSubmission {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
+    pub event: Event,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
+    pub recovery_policy_approval:
+        Option<Box<crate::recovery_policy_approval::RecoveryPolicyApproval>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_approval_signatures"
+    )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Vec<Object>>)))]
+    pub approval_signatures: Option<Vec<ApprovalSignature>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_join_admission_receipt: Option<Box<crate::MlsJoinAdmissionReceipt>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
+    pub membership_compensation_delegation: Option<Box<crate::MembershipCompensationDelegation>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
+    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub agent_runtime_key_claim: Option<Box<crate::agent_runtime_key_claim::AgentRuntimeKeyClaim>>,
+}
+
+// The registered carrier permits absence or an array, never explicit null.
+// Missing members use the field default; present members must decode as Vec.
+fn deserialize_present_approval_signatures<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Option<Vec<ApprovalSignature>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Vec::<ApprovalSignature>::deserialize(deserializer).map(Some)
+}
+
+impl EventAdmissionSubmission {
+    #[must_use]
+    pub fn new(event: Event) -> Self {
+        Self {
+            event,
+            recovery_policy_approval: None,
+            approval_signatures: None,
+            mls_join_admission_receipt: None,
+            membership_compensation_delegation: None,
+            mls_group_state_material: None,
+            agent_runtime_key_claim: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with_agent_runtime_key_claim(
+        event: Event,
+        claim: crate::agent_runtime_key_claim::AgentRuntimeKeyClaim,
+    ) -> Self {
+        Self {
+            agent_runtime_key_claim: Some(Box::new(claim)),
+            ..Self::new(event)
+        }
+    }
+
+    #[must_use]
+    pub fn with_genesis_material(event: Event, material: MlsGroupStateMaterial) -> Self {
+        Self {
+            mls_group_state_material: Some(material),
+            ..Self::new(event)
+        }
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        self.event.validate_for_submit_structural()?;
+        if self.recovery_policy_approval.is_some()
+            && (!crate::recovery_policy_approval::is_recovery_policy_event(&self.event)
+                || self.approval_signatures.is_some())
+        {
+            return Err(WireError::Protocol(
+                "recovery-policy approval is exclusive to its single Event branch".into(),
+            ));
+        }
+        if let Some(material) = &self.mls_group_state_material {
+            if self.event.kind != crate::EventKind::MlsGenesis {
+                return Err(WireError::ProtocolCode {
+                    code: crate::ErrorCode::SchemaViolation,
+                    message: "inline public material requires an MLS Genesis Event".into(),
+                });
+            }
+            material.validate()?;
+        }
+        if let Some(claim) = &self.agent_runtime_key_claim {
+            if self.event.kind != crate::EventKind::AgentKeyAuthorize {
+                return Err(WireError::ProtocolCode {
+                    code: crate::ErrorCode::SchemaViolation,
+                    message: "agent_runtime_key_claim requires an ak.agent.key.authorize Event"
+                        .into(),
+                });
+            }
+            claim.validate()?;
+        }
+        if self.approval_signatures.as_ref().is_some_and(Vec::is_empty) {
+            return Err(WireError::Protocol(
+                "approval_signatures must be omitted or non-empty".to_owned(),
+            ));
+        }
+        if self
+            .mls_join_admission_receipt
+            .as_ref()
+            .is_some_and(|r| r.reservation.post_join_claim_max_count.is_some())
+            != self.membership_compensation_delegation.is_some()
+        {
+            return Err(WireError::Protocol(
+                "one-use membership reservation requires the original conditional delegation"
+                    .into(),
+            ));
+        }
+        if let Some(receipt) = &self.mls_join_admission_receipt {
+            receipt.validate_linkage()?;
+            let r = &receipt.reservation;
+            r.verify_member_event(&self.event)?;
+            if let Some(d) = &self.membership_compensation_delegation {
+                d.validate_content_address()?;
+                let expected_action = if r.target.actor_id == self.event.actor_id {
+                    crate::MembershipCompensationAction::Leave
+                } else {
+                    crate::MembershipCompensationAction::Remove
+                };
+                if self
+                    .event
+                    .producer_proof
+                    .as_ref()
+                    .is_none_or(|proof| proof.verification_method != d.proof.verification_method)
+                    || receipt.commitment.claim_attestation.is_some()
+                    || r.post_join_claim_max_count != Some(1)
+                    || d.core.action != expected_action
+                    || d.core.join_event_ref != self.event.event_id
+                    || d.core.subject_id != r.target.actor_id
+                    || d.core.resource_realm_id != r.realm_id
+                    || d.core.expires_at != r.expires_at
+                    || d.core.admission_id.to_string() != r.admission_id
+                    || d.core.reservation_digest.as_ref().map(Hash::as_str)
+                        != Some(arkret_canonical::canonical_sha256(r)?.as_str())
+                {
+                    return Err(WireError::Protocol(
+                        "conditional delegation differs from the winning reservation".into(),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl ActorPrivateEventSubmitRequestBody {
+    /// All registered actor-private Event kinds.
+    pub const SUBMIT_KINDS: [crate::EventKind; 6] = [
+        crate::EventKind::AccountDataSet,
+        crate::EventKind::AgentActionReject,
+        crate::EventKind::AgentActionRequest,
+        crate::EventKind::AgentParticipationSet,
+        crate::EventKind::DevicePushRoute,
+        crate::EventKind::ReadCursorAdvance,
+    ];
+
+    #[must_use]
+    pub fn new(event: Event) -> Self {
+        Self { event }
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        if !Self::SUBMIT_KINDS.contains(&self.event.kind) {
+            return Err(WireError::Protocol(format!(
+                "{} is not submitted through the actor-private Event operation",
+                self.event.kind.as_str()
+            )));
+        }
+        self.event.validate_for_submit_structural()
+    }
+}
+
+/// The position one read cursor stands at.
+///
+/// `read-cursor.schema.json#/$defs/position` carries exactly the Event
+/// identity plus the authoring HLC. It is a single point on the actor's own
+/// stream, not a set: the multi-device merge rule below compares two positions
+/// by causal reachability between those two Event ids, and the HLC is a
+/// tie-break input only.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+// Field declaration order is byte-for-byte the `properties` order of
+// `read-cursor.schema.json#/$defs/position`.
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.ReadCursorPosition"))
+)]
+pub struct ReadCursorPosition {
+    pub event_id: EventId,
+    pub hlc: Hlc,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+// Field declaration order is byte-for-byte the `properties` order of
+// `read-cursor-operations.schema.json#/$defs/read_cursor_marker`.
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.ReadCursorMarker"))
+)]
+pub struct ReadCursorMarker {
+    pub realm_id: RealmId,
+
+    pub device_id: DeviceId,
+    pub read_scope: ReadCursorScope,
+    pub position: ReadCursorPosition,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Outcome of `ak.self.actor_private_events.command.submit.v1`, discriminated
+/// by `event_kind`. An exact retry returns the first stored outcome; no
+/// StreamCommit exists for these writes.
+///
+/// Spec: `service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitResponseBody`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "event_kind", deny_unknown_fields)]
+pub enum ActorPrivateEventSubmitResponseBody {
+    #[serde(rename = "ak.account_data.set")]
+    AccountDataSet {
+        accepted_event_id: EventId,
+        revision: u64,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        updated_at: DateTime<Utc>,
+    },
+    #[serde(rename = "ak.agent.action_reject")]
+    AgentActionReject { accepted_event_id: EventId },
+    #[serde(rename = "ak.agent.action_request")]
+    AgentActionRequest { accepted_event_id: EventId },
+    #[serde(rename = "ak.agent.participation.set")]
+    AgentParticipationSet {
+        accepted_event_id: EventId,
+        #[serde(with = "arkret_canonical::serde_helpers::positive_int64_decimal")]
+        revision: u64,
+    },
+
+    /// `revision` is what the next write of this route names as
+    /// `expected_server_revision`.
+    #[serde(rename = "ak.device.push_route")]
+    DevicePushRoute {
+        accepted_event_id: EventId,
+        #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
+        revision: u64,
+    },
+    #[serde(rename = "ak.read_cursor.advance")]
+    ReadCursorAdvance {
+        accepted_event_id: EventId,
+        marker: Box<ReadCursorMarker>,
+    },
+}
+
+impl ActorPrivateEventSubmitResponseBody {
+    #[must_use]
+    pub fn accepted_event_id(&self) -> &EventId {
+        match self {
+            Self::AgentActionReject { accepted_event_id }
+            | Self::AgentActionRequest { accepted_event_id }
+            | Self::AgentParticipationSet {
+                accepted_event_id, ..
+            }
+            | Self::DevicePushRoute {
+                accepted_event_id, ..
+            }
+            | Self::AccountDataSet {
+                accepted_event_id, ..
+            }
+            | Self::ReadCursorAdvance {
+                accepted_event_id, ..
+            } => accepted_event_id,
+        }
+    }
+
+    #[must_use]
+    pub fn event_kind(&self) -> crate::EventKind {
+        match self {
+            Self::AccountDataSet { .. } => crate::EventKind::AccountDataSet,
+            Self::ReadCursorAdvance { .. } => crate::EventKind::ReadCursorAdvance,
+            Self::AgentActionReject { .. } => crate::EventKind::AgentActionReject,
+            Self::AgentActionRequest { .. } => crate::EventKind::AgentActionRequest,
+            Self::AgentParticipationSet { .. } => crate::EventKind::AgentParticipationSet,
+
+            Self::DevicePushRoute { .. } => crate::EventKind::DevicePushRoute,
+        }
+    }
+
+    /// Shape check plus the binding to the exact submitted Event.
+    pub fn validate_for_request(&self, request: &ActorPrivateEventSubmitRequestBody) -> Result<()> {
+        if matches!(
+            self,
+            Self::DevicePushRoute { revision: 0, .. } | Self::AccountDataSet { revision: 0, .. }
+        ) {
+            return Err(WireError::Protocol(
+                "actor-private outcome revision must be at least 1".to_owned(),
+            ));
+        }
+        if self.event_kind() != request.event.kind
+            || self.accepted_event_id() != &request.event.event_id
+        {
+            return Err(WireError::Protocol(
+                "actor-private submit outcome does not bind the submitted Event".to_owned(),
+            ));
+        }
+        if let Self::AgentParticipationSet { revision, .. } = self {
+            let expected = request
+                .event
+                .payload
+                .get("expected_server_revision")
+                .and_then(|v| {
+                    arkret_canonical::serde_helpers::replace_expected_int64_decimal::deserialize(v)
+                        .ok()
+                });
+            if expected.and_then(|n| n.checked_add(1)) != Some(*revision) {
+                return Err(WireError::Protocol(
+                    "participation revision must advance the submitted revision by one".to_owned(),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "context_kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ApprovalContext {
+    Grant {
+        grant_id: GrantId,
+    },
+    RealmGovernance {},
+    Management {
+        management_operation: crate::ManagementOperation,
+        effective_scope: ScopeRef,
+        request_id: String,
+    },
+    /// A separate one-vote requirement of the exact target List's WIP policy.
+    /// The revision is the List metadata current result at the authority cut.
+    ListWip {
+        list_space_id: SpaceId,
+        list_policy_revision: CurrentRevision,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "target_kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ApprovalTarget {
+    Event { event_id: EventId },
+    Operation {},
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApprovalSignatureInput {
+    pub approval_context: ApprovalContext,
+    pub approval_target: ApprovalTarget,
+    pub request_canonical_digest: Hash,
+    pub operation: String,
+    pub action: CapabilityActionId,
+    pub realm_id: RealmId,
+    pub initiating_actor_id: ActorId,
+    pub approver_did: Did,
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+    pub approved_at: DateTime<Utc>,
+    pub nonce: String,
+}
+
+impl ApprovalSignatureInput {
+    /// Validate the registry-owned future-only bound for `approved_at`.
+    ///
+    /// Grant-specific lower bounds (`issued_at` and a temporal constraint's
+    /// `not_before`) require the authoritative grant projection and therefore
+    /// remain the governing Station reducer's responsibility.
+    pub fn validate_approved_at(&self, verification_time: DateTime<Utc>) -> Result<()> {
+        validate_approval_timestamp(self.approved_at, verification_time)
+    }
+
+    /// Check the signed List WIP context against an exact move and the
+    /// authority-read List metadata revision. Signature, digest, approver
+    /// capability and nonce verification still belong to the governing unit.
+    pub fn validate_list_wip_binding(
+        &self,
+        event: &Event,
+        operation: &str,
+        list_space_id: &SpaceId,
+        list_policy_revision: &CurrentRevision,
+    ) -> Result<()> {
+        if !matches!(
+            &self.approval_context,
+            ApprovalContext::ListWip {
+                list_space_id: signed_list,
+                list_policy_revision: signed_revision,
+            } if signed_list == list_space_id && signed_revision == list_policy_revision
+        ) || !matches!(
+            &self.approval_target,
+            ApprovalTarget::Event { event_id } if event_id == &event.event_id
+        ) || self.action != CapabilityActionId::StrandMove
+            || event.kind != crate::EventKind::StrandMove
+            || self.operation != operation
+            || event.realm_id().as_ref() != Some(&self.realm_id)
+            || self.initiating_actor_id != event.actor_id
+            || event.payload.get("target_space_id")
+                != Some(&Value::String(list_space_id.as_str().to_owned()))
+        {
+            return Err(WireError::Protocol(
+                "List WIP approval does not bind the exact move and List revision".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Apply the canonical `ak.time_tolerance.approval_approved_at.v1` scenario.
+/// Past timestamps are not rejected by this future-only guard.
+pub fn validate_approval_timestamp(
+    approved_at: DateTime<Utc>,
+    verification_time: DateTime<Utc>,
+) -> Result<()> {
+    use arkret_identifiers::{
+        ProtocolTimeToleranceDirection, ProtocolTimeToleranceScenario,
+        protocol_time_tolerance_scenario_descriptor,
+    };
+
+    let scenario = protocol_time_tolerance_scenario_descriptor(
+        ProtocolTimeToleranceScenario::ApprovalApprovedAt,
+    );
+    debug_assert_eq!(
+        scenario.direction,
+        ProtocolTimeToleranceDirection::FutureOnly
+    );
+    let latest = verification_time
+        .checked_add_signed(TimeDelta::milliseconds(scenario.tolerance_ms()))
+        .ok_or_else(|| {
+            WireError::Protocol(
+                "approval verification time cannot represent the registered future bound"
+                    .to_owned(),
+            )
+        })?;
+    if approved_at > latest {
+        return Err(WireError::Protocol(format!(
+            "approval approved_at exceeds the registered future-only bound for {}",
+            scenario.scenario_id
+        )));
+    }
+    Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApprovalSignatureProof {
+    pub verification_method: DidUrl,
+    pub signature: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApprovalSignature {
+    pub input: ApprovalSignatureInput,
+    pub proof: ApprovalSignatureProof,
+}
+
+impl ApprovalSignature {
+    /// Complete shape checks not already enforced by the closed serde carriers
+    /// and typed IDs in approval-signature.schema.json. This establishes no
+    /// signature, historical control, voting qualification, or consumed nonce.
+    pub fn validate(&self) -> Result<()> {
+        if !(22..=256).contains(&self.input.nonce.chars().count()) {
+            return Err(WireError::Protocol(
+                "approval nonce must contain 22..=256 characters".into(),
+            ));
+        }
+        if self.input.request_canonical_digest.digest_suite()?
+            != arkret_canonical::DigestSuite::Sha256
+        {
+            return Err(WireError::Protocol(
+                "approval request digest must use SHA-256".into(),
+            ));
+        }
+        if crate::ServiceOperationId::from_wire(&self.input.operation).is_none() {
+            return Err(WireError::Protocol(
+                "approval operation is not registered".into(),
+            ));
+        }
+        if matches!(self.input.approval_target, ApprovalTarget::Operation {})
+            && !matches!(
+                self.input.operation.as_str(),
+                crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1
+                    | crate::ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1
+            )
+        {
+            return Err(WireError::Protocol(
+                "approval operation target has no registered evidence carrier".into(),
+            ));
+        }
+        if !crate::base64url::base64url_decode(&self.proof.signature).is_ok_and(|bytes| {
+            bytes.len() == 64 && crate::base64url::base64url_encode(bytes) == self.proof.signature
+        }) {
+            return Err(WireError::Protocol(
+                "approval proof must be a canonical bare Ed25519 signature".into(),
+            ));
+        }
+        arkret_canonical::canonical::validate_timestamp_canonical(
+            &arkret_canonical::canonical::format_timestamp_canonical(self.input.approved_at),
+        )?;
+        // Existing canonical numeric validation also checks a directly
+        // constructed List current revision before it can be signed.
+        arkret_canonical::canonical::canonical_json_bytes(self)?;
+        Ok(())
+    }
+}
+
+/// Exact ordered, atomic PCR genesis unit: an identity-root signed
+/// `ak.realm.create` followed by a founding-device signed
+/// `ak.device.authorize`. These Events are replayable only inside this complete
+/// unit and its accepted receipt closure, never as standalone shared-history
+/// Events, and no partial acceptance is permitted.
+// Field declaration order is byte-for-byte the properties order of
+// principal-operations.schema.json#/$defs/pcr_genesis_unit.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.PcrGenesisUnit"))
+)]
+pub struct PcrGenesisUnit {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
+    pub events: [Event; 2],
+}
+
+impl PcrGenesisUnit {
+    pub fn new(create: Event, founding_authorize: Event) -> Result<Self> {
+        let unit = Self {
+            events: [create, founding_authorize],
+        };
+        unit.validate_ordered_envelopes()?;
+        Ok(unit)
+    }
+
+    #[must_use]
+    pub fn create(&self) -> &Event {
+        &self.events[0]
+    }
+
+    #[must_use]
+    pub fn founding_authorize(&self) -> &Event {
+        &self.events[1]
+    }
+
+    pub fn validate_ordered_envelopes(&self) -> Result<()> {
+        let create = self.create();
+        let authorize = self.founding_authorize();
+        if !GenesisGovernance::from_genesis(create)?.is_human() {
+            return Err(WireError::Protocol(
+                "registration-anchor unit is not a Human genesis".into(),
+            ));
+        }
+        if create.kind != crate::EventKind::RealmCreate
+            || authorize.kind != crate::EventKind::DeviceAuthorize
+            || create.actor_id != authorize.actor_id
+            || create.realm_id() != authorize.realm_id()
+            || create.realm_id() != Some(RealmId::from_event_id(&create.event_id))
+            || create.event_id == authorize.event_id
+        {
+            return Err(WireError::Protocol(
+                "PCR genesis unit must be the exact ordered create/authorize pair".to_owned(),
+            ));
+        }
+        for event in &self.events {
+            event.validate_for_submit_structural()?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, bound(deserialize = "Source: Deserialize<'de>"))]
+pub struct MlsCommitJournalEntry<Source = NoRecoverySource> {
+    pub commit_event: Event,
+    pub welcomes: Vec<MlsWelcomeDelivery>,
+    pub idempotency_key: UuidV7,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub recovery_source: Option<Source>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_approval_signatures"
+    )]
+    pub approval_signatures: Option<Vec<ApprovalSignature>>,
+}
+
+/// Frozen local operation, including the idempotency identity. Use the HTTP projection for
+/// transport.
+pub type MlsCommitSubmission<Source = NoRecoverySource> = MlsCommitJournalEntry<Source>;
+
+// The journal retains request identity independently of the canonical HTTP
+// entity. Never serialize a journal entry as the entity or accept its header
+// inside the entity.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    remote = "Self",
+    deny_unknown_fields,
+    bound(deserialize = "Source: Deserialize<'de>")
+)]
+pub struct MlsCommitHttpBody<Source = NoRecoverySource> {
+    pub commit_event: Event,
+    pub welcomes: Vec<MlsWelcomeDelivery>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub recovery_source: Option<Source>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_approval_signatures"
+    )]
+    pub approval_signatures: Option<Vec<ApprovalSignature>>,
+}
+/// Distinguish the two registered HTTP submission carriers. The self
+/// operation requires inline material; a forwarded peer unit carries it only
+/// at the enclosing authority-forward level.
+pub trait MlsCommitHttpSource {
+    const CLIENT_SUBMISSION: bool;
+}
+
+impl MlsCommitHttpSource for NoRecoverySource {
+    const CLIENT_SUBMISSION: bool = true;
+}
+
+impl<Source: MlsCommitHttpSource> MlsCommitHttpBody<Source> {
+    fn validate_material_position(&self) -> Result<()> {
+        if Source::CLIENT_SUBMISSION != self.mls_group_state_material.is_some() {
+            return Err(WireError::Protocol(
+                "invalid MLS group-state material position".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl<Source: Serialize + MlsCommitHttpSource> Serialize for MlsCommitHttpBody<Source> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_material_position()
+            .map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de, Source: Deserialize<'de> + MlsCommitHttpSource> Deserialize<'de>
+    for MlsCommitHttpBody<Source>
+{
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        value
+            .validate_material_position()
+            .map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
+impl<Source: Clone> MlsCommitSubmission<Source> {
+    pub fn http_body(&self) -> MlsCommitHttpBody<Source> {
+        MlsCommitHttpBody {
+            commit_event: self.commit_event.clone(),
+            welcomes: self.welcomes.clone(),
+            recovery_source: self.recovery_source.clone(),
+            mls_group_state_material: self.mls_group_state_material.clone(),
+            approval_signatures: self.approval_signatures.clone(),
+        }
+    }
+}
+impl<Source: MlsCommitHttpSource> MlsCommitHttpBody<Source> {
+    pub fn into_submission(self, key: Option<UuidV7>) -> Result<MlsCommitSubmission<Source>> {
+        self.validate_material_position()?;
+        Ok(MlsCommitSubmission {
+            commit_event: self.commit_event,
+            welcomes: self.welcomes,
+            recovery_source: self.recovery_source,
+            mls_group_state_material: self.mls_group_state_material,
+            approval_signatures: self.approval_signatures,
+            idempotency_key: key
+                .ok_or_else(|| WireError::Protocol("missing Idempotency-Key".into()))?,
+        })
+    }
+}
+
+/// Client submissions cannot carry a Station-issued recovery source.
+/// The service peer carrier specializes the same transport type with its closed source.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum NoRecoverySource {}
+
+impl MlsCommitSubmission<NoRecoverySource> {
+    /// The owning Station binds its independently verified original proof.
+    /// This conversion never alters the producer-signed Event bytes.
+    pub fn for_origin_forward<Source>(
+        self,
+        recovery_source: Option<Source>,
+    ) -> MlsCommitSubmission<Source> {
+        MlsCommitSubmission {
+            commit_event: self.commit_event,
+            welcomes: self.welcomes,
+            idempotency_key: self.idempotency_key,
+            approval_signatures: self.approval_signatures,
+            recovery_source,
+            mls_group_state_material: None,
+        }
+    }
+}
+
+impl<Source> MlsCommitSubmission<Source> {
+    pub fn validate(&self) -> Result<()> {
+        self.commit_event.validate_for_submit_structural()?;
+        if self.commit_event.kind != crate::EventKind::MlsCommit {
+            return Err(WireError::Protocol(
+                "MLS commit submission requires ak.mls.commit".to_owned(),
+            ));
+        }
+        if let Some(votes) = &self.approval_signatures {
+            if votes.is_empty()
+                || self.recovery_source.is_some()
+                || self.commit_event.payload.contains_key("recovery_binding")
+            {
+                return Err(WireError::Protocol(
+                    "invalid approval array for MLS submission".into(),
+                ));
+            }
+            for vote in votes {
+                vote.validate()?;
+                if !matches!(&vote.input.approval_target, ApprovalTarget::Event { .. })
+                    || vote.input.operation
+                        != crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1
+                {
+                    return Err(WireError::Protocol(
+                        "MLS approval must target the original Event submit".into(),
+                    ));
+                }
+            }
+        }
+        if self.welcomes.len() > 1000 {
+            return Err(WireError::Protocol(
+                "MLS commit submission exceeds 1000 Welcome deliveries".to_owned(),
+            ));
+        }
+        if !self
+            .welcomes
+            .windows(2)
+            .all(|pair| pair[0].welcome_id < pair[1].welcome_id)
+        {
+            return Err(WireError::Protocol(
+                "MLS Welcome deliveries must be sorted and unique by welcome_id".to_owned(),
+            ));
+        }
+        for welcome in &self.welcomes {
+            welcome.validate_shape()?;
+            if welcome.effective_scope != self.commit_event.scope_ref
+                || welcome.commit_event_ref != self.commit_event.event_id
+            {
+                return Err(WireError::Protocol(
+                    "MLS Welcome delivery must bind the exact submitted commit Event and scope"
+                        .to_owned(),
+                ));
+            }
+        }
+        Ok(())
+    }
+}

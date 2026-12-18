@@ -67,7 +67,7 @@ pub struct Sidecar {
     pub encryption_mode: SidecarEncryptionMode,
 }
 
-pub use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
+use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
 
 impl Sidecar {
     pub fn validate_shape(&self) -> Result<()> {
@@ -115,9 +115,10 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
         let event = &original.event;
         event.validate_for_accepted_structural()?;
         let suite = reference.event_id.digest_suite_code().digest_suite();
-        let payload = crate::events_payloads::RealmCreatePayload::deserialize(
-            serde_json::to_value(&event.payload)?,
-        )?;
+        let payload =
+            arkret_models_kernel::events_payloads::realm::RealmCreatePayload::deserialize(
+                serde_json::to_value(&event.payload)?,
+            )?;
         event.verify_event_id_matches_content_with_digest_suite(suite)?;
         payload.object.validate()?;
         if !event.is_sidecar_genesis()

@@ -28,6 +28,7 @@ pub struct AppletDidMethodVersionEvidence {
     )]
     pub version_id: Option<String>,
     #[serde(
+        default,
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]

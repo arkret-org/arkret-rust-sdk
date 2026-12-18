@@ -9,14 +9,14 @@ use arkret_identity::VerifiedSubmission;
 use arkret_models_applet::exact_current_state::{
     ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
-use arkret_models_collaboration::authority_commit::{
-    SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
-};
 use arkret_models_crypto::{KeyPackagesClaimQueryRequestBody, KeyPackagesClaimResponseBody};
 use arkret_models_discovery::StationConnectionBinding;
 use arkret_models_identity::CurrentPrincipalResponseBody;
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
+};
+use arkret_models_kernel::authority_commit::{
+    SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
 };
 use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,

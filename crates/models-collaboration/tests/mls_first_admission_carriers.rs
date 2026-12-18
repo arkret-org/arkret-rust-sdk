@@ -1,6 +1,6 @@
 //! First-admission usage gates do not restrict historical source decoding.
 
-use arkret_models_collaboration::authority_commit::{
+use arkret_models_kernel::authority_commit::{
     AuthorityForwardBranch, CommittedEventSubmission, MlsGroupStateMaterial,
     PeerAuthorityForwardEventRequestBody, PeerAuthorityForwardMlsRequestBody,
     SelfAuthoritySubmitRequestBody,

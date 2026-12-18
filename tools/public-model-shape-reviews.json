@@ -55,7 +55,7 @@
       "owners": [
         "crates/models-applet/src/applet/configuration.rs::AppletConfigurationSignature",
         "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptProof",
-        "crates/wire/src/authority_commit.rs::ApprovalSignatureProof"
+        "crates/wire/src/authority_commit/admission.rs::ApprovalSignatureProof"
       ],
       "reason": "An approval signature covers the approval domain transcript and must resolve through approver_did at approved_at. Applet configuration verification authenticates the configuration transcript and its registered key instead. The erasure proof authenticates the immutable receipt excluding proofs, with each signer checked at issue time and at least one issuer-controlled signature."
     },

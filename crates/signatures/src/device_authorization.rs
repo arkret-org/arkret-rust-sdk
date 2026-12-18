@@ -1,4 +1,4 @@
-use arkret_models_collaboration::events_payloads::DeviceAuthorizePayload;
+use arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizePayload;
 
 use crate::proof::PublicKeyMaterial;
 use crate::{Error, Result, verify_detached_ed25519_signature};
@@ -54,13 +54,13 @@ pub fn verify_realm_device_authorize_possession(
 }
 
 fn device_authorize_signature_value(
-    value: &arkret_models_collaboration::events_payloads::SignatureMaterial,
+    value: &arkret_models_kernel::events_payloads::signature::SignatureMaterial,
 ) -> Result<&str> {
     match value {
-        arkret_models_collaboration::events_payloads::SignatureMaterial::NonEmptyString(value) => {
-            Some(value.as_str())
-        }
-        arkret_models_collaboration::events_payloads::SignatureMaterial::Variant1(value) => {
+        arkret_models_kernel::events_payloads::signature::SignatureMaterial::NonEmptyString(
+            value,
+        ) => Some(value.as_str()),
+        arkret_models_kernel::events_payloads::signature::SignatureMaterial::Variant1(value) => {
             value.get("signature").and_then(serde_json::Value::as_str)
         }
     }

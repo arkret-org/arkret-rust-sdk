@@ -257,7 +257,7 @@
     "common-ids.schema.json#/$defs/realm_actor": "arkret_wire::ActorId",
     "common-ids.schema.json#/$defs/device_id": "arkret_wire::DeviceId",
     "common-ids.schema.json#/$defs/stream_commit_id": "arkret_wire::StreamCommitId",
-    "authority-commit-operations.schema.json#/$defs/historical_producer_signer_fact": "arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact",
+    "authority-commit-operations.schema.json#/$defs/historical_producer_signer_fact": "arkret_models_kernel::authority_commit::HistoricalProducerSignerFact",
     "realm-actor-material.schema.json#/$defs/event_material": "crate::RealmActorBackupEventMaterial",
     "identity-resolution.schema.json#/$defs/authenticated_service_resolution": "arkret_models_identity::AuthenticatedServiceResolution",
     "realm-authority-handoff.schema.json": "arkret_wire::RealmAuthorityHandoff",
@@ -278,7 +278,7 @@
     "keys-operations.schema.json#/$defs/keys_backups_unlock_challenge": "arkret_models_crypto::KeysBackupsUnlockChallenge",
     "keys-operations.schema.json#/$defs/backup_active_series_pointer": "arkret_models_crypto::BackupActiveSeriesPointer",
     "key-backup.schema.json": "arkret_models_crypto::KeyBackup",
-    "key-backup-active-series.schema.json": "arkret_models_collaboration::events_payloads::KeyBackupActiveSeries",
+    "key-backup-active-series.schema.json": "arkret_models_kernel::events_payloads::key_backup::KeyBackupActiveSeries",
     "realm-actor.schema.json#/$defs/content_backup_recipient/properties/hpke_suite": "arkret_models_crypto::ContentBackupRecipientHpkeSuite",
     "current-state.schema.json#/$defs/realm_actor_key_backup_active_series_selector/properties/kind": "arkret_models_collaboration::RealmActorKeyBackupActiveSeriesSelectorKind",
     "current-state.schema.json#/$defs/realm_actor_key_backup_active_series_selector/properties/backup_kind": "arkret_models_collaboration::RealmActorKeyBackupActiveSeriesSelectorBackupKind",
@@ -331,7 +331,7 @@
     "agent-operations.schema.json#/$defs/agent_participation_view/properties/next_replace_input": "arkret_models_identity::ParticipationNextReplaceInput",
     "authority-commit-operations.schema.json#/$defs/client_mls_commit_submission": "arkret_wire::MlsCommitHttpBody",
     "mls-commit-submission.schema.json": "crate::content_history::PeerMlsCommitSubmission",
-    "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact": "arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact",
+    "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact": "arkret_wire::OrganizationGenesisSignerFact",
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage": "crate::sidecar::SidecarParticipantAuthorityPreimage",
     "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items": "crate::sidecar::SidecarParticipantAuthorityAgent",
     "keys-operations.schema.json#/$defs/sidecar_backup_series_context_response_body": "arkret_models_crypto::realm_actor_content_backup::SidecarBackupSeriesContextResponseBody",
@@ -16853,7 +16853,7 @@
               "authorization_binding_kind": {
                 "name": "authorization_binding_kind",
                 "visibility": "pub",
-                "type": "arkret_models_collaboration::events_payloads::DeviceAuthorizationBindingKind",
+                "type": "arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizationBindingKind",
                 "attributes": []
               },
               "not_before": {
@@ -16875,7 +16875,7 @@
               "scopes": {
                 "name": "scopes",
                 "visibility": "pub",
-                "type": "arkret_models_collaboration::events_payloads::AppletManagedDeviceScopes",
+                "type": "arkret_models_kernel::events_payloads::device_identity::AppletManagedDeviceScopes",
                 "attributes": []
               },
               "applet_id": {
@@ -16887,7 +16887,7 @@
               "device_signature": {
                 "name": "device_signature",
                 "visibility": "pub",
-                "type": "arkret_models_collaboration::events_payloads::SignatureMaterial",
+                "type": "arkret_models_kernel::events_payloads::signature::SignatureMaterial",
                 "attributes": []
               },
               "device_authorize_event_id": {
@@ -19562,7 +19562,7 @@
               "record": {
                 "name": "record",
                 "visibility": "pub",
-                "type": "arkret_models_collaboration::events_payloads::KeyBackupActiveSeries",
+                "type": "arkret_models_kernel::events_payloads::key_backup::KeyBackupActiveSeries",
                 "attributes": []
               },
               "source_ref": {
@@ -19666,7 +19666,7 @@
               "producer_signer_fact": {
                 "name": "producer_signer_fact",
                 "visibility": "pub",
-                "type": "Option<arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact>",
+                "type": "Option<arkret_models_kernel::authority_commit::HistoricalProducerSignerFact>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Object)))]"
@@ -20106,7 +20106,7 @@
               "producer_signer_fact": {
                 "name": "producer_signer_fact",
                 "visibility": "pub",
-                "type": "arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact",
+                "type": "arkret_models_kernel::authority_commit::HistoricalProducerSignerFact",
                 "attributes": [
                   "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = Object)))]"
                 ]
@@ -21677,7 +21677,7 @@
       "reason": "The established hand-written carrier owns transport validation or domain semantics; the exact member set and decimal coordinate serializers remain checked against this canonical schema."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MlsGroupValue",
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::MlsGroupValue",
       "schema": "current-state.schema.json#/$defs/mls_group_value",
       "category": "domain_semantics",
       "reason": "The established hand-written carrier owns transport validation or domain semantics; the exact member set and decimal coordinate serializers remain checked against this canonical schema."
@@ -23932,109 +23932,109 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::DetachedObjectSignature",
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::DetachedObjectSignature",
       "schema": "detached-object-signature.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::CalendarMetadataContext",
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::CalendarMetadataContext",
       "schema": "current-state.schema.json#/$defs/calendar_metadata_context",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::CalendarScheduleSourceValue",
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::CalendarScheduleSourceValue",
       "schema": "current-state.schema.json#/$defs/calendar_schedule_source_value",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle",
+      "rust_type": "crates/wire/src/authority_commit/realm_authority.rs::RealmAuthorityBundle",
       "schema": "realm-authority-bundle.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::RealmStateSnapshot",
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
       "schema": "realm-state-snapshot.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MlsWelcomeDelivery",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsWelcomeDelivery",
       "schema": "mls-welcome-delivery.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::EventAdmissionSubmission",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::EventAdmissionSubmission",
       "schema": "service-operation-dtos.schema.json#/$defs/EventAdmissionSubmission",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ApprovalSignatureInput",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ApprovalSignatureInput",
       "schema": "approval-signature.schema.json#/$defs/approval_signature_input",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ApprovalSignatureProof",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ApprovalSignatureProof",
       "schema": "approval-signature.schema.json#/$defs/approval_signature_proof",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ApprovalSignature",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ApprovalSignature",
       "schema": "approval-signature.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::PcrGenesisUnit",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::PcrGenesisUnit",
       "schema": "principal-operations.schema.json#/$defs/pcr_genesis_unit",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MlsCommitHttpBody",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsCommitHttpBody",
       "schema": "authority-commit-operations.schema.json#/$defs/client_mls_commit_submission",
       "category": "domain_semantics",
       "reason": "Retain the existing generic MlsCommitSubmission declaration. Its default NoRecoverySource client specialization owns this source-absent schema view; the existing PeerMlsCommitSubmission alias retains ContentRecoverySource through the base schema. No second DTO or duplicate fields are generated."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::MemberStateValue",
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::MemberStateValue",
       "schema": "current-state.schema.json#/$defs/member_state_value",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::EventDisclosure",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::EventDisclosure",
       "schema": "service-operation-dtos.schema.json#/$defs/EventDisclosure",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::CommittedEventRef",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::CommittedEventRef",
       "schema": "authority-commit-operations.schema.json#/$defs/committed_event_ref",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::StreamScanResponseBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::StreamScanResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/stream_scan_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadableFloor",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::ReadableFloor",
       "schema": "authority-commit-operations.schema.json#/$defs/readable_floor",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::RealmAuthorityBundleRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::RealmAuthorityBundleRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/realm_authority_bundle_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -24306,7 +24306,7 @@
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorPosition",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ReadCursorPosition",
       "schema": "read-cursor.schema.json#/$defs/position",
       "category": "domain_semantics",
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
@@ -24358,7 +24358,7 @@
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::StreamScanRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::StreamScanRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/stream_scan_request_body",
       "manual_map": true,
       "category": "domain_semantics",
@@ -24602,7 +24602,7 @@
       "reason": "Retain the unique SDK definition of the existing Organization DID metadata with typed canonical timestamps and whole-value threshold, unique Service and validity invariants; no downstream protocol DTO is permitted."
     },
     {
-      "rust_type": "crates/models-kernel/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
+      "rust_type": "crates/wire/src/authority_commit/organization_genesis.rs::OrganizationGenesisSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/organization_genesis_signer_fact",
       "category": "domain_semantics",
       "reason": "The native Org source owns role XOR, bounded original evidence, exact Event/Commit binding and the existing fact digest. Retain this SDK owner with the shared exact field-set/scalar-encoding gate; generated models must not duplicate it."
@@ -25106,7 +25106,7 @@
       "reason": "AgentRuntimeKeyClaimProof: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ReadCursorMarker",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::ReadCursorMarker",
       "schema": "read-cursor-operations.schema.json#/$defs/read_cursor_marker",
       "category": "domain_semantics",
       "reason": "ReadCursorMarker: Preserve the read cursor projection and typed stream position in the wire crate."
@@ -25184,19 +25184,19 @@
       "reason": "Handwritten PairingProofContext retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::SnapshotHeadRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::SnapshotHeadRequestBody",
       "schema": "authority-commit-operations.schema.json#/$defs/snapshot_head_request_body",
       "category": "domain_semantics",
       "reason": "Handwritten SnapshotHeadRequestBody retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::EffectiveGrantsRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::EffectiveGrantsRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/EffectiveGrantsRequestBody",
       "category": "domain_semantics",
       "reason": "Handwritten EffectiveGrantsRequestBody retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit.rs::ServiceRegistrationResolveRequestBody",
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::ServiceRegistrationResolveRequestBody",
       "schema": "service-operation-dtos.schema.json#/$defs/ServiceRegistrationResolveRequestBody",
       "category": "domain_semantics",
       "reason": "Handwritten ServiceRegistrationResolveRequestBody retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
@@ -25338,17 +25338,18 @@
       "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_proposal",
       "category": "domain_semantics",
       "reason": "The signer validates generation, subject, lifetime, candidate digest and proof before countersigning the exact seven-field proposal. Its explicit wire conversion is checked against the same closed schema."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalDeliveryAuthority",
+      "schema": "signal-stream-frame.schema.json#/$defs/delivery_authority",
+      "category": "domain_semantics",
+      "reason": "Retain the handwritten recipient and envelope binding methods over the complete closed Signal delivery authority schema."
     }
   ],
   "retained_exemptions": [
     {
       "rust_type": "crates/models-identity/src/handle.rs::Handle",
       "reason": "struct-level serde conversion/transparent representation is not an object field set",
-      "category": "domain_semantics"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalDeliveryAuthority",
-      "reason": "This closed Rust projection admits product Signal delivery authority and rejects call_invitation material. The schema delivery_authority union additionally permits an invitation delivery view, which this product projection does not implement; serde(deny_unknown_fields) prevents silently accepting that unsupported material.",
       "category": "domain_semantics"
     }
   ]

@@ -66,10 +66,10 @@ impl AgentProvisionRequestBody {
     /// Check the two original Events and the requested-scope commitment. Signature
     /// authority and uniqueness on the owning Station remain admission checks.
     pub fn validate(&self) -> Result<()> {
+        use arkret_models_kernel::events_payloads::realm::{RealmCreatePayload, RealmPurpose};
         use arkret_wire::{EventKind, ScopeRef};
 
         use crate::events_payloads::agent::AgentProvisionPayload;
-        use crate::events_payloads::{RealmCreatePayload, RealmPurpose};
         let declaration = &self.provision_event.event;
         let genesis = &self.genesis_event.event;
         let bad = || {
@@ -160,7 +160,7 @@ pub use AgentProvisionResponseBody as AgentProvisionComplete;
 
 impl AgentProvisionResponseBody {
     pub fn validate_for_request(&self, request: &AgentProvisionRequestBody) -> Result<()> {
-        let creation: crate::events_payloads::RealmCreatePayload =
+        let creation: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
             serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
         if self.did != request.did
             || self.agent_id != request.agent_id

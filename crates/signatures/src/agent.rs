@@ -1186,7 +1186,7 @@ pub fn sign_agent_birth_anchor(
     controller: &AccountId,
     salt: &arkret_wire::GenesisSalt,
     scope: &Hash,
-) -> Result<arkret_models_collaboration::events_payloads::BirthAnchorAssertion> {
+) -> Result<arkret_models_kernel::events_payloads::realm::BirthAnchorAssertion> {
     let multibase =
         arkret_canonical::ed25519_pubkey_to_did_key_multibase(key.verifying_key().as_bytes());
     if agent_id.as_str() != format!("ak:did_core:key:{multibase}") {
@@ -1197,7 +1197,7 @@ pub fn sign_agent_birth_anchor(
     let message = agent_birth_transcript(agent_id, controller, salt, scope)?;
     let signature = arkret_canonical::base64url_encode(key.sign(&message).to_bytes());
     Ok(
-        arkret_models_collaboration::events_payloads::BirthAnchorAssertion {
+        arkret_models_kernel::events_payloads::realm::BirthAnchorAssertion {
             signature_algorithm: "Ed25519".into(),
             requested_scope_digest: scope.clone(),
             signature: Base64UrlString::new(signature)
@@ -1234,7 +1234,7 @@ fn agent_birth_transcript(
 /// Verify the detached assertion against the birth DID's embedded public key.
 /// The caller supplies the initial scope commitment from the controller's declaration.
 pub fn verify_agent_birth_anchor(
-    proof: &arkret_models_collaboration::events_payloads::BirthAnchorAssertion,
+    proof: &arkret_models_kernel::events_payloads::realm::BirthAnchorAssertion,
     agent_id: &DidCoreId,
     controller: &AccountId,
     salt: &arkret_wire::GenesisSalt,
@@ -1265,7 +1265,7 @@ pub fn verify_agent_birth_anchor(
 /// Verify the immutable birth commitment from the original Agent PCR genesis
 /// alone. This does not authenticate the separate controller producer proof.
 pub fn verify_agent_genesis_birth(genesis: &Event) -> Result<()> {
-    use arkret_models_collaboration::events_payloads::{RealmCreatePayload, RealmPurpose};
+    use arkret_models_kernel::events_payloads::realm::{RealmCreatePayload, RealmPurpose};
     let invalid = || Error::Protocol("invalid portable Agent genesis birth anchor".into());
     let agent = genesis.actor_id.as_account_id().ok_or_else(invalid)?;
     let controller = genesis
@@ -1331,7 +1331,7 @@ pub fn verify_agent_provision(
         .actor_id
         .as_account_id()
         .ok_or_else(|| Error::Protocol("Agent controller Account missing".into()))?;
-    let payload: arkret_models_collaboration::events_payloads::RealmCreatePayload =
+    let payload: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
         serde_json::from_value(serde_json::to_value(&request.genesis_event.event.payload)?)?;
     let scope = agent_requested_scope_digest(
         &request.agent_id,

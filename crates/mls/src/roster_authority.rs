@@ -69,7 +69,7 @@ pub fn verify_mls_roster_recovery_record(
     let base_payload = serde_json::to_value(&accepted_base.event.payload)?;
     let (base_group, base_epoch, base_info, base_tree) = match accepted_base.event.kind {
         arkret_wire::EventKind::MlsGenesis => {
-            let genesis: arkret_models_collaboration::events_payloads::MlsGenesisPayload =
+            let genesis: arkret_models_kernel::events_payloads::mls::MlsGenesisPayload =
                 serde_json::from_value(base_payload)?;
             (
                 genesis.mls_group_id()?,

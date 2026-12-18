@@ -242,3 +242,38 @@ mod tests {
         assert!(error.to_string().contains("event-not-typed"), "{error}");
     }
 }
+
+// A structurally valid proofless Service resolution for shape-only fixtures.
+// It does not authenticate a real governor or authorize any network route.
+pub fn structural_service_resolution() -> crate::AuthenticatedServiceResolution {
+    let did = crate::Did::new("did:web:structural-fixture.example").unwrap();
+    let document = crate::W3cDidDocument::new(
+        did.clone(),
+        "#test",
+        arkret_canonical::ed25519_pubkey_to_did_key_multibase(&[9; 32]),
+    );
+    let digest = crate::did_document::normalized_did_document_digest(&document).unwrap();
+    let version = format!(
+        "synthetic-jcs-sha256:{}",
+        digest.as_str().trim_start_matches("sha256:")
+    );
+    crate::AuthenticatedServiceResolution {
+        service_id: crate::project_did_to_core_id(&did).unwrap(),
+        service_kind: "station".into(),
+        method_history_evidence: crate::ResolutionMethodHistoryEvidence::DidWebDocument {
+            boundary: crate::ResolutionMethodEvidenceBoundary {
+                from_method_history_head: digest.to_string(),
+                from_version_id: version.clone(),
+                to_method_history_head: digest.to_string(),
+                to_version_id: version,
+            },
+            evidence: crate::DidBindingEvidenceReceipt {
+                kind: crate::DidBindingEvidenceKind::AkDidBindingEvidenceV1,
+                method: "web".into(),
+                document_digest: digest,
+                method_proofs: Vec::new(),
+            },
+        },
+        normalized_did_document: document.try_into().unwrap(),
+    }
+}

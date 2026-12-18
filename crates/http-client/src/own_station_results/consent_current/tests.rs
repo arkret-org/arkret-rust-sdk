@@ -136,12 +136,12 @@ fn organization_genesis(
     station: &ServiceIdentityFixture,
 ) -> (
     CommittedEventFullView,
-    arkret_models_collaboration::authority_commit::OrganizationGenesisSignerFact,
+    arkret_models_kernel::authority_commit::OrganizationGenesisSignerFact,
 ) {
-    use arkret_models_collaboration::authority_commit::{
+    use arkret_models_kernel::authority_commit::{
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody,
     };
-    use arkret_models_collaboration::events_payloads::realm::{RealmGenesis, RealmPurpose};
+    use arkret_models_kernel::events_payloads::realm::{RealmGenesis, RealmPurpose};
     use arkret_signatures::Ed25519DetachedJwsSigner;
     use arkret_wire::{
         ApprovalContext, ApprovalSignature, ApprovalSignatureInput, ApprovalSignatureProof,
@@ -543,9 +543,9 @@ fn verified_nonhuman(station: &ServiceIdentityFixture) -> (VerifiedRealmAuthorit
         realm_id: realm,
         genesis_event: full.event,
         genesis_commit: full.commit,
-        producer_signer_fact: Some(serde_json::to_value(fact).unwrap()),
+        producer_signer_fact: Some(fact),
         authority_transitions: vec![],
-        current_route_record: serde_json::to_value(&station.resolution).unwrap(),
+        current_route_record: station.resolution.clone(),
         current_assertion: assertion,
     };
     let keys = RealmAuthorityKeyMap::new().with_key(

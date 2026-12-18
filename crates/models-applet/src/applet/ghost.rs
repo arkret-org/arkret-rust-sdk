@@ -16,8 +16,8 @@ pub struct GhostExternalTuple {
     pub external_id: String,
 }
 
-impl From<&arkret_models_collaboration::events_payloads::GhostExternalRef> for GhostExternalTuple {
-    fn from(value: &arkret_models_collaboration::events_payloads::GhostExternalRef) -> Self {
+impl From<&arkret_models_kernel::events_payloads::realm::GhostExternalRef> for GhostExternalTuple {
+    fn from(value: &arkret_models_kernel::events_payloads::realm::GhostExternalRef) -> Self {
         Self {
             protocol: value.protocol.clone(),
             instance_id: value.instance_id.clone(),

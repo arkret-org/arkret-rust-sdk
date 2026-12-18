@@ -6,7 +6,7 @@ use arkret_models_applet::{
     RealmActorArchiveInventoryEntry, RealmActorArchiveInventoryManifest,
     realm_actor_selector_subject, validate_realm_actor_current_writer,
 };
-use arkret_models_collaboration::events_payloads::KeyBackupActiveSeries;
+use arkret_models_kernel::events_payloads::key_backup::KeyBackupActiveSeries;
 use arkret_schema_conformance::spec_json_artifact;
 use arkret_wire::{
     ActorId, CurrentSelector, DidCoreId, Event, EventId, EventKind, GrantId, RealmActorBackupKind,

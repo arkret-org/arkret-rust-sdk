@@ -1,9 +1,9 @@
-use arkret_models_collaboration::events_payloads::{
+use arkret_models_identity::ResolutionCommitment;
+use arkret_models_identity::handle::HandleVisibility;
+use arkret_models_kernel::events_payloads::realm::{
     FoundingDeviceDescriptor, FoundingDeviceHpkeKeyAlgorithm, FoundingDeviceKeyAlgorithm,
     FoundingDeviceKeyPurpose, RealmCreatePayload, RealmPurpose,
 };
-use arkret_models_identity::ResolutionCommitment;
-use arkret_models_identity::handle::HandleVisibility;
 use arkret_wire::{
     AccountId, ActorId, AuthorizationRef, DeviceId, Did, DidCoreId, DidUrl, Discoverability,
     EventKind, GenesisSalt, Hash, HistoryAccess, JoinRule, NonEmptyString, ProducerEventProof,
@@ -180,7 +180,7 @@ fn identity_creation_packages_two_signed_events_without_event_predecessors() {
 }
 
 // Exact signed origin from the independently generated portable Agent KAT.
-fn birth_proof() -> arkret_models_collaboration::events_payloads::BirthAnchorAssertion {
+fn birth_proof() -> arkret_models_kernel::events_payloads::realm::BirthAnchorAssertion {
     serde_json::from_str(r#"{"signature_algorithm":"Ed25519","requested_scope_digest":"sha256:232f96e352df7180afc47378493d372edfaa4d69b6443ec61db36fbcbe9556af","signature":"Z7jh451m3uFx9SY-zz4A0AVg1NtBncs8b8_WbalCTsZK6MoxeEO79Z4U2YqvSiQ1FVZB5aO8GYXb3IPI1_N8Ag"}"#).unwrap()
 }
 fn agent_create_input(executed_by: ActorId) -> AgentPcrCreateEventInput {

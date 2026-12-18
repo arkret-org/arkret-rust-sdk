@@ -297,7 +297,7 @@ fn route_document(did: &str, key: &SigningKey) -> W3cDidDocument {
     .unwrap()
 }
 
-fn route_record(did: &str, key: &SigningKey) -> serde_json::Value {
+fn route_record(did: &str, key: &SigningKey) -> AuthenticatedServiceResolution {
     let resolution = crate::build_authenticated_did_web_service_resolution(
         core_id(did),
         "station".to_owned(),
@@ -305,7 +305,7 @@ fn route_record(did: &str, key: &SigningKey) -> serde_json::Value {
         now(),
     )
     .unwrap();
-    serde_json::to_value(&resolution).unwrap()
+    resolution
 }
 
 struct Chain {
@@ -335,7 +335,7 @@ fn chain_with_station_sources(
     purpose: &str,
     station_a: &str,
     station_b: &str,
-    current_route_record: serde_json::Value,
+    current_route_record: AuthenticatedServiceResolution,
 ) -> Chain {
     let key_a = signing_key(0xA1);
     let key_b = signing_key(0xB2);
@@ -2133,7 +2133,7 @@ fn assert_fixed_station_endpoint_and_key_updates(purpose: &str) {
             now(),
         )
         .unwrap();
-        chain.bundle.current_route_record = serde_json::to_value(resolution).unwrap();
+        chain.bundle.current_route_record = resolution.clone();
         chain.bundle.current_assertion.signature = sign_detached_object(
             &canonical::unsigned_value(&chain.bundle.current_assertion, &["signature"]).unwrap(),
             DetachedSignatureContext::RealmAuthorityCurrentAssertion,
@@ -2214,11 +2214,9 @@ fn non_organization_public_bundle_omits_and_rejects_the_new_fact() {
     let mut with_null = original;
     with_null["producer_signer_fact"] = serde_json::Value::Null;
     assert!(serde_json::from_value::<RealmAuthorityBundle>(with_null).is_err());
-    let mut with_fact = chain.bundle.clone();
-    with_fact.producer_signer_fact = Some(serde_json::json!({}));
-    let error = with_fact.validate_shape().unwrap_err();
-    assert!(error.to_string().contains("only an Org bundle"), "{error}");
-    assert!(verify_realm_authority_bundle(&with_fact, &freshness(), &chain.keys).is_err());
+    let mut with_fact = serde_json::to_value(&chain.bundle).unwrap();
+    with_fact["producer_signer_fact"] = serde_json::json!({});
+    assert!(serde_json::from_value::<RealmAuthorityBundle>(with_fact).is_err());
 }
 
 #[test]
@@ -2326,7 +2324,7 @@ mod cleanup_delivery {
                 "collaboration",
                 old_did.as_str(),
                 new_did.as_str(),
-                serde_json::to_value(&current).unwrap(),
+                current.clone(),
             );
             let authority = verify(&chain).unwrap();
             assert_eq!(authority.current_service_id(), &current.service_id);
@@ -2738,7 +2736,7 @@ mod cleanup_delivery {
             });
         f.chain.bundle.current_assertion.current_generation = 2;
         f.chain.bundle.current_assertion.current_service_id = f.original.service_id.clone();
-        f.chain.bundle.current_route_record = serde_json::to_value(&f.original).unwrap();
+        f.chain.bundle.current_route_record = f.original.clone();
         f.chain.bundle.current_assertion.realm_stream_head = CommitStreamHead {
             stream_ref: latest_commit.stream_ref.clone(),
             stream_position: 4,

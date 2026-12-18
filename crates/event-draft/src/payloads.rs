@@ -54,7 +54,7 @@ pub struct StrandCreateObject {
     pub updated_at: Option<DateTime<Utc>>,
 }
 
-impl arkret_models_collaboration::events_payloads::ProtocolCreateObject for StrandCreateObject {}
+impl arkret_models_kernel::events_payloads::object::ProtocolCreateObject for StrandCreateObject {}
 
 impl StrandCreateObject {
     /// Build a create input. There is no id parameter — see [`Self::id`].

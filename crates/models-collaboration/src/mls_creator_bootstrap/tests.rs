@@ -13,8 +13,8 @@ fn fixture_intent(independent: bool) -> MlsCreatorBootstrapIntent {
     ));
     let timestamp = Utc.with_ymd_and_hms(2026, 10, 1, 0, 0, 0).unwrap();
     let payload = {
-        let genesis = crate::events_payloads::RealmGenesis::new(
-            crate::events_payloads::RealmPurpose::Collaboration,
+        let genesis = arkret_models_kernel::events_payloads::realm::RealmGenesis::new(
+            arkret_models_kernel::events_payloads::realm::RealmPurpose::Collaboration,
             arkret_wire::GenesisSalt::new(arkret_canonical::base64url_encode(
                 [if independent { 6 } else { 5 }; 32],
             ))
@@ -29,7 +29,10 @@ fn fixture_intent(independent: bool) -> MlsCreatorBootstrapIntent {
             None,
         )
         .unwrap();
-        serde_json::to_value(crate::events_payloads::RealmCreatePayload::new(genesis)).unwrap()
+        serde_json::to_value(
+            arkret_models_kernel::events_payloads::realm::RealmCreatePayload::new(genesis),
+        )
+        .unwrap()
     };
     let mut create = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.realm.create",
@@ -381,7 +384,7 @@ fn accepted_create(
         genesis_commit: root_commit.clone(),
         producer_signer_fact: None,
         authority_transitions: vec![],
-        current_route_record: json!({}),
+        current_route_record: arkret_wire::test_support::structural_service_resolution(),
         current_assertion: RealmAuthorityCurrentAssertion {
             realm_id,
             current_generation: 0,
@@ -753,7 +756,7 @@ fn epoch_zero_fixture(
         .unwrap()
     };
     let at = evidence.creator_authority.verified_at();
-    let payload = crate::events_payloads::MlsGenesisPayload {
+    let payload = arkret_models_kernel::events_payloads::mls::MlsGenesisPayload {
         cipher_suite: arkret_wire::NonEmptyString::new(
             arkret_wire::generated::security_strings::MLS_CIPHERSUITES
                 .iter()
@@ -764,14 +767,18 @@ fn epoch_zero_fixture(
         .unwrap(),
         group_info_ref: blob(&public),
         ratchet_tree_ref: blob(&tree),
-        creator_leaf_authority: crate::events_payloads::MlsGenesisCreatorLeafAuthority {
-            leaf_signature_key_base64url: arkret_wire::Base64UrlString::new(
-                arkret_canonical::base64url::base64url_encode([3; 32]),
-            )
-            .unwrap(),
-            endpoint: intent.creator_endpoint().clone(),
-            authorization_event_ref: evidence.creator_authority.authorization_event_ref().clone(),
-        },
+        creator_leaf_authority:
+            arkret_models_kernel::events_payloads::mls::MlsGenesisCreatorLeafAuthority {
+                leaf_signature_key_base64url: arkret_wire::Base64UrlString::new(
+                    arkret_canonical::base64url::base64url_encode([3; 32]),
+                )
+                .unwrap(),
+                endpoint: intent.creator_endpoint().clone(),
+                authorization_event_ref: evidence
+                    .creator_authority
+                    .authorization_event_ref()
+                    .clone(),
+            },
         governance_binding: evidence.governance_binding.clone(),
     };
     let event = arkret_wire::test_support::raw_event_for_actor_at(
@@ -903,10 +910,11 @@ fn own_creator_cut(
     arkret_wire::RealmStateSnapshot,
 ) {
     let mut snapshot = absence_snapshot(native);
-    let payload: crate::events_payloads::RealmCreatePayload = serde_json::from_value(
-        serde_json::to_value(&native.authority_root().unwrap().genesis_event.payload).unwrap(),
-    )
-    .unwrap();
+    let payload: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
+        serde_json::from_value(
+            serde_json::to_value(&native.authority_root().unwrap().genesis_event.payload).unwrap(),
+        )
+        .unwrap();
     snapshot
         .current_state_entries
         .push(arkret_wire::CurrentState::Value {

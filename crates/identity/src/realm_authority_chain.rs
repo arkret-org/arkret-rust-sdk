@@ -958,12 +958,7 @@ fn verify_route_record(
     bundle: &RealmAuthorityBundle,
     now: DateTime<Utc>,
 ) -> ChainResult<AuthenticatedServiceResolution> {
-    let resolution: AuthenticatedServiceResolution =
-        serde_json::from_value(bundle.current_route_record.clone()).map_err(|error| {
-            E::MaterialIncomplete(format!(
-                "current_route_record is not an authenticated service resolution: {error}"
-            ))
-        })?;
+    let resolution = bundle.current_route_record.clone();
     resolution
         .validate_shape(&bundle.current_assertion.current_service_id, now)
         .map_err(|error| E::RouteMismatch(error.to_string()))?;

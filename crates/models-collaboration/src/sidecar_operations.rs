@@ -61,7 +61,7 @@ impl SidecarEnsureJournalEntry {
         let create = &self.create_event;
         let main = &self.main_strand_event;
         let realm_id = RealmId::from_event_id(&create.event_id);
-        let genesis: crate::events_payloads::RealmCreatePayload =
+        let genesis: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
             serde_json::from_value(serde_json::to_value(&create.payload)?)?;
         genesis.object.validate()?;
         let strand: crate::events_payloads::StrandCreatePayload =
@@ -137,7 +137,7 @@ impl SidecarEnsureResponseBody {
             }
             Self::Existing { existing } => {
                 existing.validate()?;
-                let payload: crate::events_payloads::RealmCreatePayload =
+                let payload: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
                     serde_json::from_value(serde_json::to_value(&request.create_event.payload)?)?;
                 if request.create_event.actor_id.as_account_id()
                     != Some(&existing.sidecar.controller_account_id)

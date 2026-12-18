@@ -1,8 +1,10 @@
 //! Carrier/response shape tests only, not RFC or authenticated G acceptance.
 use arkret_models_collaboration::authority_commit::{
+    PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
+};
+use arkret_models_kernel::authority_commit::{
     AuthorityForwardBranch, ForwardedAuthorityResponseBody, MlsGroupStateMaterial,
     PeerAuthorityForwardMlsRequestBody, PeerAuthorityForwardResponseBody,
-    PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
 };
 use arkret_wire::{AuthorityRejectionStatus, AuthoritySubmitResponseBody, MlsCommitSubmission};
 use serde_json::json;

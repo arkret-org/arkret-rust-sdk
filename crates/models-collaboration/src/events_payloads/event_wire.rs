@@ -1,4 +1,4 @@
-pub use arkret_models_kernel::events_payloads::event_wire::*;
+use arkret_models_kernel::events_payloads::event_wire::*;
 use arkret_wire::{ActorId, Event, EventId, MessageId, Result, SchemaId, ScopeRef, StrandId};
 use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;

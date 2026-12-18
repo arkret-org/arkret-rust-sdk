@@ -2,9 +2,11 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_collaboration::authority_commit::{
-    AuthorityRealmAuthorityHandoffRequestBody, PeerAuthoritySubmitRequestBody,
-    PeerAuthoritySubmitResponseBody, PeerStreamScanResponseBody, SelfAuthoritySubmitRequestBody,
-    SelfAuthoritySubmitResponseBody,
+    PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
+};
+use arkret_models_kernel::authority_commit::{
+    AuthorityRealmAuthorityHandoffRequestBody, PeerStreamScanResponseBody,
+    SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
 };
 use arkret_wire::{
     RealmAuthorityBundle, RealmAuthorityBundleRequestBody, RealmAuthorityHandoff, RealmId,
@@ -130,13 +132,13 @@ impl Client {
     /// the original signature and reconciles the result with the continuous local cut.
     pub async fn project_head_freshness(
         &self,
-        request: &arkret_models_collaboration::authority_commit::ProjectHeadQuery,
+        request: &arkret_models_kernel::authority_commit::ProjectHeadQuery,
         governance: &arkret_wire::DidCoreId,
         destination: &arkret_wire::DidCoreId,
         options: &ClientRequestOptions,
-    ) -> Result<arkret_models_collaboration::authority_commit::ProjectHeadFreshness> {
+    ) -> Result<arkret_models_kernel::authority_commit::ProjectHeadFreshness> {
         request.validate()?;
-        let result: arkret_models_collaboration::authority_commit::ProjectHeadFreshness = self
+        let result: arkret_models_kernel::authority_commit::ProjectHeadFreshness = self
             .send_operation_with_options(Operation::PeerCommittedEventReadScanV1, request, options)
             .await?;
         result.validate_for_request(request, governance, destination, chrono::Utc::now())?;

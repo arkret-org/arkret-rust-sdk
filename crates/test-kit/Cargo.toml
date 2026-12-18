@@ -13,6 +13,7 @@ rust-version.workspace = true
 version.workspace = true
 
 [dependencies]
+arkret-models-kernel = { workspace = true }
 thiserror.workspace = true
 anyhow = "1.0.104"
 arkret-canonical = { workspace = true }

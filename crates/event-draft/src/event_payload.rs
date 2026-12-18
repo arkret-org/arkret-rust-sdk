@@ -30,7 +30,7 @@ use arkret_models_collaboration::object_lifecycle::{
 };
 #[cfg(feature = "extension")]
 use arkret_models_collaboration::objects::productivity::{
-    PinAddPayload, PinRemovePayload, PinReorderPayload, RsvpSetPayload,
+    PinAddPayload, PinRemovePayload, PinReorderPayload, RsvpSetPayload, SearchPolicy,
 };
 #[cfg(feature = "extension")]
 use arkret_models_collaboration::objects::read_receipts::ReadCursor;
@@ -42,6 +42,7 @@ use arkret_models_identity::device_push_route::DevicePushRoutePayload;
 use arkret_models_identity::identity_resolution::PrincipalResolutionUpdatePayload;
 use arkret_models_identity::member_identity::MemberIdentityUpdatePayload;
 use arkret_models_kernel::events_payloads::audit::AuditAccessedPayload;
+use arkret_models_kernel::events_payloads::*;
 #[cfg(not(feature = "extension"))]
 use arkret_models_kernel::events_payloads::*;
 use arkret_models_kernel::governance::accountability::AccountabilityGrantPayload;

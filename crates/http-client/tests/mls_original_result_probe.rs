@@ -6,9 +6,11 @@
 use arkret_http_client::{Client, ClientRequestOptions, HttpMessageSigner};
 use arkret_identity::{ProducerVerificationContext, PublicationRequest, VerifiedSubmission};
 use arkret_models_collaboration::authority_commit::{
+    PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
+};
+use arkret_models_kernel::authority_commit::{
     AuthorityForwardBranch, ForwardedAuthorityResponseBody, MlsGroupStateMaterial,
     PeerAuthorityForwardMlsRequestBody, PeerAuthorityForwardResponseBody,
-    PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
 };
 use arkret_signatures::http_signature::{
     HttpSignatureScenario, SignatureVerificationPolicy, verify_signed_http_message,

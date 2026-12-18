@@ -156,7 +156,7 @@ pub enum RealmActorArchiveSeriesEntryKind {
 pub struct RealmActorArchiveSeriesEntry {
     pub kind: RealmActorArchiveSeriesEntryKind,
     pub effective_scope: arkret_wire::ScopeRef,
-    pub record: arkret_models_collaboration::events_payloads::KeyBackupActiveSeries,
+    pub record: arkret_models_kernel::events_payloads::key_backup::KeyBackupActiveSeries,
     pub source_ref: arkret_wire::CommittedEventRef,
     pub source: RealmActorBackupEventMaterial,
 }
@@ -192,7 +192,7 @@ pub struct RealmActorBackupGovernanceOriginal {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub producer_signer_fact:
-        Option<arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact>,
+        Option<arkret_models_kernel::authority_commit::HistoricalProducerSignerFact>,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/realm_actor_backup_governance_transition`.
@@ -322,8 +322,7 @@ pub struct RealmActorBackupEventMaterial {
     pub event: arkret_wire::Event,
     pub commit: arkret_wire::StreamCommit,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
-    pub producer_signer_fact:
-        arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact,
+    pub producer_signer_fact: arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/deposit_signer_key`.

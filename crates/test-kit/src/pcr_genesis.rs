@@ -2,15 +2,19 @@
 //! The originals do not claim a live Station admission, session or database.
 
 use anyhow::Result;
-use arkret_models_collaboration::events_payloads::{
-    DeviceAuthorizationBindingKind, DeviceAuthorizePayload, DeviceOrPrincipalRef,
-    FoundingDeviceDescriptor, FoundingDeviceHpkeKeyAlgorithm, FoundingDeviceKeyAlgorithm,
-    FoundingDeviceKeyPurpose, SignatureMaterial, device_authorize_payload_digest,
-};
 use arkret_models_identity::{
     CurrentPrincipalResponseBody, DidMethodUri, IdentityDocumentView, IdentityLogListResponseBody,
     PrincipalRegistrationAnchor, PrincipalResolutionProjection, ResolutionCommitment,
 };
+use arkret_models_kernel::events_payloads::device_identity::{
+    DeviceAuthorizationBindingKind, DeviceAuthorizePayload, DeviceOrPrincipalRef,
+    device_authorize_payload_digest,
+};
+use arkret_models_kernel::events_payloads::realm::{
+    FoundingDeviceDescriptor, FoundingDeviceHpkeKeyAlgorithm, FoundingDeviceKeyAlgorithm,
+    FoundingDeviceKeyPurpose,
+};
+use arkret_models_kernel::events_payloads::signature::SignatureMaterial;
 use arkret_signatures::{Ed25519PayloadSigner, SignEventOptions};
 use arkret_wire::{
     AccountId, ActorId, DeviceId, Did, DidCoreId, DidUrl, Discoverability, GenesisSalt,

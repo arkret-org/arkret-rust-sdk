@@ -17,7 +17,7 @@ pub struct AppletCommittedEvent {
     pub producer_device_evidence: Option<arkret_models_identity::AccountDeviceSignerEvidence>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub producer_signer_fact:
-        Option<arkret_models_collaboration::authority_commit::RealmDeviceHistoricalSignerFact>,
+        Option<arkret_models_kernel::authority_commit::RealmDeviceHistoricalSignerFact>,
 }
 
 /// Exact decoder for `applet-edge-operations.schema.json#/$defs/applet_committed_event`.
@@ -33,7 +33,7 @@ struct AppletCommittedEventCarrier {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     producer_signer_fact:
-        Option<arkret_models_collaboration::authority_commit::RealmDeviceHistoricalSignerFact>,
+        Option<arkret_models_kernel::authority_commit::RealmDeviceHistoricalSignerFact>,
 }
 
 fn deserialize_device_evidence<'de, D>(

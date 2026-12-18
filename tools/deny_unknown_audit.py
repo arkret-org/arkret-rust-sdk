@@ -33,7 +33,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from schema_struct_gate import preceding_attributes  # noqa: E402
+from schema_struct_gate import parse_struct, preceding_attributes, schema_property_names  # noqa: E402
 
 from wire_value_audit import (  # noqa: E402
     POINTER_RE,
@@ -309,7 +309,53 @@ def load_allowlist(path: Path) -> dict[str, dict[str, Any]]:
     return {entry["rust_type"]: entry for entry in payload.get("entries", [])}
 
 
-def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str, dict[str, Any]], mappings: dict[str, str] | None = None) -> dict[str, Any]:
+def shape_matched_owner(resolver: SchemaResolver, site: DenySite,
+                        source_root: Path, mappings: dict[str, str]) -> tuple[str | None, Any, Path | None]:
+    """Only infer an additional owner when its semantic name and exact field set agree."""
+    if site.kind != "struct":
+        return None, None, None
+    file = source_root / site.file
+    source = file.read_text(encoding="utf-8")
+    masked = mask_non_code(source)
+    declaration = re.search(
+        r"\b(?:pub(?:\([^)]*\))?\s+)?struct\s+(" + re.escape(site.value_kind) + r")\b[^;{]*\{",
+        masked,
+    )
+    if declaration is None:
+        return None, None, None
+    item = parse_struct(file, declaration, source, masked, source_root)
+    if item.fields is None or not item.fields or item.has_flatten:
+        return None, None, None
+    spelling = resolver.rust_name_to_schema_name(site.value_kind)
+    names = {spelling}
+    for suffix in ("_wire", "_fields", "_body", "_payload"):
+        if spelling.endswith(suffix):
+            names.add(spelling[:-len(suffix)])
+    pointers = {
+        f"{path.name}{fragment}"
+        for name in names
+        for path, fragment, _ in resolver.build_def_index().get(name, [])
+    }
+    # A dedicated decoder may share its public counterpart's exact schema,
+    # including owners declared in an adjacent generated file.
+    if site.value_kind.endswith(("Wire", "Fields")):
+        original = re.sub(r"(Wire|Fields)$", "", site.value_kind)
+        pointers.update(pointer for key, pointer in mappings.items()
+                        if key.rsplit("::", 1)[-1] == original and key.startswith(f"crates/{site.crate}/"))
+    valid = []
+    for pointer in sorted(pointers):
+        try:
+            path, node = resolver.pointer_node(pointer)
+            path, node = resolver.resolve_ref(path, node)
+            if (object_openness(resolver, node, path) in {"closed", "open"}
+                    and schema_property_names(resolver, path, node) == set(item.fields)):
+                valid.append((pointer, node, path))
+        except (FileNotFoundError, KeyError, TypeError, ValueError):
+            continue
+    return valid[0] if len(valid) == 1 else (None, None, None)
+
+
+def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str, dict[str, Any]], mappings: dict[str, str] | None = None, source_root: Path | None = None) -> dict[str, Any]:
     entries = []
     for site in sites:
         key = f"{site.file}::{site.value_kind}"
@@ -320,6 +366,11 @@ def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str,
         else:
             pointer, node, owner_path = resolve_owner_node(resolver, site)
         openness = object_openness(resolver, node, owner_path) if node is not None else "unresolved"
+        if openness not in {"closed", "open"} and source_root is not None:
+            exact = shape_matched_owner(resolver, site, source_root, mappings or {})
+            if exact[1] is not None:
+                pointer, node, owner_path = exact
+                openness = object_openness(resolver, node, owner_path)
         if openness == "closed":
             classification = a_or_b(site)
         elif openness == "open":
@@ -408,7 +459,7 @@ def main() -> int:
     if registry_path.exists():
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
         mappings = {entry["rust_type"]: entry["schema"] for entry in registry["mappings"]}
-    payload = report(sites, resolver, allowlist, mappings)
+    payload = report(sites, resolver, allowlist, mappings, args.source_root)
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.write_report:
         with args.write_report.open("w", encoding="utf-8", newline="\n") as report_file:

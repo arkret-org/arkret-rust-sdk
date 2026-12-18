@@ -2547,30 +2547,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle.current_route_record",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "realm-authority-bundle.schema.json#/properties/current_route_record",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "spec_pointer": "realm-authority-bundle.schema.json#/properties/current_route_record"
-    },
-    {
-      "finding": "crates/wire/src/authority_commit.rs::RealmAuthorityBundle.producer_signer_fact",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "realm-authority-bundle.schema.json#/properties/producer_signer_fact",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "realm-authority-bundle.schema.json#/properties/producer_signer_fact"
-    },
-    {
       "finding": "crates/wire/src/did_document.rs::W3cDidDocument.raw_properties",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4651,24 +4627,22 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_path_mutation:crates/wire/src/authority_commit.rs::canonical_id_bytes:fa751b582c4c97b1",
-      "classification": "polymorphic_boundary",
-      "adjudication": "manual",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "stream-commit.schema.json",
-      "spec_pointer": "stream-commit.schema.json",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only this typed canonical projection or validated temporary conversion; do not extend it to unvalidated protocol authoring.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact operation validates a typed StreamCommit, serializes it, and removes only commit_id and signature to rederive the original immutable content ID. Every other actual member remains committed; the hash must equal the typed commit_id. It does not change a durable Commit or establish signer authority. The content ID and signature projections are separately specified in zh/sync/authority-commit-log.md section 3 and the normative producer fact commitment section."
-    },
-    {
-      "finding": "json_path_mutation:crates/wire/src/authority_commit.rs::deserialize:83b431fc4fc21a99",
+      "finding": "json_path_mutation:crates/wire/src/authority_commit/current_state.rs::deserialize:83b431fc4fc21a99",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "arkret protocol schema owning kind",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
+    },
+    {
+      "finding": "json_path_mutation:crates/wire/src/authority_commit/stream.rs::canonical_id_bytes:fa751b582c4c97b1",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning signature",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",

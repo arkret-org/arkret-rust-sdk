@@ -1,5 +1,5 @@
 //! Private exact-selector control material, never a member history feed.
-use arkret_models_collaboration::authority_commit::HistoricalProducerSignerFact;
+use arkret_models_kernel::authority_commit::HistoricalProducerSignerFact;
 use arkret_wire::{
     ActorId, AuthoritySubmitResponseBody, CommitStreamHead, CommittedEventRef, CurrentSelector,
     CurrentState, DetachedObjectSignature, Event, Hash, RealmId, Result, StreamCommit,
@@ -704,7 +704,7 @@ pub fn validate_realm_actor_current_writer(
             {
                 return Err(invalid());
             }
-            let record: arkret_models_collaboration::events_payloads::KeyBackupActiveSeries =
+            let record: arkret_models_kernel::events_payloads::key_backup::KeyBackupActiveSeries =
                 serde_json::from_value(serde_json::to_value(&event.payload)?)?;
             record.actor_id == *actor
                 && matches!(effective_scope, ScopeRef::Realm { realm_id } if realm_id == &subject.realm_id)

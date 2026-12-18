@@ -54,7 +54,7 @@ DESERIALIZE_DERIVE_RE = re.compile(r"\bDeserialize\b")
 # enclosing type also derives `Deserialize`.
 WITH_ADAPTER_RE = re.compile(r"\bwith\s*=\s*\"[^\"]*optional_canonical_timestamp\"")
 DESERIALIZE_ADAPTER_RE = re.compile(
-    r"\bdeserialize_with\s*=\s*\"[^\"]*deserialize_optional_canonical_timestamp\""
+    r"\bdeserialize_with\s*=\s*\"[^\"]*deserialize_(?:optional_canonical_timestamp|non_null_optional_timestamp)\""
 )
 SERIALIZE_ADAPTER_RE = re.compile(
     r"\bserialize_with\s*=\s*\"[^\"]*serialize_optional_canonical_timestamp\""

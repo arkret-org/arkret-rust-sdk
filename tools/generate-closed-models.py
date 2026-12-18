@@ -292,9 +292,10 @@ class Generator:
             if typ.startswith("Option<") and wire not in required and not self.nullable(shape, pointer):
                 for index, attr in enumerate(attributes):
                     if re.search(r'\bwith\s*=\s*"[^"]*::optional_canonical_timestamp"', attr):
+                        default = "" if any(re.search(r"\bdefault\b", item) for item in attributes) else "default, "
                         attributes[index] = re.sub(
                             r'\bwith\s*=\s*"[^"]*::optional_canonical_timestamp"',
-                            f'serialize_with = "{HELPERS}::serialize_optional_canonical_timestamp", deserialize_with = "{HELPERS}::deserialize_non_null_optional_timestamp"', attr)
+                            f'{default}serialize_with = "{HELPERS}::serialize_optional_canonical_timestamp", deserialize_with = "{HELPERS}::deserialize_non_null_optional_timestamp"', attr)
             if (typ.startswith("Option<") and wire not in required and not self.nullable(shape, pointer)
                 and not any("deserialize_with" in attr or re.search(r"\bwith\s*=", attr) for attr in attributes)):
                 default = "" if any(re.search(r"\bdefault\b", attr) for attr in attributes) else "default, "
