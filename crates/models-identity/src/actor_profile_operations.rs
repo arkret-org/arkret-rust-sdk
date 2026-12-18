@@ -100,6 +100,7 @@ pub enum ActorProfileResolveFailureReason {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ActorProfileResolveFailure {
     pub actor_id: ActorId,
+    #[serde(rename = "reason_code")]
     pub reason: ActorProfileResolveFailureReason,
 }
 

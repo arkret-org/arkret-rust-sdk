@@ -41,10 +41,10 @@ impl<'de> Deserialize<'de> for AccountRevisionStaleProblemExtensions {
     {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
-        struct WireDetails {
+        struct AccountRevisionStaleDetailsWire {
             continuation_cursor: String,
         }
-        let wire = WireDetails::deserialize(deserializer)?;
+        let wire = AccountRevisionStaleDetailsWire::deserialize(deserializer)?;
         Self::new(wire.continuation_cursor).map_err(serde::de::Error::custom)
     }
 }
@@ -81,12 +81,12 @@ impl<'de> Deserialize<'de> for SessionGrantReplayExpiredProblemExtensions {
     {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
-        struct WireDetails {
+        struct SessionGrantReplayExpiredDetailsWire {
             session_grant_id: crate::SessionGrantId,
             state: String,
         }
 
-        let wire = WireDetails::deserialize(deserializer)?;
+        let wire = SessionGrantReplayExpiredDetailsWire::deserialize(deserializer)?;
         if wire.state != "expired" {
             return Err(serde::de::Error::custom("state must be expired"));
         }
@@ -188,12 +188,12 @@ impl<'de> Deserialize<'de> for AgentHumanApprovalProblemExtensions {
     {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
-        struct WireDetails {
+        struct AgentHumanApprovalDetailsWire {
             reason_code: String,
             approval_request_id: String,
         }
 
-        let wire = WireDetails::deserialize(deserializer)?;
+        let wire = AgentHumanApprovalDetailsWire::deserialize(deserializer)?;
         if wire.reason_code != crate::ReasonCode::HUMAN_APPROVAL_REQUIRED {
             return Err(serde::de::Error::custom(format!(
                 "reason_code must be {}",
@@ -283,13 +283,13 @@ impl<'de> Deserialize<'de> for InviteLiveTargetOccupiedProblemExtensions {
     {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
-        struct WireDetails {
+        struct InviteLiveTargetOccupiedDetailsWire {
             reason_code: String,
             invite_id: crate::InviteId,
             create_event_id: crate::EventId,
         }
 
-        let wire = WireDetails::deserialize(deserializer)?;
+        let wire = InviteLiveTargetOccupiedDetailsWire::deserialize(deserializer)?;
         if wire.reason_code != crate::ReasonCode::INVITE_LIVE_TARGET_OCCUPIED {
             return Err(serde::de::Error::custom(format!(
                 "reason_code must be {}",

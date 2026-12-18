@@ -36,7 +36,9 @@ pub enum JsonWebKeyOperation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kty", deny_unknown_fields)]
+// RFC 7517 §§4–5 permit additional JWK and JWK Set members. The public
+// representation retains only the parameters supported by this verifier.
+#[serde(tag = "kty")]
 pub enum JsonWebKey {
     #[serde(rename = "RSA")]
     Rsa {
@@ -166,13 +168,11 @@ impl JsonWebKey {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(deny_unknown_fields)]
 pub struct JsonWebKeySet {
     keys: Vec<JsonWebKey>,
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct JsonWebKeySetWire {
     keys: Vec<JsonWebKey>,
 }
@@ -226,5 +226,17 @@ mod tests {
         for unsupported in ["signature", "encryption", "Sig"] {
             assert!(serde_json::from_value::<JsonWebKeyUse>(json!(unsupported)).is_err());
         }
+    }
+
+    #[test]
+    fn jwks_ignores_noncritical_extension_members() {
+        let key = JsonWebKey::ed25519(
+            Base64UrlString::new(arkret_canonical::base64url_encode([7; 32])).unwrap(),
+        );
+        let mut extended = serde_json::to_value(&key).unwrap();
+        extended["vendor_metadata"] = json!("ignored");
+        let set: JsonWebKeySet =
+            serde_json::from_value(json!({"keys": [extended], "vendor_metadata": true})).unwrap();
+        assert_eq!(set.keys(), &[key]);
     }
 }

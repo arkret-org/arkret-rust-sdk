@@ -1,13 +1,11 @@
 //! MLS event payloads under governance-Station commit finality.
 
-use arkret_canonical::Timestamp;
 pub use arkret_models_crypto::MlsCommitPayload;
-use arkret_models_crypto::{MlsGovernanceBindingPayload, MlsKeyPackageState};
+use arkret_models_crypto::MlsGovernanceBindingPayload;
 pub use arkret_wire::MlsCommitSubmission;
 use arkret_wire::{
-    ActorId, Base64UrlString, BlobRef, DeviceId, DidCoreId, DidUrl, EndpointId, ErrorCode, EventId,
-    EventKind, Hash, MlsGroupId, MlsWelcomeDelivery, NonEmptyString, ObjectRef, Result, ScopeRef,
-    WireError,
+    ActorId, Base64UrlString, BlobRef, EndpointId, ErrorCode, EventId, EventKind, MlsGroupId,
+    MlsWelcomeDelivery, NonEmptyString, Result, ScopeRef, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -69,21 +67,6 @@ impl MlsGenesisBindingProposalCarrier {
     pub fn proposed_group_genesis_binding(&self) -> &MlsGovernanceBindingPayload {
         &self.proposed_group_genesis_binding
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(rename_all = "snake_case")]
-pub enum MlsCommitFailureStage {
-    WelcomeDecrypt,
-    TranscriptVerify,
-    GovernanceBinding,
-    GroupStateUpdate,
-    KeypackageClaim,
-    UnsupportedCipherSuite,
-    StorageFailure,
-    UnknownEpoch,
-    Other,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -221,70 +204,6 @@ impl MlsGenesisCreatorLeafAuthority {
         }
         Ok(())
     }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MlsCommitFailedPayload {
-    pub effective_scope: ScopeRef,
-    pub mls_group_id: MlsGroupId,
-    pub commit_ref: EventId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub welcome_ref: Option<EventId>,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub epoch: u64,
-    pub failure_stage: MlsCommitFailureStage,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error_code: Option<String>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub failed_at: Timestamp,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MlsEpochRange {
-    pub first_epoch: u64,
-    pub last_epoch: u64,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MlsKeypackagePayload {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub keypackage_id: Option<NonEmptyString>,
-    pub principal_id: DidCoreId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub device_id: Option<DeviceId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub endpoint_verification_method: Option<DidUrl>,
-    pub keypackage_ref: ObjectRef,
-    pub keypackage_digest: Hash,
-    pub cipher_suites: Vec<String>,
-    pub state: MlsKeyPackageState,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub intended_scope: Option<ScopeRef>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MlsProposalPayload {
-    pub mls_group_id: MlsGroupId,
-    pub base_epoch: u64,
-    pub proposal_type: MlsProposalType,
-    pub proposal_bytes_b64: String,
-    pub proposal_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_actor_id: Option<ActorId>,
-    pub governance_binding: MlsGovernanceBindingPayload,
 }
 
 // Keep the transport artifacts discoverable from the payload namespace.

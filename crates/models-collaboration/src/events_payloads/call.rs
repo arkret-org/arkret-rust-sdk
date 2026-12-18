@@ -807,30 +807,6 @@ pub struct CallRecordingMetadata {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub content_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub duration_ms: Option<u64>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub media_type: Option<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub retention_policy_id: Option<PolicyId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub retention: Option<CallRecordingRetention>,
     #[serde(
         default,
@@ -850,12 +826,6 @@ pub struct CallRecordingMetadata {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub failure_reason_code: Option<CallCaptureFailureReasonCode>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub failure_message: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -882,15 +852,10 @@ impl CallRecordingMetadata {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         };
         if self.key_ref.is_some()
-            || self.content_digest.is_some()
-            || self.duration_ms.is_some()
-            || self.media_type.is_some()
-            || self.retention_policy_id.is_some()
             || self.retention.is_some()
             || self.recording_start_event_id.is_some()
             || self.recording_stop_event_id.is_some()
             || self.failure_reason_code.is_some()
-            || self.failure_message.is_some()
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
@@ -1128,11 +1093,6 @@ impl CallRecordingMetadata {
             || self.key_ref.is_some()
             || self.artifact.is_some()
             || self.retention.is_some()
-            || self.retention_policy_id.is_some()
-            || self.content_digest.is_some()
-            || self.duration_ms.is_some()
-            || self.media_type.is_some()
-            || self.failure_message.is_some()
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
@@ -1161,11 +1121,6 @@ impl CallRecordingArtifactCurrentValue {
                         .retention
                         .as_ref()
                         .is_none_or(|retention| retention.consent_confirmed != Some(true))
-                    || self.details.content_digest.is_some()
-                    || self.details.duration_ms.is_some()
-                    || self.details.media_type.is_some()
-                    || self.details.retention_policy_id.is_some()
-                    || self.details.failure_message.is_some()
                 {
                     return Err(ErrorCode::SCHEMA_VIOLATION);
                 }
@@ -1312,6 +1267,7 @@ pub enum CallMode {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallFocus {
+    #[serde(rename = "call_topology_kind")]
     pub mode: CallMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session_focus: Option<NonEmptyString>,

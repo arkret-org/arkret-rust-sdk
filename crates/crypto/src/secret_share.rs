@@ -1,13 +1,6 @@
-//! Device-to-device secret sharing over the Arkret RFC 9180 HPKE profile.
+//! HPKE helpers used by local encrypted backup callers.
 //!
-//! This module owns the stable cryptographic boundary shared by clients. It
-//! deliberately does not encode a synchronization or history state machine;
-//! callers bind the ciphertext to a concrete device-message envelope and use
-//! committed protocol events for authorization and progress.
-
-pub use arkret_models_crypto::{
-    SecretShareRequestContent as RequestContent, SecretShareSendContent as SendContent,
-};
+//! The retired secret-request and secret-send messages have no v1 admission path.
 
 use crate::Result;
 

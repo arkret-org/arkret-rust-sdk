@@ -1176,6 +1176,12 @@ pub struct PeerAuthorityForwardCompensationRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
+    pub content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+    )]
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(
         default,
@@ -1194,6 +1200,15 @@ pub struct PeerAuthorityForwardCompensationRequestBody {
 impl PeerAuthorityForwardCompensationRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.atomic_submission.validate()?;
+        if self
+            .content_backup_sources
+            .as_ref()
+            .is_some_and(|sources| !sources.is_empty())
+        {
+            return Err(WireError::Protocol(
+                "membership compensation has no epoch-content backup sources".into(),
+            ));
+        }
         validate_resolution_order(
             &[],
             self.producer_device_evidence.as_ref(),

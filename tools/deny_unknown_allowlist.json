@@ -1501,6 +1501,626 @@
       "rust_type": "crates/models-crypto/src/key_backup.rs::KeyBackupDomainSeparation",
       "classification": "sdk_local_contract",
       "rationale": "Derived local KeyBackup metadata; KeyBackupEnvelopeWire omits domain_separation and KeyBackup deserializer reconstructs fixed key_backup subdomain. validate enforces empty extension map, consistent with key-management.md."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CallFocus",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/call_state_payload/properties/focus"
+      ],
+      "rationale": "The call state Event and current_call_focus.value share the same closed focus object; serialized topology field matches call_topology_kind."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmDirectoryVisibility",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/realm_discovery_payload/properties/value/properties/directory_visibility"
+      ],
+      "rationale": "The three optional directory-listed flags exactly match the registered discovery payload visibility object."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmAntiEnumerationPolicy",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/realm_discovery_payload/properties/value/properties/anti_enumeration"
+      ],
+      "rationale": "Closed discovery anti-enumeration branch has exactly the five canonical fields, including not_found_blinding_enabled."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/mention.rs::Mention",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/mention_node"
+      ],
+      "exclusive_branch": 0,
+      "rationale": "Account branch of the mention_node oneOf prohibits subject_actor_id and carries only Account and optional audit metadata."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/mention.rs::RealmMention",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/mention_node"
+      ],
+      "exclusive_branch": 1,
+      "rationale": "Realm branch of mention_node excludes Account and controller/handle/slug audit metadata, preserving only Realm-local subject and common audit fields."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/mention.rs::RealmMentionSubject",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/mention_node/properties/subject_actor_id"
+      ],
+      "rationale": "Exactly the keyless Ghost and managed Realm Actor tagged alternatives permitted by mention_node.subject_actor_id."
+    },
+    {
+      "rust_type": "crates/wire/src/primitives.rs::GhostActorId",
+      "schema_owners": [
+        "common-ids.schema.json#/$defs/ghost_actor"
+      ],
+      "rationale": "Common identifier schema explicitly defines a closed keyless ghost_actor branch; no signing principal is represented."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/encrypted_attachment.rs::WholeFileEncryptedAttachment",
+      "schema_owners": [
+        "blob.schema.json#/$defs/encrypted_attachment"
+      ],
+      "exclusive_branch": 0,
+      "rationale": "Whole-file branch of encrypted_attachment explicitly prohibits segment_bytes; streaming branch has its own type."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_operations.rs::SignalSubmitResponseBody",
+      "classification": "sdk_local_contract",
+      "rationale": "Single accepted batch-item local projection adds the common server_received_at timestamp; transport uses SignalBatchSubmitResponseBody."
+    },
+    {
+      "rust_type": "crates/models-identity/src/admin_grant.rs::SessionGrantIntrospection",
+      "classification": "sdk_local_contract",
+      "rationale": "Coland routing/admin/introspect.rs constructs the local policy projection from the already authenticated issuer grant; dispatch does not deserialize it as protocol response."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkList",
+      "classification": "sdk_local_contract",
+      "rationale": "Client aggregation of RealmLinkPage results into a complete list; no server cursor or page identity is transmitted by this local aggregate."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmOrganizationRelationshipList",
+      "classification": "sdk_local_contract",
+      "rationale": "Client aggregation of RealmOrganizationRelationshipPage values with declared organization hints, outside the registered paginated response."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/session_grants.rs::AgentSessionGrantTarget",
+      "classification": "sdk_local_contract",
+      "rationale": "Local agent session authorization builder groups holder_jkt, issuer_id and canonical_target_uri; builder writes the three fields into the actual signed request."
+    },
+    {
+      "rust_type": "crates/wire/src/accepted_device_possession.rs::AcceptedDevicePossessionVerification",
+      "classification": "sdk_local_contract",
+      "rationale": "Local successful proof verification result returns digest and resolved verification method; caller obtains it after exact proof validation."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::NotificationEventSource",
+      "classification": "composed_wire_contract",
+      "rationale": "Local factored source member flattened into Notification. NotificationWire is the validating complete wire deserializer; no nested source object is transmitted."
+    },
+    {
+      "rust_type": "crates/signatures/src/endpoint_auth/candidate.rs::EndpointCapabilityCandidateProof",
+      "classification": "sdk_local_contract",
+      "rationale": "Out-of-band candidate exchange convenience carrier of proposal and candidate digest/PoP signature; verification cannot itself authorize the endpoint."
+    },
+    {
+      "rust_type": "crates/signatures/src/endpoint_auth/candidate.rs::EndpointAgentCandidate",
+      "classification": "sdk_local_contract",
+      "rationale": "Out-of-band candidate exchange combines the proposed endpoint certificate coordinates with Agent key scope; checked against scope digest and method."
+    },
+    {
+      "rust_type": "crates/schema-conformance/src/artifacts.rs::ArtifactOperationRequirement",
+      "classification": "sdk_local_contract",
+      "rationale": "Machine artifact loader for conformance-profiles.json profile_requirements.operation_requirements entries, exactly direction, operation_id and binding_kind."
+    },
+    {
+      "rust_type": "crates/schema/src/sdk_conformance.rs::ContractClause",
+      "classification": "sdk_local_contract",
+      "rationale": "Private reader of conformance-profiles.json sdk_conformance_contract.clauses, all rows use exactly clause_id, grades, source_anchor, summary, required_evidence and optional vector_evidence."
+    },
+    {
+      "rust_type": "crates/schema/src/sdk_conformance.rs::ContractVectorEvidence",
+      "classification": "sdk_local_contract",
+      "rationale": "Private reader of every conformance contract clause vector_evidence with exactly vectors and decision_points."
+    },
+    {
+      "rust_type": "crates/schema/src/sdk_conformance.rs::ContractDecisionPoint",
+      "classification": "sdk_local_contract",
+      "rationale": "Private reader of canonical vector decision points, id, requirement, vectors and optional required_case_refs; all artifact entries checked."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletManagedActorAuthorRequestBody",
+      "classification": "deployment_private_contract",
+      "rationale": "Bridge private edge endpoint /_arkret/edge/applets/managed-actors/author accepts this wrapper around the signed SDK authoring request."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletManagedActorAuthorResponseBody",
+      "classification": "deployment_private_contract",
+      "rationale": "Bridge private edge managed-actor author endpoint response carries only the constructed signed create Event."
+    },
+    {
+      "rust_type": "crates/wire/src/primitives.rs::ReadReceiptScopeWire",
+      "schema_owners": [
+        "read-receipt.schema.json#/properties/read_scope"
+      ],
+      "rationale": "Exact explicit track-scope wire form. Deserializer accepts only strand track_name XOR track_scope=all; validated typed selectors reject wrong object kinds."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasisWire",
+      "schema_owners": [
+        "realm-state-snapshot.schema.json#/$defs/history_basis"
+      ],
+      "rationale": "D5-3 removes duplicated anchor coordinates; private decoder accepts exactly account_id, stream_ref and dependencies, reconstructs anchor from unique signed head."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshotWire",
+      "schema_owners": [
+        "realm-state-snapshot.schema.json"
+      ],
+      "rationale": "Private closed deserializer of signed snapshot; matches the registered root and binds derived local history anchors to its signed stream head."
+    },
+    {
+      "rust_type": "crates/wire/src/problem_details.rs::AccountRevisionStaleDetailsWire",
+      "classification": "sdk_local_contract",
+      "rationale": "Local typed extraction of the registered Account revision-stale RFC 9457 extension; general Problem object carries the standard status/type and extensions."
+    },
+    {
+      "rust_type": "crates/wire/src/problem_details.rs::SessionGrantReplayExpiredDetailsWire",
+      "schema_owners": [
+        "service-operation-dtos.schema.json#/$defs/SessionGrantReplayExpiredProblemExtensions"
+      ],
+      "rationale": "Private validating decoder of exactly the named closed Problem extension object, including required discriminator/identity checks."
+    },
+    {
+      "rust_type": "crates/wire/src/problem_details.rs::AgentHumanApprovalDetailsWire",
+      "schema_owners": [
+        "agent-operations.schema.json#/$defs/agent_human_approval_problem_extensions"
+      ],
+      "rationale": "Private validating decoder of exactly the named closed Problem extension object, including required discriminator/identity checks."
+    },
+    {
+      "rust_type": "crates/wire/src/problem_details.rs::InviteLiveTargetOccupiedDetailsWire",
+      "schema_owners": [
+        "invite.schema.json#/$defs/invite_live_target_occupied_problem_extensions"
+      ],
+      "rationale": "Private validating decoder of exactly the named closed Problem extension object, including required discriminator/identity checks."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::PinSelectorSubject",
+      "classification": "sdk_local_contract",
+      "rationale": "After CurrentSelector consumes the exact pin discriminator, the remaining wire subject is pin_scope only."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::SchemaDefinitionSelectorSubject",
+      "classification": "sdk_local_contract",
+      "rationale": "After CurrentSelector consumes the schema_definition discriminator, private wire subject validates only schema_id and its registered identifier grammar."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::PolicySubject",
+      "classification": "sdk_local_contract",
+      "rationale": "After CurrentSelector consumes the policy discriminator, private subject decoder accepts exactly policy_id."
+    },
+    {
+      "rust_type": "crates/wire/src/accepted_device_possession.rs::AcceptedDeviceIssuePossessionProof",
+      "schema_owners": [
+        "service-operation-dtos.schema.json#/$defs/AcceptedDevicePossessionProof"
+      ],
+      "branch_path": "allOf/0/then",
+      "rationale": "Exact conditional branch of shared AcceptedDevicePossessionProof; purpose enum and fields prevent issue/refresh proof substitution."
+    },
+    {
+      "rust_type": "crates/wire/src/accepted_device_possession.rs::AcceptedDeviceRefreshPossessionProof",
+      "schema_owners": [
+        "service-operation-dtos.schema.json#/$defs/AcceptedDevicePossessionProof"
+      ],
+      "branch_path": "allOf/0/else",
+      "rationale": "Exact conditional branch of shared AcceptedDevicePossessionProof; purpose enum and fields prevent issue/refresh proof substitution."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::DraftSyncValue",
+      "schema_owners": [
+        "draft-sync.schema.json"
+      ],
+      "rationale": "Both registered draft kinds carry the identical six data members; closed internally tagged enum matches the root schema."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::AccountBlocklistActorTarget",
+      "schema_owners": [
+        "account-blocklist.schema.json#/properties/entries/items/properties/target"
+      ],
+      "branch_path": "anyOf/0",
+      "rationale": "Exact selected account-blocklist target alternative; kind and branch-specific forbidden members are validated against the schema."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::AccountBlocklistAppletTarget",
+      "schema_owners": [
+        "account-blocklist.schema.json#/properties/entries/items/properties/target"
+      ],
+      "branch_path": "anyOf/2",
+      "rationale": "Exact selected account-blocklist target alternative; kind and branch-specific forbidden members are validated against the schema."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::AccountBlocklistValueTarget",
+      "schema_owners": [
+        "account-blocklist.schema.json#/properties/entries/items/properties/target"
+      ],
+      "branch_path": "anyOf/3",
+      "rationale": "Exact selected account-blocklist target alternative; kind and branch-specific forbidden members are validated against the schema."
+    },
+    {
+      "rust_type": "crates/models-identity/src/actor_profile.rs::AppletInteractionIntent",
+      "schema_owners": [
+        "actor-profile.schema.json#/$defs/applet_interaction"
+      ],
+      "rationale": "Registered applet_interaction profile field uses effective_scope and interaction_visibility; old mode name removed on wire."
+    },
+    {
+      "rust_type": "crates/models-identity/src/actor_profile_operations.rs::ActorProfileResolveFailure",
+      "schema_owners": [
+        "actor-profile-operations.schema.json#/$defs/resolve_failure"
+      ],
+      "rationale": "Exact resolve_failure branch always includes actor_id and single-valued reason_code."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_ghost_material.rs::RealmGhostMaterialRequestBody",
+      "schema_owners": [
+        "realm-actor-material.schema.json#/$defs/realm_actor_material_request_body"
+      ],
+      "enum_branch_indices": [
+        3,
+        4
+      ],
+      "rationale": "Ghost current and event read branches only, distinguished by realm_ghost_id and exact material_kind discriminator."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_ghost_material.rs::RealmGhostMaterial",
+      "schema_owners": [
+        "realm-actor-material.schema.json#/$defs/realm_actor_material_signature_input/properties/material"
+      ],
+      "enum_branch_indices": [
+        1,
+        3
+      ],
+      "rationale": "Complete ghost current or original Event material, using the two applicable closed branches of signature_input.material."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::MemberJoinAttribution",
+      "schema_owners": [
+        "exact-current-state-read.schema.json#/$defs/exact_current_state_present/properties/attribution"
+      ],
+      "rationale": "Four mutually exclusive attribution objects on exact-current-state present rows; method-specific semantic restriction is checked independently."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::ProjectHead",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/project_head_freshness/properties/heads/items"
+      ],
+      "rationale": "Visible freshness object or restricted status object, each closed and serialized identically to the authoritative heads item union."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_join_intake.rs::RealmJoinIntent",
+      "schema_owners": [
+        "realm-join-intake.schema.json#/$defs/join_intent"
+      ],
+      "rationale": "Exact prepare intent choices. Retired link_proof moved out of prepare; preview proof and original acceptance proof retain separate obligations."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::KeyPackageDisposalResponseBody",
+      "schema_owners": [
+        "keypackage-operations.schema.json#/$defs/keypackage_disposal_response_body"
+      ],
+      "rationale": "Registered disjoint disposable and pending responses; both true-only literal markers reject false at deserialization."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/content_history.rs::ContentScopeCleanup",
+      "schema_owners": [
+        "content-encryption.schema.json#/$defs/scope_cleanup"
+      ],
+      "rationale": "Closed rekeyed coordinates and original retirement-proof-only branches; retired branch wraps the authoritative typed proof."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_operations.rs::PeerContactControlDeferredResponseBody",
+      "schema_owners": [
+        "contact-operations.schema.json#/$defs/peer_contact_submit_response_body/oneOf/4",
+        "contact-operations.schema.json#/$defs/peer_contact_submit_response_body/oneOf/5"
+      ],
+      "rationale": "Canonical deferred control response now carries operation_kind=control_deferred; both allowed request_kind branches have the same exact member set."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_operations.rs::PeerContactControlSubmitResponseBody",
+      "schema_owners": [
+        "contact-operations.schema.json#/$defs/peer_contact_submit_response_body"
+      ],
+      "enum_branch_indices": [
+        1,
+        2,
+        3
+      ],
+      "rationale": "Current-refresh and glare-finalize branches use registered operation_kind and have the same fields for duplicate glare outcome."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet_installation_authority.rs::AppletInstallationAuthority",
+      "classification": "sdk_local_contract",
+      "rationale": "Local policy admission input grouping accepted registration Event and capability grant Event; policy/applet_admission.rs validates this pair without transmitting the wrapper."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletServiceSignerEvidence",
+      "classification": "sdk_local_contract",
+      "rationale": "Storage applets.rs prior_service_signer_evidence is a retained local evidence pair for the Applet Service signer root; validators check the exact referenced evidence."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet_models.rs::ManagedActorPrincipalSignerEvidence",
+      "classification": "sdk_local_contract",
+      "rationale": "SDK local evidence root validation binds signer resolution reference and the original Principal and attester evidence. No registered wire wrapper or downstream request uses this helper."
+    },
+    {
+      "rust_type": "crates/models-applet/src/managed_actor_resolution_update.rs::ManagedActorResolutionUpdateEvidence",
+      "classification": "sdk_local_contract",
+      "rationale": "Local validating recovery input for original resolution Event, Commit chain, method history and attester route; structural validation explicitly requires separate runtime signature checks."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_operations.rs::ContactAcceptedResponseBody",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored inner operation_kind branch flattened under ContactOperationResponseBody::Accepted status discriminator; the wrapped response is the registered wire union."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_operations.rs::ContactFailedResponseBody",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored failed branch flattened under ContactOperationResponseBody::Failed, which supplies status=failed; operation_kind and reason_code are the remaining fields."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::Wire",
+      "classification": "sdk_local_contract",
+      "rationale": "Private PinCurrentValue deserializer wraps entries and revalidates canonical ordered unique pin identities before constructing the public local value."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/mls_envelopes.rs::MlsWelcomeEnvelopeWire",
+      "classification": "sdk_local_contract",
+      "rationale": "Local MLS recovery/scheduler carrier used by event-draft local_operation_spec and isolated conformance fixtures; registered network Welcome uses MlsWelcomeDelivery."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/mls_records.rs::MlsEndpointIdentity",
+      "classification": "sdk_local_contract",
+      "rationale": "Client-local exact endpoint representation used by LocalMlsKeyPackageInventory and MLS provider; registered endpoint credential and authority facts use separate wire models."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/mls_records.rs::MlsKeyPackageRecord",
+      "classification": "sdk_local_contract",
+      "rationale": "Local client MLS behavior record. Coland domain reducer explicitly documents distinct server projection; network upload/claim uses registered DTOs rather than this local inventory."
+    },
+    {
+      "rust_type": "crates/models-identity/src/agent_signer_state.rs::AgentSignerStateView",
+      "classification": "sdk_local_contract",
+      "rationale": "Local SDK current-state helper over validated StationSigningKey and durable revision, tested independently; the registered signer-key resolution transport does not use this container."
+    },
+    {
+      "rust_type": "crates/wire/src/payload_signer.rs::PayloadSignature",
+      "classification": "sdk_local_contract",
+      "rationale": "Internal crypto-provider result returned by PayloadSigner::sign_payload, projected into object-specific proof contracts by callers; this generic aggregate is not an independently registered payload."
+    },
+    {
+      "rust_type": "crates/wire/src/realm_authority_signer.rs::RealmAuthoritySignerDescriptor",
+      "classification": "sdk_local_contract",
+      "rationale": "Local frozen signer/key descriptor with independent fingerprint derivation and validation; no registered operation uses this utility wrapper."
+    },
+    {
+      "rust_type": "crates/wire/src/realm_authority_signer.rs::RealmAuthoritySignerValue",
+      "classification": "sdk_local_contract",
+      "rationale": "Local helper validates frozen signer and clock-error bound; current governance wire authority is the registered signed Station evidence instead."
+    },
+    {
+      "rust_type": "crates/wire/src/recovery_authority.rs::CanonicalPublicMaterial",
+      "classification": "sdk_local_contract",
+      "rationale": "SDK generic canonical-byte and digest validation utility; no registered recovery request uses the standalone aggregate; recovery completion has its own proof DTO."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/content_history.rs::CallCaptureSegmentCoordinates",
+      "classification": "sdk_local_contract",
+      "rationale": "Local public coordinates used to construct signed segment keys and sealed key material; canonical call_capture_segment_key includes additional kind and ciphertext fields."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeyBackupUnlockAuthority",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored Account-specific authority branch flattened into AccountKeyBackupUnlockProof, which separately carries complete canonical operation proof fields."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_operations.rs::OutgoingSlotAbsenceTranscript",
+      "classification": "normative_preimage",
+      "rationale": "Normative exact outgoing_slot_absence_transcript in identity/contact-and-direct-conversation.md §2.2 includes the nine specified fields and state absent; canonical bytes verify sorted identity and version/predecessor binding."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/principal_operations.rs::PcrGenesisAdmissionInput",
+      "classification": "deployment_private_contract",
+      "rationale": "Coland private principal genesis adapter authenticates the configured Account Authority, binds the header idempotency key, and verifies this closed private request."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/principal_operations.rs::PcrGenesisAdmissionResponseBody",
+      "classification": "deployment_private_contract",
+      "rationale": "Private PCR genesis transaction result returned by the same authenticated Account Authority adapter; response validates against the original private request."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeyBackupsListQuery",
+      "schema_owners": [
+        "keys-operations.schema.json#/$defs/keys_backups_list_query/oneOf/0"
+      ],
+      "rationale": "Registered Account backup-list branch has exactly series_id, backup_kind, cursor and limit; retired agent_id is no longer accepted and native branches use query_kind."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_join_intake.rs::PeerRealmJoinBootstrapResponseBody",
+      "schema_owners": [
+        "realm-join-intake.schema.json#/$defs/peer_bootstrap_response_body"
+      ],
+      "exclusive_branch": 0,
+      "rationale": "Ordinary bootstrap branch excludes content authorization fields. Removed unsigned duplicate visible_stream_heads; exact signed snapshot supplies the only heads."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_join_intake.rs::OwnedAgentContentResponseBody",
+      "schema_owners": [
+        "realm-join-intake.schema.json#/$defs/peer_bootstrap_response_body"
+      ],
+      "exclusive_branch": 1,
+      "rationale": "Owned-Agent content branch forbids authority_bundle, producer_signer_fact and snapshot and carries only the bound content authorization outcome."
+    },
+    {
+      "rust_type": "crates/models-identity/src/member_identity.rs::MemberIdentityProof",
+      "schema_owners": [
+        "member-identity.schema.json#/properties/proof"
+      ],
+      "rationale": "MemberIdentity proof is exactly verification_method and raw signature. Canonical payload digest and signature suite are reconstructed from verified input and trusted key, not supplied as wire mirrors."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::AccountBlocklistDeviceIdTarget",
+      "schema_owners": [
+        "account-blocklist.schema.json#/properties/entries/items/properties/target"
+      ],
+      "branch_path": "anyOf/1/oneOf/0",
+      "rationale": "Device target selects oneOf object_ref rather than verification-method value, and excludes actor_id."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::AccountBlocklistDeviceVerificationMethodTarget",
+      "schema_owners": [
+        "account-blocklist.schema.json#/properties/entries/items/properties/target"
+      ],
+      "branch_path": "anyOf/1/oneOf/1",
+      "rationale": "Device target selects oneOf verification-method value rather than object_ref and excludes actor_id."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerAuthorityForwardDirectConversationRequestBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
+      ],
+      "exclusive_branch": 5,
+      "rationale": "Exact fifth-index direct-conversation first-admission peer branch excludes ordinary event, MLS, replication, other units and competing evidence."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerRegisteredAtomicUnitRequestBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
+      ],
+      "exclusive_branch": 4,
+      "rationale": "Exact fourth-index registered source unit branch forbids first-admission evidence, content backup sources, service resolutions and incompatible carriers."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerAuthorityForwardCompensationRequestBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
+      ],
+      "exclusive_branch": 2,
+      "rationale": "Compensation branch retains the optional empty content_backup_sources representation permitted by the common forwarding schema; nonempty sources are rejected and body digest preserves presence."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::AuthoritySubmitResponseBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/submit_response_body"
+      ],
+      "rationale": "Exact disjoint closed authority submit accepted commit or rejected reason result shapes and status vocabulary."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CallRecordingMetadata",
+      "schema_owners": [
+        "current-state.schema.json#/$defs/current_call_recording_artifact/properties/value/properties/details"
+      ],
+      "rationale": "Current result details union consists of ready artifact, pending key/retention/start and failed exact start/stop/reason. Retired duplicate mirrors removed; status validator restricts every branch."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CaptureOrigin",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored capture-origin context flattened into recording and transcript encryption context; complete context carries scope, call, segment and exact Start identity and validates the selected producer."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CallTranscriptMetadata",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored union of three exact result detail alternatives selected by the enclosing current status; status validation enforces pending key/retention/start, ready artifact or failed start/stop/reason. Transition validation excludes pending."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sync_frames/websocket.rs::DataBodyWire",
+      "classification": "composed_wire_contract",
+      "rationale": "Private factored data-frame decoder consumes channel_id and payload, plus delivery_authority only for Signal; outer ServerFrameWire supplies the frame discriminator and registered payload validators."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sync_frames/websocket.rs::ControlBodyWire",
+      "classification": "composed_wire_contract",
+      "rationale": "Private factored Control body chooses connection/channel by presence of channel_id after outer frame discriminator has been consumed."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sync_frames/websocket.rs::ErrorBodyWire",
+      "classification": "composed_wire_contract",
+      "rationale": "Private factored Error body chooses connection/channel by presence of channel_id after outer frame discriminator has been consumed."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/encrypted_envelope.rs::EncryptedPayload",
+      "classification": "sdk_local_contract",
+      "rationale": "Local prepared encryption result contains pre-encryption header and digest for reconstructing complete EncryptedEnvelope. Its envelope_from_parts method emits the registered encrypted object."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkListQuery",
+      "classification": "sdk_local_contract",
+      "rationale": "Local typed query builder for individually registered URL parameters direction, allowed_link_kinds (comma-separated), cursor and limit; to_query_pairs validates and serializes them."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::HistoricalProducerSignerFactEntry",
+      "classification": "sdk_local_contract",
+      "rationale": "Local exact-Commit and original fact binding for historical signer inventory and retained handoff digest. Registered peer scan independently pairs the fact with the corresponding commit view."
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::SignerKeyQueryResultWire",
+      "classification": "sdk_local_contract",
+      "rationale": "Private local deserializer of request-bound resolution retaining the frozen selector for validation; SignerKeyQueryResponseWire is the separate unbound transport."
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::CurrentSignerKeyQuerySender",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored current-admission AccountDevice/Agent sender members flattened under SignerKeyQuerySelector::CurrentAdmission; outer verification_mode supplies current_admission."
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::HistoricalSignerKeyQuerySender",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored historical AccountDevice/Agent/Service sender members flattened under SignerKeyQuerySelector::HistoricalEvent, which supplies the registered verification_mode."
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::SignerKeyResolutionWire",
+      "classification": "composed_wire_contract",
+      "rationale": "Registered discriminated result factored into outer status with unavailable or the nested typed principal-kind resolved branch; bind requires the frozen selector and validates the result."
+    },
+    {
+      "rust_type": "crates/models-identity/src/signer_key_operations.rs::ResolvedKeyWire",
+      "classification": "composed_wire_contract",
+      "rationale": "Nested principal_kind branch under resolved status, exact ten principal-kind shapes of query_response_body items excluding the already consumed outer status."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::FlatCurrentSelector",
+      "classification": "composed_wire_contract",
+      "rationale": "Private decoder for registered flat current selectors, used after specialised pin, schema-definition and policy selectors are processed; complete CurrentSelector validates exact discriminator and identities."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/current_state.rs::PolicyActionSelector",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored subject after policy_action selector discriminator is removed, exact policy_ref or realm_action branch selected by its closed subject shape."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::CommittedEventFullView",
+      "classification": "sdk_local_contract",
+      "rationale": "Local bound exact original Event and authoritative StreamCommit pair, validates independent stream and EventId. Registered read wrappers carry any special pairing or bundle evidence separately."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantineSurface",
+      "classification": "composed_wire_contract",
+      "rationale": "Factored holder-local quarantine entry surface fields distinguish invite_delivery and consent_request; enclosing entry carries shared identity/time fields and custom decoder validates exclusive branch."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit/compensation.rs::MembershipCompensationOpening",
+      "classification": "sdk_local_contract",
+      "rationale": "Governor-private stored opening of the signed compensation commitment, verifies nonce, exact original join and original admission receipt before digest. No independently registered wire operation carries the opening."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_actor_material.rs::RealmActorRequestStatus",
+      "schema_owners": [
+        "realm-actor-material.schema.json#/$defs/request_status_view/properties/request_status"
+      ],
+      "rationale": "The untagged status union independently decodes revoke status, authority submission response alternatives, pending/unknown/denied/cancelled status and recovery status. The registered complete closed property sets match, including required nullable decision and terminal members."
+    },
+    {
+      "rust_type": "crates/signatures/src/protocol_api/proof.rs::DetachedJwsProtectedHeader",
+      "classification": "normative_preimage",
+      "rationale": "Arkret canonical detached JWS uses the SDK-owned protected-header profile (crypto-signature-fixture.json and proof.rs); header parser rejects unsupported critical extensions or mismatched algorithm, and event verifier rejects duplicate outer verification_method kid. RFC 7515 generic extension policy applies to general JWT, not the registered closed signing profile."
     }
   ]
 }

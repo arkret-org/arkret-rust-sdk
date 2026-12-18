@@ -103,7 +103,7 @@ mod tests {
             ("biography".into(), serde_json::json!("Display biography")),
             (
                 "applet_interaction".into(),
-                serde_json::json!({"mode":"private","effective_scope":{"kind":"realm","realm_id":"ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"}}),
+                serde_json::json!({"interaction_visibility":"private","effective_scope":{"kind":"realm","realm_id":"ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"}}),
             ),
         ]);
         let identity = GhostActorProfileFields::from_profile_fields(&fields).unwrap();

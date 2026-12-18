@@ -28,6 +28,19 @@ def copy(source, destination):
         raise FileNotFoundError(source)
 
 
+def export_workspace(repository, destination, *paths):
+    """Export the committed source without local caches or Cargo normalization."""
+    if run('git', '-C', str(repository), 'status', '--porcelain', '--untracked-files=no'):
+        raise RuntimeError(f'Package verification requires committed sources: {repository}')
+    destination.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryFile() as archive:
+        subprocess.run(['git', '-C', str(repository), 'archive', 'HEAD', *paths],
+                       stdout=archive, check=True)
+        archive.seek(0)
+        with tarfile.open(fileobj=archive, mode='r:') as bundle:
+            bundle.extractall(destination, filter='data')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target', required=True)
@@ -36,6 +49,8 @@ def main():
     parser.add_argument('--dx', choices=['web', 'linux', 'windows', 'macos'])
     parser.add_argument('--app')
     parser.add_argument('--crates', action='store_true')
+    parser.add_argument('--locked-workspace', action='store_true',
+                        help='Include the complete SDK workspace and matching specification')
     args = parser.parse_args()
     root = Path.cwd()
     project = root.name
@@ -90,7 +105,10 @@ def main():
             for package in packages:
                 crate = target / 'package' / f"{package['name']}-{package['version']}.crate"
                 copy(crate, stage / crate.name)
-        if not (args.binary or args.dx or args.crates):
+        if args.locked_workspace:
+            export_workspace(root, stage / 'workspace' / 'arkret-rust-sdk')
+            export_workspace(root.parent / 'arkret', stage / 'workspace' / 'arkret', 'spec/v1')
+        if not (args.binary or args.dx or args.crates or args.locked_workspace):
             parser.error('At least one build output is required')
         for resource in args.resource:
             source, _, destination = resource.partition('=')

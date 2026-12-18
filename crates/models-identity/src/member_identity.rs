@@ -85,7 +85,7 @@ impl MemberIdentity {
     /// MUST cover the same canonical bytes.
     ///
     /// Exported so coland + inkson + cotest agree on the exact bytes
-    /// used for `MemberIdentityProof.payload_digest`.
+    /// used for the original MemberIdentity signature.
     pub fn canonical_payload_sha256(&self) -> Result<String> {
         let bytes = self.canonical_payload_bytes()?;
         Ok(canonical::sha256_digest(bytes))
@@ -119,20 +119,9 @@ pub struct DisplayProfile {
 pub struct MemberIdentityProof {
     /// `did:method:identifier#fragment`.
     pub verification_method: DidUrl,
-    pub signature_algorithm: MemberIdentitySignatureAlgorithm,
-    pub payload_digest: Hash,
     /// Base64url-encoded raw signature bytes (per schema pattern
     /// `^[A-Za-z0-9_-]+$`).
     pub signature: String,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MemberIdentitySignatureAlgorithm {
-    Ed25519,
-    #[serde(rename = "ES256")]
-    Es256,
-    #[serde(rename = "ES384")]
-    Es384,
 }
 
 /// `segment` field on a `ak.member.identity.update` payload. v1 core
@@ -424,11 +413,6 @@ mod tests {
             MemberIdentityProof {
                 verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1")
                     .unwrap(),
-                signature_algorithm: MemberIdentitySignatureAlgorithm::Ed25519,
-                payload_digest: Hash::new(
-                    "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-                )
-                .unwrap(),
                 signature: "AAAA".to_owned(),
             },
         )

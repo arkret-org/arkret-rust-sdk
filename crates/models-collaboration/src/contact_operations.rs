@@ -2020,6 +2020,7 @@ pub enum PeerContactControlSubmitResponseBody {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct PeerContactControlDeferredResponseBody {
+    pub operation_kind: PeerContactDeferredOperationKind,
     pub status: PeerContactAdmissionAttemptOutcome,
     pub request_kind: PeerContactControlKind,
     pub control_receipt: PeerContactControlReceipt,
@@ -2029,6 +2030,13 @@ pub struct PeerContactControlDeferredResponseBody {
         deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
     )]
     pub retry_after_ms: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum PeerContactDeferredOperationKind {
+    ControlDeferred,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

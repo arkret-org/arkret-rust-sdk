@@ -268,7 +268,6 @@ pub use arkret_models_crypto::realm_actor_content_backup::{
 };
 pub use arkret_models_crypto::recovery_policy::*;
 pub use arkret_models_crypto::recovery_session::*;
-pub use arkret_models_crypto::secret_share::*;
 pub use arkret_models_crypto::security_transaction::*;
 pub use arkret_models_crypto::{
     CallCaptureSegmentCoordinates, CallCaptureSegmentDek, CallCaptureSegmentKey,

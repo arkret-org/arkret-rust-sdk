@@ -39,7 +39,6 @@ pub mod realm_actor_content_backup;
 pub mod realm_owner_transfer;
 pub mod recovery_policy;
 pub mod recovery_session;
-pub mod secret_share;
 pub mod security_transaction;
 
 pub use artifacts_keys::*;
@@ -64,5 +63,4 @@ pub use realm_actor_content_backup::*;
 pub use realm_owner_transfer::*;
 pub use recovery_policy::*;
 pub use recovery_session::*;
-pub use secret_share::*;
 pub use security_transaction::*;

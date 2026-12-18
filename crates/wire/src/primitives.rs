@@ -888,14 +888,81 @@ impl ReadCursorScope {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReadReceiptScope {
     pub kind: ReadScopeKind,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub object_ref: Option<String>,
-    #[serde(rename = "track_name", skip_serializing_if = "Option::is_none")]
     pub track: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ReadReceiptTrackScope {
+    All,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReadReceiptScopeWire {
+    kind: ReadScopeKind,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    object_ref: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    track_name: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    track_scope: Option<ReadReceiptTrackScope>,
+}
+
+impl Serialize for ReadReceiptScope {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        ReadReceiptScopeWire {
+            kind: self.kind.clone(),
+            object_ref: self.object_ref.clone(),
+            track_name: self.track.clone(),
+            track_scope: (self.kind == ReadScopeKind::Strand && self.track.is_none())
+                .then_some(ReadReceiptTrackScope::All),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ReadReceiptScope {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let wire = ReadReceiptScopeWire::deserialize(deserializer)?;
+        if (wire.kind == ReadScopeKind::Strand
+            && wire.track_name.is_some() == wire.track_scope.is_some())
+            || (wire.kind != ReadScopeKind::Strand && wire.track_scope.is_some())
+        {
+            return Err(serde::de::Error::custom(
+                "read scope must select one strand track or track_scope=all",
+            ));
+        }
+        let scope = Self {
+            kind: wire.kind,
+            object_ref: wire.object_ref,
+            track: wire.track_name,
+        };
+        scope.validate().map_err(serde::de::Error::custom)?;
+        Ok(scope)
+    }
 }
 
 impl ReadReceiptScope {
@@ -1275,7 +1342,6 @@ pub struct ProducerEventProof {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
 #[serde(rename_all = "snake_case")]
 pub enum PayloadProofPurpose {
     IssuerAttestation,
@@ -1873,6 +1939,25 @@ mod tests {
                 .validate()
                 .is_err()
         );
+    }
+
+    #[test]
+    fn receipt_scope_requires_an_explicit_strand_track_selection() {
+        let event = EventId::from_digest(canonical::DigestSuite::Sha256, [7; 32]);
+        let strand = StrandId::from_event_id(&event);
+        let all = ReadReceiptScope::strand(strand.as_str(), None::<String>);
+        let wire = serde_json::to_value(&all).unwrap();
+        assert_eq!(wire["track_scope"], "all");
+        assert_eq!(
+            serde_json::from_value::<ReadReceiptScope>(wire.clone()).unwrap(),
+            all
+        );
+        let mut ambiguous = wire.clone();
+        ambiguous["track_name"] = serde_json::json!("discussion");
+        assert!(serde_json::from_value::<ReadReceiptScope>(ambiguous).is_err());
+        let mut missing = wire;
+        missing.as_object_mut().unwrap().remove("track_scope");
+        assert!(serde_json::from_value::<ReadReceiptScope>(missing).is_err());
     }
 
     #[test]

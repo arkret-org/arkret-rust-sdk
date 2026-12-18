@@ -35,15 +35,6 @@ pub struct MimiOpaquePayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct MimiCiphertext {
-    pub content_type: NonEmptyString,
-    pub ciphertext_digest: Hash,
-    pub payload: Base64UrlString,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiRoomUpdate {
     pub kind: NonEmptyString,
     pub payload: MimiOpaquePayload,

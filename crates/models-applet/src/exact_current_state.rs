@@ -250,22 +250,6 @@ pub enum SidecarExactSelector {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub enum SidecarRowSelector {
-    Sidecar {
-        realm_id: RealmId,
-    },
-    SidecarContext {
-        realm_id: RealmId,
-        source_context_ref: arkret_wire::SidecarContextRef,
-    },
-    SidecarExchangeControls {
-        realm_id: RealmId,
-        strand_id: arkret_wire::StrandId,
-    },
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SidecarExactValue {
     Sidecar(arkret_models_collaboration::sidecar::Sidecar),
@@ -276,7 +260,7 @@ pub enum SidecarExactValue {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarExactCurrentState {
-    pub selector: SidecarRowSelector,
+    pub selector: SidecarExactSelector,
     pub revision: CurrentRevision,
     pub value: SidecarExactValue,
 }
@@ -284,12 +268,12 @@ impl SidecarExactCurrentState {
     fn matches(&self, requested: &SidecarExactSelector) -> bool {
         match (&self.selector, &self.value, requested) {
             (
-                SidecarRowSelector::Sidecar { realm_id },
+                SidecarExactSelector::Sidecar {},
                 SidecarExactValue::Sidecar(value),
                 SidecarExactSelector::Sidecar {},
-            ) => &value.id == realm_id && value.validate_shape().is_ok(),
+            ) => value.validate_shape().is_ok(),
             (
-                SidecarRowSelector::SidecarContext {
+                SidecarExactSelector::SidecarContext {
                     source_context_ref, ..
                 },
                 SidecarExactValue::Context(value),
@@ -298,7 +282,7 @@ impl SidecarExactCurrentState {
                 },
             ) => source_context_ref == expected && &value.source_context_ref == expected,
             (
-                SidecarRowSelector::SidecarExchangeControls { strand_id, .. },
+                SidecarExactSelector::SidecarExchangeControls { strand_id, .. },
                 SidecarExactValue::ExchangeControls(value),
                 SidecarExactSelector::SidecarExchangeControls {
                     strand_id: expected,
@@ -672,12 +656,9 @@ impl ExactCurrentState {
         match self {
             Self::MemberJoinOrigin(_) | Self::StrandWatch(_) => Ok(()),
             Self::Sidecar(entry) => {
-                let row_realm_id = match &entry.selector {
-                    SidecarRowSelector::Sidecar { realm_id }
-                    | SidecarRowSelector::SidecarContext { realm_id, .. }
-                    | SidecarRowSelector::SidecarExchangeControls { realm_id, .. } => realm_id,
-                };
-                if row_realm_id != realm_id {
+                if let SidecarExactValue::Sidecar(value) = &entry.value
+                    && &value.id != realm_id
+                {
                     return Err(WireError::Protocol(
                         "Sidecar exact-current entry differs from requested Realm".into(),
                     ));

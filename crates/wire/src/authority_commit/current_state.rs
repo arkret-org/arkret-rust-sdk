@@ -875,10 +875,10 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                 wire.remove("kind");
                 #[derive(Deserialize)]
                 #[serde(deny_unknown_fields)]
-                struct Subject {
+                struct PinSelectorSubject {
                     pin_scope: PinScope,
                 }
-                let subject = serde_json::from_value::<Subject>(Value::Object(wire))
+                let subject = serde_json::from_value::<PinSelectorSubject>(Value::Object(wire))
                     .map_err(serde::de::Error::custom)?;
                 Ok(Self::Pin {
                     pin_scope: subject.pin_scope,
@@ -888,11 +888,12 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                 wire.remove("kind");
                 #[derive(Deserialize)]
                 #[serde(deny_unknown_fields)]
-                struct Subject {
+                struct SchemaDefinitionSelectorSubject {
                     schema_id: String,
                 }
-                let subject = serde_json::from_value::<Subject>(Value::Object(wire))
-                    .map_err(serde::de::Error::custom)?;
+                let subject =
+                    serde_json::from_value::<SchemaDefinitionSelectorSubject>(Value::Object(wire))
+                        .map_err(serde::de::Error::custom)?;
                 let valid = subject
                     .schema_id
                     .strip_prefix("ak.schema.")

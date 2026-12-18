@@ -396,6 +396,7 @@ mod tests {
 #[serde(deny_unknown_fields)]
 pub struct AppletInteractionIntent {
     pub effective_scope: arkret_wire::ScopeRef,
+    #[serde(rename = "interaction_visibility")]
     pub mode: AppletInteractionMode,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

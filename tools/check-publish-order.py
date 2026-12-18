@@ -159,11 +159,16 @@ def main(argv: list[str]) -> int:
 
     if args.print_only:
         for name in topological_order(metadata):
-            print(name)
+            if name in publishable:
+                print(name)
         return 0
 
     workflow_list = workflow_order(WORKFLOW.read_text(encoding="utf-8"))
     problems = validate_workflow(workflow_list, workspace_deps)
+    for name, deps in workspace_deps.items():
+        private_deps = sorted(deps - publishable)
+        if private_deps:
+            problems.append(f"{name!r} has unpublished production dependencies: {private_deps}")
     if problems:
         print(
             "package order in .github/workflows/release-crates.yml is not a valid "

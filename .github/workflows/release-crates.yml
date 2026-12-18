@@ -81,7 +81,14 @@ jobs:
       - run: python tools/check-publish-order.py
       - run: cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked --no-verify
       - name: Package release sources
-        run: python .ci/package-release.py --target source --crates
+        run: python .ci/package-release.py --target source --crates --locked-workspace
+      - name: Verify extracted locked workspace
+        run: |
+          target_dir=$(cargo metadata --locked --no-deps --format-version 1 | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+          destination=$(mktemp -d)
+          tar -xzf release-assets/*-source.tar.gz -C "$destination"
+          cd "$destination"/*/workspace/arkret-rust-sdk
+          cargo check --locked --workspace --all-features --all-targets --target-dir "$target_dir"
       - name: Upload release assets
         uses: actions/upload-artifact@v7
         with:

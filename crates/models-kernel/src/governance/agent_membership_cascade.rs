@@ -1,8 +1,8 @@
 //! Agent Realm-membership cascade wire contracts.
 //!
 //! Canonical Agent membership transitions stay caller-signed Events. The
-//! registered cascade unit only supplies the exact-set and atomic transaction
-//! boundary; it never authorizes a service or a reducer to synthesize an Event
+//! effective membership and cleanup contracts never authorize a service or a
+//! reducer to synthesize an Event
 //! on an Agent's behalf (`zh/models/actor.md`, `zh/identity/account-lifecycle.md`).
 //!
 //! Effective Agent membership is the AND of the Agent member typed current
@@ -13,24 +13,12 @@
 use std::collections::BTreeSet;
 
 use arkret_canonical::Timestamp;
-use arkret_wire::{
-    AccountId, ActorId, Event, EventAdmissionSubmission, EventId, Hash, RealmId, Result, WireError,
-};
+use arkret_wire::{AccountId, ActorId, EventId, Hash, RealmId, Result, WireError};
 use serde::{Deserialize, Serialize};
-
-use crate::governance::membership_invite::{MembershipPayload, MembershipPayloadState};
 
 /// `agent-membership-cascade.schema.json#/$defs/agent_cleanup_record`
 /// bounds both `expected_agent_ids` and `agent_transition_event_ids` at 256.
 pub const MAX_AGENT_MEMBERSHIP_CASCADE_TRANSITIONS: usize = 256;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum AgentMembershipCascadeUnitKind {
-    #[default]
-    AgentMembershipCascade,
-}
 
 /// Closed audit-only lifecycle cause.
 ///
@@ -202,200 +190,6 @@ impl AgentCleanupRecord {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum AgentMembershipCascadeMode {
-    AtomicSelfLeave,
-    EmergencyTerminal,
-    EmergencyCleanup,
-}
-
-/// One registered `agent_membership_cascade` unit.
-///
-/// Every Event inside it is an ordinary caller-signed shared durable Event
-/// submitted to the current governance Station as an [`EventAdmissionSubmission`].
-/// The unit adds only the exact-set and all-or-nothing boundary.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AgentMembershipCascadeSubmission {
-    pub unit_kind: AgentMembershipCascadeUnitKind,
-    pub cascade_mode: AgentMembershipCascadeMode,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub controller_transition: EventAdmissionSubmission,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub agent_transitions: Vec<EventAdmissionSubmission>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cleanup_intent_digest: Option<Hash>,
-}
-
-impl AgentMembershipCascadeSubmission {
-    pub fn validate(&self) -> Result<()> {
-        validate_cascade(
-            self.cascade_mode,
-            &self.controller_transition.event,
-            self.agent_transitions
-                .iter()
-                .map(|submission| &submission.event),
-            self.cleanup_intent_digest.as_ref(),
-        )
-    }
-}
-
-fn validate_cascade<'a>(
-    mode: AgentMembershipCascadeMode,
-    controller: &Event,
-    agents: impl IntoIterator<Item = &'a Event>,
-    cleanup_intent_digest: Option<&Hash>,
-) -> Result<()> {
-    if controller.kind.as_str() != arkret_wire::event_kind_str::MEMBER_STATE {
-        return Err(WireError::Protocol(
-            "agent membership cascade controller transition must be ak.member.state".to_owned(),
-        ));
-    }
-    let controller_payload = decode_membership_payload(controller)?;
-    if controller_payload.member_id != controller.actor_id {
-        return Err(WireError::Protocol(
-            "agent membership cascade controller payload actor mismatch".to_owned(),
-        ));
-    }
-    if !matches!(
-        controller_payload.membership,
-        MembershipPayloadState::Leave | MembershipPayloadState::Ban
-    ) {
-        return Err(WireError::Protocol(
-            "agent membership cascade controller transition must be terminal".to_owned(),
-        ));
-    }
-    let initiator = controller
-        .executed_by
-        .as_ref()
-        .unwrap_or(&controller.actor_id);
-    match mode {
-        AgentMembershipCascadeMode::AtomicSelfLeave => {
-            if initiator != &controller.actor_id
-                || controller_payload.membership != MembershipPayloadState::Leave
-                || cleanup_intent_digest.is_some()
-            {
-                return Err(WireError::Protocol(
-                    "atomic self leave requires a self-authored leave and forbids cleanup_intent_digest"
-                        .to_owned(),
-                ));
-            }
-        }
-        AgentMembershipCascadeMode::EmergencyTerminal
-        | AgentMembershipCascadeMode::EmergencyCleanup => {
-            if initiator == &controller.actor_id {
-                return Err(WireError::Protocol(
-                    "emergency agent membership cascade requires a third-party initiator"
-                        .to_owned(),
-                ));
-            }
-        }
-    }
-
-    let agents = agents.into_iter().collect::<Vec<_>>();
-    if agents.len() > MAX_AGENT_MEMBERSHIP_CASCADE_TRANSITIONS {
-        return Err(WireError::Protocol(
-            "agent membership cascade exceeds 256 Agent transitions".to_owned(),
-        ));
-    }
-    match mode {
-        AgentMembershipCascadeMode::EmergencyTerminal => {
-            if !agents.is_empty() || cleanup_intent_digest.is_some() {
-                return Err(WireError::Protocol(
-                    "emergency terminal requires an empty Agent set and forbids cleanup_intent_digest"
-                        .to_owned(),
-                ));
-            }
-        }
-        AgentMembershipCascadeMode::EmergencyCleanup => {
-            if agents.is_empty() || cleanup_intent_digest.is_none() {
-                return Err(WireError::Protocol(
-                    "emergency cleanup requires Agent transitions and cleanup_intent_digest"
-                        .to_owned(),
-                ));
-            }
-        }
-        AgentMembershipCascadeMode::AtomicSelfLeave => {
-            if agents.is_empty() {
-                return Err(WireError::Protocol(
-                    "atomic self leave requires the non-empty frozen Agent set".to_owned(),
-                ));
-            }
-        }
-    }
-
-    let controller_account_id = controller
-        .actor_id
-        .as_account_id()
-        .cloned()
-        .ok_or_else(|| {
-            WireError::Protocol("agent membership controller must be an account actor".to_owned())
-        })?;
-    let mut controller_generation = None;
-    let mut event_ids = BTreeSet::new();
-    let mut actor_ids = BTreeSet::new();
-    for agent in agents {
-        if !event_ids.insert(agent.event_id.clone()) || !actor_ids.insert(agent.actor_id.clone()) {
-            return Err(WireError::Protocol(
-                "agent membership cascade contains a duplicate Agent transition".to_owned(),
-            ));
-        }
-        if agent.kind.as_str() != arkret_wire::event_kind_str::MEMBER_STATE
-            || agent.scope_ref != controller.scope_ref
-            || agent.actor_id == controller.actor_id
-            || agent.executed_by.as_ref() != Some(initiator)
-            || agent.actor_id.fixed_route_service_id()
-                != controller.actor_id.fixed_route_service_id()
-        {
-            return Err(WireError::Protocol(
-                "agent membership cascade Event authority or Realm binding mismatch".to_owned(),
-            ));
-        }
-        let payload = decode_membership_payload(agent)?;
-        let binding = payload.agent_controller_binding.as_ref().ok_or_else(|| {
-            WireError::Protocol("agent cleanup membership is missing controller binding".to_owned())
-        })?;
-        if payload.membership != MembershipPayloadState::Leave
-            || payload.membership_cause != Some(MembershipLifecycleCause::ControllerMembershipEnded)
-            || payload.member_id != agent.actor_id
-            || binding.controller_terminal_event_ref.as_ref() != Some(&controller.event_id)
-        {
-            return Err(WireError::Protocol(
-                "agent cleanup membership payload does not bind the terminal controller Event"
-                    .to_owned(),
-            ));
-        }
-        binding.validate()?;
-        if binding.controller_account_id != controller_account_id {
-            return Err(WireError::Protocol(
-                "agent cleanup membership controller authority mismatch".to_owned(),
-            ));
-        }
-        match &controller_generation {
-            Some(generation) if generation != &binding.controller_membership_generation_ref => {
-                return Err(WireError::Protocol(
-                    "agent cleanup membership controller generation mismatch".to_owned(),
-                ));
-            }
-            None => {
-                controller_generation = Some(binding.controller_membership_generation_ref.clone());
-            }
-            Some(_) => {}
-        }
-    }
-    Ok(())
-}
-
-fn decode_membership_payload(event: &Event) -> Result<MembershipPayload> {
-    serde_json::from_value(serde_json::to_value(&event.payload).map_err(|error| {
-        WireError::Protocol(format!("membership payload conversion failed: {error}"))
-    })?)
-    .map_err(|error| WireError::Protocol(format!("membership payload decode failed: {error}")))
-}
-
 fn validate_sorted_unique_agent_ids(agent_ids: &[ActorId]) -> Result<()> {
     arkret_wire::validate_identity_entries(agent_ids)?;
     if agent_ids.len() > MAX_AGENT_MEMBERSHIP_CASCADE_TRANSITIONS {
@@ -423,6 +217,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::governance::membership_invite::{MembershipPayload, MembershipPayloadState};
 
     fn event_id(seed: u8) -> EventId {
         EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [seed; 32])

@@ -1,14 +1,26 @@
 {
-  "total": 156,
+  "total": 157,
   "counts": {
-    "internal": 47,
+    "internal": 48,
     "optional_has_default": 105,
     "required": 4
   },
   "sites": [
     {
       "file": "crates/event-draft/src/payloads.rs",
-      "line": 54,
+      "line": 48,
+      "struct_name": "StrandCreateObject",
+      "field_name": "state_changed_at",
+      "field_type": "Option<Timestamp>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
+    },
+    {
+      "file": "crates/event-draft/src/payloads.rs",
+      "line": 56,
       "struct_name": "StrandCreateObject",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -524,7 +536,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2006,
+      "line": 2007,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -1460,7 +1472,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/agent_membership_cascade.rs",
-      "line": 121,
+      "line": 109,
       "struct_name": "AgentCleanupRecord",
       "field_name": "completed_at",
       "field_type": "Option<Timestamp>",

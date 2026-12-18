@@ -89,7 +89,6 @@ impl JwtAudience {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct JsonWebTokenHeader {
     pub alg: JwtAlgorithm,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -273,7 +272,13 @@ pub fn verify_ed25519_jwt_with_jwks(
     let claims_bytes =
         base64url_decode(parts[1]).map_err(|_| JwtVerificationError::MalformedJson)?;
     let header_value = parse_jwt_json(&header_bytes)?;
-    if header_value.get("crit").is_some() {
+    // JWT always uses a base64url-encoded payload. Unsupported critical
+    // extensions and an unencoded-payload request cannot be ignored.
+    if header_value.get("crit").is_some()
+        || header_value
+            .get("b64")
+            .is_some_and(|value| value.as_bool() != Some(true))
+    {
         return Err(JwtVerificationError::UnsupportedCriticalHeader);
     }
     let header: JsonWebTokenHeader =
@@ -450,6 +455,33 @@ mod tests {
             );
         }
         assert!(parse_jwt_json(br#"{ "typ": "JWT", "alg": "Ed25519" }"#).is_ok());
+    }
+
+    #[test]
+    fn jwt_ignores_noncritical_extensions_but_rejects_unencoded_payloads() {
+        let now = 1_715_990_000;
+        let (jwt, jwks) = jwt_fixture(now, Some("key-1"));
+        let payload = jwt.split('.').nth(1).unwrap();
+        let signer = SigningKey::from_bytes(&[7u8; 32]);
+        let signed = |header: Value| {
+            let encoded = base64url_encode(serde_json::to_vec(&header).unwrap());
+            let input = format!("{encoded}.{payload}");
+            format!(
+                "{input}.{}",
+                base64url_encode(signer.sign(input.as_bytes()).to_bytes())
+            )
+        };
+        let policy = JwtVerificationPolicy::new(now)
+            .issuer(non_empty("https://issuer.example"))
+            .audience(non_empty("arkret-client"));
+        let mut header =
+            json!({"alg":"Ed25519", "kid":"key-1", "typ":"JWT", "vendor_metadata":"ignored"});
+        assert!(verify_ed25519_jwt_with_jwks(&signed(header.clone()), &jwks, &policy).is_ok());
+        header["b64"] = json!(false);
+        assert!(matches!(
+            verify_ed25519_jwt_with_jwks(&signed(header), &jwks, &policy),
+            Err(JwtVerificationError::UnsupportedCriticalHeader)
+        ));
     }
 
     #[test]

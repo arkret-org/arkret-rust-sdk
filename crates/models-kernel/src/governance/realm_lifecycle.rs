@@ -43,11 +43,23 @@ pub enum RealmDiscoverability {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmDirectoryVisibility {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "public_directory_listed",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub public_directory: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "organization_directory_listed",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub organization_directory: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "source_realm_directory_listed",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub source_realm_directory: Option<bool>,
 }
 
@@ -140,7 +152,11 @@ pub struct RealmAntiEnumerationPolicy {
     pub unlisted_exact_alias_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub member_count_mode: Option<MemberCountMode>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "not_found_blinding_enabled",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub not_found_blinding: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub member_count_hysteresis: Option<MemberCountHysteresis>,

@@ -1675,6 +1675,14 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     };
     snapshot.validate_purpose().unwrap();
     assert!(snapshot.require_full_recovery().is_err());
+    let wire = serde_json::to_value(&snapshot).unwrap();
+    assert!(wire["history_basis"].get("anchor_position").is_none());
+    assert!(wire["history_basis"].get("anchor_commit_id").is_none());
+    let decoded: RealmStateSnapshot = serde_json::from_value(wire.clone()).unwrap();
+    assert_eq!(decoded, snapshot);
+    let mut redundant = wire;
+    redundant["history_basis"]["anchor_position"] = serde_json::json!(5);
+    assert!(serde_json::from_value::<RealmStateSnapshot>(redundant).is_err());
     let original = snapshot.clone();
     snapshot.history_basis.as_mut().unwrap().anchor_position += 1;
     assert!(snapshot.validate_purpose().is_err());

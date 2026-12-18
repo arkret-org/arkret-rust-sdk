@@ -10,7 +10,7 @@ pub use arkret_wire::{
     validate_authority_locator_hints,
 };
 use arkret_wire::{
-    AccountId, CommitStreamHead, HistoryAccess, InviteId, JoinRule, RealmAuthorityBundle, RealmId,
+    AccountId, HistoryAccess, InviteId, JoinRule, RealmAuthorityBundle, RealmId,
     RealmStateSnapshot, RequestId, Result, StreamCommitId, StreamRef, WireError,
 };
 use serde::{Deserialize, Serialize};
@@ -53,7 +53,6 @@ pub enum RealmJoinIntent {
     },
     InviteLinkAccept {
         realm_invite_link_id: arkret_wire::RealmInviteLinkId,
-        link_proof: RealmInviteLinkProof,
     },
     MemberJoin,
     Knock,
@@ -332,9 +331,7 @@ impl PeerRealmJoinBootstrapRequestBody {
 }
 
 /// The verified current authority answers a bootstrap with one signed snapshot
-/// plus the head of every stream the new member may read after its membership
-/// Commit. The snapshot's own `visible_stream_heads` are the scan floor and
-/// these are the scan target; see [`super::realm_join_bootstrap`].
+/// with the authorized stream heads supplied by that signed snapshot.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 // Field declaration order is byte-for-byte the `properties` order of
@@ -349,7 +346,6 @@ pub struct PeerRealmJoinBootstrapResponseBody {
     )]
     pub producer_signer_fact: Option<crate::authority_commit::HistoricalProducerSignerFact>,
     pub snapshot: RealmStateSnapshot,
-    pub visible_stream_heads: Vec<CommitStreamHead>,
 }
 
 impl PeerRealmJoinBootstrapResponseBody {

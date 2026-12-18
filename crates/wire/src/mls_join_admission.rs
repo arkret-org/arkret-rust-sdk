@@ -138,6 +138,10 @@ pub struct KeyPackageDisposalRequestBody {
 #[serde(untagged, deny_unknown_fields)]
 pub enum KeyPackageDisposalResponseBody {
     Disposable {
+        #[serde(
+            deserialize_with = "deserialize_disposable",
+            serialize_with = "serialize_disposable"
+        )]
         disposable: bool,
         keypackage_ref: NonEmptyString,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -146,6 +150,26 @@ pub enum KeyPackageDisposalResponseBody {
     Pending {
         pending: ClaimFinalityPending,
     },
+}
+
+fn deserialize_disposable<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<bool, D::Error> {
+    let value = bool::deserialize(deserializer)?;
+    if !value {
+        return Err(serde::de::Error::custom("disposable must be true"));
+    }
+    Ok(value)
+}
+
+fn serialize_disposable<S: serde::Serializer>(
+    value: &bool,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    if !value {
+        return Err(serde::ser::Error::custom("disposable must be true"));
+    }
+    serializer.serialize_bool(true)
 }
 
 /// A GC query carries the immutable proof originally issued by the recipient Station.

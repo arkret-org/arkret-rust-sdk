@@ -389,7 +389,7 @@ impl KeysBackupsListParameters {
                 return Err(WireError::Protocol("duplicate backup query member".into()));
             }
         }
-        let purpose = values.remove("purpose");
+        let purpose = values.remove("query_kind");
         let result = match purpose.as_deref() {
             Some("series_predecessor" | "archive_inventory") => {
                 let realm = values.remove("realm_actor_id[realm_id]").ok_or_else(|| {
@@ -431,7 +431,6 @@ impl KeysBackupsListParameters {
             }
             None => {
                 let query = crate::KeyBackupsListQuery {
-                    agent_id: values.remove("agent_id").map(DidCoreId::new).transpose()?,
                     series_id: values
                         .remove("series_id")
                         .map(arkret_wire::BackupSeriesId::new)
@@ -480,9 +479,6 @@ impl KeysBackupsListParameters {
             }
             Self::Sidecar(q) => push("realm_id", q.realm_id.to_string()),
             Self::Account(q) => {
-                if let Some(id) = &q.agent_id {
-                    push("agent_id", id.to_string());
-                }
                 if let Some(id) = &q.series_id {
                     push("series_id", id.to_string());
                 }
@@ -497,7 +493,7 @@ impl KeysBackupsListParameters {
                 }
             }
             Self::Device(q) => {
-                push("purpose", "series_predecessor".into());
+                push("query_kind", "series_predecessor".into());
                 push(
                     "realm_actor_id[realm_id]",
                     q.realm_actor_id.realm_id.to_string(),
@@ -508,7 +504,7 @@ impl KeysBackupsListParameters {
                 );
             }
             Self::Manager(q) => {
-                push("purpose", "archive_inventory".into());
+                push("query_kind", "archive_inventory".into());
                 push(
                     "realm_actor_id[realm_id]",
                     q.realm_actor_id.realm_id.to_string(),
@@ -890,7 +886,7 @@ mod tests {
         for extra in [
             ("realm_id", id),
             ("limit", "1"),
-            ("purpose", "series_predecessor"),
+            ("query_kind", "series_predecessor"),
             ("agent_id", "another"),
         ] {
             assert!(

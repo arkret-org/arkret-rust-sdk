@@ -39,8 +39,7 @@ pub enum RealmSnapshotPurpose {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(
     feature = "openapi",
     salvo(schema(name = "arkret_wire.authority_commit.RealmSnapshotHistoryBasis"))
@@ -48,15 +47,25 @@ pub enum RealmSnapshotPurpose {
 pub struct RealmSnapshotHistoryBasis {
     pub account_id: AccountId,
     pub stream_ref: StreamRef,
+    /// Derived from the matching signed visible stream head.
+    #[serde(skip)]
     pub anchor_position: u64,
-    #[serde(rename = "anchor_commit_id")]
+    #[serde(skip)]
     pub anchor_commit_ref: StreamCommitId,
     pub accepted_dependency_refs: Vec<CommittedEventRef>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RealmSnapshotHistoryBasisWire {
+    account_id: AccountId,
+    stream_ref: StreamRef,
+    accepted_dependency_refs: Vec<CommittedEventRef>,
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "RealmStateSnapshotWire")]
 #[cfg_attr(
     feature = "openapi",
     salvo(schema(name = "arkret_wire.authority_commit.RealmStateSnapshot"))
@@ -81,6 +90,71 @@ pub struct RealmStateSnapshot {
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
     pub signature: DetachedObjectSignature,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RealmStateSnapshotWire {
+    snapshot_id: RealmSnapshotId,
+    realm_id: RealmId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    governance_generation: u64,
+    #[serde(rename = "snapshot_kind")]
+    purpose: RealmSnapshotPurpose,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    history_basis: Option<RealmSnapshotHistoryBasisWire>,
+    visible_stream_heads: Vec<CommitStreamHead>,
+    current_state_entries: Vec<CurrentState>,
+    retention_and_history_floor: RetentionAndHistoryFloor,
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+    created_at: Timestamp,
+    signature: DetachedObjectSignature,
+}
+
+impl TryFrom<RealmStateSnapshotWire> for RealmStateSnapshot {
+    type Error = WireError;
+
+    fn try_from(wire: RealmStateSnapshotWire) -> Result<Self> {
+        let history_basis = wire
+            .history_basis
+            .map(|basis| {
+                let mut matches = wire
+                    .visible_stream_heads
+                    .iter()
+                    .filter(|head| head.stream_ref == basis.stream_ref);
+                let head = matches.next().ok_or_else(|| {
+                    WireError::Protocol("snapshot omits its history stream head".into())
+                })?;
+                if matches.next().is_some() {
+                    return Err(WireError::Protocol(
+                        "snapshot repeats its history stream head".into(),
+                    ));
+                }
+                Ok(RealmSnapshotHistoryBasis {
+                    account_id: basis.account_id,
+                    stream_ref: basis.stream_ref,
+                    anchor_position: head.stream_position,
+                    anchor_commit_ref: head.commit_id.clone(),
+                    accepted_dependency_refs: basis.accepted_dependency_refs,
+                })
+            })
+            .transpose()?;
+        Ok(Self {
+            snapshot_id: wire.snapshot_id,
+            realm_id: wire.realm_id,
+            governance_generation: wire.governance_generation,
+            purpose: wire.purpose,
+            history_basis,
+            visible_stream_heads: wire.visible_stream_heads,
+            current_state_entries: wire.current_state_entries,
+            retention_and_history_floor: wire.retention_and_history_floor,
+            created_at: wire.created_at,
+            signature: wire.signature,
+        })
+    }
 }
 
 impl RealmStateSnapshot {

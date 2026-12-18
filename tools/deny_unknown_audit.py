@@ -393,7 +393,7 @@ def forbidden_conjunct_members(resolver: SchemaResolver, path: Path, node: Any,
 
 
 def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
-                          source_root: Path, pointers: list[str], inherited_tag: str | None = None, exclusive_branch: int | None = None) -> tuple[str, Any, Path]:
+                          source_root: Path, pointers: list[str], inherited_tag: str | None = None, exclusive_branch: int | None = None, branch_path: str | None = None) -> tuple[str, Any, Path]:
     """Recheck every explicitly reviewed branch against the current Rust declaration."""
     key = f"{site.file}::{site.value_kind}"
     file = source_root / site.file
@@ -417,6 +417,23 @@ def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
                 raise ValueError(f"reviewed exclusive branch disappeared: {key} -> {pointer}")
             branch = branches[exclusive_branch]
             admissible -= forbidden_conjunct_members(resolver, path, branch)
+        if branch_path:
+            branch = node
+            union_kind = None
+            for part in branch_path.split("/"):
+                if isinstance(branch, list):
+                    selected = branch[int(part)]
+                    if union_kind == "oneOf" and all(
+                            isinstance(item, dict) and set(item) == {"required"}
+                            and len(item["required"]) == 1 for item in branch):
+                        admissible -= {item["required"][0] for item in branch if item is not selected}
+                    branch = selected
+                    union_kind = None
+                else:
+                    union_kind = part
+                    branch = branch[part]
+                if isinstance(branch, dict):
+                    admissible -= forbidden_conjunct_members(resolver, path, branch)
         if inherited_tag is not None:
             discriminator = node.get("properties", {}).get(inherited_tag, {})
             if not isinstance(discriminator, dict) or not isinstance(discriminator.get("const"), str):
@@ -579,7 +596,11 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
     for site in enum_sites:
         by_name.setdefault(site.value_kind, []).append(site)
 
-    def shape(site: DenySite) -> tuple[str, dict[str, set[str]]] | None:
+    def shape(site: DenySite, seen: frozenset[str] = frozenset()) -> tuple[str, dict[str, set[str]]] | None:
+        identity = f"{site.file}::{site.value_kind}"
+        if identity in seen:
+            return None
+        seen = seen | {identity}
         source = (source_root / site.file).read_text(encoding="utf-8")
         masked = mask_non_code(source)
         match = re.search(r"\b(?:pub(?:\([^)]*\))?\s+)?enum\s+" + re.escape(site.value_kind) + r"\b[^;{]*\{", masked)
@@ -587,11 +608,12 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
             return None
         attrs = " ".join(SERDE_RE.findall(preceding_attributes(source, match.start(), masked)))
         tag = re.search(r'\btag\s*=\s*"([^"]+)"', attrs)
-        if tag is None or re.search(r'\b(?:content|untagged)\b', attrs):
+        untagged = re.search(r'\buntagged\b', attrs) is not None
+        if (tag is None and not untagged) or re.search(r'\bcontent\b', attrs):
             return None
         style_match = RENAME_ALL_RE.search(attrs)
         style = style_match.group(1) if style_match else None
-        tag_name = tag.group(1)
+        tag_name = tag.group(1) if tag else ""
         opening = masked.find("{", match.start(), match.end())
         closing = matching_brace(masked, opening)
         variants = {}
@@ -616,7 +638,7 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
                 else rename_field(variant.group(1), style)
             )
             rest = code[offset + variant.end():].strip()
-            fields = {tag_name}
+            fields = {tag_name} if tag_name else set()
             if rest.startswith("{"):
                 start = code.find("{", offset + variant.end())
                 end = matching_brace(code, start)
@@ -635,6 +657,16 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
                 same_file = [item for item in choices if item.file == site.file]
                 same_crate = [item for item in choices if item.file.startswith(f"crates/{site.crate}/")]
                 choices = same_file or same_crate or choices
+                if not choices and untagged:
+                    candidates = by_name.get(wrapped.group(1), [])
+                    if len(candidates) != 1:
+                        return None
+                    nested = shape(candidates[0], seen)
+                    if nested is None or nested[0]:
+                        return None
+                    for nested_name, nested_fields in nested[1].items():
+                        variants[f"{name}/{nested_name}"] = nested_fields
+                    continue
                 if len(choices) != 1 or choices[0].fields is None or choices[0].has_flatten:
                     return None
                 fields.update(choices[0].fields)
@@ -664,7 +696,7 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
             result.update(branch_tag(path, branch, tag, seen))
         return result
 
-    def schema_matches(pointer: str, variant_shape: tuple[str, dict[str, set[str]]]) -> tuple[str, str] | None:
+    def schema_matches(pointer: str, variant_shape: tuple[str, dict[str, set[str]]], branch_indices: list[int] | None = None) -> tuple[str, str] | None:
         try:
             path, node = resolver.pointer_node(pointer)
             path, node = resolver.resolve_ref(path, node)
@@ -675,19 +707,58 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
                 branch_path, branch = resolver.resolve_ref(branch_path, branch)
                 if not isinstance(branch, dict):
                     return []
+                # A common identifier may select one alternative of a closed
+                # tagged union via an allOf containing only a tag restriction.
+                conjuncts = branch.get("allOf")
+                if isinstance(conjuncts, list) and len(conjuncts) == 2:
+                    restricted = conjuncts[1]
+                    if (isinstance(restricted, dict)
+                            and set(restricted) == {"properties", "required"}
+                            and restricted["required"] == [tag]
+                            and set(restricted["properties"]) == {tag}
+                            and set(restricted["properties"][tag]) == {"const"}):
+                        selected = restricted["properties"][tag]["const"]
+                        return [(p, leaf) for p, leaf in leaves(branch_path, conjuncts[0])
+                                if branch_tag(p, leaf, tag) == {selected}]
                 union = branch.get("oneOf", branch.get("anyOf"))
                 if isinstance(union, list) and not branch.get("properties"):
                     return [leaf for item in union for leaf in leaves(branch_path, item)]
                 return [(branch_path, branch)]
 
-            branches = leaves(path, node)
+            if branch_indices is None:
+                branches = leaves(path, node)
+            else:
+                union = node.get("oneOf", node.get("anyOf"))
+                if not isinstance(union, list) or not branch_indices or any(
+                        not 0 <= index < len(union) for index in branch_indices):
+                    return None
+                branches = [leaf for index in branch_indices for leaf in leaves(path, union[index])]
             if not branches:
+                return None
+            if not tag:
+                if not all(object_openness(resolver, branch, branch_path) == "closed"
+                           for branch_path, branch in branches):
+                    return None
+                actual = Counter(frozenset(schema_property_names(resolver, branch_path, branch))
+                                 for branch_path, branch in branches)
+                if actual == Counter(frozenset(fields) for fields in expected.values()):
+                    return str(path), json.dumps(node, sort_keys=True, separators=(",", ":"))
                 return None
             actual = {}
             for branch_path, branch in branches:
                 if object_openness(resolver, branch, branch_path) != "closed":
                     return None
                 tags = branch_tag(branch_path, branch, tag)
+                if not tags and not any(k in branch for k in ("allOf", "oneOf", "anyOf", "if")):
+                    values = branch.get("properties", {}).get(tag, {}).get("enum")
+                    if isinstance(values, list) and values and all(isinstance(value, str) for value in values):
+                        tags = set(values)
+                        fields = schema_property_names(resolver, branch_path, branch)
+                        for name in tags:
+                            if name in actual and actual[name] != fields:
+                                return None
+                            actual[name] = fields
+                        continue
                 if len(tags) != 1:
                     return None
                 name = next(iter(tags))
@@ -712,7 +783,7 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
         if variant_shape is None:
             raise ValueError(f"reviewed enum has no checkable tagged shape: {key}")
         for pointer in pointers:
-            matched = schema_matches(pointer, variant_shape)
+            matched = schema_matches(pointer, variant_shape, entry.get("enum_branch_indices"))
             if matched is None:
                 raise ValueError(f"reviewed enum schema owner drift: {key} -> {pointer}")
             path, canonical = matched
@@ -801,7 +872,7 @@ def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str,
                     raise ValueError(f"reviewed tagged parent does not carry this variant: {key}")
                 inherited_tag = tag.group(1)
             pointer, node, owner_path = reviewed_schema_owner(
-                resolver, site, source_root, override["schema_owners"], inherited_tag, override.get("exclusive_branch")
+                resolver, site, source_root, override["schema_owners"], inherited_tag, override.get("exclusive_branch"), override.get("branch_path")
             )
             openness = object_openness(resolver, node, owner_path)
         if openness == "closed":

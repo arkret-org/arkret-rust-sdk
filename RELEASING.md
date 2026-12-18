@@ -17,14 +17,20 @@ Cross-repository private dependencies require `CI_REPO_TOKEN` with read access;
 `GITHUB_TOKEN` only supplies the current repository's permissions. Publishing
 uses the release job's `contents: write` permission.
 
-The SDK release contains the publishable workspace `.crate` source archives;
-it does not contain platform executables. Private conformance/test crates are
-excluded. The workflow does not publish to crates.io; its unpublished dependency
-set and Cargo git dependencies need a separate registry release plan.
+The SDK release contains the publishable workspace `.crate` source archives and
+the complete locked source workspace under `workspace/`. The latter includes
+the matching `arkret/spec/v1` tree and private conformance/test sources so it can
+be checked independently of the original checkout. The workflow does not publish
+to crates.io.
 
 The committed workspace `Cargo.lock` pins release verification. Individual
 `.crate` archives still exclude it, so downstream library consumers resolve
 their own dependency graphs.
+
+To verify the released workspace, extract the checksummed source archive and run
+`cargo check --locked --workspace --all-features --all-targets` from
+`workspace/arkret-rust-sdk`. CI performs this check on the extracted archive
+before publishing the GitHub Release.
 
 ## Crate set and package order
 
@@ -43,6 +49,7 @@ arkret-wire
 arkret-models-crypto
 arkret-models-identity
 arkret-schema
+arkret-models-kernel
 arkret-models-collaboration
 arkret-models-discovery
 arkret-deployment-contracts

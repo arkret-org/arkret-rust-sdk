@@ -2,10 +2,8 @@
 //!
 //! `realm-join-intake.schema.json#/$defs/peer_bootstrap_response_body`: the verified
 //! current governance Station returns one signed
-//! [`arkret_wire::RealmStateSnapshot`] together with every stream head visible
-//! after the membership Commit. Nothing is paged and nothing is streamed by the
-//! authority; the joiner then scans each permitted stream itself, from the
-//! floor the snapshot already covers up to the advertised head.
+//! [`arkret_wire::RealmStateSnapshot`]. Signed visible stream heads are the
+//! only bootstrap cut; subsequent sync discovers newer accepted heads.
 //!
 //! Realm and each personal Sidecar own independent commit streams. There is
 //! no global chain and no global position, so catching up is one contiguity
@@ -71,51 +69,26 @@ impl RealmJoinBootstrapAssembly {
     pub fn new(outcome: PeerRealmJoinBootstrapResponseBody) -> Result<Self> {
         outcome.validate_genesis_producer_fact()?;
         outcome.snapshot.require_full_recovery()?;
-        if outcome.visible_stream_heads.is_empty() {
+        let heads = &outcome.snapshot.visible_stream_heads;
+        if heads.is_empty() {
             return Err(invalid("realm join bootstrap advertises no visible stream"));
         }
-        let realm_id = outcome.snapshot.realm_id.clone();
-        if outcome.authority_bundle.realm_id != realm_id {
+        let realm_id = &outcome.snapshot.realm_id;
+        if outcome.authority_bundle.realm_id != *realm_id {
             return Err(invalid(
                 "realm join bootstrap snapshot and authority bundle name different Realms",
             ));
         }
-
-        let mut floors: BTreeMap<StreamRef, (u64, StreamCommitId)> = BTreeMap::new();
-        for floor in &outcome.snapshot.visible_stream_heads {
-            let previous = floors.insert(
-                floor.stream_ref.clone(),
-                (floor.stream_position, floor.commit_id.clone()),
-            );
-            if previous.is_some() {
-                return Err(invalid(
-                    "realm join bootstrap snapshot repeats a stream floor",
-                ));
-            }
-        }
-
         let mut scans = BTreeMap::new();
-        for head in &outcome.visible_stream_heads {
-            if head.stream_ref.realm_id() != Some(&realm_id) {
+        for head in heads {
+            if head.stream_ref.realm_id() != Some(realm_id) {
                 return Err(invalid(
                     "realm join bootstrap advertises a stream outside the snapshot Realm",
                 ));
             }
-            let (next_stream_position, expected_previous_commit_id) =
-                match floors.remove(&head.stream_ref) {
-                    Some((floor_position, _)) if floor_position > head.stream_position => {
-                        return Err(invalid(
-                            "realm join bootstrap snapshot floor is ahead of the advertised head",
-                        ));
-                    }
-                    Some((floor_position, floor_commit_id)) => {
-                        (floor_position.saturating_add(1), Some(floor_commit_id))
-                    }
-                    None => (0, None),
-                };
             let scan = RealmJoinBootstrapStreamScan {
-                next_stream_position,
-                expected_previous_commit_id,
+                next_stream_position: head.stream_position.saturating_add(1),
+                expected_previous_commit_id: Some(head.commit_id.clone()),
                 target: head.clone(),
             };
             if scans.insert(head.stream_ref.clone(), scan).is_some() {
@@ -123,11 +96,6 @@ impl RealmJoinBootstrapAssembly {
                     "realm join bootstrap repeats a visible stream head",
                 ));
             }
-        }
-        if !floors.is_empty() {
-            return Err(invalid(
-                "realm join bootstrap snapshot covers a stream the answer does not advertise",
-            ));
         }
         Ok(Self { outcome, scans })
     }
@@ -365,15 +333,13 @@ mod tests {
 
     fn outcome(
         realm: &RealmId,
-        floors: Vec<CommitStreamHead>,
         heads: Vec<CommitStreamHead>,
     ) -> PeerRealmJoinBootstrapResponseBody {
         PeerRealmJoinBootstrapResponseBody {
             request_id: RequestId::new("ak:request:01964137-0000-7000-8000-000000000001").unwrap(),
             authority_bundle: bundle(realm),
             producer_signer_fact: None,
-            snapshot: snapshot(realm, floors),
-            visible_stream_heads: heads,
+            snapshot: snapshot(realm, heads),
         }
     }
 
@@ -383,11 +349,7 @@ mod tests {
         let stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
-        let mut response = outcome(
-            &realm,
-            vec![head(stream.clone(), 0, 0x01)],
-            vec![head(stream, 1, 0x02)],
-        );
+        let mut response = outcome(&realm, vec![head(stream, 1, 0x02)]);
         response
             .authority_bundle
             .genesis_commit
@@ -406,11 +368,7 @@ mod tests {
         let stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
-        let source = outcome(
-            &realm,
-            vec![head(stream.clone(), 0, 0x01)],
-            vec![head(stream, 1, 0x02)],
-        );
+        let source = outcome(&realm, vec![head(stream, 1, 0x02)]);
         let value = serde_json::to_value(&source).unwrap();
         let decoded: PeerRealmJoinBootstrapResponseBody =
             serde_json::from_value(value.clone()).unwrap();
@@ -420,128 +378,59 @@ mod tests {
         unknown["next_cursor"] = json!("more");
         assert!(serde_json::from_value::<PeerRealmJoinBootstrapResponseBody>(unknown).is_err());
 
+        let mut redundant = value.clone();
+        redundant["visible_stream_heads"] = value["snapshot"]["visible_stream_heads"].clone();
+        assert!(serde_json::from_value::<PeerRealmJoinBootstrapResponseBody>(redundant).is_err());
         let mut missing = value;
-        missing
-            .as_object_mut()
-            .unwrap()
-            .remove("visible_stream_heads");
+        missing.as_object_mut().unwrap().remove("snapshot");
         assert!(serde_json::from_value::<PeerRealmJoinBootstrapResponseBody>(missing).is_err());
     }
 
     #[test]
-    fn assembly_completes_only_after_every_advertised_head_is_reached() {
+    fn assembly_uses_only_the_signed_head_and_rejects_later_items() {
         let realm = realm_id();
         let realm_stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
         let mut assembly = RealmJoinBootstrapAssembly::new(outcome(
             &realm,
-            vec![head(realm_stream.clone(), 0, 0x01)],
             vec![head(realm_stream.clone(), 2, 0x03)],
         ))
         .unwrap();
-        assert_eq!(assembly.incomplete_streams().len(), 1);
-        assert!(assembly.finish().is_err());
-
-        assembly
-            .append(&item(&realm_stream, 1, Some(0x01), 0x02))
-            .unwrap();
-        assert!(assembly.finish().is_err());
-        assembly
-            .append(&item(&realm_stream, 2, Some(0x02), 0x03))
-            .unwrap();
         assert!(assembly.incomplete_streams().is_empty());
         assembly.finish().unwrap();
-    }
-
-    #[test]
-    fn assembly_rejects_gaps_repeats_and_unadvertised_streams() {
-        let realm = realm_id();
-        let realm_stream = StreamRef::Realm {
-            realm_id: realm.clone(),
-        };
-        let sidecar = sidecar_stream();
-        let mut assembly = RealmJoinBootstrapAssembly::new(outcome(
-            &realm,
-            vec![head(realm_stream.clone(), 0, 0x01)],
-            vec![head(realm_stream.clone(), 2, 0x03)],
-        ))
-        .unwrap();
-
         assert!(
             assembly
-                .append(&item(&realm_stream, 2, Some(0x02), 0x03))
-                .is_err(),
-            "a gap must not be buffered"
-        );
-        assert!(
-            assembly.append(&item(&sidecar, 0, None, 0x09)).is_err(),
-            "an unadvertised stream must not be accepted"
-        );
-        assembly
-            .append(&item(&realm_stream, 1, Some(0x01), 0x02))
-            .unwrap();
-        assert!(
-            assembly
-                .append(&item(&realm_stream, 1, Some(0x01), 0x02))
-                .is_err(),
-            "a repeat must not be accepted"
+                .append(&item(&realm_stream, 3, Some(0x03), 0x04))
+                .is_err()
         );
         assert!(
             assembly
-                .append(&item(&realm_stream, 2, Some(0x07), 0x03))
-                .is_err(),
-            "a broken previous_commit_ref must not be accepted"
-        );
-        assert!(
-            assembly
-                .append(&item(&realm_stream, 2, Some(0x02), 0x08))
-                .is_err(),
-            "another Commit at the advertised head position must not be accepted"
+                .append(&item(&sidecar_stream(), 0, None, 0x09))
+                .is_err()
         );
     }
 
     #[test]
-    fn assembly_rejects_an_answer_whose_floor_and_heads_disagree() {
+    fn assembly_rejects_empty_duplicate_and_foreign_signed_heads() {
         let realm = realm_id();
         let realm_stream = StreamRef::Realm {
             realm_id: realm.clone(),
         };
-        let sidecar = sidecar_stream();
-
-        assert!(
-            RealmJoinBootstrapAssembly::new(outcome(&realm, Vec::new(), Vec::new())).is_err(),
-            "an answer advertising no stream is not a bootstrap"
-        );
+        assert!(RealmJoinBootstrapAssembly::new(outcome(&realm, Vec::new())).is_err());
         assert!(
             RealmJoinBootstrapAssembly::new(outcome(
                 &realm,
-                vec![head(realm_stream.clone(), 5, 0x05)],
-                vec![head(realm_stream.clone(), 2, 0x03)],
-            ))
-            .is_err(),
-            "a snapshot floor ahead of the advertised head is unusable"
-        );
-        assert!(
-            RealmJoinBootstrapAssembly::new(outcome(
-                &realm,
-                vec![head(realm_stream.clone(), 0, 0x01), head(sidecar, 0, 0x09),],
-                vec![head(realm_stream.clone(), 2, 0x03)],
-            ))
-            .is_err(),
-            "a snapshot stream the answer never advertises leaves the joiner blind"
-        );
-        assert!(
-            RealmJoinBootstrapAssembly::new(outcome(
-                &realm,
-                vec![head(realm_stream.clone(), 0, 0x01)],
                 vec![
                     head(realm_stream.clone(), 2, 0x03),
                     head(realm_stream, 3, 0x04),
-                ],
+                ]
             ))
-            .is_err(),
-            "one stream may advertise only one head"
+            .is_err()
+        );
+        assert!(
+            RealmJoinBootstrapAssembly::new(outcome(&realm, vec![head(sidecar_stream(), 0, 0x09)]))
+                .is_err()
         );
     }
 }

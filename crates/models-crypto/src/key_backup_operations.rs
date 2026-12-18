@@ -22,12 +22,6 @@ pub(crate) fn is_canonical_backup_challenge(value: &Base64UrlString) -> bool {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyBackupsListQuery {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub agent_id: Option<DidCoreId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub series_id: Option<BackupSeriesId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
