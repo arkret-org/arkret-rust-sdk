@@ -1816,19 +1816,20 @@ impl ArkretMlsGroup {
             .processed_welcome()
             .own_key_package()
             .ok_or_else(|| Error::Protocol("Welcome has no matching original KeyPackage".into()))?;
-        let accepted_at = accepted_commit
+        let accepted_at: u64 = accepted_commit
             .commit
             .committed_at
             .as_second()
             .try_into()
             .map_err(|_| Error::Protocol("Welcome admission predates Unix epoch".into()))?;
-        let accepted_time = std::time::UNIX_EPOCH
-            .checked_add(std::time::Duration::from_secs(accepted_at))
-            .ok_or_else(|| Error::Protocol("Welcome admission time is out of range".into()))?;
-        package
-            .life_time()
-            .validate_with_time(accepted_time)
-            .map_err(mls_error)?;
+        let lifetime = package.life_time();
+        // OpenMLS uses different SystemTime types on native and WASM. The
+        // wire lifetime is the same inclusive-start, exclusive-end interval.
+        if accepted_at < lifetime.not_before() || accepted_at >= lifetime.not_after() {
+            return Err(Error::Protocol(
+                "Welcome admission is outside the original KeyPackage lifetime".into(),
+            ));
+        }
         // Existing members' leaf lifetimes were checked on their own Add.
         let staged_welcome = builder
             .skip_lifetime_validation()
@@ -2660,7 +2661,7 @@ pub(super) fn arkret_openmls_capabilities_with_extensions(
     extensions: Vec<ExtensionType>,
 ) -> Capabilities {
     Capabilities::builder()
-        .ciphersuites(vec![crate::ARKRET_MLS_CIPHERSUITE])
+        .ciphersuites(vec![ARKRET_MLS_CIPHERSUITE])
         .credentials(vec![openmls::prelude::CredentialType::Basic])
         .extensions(extensions)
         .build()

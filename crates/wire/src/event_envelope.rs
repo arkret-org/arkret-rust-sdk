@@ -1645,7 +1645,7 @@ mod event_wire_surface_tests {
             realm_id: realm(),
             principal_id: DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
         }));
-        event.applet_id = Some(crate::AppletId::new("ak:applet:01904100-0000-7000-8000-cccccccccccc").unwrap());
+        event.applet_id = Some(AppletId::new("ak:applet:01904100-0000-7000-8000-cccccccccccc").unwrap());
         event.authorization_ref = Some(AuthorizationRef::new("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM").unwrap());
         let signed = with_consistent_proof(event, "did:webvh:z6mkfixture:gateway.example#key-1");
         let decoded: Event = serde_json::from_value(serde_json::to_value(&signed).unwrap()).unwrap();
