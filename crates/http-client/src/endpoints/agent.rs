@@ -122,10 +122,7 @@ impl Client {
     /// `GET /_arkret/self/agents/{agent_id}`
     /// (`ak.self.agent.resource.get.v1`).
     pub async fn agent_get(&self, agent_id: &str) -> Result<AgentView> {
-        let path = bind(
-            Operation::SelfAgentResourceGetV1,
-            agent_path_component(agent_id)?,
-        )?;
+        let path = bind(Operation::SelfAgentResourceGetV1, agent_id)?;
         // The controller GET has a mandatory projection discriminator and
         // key state. Decode that closed branch before projecting for callers.
         let view: AgentControllerView = self.get_operation(path).await?;
@@ -145,10 +142,7 @@ impl Client {
     }
 
     async fn read_runtime_projection(&self, agent_id: &str) -> Result<AgentRuntimeSelfView> {
-        let path = bind(
-            Operation::SelfAgentResourceGetV1,
-            agent_path_component(agent_id)?,
-        )?;
+        let path = bind(Operation::SelfAgentResourceGetV1, agent_id)?;
         self.get_operation(path).await
     }
 
@@ -257,10 +251,7 @@ impl Client {
         &self,
         agent_id: &str,
     ) -> Result<AgentParticipationResponseBody> {
-        let path = bind(
-            Operation::SelfAgentParticipationResourceGetV1,
-            agent_path_component(agent_id)?,
-        )?;
+        let path = bind(Operation::SelfAgentParticipationResourceGetV1, agent_id)?;
         self.get_operation(path).await
     }
 
@@ -528,24 +519,6 @@ fn require_runtime_evidence(
     Ok(())
 }
 
-fn agent_path_component(value: &str) -> Result<String> {
-    if value.trim().is_empty() || value == "." || value == ".." {
-        return Err(Error::Protocol(
-            "agent path component must not be empty or relative".to_owned(),
-        ));
-    }
-    let mut encoded = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
-            encoded.push(char::from(byte));
-        } else {
-            use std::fmt::Write as _;
-            let _ = write!(&mut encoded, "%{byte:02X}");
-        }
-    }
-    Ok(encoded)
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -757,22 +730,16 @@ mod tests {
     }
 
     #[test]
-    fn agent_path_component_percent_encodes_did_and_grant_id() {
-        assert_eq!(
-            agent_path_component("did:web:agent.example/user").unwrap(),
-            "did%3Aweb%3Aagent.example%2Fuser"
-        );
-        assert_eq!(
-            agent_path_component("ak:grant:ARF6inGTAigpVRHdDKO3YiWYHn3tJycH9CnluHfVxh20").unwrap(),
-            "ak%3Agrant%3AARF6inGTAigpVRHdDKO3YiWYHn3tJycH9CnluHfVxh20"
-        );
-    }
-
-    #[test]
-    fn agent_path_component_rejects_empty_and_relative_segments() {
-        assert!(agent_path_component("").is_err());
-        assert!(agent_path_component(".").is_err());
-        assert!(agent_path_component("..").is_err());
+    fn agent_path_uses_the_shared_single_segment_encoding() {
+        let target = bind(
+            Operation::SelfAgentResourceGetV1,
+            "ak:did_core:web:agent.example",
+        )
+        .unwrap();
+        assert!(target.path.ends_with("/ak:did_core:web:agent.example"));
+        for bad in ["", ".", "..", "did:web:agent.example/user"] {
+            assert!(bind(Operation::SelfAgentResourceGetV1, bad).is_err());
+        }
     }
 
     #[test]

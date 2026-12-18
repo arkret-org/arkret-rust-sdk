@@ -113,9 +113,10 @@ impl Client {
         principal_id: &DidCoreId,
         station_id: &DidCoreId,
     ) -> Result<PublicPrincipalResolution> {
-        let encoded = url::form_urlencoded::byte_serialize(principal_id.as_str().as_bytes())
-            .collect::<String>();
-        let path = bind(Operation::OpenPrincipalResolutionResourceGetV1, encoded)?;
+        let path = bind(
+            Operation::OpenPrincipalResolutionResourceGetV1,
+            principal_id.as_str(),
+        )?;
         let builder = self
             .public_request(path)?
             .query(&[("station_id", station_id.as_str())]);
@@ -136,9 +137,10 @@ impl Client {
         &self,
         service_id: &DidCoreId,
     ) -> Result<AuthenticatedServiceResolution> {
-        let encoded = url::form_urlencoded::byte_serialize(service_id.as_str().as_bytes())
-            .collect::<String>();
-        let path = bind(Operation::OpenServiceResolutionResourceGetV1, encoded)?;
+        let path = bind(
+            Operation::OpenServiceResolutionResourceGetV1,
+            service_id.as_str(),
+        )?;
         let builder = self.public_request(path)?;
         self.send_json_limited(builder, 1024 * 1024).await
     }

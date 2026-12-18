@@ -52,6 +52,7 @@ pub struct BlobResumableUploadOptions {
     pub metadata: Vec<(String, String)>,
     pub chunk_bytes: usize,
     pub max_chunk_retries: usize,
+    pub idempotency_key: Option<String>,
 }
 
 impl BlobResumableUploadOptions {
@@ -61,7 +62,13 @@ impl BlobResumableUploadOptions {
             metadata: Vec::new(),
             chunk_bytes: DEFAULT_RESUMABLE_CHUNK_BYTES,
             max_chunk_retries: DEFAULT_MAX_CHUNK_RETRIES,
+            idempotency_key: None,
         }
+    }
+    #[must_use]
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(key.into());
+        self
     }
     #[must_use]
     pub fn metadata(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
@@ -139,6 +146,14 @@ impl BlobDownloadOptions {
     }
 }
 
+pub(super) fn upload_request_options(options: &ClientRequestOptions) -> ClientRequestOptions {
+    let mut options = options.clone();
+    options.idempotency_key.get_or_insert_with(|| {
+        arkret_wire::uuid_v7_at(chrono::Utc::now().timestamp_millis().max(0) as u64).to_string()
+    });
+    options
+}
+
 impl Client {
     pub async fn consent_list(
         &self,
@@ -179,11 +194,8 @@ impl Client {
                 "resumable upload URL must have the Station origin".to_owned(),
             ));
         }
-        let method_for_auth = method.clone();
-        let mut builder = self.http.request(method, url.clone());
-        if let Some(user_agent) = &self.user_agent {
-            builder = builder.header(reqwest::header::USER_AGENT, user_agent);
-        }
+        let builder =
+            self.authenticated_builder(Operation::SelfBlobCommandUploadV1, method, url, true)?;
         #[cfg(not(target_arch = "wasm32"))]
         let builder = match self.default_timeout {
             Some(timeout) => builder.timeout(timeout),
@@ -191,7 +203,7 @@ impl Client {
         };
         Ok(crate::request::PlannedRequest {
             operation: None,
-            builder: self.apply_auth(builder, &method_for_auth, &url)?,
+            builder,
         })
     }
 
@@ -208,6 +220,16 @@ impl Client {
         metadata: &BlobUploadMetadata,
         bytes: Vec<u8>,
     ) -> Result<BlobUploadResponseBody> {
+        self.blob_upload_bytes_with_options(metadata, bytes, &ClientRequestOptions::new())
+            .await
+    }
+
+    pub async fn blob_upload_bytes_with_options(
+        &self,
+        metadata: &BlobUploadMetadata,
+        bytes: Vec<u8>,
+        options: &ClientRequestOptions,
+    ) -> Result<BlobUploadResponseBody> {
         // RFC 9421 signs the exact multipart bytes, including its boundary.
         // Reqwest's streaming Form body cannot expose those bytes to the signer.
         if metadata.size_bytes != bytes.len() as u64 {
@@ -220,13 +242,18 @@ impl Client {
             .as_deref()
             .unwrap_or("application/octet-stream");
         validate_header_value("Content-Type", media_type)?;
-        if metadata.encryption.is_some() && media_type != "application/octet-stream" {
+        if metadata.encryption.is_some()
+            && (media_type != "application/octet-stream" || metadata.filename.is_some())
+        {
             return Err(Error::Protocol(
-                "ciphertext blob media_type must be application/octet-stream".into(),
+                "ciphertext blob upload exposes plaintext metadata".into(),
             ));
         }
         let mut fields = vec![
-            ("encryption", serde_json::to_string(&metadata.encryption)?),
+            (
+                "encryption",
+                arkret_canonical::canonical_json_string(&metadata.encryption)?,
+            ),
             ("size_bytes", metadata.size_bytes.to_string()),
             ("media_type", media_type.to_owned()),
         ];
@@ -271,7 +298,8 @@ impl Client {
                 format!("multipart/form-data; boundary={boundary}"),
             )
             .body(body);
-        self.send_json(builder).await
+        self.send_json(self.apply_request_options(builder, &upload_request_options(options))?)
+            .await
     }
 
     /// Canonical multipart with a bounded native body source.
@@ -286,11 +314,27 @@ impl Client {
             + Send
             + 'static,
     {
+        self.blob_upload_stream_with_options(metadata, stream, &ClientRequestOptions::new())
+            .await
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn blob_upload_stream_with_options<S>(
+        &self,
+        metadata: &BlobUploadMetadata,
+        stream: S,
+        options: &ClientRequestOptions,
+    ) -> Result<BlobUploadResponseBody>
+    where
+        S: futures_util::Stream<Item = std::result::Result<Vec<u8>, std::io::Error>>
+            + Send
+            + 'static,
+    {
         let part = reqwest::multipart::Part::stream_with_length(
             reqwest::Body::wrap_stream(stream),
             metadata.size_bytes,
         );
-        self.blob_upload_part(metadata, part).await
+        self.blob_upload_part(metadata, part, options).await
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -298,21 +342,25 @@ impl Client {
         &self,
         metadata: &BlobUploadMetadata,
         content: reqwest::multipart::Part,
+        options: &ClientRequestOptions,
     ) -> Result<BlobUploadResponseBody> {
         let media_type = metadata
             .media_type
             .as_deref()
             .filter(|value| !value.trim().is_empty())
             .unwrap_or("application/octet-stream");
-        if metadata.encryption.is_some() && media_type != "application/octet-stream" {
+        if metadata.encryption.is_some()
+            && (media_type != "application/octet-stream" || metadata.filename.is_some())
+        {
             return Err(Error::Protocol(
                 "ciphertext blob media_type must be application/octet-stream".to_owned(),
             ));
         }
-        let encryption =
-            reqwest::multipart::Part::text(serde_json::to_string(&metadata.encryption)?)
-                .mime_str("application/json")
-                .map_err(|error| Error::Protocol(format!("blob encryption: {error}")))?;
+        let encryption = reqwest::multipart::Part::text(arkret_canonical::canonical_json_string(
+            &metadata.encryption,
+        )?)
+        .mime_str("application/json")
+        .map_err(|error| Error::Protocol(format!("blob encryption: {error}")))?;
         let mut content = content
             .mime_str(media_type)
             .map_err(|error| Error::Protocol(format!("blob media_type: {error}")))?;
@@ -339,7 +387,8 @@ impl Client {
         let builder = self
             .operation_request(Operation::SelfBlobCommandUploadV1)?
             .multipart(form);
-        self.send_json(builder).await
+        self.send_json(self.apply_request_options(builder, &upload_request_options(options))?)
+            .await
     }
 
     /// Download blob bytes with the default response-size cap.
@@ -509,7 +558,7 @@ impl Client {
                 ));
             }
         }
-        let encryption = serde_json::to_string(&options.encryption)?;
+        let encryption = arkret_canonical::canonical_json_string(&options.encryption)?;
         let mut upload_metadata = options
             .metadata
             .iter()
@@ -526,8 +575,15 @@ impl Client {
             .header("upload-length", payload.len().to_string());
         security_transaction_create_request_body =
             security_transaction_create_request_body.header("upload-metadata", upload_metadata);
+        let request_options = upload_request_options(&ClientRequestOptions {
+            idempotency_key: options.idempotency_key.clone(),
+            ..Default::default()
+        });
         let create = self
-            .execute(security_transaction_create_request_body)
+            .execute(self.apply_request_options(
+                security_transaction_create_request_body,
+                &request_options,
+            )?)
             .await?;
         if create.status() != reqwest::StatusCode::CREATED {
             return Err(Error::Protocol(format!(

@@ -9,7 +9,8 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 
-use crate::{Client, Error, Result};
+use super::data::upload_request_options;
+use crate::{Client, ClientRequestOptions, Error, Result};
 
 /// A direct browser Blob response. Dropping the response or its body stream
 /// aborts any outstanding fetch without reading the rest of the object.
@@ -198,6 +199,16 @@ impl Client {
         metadata: &BlobUploadMetadata,
         blob: &web_sys::Blob,
     ) -> Result<BlobUploadResponseBody> {
+        self.blob_upload_browser_blob_with_options(metadata, blob, &ClientRequestOptions::new())
+            .await
+    }
+
+    pub async fn blob_upload_browser_blob_with_options(
+        &self,
+        metadata: &BlobUploadMetadata,
+        blob: &web_sys::Blob,
+        options: &ClientRequestOptions,
+    ) -> Result<BlobUploadResponseBody> {
         if blob.size() as u64 != metadata.size_bytes {
             return Err(Error::Protocol(
                 "Blob body size differs from upload metadata".into(),
@@ -220,7 +231,10 @@ impl Client {
             ));
         }
         let prepared = self
-            .operation_request(Operation::SelfBlobCommandUploadV1)?
+            .apply_request_options(
+                self.operation_request(Operation::SelfBlobCommandUploadV1)?,
+                &upload_request_options(options),
+            )?
             .build()
             .map_err(|e| Error::Http(e.to_string()))?;
         let headers = web_sys::Headers::new().map_err(js)?;
@@ -242,9 +256,9 @@ impl Client {
         let properties = web_sys::BlobPropertyBag::new();
         properties.set_type("application/json");
         let parts = js_sys::Array::new();
-        parts.push(&JsValue::from_str(&serde_json::to_string(
-            &metadata.encryption,
-        )?));
+        parts.push(&JsValue::from_str(
+            &arkret_canonical::canonical_json_string(&metadata.encryption)?,
+        ));
         let encryption =
             web_sys::Blob::new_with_str_sequence_and_options(&parts, &properties).map_err(js)?;
         form.append_with_blob_and_filename("encryption", &encryption, "encryption")

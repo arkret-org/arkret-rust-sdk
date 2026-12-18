@@ -217,7 +217,7 @@ impl Client {
         })
     }
 
-    fn authenticated_builder(
+    pub(crate) fn authenticated_builder(
         &self,
         operation: ServiceOperationId,
         method: Method,

@@ -62,8 +62,8 @@ static OVERLAPS: LazyLock<Vec<(Operation, Operation)>> = LazyLock::new(|| {
     pairs
 });
 
-/// All parameterized v1 operations have exactly one path segment to bind.
-/// Values may already carry protocol-specific percent encoding.
+/// All parameterized v1 operations have exactly one raw path segment to bind.
+/// Serialize it as one RFC 3986 segment before operation selection.
 pub(crate) fn bind(operation: Operation, segment: impl Display) -> Result<Target> {
     let descriptor = operation.descriptor();
     let (prefix, tail) = descriptor
@@ -83,6 +83,7 @@ pub(crate) fn bind(operation: Operation, segment: impl Display) -> Result<Target
     {
         return Err(Error::Protocol("invalid operation path parameter".into()));
     }
+    let segment = encode_path_segment(&segment);
     let path = format!("{prefix}{segment}{suffix}");
     if OVERLAPS.iter().any(|&(expected, other)| {
         expected == operation && other.matches_http_request(descriptor.http_method, &path)
@@ -95,6 +96,19 @@ pub(crate) fn bind(operation: Operation, segment: impl Display) -> Result<Target
         operation,
         path: path.into(),
     })
+}
+
+pub(crate) fn encode_path_segment(raw: &str) -> String {
+    use std::fmt::Write as _;
+    let mut encoded = String::with_capacity(raw.len());
+    for byte in raw.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            write!(&mut encoded, "%{byte:02X}").expect("write to String");
+        }
+    }
+    encoded
 }
 
 /// Keep operation identity through query/body decoration, wait-for validation,
@@ -267,7 +281,7 @@ mod tests {
             let d = operation.descriptor();
             let target = match d.http_path.matches('{').count() {
                 0 => Target::from(operation),
-                1 => bind(operation, "ak%3Afixture").unwrap(),
+                1 => bind(operation, "ak:fixture").unwrap(),
                 _ => panic!("new template needs multi-segment binding: {operation}"),
             };
             let request = client.operation_request(target).unwrap().build().unwrap();
