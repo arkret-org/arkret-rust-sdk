@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=188
+// Entries: registered=189
 
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,7 @@ pub enum ServiceOperationId {
     EdgeAppletRealmReadResolveV1,
     EdgeAppletThirdPartyLocationReadResolveV1,
     EdgeAppletTransactionCommandSubmitV1,
+    EdgeCaptureBlobCommandUploadV1,
     EdgePushCommandNotifyV1,
     EdgePushDeviceRegistrationCommandRegisterV1,
     EdgePushDeviceRegistrationCommandUnregisterV1,
@@ -209,6 +210,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::EDGE_APPLET_REALM_READ_RESOLVE_V1,
     ServiceOperationId::EDGE_APPLET_THIRD_PARTY_LOCATION_READ_RESOLVE_V1,
     ServiceOperationId::EDGE_APPLET_TRANSACTION_COMMAND_SUBMIT_V1,
+    ServiceOperationId::EDGE_CAPTURE_BLOB_COMMAND_UPLOAD_V1,
     ServiceOperationId::EDGE_PUSH_COMMAND_NOTIFY_V1,
     ServiceOperationId::EDGE_PUSH_DEVICE_REGISTRATION_COMMAND_REGISTER_V1,
     ServiceOperationId::EDGE_PUSH_DEVICE_REGISTRATION_COMMAND_UNREGISTER_V1,
@@ -440,6 +442,7 @@ impl ServiceOperationId {
         Self::EdgeAppletRealmReadResolveV1,
         Self::EdgeAppletThirdPartyLocationReadResolveV1,
         Self::EdgeAppletTransactionCommandSubmitV1,
+        Self::EdgeCaptureBlobCommandUploadV1,
         Self::EdgePushCommandNotifyV1,
         Self::EdgePushDeviceRegistrationCommandRegisterV1,
         Self::EdgePushDeviceRegistrationCommandUnregisterV1,
@@ -638,6 +641,8 @@ impl ServiceOperationId {
         "ak.edge.applet.third_party_location.read.resolve.v1";
     pub const EDGE_APPLET_TRANSACTION_COMMAND_SUBMIT_V1: &'static str =
         "ak.edge.applet.transaction.command.submit.v1";
+    pub const EDGE_CAPTURE_BLOB_COMMAND_UPLOAD_V1: &'static str =
+        "ak.edge.capture_blob.command.upload.v1";
     pub const EDGE_PUSH_COMMAND_NOTIFY_V1: &'static str = "ak.edge.push.command.notify.v1";
     pub const EDGE_PUSH_DEVICE_REGISTRATION_COMMAND_REGISTER_V1: &'static str =
         "ak.edge.push.device_registration.command.register.v1";
@@ -966,6 +971,7 @@ impl ServiceOperationId {
             Self::EdgeAppletTransactionCommandSubmitV1 => {
                 Self::EDGE_APPLET_TRANSACTION_COMMAND_SUBMIT_V1
             }
+            Self::EdgeCaptureBlobCommandUploadV1 => Self::EDGE_CAPTURE_BLOB_COMMAND_UPLOAD_V1,
             Self::EdgePushCommandNotifyV1 => Self::EDGE_PUSH_COMMAND_NOTIFY_V1,
             Self::EdgePushDeviceRegistrationCommandRegisterV1 => {
                 Self::EDGE_PUSH_DEVICE_REGISTRATION_COMMAND_REGISTER_V1
@@ -1323,6 +1329,7 @@ impl ServiceOperationId {
             Self::EDGE_APPLET_TRANSACTION_COMMAND_SUBMIT_V1 => {
                 Some(Self::EdgeAppletTransactionCommandSubmitV1)
             }
+            Self::EDGE_CAPTURE_BLOB_COMMAND_UPLOAD_V1 => Some(Self::EdgeCaptureBlobCommandUploadV1),
             Self::EDGE_PUSH_COMMAND_NOTIFY_V1 => Some(Self::EdgePushCommandNotifyV1),
             Self::EDGE_PUSH_DEVICE_REGISTRATION_COMMAND_REGISTER_V1 => {
                 Some(Self::EdgePushDeviceRegistrationCommandRegisterV1)
@@ -1957,6 +1964,29 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_transaction_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::EdgeCaptureBlobCommandUploadV1,
+        http_method: "POST",
+        http_path: "/_arkret/edge/capture-blobs/upload",
+        body_class: Some("binary_stream"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/blob-operations.schema.json#/$defs/capture_blob_upload_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/blob-operations.schema.json#/$defs/blob_upload_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {

@@ -207,6 +207,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.self.realm_state_snapshot.head.read.resolve.v1",
             "ak.self.security_transaction.resource.get.v1",
             "ak.peer.current_state.read.exact.v1",
+            "ak.edge.capture_blob.command.upload.v1",
         ],
     },
     HttpSignatureScenarioDescriptor {
