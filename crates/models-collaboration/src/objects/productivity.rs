@@ -1997,6 +1997,7 @@ pub struct AccountBlocklistEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry_id: Option<arkret_wire::NonEmptyString>,
     pub target: AccountBlocklistTarget,
+    #[serde(rename = "block_action_kind")]
     pub mode: AccountBlocklistMode,
     pub applies_to: Vec<AccountBlocklistSurface>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

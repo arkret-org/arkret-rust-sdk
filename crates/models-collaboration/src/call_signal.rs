@@ -149,6 +149,7 @@ pub enum RenegotiationReason {
     AddTrack,
     RemoveTrack,
     CodecChange,
+    #[serde(rename = "ice_restart_requested")]
     IceRestart,
 }
 
@@ -156,7 +157,9 @@ pub enum RenegotiationReason {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallRenegotiateSignalData {
+    #[serde(rename = "reason_code")]
     pub reason: RenegotiationReason,
+    #[serde(rename = "ice_restart_requested")]
     pub ice_restart: bool,
     #[serde(
         default,
@@ -252,6 +255,7 @@ pub struct ScreenMediaState {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "audio_enabled")]
     pub with_audio: Option<bool>,
 }
 
@@ -264,7 +268,6 @@ pub struct CallMediaStateSignalData {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    #[serde(rename = "screen_share_enabled")]
     pub screen: Option<ScreenMediaState>,
 }
 
@@ -607,6 +610,30 @@ mod v1_mute_tests {
                 "{kind}: {data}"
             );
         }
+    }
+
+    #[test]
+    fn renegotiation_and_screen_state_use_normative_data_fields() {
+        let renegotiate = serde_json::json!({
+            "signal_kind": "renegotiate",
+            "data": {"reason_code": "ice_restart_requested", "ice_restart_requested": true,
+                     "offer": {"type": "offer", "sdp": "sdp"}}
+        });
+        let screen = serde_json::json!({
+            "signal_kind": "media_state",
+            "data": {"screen": {"enabled": true, "audio_enabled": false}}
+        });
+        for value in [renegotiate, screen] {
+            let decoded: CallSignalData = serde_json::from_value(value.clone()).unwrap();
+            decoded.validate().unwrap();
+            assert_eq!(serde_json::to_value(decoded).unwrap(), value);
+        }
+        assert!(
+            serde_json::from_value::<ScreenMediaState>(
+                serde_json::json!({"enabled": true, "with_audio": false})
+            )
+            .is_err()
+        );
     }
 
     #[test]

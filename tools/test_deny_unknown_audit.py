@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.deny_unknown_audit import contextual_owners, scan_file
+from tools.deny_unknown_audit import contextual_owners, reviewed_schema_owner, scan_file
 from tools.wire_value_audit import SchemaResolver
 
 
@@ -65,6 +65,28 @@ pub struct Child { pub payload: String }
             self.assertEqual(contextual_owners(SchemaResolver(root), root, {
                 "crates/fixture/src/lib.rs::Container": "example.schema.json"
             }), {})
+
+    def test_reviewed_schema_owner_cannot_hide_a_field_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "crates" / "fixture" / "src" / "lib.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                '#[serde(deny_unknown_fields)]\npub struct Payload { pub value: String }\n',
+                encoding="utf-8",
+            )
+            schema = root / "example.schema.json"
+            schema.write_text(json.dumps({
+                "type": "object", "additionalProperties": False,
+                "properties": {"value": {"type": "string"}},
+            }), encoding="utf-8")
+            site = scan_file(source, root)[0]
+            resolver = SchemaResolver(root)
+            pointer, _, _ = reviewed_schema_owner(resolver, site, root, ["example.schema.json"])
+            self.assertEqual(pointer, "example.schema.json")
+            source.write_text(source.read_text().replace("value:", "different:"))
+            with self.assertRaisesRegex(ValueError, "reviewed schema owner drift"):
+                reviewed_schema_owner(resolver, site, root, ["example.schema.json"])
 
 
 if __name__ == "__main__":

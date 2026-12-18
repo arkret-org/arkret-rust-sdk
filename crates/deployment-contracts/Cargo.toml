@@ -18,7 +18,6 @@ arkret-canonical.workspace = true
 arkret-identifiers.workspace = true
 arkret-models-kernel.workspace = true
 arkret-wire.workspace = true
-jiff = { workspace = true }
 salvo-oapi = { workspace = true, optional = true }
 serde = { workspace = true, features = ["derive"] }
 url.workspace = true
