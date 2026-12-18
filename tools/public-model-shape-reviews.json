@@ -54,10 +54,11 @@
     {
       "owners": [
         "crates/models-applet/src/applet/configuration.rs::AppletConfigurationSignature",
+        "crates/models-identity/src/member_identity.rs::MemberIdentityProof",
         "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptProof",
         "crates/wire/src/authority_commit/admission.rs::ApprovalSignatureProof"
       ],
-      "reason": "An approval signature covers the approval domain transcript and must resolve through approver_did at approved_at. Applet configuration verification authenticates the configuration transcript and its registered key instead. The erasure proof authenticates the immutable receipt excluding proofs, with each signer checked at issue time and at least one issuer-controlled signature."
+      "reason": "An approval signature covers the approval domain transcript and must resolve through approver_did at approved_at. Applet configuration verification authenticates the configuration transcript and its registered key instead. The erasure proof authenticates the immutable receipt excluding proofs, with each signer checked at issue time and at least one issuer-controlled signature. MemberIdentityProof covers the canonical member identity without its proof and must be verified using the trusted directory key; sharing the structural shape does not make these signing domains interchangeable."
     },
     {
       "owners": [
