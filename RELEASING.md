@@ -59,7 +59,6 @@ arkret-identity
 arkret-mls
 arkret-http-client
 arkret-bootstrap
-arkret-rate-limit
 arkret-server
 arkret
 ```

@@ -23,7 +23,6 @@ members = [
     "crates/models-kernel",
     "crates/policy",
     "crates/push",
-    "crates/rate-limit",
     "crates/retry",
     "crates/schema",
     "crates/schema-conformance",
@@ -58,7 +57,6 @@ default-members = [
     "crates/models-kernel",
     "crates/policy",
     "crates/push",
-    "crates/rate-limit",
     "crates/retry",
     "crates/schema",
     "crates/sdk",
@@ -107,7 +105,6 @@ arkret-models-integration = { version = "0.3.0", path = "crates/models-integrati
 arkret-models-kernel = { version = "0.3.0", path = "crates/models-kernel", default-features = false }
 arkret-policy = { version = "0.3.0", path = "crates/policy", default-features = false }
 arkret-push = { version = "0.3.0", path = "crates/push", default-features = false }
-arkret-rate-limit = { version = "0.3.0", path = "crates/rate-limit", default-features = false }
 arkret-retry = { version = "0.3.0", path = "crates/retry", default-features = false }
 arkret-schema = { version = "0.3.0", path = "crates/schema", default-features = false }
 arkret-schema-conformance = { version = "0.3.0", path = "crates/schema-conformance", default-features = false }

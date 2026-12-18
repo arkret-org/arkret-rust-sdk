@@ -1,6 +1,6 @@
 # Arkret Server
 
-Framework-independent server handler contracts for Arkret v1 services.
+Framework-independent server handler contracts, cursor authority, idempotency and rate limiting for Arkret v1 services. The `applet` feature enables Applet handlers and the integration-model dependencies they require.
 
 > **Not a reference implementation.** `arkret-server` ships protocol contract
 > types. It does not provide a backing protocol service. A production
