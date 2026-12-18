@@ -95,10 +95,10 @@ arkret-policy = { version = "0.3.0", path = "crates/policy", default-features = 
 arkret-push = { version = "0.3.0", path = "crates/push", default-features = false }
 arkret-retry = { version = "0.3.0", path = "crates/retry", default-features = false }
 arkret-schema = { version = "0.3.0", path = "crates/schema", default-features = false }
-arkret-schema-conformance = { version = "0.3.0", path = "crates/schema-conformance", default-features = false }
+arkret-schema-conformance = { path = "crates/schema-conformance", default-features = false }
 arkret-server = { version = "0.3.0", path = "crates/server", default-features = false }
 arkret-signatures = { version = "0.3.0", path = "crates/signatures", default-features = false }
-arkret-test-kit = { version = "0.3.0", path = "crates/test-kit", default-features = false }
+arkret-test-kit = { path = "crates/test-kit", default-features = false }
 arkret-wire = { version = "0.3.0", path = "crates/wire", default-features = false }
 atomic-write-file = "0.3.1"
 base64 = { version = "0.23.1", default-features = false, features = ["std"] }
