@@ -1108,6 +1108,38 @@
         "websocket-frame.schema.json#/$defs/error_body"
       ],
       "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerAuthorityForwardEventRequestBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
+      ],
+      "exclusive_branch": 0,
+      "rationale": "The public or HTTP-projected carrier corresponds to the selected peer-submit oneOf branch. The audit checks the closed parent fields minus precisely those unconditionally prohibited in that branch."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerAuthorityForwardMlsRequestBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
+      ],
+      "exclusive_branch": 1,
+      "rationale": "The public or HTTP-projected carrier corresponds to the selected peer-submit oneOf branch. The audit checks the closed parent fields minus precisely those unconditionally prohibited in that branch."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerAuthorityForwardMlsHttpBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
+      ],
+      "exclusive_branch": 1,
+      "rationale": "The public or HTTP-projected carrier corresponds to the selected peer-submit oneOf branch. The audit checks the closed parent fields minus precisely those unconditionally prohibited in that branch."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::PeerCommittedReplicationRequestBody",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
+      ],
+      "exclusive_branch": 3,
+      "rationale": "The public or HTTP-projected carrier corresponds to the selected peer-submit oneOf branch. The audit checks the closed parent fields minus precisely those unconditionally prohibited in that branch."
     }
   ]
 }

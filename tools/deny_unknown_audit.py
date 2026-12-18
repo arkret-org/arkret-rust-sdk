@@ -390,7 +390,7 @@ def forbidden_conjunct_members(resolver: SchemaResolver, path: Path, node: Any,
 
 
 def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
-                          source_root: Path, pointers: list[str], inherited_tag: str | None = None) -> tuple[str, Any, Path]:
+                          source_root: Path, pointers: list[str], inherited_tag: str | None = None, exclusive_branch: int | None = None) -> tuple[str, Any, Path]:
     """Recheck every explicitly reviewed branch against the current Rust declaration."""
     key = f"{site.file}::{site.value_kind}"
     file = source_root / site.file
@@ -408,6 +408,12 @@ def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
         path, node = resolver.pointer_node(pointer)
         path, node = resolver.resolve_ref(path, node)
         admissible = schema_property_names(resolver, path, node) - forbidden_conjunct_members(resolver, path, node)
+        if exclusive_branch is not None:
+            branches = node.get("oneOf")
+            if not isinstance(branches, list) or not 0 <= exclusive_branch < len(branches):
+                raise ValueError(f"reviewed exclusive branch disappeared: {key} -> {pointer}")
+            branch = branches[exclusive_branch]
+            admissible -= forbidden_conjunct_members(resolver, path, branch)
         if inherited_tag is not None:
             discriminator = node.get("properties", {}).get(inherited_tag, {})
             if not isinstance(discriminator, dict) or not isinstance(discriminator.get("const"), str):
@@ -743,9 +749,16 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
 
 def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str, dict[str, Any]], mappings: dict[str, str] | None = None, source_root: Path | None = None) -> dict[str, Any]:
     entries = []
-    contextual = contextual_owners(resolver, source_root, mappings or {}) if source_root is not None else {}
+    # Explicitly reviewed owners undergo their own structural validation below.
+    # They also provide a checked ownership context for the next nested level.
+    reviewed_mappings = {
+        key: entry["schema_owners"][0] for key, entry in allowlist.items()
+        if entry.get("schema_owners")
+    }
+    context_mappings = {**(mappings or {}), **reviewed_mappings}
+    contextual = contextual_owners(resolver, source_root, context_mappings) if source_root is not None else {}
     if source_root is not None:
-        contextual.update(contextual_enum_owners(resolver, source_root, {**(mappings or {}), **contextual}, sites, allowlist))
+        contextual.update(contextual_enum_owners(resolver, source_root, {**context_mappings, **contextual}, sites, allowlist))
     for site in sites:
         key = f"{site.file}::{site.value_kind}"
         if mappings and key in mappings:
@@ -785,7 +798,7 @@ def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str,
                     raise ValueError(f"reviewed tagged parent does not carry this variant: {key}")
                 inherited_tag = tag.group(1)
             pointer, node, owner_path = reviewed_schema_owner(
-                resolver, site, source_root, override["schema_owners"], inherited_tag
+                resolver, site, source_root, override["schema_owners"], inherited_tag, override.get("exclusive_branch")
             )
             openness = object_openness(resolver, node, owner_path)
         if openness == "closed":
