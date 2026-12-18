@@ -62,7 +62,7 @@ pub fn build_self_principal_pcr_create(
         input.principal_id,
         input.governance_station_id,
     ));
-    let event = crate::author_event::<arkret_wire::event_spec::RealmCreate>(
+    let event = super::author_event::<arkret_wire::event_spec::RealmCreate>(
         ScopeRef::RealmGenesis,
         actor_id,
         None,

@@ -128,12 +128,12 @@ impl From<arkret_identifiers::IdentifierError> for Error {
     }
 }
 
-impl From<arkret_hlc::HlcError> for Error {
-    fn from(error: arkret_hlc::HlcError) -> Self {
+impl From<arkret_wire::hlc_generator::HlcError> for Error {
+    fn from(error: arkret_wire::hlc_generator::HlcError) -> Self {
         match error {
-            arkret_hlc::HlcError::Protocol(message) => Self::Protocol(message),
-            arkret_hlc::HlcError::Identifier(error) => error.into(),
-            arkret_hlc::HlcError::Canonical(error) => error.into(),
+            arkret_wire::hlc_generator::HlcError::Protocol(message) => Self::Protocol(message),
+            arkret_wire::hlc_generator::HlcError::Identifier(error) => error.into(),
+            arkret_wire::hlc_generator::HlcError::Canonical(error) => error.into(),
         }
     }
 }
@@ -247,18 +247,6 @@ impl From<arkret_identity::IdentityError> for Error {
             arkret_identity::IdentityError::Identifier(error) => error.into(),
             arkret_identity::IdentityError::Signature(error) => error.into(),
             arkret_identity::IdentityError::Json(error) => Self::CanonicalJson(error),
-            _ => Self::Protocol(error.to_string()),
-        }
-    }
-}
-
-impl From<arkret_auth::AuthError> for Error {
-    fn from(error: arkret_auth::AuthError) -> Self {
-        match error {
-            arkret_auth::AuthError::Protocol(message) => Self::Protocol(message),
-            arkret_auth::AuthError::Wire(error) => error.into(),
-            arkret_auth::AuthError::Canonical(error) => error.into(),
-            arkret_auth::AuthError::Identifier(error) => error.into(),
             _ => Self::Protocol(error.to_string()),
         }
     }

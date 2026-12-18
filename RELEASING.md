@@ -40,7 +40,6 @@ arkret-identifiers
 arkret-keystore
 arkret-locale
 arkret-wire
-arkret-hlc
 arkret-models-crypto
 arkret-models-identity
 arkret-schema
@@ -51,14 +50,11 @@ arkret-models-integration
 arkret-push
 arkret-event-draft
 arkret-policy
-arkret-state
 arkret-signatures
-arkret-auth
 arkret-crypto
 arkret-identity
 arkret-mls
 arkret-http-client
-arkret-bootstrap
 arkret-server
 arkret
 ```

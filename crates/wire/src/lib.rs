@@ -56,6 +56,7 @@ pub mod events;
 pub mod extension_manifest;
 pub mod forbidden_wire;
 pub mod generated;
+pub mod hlc_generator;
 mod http_operation_metadata;
 pub mod ingress_budget;
 pub mod object_address;

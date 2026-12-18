@@ -161,13 +161,10 @@ dependencies = [
 name = "arkret"
 version = "0.3.0"
 dependencies = [
- "arkret-auth",
- "arkret-bootstrap",
  "arkret-canonical",
  "arkret-crypto",
  "arkret-egress-policy",
  "arkret-event-draft",
- "arkret-hlc",
  "arkret-http-client",
  "arkret-identifiers",
  "arkret-identity",
@@ -178,6 +175,7 @@ dependencies = [
  "arkret-models-discovery",
  "arkret-models-identity",
  "arkret-models-integration",
+ "arkret-models-kernel",
  "arkret-policy",
  "arkret-push",
  "arkret-retry",
@@ -185,7 +183,6 @@ dependencies = [
  "arkret-schema-conformance",
  "arkret-server",
  "arkret-signatures",
- "arkret-state",
  "arkret-test-kit",
  "arkret-wire",
  "chrono",
@@ -197,33 +194,6 @@ dependencies = [
  "serde_json",
  "thiserror",
  "url",
-]
-
-[[package]]
-name = "arkret-auth"
-version = "0.3.0"
-dependencies = [
- "arkret-canonical",
- "arkret-models-kernel",
- "arkret-wire",
- "chrono",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "arkret-bootstrap"
-version = "0.3.0"
-dependencies = [
- "arkret-canonical",
- "arkret-event-draft",
- "arkret-models-collaboration",
- "arkret-models-crypto",
- "arkret-models-identity",
- "arkret-wire",
- "chrono",
- "serde_json",
 ]
 
 [[package]]
@@ -328,22 +298,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arkret-hlc"
-version = "0.3.0"
-dependencies = [
- "arkret-canonical",
- "arkret-identifiers",
- "arkret-schema",
- "arkret-schema-conformance",
- "arkret-wire",
- "hmac 0.13.0",
- "serde_json",
- "sha2 0.11.1",
- "thiserror",
- "web-time",
-]
-
-[[package]]
 name = "arkret-http-client"
 version = "0.3.0"
 dependencies = [
@@ -420,7 +374,6 @@ dependencies = [
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-signatures",
- "arkret-state",
  "arkret-wire",
  "chrono",
  "ed25519-dalek 3.0.0",
@@ -745,22 +698,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "arkret-state"
-version = "0.3.0"
-dependencies = [
- "arkret-canonical",
- "arkret-identifiers",
- "arkret-wire",
- "chrono",
- "thiserror",
-]
-
-[[package]]
 name = "arkret-test-kit"
 version = "0.3.0"
 dependencies = [
  "anyhow",
- "arkret-bootstrap",
  "arkret-canonical",
  "arkret-crypto",
  "arkret-event-draft",
@@ -777,6 +718,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.1",
+ "thiserror",
  "url",
 ]
 
@@ -790,12 +732,14 @@ dependencies = [
  "diesel",
  "getrandom 0.4.3",
  "hex",
+ "hmac 0.13.0",
  "idna",
  "precis-profiles",
  "regex",
  "salvo-oapi",
  "serde",
  "serde_json",
+ "sha2 0.11.1",
  "thiserror",
  "unicode-normalization",
  "unicode-security",

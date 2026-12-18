@@ -38,7 +38,6 @@ DATA_CRATES = (
     "arkret-schema",
     "arkret-deployment-contracts",
     "arkret-policy",
-    "arkret-state",
 )
 
 # Protocol Kernel crates whose `--no-default-features` normal dependency tree
@@ -50,7 +49,6 @@ KERNEL_CRATES = (
     "arkret-models-identity",
     "arkret-models-crypto",
     "arkret-models-kernel",
-    "arkret-auth",
     "arkret-crypto",
     "arkret-event-draft",
     "arkret-mls",
@@ -131,34 +129,12 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-collaboration",
         "arkret-models-integration",
     },
-    # The reducer-profile registry is generated into arkret-wire
-    # (`ReducerProfileId`), so the state resolver rejects an event with an
-    # unregistered or non-upgradable reducer profile without needing a policy
-    # edge at all.
-    "arkret-state": _WIRE
-    | {
-        "arkret-event-draft",
-        "arkret-models-crypto",
-        "arkret-models-collaboration",
-    },
-    "arkret-bootstrap": {
-        "arkret-canonical",
-        "arkret-event-draft",
-        "arkret-models-collaboration",
-        # Immutable provision options carry the SDK-owned AgentHistoryCustody.
-        "arkret-models-crypto",
-        "arkret-models-identity",
-        "arkret-state",
-        "arkret-wire",
-    },
     # Signatures behavior signs over data owned by four model
     # crates ("behavior depends on data"): models-identity (service-identity /
     # webvh inception contracts), models-collaboration (realm-organization
     # statement family + ephemeral proof envelope), models-discovery (DID
     # service-entry registry constants). The optional `collaboration` feature
-    # also takes arkret-state, because portable Agent signer evidence is only
-    # valid if the witnessed cell value recomputes to the committed state leaf
-    # digest and its inclusion proof verifies; both are owned by arkret-state.
+    # covers portable agent signer evidence when collaboration is enabled.
     # The same verifier projects lifecycle Event writes through arkret-schema's
     # generated registry, avoiding a duplicate hand-written cell projector.
     "arkret-signatures": _WIRE
@@ -168,12 +144,8 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-crypto",
         "arkret-models-collaboration",
         "arkret-models-discovery",
-        "arkret-state",
         "arkret-schema",
     },
-    # The issuing-service `Cursor` mint/validate surface is a wire sync token
-    # owned by arkret-wire; arkret-hlc re-exports it, hence the wire edge.
-    "arkret-hlc": _WIRE,
     # Dev-only spec drift/conformance tooling: it loads arkret artifacts
     # and decodes them through the wire vocabulary. `publish = false`, and it is
     # excluded from `default-members`.
@@ -189,7 +161,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         # Deterministic PCR fixtures use the production genesis builder and
         # real HPKE/identity-root primitives. The test-kit production-boundary
         # gate independently forbids applications from normal-linking it.
-        "arkret-bootstrap",
         "arkret-crypto",
         "arkret-event-draft",
         "arkret-identity",
@@ -233,16 +204,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-signatures",
         "arkret-egress-policy",
         "arkret-keystore",
-    },
-    "arkret-auth": _WIRE
-    | {
-        "arkret-models-identity",
-        "arkret-models-kernel",
-        "arkret-models-collaboration",
-        "arkret-identity",
-        "arkret-policy",
-        "arkret-signatures",
-        "arkret-crypto",
     },
     # R4 (frozen): no crypto -> state edge.
     # consumes the history response capability and envelope data owned by the
@@ -303,7 +264,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-retry",
         "arkret-schema",
         "arkret-signatures",
-        "arkret-state",
     },
     "arkret-server": _WIRE
     | {
@@ -318,11 +278,9 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         # data). event-draft has no server dep, so the edge is cycle-free.
         "arkret-event-draft",
         "arkret-signatures",
-        "arkret-state",
     },
     "arkret-sdk-fuzz": {
         "arkret-canonical",
-        "arkret-hlc",
         "arkret-identifiers",
         "arkret-models-crypto",
         "arkret-signatures",

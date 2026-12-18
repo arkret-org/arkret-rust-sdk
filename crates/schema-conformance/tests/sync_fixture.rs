@@ -13,10 +13,10 @@
 //! The server-side halves — minting cursors, producing baseline segments,
 //! authorizing streams — stay owned by the service suite. This consumer keeps
 //! the client-side invariants plus the `ak:cursor:` opaqueness contract that
-//! [`arkret_hlc::Cursor`] enforces.
+//! [`arkret_wire::cursor::Cursor`] enforces.
 
-use arkret_hlc::Cursor;
 use arkret_schema_conformance::spec_json_artifact;
+use arkret_wire::cursor::Cursor;
 use serde_json::Value;
 
 const FIXTURE_PATH: &str = "fixtures/client-sync-fixture.json";

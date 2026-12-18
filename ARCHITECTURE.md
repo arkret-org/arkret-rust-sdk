@@ -17,7 +17,7 @@ arkret (umbrella SDK)
     |-- arkret-server: endpoint registry, routed dispatch, server middleware, adapter contracts and OpenAPI helpers
     |-- arkret-signatures: HTTP signatures, JWS/JWT and proof verification
     |-- focused model/behavior crates: protocol types and semantic operations
-    |-- arkret-auth / arkret-identity: session grants, device and service identity, binding verification
+    |-- arkret-models-kernel / arkret-identity: session grants, device and service identity, binding verification
     |-- arkret-models-collaboration: realm and conversation semantics, including
     |   the `ak.peer.*` federation frames (`crates/models-collaboration/src/federation/`),
     |   `ak.typing` composition indicators (`src/signal_plaintext.rs`) and
@@ -25,7 +25,7 @@ arkret (umbrella SDK)
     |   verification lives in `crates/signatures/src/media/ice.rs`
     |-- arkret-push: push payload redaction policy
     |-- arkret-mls: OpenMLS-backed group encryption and epoch handling
-    `-- arkret-bootstrap: PCR genesis and Agent provisioning intent builders
+    `-- arkret-event-draft: PCR genesis and Agent provisioning intent builders
 ```
 
 Client runtime, synchronization, timeline and persistence orchestration live in

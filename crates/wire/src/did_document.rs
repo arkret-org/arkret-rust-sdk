@@ -1,6 +1,6 @@
 //! DID Document data shape and did:web helpers.
 //!
-//! Identity behavior crates (`arkret-identity`, `arkret-auth`) operate directly
+//! Identity behavior crates (`arkret-identity`) operate directly
 //! on this owner-defined model. The `arkret::identity::*` surface remains
 //! available to application consumers.
 //!

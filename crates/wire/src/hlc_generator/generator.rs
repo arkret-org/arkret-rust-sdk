@@ -17,7 +17,7 @@ use arkret_identifiers::Hlc;
 use arkret_identifiers::hlc::{HLC_MAX_LOGICAL, HLC_MAX_PHYSICAL_MS};
 use web_time::{SystemTime, UNIX_EPOCH};
 
-use crate::{HlcError, Result};
+use super::{HlcError, Result};
 
 /// Domain separator for the §7 `node_id_hash` derivation.
 const NODE_ID_DOMAIN_SEPARATOR: &[u8] = b"ak.hlc.node_id.v1\n";

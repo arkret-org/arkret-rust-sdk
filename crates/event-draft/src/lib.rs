@@ -11,6 +11,9 @@
 //! [`Event`]: arkret_wire::Event
 
 #[cfg(feature = "extension")]
+pub mod bootstrap;
+
+#[cfg(feature = "extension")]
 mod accountability;
 #[cfg(feature = "extension")]
 mod agent;

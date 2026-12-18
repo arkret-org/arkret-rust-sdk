@@ -10,7 +10,7 @@ use arkret_wire::{
     RealmId, ScopeRef, TrustDomainId, project_did_to_core_id,
 };
 
-use crate::{
+use super::{
     AgentPcrCreateEventInput, AgentPcrCreatePayloadInput, AgentProvisionIntentOptions,
     SelfPrincipalPcrCreateInput, build_agent_provision_intent, build_owned_agent_genesis,
     build_pcr_genesis_unit, build_self_principal_pcr_create,
@@ -114,7 +114,7 @@ fn self_principal_genesis_rejects_non_event_anchors_and_raw_hpke_bytes() {
         "1-method-version",
         "did_inception",
     ));
-    assert!(crate::validate_self_principal_pcr_create(&event, false).is_err());
+    assert!(super::validate_self_principal_pcr_create(&event, false).is_err());
     let mut input = self_principal_input();
     input.founding_device_descriptor.hpke_key =
         NonEmptyString::new("ERERERERERERERERERERERERERERERERERERERERERE").unwrap();

@@ -43,19 +43,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arkret-hlc"
-version = "0.3.0"
-dependencies = [
- "arkret-canonical",
- "arkret-identifiers",
- "arkret-wire",
- "hmac",
- "sha2",
- "thiserror",
- "web-time",
-]
-
-[[package]]
 name = "arkret-identifiers"
 version = "0.3.0"
 dependencies = [
@@ -92,7 +79,6 @@ name = "arkret-sdk-fuzz"
 version = "0.0.0"
 dependencies = [
  "arkret-canonical",
- "arkret-hlc",
  "arkret-models-crypto",
  "arkret-signatures",
  "arkret-wire",
@@ -130,11 +116,13 @@ dependencies = [
  "chrono",
  "getrandom 0.4.4",
  "hex",
+ "hmac",
  "idna",
  "precis-profiles",
  "regex",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "unicode-normalization",
  "unicode-security",

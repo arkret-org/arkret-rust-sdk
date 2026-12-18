@@ -1,14 +1,11 @@
 [workspace]
 members = [
-    "crates/auth",
-    "crates/bootstrap",
     "crates/canonical",
     "crates/crypto",
     "crates/deployment-contracts",
     "crates/egress-policy",
     "crates/egress-reqwest",
     "crates/event-draft",
-    "crates/hlc",
     "crates/http-client",
     "crates/identifiers",
     "crates/identity",
@@ -29,20 +26,16 @@ members = [
     "crates/sdk",
     "crates/server",
     "crates/signatures",
-    "crates/state",
     "crates/test-kit",
     "crates/wire",
 ]
 default-members = [
-    "crates/auth",
-    "crates/bootstrap",
     "crates/canonical",
     "crates/crypto",
     "crates/deployment-contracts",
     "crates/egress-policy",
     "crates/egress-reqwest",
     "crates/event-draft",
-    "crates/hlc",
     "crates/http-client",
     "crates/identifiers",
     "crates/identity",
@@ -62,7 +55,6 @@ default-members = [
     "crates/sdk",
     "crates/server",
     "crates/signatures",
-    "crates/state",
     "crates/wire",
 ]
 resolver = "3"
@@ -82,15 +74,12 @@ homepage = "https://arkret.org"
 # used by the `ak.signal_exporter_aead.v1` Signal rail.
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "password-hash"] }
-arkret-auth = { version = "0.3.0", path = "crates/auth", default-features = false }
-arkret-bootstrap = { version = "0.3.0", path = "crates/bootstrap", default-features = false }
 arkret-canonical = { version = "0.3.0", path = "crates/canonical", default-features = false }
 arkret-crypto = { version = "0.3.0", path = "crates/crypto", default-features = false }
 arkret-deployment-contracts = { version = "0.3.0", path = "crates/deployment-contracts", default-features = false }
 arkret-egress-policy = { version = "0.3.0", path = "crates/egress-policy", default-features = false }
 arkret-egress-reqwest = { version = "0.3.0", path = "crates/egress-reqwest", default-features = false }
 arkret-event-draft = { version = "0.3.0", path = "crates/event-draft", default-features = false }
-arkret-hlc = { version = "0.3.0", path = "crates/hlc", default-features = false }
 arkret-http-client = { version = "0.3.0", path = "crates/http-client", default-features = false }
 arkret-identifiers = { version = "0.3.0", path = "crates/identifiers", default-features = false }
 arkret-identity = { version = "0.3.0", path = "crates/identity", default-features = false }
@@ -110,7 +99,6 @@ arkret-schema = { version = "0.3.0", path = "crates/schema", default-features = 
 arkret-schema-conformance = { version = "0.3.0", path = "crates/schema-conformance", default-features = false }
 arkret-server = { version = "0.3.0", path = "crates/server", default-features = false }
 arkret-signatures = { version = "0.3.0", path = "crates/signatures", default-features = false }
-arkret-state = { version = "0.3.0", path = "crates/state", default-features = false }
 arkret-test-kit = { version = "0.3.0", path = "crates/test-kit", default-features = false }
 arkret-wire = { version = "0.3.0", path = "crates/wire", default-features = false }
 atomic-write-file = "0.3.1"

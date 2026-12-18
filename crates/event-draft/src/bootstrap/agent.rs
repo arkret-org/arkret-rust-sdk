@@ -85,7 +85,7 @@ pub fn build_owned_agent_genesis(
     }
     let mut payload = build_agent_pcr_create_payload(input.payload)?;
     payload.birth_anchor_assertion = Some(assertion);
-    crate::author_event::<arkret_wire::event_spec::RealmCreate>(
+    super::author_event::<arkret_wire::event_spec::RealmCreate>(
         ScopeRef::RealmGenesis,
         agent,
         Some(input.executed_by),

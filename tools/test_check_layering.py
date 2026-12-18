@@ -95,7 +95,7 @@ class LayeringTests(unittest.TestCase):
         self.assertIn("crate is not registered", output)
 
     def test_kernel_crates_reject_extension_models_under_no_default_features(self) -> None:
-        for kernel in ["arkret-auth", "arkret-crypto", "arkret-mls", "arkret-identity", "arkret-policy"]:
+        for kernel in ["arkret-crypto", "arkret-mls", "arkret-identity", "arkret-policy"]:
             for ext in ["arkret-models-collaboration", "arkret-models-integration", "arkret-models-discovery"]:
                 with self.subTest(kernel=kernel, ext=ext):
                     result, output = self.run_gate({kernel: []}, ext)

@@ -41,7 +41,7 @@ pub fn build_agent_provision_intent(
         created_at,
     };
     payload.validate()?;
-    crate::author_event::<arkret_wire::event_spec::AgentProvision>(
+    super::author_event::<arkret_wire::event_spec::AgentProvision>(
         ScopeRef::Realm {
             realm_id: controller_realm_id.clone(),
         },

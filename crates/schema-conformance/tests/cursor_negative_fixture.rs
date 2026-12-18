@@ -6,12 +6,12 @@
 //! service MUST reject before advancing any server-side state
 //! (conformance-vectors.md §1.16). The positive opaqueness contract lives in
 //! `ak.vector.encoding.cursor_opaque.core.v1`; this suite pins the rejection
-//! surface of [`arkret_hlc::Cursor::decode`] to the spec vectors so
+//! surface of [`arkret_wire::cursor::Cursor::decode`] to the spec vectors so
 //! the SDK's self-authored negative tests can no longer drift from the
 //! published rejection semantics.
 
-use arkret_hlc::Cursor;
 use arkret_schema_conformance::spec_json_artifact;
+use arkret_wire::cursor::Cursor;
 
 const FIXTURE_PATH: &str = "fixtures/cursor-negative-fixture.json";
 const VECTOR_ID: &str = "ak.vector.encoding.reject_invalid_cursor.core.v1";

@@ -3,18 +3,19 @@
 //! Human issuance is account-handoff + accepted-device proof only. Agent
 //! issuance remains an explicitly scoped runtime-key-signed branch.
 
-use arkret_models_kernel::session_grants::{
+use arkret_wire::{DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, SessionGrantSecret};
+use chrono::{DateTime, Utc};
+
+use super::{
     AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof,
     AgentSessionGrantProofInput, AgentSessionGrantSigningInput, AgentSessionGrantTarget,
     HumanSessionGrantRefreshRequestBody, HumanSessionGrantRequestBody,
     RequestedAgentSessionGrantScope, SessionGrantRefreshRequestBody, SessionGrantRequestBody,
 };
-use arkret_wire::{DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, SessionGrantSecret};
-use chrono::{DateTime, Utc};
 
 pub fn human_session_grant_request(
     accepted_device_possession_proof: AcceptedDeviceIssuePossessionProof,
-) -> crate::Result<SessionGrantRequestBody> {
+) -> arkret_wire::Result<SessionGrantRequestBody> {
     let request = HumanSessionGrantRequestBody {
         accepted_device_possession_proof,
     };
@@ -27,7 +28,7 @@ pub fn human_session_grant_refresh_request(
     audience_id: Option<DidCoreId>,
     device_id: DeviceId,
     accepted_device_possession_proof: AcceptedDeviceRefreshPossessionProof,
-) -> crate::Result<SessionGrantRefreshRequestBody> {
+) -> arkret_wire::Result<SessionGrantRefreshRequestBody> {
     let request = HumanSessionGrantRefreshRequestBody {
         audience_id,
         device_id,
@@ -50,7 +51,7 @@ pub fn agent_key_proof_session_grant_request(
     issued_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
     signature: impl Into<String>,
-) -> crate::Result<SessionGrantRequestBody> {
+) -> arkret_wire::Result<SessionGrantRequestBody> {
     let request = AgentSessionGrantSigningInput::new(
         principal_id,
         requested_scope,
@@ -66,8 +67,8 @@ pub fn agent_key_proof_session_grant_request(
         },
     )?;
     let signature = NonEmptyString::new(signature.into())
-        .map_err(|reason| crate::AuthError::Protocol(reason.to_owned()))?;
-    request.attach_signature(signature).map_err(Into::into)
+        .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))?;
+    request.attach_signature(signature)
 }
 
 #[cfg(test)]

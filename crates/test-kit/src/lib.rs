@@ -30,6 +30,7 @@
 //! reach it can mint any fixture actor's signature.
 
 pub mod authority_objects;
+pub mod commit_log;
 pub mod contact;
 pub mod endpoint_auth;
 pub mod hlc;

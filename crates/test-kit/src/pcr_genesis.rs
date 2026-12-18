@@ -170,8 +170,8 @@ impl HumanPcrOriginalsFixture {
                 arkret_canonical::DigestSuite::Sha256,
             )?,
         };
-        let mut create = arkret_bootstrap::build_self_principal_pcr_create(
-            arkret_bootstrap::SelfPrincipalPcrCreateInput {
+        let mut create = arkret_event_draft::bootstrap::build_self_principal_pcr_create(
+            arkret_event_draft::bootstrap::SelfPrincipalPcrCreateInput {
                 principal_id: account.principal_id.clone(),
                 governance_station_id: account.station_id.clone(),
                 principal_did: did.clone(),
@@ -217,8 +217,10 @@ impl HumanPcrOriginalsFixture {
             &signer,
             SignEventOptions::new().with_created_at(input.created_at),
         )?;
-        let unit =
-            arkret_bootstrap::build_pcr_genesis_unit(create.into_event(), authorize.into_event())?;
+        let unit = arkret_event_draft::bootstrap::build_pcr_genesis_unit(
+            create.into_event(),
+            authorize.into_event(),
+        )?;
         arkret_identity::verify_pcr_genesis_events(
             &unit,
             &anchor,

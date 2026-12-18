@@ -23,7 +23,7 @@ pub use self_principal::{
 
 /// Author a bootstrap Event whose kind and payload type are one type-level
 /// fact; the payload is validated through its SDK binding before signing.
-fn author_event<K: arkret_event_draft::EventSpec>(
+fn author_event<K: crate::EventSpec>(
     scope_ref: arkret_wire::ScopeRef,
     actor_id: arkret_wire::ActorId,
     executed_by: Option<arkret_wire::ActorId>,
@@ -32,7 +32,7 @@ fn author_event<K: arkret_event_draft::EventSpec>(
     semantic_refs: Vec<arkret_wire::SemanticRef>,
     payload: K::Payload,
 ) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {
-    let mut draft = arkret_event_draft::TypedEventDraft::<K>::new(scope_ref, actor_id, payload)
+    let mut draft = crate::TypedEventDraft::<K>::new(scope_ref, actor_id, payload)
         .map_err(draft_error)?
         .with_semantic_refs(semantic_refs);
     if let Some(executed_by) = executed_by {
@@ -46,9 +46,9 @@ fn author_event<K: arkret_event_draft::EventSpec>(
         .map_err(draft_error)
 }
 
-fn draft_error(error: arkret_event_draft::EventDraftError) -> arkret_wire::WireError {
+fn draft_error(error: crate::EventDraftError) -> arkret_wire::WireError {
     match error {
-        arkret_event_draft::EventDraftError::Wire(error) => error,
+        crate::EventDraftError::Wire(error) => error,
         other => arkret_wire::WireError::Protocol(other.to_string()),
     }
 }

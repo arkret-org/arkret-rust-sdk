@@ -2,6 +2,7 @@
 //! values used by deployment-private grant validation and Auth-session
 //! termination adapters.
 
+mod builders;
 use arkret_models_identity::{SessionGrantAdminIntrospectionStatus, SessionGrantMetadata};
 pub use arkret_models_identity::{SessionGrantResponseBody, SessionGrantValidationMetadata};
 pub use arkret_wire::{AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof};
@@ -9,6 +10,10 @@ use arkret_wire::{
     AcceptedDevicePossessionProof, AccountId, DeviceId, DidCoreId, DidUrl, EventId, Hash,
     NonEmptyString, RealmId, RequestId, Result, SessionGrantId, SessionGrantRef,
     SessionGrantSecret, StrandId, WireError, canonical,
+};
+pub use builders::{
+    agent_key_proof_session_grant_request, human_session_grant_refresh_request,
+    human_session_grant_request,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

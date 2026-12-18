@@ -6,21 +6,15 @@
 //! - [`HlcGenerator`] — the monotonic Hybrid Logical Clock generator with Realm-scoped pseudonymous
 //!   node ids. The stateless HLC value helpers (parse/compare/validate, including future-drift
 //!   tiers) live next to the validated `Hlc` newtype in `arkret_identifiers::hlc`.
-//! - [`Cursor`] — the issuing-service mint/validate surface for `ak:cursor:` tokens (fresh ≥128-bit
-//!   handles, TTL caps, clock-skew checks). The value type itself is a wire shape owned by
-//!   `arkret_wire::cursor`.
 
 pub mod generator;
 
-pub use arkret_wire::cursor::{
-    CURSOR_HANDLE_MIN_LEN, Cursor, CursorPurpose, generate_cursor_handle,
-};
 pub use generator::{HlcGenerator, HlcScope};
 
-/// Result alias for this crate's fallible generator and cursor operations.
+/// Result alias for this crate's fallible generator operations.
 pub type Result<T> = std::result::Result<T, HlcError>;
 
-/// Errors surfaced by the HLC generator and cursor mint/validate surface.
+/// Errors surfaced by the HLC generator .
 #[derive(Debug, thiserror::Error)]
 pub enum HlcError {
     /// Spec-level violation carrying the wire reason-code message verbatim

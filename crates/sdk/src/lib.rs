@@ -63,9 +63,6 @@ mod mls_roster_authority;
 mod push_registration_receipt;
 mod sdk_error;
 
-pub use arkret_auth as auth;
-pub use arkret_auth::session_grant;
-pub use arkret_bootstrap as bootstrap;
 pub use arkret_canonical as canonical;
 pub use arkret_canonical::DigestSuite;
 pub use arkret_canonical::base64url::{
@@ -88,13 +85,10 @@ pub use arkret_event_draft::{
     EventSpec, ExtensionPayloadValidator, GhostActorProfileRequest, LocalOperationDraft,
     LocalOperationSpec, MessageEventPayload, MlsEnvelopeOperationExt, ProjectedEventOperation,
     ProjectionContext, RsvpAuthoring, RsvpResponseBranch, StrandCreateObject, TypedEventDraft,
-    ValidatedExtensionPayload, accountability_grant_intent, apply_rank_rebalance,
+    ValidatedExtensionPayload, accountability_grant_intent, apply_rank_rebalance, bootstrap,
     event_draft_kind_conformance_vectors, local_operation_spec, prepare_rank_rebalance,
     rank_between, rank_exhausted, validate_cross_station_content_backup_sources,
     validate_event_payload,
-};
-pub use arkret_hlc::{
-    CURSOR_HANDLE_MIN_LEN, Cursor, CursorPurpose, HlcGenerator, generate_cursor_handle,
 };
 #[cfg(feature = "client")]
 pub use arkret_http_client as http_client;
@@ -349,6 +343,7 @@ pub use arkret_models_integration::applet_audit_payload::*;
 pub use arkret_models_integration::applet_install_plan::*;
 pub use arkret_models_integration::applet_models::*;
 pub use arkret_models_integration::artifacts_applet::*;
+pub use arkret_models_kernel::session_grants as session_grant;
 pub use arkret_policy::authz::*;
 pub use arkret_policy::profile_claim::{
     ClaimedProfile, ProfileClaim, ProfileClaimError, ProfileClaimKind, ProfileValidator,
@@ -405,17 +400,20 @@ pub use arkret_signatures::keypackages::{
 pub use arkret_signatures::{
     realm_organization, realm_organization_statement_sign, service_identity, webvh,
 };
-pub use arkret_state::*;
 pub use arkret_wire::accepted_device_possession::*;
 pub use arkret_wire::applet_revoke_mode::AppletRevokeMode;
 pub use arkret_wire::authored_event::AuthoredEvent;
 pub use arkret_wire::authority_commit::*;
 pub use arkret_wire::consent_scope::*;
 pub use arkret_wire::constants::*;
+pub use arkret_wire::cursor::{
+    CURSOR_HANDLE_MIN_LEN, Cursor, CursorPurpose, generate_cursor_handle,
+};
 pub use arkret_wire::error_codes::*;
 pub use arkret_wire::event_envelope::*;
 pub use arkret_wire::event_submission::*;
 pub use arkret_wire::extension_manifest::*;
+pub use arkret_wire::hlc_generator::HlcGenerator;
 pub use arkret_wire::ingress_budget::*;
 pub use arkret_wire::object_address::*;
 pub use arkret_wire::object_ref::is_object_ref;
@@ -512,7 +510,6 @@ pub mod sync {
 // re-exports these symbols, but listing them explicitly keeps them
 // visible in `cargo doc` and signals the supported surface to
 // downstream crates that depend only on the `arkret` umbrella.
-pub use arkret_hlc as hlc;
 // RFC 9421 HTTP Message Signatures (Ed25519) + RFC 9530 Content-Digest.
 // The single source of truth is `arkret-signatures`, surfaced here as
 // `arkret::http_signature::*` / `arkret_sdk::http_signature::*`.

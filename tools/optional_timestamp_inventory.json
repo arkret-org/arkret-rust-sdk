@@ -1689,7 +1689,7 @@
     },
     {
       "file": "crates/models-kernel/src/session_grants.rs",
-      "line": 701,
+      "line": 706,
       "struct_name": "AuthenticationSessionTerminationInput",
       "field_name": "validated_at",
       "field_type": "Option<DateTime<Utc>>",

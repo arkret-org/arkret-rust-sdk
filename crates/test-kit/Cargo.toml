@@ -13,8 +13,8 @@ rust-version.workspace = true
 version.workspace = true
 
 [dependencies]
+thiserror.workspace = true
 anyhow = "1.0.104"
-arkret-bootstrap = { workspace = true }
 arkret-canonical = { workspace = true }
 arkret-crypto = { workspace = true, features = ["hpke", "identity-root", "test-support"] }
 arkret-event-draft = { workspace = true, features = ["test-support"] }
