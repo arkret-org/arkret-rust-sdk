@@ -53,8 +53,8 @@ arkret-policy
 arkret-signatures
 arkret-crypto
 arkret-identity
-arkret-mls
 arkret-http-client
+arkret-mls
 arkret-server
 arkret
 ```

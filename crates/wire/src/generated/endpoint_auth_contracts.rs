@@ -175,7 +175,7 @@ pub struct EndpointAuthBundle {
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "deserialize_service_histories"
     )]
-    pub service_resolutions: Vec<EndpointServiceResolution>,
+    pub service_resolutions: Vec<AuthenticatedServiceResolution>,
 }
 
 /// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/bundle_entry`.

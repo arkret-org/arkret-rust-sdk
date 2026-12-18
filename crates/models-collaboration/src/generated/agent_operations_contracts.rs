@@ -67,7 +67,7 @@ pub struct AgentPage {
 pub struct AgentView {
     pub agent: AgentProjection,
     #[serde(default)]
-    pub grants: Vec<Value>,
+    pub grants: Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub key_state: Option<KeyState>,

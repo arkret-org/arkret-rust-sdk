@@ -41,7 +41,9 @@ pub use did_document::{NormalizedDidDocument, W3cDidDocument, normalized_did_doc
 pub mod organization_governance;
 pub use organization_governance::OrganizationGovernance;
 pub mod endpoint_auth;
+pub mod service_url;
 pub use endpoint_auth::*;
+pub use service_url::CanonicalServiceUrl;
 mod mls_join_admission;
 pub use mls_join_admission::*;
 pub mod consent_scope;

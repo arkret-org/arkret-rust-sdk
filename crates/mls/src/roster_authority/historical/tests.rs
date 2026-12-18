@@ -121,7 +121,7 @@ fn fixture() -> Fixture {
     fixture
 }
 
-fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
+fn fixture_with_group() -> (Fixture, crate::ArkretMlsGroup) {
     let scope = ScopeRef::Realm {
         realm_id: RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap(),
     };
@@ -133,12 +133,12 @@ fn fixture_with_group() -> (Fixture, arkret_mls::ArkretMlsGroup) {
     let native_public = ed25519_dalek::SigningKey::from_bytes(&native_seed)
         .verifying_key()
         .to_bytes();
-    let identity = arkret_mls::ArkretMlsIdentity::new_human_device(
+    let identity = crate::ArkretMlsIdentity::new_human_device(
         actor.clone(),
         device.clone(),
-        arkret_mls::ArkretMlsSigner::from_ed25519_signing_key(
-            ed25519_dalek::SigningKey::from_bytes(&native_seed),
-        ),
+        crate::ArkretMlsSigner::from_ed25519_signing_key(ed25519_dalek::SigningKey::from_bytes(
+            &native_seed,
+        )),
     )
     .unwrap();
     let identity = identity
@@ -523,13 +523,13 @@ fn later_reader_fixture() -> Fixture {
     else {
         unreachable!()
     };
-    let member = arkret_mls::ArkretMlsIdentity::new_agent(
+    let member = crate::ArkretMlsIdentity::new_agent(
         actor.clone(),
         verification_method.clone(),
         attestation.authorization_event_ref.clone(),
-        arkret_mls::ArkretMlsSigner::from_ed25519_signing_key(
-            ed25519_dalek::SigningKey::from_bytes(&[47; 32]),
-        ),
+        crate::ArkretMlsSigner::from_ed25519_signing_key(ed25519_dalek::SigningKey::from_bytes(
+            &[47; 32],
+        )),
     )
     .unwrap();
     let bundle = template[1].endpoint_auth_bundles[0].clone();
@@ -572,7 +572,7 @@ fn later_reader_fixture() -> Fixture {
             &arkret_canonical::base64url_decode(&added.commit.commit).unwrap(),
         )
         .unwrap();
-    let arkret_mls::MlsPublicHandshakeTransition::Commit {
+    let crate::MlsPublicHandshakeTransition::Commit {
         consumed_proposals, ..
     } = transition
     else {
@@ -582,7 +582,7 @@ fn later_reader_fixture() -> Fixture {
         .iter()
         .find(|proposal| proposal.proposal_type == 1)
         .unwrap();
-    let parsed = arkret_mls::verify_add_proposal_leaf(&proposal.proposal_wire).unwrap();
+    let parsed = crate::verify_add_proposal_leaf(&proposal.proposal_wire).unwrap();
     assert_eq!(parsed.actor_id, actor);
     assert!(
         tracker

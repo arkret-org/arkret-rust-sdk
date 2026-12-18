@@ -21,7 +21,7 @@ pub fn verify_content_backup_source_signature(
         .actor_id
         .as_account_id()
         .ok_or_else(|| WireError::Protocol("backup source has no Account producer".into()))?;
-    crate::mls_roster_authority::verify_station_signature(
+    crate::station_signature::verify_station_signature(
         &account.station_id,
         attestation.attested_at,
         &attestation.signature,

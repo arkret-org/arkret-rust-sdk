@@ -338,7 +338,12 @@ fn https_and_egress_are_independent_of_a_valid_directory_signature() {
 #[cfg(not(target_arch = "wasm32"))]
 #[tokio::test]
 async fn forbidden_directory_target_is_rejected_before_transport() {
+    assert!(matches!(
+        arkret_http_client::Client::builder("https://127.0.0.1:9/".parse().unwrap()).build(),
+        Err(arkret_http_client::Error::Protocol(message)) if message.contains("loopback")
+    ));
     let client = arkret_http_client::Client::builder("https://127.0.0.1:9/".parse().unwrap())
+        .allow_insecure_localhost()
         .build()
         .unwrap();
     let authority = MimiDirectoryAuthority::new(

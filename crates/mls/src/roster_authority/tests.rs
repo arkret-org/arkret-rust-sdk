@@ -42,7 +42,7 @@ fn terminal_claim_signature_binds_original_result_and_actual_station_history() {
         &receipt.canonical_signing_bytes().unwrap(),
     )
     .unwrap();
-    crate::verify_peer_keypackage_terminal_receipt_signature(
+    arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_terminal_receipt_signature(
         &receipt,
         &resolution.service_id,
         &resolution,
@@ -51,7 +51,7 @@ fn terminal_claim_signature_binds_original_result_and_actual_station_history() {
     let mut changed = receipt.clone();
     changed.source_id = DidCoreId::new("ak:did_core:web:changed.example").unwrap();
     assert!(
-        crate::verify_peer_keypackage_terminal_receipt_signature(
+        arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_terminal_receipt_signature(
             &changed,
             &resolution.service_id,
             &resolution
@@ -60,13 +60,13 @@ fn terminal_claim_signature_binds_original_result_and_actual_station_history() {
     );
     let other = DidCoreId::new("ak:did_core:web:other.example").unwrap();
     assert!(
-        crate::verify_peer_keypackage_terminal_receipt_signature(&receipt, &other, &resolution)
+        arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_terminal_receipt_signature(&receipt, &other, &resolution)
             .is_err()
     );
     let mut untrusted = resolution.clone();
     untrusted.service_kind = "applet".into();
     assert!(
-        crate::verify_peer_keypackage_terminal_receipt_signature(
+        arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_terminal_receipt_signature(
             &receipt,
             &resolution.service_id,
             &untrusted
@@ -78,7 +78,7 @@ fn terminal_claim_signature_binds_original_result_and_actual_station_history() {
     projection["assertion_methods"] = serde_json::json!([]);
     untrusted.normalized_did_document = serde_json::from_value(projection).unwrap();
     assert!(
-        crate::verify_peer_keypackage_terminal_receipt_signature(
+        arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_terminal_receipt_signature(
             &receipt,
             &resolution.service_id,
             &untrusted
@@ -163,20 +163,20 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
         &receipt.canonical_signing_bytes().unwrap(),
     )
     .unwrap();
-    crate::verify_peer_keypackage_consume_receipt_signature(
+    arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_consume_receipt_signature(
         &receipt,
         &resolution.service_id,
         &resolution,
     )
     .unwrap();
     assert!(
-        crate::verify_peer_keypackage_consume_receipt_signature(&receipt, &old, &resolution)
+        arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_consume_receipt_signature(&receipt, &old, &resolution)
             .is_err()
     );
     let mut changed = receipt.clone();
     changed.recipient_durable_receipt.recipient_id = resolution.service_id.clone();
     assert!(
-        crate::verify_peer_keypackage_consume_receipt_signature(
+        arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_consume_receipt_signature(
             &changed,
             &resolution.service_id,
             &resolution
@@ -199,7 +199,7 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     )
     .unwrap();
     assert!(
-        crate::verify_peer_keypackage_consume_receipt_signature(
+        arkret_identity::keypackage_claim_receipt::verify_peer_keypackage_consume_receipt_signature(
             &receipt,
             &resolution.service_id,
             &resolution
@@ -469,11 +469,11 @@ fn agent_package(
         endpoint_auth_bundle_id: bundle.content_id().unwrap(),
         bundle,
     };
-    let identity = arkret_mls::ArkretMlsIdentity::new_agent(
+    let identity = crate::ArkretMlsIdentity::new_agent(
         actor.clone(),
         DidUrl::new(method).unwrap(),
         authorization.clone(),
-        arkret_mls::ArkretMlsSigner::from_ed25519_signing_key(signer),
+        crate::ArkretMlsSigner::from_ed25519_signing_key(signer),
     )
     .unwrap();
     let record = identity
@@ -1019,7 +1019,11 @@ fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks
     )
     .unwrap();
     let check = |proof: &arkret_wire::KeyPackageClaimAttestation| {
-        crate::verify_keypackage_claim_attestation(proof, &resolution.service_id, &resolution)
+        arkret_identity::keypackage_claim_receipt::verify_keypackage_claim_attestation(
+            proof,
+            &resolution.service_id,
+            &resolution,
+        )
     };
     check(&attestation).unwrap();
     let mut another_sidecar = attestation.clone();
@@ -1257,7 +1261,7 @@ fn roster_did_key_closure_survives_canonical_wire_round_trip() {
         ..
     } = &restored[1].records[0]
     {
-        crate::verify_keypackage_claim_attestation(
+        arkret_identity::keypackage_claim_receipt::verify_keypackage_claim_attestation(
             attestation,
             &attestation.issuer_station_id,
             claim_issuer_resolution,
@@ -1344,8 +1348,18 @@ fn source_signed_by_real_service_history() -> (
 fn valid_service_signature_cannot_replace_original_endpoint_binding() {
     let (source, resolution, fixture) = source_signed_by_real_service_history();
     let resolutions = [resolution];
-    assert!(crate::verify_content_backup_source_signature(&source, &[]).is_err());
-    crate::verify_content_backup_source_signature(&source, &resolutions).unwrap();
+    assert!(
+        arkret_identity::content_backup_source::verify_content_backup_source_signature(
+            &source,
+            &[]
+        )
+        .is_err()
+    );
+    arkret_identity::content_backup_source::verify_content_backup_source_signature(
+        &source,
+        &resolutions,
+    )
+    .unwrap();
     let event: arkret_wire::Event = serde_json::from_value(fixture["event"].clone()).unwrap();
     let producer = serde_json::from_value(fixture["producer"].clone()).unwrap();
     let original: arkret_models_crypto::ContentBackupSourceAttestation =
@@ -1366,7 +1380,13 @@ fn valid_service_signature_cannot_replace_original_endpoint_binding() {
     let mut changed = source;
     changed.attestation.protections_digest =
         Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
-    assert!(crate::verify_content_backup_source_signature(&changed, &resolutions).is_err());
+    assert!(
+        arkret_identity::content_backup_source::verify_content_backup_source_signature(
+            &changed,
+            &resolutions
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -1374,5 +1394,11 @@ fn backup_source_signature_rejects_non_station_issuer_kind() {
     let (source, mut resolution, _) = source_signed_by_real_service_history();
     resolution.service_kind = "account_authority".into();
     let resolutions = [resolution];
-    assert!(crate::verify_content_backup_source_signature(&source, &resolutions).is_err());
+    assert!(
+        arkret_identity::content_backup_source::verify_content_backup_source_signature(
+            &source,
+            &resolutions
+        )
+        .is_err()
+    );
 }

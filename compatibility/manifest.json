@@ -15,7 +15,8 @@
       "inkson",
       "cotest",
       "bridges",
-      "flagon"
+      "flagon",
+      "cadra"
     ]
   },
   "repositories": {
@@ -116,6 +117,13 @@
       "roles": [
         "admin-consumer",
         "protocol-consumer"
+      ]
+    },
+    "cadra": {
+      "repository": "arkret-org/cadra",
+      "checkout_path": "cadra",
+      "roles": [
+        "runtime-consumer"
       ]
     }
   },
@@ -1326,6 +1334,23 @@
         "--test",
         "e2e/scripts/wire-schema-generation.test.mjs"
       ]
+    },
+    {
+      "id": "cadra.compile",
+      "repository": "cadra",
+      "category": "compile",
+      "surface": {
+        "kind": "type",
+        "name": "Cadra independent pinned SDK consumer"
+      },
+      "working_directory": "cadra",
+      "command": [
+        "cargo",
+        "check",
+        "--all-targets",
+        "--all-features",
+        "--locked"
+      ]
     }
   ],
   "policy": {
@@ -1339,40 +1364,135 @@
       {
         "id": "no-consumer-local-compatibility-dto",
         "repositories": [
+          "arkret-rust-sdk",
+          "floria",
           "coland",
           "coauth",
           "garth",
+          "chime",
           "inkson",
           "cotest",
-          "codmin"
+          "bridges",
+          "flagon",
+          "savfox",
+          "codmin",
+          "cadra"
         ],
         "pattern": "(?i)\\bcompat(?:ibility)?[_ -]?dto\\b"
       },
       {
         "id": "no-dual-read-fallback",
         "repositories": [
+          "arkret-rust-sdk",
+          "floria",
           "coland",
           "coauth",
           "garth",
+          "chime",
           "inkson",
           "cotest",
-          "codmin"
+          "bridges",
+          "flagon",
+          "savfox",
+          "codmin",
+          "cadra"
         ],
         "pattern": "(?i)\\bdual[_ -]?read(?:ing)?\\b"
       },
       {
         "id": "no-permissive-flattened-extra",
         "repositories": [
+          "arkret-rust-sdk",
+          "floria",
           "coland",
           "coauth",
           "garth",
+          "chime",
           "inkson",
           "cotest",
-          "codmin"
+          "bridges",
+          "flagon",
+          "savfox",
+          "codmin",
+          "cadra"
         ],
-        "pattern": "(?is)#\\[serde\\([^]]*flatten[^]]*\\)\\]\\s*(?:pub\\s+)?(?:extra|additional|unknown)\\b",
+        "pattern": "(?is)#\\[serde\\([^]]*flatten[^]]*\\)\\](?:\\s*#\\[[^]]*\\])*\\s*(?:pub(?:\\([^)]*\\))?\\s+)?(?:extra|additional|unknown)\\s*:\\s*(?:(?:std::collections|serde_json)::)?(?:BTreeMap|HashMap|Value)\\b",
         "allow_paths": [
           "coauth/crates/backend/src/services/email_webhook.rs"
+        ],
+        "allow_types": [
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/events_payloads/message.rs::ContentBlock",
+            "reason": "message.schema.json#/$defs/content_block is open and retains registered richer block content."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/objects/interop.rs::ProviderDirectory",
+            "reason": "mimi-interop.schema.json explicitly permits additional members at this object."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryMimi",
+            "reason": "mimi-interop.schema.json explicitly permits additional members at this object."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/objects/interop.rs::RoomBinding",
+            "reason": "mimi-interop.schema.json explicitly permits additional members at this object."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/objects/interop.rs::RoomBindingPayload",
+            "reason": "mimi-interop.schema.json explicitly permits additional members at this object."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope",
+            "reason": "mimi-interop.schema.json explicitly permits additional members at this object."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/objects/strand.rs::MessageMetadata",
+            "reason": "message metadata schema explicitly permits additional properties."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-crypto/src/key_backup.rs::KeyBackupRetention",
+            "reason": "key-backup.schema.json#/properties/retention explicitly permits extra members."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-discovery/src/service_description.rs::VerifiedProfileEntry",
+            "reason": "service-describe verified profile entry explicitly permits additional properties."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintClaimRequirement",
+            "reason": "grant-constraint claim requirement schema explicitly permits additional properties."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintCondition",
+            "reason": "grant-constraint condition schema explicitly permits additional properties."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence",
+            "reason": "grant-constraint recurrence schema explicitly permits additional properties."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/crates/signatures/src/protocol_api/jwt.rs::JsonWebTokenClaims",
+            "reason": "RFC JWT private claims are open."
+          },
+          {
+            "rust_type": "arkret-rust-sdk/tools/spec-codegen/src/model.rs::RealmBootstrapSlot",
+            "reason": "Code-generation parser retains normative artifact metadata."
+          },
+          {
+            "rust_type": "coland/crates/http/src/routing/conformance/handlers.rs::QueryVectorRequest",
+            "reason": "Conformance vector fixture transport carries schema-selected input members."
+          },
+          {
+            "rust_type": "savfox/crates/app-server-protocol/src/protocol/v1.rs::AnalyticsConfig",
+            "reason": "Savfox configuration protocol, independent of Arkret."
+          },
+          {
+            "rust_type": "savfox/crates/app-server-protocol/src/protocol/v1.rs::Config",
+            "reason": "Savfox configuration protocol, independent of Arkret."
+          },
+          {
+            "rust_type": "savfox/crates/memory/src/qmd.rs::QmdFrontmatter",
+            "reason": "Savfox QMD frontmatter external format."
+          }
         ]
       }
     ]

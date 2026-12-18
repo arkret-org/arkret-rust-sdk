@@ -278,7 +278,7 @@ impl KeysBackupsUnlockChallenge {
         verification_method: DidUrl,
         now: DateTime<Utc>,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<Vec<u8>>,
-    ) -> arkret_wire::Result<KeyBackupUnlockProof> {
+    ) -> arkret_wire::Result<AccountKeyBackupUnlockProof> {
         self.validate_at(now)?;
         let mut value = serde_json::to_value(self)?;
         let object = value.as_object_mut().ok_or_else(|| {
@@ -288,7 +288,7 @@ impl KeysBackupsUnlockChallenge {
         object.remove("request_id");
         object.insert(
             "schema".into(),
-            serde_json::json!(KeyBackupUnlockProof::SCHEMA),
+            serde_json::json!(AccountKeyBackupUnlockProof::SCHEMA),
         );
         object.insert("kind".into(), serde_json::json!("current_device"));
         object.insert("backup_kind".into(), serde_json::json!("secret_storage"));
@@ -362,7 +362,7 @@ pub struct KeyBackupUnlockSignatureProof {
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize)]
-pub struct KeyBackupUnlockProof {
+pub struct AccountKeyBackupUnlockProof {
     pub schema: String,
     #[serde(flatten)]
     pub authority: KeyBackupUnlockAuthority,
@@ -414,7 +414,7 @@ struct KeyBackupUnlockProofFields {
     content_history: Option<crate::ContentHistoryBackupAccess>,
 }
 
-impl<'de> Deserialize<'de> for KeyBackupUnlockProof {
+impl<'de> Deserialize<'de> for AccountKeyBackupUnlockProof {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         use serde::de::Error;
 
@@ -483,7 +483,7 @@ impl<'de> Deserialize<'de> for KeyBackupUnlockProof {
     }
 }
 
-impl KeyBackupUnlockProof {
+impl AccountKeyBackupUnlockProof {
     pub const SCHEMA: &'static str = arkret_wire::SchemaId::KEY_BACKUP_UNLOCK_PROOF_V1;
 
     pub fn validate(&self) -> arkret_wire::Result<()> {
@@ -559,13 +559,6 @@ impl KeyBackupUnlockProof {
             .remove("signature");
         arkret_canonical::canonical_json_bytes(&unsigned).map_err(Into::into)
     }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeysBackupsUnlockRequestBody {
-    pub proof: KeyBackupUnlockProof,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -815,7 +808,7 @@ mod unlock_proof_wire_tests {
 
     fn proof() -> Value {
         json!({
-            "schema": KeyBackupUnlockProof::SCHEMA,
+            "schema": AccountKeyBackupUnlockProof::SCHEMA,
             "kind": "current_device",
             "challenge_id": "AAAAAAAAAAAAAAAAAAAAAA",
             "account_id": {
@@ -843,7 +836,7 @@ mod unlock_proof_wire_tests {
     #[test]
     fn flattened_authority_round_trips_without_losing_signed_fields() {
         let value = proof();
-        let parsed: KeyBackupUnlockProof = serde_json::from_value(value.clone()).unwrap();
+        let parsed: AccountKeyBackupUnlockProof = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), value);
 
         let mut recovery = proof();
@@ -851,7 +844,7 @@ mod unlock_proof_wire_tests {
         recovery.as_object_mut().unwrap().remove("challenge_id");
         recovery["recovery_session_id"] =
             json!("ak:recovery_session:0198ff00-0000-7000-8000-00000000000c");
-        let parsed: KeyBackupUnlockProof = serde_json::from_value(recovery.clone()).unwrap();
+        let parsed: AccountKeyBackupUnlockProof = serde_json::from_value(recovery.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), recovery);
     }
 
@@ -859,20 +852,20 @@ mod unlock_proof_wire_tests {
     fn closed_authority_rejects_unknown_mixed_and_missing_fields() {
         let mut unknown = proof();
         unknown["unregistered"] = json!(true);
-        assert!(serde_json::from_value::<KeyBackupUnlockProof>(unknown).is_err());
+        assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(unknown).is_err());
 
         let mut mixed = proof();
         mixed["recovery_session_id"] =
             json!("ak:recovery_session:0198ff00-0000-7000-8000-00000000000c");
-        assert!(serde_json::from_value::<KeyBackupUnlockProof>(mixed).is_err());
+        assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(mixed).is_err());
 
         let mut missing = proof();
         missing.as_object_mut().unwrap().remove("challenge_id");
-        assert!(serde_json::from_value::<KeyBackupUnlockProof>(missing).is_err());
+        assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(missing).is_err());
 
         let mut retired_nonce = proof();
         retired_nonce["nonce"] = json!("AAAAAAAAAAAAAAAAAAAAAA");
-        assert!(serde_json::from_value::<KeyBackupUnlockProof>(retired_nonce).is_err());
+        assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(retired_nonce).is_err());
 
         for challenge in [
             "A".repeat(42),
@@ -881,7 +874,7 @@ mod unlock_proof_wire_tests {
         ] {
             let mut malformed = proof();
             malformed["challenge"] = json!(challenge);
-            assert!(serde_json::from_value::<KeyBackupUnlockProof>(malformed).is_err());
+            assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(malformed).is_err());
         }
     }
 }

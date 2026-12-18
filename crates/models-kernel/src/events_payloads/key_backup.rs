@@ -1,7 +1,7 @@
 //! Key-backup active-series event payloads and transition validation.
 
 use arkret_models_crypto::KeyBackupSourceCommitRef;
-use arkret_wire::ActorId;
+use arkret_wire::{ActorId, XExtensionMap};
 
 use crate::internal_prelude::*;
 
@@ -74,7 +74,7 @@ pub struct KeyBackupActiveSeries {
     pub signature_proof: KeyBackupActiveSeriesSignatureProof,
 
     #[serde(flatten)]
-    pub extra: BTreeMap<String, Value>,
+    pub extra: XExtensionMap,
 }
 
 impl Serialize for KeyBackupActiveSeries {
@@ -114,7 +114,7 @@ pub struct UnsignedKeyBackupActiveSeries {
     issued_at: DateTime<Utc>,
     signature_proof: UnsignedKeyBackupActiveSeriesAuthData,
     #[serde(flatten)]
-    extra: BTreeMap<String, Value>,
+    extra: XExtensionMap,
 }
 
 impl UnsignedKeyBackupActiveSeries {
@@ -175,7 +175,7 @@ impl UnsignedKeyBackupActiveSeries {
                 signature_algorithm: KeyBackupSignatureAlgorithm::Ed25519,
                 device_authorize_event_id: trust_anchor.authorize_event_id,
             },
-            extra: BTreeMap::new(),
+            extra: XExtensionMap::default(),
         })
     }
 
@@ -418,12 +418,7 @@ pub fn validate_key_backup_active_series_record(
     {
         return Err(KeyBackupActiveSeriesTransitionError::SchemaMismatch);
     }
-    if record.schema != SchemaId::KEY_BACKUP_ACTIVE_SERIES_V1
-        || record
-            .extra
-            .keys()
-            .any(|key| !valid_active_series_extension_key(key))
-    {
+    if record.schema != SchemaId::KEY_BACKUP_ACTIVE_SERIES_V1 {
         return Err(KeyBackupActiveSeriesTransitionError::SchemaMismatch);
     }
     if record
@@ -457,20 +452,6 @@ pub fn key_backup_active_series_head(
         record_digest,
         effective_scope: record.effective_scope.clone(),
     })
-}
-
-fn valid_active_series_extension_key(key: &str) -> bool {
-    let Some(rest) = key.strip_prefix("x_") else {
-        return false;
-    };
-    if rest.is_empty() || rest.len() > 64 {
-        return false;
-    }
-    let mut chars = rest.chars();
-    chars.next().is_some_and(|first| first.is_ascii_lowercase())
-        && chars.all(|candidate| {
-            candidate.is_ascii_lowercase() || candidate.is_ascii_digit() || candidate == '_'
-        })
 }
 
 /// Local unsigned manager-Service series selection. This is not a Device

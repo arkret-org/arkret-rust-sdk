@@ -4,7 +4,6 @@
 use std::collections::BTreeMap;
 
 use arkret_event_draft::EventContentEnvelopesExt as _;
-use arkret_mls::{MlsPublicGroupTracker, MlsVerifiedLeafBinding};
 use arkret_models_collaboration::events_payloads::MlsGenesisPayload;
 use arkret_models_crypto::{
     ContentEndpoint, ContentRootContext, EncryptedEnvelope, EventContentMaterial, MlsCommitPayload,
@@ -21,8 +20,9 @@ use arkret_wire::{CommittedEventFullView, Event, EventId, EventKind};
 
 use super::roster_bindings::{match_occupied_leaf_authorities, verified_roster_authorities};
 use super::verify_mls_member_roster_authority_pages;
+use crate::{MlsPublicGroupTracker, MlsVerifiedLeafBinding};
 
-#[cfg(all(test, feature = "mls-test-utils"))]
+#[cfg(all(test, feature = "test-utils"))]
 mod tests;
 
 /// The host obtains the complete transcript and originals through its live,
@@ -179,7 +179,7 @@ impl VerifiedMlsHistoricalContentRoster {
     }
 
     pub fn content_endpoint(&self, original: &Event) -> Result<ContentEndpoint, String> {
-        arkret_mls::content_endpoint_from_verified_roster(
+        crate::content_endpoint_from_verified_roster(
             &self.root_context.effective_scope,
             &self.bindings,
             original,

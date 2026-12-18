@@ -131,23 +131,118 @@ checked_native_serde!(
     RealmActorManagerKeyBackupUnlockProof
 );
 
-/// All three closed authority branches of the registered unlock proof. The
-/// established Account proof keeps its exact historical wire representation.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum KeyBackupUnlockProofBody {
-    Account(crate::KeyBackupUnlockProof),
+/// The four authority branches of the registered backup unlock proof.
+#[derive(Clone, Debug)]
+pub enum KeyBackupUnlockProof {
+    CurrentDevice(crate::AccountKeyBackupUnlockProof),
+    RecoverySession(crate::AccountKeyBackupUnlockProof),
     Device(RealmActorDeviceKeyBackupUnlockProof),
     Manager(RealmActorManagerKeyBackupUnlockProof),
 }
 
-/// Operation request, as opposed to the retained legacy Account request API.
+#[cfg(feature = "openapi")]
+impl salvo_oapi::ToSchema for KeyBackupUnlockProof {
+    fn to_schema(
+        components: &mut salvo_oapi::Components,
+    ) -> salvo_oapi::RefOr<salvo_oapi::schema::Schema> {
+        salvo_oapi::schema::OneOf::new()
+            .item(crate::AccountKeyBackupUnlockProof::to_schema(components))
+            .item(RealmActorDeviceKeyBackupUnlockProof::to_schema(components))
+            .item(RealmActorManagerKeyBackupUnlockProof::to_schema(components))
+            .into()
+    }
+}
+
+#[cfg(feature = "openapi")]
+impl salvo_oapi::ComposeSchema for KeyBackupUnlockProof {
+    fn compose(
+        components: &mut salvo_oapi::Components,
+        _generics: Vec<salvo_oapi::RefOr<salvo_oapi::schema::Schema>>,
+    ) -> salvo_oapi::RefOr<salvo_oapi::schema::Schema> {
+        <Self as salvo_oapi::ToSchema>::to_schema(components)
+    }
+}
+
+impl KeyBackupUnlockProof {
+    pub fn account(proof: crate::AccountKeyBackupUnlockProof) -> Self {
+        match &proof.authority {
+            crate::KeyBackupUnlockAuthority::CurrentDevice { .. } => Self::CurrentDevice(proof),
+            crate::KeyBackupUnlockAuthority::RecoverySession { .. } => Self::RecoverySession(proof),
+        }
+    }
+
+    pub fn account_proof(&self) -> Result<&crate::AccountKeyBackupUnlockProof> {
+        match self {
+            Self::CurrentDevice(proof)
+                if matches!(
+                    proof.authority,
+                    crate::KeyBackupUnlockAuthority::CurrentDevice { .. }
+                ) =>
+            {
+                Ok(proof)
+            }
+            Self::RecoverySession(proof)
+                if matches!(
+                    proof.authority,
+                    crate::KeyBackupUnlockAuthority::RecoverySession { .. }
+                ) =>
+            {
+                Ok(proof)
+            }
+            _ => Err(WireError::Protocol(
+                "unlock requires an exact Account proof".to_owned(),
+            )),
+        }
+    }
+}
+
+impl Serialize for KeyBackupUnlockProof {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        match self {
+            Self::CurrentDevice(_) | Self::RecoverySession(_) => self
+                .account_proof()
+                .map_err(serde::ser::Error::custom)?
+                .serialize(serializer),
+            Self::Device(proof) => proof.serialize(serializer),
+            Self::Manager(proof) => proof.serialize(serializer),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for KeyBackupUnlockProof {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        match value.get("kind").and_then(serde_json::Value::as_str) {
+            Some("current_device" | "recovery_session") => serde_json::from_value(value)
+                .map(Self::account)
+                .map_err(serde::de::Error::custom),
+            Some("realm_actor_device") => serde_json::from_value(value)
+                .map(Self::Device)
+                .map_err(serde::de::Error::custom),
+            Some("realm_actor_manager") => serde_json::from_value(value)
+                .map(Self::Manager)
+                .map_err(serde::de::Error::custom),
+            _ => Err(serde::de::Error::custom(
+                "unregistered backup unlock authority kind",
+            )),
+        }
+    }
+}
+
+/// The one registered unlock-operation request body.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct KeysBackupsUnlockOperationRequestBody {
-    pub proof: KeyBackupUnlockProofBody,
+pub struct KeysBackupsUnlockRequestBody {
+    pub proof: KeyBackupUnlockProof,
+}
+
+impl KeysBackupsUnlockRequestBody {
+    pub fn account(proof: crate::AccountKeyBackupUnlockProof) -> Self {
+        Self {
+            proof: KeyBackupUnlockProof::account(proof),
+        }
+    }
 }
 
 /// A private 32-byte key or transfer challenge. Copies and decoding buffers are
@@ -533,7 +628,7 @@ impl RealmActorBackupUnlockChallenge {
         }
         object.insert(
             "schema".into(),
-            serde_json::json!(crate::KeyBackupUnlockProof::SCHEMA),
+            serde_json::json!(crate::AccountKeyBackupUnlockProof::SCHEMA),
         );
         object.insert("backup_kind".into(), serde_json::json!("secret_storage"));
         object.insert("signature_proof".into(), serde_json::json!({"verification_method":verification_method,"signature_algorithm":"Ed25519"}));
@@ -650,7 +745,7 @@ impl RealmActorDeviceKeyBackupUnlockProof {
             self.issued_at,
             self.expires_at,
         )?;
-        if self.schema != crate::KeyBackupUnlockProof::SCHEMA
+        if self.schema != crate::AccountKeyBackupUnlockProof::SCHEMA
             || self.kind != RealmActorBackupUnlockChallengeKind::RealmActorDevice
             || self.purpose != RealmActorBackupUnlockChallengePurpose::SeriesPredecessor
             || self.device_generation == 0
@@ -694,7 +789,7 @@ impl RealmActorManagerKeyBackupUnlockProof {
             self.issued_at,
             self.expires_at,
         )?;
-        if self.schema != crate::KeyBackupUnlockProof::SCHEMA
+        if self.schema != crate::AccountKeyBackupUnlockProof::SCHEMA
             || self.kind != RealmActorBackupUnlockChallengeKind::RealmActorManager
             || self.purpose != RealmActorBackupUnlockChallengePurpose::ArchiveRecovery
             || self.signature_proof.signature_algorithm

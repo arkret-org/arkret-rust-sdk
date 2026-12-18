@@ -836,8 +836,8 @@ impl OwnStationDeviceClient {
         let proof = challenge.sign_device_unlock_proof(method, |bytes| {
             Ok(signer.signing_key().sign(bytes).to_bytes().to_vec())
         })?;
-        let request = arkret_models_crypto::KeysBackupsUnlockOperationRequestBody {
-            proof: arkret_models_crypto::KeyBackupUnlockProofBody::Device(proof.clone()),
+        let request = arkret_models_crypto::KeysBackupsUnlockRequestBody {
+            proof: arkret_models_crypto::KeyBackupUnlockProof::Device(proof.clone()),
         };
         let value: arkret_models_crypto::RealmActorBackupUnlockResponseBody = self
             .client

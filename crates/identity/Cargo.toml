@@ -15,7 +15,7 @@ version.workspace = true
 default = []
 extension-agent = ["dep:arkret-models-collaboration", "arkret-event-draft/extension", "arkret-signatures/collaboration"]
 extension-applet = ["dep:arkret-models-applet", "arkret-event-draft/extension"]
-extension-contact = ["dep:arkret-models-collaboration", "arkret-event-draft/extension"]
+extension-contact = ["dep:arkret-models-collaboration", "dep:arkret-schema", "arkret-event-draft/extension"]
 extension-realm-actor = ["dep:arkret-models-applet", "arkret-event-draft/extension"]
 extension-submission = [
     "dep:arkret-models-collaboration",
@@ -46,6 +46,7 @@ arkret-models-identity = { workspace = true }
 arkret-models-kernel = { workspace = true }
 arkret-models-collaboration = { workspace = true, optional = true }
 arkret-models-applet = { workspace = true, optional = true }
+arkret-schema = { workspace = true, optional = true }
 arkret-models-crypto = { workspace = true }
 arkret-signatures = { workspace = true, features = ["service-identity", "webvh", "keypackages"] }
 arkret-wire = { workspace = true }
@@ -61,6 +62,7 @@ thiserror = { workspace = true }
 zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
+arkret-test-kit = { workspace = true }
 arkret-event-draft = { workspace = true, features = ["extension"] }
 arkret-models-collaboration = { workspace = true }
 getrandom = { workspace = true }

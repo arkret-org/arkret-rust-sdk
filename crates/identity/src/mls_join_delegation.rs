@@ -43,9 +43,9 @@ pub fn verify_mls_join_delegation_author(
     let key = PublicKeyMaterial::Ed25519Raw {
         bytes: author_key.to_vec(),
     };
-    arkret_identity::VerifiedProducerEvent::verify(
+    crate::VerifiedProducerEvent::verify(
         event.clone(),
-        &arkret_identity::ProducerVerificationContext {
+        &crate::ProducerVerificationContext {
             actor: event.actor_id.clone(),
             verification_method: proof.verification_method.clone(),
             public_key: key.clone(),
@@ -190,7 +190,10 @@ impl JoinDelegationExecutor<'_> {
             Err(arkret_keystore::KeyStoreError::NotFound { .. }) => {}
             Err(e) => return Err(WireError::Protocol(e.to_string())),
         }
-        crate::verify_mls_join_receipt_signature(receipt, issuer_history)?;
+        crate::keypackage_claim_receipt::verify_mls_join_receipt_signature(
+            receipt,
+            issuer_history,
+        )?;
         verify_mls_join_delegation_author(submission, author_key, now)?;
         if store
             .compare_exchange(&slot, None, &bytes)
@@ -224,18 +227,6 @@ pub fn confirm_join_delegation_custody(
         ));
     }
     Ok(())
-}
-
-/// First publication from the author after the two independent private deliveries.
-#[cfg(feature = "client")]
-pub async fn submit_reserved_membership(
-    client: &arkret_http_client::Client,
-    submission: &arkret_identity::VerifiedSubmission<EventAdmissionSubmission>,
-    station: &JoinDelegationAcknowledgement,
-    executor: &JoinDelegationAcknowledgement,
-) -> arkret_http_client::Result<arkret_wire::AuthoritySubmitResponseBody> {
-    confirm_join_delegation_custody(submission.wire(), station, executor)?;
-    client.submit_event(submission).await
 }
 
 #[cfg(test)]

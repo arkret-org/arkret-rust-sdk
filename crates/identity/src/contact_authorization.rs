@@ -7,7 +7,6 @@
 //! publication; this adapter does not grant runtime or session capabilities.
 
 use arkret_canonical::DigestSuite;
-use arkret_identity::{AuthorityDidHistoryResolver, DidVerificationRelationship};
 use arkret_models_collaboration::contact_operations::{
     ContactCurrentMaterial, ContactCurrentProof, ContactInitialIdentity, ContactOperationEvidence,
     ContactPeer, ContactProducerSigner, ContactRoundBasis, ContactRoundEvidenceBundle,
@@ -17,6 +16,8 @@ use arkret_models_collaboration::events_payloads::contact::ContactRequestedPaylo
 use arkret_models_identity::{DidMethodUri, W3cDidDocument};
 use arkret_wire::{DetachedObjectSignature, DidCoreId, Event, EventId, EventKind, Hash};
 use chrono::{DateTime, Utc};
+
+use crate::{AuthorityDidHistoryResolver, DidVerificationRelationship};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ContactAuthorizationError {
@@ -227,8 +228,7 @@ fn verify_agent_holder_did_only(
             "Agent holder, source Station and controller do not form the exact accepted account pair",
         ));
     }
-    arkret_identity::contact_producer_identity::decode_ed25519_did_key_birth_pubkey(did)
-        .map_err(invalid)?;
+    crate::contact_producer_identity::decode_ed25519_did_key_birth_pubkey(did).map_err(invalid)?;
     if did.method() != "key"
         || arkret_wire::project_did_to_core_id(did).map_err(invalid)?
             != *actor.signing_principal_id()
@@ -261,11 +261,9 @@ fn verify_agent_holder_binding(
     if !matches!(holder, ContactPeer::Agent { .. }) {
         return Ok(());
     }
-    arkret_identity::contact_producer_identity::validate_agent_contact_birth_identity(
-        event, holder, signer,
-    )
-    .map(|_| ())
-    .map_err(invalid)
+    crate::contact_producer_identity::validate_agent_contact_birth_identity(event, holder, signer)
+        .map(|_| ())
+        .map_err(invalid)
 }
 
 fn verify_holder(
@@ -318,8 +316,8 @@ fn verify_holder(
         }
         _ => {}
     }
-    let did = arkret_identity::verification_method_did(signer.verification_method().as_str())
-        .map_err(invalid)?;
+    let did =
+        crate::verification_method_did(signer.verification_method().as_str()).map_err(invalid)?;
     if arkret_wire::project_did_to_core_id(&did).map_err(invalid)?
         != *producer.signing_principal_id()
     {
@@ -848,8 +846,8 @@ fn verify_source_signature_at(
     effective_at: DateTime<Utc>,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<()> {
-    let did = arkret_identity::verification_method_did(signature.verification_method.as_str())
-        .map_err(invalid)?;
+    let did =
+        crate::verification_method_did(signature.verification_method.as_str()).map_err(invalid)?;
     if arkret_wire::project_did_to_core_id(&did).map_err(invalid)? != *expected_source {
         return Err(invalid("signature controller is not the issuer's Station"));
     }
@@ -879,14 +877,14 @@ fn verify_source_signature_at(
         arkret_signatures::webvh::validate_webvh_history_at(&did, &history.entries, effective_at)
             .map_err(invalid)?;
     let document: W3cDidDocument = serde_json::from_value(point.document).map_err(invalid)?;
-    arkret_identity::validate_verification_method_relationship(
+    crate::validate_verification_method_relationship(
         &document,
         &signature.verification_method,
         &did,
         DidVerificationRelationship::AssertionMethod,
     )
     .map_err(invalid)?;
-    let key = arkret_identity::resolve_verification_method_key_from_document(
+    let key = crate::resolve_verification_method_key_from_document(
         &document,
         signature.verification_method.as_str(),
     )

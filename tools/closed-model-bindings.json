@@ -724,7 +724,7 @@
               "grants": {
                 "name": "grants",
                 "visibility": "pub",
-                "type": "Vec<Value>",
+                "type": "Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>",
                 "attributes": [
                   "#[serde(default)]"
                 ]
@@ -6096,7 +6096,7 @@
       ]
     },
     {
-      "output": "crates/models-identity/src/generated/identity_resolution_contracts.rs",
+      "output": "crates/wire/src/generated/identity_resolution_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -21176,7 +21176,7 @@
               "service_resolutions": {
                 "name": "service_resolutions",
                 "visibility": "pub",
-                "type": "Vec<EndpointServiceResolution>",
+                "type": "Vec<AuthenticatedServiceResolution>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Vec::is_empty\", deserialize_with = \"deserialize_service_histories\")]"
                 ]
@@ -23122,7 +23122,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsUnlockRequestBody",
+      "rust_type": "crates/models-crypto/src/realm_actor_content_backup.rs::KeysBackupsUnlockRequestBody",
       "schema": "keys-operations.schema.json#/$defs/keys_backups_unlock_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -23536,13 +23536,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/identity_resolution.rs::AuthenticatedServiceResolution",
-      "schema": "identity-resolution.schema.json#/$defs/authenticated_service_resolution",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/wire/src/endpoint_auth.rs::EndpointServiceResolution",
+      "rust_type": "crates/wire/src/endpoint_auth.rs::AuthenticatedServiceResolution",
       "schema": "identity-resolution.schema.json#/$defs/authenticated_service_resolution",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -24339,7 +24333,7 @@
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
     },
     {
-      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeyBackupUnlockProof",
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::AccountKeyBackupUnlockProof",
       "schema": "key-backup-unlock-proof.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation.",
@@ -24558,12 +24552,6 @@
       "schema": "realm-invite-link-token.schema.json",
       "category": "domain_semantics",
       "reason": "Private fragment credentials require a zeroizing secret scalar and redacted Debug; canonical fields and encodings remain checked by the shared contract gate."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/realm_actor_content_backup.rs::KeysBackupsUnlockOperationRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_backups_unlock_request_body",
-      "category": "domain_semantics",
-      "reason": "The operation body owns all three independently validated closed authority proof branches; legacy Account APIs retain their genuine original shape and methods without aliases or raw JSON dispatch."
     },
     {
       "rust_type": "crates/models-crypto/src/security_transaction.rs::SecurityRotationTransaction",

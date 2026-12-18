@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit `#[serde(deny_unknown_fields)]` distribution against Spec openness.
 
-Enforces the unknown-field strictness policy (see arkret-work
+Enforces the unknown-field strictness policy (see cowork
 `2026-07-14-sdk-wire-strong-type-convergence.md`, section "2026-07-15 decision"):
 
   1. No `cfg`-gated `deny_unknown_fields` (runtime accept/reject must be
@@ -32,6 +32,8 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from schema_struct_gate import preceding_attributes  # noqa: E402
 
 from wire_value_audit import (  # noqa: E402
     POINTER_RE,
@@ -261,6 +263,45 @@ def a_or_b(site: DenySite) -> str:
     return "A" if any(marker in site.file for marker in A_CLASS_MARKERS) else "B"
 
 
+def forward_closed_violations(source_root: Path, resolver: SchemaResolver,
+                              mappings: dict[str, str]) -> list[str]:
+    """Require strict derived deserialization for every registered closed object."""
+    errors = []
+    files: dict[str, tuple[str, str]] = {}
+    for rust_type, pointer in mappings.items():
+        relative, name = rust_type.rsplit("::", 1)
+        if relative not in files:
+            source = (source_root / relative).read_text(encoding="utf-8")
+            files[relative] = source, mask_non_code(source)
+        source, masked = files[relative]
+        path, node = resolver.pointer_node(pointer)
+        path, node = resolver.resolve_ref(path, node)
+        if object_openness(resolver, node, path) != "closed":
+            continue
+        declaration = re.search(r"\b(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum)\s+" + re.escape(name) + r"\b", masked)
+        if declaration is None:
+            continue
+        attributes = preceding_attributes(source, declaration.start(), masked)
+        if not re.search(r"\bderive\s*\([^)]*\bDeserialize\b", attributes):
+            continue
+        # Transparent wrappers delegate deserialization to their single owner.
+        if re.search(r"\b(?:try_from|from)\s*=|\btransparent\b", attributes):
+            continue
+        if isinstance(node, dict) and node.get("patternProperties"):
+            opening = masked.find("{", declaration.end())
+            body = source[opening:matching_brace(masked, opening)]
+            # A closed-by-pattern object must retain its validated extension
+            # map; deny_unknown_fields would reject protocol extension names.
+            if re.search(r"\bflatten\b.{0,300}?\b(?:pub\s+)?\w+\s*:\s*(?:arkret_wire::)?XExtensionMap\b", body, re.S):
+                continue
+            if (relative == "crates/models-collaboration/src/objects/productivity.rs"
+                    and name == "ClientUiState" and "deserialize_ui_extensions" in body):
+                continue
+        if not DENY_RE.search(attributes):
+            errors.append(f"registered closed object derives Deserialize without deny_unknown_fields: {rust_type} -> {pointer}")
+    return errors
+
+
 def load_allowlist(path: Path) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
@@ -268,11 +309,16 @@ def load_allowlist(path: Path) -> dict[str, dict[str, Any]]:
     return {entry["rust_type"]: entry for entry in payload.get("entries", [])}
 
 
-def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str, dict[str, Any]], mappings: dict[str, str] | None = None) -> dict[str, Any]:
     entries = []
     for site in sites:
         key = f"{site.file}::{site.value_kind}"
-        pointer, node, owner_path = resolve_owner_node(resolver, site)
+        if mappings and key in mappings:
+            pointer = mappings[key]
+            owner_path, mapped_node = resolver.pointer_node(pointer)
+            owner_path, node = resolver.resolve_ref(owner_path, mapped_node)
+        else:
+            pointer, node, owner_path = resolve_owner_node(resolver, site)
         openness = object_openness(resolver, node, owner_path) if node is not None else "unresolved"
         if openness == "closed":
             classification = a_or_b(site)
@@ -357,7 +403,12 @@ def main() -> int:
     sites = scan_sites(args.source_root)
     resolver = SchemaResolver(args.spec_root)
     allowlist = load_allowlist(args.allowlist)
-    payload = report(sites, resolver, allowlist)
+    registry_path = args.source_root / "tools" / "schema_struct_registry.json"
+    mappings = {}
+    if registry_path.exists():
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        mappings = {entry["rust_type"]: entry["schema"] for entry in registry["mappings"]}
+    payload = report(sites, resolver, allowlist, mappings)
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.write_report:
         with args.write_report.open("w", encoding="utf-8", newline="\n") as report_file:
@@ -366,6 +417,7 @@ def main() -> int:
         print(rendered, end="")
     if args.check:
         errors = validate(payload, allowlist)
+        errors.extend(forward_closed_violations(args.source_root, resolver, mappings))
         forward_gate = subprocess.run(
             [
                 sys.executable,

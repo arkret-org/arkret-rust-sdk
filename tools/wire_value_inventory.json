@@ -1,6 +1,6 @@
 {
   "summary": {
-    "total": 453,
+    "total": 450,
     "scope": {
       "repositories": [
         "arkret-rust-sdk",
@@ -58,11 +58,11 @@
       "identity": 6,
       "inkson": 18,
       "models-applet": 4,
-      "models-collaboration": 23,
+      "models-collaboration": 21,
       "models-crypto": 3,
       "models-discovery": 3,
       "models-identity": 11,
-      "models-kernel": 12,
+      "models-kernel": 11,
       "runtime": 4,
       "schema": 1,
       "schema-conformance": 7,
@@ -78,24 +78,24 @@
       "json_authoring": 102,
       "json_path_mutation": 77,
       "paired_api": 12,
-      "public_value_field": 260
+      "public_value_field": 257
     },
     "by_classification": {
       "independent": 11,
       "internal_or_fixture": 20,
-      "open_json": 43,
-      "polymorphic_boundary": 379
+      "open_json": 42,
+      "polymorphic_boundary": 377
     },
     "by_lifecycle": {
-      "retained_boundary": 453
+      "retained_boundary": 450
     },
     "by_decision": {
       "independent": 13,
-      "open": 43,
-      "raw": 397
+      "open": 42,
+      "raw": 395
     },
     "by_owner_repository": {
-      "arkret-rust-sdk": 158,
+      "arkret-rust-sdk": 155,
       "bridges": 4,
       "coauth": 35,
       "codmin": 1,
@@ -106,10 +106,10 @@
       "inkson": 44
     },
     "by_schema_shape": {
-      "closed": 5,
+      "closed": 3,
       "open_json": 3,
       "open_json_container": 4,
-      "open_map": 37,
+      "open_map": 36,
       "unknown": 404
     }
   },
@@ -3840,31 +3840,6 @@
       "evidence": "public BTreeMap<String, Value> field"
     },
     {
-      "finding": "crates/models-collaboration/src/agent_operations.rs::AgentControllerView.grants",
-      "category": "public_value_field",
-      "rust_field": "crates/models-collaboration/src/agent_operations.rs::AgentControllerView.grants",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/agent_operations.rs",
-      "path": "crates/models-collaboration/src/agent_operations.rs",
-      "owner": "AgentControllerView",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "AgentControllerView.grants",
-      "field": "grants",
-      "discriminator": "projection_kind",
-      "data_field": "grants",
-      "rust_type": "Vec<Value>",
-      "spec_pointer": "agent-operations.schema.json#/$defs/agent_controller_view/properties/grants",
-      "schema_shape": "closed",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "agent-operations.schema.json#/$defs/agent_controller_view/properties/grants",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public Vec<Value> field"
-    },
-    {
       "finding": "crates/models-collaboration/src/events_payloads/generated/account_data_contracts.rs::AccountDataSetPayload.encrypted_payload",
       "category": "public_value_field",
       "rust_field": "crates/models-collaboration/src/events_payloads/generated/account_data_contracts.rs::AccountDataSetPayload.encrypted_payload",
@@ -3938,31 +3913,6 @@
       "test": "cargo test -p arkret-models-collaboration events_payloads::poll",
       "reason": "The reply_context schema explicitly has additionalProperties=true. The former entire reply_context Value is now typed; only its permitted unknown extension members retain arbitrary JSON.",
       "evidence": "public BTreeMap<String, Value> field"
-    },
-    {
-      "finding": "crates/models-collaboration/src/generated/agent_operations_contracts.rs::AgentView.grants",
-      "category": "public_value_field",
-      "rust_field": "crates/models-collaboration/src/generated/agent_operations_contracts.rs::AgentView.grants",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "path": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "owner": "AgentView",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "AgentView.grants",
-      "field": "grants",
-      "discriminator": null,
-      "data_field": "grants",
-      "rust_type": "Vec<Value>",
-      "spec_pointer": "agent-operations.schema.json#/$defs/agent_view/properties/grants",
-      "schema_shape": "closed",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "agent-operations.schema.json#/$defs/agent_view/properties/grants",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public Vec<Value> field"
     },
     {
       "finding": "crates/models-collaboration/src/mimi_operations.rs::MimiContentMappingReceipt.extensions",
@@ -4988,31 +4938,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
       "evidence": "public Map<String, Value> field"
-    },
-    {
-      "finding": "crates/models-kernel/src/events_payloads/key_backup.rs::KeyBackupActiveSeries.extra",
-      "category": "public_value_field",
-      "rust_field": "crates/models-kernel/src/events_payloads/key_backup.rs::KeyBackupActiveSeries.extra",
-      "crate": "models-kernel",
-      "file": "crates/models-kernel/src/events_payloads/key_backup.rs",
-      "path": "crates/models-kernel/src/events_payloads/key_backup.rs",
-      "owner": "KeyBackupActiveSeries",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "KeyBackupActiveSeries.extra",
-      "field": "extra",
-      "discriminator": "backup_kind",
-      "data_field": "extra",
-      "rust_type": "BTreeMap<String, Value>",
-      "spec_pointer": "key-backup-active-series.schema.json",
-      "schema_shape": "open_map",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "arkret_models_crypto::KeyBackupActiveSeries signing typestate",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "evidence": "public BTreeMap<String, Value> field"
     },
     {
       "finding": "crates/models-kernel/src/governance/generated/operation_wire_contracts.rs::PolicyRule.parameters",

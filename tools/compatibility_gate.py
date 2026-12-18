@@ -30,6 +30,7 @@ REQUIRED_REPOSITORIES = {
     "flagon",
     "bridges",
     "savfox",
+    "cadra",
 }
 REQUIRED_POLICY = {
     "consumer-local-compatibility-dto",
@@ -277,6 +278,8 @@ def check_artifacts(document: dict[str, Any], workspace_root: Path) -> None:
 
 
 def check_source_guards(document: dict[str, Any], workspace_root: Path) -> None:
+    from wire_value_audit import mask_non_code
+
     excluded_directories = {".git", "node_modules", "target", "vendor"}
     source_suffixes = {".rs", ".ts", ".tsx"}
     guards_by_repository: dict[str, list[tuple[dict[str, Any], re.Pattern[str]]]] = {}
@@ -291,7 +294,9 @@ def check_source_guards(document: dict[str, Any], workspace_root: Path) -> None:
             current_path = Path(current_root)
             directory_names[:] = [
                 name for name in directory_names if name not in excluded_directories
+                and not name.startswith("target-")
                 and not (name == "artifacts" and current_path == root)
+                and not (repository == "arkret-rust-sdk" and name == "out" and current_path == root / "tools/spec-struct-proto")
             ]
             for file_name in file_names:
                 path = current_path / file_name
@@ -299,11 +304,16 @@ def check_source_guards(document: dict[str, Any], workspace_root: Path) -> None:
                     continue
                 relative = f"{repository}/{path.relative_to(root).as_posix()}"
                 source = path.read_text(encoding="utf-8", errors="replace")
+                scanned = mask_non_code(source) if path.suffix == ".rs" else source
                 for guard, pattern in guards:
                     if relative in set(guard.get("allow_paths", [])):
                         continue
-                    match = pattern.search(source)
-                    if match is not None:
+                    approved_types = {entry["rust_type"] for entry in guard.get("allow_types", [])}
+                    for match in pattern.finditer(scanned):
+                        if approved_types and path.suffix == ".rs":
+                            declarations = list(re.finditer(r"\b(?:struct|enum)\s+([A-Za-z_][A-Za-z0-9_]*)", scanned[:match.start()]))
+                            if declarations and f"{relative}::{declarations[-1].group(1)}" in approved_types:
+                                continue
                         line = source.count("\n", 0, match.start()) + 1
                         raise CompatibilityError(
                             f"policy {guard['id']} matched {relative}:{line}"

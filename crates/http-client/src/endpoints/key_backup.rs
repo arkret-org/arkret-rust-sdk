@@ -91,8 +91,8 @@ impl Client {
     ) -> Result<arkret_models_applet::RealmActorArchiveUnlockResponseBody> {
         self.require_backup_manager_transport()?;
         proof.validate()?;
-        let request = arkret_models_crypto::KeysBackupsUnlockOperationRequestBody {
-            proof: arkret_models_crypto::KeyBackupUnlockProofBody::Manager(proof.clone()),
+        let request = arkret_models_crypto::KeysBackupsUnlockRequestBody {
+            proof: arkret_models_crypto::KeyBackupUnlockProof::Manager(proof.clone()),
         };
         let value: arkret_models_applet::RealmActorArchiveUnlockResponseBody = self
             .send_operation(
@@ -252,8 +252,9 @@ impl Client {
         request: &KeysBackupsUnlockRequestBody,
     ) -> Result<KeysBackupsUnlockResponseBody> {
         reject_path_segment(backup_id.as_str())?;
-        request.proof.validate()?;
-        if request.proof.backup_id != *backup_id {
+        let proof = request.proof.account_proof()?;
+        proof.validate()?;
+        if proof.backup_id != *backup_id {
             return Err(crate::Error::Protocol(
                 "backup unlock path/proof identity differs".into(),
             ));
@@ -278,11 +279,11 @@ impl Client {
         };
         record.validate()?;
         record.validate_ciphertext_digest()?;
-        let expected_actor = arkret_wire::ActorId::account(request.proof.account_id.clone());
+        let expected_actor = arkret_wire::ActorId::account(proof.account_id.clone());
         if record.backup_id != *backup_id
-            || record.backup_id != request.proof.backup_id
-            || record.series_id != request.proof.series_id
-            || record.ciphertext_digest != request.proof.ciphertext_digest
+            || record.backup_id != proof.backup_id
+            || record.series_id != proof.series_id
+            || record.ciphertext_digest != proof.ciphertext_digest
             || record.actor_id != expected_actor
         {
             return Err(crate::Error::Protocol(
@@ -290,7 +291,7 @@ impl Client {
             ));
         }
         if let KeysBackupsUnlockResponseBody::Sidecar(deposit) = &response {
-            if deposit.backup.actor_id.as_account_id() != Some(&request.proof.account_id) {
+            if deposit.backup.actor_id.as_account_id() != Some(&proof.account_id) {
                 return Err(crate::Error::Protocol(
                     "Sidecar unlock requires the owner".into(),
                 ));

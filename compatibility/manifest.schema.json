@@ -254,6 +254,28 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "allow_types": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "rust_type",
+                    "reason"
+                  ],
+                  "properties": {
+                    "rust_type": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
               }
             }
           }

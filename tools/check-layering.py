@@ -139,6 +139,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # generated registry, avoiding a duplicate hand-written cell projector.
     "arkret-signatures": _WIRE
     | {
+        "arkret-push",
         "arkret-event-draft",
         "arkret-models-identity",
         "arkret-models-crypto",
@@ -187,6 +188,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # is cycle-free), mirroring the batch 4b auth->keystore precedent.
     "arkret-identity": _WIRE
     | {
+        "arkret-schema",
         # Optional native-backup behavior verifies immutable identity sources,
         # opens the manager-only HPKE transfer and confirms only after durable
         # import. It consumes the existing crypto machine; no model -> behavior
@@ -220,6 +222,9 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     },
     "arkret-mls": _WIRE
     | {
+        "arkret-event-draft",
+        "arkret-http-client",
+        "arkret-identity",
         "arkret-models-identity",
         "arkret-models-crypto",
         "arkret-models-kernel",

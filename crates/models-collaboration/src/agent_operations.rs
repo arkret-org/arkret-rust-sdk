@@ -848,7 +848,7 @@ pub struct AgentControllerView {
     pub projection_kind: AgentControllerProjectionKind,
     pub agent: AgentProjection,
     #[serde(default)]
-    pub grants: Vec<Value>,
+    pub grants: Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>,
     pub key_state: Box<KeyState>,
 }
 

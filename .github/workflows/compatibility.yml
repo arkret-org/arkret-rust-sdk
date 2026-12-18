@@ -149,6 +149,12 @@ jobs:
           token: ${{ secrets.CI_REPO_TOKEN || github.token }}
       - uses: actions/checkout@v4
         with:
+          repository: ${{ github.repository_owner }}/cadra
+          path: arkret-org/cadra
+          ref: ${{ steps.manifest.outputs.cadra }}
+          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
           repository: savfox-ai/savfox
           path: savfox-ai/savfox
           ref: ${{ steps.manifest.outputs.savfox }}

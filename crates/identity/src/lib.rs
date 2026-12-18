@@ -18,9 +18,17 @@ pub use realm_actor_material::*;
 #[cfg(feature = "extension-agent")]
 pub mod agent_authority_evidence;
 #[cfg(feature = "extension-contact")]
+pub mod contact_authorization;
+#[cfg(feature = "extension-contact")]
 pub mod contact_producer_identity;
+pub mod content_backup_source;
 pub mod content_scope_cleanup;
 mod error;
+pub mod keypackage_claim_receipt;
+#[cfg(feature = "extension-realm-actor")]
+pub mod managed_actor_authoring;
+pub mod mls_join_delegation;
+pub mod station_signature;
 // DID-P0-B01/B02/B03: verified DID binding value object, its store contract and
 // the resolver-free / authority verifier split (`did-usage-and-verification.md`
 // §4–§6).

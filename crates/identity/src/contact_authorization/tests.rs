@@ -1,4 +1,3 @@
-use arkret_identity::AuthorityHistoryUnavailable;
 use arkret_models_collaboration::contact_operations::{ContactLineage, ContactScopeUpdatePayload};
 use arkret_models_identity::IdentityLogListResponseBody;
 use arkret_signatures::webvh::{ServiceInceptionInput, prepare_service_inception};
@@ -9,6 +8,7 @@ use rand_chacha::ChaChaRng;
 use rand_core::SeedableRng as _;
 
 use super::*;
+use crate::AuthorityHistoryUnavailable;
 
 struct Fixture {
     key: SigningKey,

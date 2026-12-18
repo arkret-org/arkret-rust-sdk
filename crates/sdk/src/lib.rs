@@ -46,22 +46,28 @@
 //! let did: arkret::Did = "did:webvh:z6mkfixture:alice.example";
 //! ```
 
-#[cfg(all(feature = "extension-call", feature = "client"))]
-pub mod call_recording;
-pub mod contact_authorization;
-mod content_backup_source;
-mod keypackage_claim_receipt;
-mod mls_join_delegation;
 #[cfg(feature = "client")]
-pub use mls_join_delegation::submit_reserved_membership;
-pub use mls_join_delegation::{
+pub use arkret_http_client::submit_reserved_membership;
+pub use arkret_identity::mls_join_delegation::{
     JoinDelegationAcknowledgement, JoinDelegationExecutor, confirm_join_delegation_custody,
     verify_mls_join_delegation_author,
 };
-pub mod managed_actor_authoring;
-mod mls_roster_authority;
-mod push_registration_receipt;
+pub use arkret_identity::{contact_authorization, managed_actor_authoring};
+#[cfg(all(feature = "extension-call", feature = "client"))]
+pub use arkret_mls::bound_call_recording as call_recording;
 mod sdk_error;
+
+/// Model crates grouped by their protocol ownership.
+pub mod models {
+    pub use arkret_models_applet as applet;
+    pub use arkret_models_collaboration as collaboration;
+    pub use arkret_models_crypto as crypto;
+    pub use arkret_models_discovery as discovery;
+    pub use arkret_models_identity as identity;
+    pub use arkret_models_kernel as kernel;
+    pub use arkret_push as push;
+    pub use arkret_wire as wire;
+}
 
 pub use arkret_canonical as canonical;
 pub use arkret_canonical::DigestSuite;
@@ -108,6 +114,15 @@ pub use arkret_identifiers::{
     project_did_to_core_id,
 };
 pub use arkret_identity as identity;
+pub use arkret_identity::content_backup_source::verify_content_backup_source_signature;
+pub use arkret_identity::keypackage_claim_receipt::{
+    verified_keypackage_consume_signing_key, verify_keypackage_claim_attestation,
+    verify_keypackage_claim_outcome, verify_mls_claim_finality, verify_mls_join_device_check,
+    verify_mls_join_receipt_signature, verify_peer_keypackage_claim_receipt_signature,
+    verify_peer_keypackage_consume_receipt_signature,
+    verify_peer_keypackage_terminal_receipt_signature,
+};
+pub use arkret_identity::managed_actor_authoring::author_realm_actor_create;
 pub use arkret_identity::service_identity::{
     DidCoreIdentityBundle, DidCoreIdentityDiagnostic, DidCoreIdentityKeyRef,
     DidCoreIdentityProviderRef, DidCoreIdentityState, FileIdentityBundleBackend,
@@ -121,6 +136,25 @@ pub use arkret_identity::{
 pub use arkret_keystore::{
     KeyBytes, KeyStore, KeyStoreError, LinuxSecretServiceKeyStore, MacOsKeychainKeyStore,
     WindowsProtectedKeyStore, durable_platform_keystore,
+};
+#[cfg(feature = "mls")]
+pub use arkret_mls::roster_authority::{
+    MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
+    install_verified_mls_roster_bindings, install_verified_mls_self_roster_bindings,
+    install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
+    mls_roster_head_material_request, mls_roster_recovery_material_request,
+    verify_mls_current_roster_bindings, verify_mls_recovery_roster_path,
+    verify_mls_roster_recovery_record, verify_mls_self_historical_content_roster,
+};
+#[cfg(feature = "mls")]
+pub use arkret_mls::roster_authority::{
+    MlsRemovalTargetsContext, VerifiedMlsRosterRecoveryRecord,
+    mls_self_roster_authority_page_encoded_size, project_mls_self_roster_authority_page,
+    project_mls_self_roster_authority_page_with_recovery, verified_sidecar_root_context,
+    verify_mls_claim_add_proposal, verify_mls_member_roster_authority_pages,
+    verify_mls_removal_targets, verify_mls_roster_authority_manifest_signature,
+    verify_mls_roster_authority_pages, verify_mls_roster_authority_pages_with_recovery,
+    verify_mls_self_roster_authority_pages,
 };
 pub use arkret_models_applet::applet::*;
 pub use arkret_models_applet::applet_audit_payload::*;
@@ -234,7 +268,8 @@ pub use arkret_models_crypto::protected_payload::{
     MlsEncryptedPayload, MlsPayloadType, PlainPayload, ProtectedPayload,
 };
 pub use arkret_models_crypto::realm_actor_content_backup::{
-    ContentBackupRecipientHpkeSuite, RealmActorContentBackupRecipient,
+    ContentBackupRecipientHpkeSuite, KeyBackupUnlockProof, KeysBackupsUnlockRequestBody,
+    RealmActorContentBackupRecipient,
 };
 pub use arkret_models_crypto::recovery_policy::*;
 pub use arkret_models_crypto::recovery_session::*;
@@ -389,6 +424,7 @@ pub use arkret_signatures::keypackages::{
     sign_keypackage_signing_input, sign_keypackages_consume_request,
     verify_keypackage_signing_input,
 };
+pub use arkret_signatures::push_registration_receipt::verify_push_registration_installation_receipt;
 // Shared `did:webvh` inception builder + organization statement signer, surfaced
 // at the SDK root so clients (codmin / inkson) and servers (coland / coauth)
 // reach one implementation: `arkret_sdk::webvh::prepare_principal_inception`,
@@ -459,34 +495,6 @@ pub use arkret_wire::{
     WireResourceSelector, XExtensionMap, contains_query_auth_material, error_codes, event_spec,
     is_query_auth_parameter,
 };
-pub use content_backup_source::verify_content_backup_source_signature;
-pub use keypackage_claim_receipt::{
-    verified_keypackage_consume_signing_key, verify_keypackage_claim_attestation,
-    verify_keypackage_claim_outcome, verify_mls_claim_finality, verify_mls_join_device_check,
-    verify_mls_join_receipt_signature, verify_peer_keypackage_claim_receipt_signature,
-    verify_peer_keypackage_consume_receipt_signature,
-    verify_peer_keypackage_terminal_receipt_signature,
-};
-pub use managed_actor_authoring::author_realm_actor_create;
-#[cfg(feature = "mls")]
-pub use mls_roster_authority::{
-    MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
-    install_verified_mls_roster_bindings, install_verified_mls_self_roster_bindings,
-    install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
-    mls_roster_head_material_request, mls_roster_recovery_material_request,
-    verify_mls_current_roster_bindings, verify_mls_recovery_roster_path,
-    verify_mls_roster_recovery_record, verify_mls_self_historical_content_roster,
-};
-pub use mls_roster_authority::{
-    MlsRemovalTargetsContext, VerifiedMlsRosterRecoveryRecord,
-    mls_self_roster_authority_page_encoded_size, project_mls_self_roster_authority_page,
-    project_mls_self_roster_authority_page_with_recovery, verified_sidecar_root_context,
-    verify_mls_claim_add_proposal, verify_mls_member_roster_authority_pages,
-    verify_mls_removal_targets, verify_mls_roster_authority_manifest_signature,
-    verify_mls_roster_authority_pages, verify_mls_roster_authority_pages_with_recovery,
-    verify_mls_self_roster_authority_pages,
-};
-pub use push_registration_receipt::verify_push_registration_installation_receipt;
 pub use sdk_error::{Error, Result};
 
 pub mod events {

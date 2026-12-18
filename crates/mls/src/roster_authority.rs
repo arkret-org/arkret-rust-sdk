@@ -1,4 +1,7 @@
-use arkret_models_identity::{AuthenticatedServiceResolution, W3cDidDocument};
+use arkret_identity::station_signature::verify_station_signature;
+#[cfg(test)]
+use arkret_identity::station_signature::verify_station_signature_in_document;
+use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_models_kernel::mls_roster_authority::{
     MlsRosterAddSigningKeys, MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody, MlsRosterRecord, MlsRosterSigningKey,
@@ -14,7 +17,6 @@ pub struct VerifiedMlsRosterRecoveryRecord {
     public_key_base64url: arkret_wire::Base64UrlString,
 }
 
-#[cfg(feature = "mls")]
 pub fn verify_mls_roster_recovery_record(
     record: &MlsRosterRecord,
     accepted_base: &arkret_wire::CommittedEventFullView,
@@ -117,7 +119,6 @@ pub fn verify_mls_roster_recovery_record(
 /// Clients supply exact base public material obtained through their authenticated
 /// own Station, bound to the independently verified recovery roster references.
 /// Native method history is verified by the Station, never inferred here.
-#[cfg(feature = "mls")]
 pub fn verify_mls_recovery_roster_path(
     record: &MlsRosterRecord,
     material: &arkret_models_kernel::mls_group_state_material::MlsGroupStateMaterialResponseBody,
@@ -150,14 +151,14 @@ pub fn verify_mls_recovery_roster_path(
         max_response_bytes: None,
     };
     let verified = material.validate_for_request(&request)?;
-    let mut public = arkret_mls::MlsPublicGroupTracker::from_accepted_external(
+    let mut public = crate::MlsPublicGroupTracker::from_accepted_external(
         &verified.group_info_bytes,
         &verified.ratchet_tree_bytes,
         request.effective_scope.canonical_mls_group_id()?.as_str(),
         request.epoch,
     )
     .map_err(roster_error)?;
-    let current = arkret_mls::MlsGovernanceBindingPublicState::new(
+    let current = crate::MlsGovernanceBindingPublicState::new(
         request.effective_scope,
         Some(request.group_state_event_id),
         request.epoch,
@@ -195,57 +196,6 @@ pub fn verify_mls_recovery_roster_path(
     Ok(())
 }
 
-pub(crate) fn verify_station_signature(
-    station_id: &DidCoreId,
-    signed_at: chrono::DateTime<chrono::Utc>,
-    signature: &arkret_models_crypto::KeyOperationSignature,
-    signing_bytes: &[u8],
-    resolution: &AuthenticatedServiceResolution,
-) -> Result<(), WireError> {
-    if &resolution.service_id != station_id {
-        return Err(WireError::Protocol(
-            "Station signature resolution belongs to another Station".to_owned(),
-        ));
-    }
-    if resolution.service_kind != "station" {
-        return Err(WireError::Protocol(
-            "Station signature resolution is not a Station".to_owned(),
-        ));
-    }
-    let document =
-        arkret_identity::authenticated_service_document_at(resolution, station_id, signed_at)
-            .map_err(|error| WireError::Protocol(error.to_string()))?;
-    verify_station_signature_in_document(signature, signing_bytes, &document)
-}
-
-fn verify_station_signature_in_document(
-    signature: &arkret_models_crypto::KeyOperationSignature,
-    signing_bytes: &[u8],
-    document: &W3cDidDocument,
-) -> Result<(), WireError> {
-    let verification_method = DidUrl::new(signature.kid.as_str().to_owned())
-        .map_err(|error| WireError::Protocol(error.to_owned()))?;
-    arkret_identity::validate_verification_method_relationship(
-        document,
-        &verification_method,
-        &document.id,
-        arkret_identity::DidVerificationRelationship::AssertionMethod,
-    )
-    .map_err(|error| WireError::Protocol(error.to_string()))?;
-    let public_key =
-        arkret_identity::public_key_material_from_document(document, &verification_method)
-            .map_err(|error| WireError::Protocol(error.to_string()))?
-            .ed25519_bytes()
-            .map_err(|error| WireError::Protocol(error.to_string()))?;
-    arkret_signatures::keypackages::verify_keypackage_signing_input(
-        &public_key,
-        verification_method.as_str(),
-        signing_bytes,
-        signature,
-    )
-    .map_err(|error| WireError::Protocol(error.to_string()))
-}
-
 /// Winning local tree and authority coordinates for one restricted read.
 pub struct MlsRemovalTargetsContext<'a> {
     pub station_id: &'a DidCoreId,
@@ -260,8 +210,8 @@ pub struct MlsRemovalTargetsContext<'a> {
 /// independently obtained current state. It is not portable proof.
 /// The caller still checks that every returned leaf is occupied in this tree.
 pub fn verify_mls_removal_targets(
-    response: &crate::MlsRemovalTargetsReadResponseBody,
-    request: &crate::MlsRemovalTargetsReadRequestBody,
+    response: &arkret_models_kernel::mls_roster_authority::MlsRemovalTargetsReadResponseBody,
+    request: &arkret_models_kernel::mls_roster_authority::MlsRemovalTargetsReadRequestBody,
     expected: &MlsRemovalTargetsContext<'_>,
 ) -> Result<(), WireError> {
     response.validate_for_request(request)?;
@@ -370,7 +320,7 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
             ..
         } = record
         {
-            crate::verify_keypackage_claim_attestation(
+            arkret_identity::keypackage_claim_receipt::verify_keypackage_claim_attestation(
                 claim_attestation,
                 &claim_attestation.issuer_station_id,
                 claim_issuer_resolution,
@@ -574,9 +524,8 @@ pub fn verify_mls_claim_add_proposal(
     if arkret_canonical::sha256_digest(package) != claim_attestation.keypackage_ref.as_str() {
         return Err(roster_error("RFC Add differs from the claimed KeyPackage"));
     }
-    #[cfg(feature = "mls")]
     {
-        let leaf = arkret_mls::verify_add_proposal_leaf_at(&wire, claim_attestation.claimed_at)
+        let leaf = crate::verify_add_proposal_leaf_at(&wire, claim_attestation.claimed_at)
             .map_err(roster_error)?;
         if leaf.endpoint_auth_bundle_id != claim_attestation.endpoint_auth_bundle_id
             || leaf.actor_id != claim_attestation.actor_id
@@ -836,7 +785,7 @@ pub fn verified_sidecar_root_context(
 ) -> Result<arkret_models_crypto::ContentRootContext, WireError> {
     let verified = verify_mls_member_roster_authority_pages(pages, request)?;
     let manifest = &pages[0].roster.manifest;
-    use crate::EventPayloadExt as _;
+    use arkret_event_draft::EventPayloadExt as _;
     let realm = request
         .effective_scope
         .as_realm_scope()
@@ -1053,26 +1002,21 @@ pub fn mls_self_roster_authority_page_encoded_size(
 #[cfg(test)]
 mod tests;
 
-#[cfg(feature = "mls")]
 mod historical;
-#[cfg(feature = "mls")]
 pub use historical::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
     mls_roster_head_material_request, verify_mls_current_roster_bindings,
     verify_mls_self_historical_content_roster,
 };
-#[cfg(feature = "mls")]
 pub use roster_bindings::{
     install_verified_mls_roster_bindings, install_verified_mls_self_roster_bindings,
     install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
     mls_roster_recovery_material_request,
 };
 
-#[cfg(feature = "mls")]
 mod roster_bindings {
     use std::collections::{BTreeMap, BTreeSet};
 
-    use arkret_mls::MlsVerifiedLeafBinding;
     use arkret_models_crypto::MlsEndpointIdentity;
     use arkret_models_kernel::mls_group_state_material::{
         MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
@@ -1080,6 +1024,7 @@ mod roster_bindings {
     use arkret_wire::EndpointId;
 
     use super::*;
+    use crate::MlsVerifiedLeafBinding;
 
     pub fn mls_roster_genesis_material_request(
         request: &MlsRosterAuthorityReadRequestBody,
@@ -1145,7 +1090,7 @@ mod roster_bindings {
     /// RFC group. The caller must obtain `request` and `expected_head` from the
     /// accepted target/current cut, not from a Welcome or an untrusted page.
     pub fn install_verified_mls_roster_bindings(
-        group: &mut crate::mls::ArkretMlsGroup,
+        group: &mut crate::ArkretMlsGroup,
         pages: &[MlsRosterAuthorityReadResponseBody],
         request: &MlsRosterAuthorityReadRequestBody,
         expected_governance: &DidCoreId,
@@ -1171,7 +1116,7 @@ mod roster_bindings {
     }
 
     pub fn install_verified_mls_self_roster_bindings(
-        group: &mut crate::mls::ArkretMlsGroup,
+        group: &mut crate::ArkretMlsGroup,
         pages: &[MlsSelfRosterAuthorityReadResponseBody],
         request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
         material: &MlsGroupStateMaterialResponseBody,
@@ -1186,7 +1131,7 @@ mod roster_bindings {
     }
 
     pub fn install_verified_mls_self_roster_bindings_with_recovery(
-        group: &mut crate::mls::ArkretMlsGroup,
+        group: &mut crate::ArkretMlsGroup,
         pages: &[MlsSelfRosterAuthorityReadResponseBody],
         request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
         material: &MlsGroupStateMaterialResponseBody,
@@ -1208,7 +1153,7 @@ mod roster_bindings {
     }
 
     fn install_roster_bindings_after_verified_signatures(
-        group: &mut crate::mls::ArkretMlsGroup,
+        group: &mut crate::ArkretMlsGroup,
         pages: &[MlsRosterAuthorityReadResponseBody],
         request: &MlsRosterAuthorityReadRequestBody,
         material: &MlsGroupStateMaterialResponseBody,
@@ -1247,7 +1192,7 @@ mod roster_bindings {
         material: &MlsGroupStateMaterialResponseBody,
         recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
         through_epoch: u64,
-        occupied: &[crate::mls::MlsPublicEndpointLeaf],
+        occupied: &[crate::MlsPublicEndpointLeaf],
     ) -> Result<Vec<MlsVerifiedLeafBinding>, String> {
         if through_epoch > request.target_epoch {
             return Err("content epoch exceeds the authorized roster target".to_owned());
@@ -1259,7 +1204,7 @@ mod roster_bindings {
             .map_err(|error| {
                 format!("verify MLS Genesis material digest and selectors: {error}")
             })?;
-        let genesis_leaves = crate::mls::MlsPublicGroupTracker::from_accepted_external(
+        let genesis_leaves = crate::MlsPublicGroupTracker::from_accepted_external(
             &bytes.group_info_bytes,
             &bytes.ratchet_tree_bytes,
             request
@@ -1360,7 +1305,7 @@ mod roster_bindings {
             {
                 let replacement = &recovery_source.attestation.replacement;
                 let signature_key =
-                    crate::Base64UrlString::new(replacement.signature_key_base64url.clone())
+                    arkret_wire::Base64UrlString::new(replacement.signature_key_base64url.clone())
                         .map_err(str::to_owned)?;
                 authenticated.verify(
                     &replacement.actor_id,
@@ -1397,10 +1342,11 @@ mod roster_bindings {
             else {
                 return Err("signed MLS roster repeats Genesis".to_owned());
             };
-            let proposal_bytes = crate::base64url_decode(proposal_wire_base64url.as_str())
-                .map_err(|error| format!("decode signed MLS Add Proposal: {error}"))?;
+            let proposal_bytes =
+                arkret_canonical::base64url_decode(proposal_wire_base64url.as_str())
+                    .map_err(|error| format!("decode signed MLS Add Proposal: {error}"))?;
             let proposal =
-                crate::mls::verify_add_proposal_leaf_at(&proposal_bytes, attestation.claimed_at)
+                crate::verify_add_proposal_leaf_at(&proposal_bytes, attestation.claimed_at)
                     .map_err(|error| format!("verify signed MLS Add Proposal: {error}"))?;
             if proposal.endpoint_auth_bundle_id != attestation.endpoint_auth_bundle_id
                 || proposal.actor_id != attestation.actor_id
@@ -1449,14 +1395,14 @@ mod roster_bindings {
     struct RosterEndpoints<'a> {
         entries: BTreeMap<&'a EndpointAuthBundleId, &'a EndpointAuthBundleEntry>,
         histories: BTreeMap<arkret_wire::AccountId, Vec<EndpointAuthPins>>,
-        leaves: BTreeMap<(ActorId, crate::Base64UrlString), Option<EndpointAuthBundleId>>,
+        leaves: BTreeMap<(ActorId, arkret_wire::Base64UrlString), Option<EndpointAuthBundleId>>,
     }
     impl RosterEndpoints<'_> {
         fn verify(
             &mut self,
             actor: &ActorId,
             endpoint: &EndpointId,
-            key: &crate::Base64UrlString,
+            key: &arkret_wire::Base64UrlString,
             id: Option<&EndpointAuthBundleId>,
             at: chrono::DateTime<chrono::Utc>,
             in_prefix: bool,
@@ -1536,7 +1482,7 @@ mod roster_bindings {
     fn authority_from_record(
         scope: &arkret_wire::ScopeRef,
         actor_id: &ActorId,
-        signature_key: &crate::Base64UrlString,
+        signature_key: &arkret_wire::Base64UrlString,
         endpoint: &EndpointId,
         authorization_event_ref: &EventId,
     ) -> Result<MlsVerifiedLeafBinding, String> {
@@ -1580,7 +1526,7 @@ mod roster_bindings {
     }
 
     pub(super) fn match_occupied_leaf_authorities(
-        occupied: &[crate::mls::MlsPublicEndpointLeaf],
+        occupied: &[crate::MlsPublicEndpointLeaf],
         authorities: &[MlsVerifiedLeafBinding],
     ) -> Result<Vec<MlsVerifiedLeafBinding>, String> {
         let mut exact = BTreeMap::new();
@@ -1629,7 +1575,7 @@ mod roster_bindings {
                     .parse()
                     .unwrap(),
             };
-            let key = crate::Base64UrlString::new("AQ".to_owned()).unwrap();
+            let key = arkret_wire::Base64UrlString::new("AQ".to_owned()).unwrap();
             let event =
                 EventId::new("ak:event:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1").unwrap();
             let binding = authority_from_record(
@@ -1681,7 +1627,7 @@ mod roster_bindings {
         }
 
         fn actor() -> ActorId {
-            ActorId::account(crate::AccountId::new(
+            ActorId::account(arkret_wire::AccountId::new(
                 DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
                 DidCoreId::new("ak:did_core:web:station.example").unwrap(),
             ))
@@ -1693,21 +1639,21 @@ mod roster_bindings {
                 actor_id: actor(),
                 endpoint: MlsEndpointIdentity::human_device(
                     actor().signing_principal_id().clone(),
-                    crate::DeviceId::new(device_id).unwrap(),
+                    arkret_wire::DeviceId::new(device_id).unwrap(),
                 ),
-                signature_key: crate::Base64UrlString::new(key).unwrap(),
+                signature_key: arkret_wire::Base64UrlString::new(key).unwrap(),
                 device_authorize_event_id: Some(
                     EventId::new("ak:event:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1").unwrap(),
                 ),
             }
         }
 
-        fn leaf(index: u32, key: &str) -> crate::mls::MlsPublicEndpointLeaf {
-            crate::mls::MlsPublicEndpointLeaf {
+        fn leaf(index: u32, key: &str) -> crate::MlsPublicEndpointLeaf {
+            crate::MlsPublicEndpointLeaf {
                 endpoint_auth_bundle_id: None,
                 leaf_index: index,
                 actor_id: actor(),
-                signature_key: crate::Base64UrlString::new(key).unwrap(),
+                signature_key: arkret_wire::Base64UrlString::new(key).unwrap(),
             }
         }
 

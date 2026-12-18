@@ -8,8 +8,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::normalized_did_document_digest;
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -456,197 +454,8 @@ impl ServiceResolutionCarrier {
         }
     }
 }
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AuthenticatedServiceResolution {
-    pub service_id: DidCoreId,
-    pub service_kind: String,
-    pub method_history_evidence: ResolutionMethodHistoryEvidence,
-    pub normalized_did_document: crate::NormalizedDidDocument,
-}
+pub use arkret_wire::{AuthenticatedServiceResolution, ServiceResolutionProjection};
 
-impl From<arkret_wire::EndpointServiceResolution> for AuthenticatedServiceResolution {
-    fn from(resolution: arkret_wire::EndpointServiceResolution) -> Self {
-        Self {
-            service_id: resolution.service_id,
-            service_kind: resolution.service_kind,
-            method_history_evidence: resolution.method_history_evidence,
-            normalized_did_document: resolution.normalized_did_document,
-        }
-    }
-}
-impl From<AuthenticatedServiceResolution> for arkret_wire::EndpointServiceResolution {
-    fn from(resolution: AuthenticatedServiceResolution) -> Self {
-        Self {
-            service_id: resolution.service_id,
-            service_kind: resolution.service_kind,
-            method_history_evidence: resolution.method_history_evidence,
-            normalized_did_document: resolution.normalized_did_document,
-        }
-    }
-}
-impl ServiceResolutionProjection {
-    /// Closed shape check for a projection that arrives over the wire.
-    ///
-    /// It proves the projection is internally consistent - the DID projects
-    /// onto `service_id`, the adapter coordinate is a registered method-state
-    /// position, and `base_url` is the canonical HTTPS entry - without
-    /// resolving anything. Whether the *content* is current is the issuing
-    /// Station's responsibility.
-    pub fn validate(&self) -> arkret_wire::Result<()> {
-        let projection_error = |message: &str| arkret_wire::WireError::ProtocolCode {
-            code: arkret_wire::ErrorCode::SchemaViolation,
-            message: message.to_owned(),
-        };
-        if !arkret_wire::ServiceKind::ALL
-            .iter()
-            .any(|kind| kind.as_str() == self.service_kind)
-        {
-            return Err(projection_error(
-                "service route projection carries an unregistered service_kind",
-            ));
-        }
-        if arkret_wire::project_did_to_core_id(&self.did)? != self.service_id {
-            return Err(projection_error(
-                "service route projection DID does not project onto its service_id",
-            ));
-        }
-        if self.method_history_head.is_empty()
-            || self.method_history_head.chars().count() > 512
-            || self.version_id.is_empty()
-            || self.version_id.chars().count() > 512
-            || self.version_id.starts_with("ak:")
-        {
-            return Err(projection_error(
-                "service route projection method state coordinates are out of bounds",
-            ));
-        }
-        let Some((adapter, digest)) = self.resolution_event_ref.split_once(':') else {
-            return Err(projection_error(
-                "service route projection resolution_event_ref is not an adapter coordinate",
-            ));
-        };
-        if !matches!(
-            adapter,
-            "did-webvh-entry-sha256" | "did-web-document-sha256" | "did-key-did-sha256"
-        ) || digest.len() != 64
-            || !digest
-                .bytes()
-                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-        {
-            return Err(projection_error(
-                "service route projection resolution_event_ref is not a registered adapter coordinate",
-            ));
-        }
-        let canonical = crate::service_identity::CanonicalServiceUrl::new(&self.base_url)?;
-        canonical.require_https()?;
-        if !self.base_url.ends_with('/') {
-            return Err(projection_error(
-                "service route projection base_url must carry exactly one trailing slash",
-            ));
-        }
-        Ok(())
-    }
-}
-impl AuthenticatedServiceResolution {
-    pub fn validate_shape(
-        &self,
-        expected_service_id: &DidCoreId,
-        _now: DateTime<Utc>,
-    ) -> arkret_wire::Result<()> {
-        self.method_history_evidence.validate_shape()?;
-        self.normalized_did_document.validate()?;
-        if !arkret_wire::ServiceKind::ALL
-            .iter()
-            .any(|kind| kind.as_str() == self.service_kind)
-            || arkret_canonical::canonical_json_bytes(self)?.len() > 1024 * 1024
-            || &self.service_id != expected_service_id
-            || arkret_wire::project_did_to_core_id(&self.normalized_did_document.id)?
-                != self.service_id
-            || self.method_history_evidence.evidence().document_digest
-                != normalized_did_document_digest(&self.normalized_did_document)?
-        {
-            return Err(arkret_wire::WireError::Protocol(
-                "invalid authenticated service resolution binding".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-    /// Derive the route only after method-native verification by the caller.
-    pub fn projection(&self) -> arkret_wire::Result<ServiceResolutionProjection> {
-        self.validate_shape(&self.service_id, Utc::now())?;
-        let did = &self.normalized_did_document.id;
-        let normalized = crate::normalized_did_document(&self.normalized_did_document)?;
-        let entries = normalized["services"].as_array().ok_or_else(|| {
-            arkret_wire::WireError::Protocol(
-                "service DID document omits service endpoints".to_owned(),
-            )
-        })?;
-        let matches: Vec<_> = entries
-            .iter()
-            .filter(|entry| {
-                entry["protocol_names"]
-                    .as_array()
-                    .is_some_and(|types| types.len() == 1 && types[0] == "ArkretService")
-                    && entry["extensions"].as_array().is_some_and(|extensions| {
-                        extensions.iter().any(|row| {
-                            row["name"] == "service_kind" && row["value"] == self.service_kind
-                        })
-                    })
-            })
-            .collect();
-        if matches.len() != 1 {
-            return Err(arkret_wire::WireError::Protocol(
-                "service DID endpoint is missing or ambiguous".to_owned(),
-            ));
-        }
-        let endpoint = matches[0];
-        let id = endpoint
-            .get("uri")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("");
-        if !id.starts_with(&format!("{did}#")) || id.ends_with('#') {
-            return Err(arkret_wire::WireError::Protocol(
-                "service endpoint id is not bound to its DID".to_owned(),
-            ));
-        }
-        let base_url = endpoint
-            .get("endpoint")
-            .and_then(serde_json::Value::as_str)
-            .ok_or_else(|| {
-                arkret_wire::WireError::Protocol("service endpoint must be a URL".to_owned())
-            })?;
-        let canonical = crate::service_identity::CanonicalServiceUrl::new(base_url)?;
-        canonical.require_https()?;
-        if canonical.as_str() != base_url {
-            return Err(arkret_wire::WireError::Protocol(
-                "service endpoint is not canonical".to_owned(),
-            ));
-        }
-        let boundary = self.method_history_evidence.boundary();
-        Ok(ServiceResolutionProjection {
-            service_id: self.service_id.clone(),
-            service_kind: self.service_kind.clone(),
-            did: did.clone(),
-            method_history_head: boundary.to_method_history_head.clone(),
-            version_id: boundary.to_version_id.clone(),
-            resolution_event_ref: format!(
-                "{}:{}",
-                match did.method() {
-                    "webvh" => "did-webvh-entry-sha256",
-                    "web" => "did-web-document-sha256",
-                    _ => "did-key-did-sha256",
-                },
-                boundary
-                    .to_method_history_head
-                    .strip_prefix("sha256:")
-                    .unwrap_or(&boundary.to_method_history_head)
-            ),
-            base_url: base_url.to_owned(),
-        })
-    }
-}
 /// Longest a verified route may be reused without re-resolving the current
 /// method state (`sync/service-surface.md` section 2.6).
 pub const SERVICE_ROUTE_CACHE_MAX_SECONDS: i64 = 300;
@@ -825,8 +634,6 @@ mod current_principal_tests {
         );
     }
 }
-
-include!("generated/identity_resolution_contracts.rs");
 
 pub use arkret_wire::{
     DidBindingEvidenceKind, DidBindingEvidenceReceipt, DidBindingMethodProof,

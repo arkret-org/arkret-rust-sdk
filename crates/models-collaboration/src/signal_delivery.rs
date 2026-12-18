@@ -409,8 +409,8 @@ fn station_key_error(code: ErrorCode, message: &str) -> WireError {
 }
 
 /// Counterpart: `signal-stream-frame.schema.json#/$defs/delivery_authority`.
-/// Product Signal projection; invitation delivery views require a separate
-/// supported representation and are rejected by this closed decoder.
+/// Authenticated Signal delivery may carry product authority or the registered
+/// call invitation view; the recipient and envelope checks bind the selected material.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

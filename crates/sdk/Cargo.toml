@@ -18,11 +18,11 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 default = []
-client = ["dep:arkret-http-client", "dep:url"]
+client = ["dep:arkret-http-client", "dep:url", "arkret-mls?/bound-call-recording"]
 tls-rustls = ["client", "arkret-http-client/tls-rustls"]
 signer = ["arkret-signatures/signer"]
 server = ["dep:arkret-server", "arkret-server/applet"]
-mls = ["dep:arkret-mls", "content-history"]
+mls = ["dep:arkret-mls", "arkret-mls/roster-authority", "content-history"]
 content-history = ["arkret-crypto/content-history", "arkret-crypto/backup"]
 native-backup = ["content-history", "arkret-identity/native-backup"]
 blob-aead = ["arkret-crypto/blob-aead"]
@@ -78,6 +78,7 @@ arkret-server = { workspace = true, optional = true }
 arkret-signatures = { workspace = true, features = [
     "collaboration",
     "keypackages",
+    "push-receipt",
     "service-identity",
     "webvh",
 ] }

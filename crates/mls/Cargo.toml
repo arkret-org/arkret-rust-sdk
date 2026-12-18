@@ -14,6 +14,8 @@ version.workspace = true
 [features]
 default = []
 test-utils = ["arkret-crypto/test-support"]
+roster-authority = ["dep:arkret-identity", "dep:arkret-event-draft", "dep:arkret-models-identity", "dep:arkret-models-collaboration", "arkret-event-draft/extension"]
+bound-call-recording = ["dep:arkret-http-client", "dep:arkret-identity"]
 extension-call = ["dep:arkret-models-collaboration", "arkret-crypto/call-recording"]
 
 [dependencies]
@@ -21,6 +23,10 @@ aes-gcm = { workspace = true }
 arkret-canonical = { workspace = true }
 arkret-crypto = { workspace = true, features = ["aead", "sframe", "content-history", "blob-aead"] }
 arkret-identifiers = { workspace = true }
+arkret-http-client = { workspace = true, optional = true }
+arkret-identity = { workspace = true, optional = true }
+arkret-event-draft = { workspace = true, optional = true }
+arkret-models-identity = { workspace = true, optional = true }
 arkret-models-collaboration = { workspace = true, optional = true }
 arkret-models-crypto = { workspace = true }
 arkret-models-kernel = { workspace = true }
@@ -54,6 +60,8 @@ openmls = { workspace = true }
 openmls = { workspace = true, features = ["js"] }
 
 [dev-dependencies]
+rand_chacha = { workspace = true }
+rand_core = { workspace = true }
 arkret-test-kit = { workspace = true }
 arkret-models-collaboration = { workspace = true }
 arkret-signatures = { workspace = true, features = ["signer"] }

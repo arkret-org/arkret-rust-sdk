@@ -15,24 +15,26 @@ pub fn author_realm_actor_create<S: EventSigner + ?Sized>(
     created_at: DateTime<Utc>,
     service_signer: &S,
 ) -> crate::Result<Event> {
-    arkret_identity::verify_realm_actor_initial_resolution(&candidate, created_at)?;
+    crate::verify_realm_actor_initial_resolution(&candidate, created_at)?;
     let realm_id = candidate
         .actor_id
         .as_realm_actor_id()
-        .ok_or_else(|| {
-            crate::sdk_error::Error::Protocol("Realm actor candidate is required".into())
-        })?
+        .ok_or_else(|| crate::IdentityError::Protocol("Realm actor candidate is required".into()))?
         .realm_id
         .clone();
     let intent = TypedEventDraft::<event_spec::RealmActorCreate>::new(
         ScopeRef::RealmControl { realm_id },
         ActorId::service(candidate.service_id.clone()),
         candidate.clone(),
-    )?
+    )
+    .map_err(|error| crate::IdentityError::Protocol(error.to_string()))?
     .with_authorization_ref(AuthorizationRef::from(candidate.creation_authorization_ref))
     .with_applet_id(candidate.applet_id)
-    .into_intent(created_at)?;
-    let mut event = intent.author_with_digest_suite(digest_suite)?;
+    .into_intent(created_at)
+    .map_err(|error| crate::IdentityError::Protocol(error.to_string()))?;
+    let mut event = intent
+        .author_with_digest_suite(digest_suite)
+        .map_err(|error| crate::IdentityError::Protocol(error.to_string()))?;
     sign_event(
         &mut event,
         service_signer,

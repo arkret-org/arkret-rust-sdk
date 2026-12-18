@@ -1183,9 +1183,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-identity/src/generated/identity_resolution_contracts.rs"
+        "crates/wire/src/generated/identity_resolution_contracts.rs"
       ],
-      "owner": "arkret-models-identity",
+      "owner": "arkret-wire",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/identity-resolution.schema.json"

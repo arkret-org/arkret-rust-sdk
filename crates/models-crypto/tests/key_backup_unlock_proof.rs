@@ -1,4 +1,7 @@
-use arkret_models_crypto::{KeyBackupUnlockProof, KeysBackupsDeleteChallenge};
+use arkret_models_crypto::{
+    AccountKeyBackupUnlockProof, KeyBackupUnlockProof, KeysBackupsDeleteChallenge,
+    KeysBackupsUnlockRequestBody,
+};
 use serde_json::{Value, json};
 
 fn recovery_fixture() -> Value {
@@ -23,10 +26,21 @@ fn unlock_proof_roundtrips_both_closed_authority_branches() {
     object.insert("challenge_id".into(), "AAAAAAAAAAAAAAAAAAAAAA".into());
 
     for input in [recovery, current] {
-        let proof: KeyBackupUnlockProof = serde_json::from_value(input.clone()).unwrap();
+        let proof: AccountKeyBackupUnlockProof = serde_json::from_value(input.clone()).unwrap();
         let encoded = serde_json::to_vec(&proof).unwrap();
-        let restored: KeyBackupUnlockProof = serde_json::from_slice(&encoded).unwrap();
+        let restored: AccountKeyBackupUnlockProof = serde_json::from_slice(&encoded).unwrap();
         assert_eq!(serde_json::to_value(restored).unwrap(), input);
+        let request: KeysBackupsUnlockRequestBody =
+            serde_json::from_value(json!({"proof": input.clone()})).unwrap();
+        assert!(matches!(
+            (&request.proof, input["kind"].as_str().unwrap()),
+            (KeyBackupUnlockProof::CurrentDevice(_), "current_device")
+                | (KeyBackupUnlockProof::RecoverySession(_), "recovery_session")
+        ));
+        assert_eq!(
+            serde_json::to_value(request).unwrap(),
+            json!({"proof": input})
+        );
     }
 }
 
@@ -34,17 +48,17 @@ fn unlock_proof_roundtrips_both_closed_authority_branches() {
 fn unlock_proof_rejects_unknown_and_cross_branch_fields() {
     let mut recovery = recovery_fixture();
     recovery["unexpected"] = Value::Bool(true);
-    assert!(serde_json::from_value::<KeyBackupUnlockProof>(recovery).is_err());
+    assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(recovery).is_err());
 
     let mut recovery = recovery_fixture();
     recovery["nonce"] = Value::String("BBBBBBBBBBBBBBBBBBBBBB".into());
-    assert!(serde_json::from_value::<KeyBackupUnlockProof>(recovery).is_err());
+    assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(recovery).is_err());
 
     let mut current = recovery_fixture();
     current["kind"] = Value::String("current_device".into());
     current["challenge_id"] = Value::String("AAAAAAAAAAAAAAAAAAAAAA".into());
     current["nonce"] = Value::String("BBBBBBBBBBBBBBBBBBBBBB".into());
-    assert!(serde_json::from_value::<KeyBackupUnlockProof>(current).is_err());
+    assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(current).is_err());
 }
 
 #[test]

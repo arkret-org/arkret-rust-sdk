@@ -21,6 +21,7 @@ collaboration = [
     "dep:arkret-schema",
 ]
 content-backup = ["dep:arkret-models-crypto"]
+push-receipt = ["dep:arkret-push"]
 keypackages = ["dep:arkret-models-crypto"]
 service-identity = ["dep:arkret-models-identity"]
 webvh = ["dep:arkret-models-identity", "content-backup"]
@@ -28,6 +29,7 @@ signer = []
 
 [dependencies]
 arkret-models-kernel = { workspace = true, optional = true }
+arkret-push = { workspace = true, optional = true }
 getrandom = { workspace = true }
 arkret-canonical = { workspace = true }
 # Optional data crates are enabled only by the behavior that signs their

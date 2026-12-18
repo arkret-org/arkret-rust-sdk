@@ -232,7 +232,7 @@ mod tests {
                 .unwrap();
             let response = tokio::time::timeout(
                 Duration::from_secs(2),
-                client.get::<serde_json::Value>("/_arkret/self/account-data/bounded?view=bounded"),
+                client.get::<serde_json::Value>("/_arkret/describe?view=bounded"),
             )
             .await
             .expect("out-of-budget hint must return without waiting");

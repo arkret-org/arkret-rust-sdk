@@ -1,9 +1,10 @@
 //! Public Push Gateway installation-receipt verification.
 
 use arkret_push::{PushRegistrationHandoffRequestBody, PushRegistrationInstallationReceipt};
-use arkret_signatures::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
 use arkret_wire::{DidCoreId, WireError};
 use ed25519_dalek::VerifyingKey;
+
+use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
 
 /// Verify a Gateway's durable receipt for one exact registration handoff.
 ///
@@ -42,13 +43,13 @@ pub fn verify_push_registration_installation_receipt(
 #[cfg(test)]
 mod tests {
     use arkret_push::{PushRegistrationHandoffState, PushRegistrationId};
-    use arkret_signatures::sign_ed25519_detached_jws;
     use arkret_wire::{Audience, Did, DidUrl, Hash, PayloadProof, project_did_to_core_id};
     use chrono::{DateTime, Utc};
     use ed25519_dalek::SigningKey;
     use serde_json::json;
 
     use super::*;
+    use crate::sign_ed25519_detached_jws;
 
     fn fixture() -> (
         PushRegistrationHandoffRequestBody,

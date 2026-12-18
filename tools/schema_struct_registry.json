@@ -505,7 +505,7 @@
       "schema": "service-describe.schema.json#/properties/rate_limit_policy"
     },
     {
-      "rust_type": "crates/models-identity/src/generated/identity_resolution_contracts.rs::ServiceResolutionProjection",
+      "rust_type": "crates/wire/src/generated/identity_resolution_contracts.rs::ServiceResolutionProjection",
       "schema": "identity-resolution.schema.json#/$defs/service_route_projection"
     },
     {
@@ -2551,7 +2551,7 @@
       "schema": "keys-operations.schema.json#/$defs/keys_backups_unlock_challenge"
     },
     {
-      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsUnlockRequestBody",
+      "rust_type": "crates/models-crypto/src/realm_actor_content_backup.rs::KeysBackupsUnlockRequestBody",
       "schema": "keys-operations.schema.json#/$defs/keys_backups_unlock_request_body"
     },
     {
@@ -2827,11 +2827,7 @@
       "schema": "identity-resolution.schema.json#/$defs/principal_resolution_audit_request_body"
     },
     {
-      "rust_type": "crates/models-identity/src/identity_resolution.rs::AuthenticatedServiceResolution",
-      "schema": "identity-resolution.schema.json#/$defs/authenticated_service_resolution"
-    },
-    {
-      "rust_type": "crates/wire/src/endpoint_auth.rs::EndpointServiceResolution",
+      "rust_type": "crates/wire/src/endpoint_auth.rs::AuthenticatedServiceResolution",
       "schema": "identity-resolution.schema.json#/$defs/authenticated_service_resolution"
     },
     {
@@ -3373,7 +3369,7 @@
       "wire_adapter": "crates/models-crypto/src/http_bodies.rs::RecipientMlsDurableReceiptWire"
     },
     {
-      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeyBackupUnlockProof",
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::AccountKeyBackupUnlockProof",
       "schema": "key-backup-unlock-proof.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "Named core members are checked here; the registered flattened variant or open extension map supplies the remaining canonical members."
@@ -3838,10 +3834,6 @@
     {
       "rust_type": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupIssueUnlockChallengeRequestBody",
       "schema": "keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body/oneOf/1"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/realm_actor_content_backup.rs::KeysBackupsUnlockOperationRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_backups_unlock_request_body"
     },
     {
       "rust_type": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs::RealmActorDeviceKeyBackupUnlockProof",
@@ -4534,16 +4526,16 @@
     {
       "rust_type": "crates/signatures/src/endpoint_auth/candidate.rs::EndpointCapabilityProposal",
       "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_proposal"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalDeliveryAuthority",
+      "schema": "signal-stream-frame.schema.json#/$defs/delivery_authority"
     }
   ],
   "exemptions": [
     {
       "rust_type": "crates/models-identity/src/handle.rs::Handle",
       "reason": "struct-level serde conversion/transparent representation is not an object field set"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalDeliveryAuthority",
-      "reason": "This closed Rust projection admits product Signal delivery authority and rejects call_invitation material. The schema delivery_authority union additionally permits an invitation delivery view, which this product projection does not implement; serde(deny_unknown_fields) prevents silently accepting that unsupported material."
     }
   ]
 }

@@ -11,6 +11,8 @@ pub mod generated {
 }
 #[cfg(feature = "collaboration")]
 pub mod media;
+#[cfg(feature = "push-receipt")]
+pub mod push_registration_receipt;
 #[cfg(feature = "service-identity")]
 pub mod service_resolution;
 

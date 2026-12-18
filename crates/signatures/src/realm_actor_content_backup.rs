@@ -53,7 +53,7 @@ pub fn verify_realm_actor_manager_unlock_proof(
 }
 
 pub fn verify_current_device_backup_unlock_proof(
-    proof: &arkret_models_crypto::KeyBackupUnlockProof,
+    proof: &arkret_models_crypto::AccountKeyBackupUnlockProof,
     challenge: &arkret_models_crypto::KeysBackupsUnlockChallenge,
     expected_method: &DidUrl,
     current_key: &PublicKeyMaterial,
@@ -315,10 +315,16 @@ mod tests {
             };
             assert_eq!(value["signature_proof"]["signature"], expected_signature);
             assert!(value.get("nonce").is_none());
+            let request: arkret_models_crypto::KeysBackupsUnlockRequestBody =
+                serde_json::from_value(serde_json::json!({"proof": value.clone()})).unwrap();
+            assert_eq!(
+                serde_json::to_value(request).unwrap(),
+                serde_json::json!({"proof": value.clone()})
+            );
             let mut legacy = value;
             legacy["nonce"] = serde_json::json!("AAAAAAAAAAAAAAAAAAAAAA");
             assert!(
-                serde_json::from_value::<arkret_models_crypto::KeyBackupUnlockProofBody>(legacy)
+                serde_json::from_value::<arkret_models_crypto::KeyBackupUnlockProof>(legacy)
                     .is_err()
             );
             let mut widened = challenge;

@@ -22,22 +22,19 @@ pub fn verify_peer_keypackage_terminal_receipt_signature(
             "terminal receipt signer is not a Station".into(),
         ));
     }
-    let document = arkret_identity::authenticated_service_document_at(
-        resolution,
-        expected_issuer,
-        receipt.terminal_at,
-    )
-    .map_err(|e| WireError::Protocol(e.to_string()))?;
+    let document =
+        crate::authenticated_service_document_at(resolution, expected_issuer, receipt.terminal_at)
+            .map_err(|e| WireError::Protocol(e.to_string()))?;
     let method = arkret_wire::DidUrl::new(receipt.signature.kid.as_str())
         .map_err(|e| WireError::Protocol(e.into()))?;
-    arkret_identity::validate_verification_method_relationship(
+    crate::validate_verification_method_relationship(
         &document,
         &method,
         &document.id,
-        arkret_identity::DidVerificationRelationship::AssertionMethod,
+        crate::DidVerificationRelationship::AssertionMethod,
     )
     .map_err(|e| WireError::Protocol(e.to_string()))?;
-    let key = arkret_identity::public_key_material_from_document(&document, &method)
+    let key = crate::public_key_material_from_document(&document, &method)
         .map_err(|e| WireError::Protocol(e.to_string()))?
         .ed25519_bytes()
         .map_err(|e| WireError::Protocol(e.to_string()))?;
@@ -186,7 +183,7 @@ pub fn verify_keypackage_claim_outcome(
 pub fn verify_mls_claim_finality(
     proof: &arkret_wire::MlsClaimFinalityProof,
     original: &arkret_wire::KeyPackageClaimAttestation,
-    authority: &arkret_identity::VerifiedRealmAuthority,
+    authority: &crate::VerifiedRealmAuthority,
     history: &AuthenticatedServiceResolution,
 ) -> Result<(), WireError> {
     original.validate_shape()?;
@@ -224,22 +221,21 @@ fn verify_claim_station_signature(
             "claim signature lacks its issuer Station history".into(),
         ));
     }
-    let document = arkret_identity::authenticated_service_document_at(resolution, issuer, at)
+    let document = crate::authenticated_service_document_at(resolution, issuer, at)
         .map_err(|error| WireError::Protocol(error.to_string()))?;
     let verification_method = arkret_wire::DidUrl::new(signature.kid.as_str().to_owned())
         .map_err(|error| WireError::Protocol(error.to_owned()))?;
-    arkret_identity::validate_verification_method_relationship(
+    crate::validate_verification_method_relationship(
         &document,
         &verification_method,
         &document.id,
-        arkret_identity::DidVerificationRelationship::AssertionMethod,
+        crate::DidVerificationRelationship::AssertionMethod,
     )
     .map_err(|error| WireError::Protocol(error.to_string()))?;
-    let public_key =
-        arkret_identity::public_key_material_from_document(&document, &verification_method)
-            .map_err(|error| WireError::Protocol(error.to_string()))?
-            .ed25519_bytes()
-            .map_err(|error| WireError::Protocol(error.to_string()))?;
+    let public_key = crate::public_key_material_from_document(&document, &verification_method)
+        .map_err(|error| WireError::Protocol(error.to_string()))?
+        .ed25519_bytes()
+        .map_err(|error| WireError::Protocol(error.to_string()))?;
     arkret_signatures::keypackages::verify_keypackage_signing_input(
         &public_key,
         verification_method.as_str(),
@@ -290,7 +286,7 @@ pub fn verified_keypackage_consume_signing_key(
             "ordinary recipient consume signer differs from its fixed Station".into(),
         ));
     }
-    let document = arkret_identity::authenticated_service_document_at(
+    let document = crate::authenticated_service_document_at(
         authenticated_resolution,
         expected_issuer,
         receipt.consumed_at,
@@ -298,14 +294,14 @@ pub fn verified_keypackage_consume_signing_key(
     .map_err(|error| WireError::Protocol(error.to_string()))?;
     let method = arkret_wire::DidUrl::new(receipt.signature.kid.as_str().to_owned())
         .map_err(|error| WireError::Protocol(error.to_owned()))?;
-    arkret_identity::validate_verification_method_relationship(
+    crate::validate_verification_method_relationship(
         &document,
         &method,
         &document.id,
-        arkret_identity::DidVerificationRelationship::AssertionMethod,
+        crate::DidVerificationRelationship::AssertionMethod,
     )
     .map_err(|error| WireError::Protocol(error.to_string()))?;
-    let key = arkret_identity::public_key_material_from_document(&document, &method)
+    let key = crate::public_key_material_from_document(&document, &method)
         .map_err(|error| WireError::Protocol(error.to_string()))?
         .ed25519_bytes()
         .map_err(|error| WireError::Protocol(error.to_string()))?;
