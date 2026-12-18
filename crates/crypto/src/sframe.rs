@@ -60,7 +60,7 @@ pub trait MlsExporterSource {
 /// canonical JSON serializer sorts keys, so the on-wire bytes are stable
 /// regardless of declaration order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(tag = "frame_key_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FrameKeyContext {
     Direct {
         scope_ref: ScopeRef,
@@ -82,7 +82,7 @@ pub enum FrameKeyContext {
 }
 
 #[derive(Deserialize)]
-#[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(tag = "frame_key_kind", rename_all = "snake_case", deny_unknown_fields)]
 enum FrameKeyContextWire {
     Direct {
         scope_ref: ScopeRef,
@@ -364,7 +364,7 @@ mod tests {
              \"endpoint\":{\"device_id\":\"ak:device:01904100-0000-7000-8000-000000000005\",\"kind\":\"device\"},\
              \"epoch_id\":\"7\",\
              \"focus_id\":\"fra-1\",\
-             \"mode\":\"focus\",\"participant_id\":\"ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000\",\
+             \"frame_key_kind\":\"focus\",\"participant_id\":\"ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000\",\
              \"scope_ref\":{\"kind\":\"realm\",\"realm_id\":\"ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs\"}}"
         );
     }

@@ -3,16 +3,16 @@
     "total": 1652,
     "by_classification": {
       "A": 15,
-      "B": 1364,
+      "B": 1366,
       "deployment_private_contract": 17,
       "internal_test_fixture": 20,
-      "needs_review": 187,
-      "normative_preimage": 1,
-      "sdk_local_contract": 48
+      "needs_review": 177,
+      "normative_preimage": 2,
+      "sdk_local_contract": 55
     },
     "by_openness": {
-      "closed": 1379,
-      "unresolved": 273
+      "closed": 1381,
+      "unresolved": 271
     },
     "by_crate": {
       "crypto": 5,
@@ -45,7 +45,7 @@
       "value_kind": "AccountDataEncryptedValueAad",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "normative_preimage",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -82,9 +82,9 @@
       "line": 63,
       "kind": "enum",
       "value_kind": "FrameKeyContext",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "media-service-binding-operations.schema.json#/$defs/rtc_frame_key_context",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -95,9 +95,9 @@
       "line": 85,
       "kind": "enum",
       "value_kind": "FrameKeyContextWire",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "media-service-binding-operations.schema.json#/$defs/rtc_frame_key_context",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -227,7 +227,7 @@
       "value_kind": "MethodEvidence",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -240,7 +240,7 @@
       "value_kind": "AcceptedDidBindingWire",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -318,7 +318,7 @@
       "value_kind": "ResolvedDid",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -331,7 +331,7 @@
       "value_kind": "ResolvedVerificationMethodKey",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -344,7 +344,7 @@
       "value_kind": "DidCoreIdentityProviderRef",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -357,7 +357,7 @@
       "value_kind": "LocalDidCoreIdentity",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -396,7 +396,7 @@
       "value_kind": "ResolvedService",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },

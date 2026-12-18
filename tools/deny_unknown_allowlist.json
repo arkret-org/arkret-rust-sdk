@@ -1140,6 +1140,60 @@
       ],
       "exclusive_branch": 3,
       "rationale": "The public or HTTP-projected carrier corresponds to the selected peer-submit oneOf branch. The audit checks the closed parent fields minus precisely those unconditionally prohibited in that branch."
+    },
+    {
+      "rust_type": "crates/crypto/src/sframe.rs::FrameKeyContext",
+      "schema_owners": [
+        "media-service-binding-operations.schema.json#/$defs/rtc_frame_key_context"
+      ],
+      "rationale": "Both the public exporter context and its validating private deserializer use the exact closed direct/focus branches of the registry and media-binding fixture. Recheck discriminator and complete serialized member sets."
+    },
+    {
+      "rust_type": "crates/crypto/src/sframe.rs::FrameKeyContextWire",
+      "schema_owners": [
+        "media-service-binding-operations.schema.json#/$defs/rtc_frame_key_context"
+      ],
+      "rationale": "Both the public exporter context and its validating private deserializer use the exact closed direct/focus branches of the registry and media-binding fixture. Recheck discriminator and complete serialized member sets."
+    },
+    {
+      "rust_type": "crates/crypto/src/account_data_crypto.rs::AccountDataEncryptedValueAad",
+      "classification": "normative_preimage",
+      "rationale": "zh/models/account-data.md §4 pins reconstructed RFC8785 JCS AAD to actor_id, account_data_key, schema, version; these four members are exact. The encrypted six-member envelope never carries AAD."
+    },
+    {
+      "rust_type": "crates/identity/src/binding_digest.rs::MethodEvidence",
+      "classification": "sdk_local_contract",
+      "rationale": "Resolver return evidence used to construct normative DidBindingEvidenceReceipt, not its registered wire shape. The three fields are local proofs, history head and version ID."
+    },
+    {
+      "rust_type": "crates/identity/src/binding_store.rs::AcceptedDidBindingWire",
+      "classification": "sdk_local_contract",
+      "rationale": "Private deserializer of SDK-persisted AcceptedDidBinding. Its binding, normalized DID document and evidence receipt run through AcceptedDidBinding::new to recheck both digests."
+    },
+    {
+      "rust_type": "crates/identity/src/resolvers/basics.rs::ResolvedDid",
+      "classification": "sdk_local_contract",
+      "rationale": "Return type of DidResolver::resolve_did, pairs a DID document and SDK MethodEvidence for local construction of the normative evidence receipt."
+    },
+    {
+      "rust_type": "crates/identity/src/resolvers/basics.rs::ResolvedVerificationMethodKey",
+      "classification": "sdk_local_contract",
+      "rationale": "Local key lookup result; carries verbatim potentially relative document verificationMethod ID, which is absolutized before protocol comparison."
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityProviderRef",
+      "classification": "sdk_local_contract",
+      "rationale": "Nested local service identity persistence reference containing provider name and HTTPS endpoint."
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::LocalDidCoreIdentity",
+      "classification": "sdk_local_contract",
+      "rationale": "SDK stored identity record includes local signing/control key references, version and verification timestamp; validated by LocalDidCoreIdentity::validate."
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::ResolvedService",
+      "classification": "sdk_local_contract",
+      "rationale": "Local endpoint resolution result carries service kind, endpoint, resolution and expiry timestamps; explicitly excludes capability advertisement obtained separately via ServiceDescribe."
     }
   ]
 }
