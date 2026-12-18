@@ -1,4 +1,4 @@
-use arkret_models_identity::{AuthenticatedServiceResolution, DidDocument};
+use arkret_models_identity::{AuthenticatedServiceResolution, W3cDidDocument};
 use arkret_models_kernel::mls_roster_authority::{
     MlsRosterAddSigningKeys, MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody, MlsRosterRecord, MlsRosterSigningKey,
@@ -221,7 +221,7 @@ pub(crate) fn verify_station_signature(
 fn verify_station_signature_in_document(
     signature: &arkret_models_crypto::KeyOperationSignature,
     signing_bytes: &[u8],
-    document: &DidDocument,
+    document: &W3cDidDocument,
 ) -> Result<(), WireError> {
     let verification_method = DidUrl::new(signature.kid.as_str().to_owned())
         .map_err(|error| WireError::Protocol(error.to_owned()))?;

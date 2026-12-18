@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::{DidDocument, normalized_did_document_digest};
+use crate::normalized_did_document_digest;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -463,8 +463,7 @@ pub struct AuthenticatedServiceResolution {
     pub service_id: DidCoreId,
     pub service_kind: String,
     pub method_history_evidence: ResolutionMethodHistoryEvidence,
-    #[serde(with = "crate::did_document::normalized_document_wire")]
-    pub normalized_did_document: DidDocument,
+    pub normalized_did_document: crate::NormalizedDidDocument,
 }
 
 impl From<arkret_wire::EndpointServiceResolution> for AuthenticatedServiceResolution {

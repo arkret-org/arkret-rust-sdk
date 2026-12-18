@@ -52,11 +52,11 @@ fn did() -> Did {
         .expect("valid did")
 }
 
-fn document(key_id: &str) -> DidDocument {
+fn document(key_id: &str) -> W3cDidDocument {
     let multibase = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
         signing_key().verifying_key().as_bytes(),
     );
-    DidDocument {
+    W3cDidDocument {
         id: did(),
         verification_methods: BTreeMap::from([(key_id.to_owned(), multibase)]),
         also_known_as: Vec::new(),
@@ -69,7 +69,7 @@ fn verification_method() -> DidUrl {
     DidUrl::new(format!("{}#key-1", did())).expect("valid did url")
 }
 
-fn accepted(document: &DidDocument) -> AcceptedDidBinding {
+fn accepted(document: &W3cDidDocument) -> AcceptedDidBinding {
     let receipt = DidBindingEvidenceReceipt::new(
         did().method(),
         document_canonical_digest(document).expect("digest"),
@@ -146,7 +146,7 @@ fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
         signing_key.verifying_key().as_bytes(),
     );
     for material in [jwk.to_string(), multibase] {
-        let document = DidDocument {
+        let document = W3cDidDocument {
             id: did(),
             verification_methods: BTreeMap::from([(method.as_str().to_owned(), material)]),
             also_known_as: Vec::new(),
@@ -194,7 +194,7 @@ fn reserved_key_id_rejects_an_otherwise_valid_unlisted_claim_key() {
 fn assertion_relationship_requires_current_membership_and_authority() {
     let method = verification_method();
     let mut pinned = document(method.as_str());
-    let validate = |document: &DidDocument| {
+    let validate = |document: &W3cDidDocument| {
         validate_verification_method_relationship(
             document,
             &method,
@@ -241,8 +241,10 @@ fn normalized_assertion_relationship_preserves_membership_and_controller_checks(
         .raw_properties
         .insert("assertionMethod".to_owned(), serde_json::json!([method]));
     let projection = arkret_models_identity::normalized_did_document(&pinned).unwrap();
-    let mut normalized: DidDocument = serde_json::from_value(projection).unwrap();
-    let validate = |document: &DidDocument| {
+    let normalized: arkret_wire::NormalizedDidDocument =
+        serde_json::from_value(projection).unwrap();
+    let mut normalized = normalized.to_w3c().unwrap();
+    let validate = |document: &W3cDidDocument| {
         validate_verification_method_relationship(
             document,
             &method,
@@ -254,25 +256,25 @@ fn normalized_assertion_relationship_preserves_membership_and_controller_checks(
         .expect("the authenticated normalized form retains the same assertion authority");
     normalized
         .raw_properties
-        .get_mut("verification_methods")
-        .unwrap()[0]["controller_did"] = serde_json::json!("did:web:other.example");
+        .get_mut("verificationMethod")
+        .unwrap()[0]["controller"] = serde_json::json!("did:web:other.example");
     assert!(matches!(
         validate(&normalized),
         Err(BindingVerifyError::VerificationMethodControllerMismatch { .. })
     ));
     normalized
         .raw_properties
-        .get_mut("verification_methods")
-        .unwrap()[0]["controller_did"] = serde_json::to_value(did()).unwrap();
+        .get_mut("verificationMethod")
+        .unwrap()[0]["controller"] = serde_json::to_value(did()).unwrap();
     normalized.raw_properties.insert(
-        "assertion_methods".to_owned(),
-        serde_json::json!([{"verification_method":"did:web:other.example#key-1"}]),
+        "assertionMethod".to_owned(),
+        serde_json::json!(["did:web:other.example#key-1"]),
     );
     assert!(matches!(
         validate(&normalized),
         Err(BindingVerifyError::VerificationMethodRelationshipMismatch { .. })
     ));
-    normalized.raw_properties.remove("assertion_methods");
+    normalized.raw_properties.remove("assertionMethod");
     assert!(matches!(
         validate(&normalized),
         Err(BindingVerifyError::VerificationRelationshipMissing { .. })
@@ -284,14 +286,16 @@ fn verify_with_document_accepts_a_relative_fragment_key_id() {
     // DID Documents commonly store `verificationMethod[].id` relative.
     let canonical = br#"{"hello":"world"}"#;
     let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
-    verify_jws_with_document(
-        canonical,
-        &jws,
-        &verification_method(),
-        &did(),
-        &document("key-1"),
-    )
-    .expect("relative key id must resolve");
+    assert!(
+        verify_jws_with_document(
+            canonical,
+            &jws,
+            &verification_method(),
+            &did(),
+            &document("key-1"),
+        )
+        .is_err()
+    );
     verify_jws_with_document(
         canonical,
         &jws,
@@ -864,13 +868,8 @@ mod event_proof {
 
     #[test]
     fn key_material_comes_from_the_pinned_document_for_every_id_spelling() {
-        // The `#key-1` spelling is the one that used to need a downstream
-        // retry; all three must resolve identically.
-        for key_id in [
-            format!("{}#key-1", did()),
-            "key-1".to_owned(),
-            "#key-1".to_owned(),
-        ] {
+        // Absolute DID URLs and relative fragments resolve identically.
+        for key_id in [format!("{}#key-1", did()), "#key-1".to_owned()] {
             let document = document(&key_id);
             let accepted = accepted(&document);
             let material = public_key_material_from_binding(&accepted, &verification_method())
@@ -891,7 +890,7 @@ fn lookups_agree_on_every_document_shape() {
     // could verify a JWS and still fail key resolution. Both must now
     // accept and reject exactly the same shapes.
     let target = format!("{}#key-1", did());
-    for key_id in [target.clone(), "key-1".to_owned(), "#key-1".to_owned()] {
+    for key_id in [target.clone(), "#key-1".to_owned()] {
         let document = document(&key_id);
         let resolver_side =
             crate::resolve_verification_method_key_from_document(&document, &target);
@@ -916,13 +915,13 @@ fn lookups_agree_on_every_document_shape() {
 // ------------------------------------------------------------------
 
 struct OneShotResolver {
-    document: DidDocument,
+    document: W3cDidDocument,
     method_evidence: MethodEvidence,
     calls: std::sync::atomic::AtomicUsize,
 }
 
 impl OneShotResolver {
-    fn new(document: DidDocument) -> Self {
+    fn new(document: W3cDidDocument) -> Self {
         Self {
             document,
             method_evidence: MethodEvidence::none(),
@@ -930,7 +929,7 @@ impl OneShotResolver {
         }
     }
 
-    fn with_evidence(document: DidDocument, method_evidence: MethodEvidence) -> Self {
+    fn with_evidence(document: W3cDidDocument, method_evidence: MethodEvidence) -> Self {
         Self {
             document,
             method_evidence,

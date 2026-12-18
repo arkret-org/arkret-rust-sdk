@@ -74,10 +74,9 @@ fn terminal_claim_signature_binds_original_result_and_actual_station_history() {
         .is_err()
     );
     untrusted = resolution.clone();
-    untrusted
-        .normalized_did_document
-        .raw_properties
-        .insert("assertionMethod".into(), serde_json::json!([]));
+    let mut projection = serde_json::to_value(&untrusted.normalized_did_document).unwrap();
+    projection["assertion_methods"] = serde_json::json!([]);
+    untrusted.normalized_did_document = serde_json::from_value(projection).unwrap();
     assert!(
         crate::verify_peer_keypackage_terminal_receipt_signature(
             &receipt,
@@ -241,7 +240,7 @@ fn roster_station_signatures_require_historical_assertion_method() {
                 method_proofs: vec![],
             },
         },
-        normalized_did_document: document.clone(),
+        normalized_did_document: (&document).try_into().unwrap(),
     };
     let method = format!("{}#{multibase}", did.as_str());
     let bytes = b"ak.mls_roster_authority_manifest.v1\n{\"fixture\":true}";
@@ -528,7 +527,7 @@ pub(super) fn signed_two_page_roster() -> (
                 method_proofs: vec![],
             },
         },
-        normalized_did_document: document,
+        normalized_did_document: document.try_into().unwrap(),
     };
     let (mut request, mut manifest) = manifest();
     let genesis = request.genesis_event_ref.clone();
@@ -1215,10 +1214,11 @@ fn roster_pages_reject_wrong_claim_issuer_resolution_and_oversized_page() {
         ..
     } = &mut wrong_method[1].records[0]
     {
-        claim_issuer_resolution
-            .normalized_did_document
-            .raw_properties
-            .remove("assertionMethod");
+        let mut projection =
+            serde_json::to_value(&claim_issuer_resolution.normalized_did_document).unwrap();
+        projection["assertion_methods"] = serde_json::json!([]);
+        claim_issuer_resolution.normalized_did_document =
+            serde_json::from_value(projection).unwrap();
     }
     resign_roster_pages(&mut wrong_method);
     assert!(verify(&wrong_method).is_err());
@@ -1278,10 +1278,11 @@ fn roster_did_key_closure_survives_canonical_wire_round_trip() {
         ..
     } = &mut without_assertion[1].records[0]
     {
-        claim_issuer_resolution
-            .normalized_did_document
-            .raw_properties
-            .insert("assertion_methods".to_owned(), serde_json::json!([]));
+        let mut projection =
+            serde_json::to_value(&claim_issuer_resolution.normalized_did_document).unwrap();
+        projection["assertion_methods"] = serde_json::json!([]);
+        claim_issuer_resolution.normalized_did_document =
+            serde_json::from_value(projection).unwrap();
     }
     resign_roster_pages(&mut without_assertion);
     assert!(

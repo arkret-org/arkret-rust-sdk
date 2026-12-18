@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 pub use arkret_egress_policy::OutboundPolicy;
 use arkret_models_collaboration::objects::interop::ProviderDirectory;
 use arkret_models_discovery::StationConnectionBinding;
-use arkret_models_identity::DidDocument;
+use arkret_models_identity::W3cDidDocument;
 use arkret_wire::{Did, DidCoreId, MimiUri};
 use chrono::{DateTime, Utc};
 use url::Url;
@@ -127,12 +127,12 @@ impl DirectoryReadBinding {
 #[derive(Clone, Debug)]
 pub struct MimiDirectoryAuthority {
     binding: DirectoryReadBinding,
-    document: DidDocument,
+    document: W3cDidDocument,
 }
 impl MimiDirectoryAuthority {
     pub fn new(
         service_id: DidCoreId,
-        document: DidDocument,
+        document: W3cDidDocument,
         base_url: Url,
         max_age: chrono::Duration,
     ) -> Result<Self> {

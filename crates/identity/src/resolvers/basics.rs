@@ -15,7 +15,7 @@ use crate::*;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResolvedDid {
-    pub document: DidDocument,
+    pub document: W3cDidDocument,
     /// What the method itself proves. [`MethodEvidence::none`] for a proofless
     /// method (`did:key`, bare `did:web`) — the one normative degenerate form.
     #[serde(default)]
@@ -24,7 +24,7 @@ pub struct ResolvedDid {
 
 impl ResolvedDid {
     /// A resolution by a method that publishes no verifiable evidence.
-    pub fn proofless(document: DidDocument) -> Self {
+    pub fn proofless(document: W3cDidDocument) -> Self {
         Self {
             document,
             method_evidence: MethodEvidence::none(),
@@ -32,7 +32,7 @@ impl ResolvedDid {
     }
 
     /// A resolution carrying the evidence its method published.
-    pub fn new(document: DidDocument, method_evidence: MethodEvidence) -> Self {
+    pub fn new(document: W3cDidDocument, method_evidence: MethodEvidence) -> Self {
         Self {
             document,
             method_evidence,
@@ -54,7 +54,7 @@ pub trait DidResolver {
     /// a handle, looking up a public key for an ordinary signature check). An
     /// authority path MUST NOT use it: it drops exactly the material §5.2
     /// requires the evidence receipt to commit to.
-    fn resolve_did_document(&self, did: &Did) -> Result<DidDocument> {
+    fn resolve_did_document(&self, did: &Did) -> Result<W3cDidDocument> {
         Ok(self.resolve_did(did)?.document)
     }
 }
@@ -135,7 +135,7 @@ pub fn verification_method_did(verification_method: &str) -> Result<Did> {
 
 /// Resolve a verification method key from an already-resolved DID document.
 pub fn resolve_verification_method_key_from_document(
-    document: &DidDocument,
+    document: &W3cDidDocument,
     verification_method: &str,
 ) -> Result<ResolvedVerificationMethodKey> {
     let (method_id, public_key_value) =
@@ -335,14 +335,14 @@ pub fn event_proof_verification_context_with_digest_suite(
 ///
 /// Steps 2 and 3 both exist because DID Core 1.0 §3.1 allows
 /// `verificationMethod[].id` to be a *relative* DID URL, and
-/// [`DidDocument`] keeps whatever the wire published verbatim — both spellings
+/// [`W3cDidDocument`] keeps whatever the wire published verbatim — both spellings
 /// occur in practice. Step 3 was previously missing here while
 /// `crate::verifier`'s lookup had it, so a document storing `"#key-1"` verified
 /// a JWS but failed key resolution; downstream repos papered over the gap with
 /// their own retry. The two lookups are now deliberately identical, and
 /// `crate::verifier::lookups_agree_on_every_document_shape` pins that.
 fn lookup_verification_method_value(
-    document: &DidDocument,
+    document: &W3cDidDocument,
     verification_method: &str,
 ) -> Result<(String, String)> {
     if let Some((method_id, value)) =
@@ -360,7 +360,7 @@ fn lookup_verification_method_value(
 /// A did:key document cannot replace its embedded public material or select
 /// that material under a different method id.
 pub(crate) fn lookup_verification_method_entry<'a>(
-    document: &'a DidDocument,
+    document: &'a W3cDidDocument,
     verification_method: &str,
 ) -> Option<(&'a str, &'a str)> {
     let embedded_key = if document.id.method() == "key" {
@@ -382,7 +382,6 @@ pub(crate) fn lookup_verification_method_entry<'a>(
     let entry = document
         .verification_methods
         .get_key_value(target)
-        .or_else(|| fragment.and_then(|value| document.verification_methods.get_key_value(value)))
         .or_else(|| {
             fragment.and_then(|value| {
                 document
@@ -421,8 +420,8 @@ mod tests {
 
     use super::*;
 
-    fn document(id: &str, method_id: &str) -> DidDocument {
-        DidDocument {
+    fn document(id: &str, method_id: &str) -> W3cDidDocument {
+        W3cDidDocument {
             id: Did::new(id).unwrap(),
             verification_methods: BTreeMap::from([(
                 method_id.to_owned(),

@@ -608,8 +608,7 @@ pub struct EndpointServiceResolution {
     pub service_id: DidCoreId,
     pub service_kind: String,
     pub method_history_evidence: ResolutionMethodHistoryEvidence,
-    #[serde(with = "crate::did_document::normalized_document_wire")]
-    pub normalized_did_document: crate::DidDocument,
+    pub normalized_did_document: crate::NormalizedDidDocument,
 }
 
 fn recovery_service_id(method: &DidUrl) -> Result<DidCoreId> {

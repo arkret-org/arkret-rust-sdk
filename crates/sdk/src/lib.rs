@@ -571,14 +571,14 @@ pub use http_did_resolver::{
 };
 pub use identity::{
     AuthorityDidHistoryResolver, AuthorityHistoryUnavailable, CompositeDidResolver,
-    DID_WEB_MAX_DOCUMENT_BYTES, DidBindingEvidenceReceiptExt, DidDocument,
+    DID_WEB_MAX_DOCUMENT_BYTES, DidBindingEvidenceReceiptExt,
     DidDocumentVerificationMethodResolver, DidKeriResolver, DidKeyResolver, DidResolver,
     DidWebDocumentHttpResponse, DidWebResolver, HandleAttestation, IdentityReceiptExt,
-    IdentityReceiptWitnessRole, ResolvedDid, ResolvedVerificationMethodKey,
-    event_proof_verification_context_with_digest_suite, resolve_verification_method_key,
-    resolve_verification_method_key_from_document, verification_method_did,
-    verify_canonical_proof_with_did_resolver, verify_event_proof_with_did_resolver,
-    verify_event_proof_with_did_resolver_context,
+    IdentityReceiptWitnessRole, NormalizedDidDocument, ResolvedDid, ResolvedVerificationMethodKey,
+    W3cDidDocument, event_proof_verification_context_with_digest_suite,
+    resolve_verification_method_key, resolve_verification_method_key_from_document,
+    verification_method_did, verify_canonical_proof_with_did_resolver,
+    verify_event_proof_with_did_resolver, verify_event_proof_with_did_resolver_context,
 };
 #[cfg(feature = "mls")]
 pub use mls::*;

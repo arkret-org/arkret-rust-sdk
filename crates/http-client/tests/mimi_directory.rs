@@ -1,7 +1,7 @@
 //! Receiver verification is independent of the directory's own key claims.
 use arkret_http_client::mimi_directory::MimiDirectoryAuthority;
 use arkret_models_collaboration::objects::interop::ProviderDirectory;
-use arkret_models_identity::DidDocument;
+use arkret_models_identity::W3cDidDocument;
 use arkret_wire::{Did, MimiUri};
 use chrono::{TimeZone, Utc};
 use ed25519_dalek::SigningKey;
@@ -13,7 +13,7 @@ fn now() -> chrono::DateTime<Utc> {
 fn key() -> SigningKey {
     SigningKey::from_bytes(&[31; 32])
 }
-fn document() -> DidDocument {
+fn document() -> W3cDidDocument {
     serde_json::from_value(json!({
         "id":"did:web:provider.example",
         "verificationMethod":[{"id":"did:web:provider.example#assertion", "type":"Multikey",
@@ -22,7 +22,7 @@ fn document() -> DidDocument {
         "assertionMethod":["did:web:provider.example#assertion"]
     })).unwrap()
 }
-fn authority_with(document: DidDocument) -> MimiDirectoryAuthority {
+fn authority_with(document: W3cDidDocument) -> MimiDirectoryAuthority {
     MimiDirectoryAuthority::new(
         arkret_wire::project_did_to_core_id(&Did::new("did:web:provider.example").unwrap())
             .unwrap(),

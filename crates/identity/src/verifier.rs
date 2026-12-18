@@ -82,7 +82,7 @@ use crate::binding_store::{
 use crate::test_material::{
     FormalTestMaterialPolicyError, PublicKeyFingerprintInput, enforce_formal_test_material_policy,
 };
-use crate::{DidDocument, DidResolver, ResolvedDid};
+use crate::{DidResolver, ResolvedDid, W3cDidDocument};
 
 // ============================================================================
 // Ordinary (resolver-free) verification
@@ -217,7 +217,7 @@ pub fn verify_jws_with_document(
     jws: &str,
     verification_method: &DidUrl,
     issuer: &Did,
-    document: &DidDocument,
+    document: &W3cDidDocument,
 ) -> Result<(), BindingVerifyError> {
     if canonical_bytes.is_empty() {
         return Err(BindingVerifyError::EmptyCanonicalBytes);
@@ -259,7 +259,7 @@ pub fn verify_jws_with_document_relationship(
     jws: &str,
     verification_method: &DidUrl,
     authority: &Did,
-    document: &DidDocument,
+    document: &W3cDidDocument,
     relationship: DidVerificationRelationship,
 ) -> Result<(), BindingVerifyError> {
     if canonical_bytes.is_empty() {
@@ -284,7 +284,7 @@ fn verify_jws_against_document_key(
     canonical_bytes: &[u8],
     jws: &str,
     verification_method: &DidUrl,
-    document: &DidDocument,
+    document: &W3cDidDocument,
 ) -> Result<(), BindingVerifyError> {
     let material = lookup_verification_method_material(document, verification_method.as_str())?;
     let verifying_key =
@@ -316,7 +316,7 @@ fn verify_jws_against_document_key(
 /// key material. Merely finding a key in `verificationMethod` is not evidence
 /// that the authority permits it to issue assertions.
 pub fn validate_verification_method_relationship(
-    document: &DidDocument,
+    document: &W3cDidDocument,
     verification_method: &DidUrl,
     authority: &Did,
     relationship: DidVerificationRelationship,
@@ -406,7 +406,7 @@ fn absolutize_document_reference<'a>(did: &Did, reference: &'a str) -> std::borr
 }
 
 fn verification_method_controller<'a>(
-    document: &'a DidDocument,
+    document: &'a W3cDidDocument,
     verification_method: &str,
 ) -> Option<&'a str> {
     let normalized = document.raw_properties.contains_key("did");
@@ -525,7 +525,7 @@ pub fn public_key_material_from_binding(
 /// freshness policy; callers must authenticate and time-bind the document
 /// before invoking it.
 pub fn public_key_material_from_document(
-    document: &DidDocument,
+    document: &W3cDidDocument,
     verification_method: &DidUrl,
 ) -> Result<PublicKeyMaterial, BindingVerifyError> {
     let material = lookup_verification_method_material(document, verification_method.as_str())?;
@@ -654,7 +654,7 @@ pub fn verify_event_proof_with_binding(
 /// relative `#key-1` references), then — only for `did:key` documents holding a
 /// canonical embedded method. All entry points share the same lookup.
 fn lookup_verification_method_material<'a>(
-    document: &'a DidDocument,
+    document: &'a W3cDidDocument,
     verification_method: &str,
 ) -> Result<&'a str, BindingVerifyError> {
     if let Some((_, value)) = crate::lookup_verification_method_entry(document, verification_method)
@@ -731,7 +731,7 @@ fn evict_binding_key(store: &dyn VerifiedDidBindingStore, key: &VerifiedDidBindi
 }
 
 fn enforce_document_test_material_policy(
-    document: &DidDocument,
+    document: &W3cDidDocument,
     trust_domain: &TrustDomainId,
 ) -> Result<(), BindingResolveError> {
     enforce_formal_test_material_policy(None, Some(&document.id), None, Some(trust_domain))?;

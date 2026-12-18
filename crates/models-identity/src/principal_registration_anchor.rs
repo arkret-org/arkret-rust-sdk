@@ -20,7 +20,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{DidDocument, DidOperationSubmitRequestBody};
+use crate::DidOperationSubmitRequestBody;
 
 /// Registered `registration_anchor_kind` of the `did:webvh` adapter.
 pub const WEBVH_REGISTRATION_ANCHOR_KIND: &str = "webvh_registration";
@@ -38,9 +38,8 @@ pub enum PrincipalRegistrationAnchor {
         registration_did_operation: Box<DidOperationSubmitRequestBody>,
         log_entries: Vec<BTreeMap<String, Value>>,
         witness_records: Vec<BTreeMap<String, Value>>,
-        #[serde(with = "crate::did_document::normalized_document_wire")]
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-        normalized_did_document: DidDocument,
+        normalized_did_document: crate::NormalizedDidDocument,
     },
 }
 
@@ -267,7 +266,10 @@ mod tests {
             witness_records: Vec::new(),
             normalized_did_document: serde_json::from_value(
                 crate::normalized_did_document(
-                    &serde_json::from_value::<DidDocument>(serde_json::json!({"id": did})).unwrap(),
+                    &serde_json::from_value::<crate::W3cDidDocument>(
+                        serde_json::json!({"id": did}),
+                    )
+                    .unwrap(),
                 )
                 .unwrap(),
             )

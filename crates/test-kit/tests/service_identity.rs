@@ -64,11 +64,9 @@ fn native_service_route_is_exact_and_rejects_changed_identity_document_and_histo
     .unwrap();
     assert!(verify(&fixture.resolution, &other.service_id).is_err());
     let mut document = fixture.resolution.clone();
-    document
-        .normalized_did_document
-        .raw_properties
-        .get_mut("service")
-        .unwrap()[0]["serviceEndpoint"] = "https://forged.example/".into();
+    let mut projection = serde_json::to_value(&document.normalized_did_document).unwrap();
+    projection["services"][0]["endpoint"] = "https://forged.example/".into();
+    document.normalized_did_document = serde_json::from_value(projection).unwrap();
     assert!(verify(&document, &fixture.service_id).is_err());
     let mut history = fixture.resolution.clone();
     if let arkret_models_identity::ResolutionMethodHistoryEvidence::WebvhLog {
@@ -138,7 +136,12 @@ fn applet_service_fixture_verifies_native_history_and_rejects_role_relabeling() 
         "applet_service"
     );
     assert_eq!(
-        fixture.resolution.normalized_did_document.raw_properties["service"][0]["service_kind"],
+        fixture
+            .resolution
+            .normalized_did_document
+            .to_w3c()
+            .unwrap()
+            .raw_properties["service"][0]["service_kind"],
         "applet_service"
     );
     assert!(

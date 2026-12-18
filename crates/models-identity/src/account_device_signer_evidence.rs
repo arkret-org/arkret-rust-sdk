@@ -171,14 +171,13 @@ mod tests {
 
     use super::*;
     use crate::{
-        DidBindingEvidenceKind, DidBindingEvidenceReceipt, DidDocument,
-        ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence,
-        normalized_did_document_digest,
+        DidBindingEvidenceKind, DidBindingEvidenceReceipt, ResolutionMethodEvidenceBoundary,
+        ResolutionMethodHistoryEvidence, W3cDidDocument, normalized_did_document_digest,
     };
 
     fn evidence() -> AccountDeviceSignerEvidence {
         let did = Did::new("did:web:station.example").unwrap();
-        let document: DidDocument = serde_json::from_value(json!({
+        let document: W3cDidDocument = serde_json::from_value(json!({
             "id": did,
             "verificationMethod": [],
             "service": [{
@@ -251,7 +250,7 @@ mod tests {
                         method_proofs: vec![],
                     },
                 },
-                normalized_did_document: document,
+                normalized_did_document: document.try_into().unwrap(),
             },
         }
     }

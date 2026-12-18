@@ -4,8 +4,9 @@ use arkret_identity::{
 };
 use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
 use arkret_models_identity::{
-    AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt, DidDocument,
+    AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
     ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence, ServiceMethodState,
+    W3cDidDocument,
 };
 use arkret_signatures::webvh::{
     ServiceRegistrationInceptionInput, ServiceRotationInput,
@@ -123,7 +124,7 @@ fn current(resolution: &AuthenticatedServiceResolution) -> arkret_identity::Reso
         },
         _ => arkret_identity::MethodEvidence::none(),
     };
-    arkret_identity::ResolvedDid::new(document, method_evidence)
+    arkret_identity::ResolvedDid::new(document.to_w3c().unwrap(), method_evidence)
 }
 #[test]
 fn offline_route_skips_updates_and_persists_only_native_state() {
@@ -177,18 +178,16 @@ fn missing_native_history_wrong_role_and_endpoint_tampering_are_rejected() {
         verify_authenticated_service_resolution_history(&missing, &new.service_id, now()).is_err()
     );
     let mut altered = new.clone();
-    altered
-        .normalized_did_document
-        .raw_properties
-        .get_mut("service")
-        .unwrap()[0]["serviceEndpoint"] = json!("https://attacker.example/");
+    let mut projection = serde_json::to_value(&altered.normalized_did_document).unwrap();
+    projection["services"][0]["endpoint"] = json!("https://attacker.example/");
+    altered.normalized_did_document = serde_json::from_value(projection).unwrap();
     assert!(
         verify_authenticated_service_resolution_history(&altered, &new.service_id, now()).is_err()
     );
 }
 fn web_resolution(endpoint: &str) -> AuthenticatedServiceResolution {
     let did = Did::new("did:web:station.example").unwrap();
-    let document:DidDocument=serde_json::from_value(json!({"id":did,"verificationMethod":[],"service":[{"id":format!("{did}#service"),"type":"ArkretService","service_kind":"station","serviceEndpoint":endpoint}]})).unwrap();
+    let document:W3cDidDocument=serde_json::from_value(json!({"id":did,"verificationMethod":[],"service":[{"id":format!("{did}#service"),"type":"ArkretService","service_kind":"station","serviceEndpoint":endpoint}]})).unwrap();
     let digest = arkret_models_identity::normalized_did_document_digest(&document).unwrap();
     let version = format!(
         "synthetic-jcs-sha256:{}",
@@ -211,7 +210,7 @@ fn web_resolution(endpoint: &str) -> AuthenticatedServiceResolution {
                 method_proofs: vec![],
             },
         },
-        normalized_did_document: document,
+        normalized_did_document: document.try_into().unwrap(),
     }
 }
 #[test]
@@ -223,16 +222,13 @@ fn did_web_endpoint_updates_do_not_claim_historical_authority() {
         .unwrap();
     assert!(verify_authenticated_service_resolution_history(&new, &new.service_id, now()).is_err());
     let mut duplicate = new.clone();
-    let entries = duplicate
-        .normalized_did_document
-        .raw_properties
-        .get_mut("service")
-        .unwrap()
-        .as_array_mut()
-        .unwrap();
+    let mut projection = serde_json::to_value(&duplicate.normalized_did_document).unwrap();
+    let entries = projection["services"].as_array_mut().unwrap();
     let mut other = entries[0].clone();
-    other["id"] = json!(format!("{}#other", new.normalized_did_document.id));
+    other["uri"] = json!(format!("{}#other", new.normalized_did_document.id));
     entries.push(other);
+    entries.sort_by_key(|entry| entry["uri"].as_str().unwrap().to_owned());
+    duplicate.normalized_did_document = serde_json::from_value(projection).unwrap();
     if let ResolutionMethodHistoryEvidence::DidWebDocument { evidence, .. } =
         &mut duplicate.method_history_evidence
     {

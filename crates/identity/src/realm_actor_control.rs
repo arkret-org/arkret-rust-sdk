@@ -10,7 +10,7 @@ fn rejected(code: ErrorCode, message: &str) -> crate::IdentityError {
 pub fn verify_realm_actor_initial_resolution(
     payload: &RealmActorCreatePayload,
     accepted_at: DateTime<Utc>,
-) -> Result<crate::DidDocument> {
+) -> Result<crate::W3cDidDocument> {
     if accepted_at >= payload.expires_at {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
@@ -25,7 +25,7 @@ pub fn verify_realm_actor_initial_resolution(
 pub fn verify_realm_actor_creation_identity(
     payload: &RealmActorCreatePayload,
     accepted_at: DateTime<Utc>,
-) -> Result<crate::DidDocument> {
+) -> Result<crate::W3cDidDocument> {
     payload.validate()?;
     let did = &payload.initial_resolution.did;
     let (receipt, entries, witnesses) = payload.method_history_evidence.webvh_material();
@@ -92,7 +92,7 @@ pub fn verify_realm_actor_creation_identity(
                 "managed Principal history omits its document",
             )
         })?;
-        let document: crate::DidDocument = serde_json::from_value(state.clone())?;
+        let document: crate::W3cDidDocument = serde_json::from_value(state.clone())?;
         document.validate()?;
         let encoded = serde_json::to_string(state)?;
         if roots.iter().any(|root| encoded.contains(root)) {
@@ -108,7 +108,7 @@ pub fn verify_realm_actor_creation_identity(
             "managed Principal initial resolution was not effective at its original acceptance",
         ));
     }
-    let document: crate::DidDocument = serde_json::from_value(verified.log.head_state)?;
+    let document: crate::W3cDidDocument = serde_json::from_value(verified.log.head_state)?;
     if arkret_models_identity::normalized_did_document_digest(&document)? != receipt.document_digest
     {
         return Err(rejected(
@@ -221,7 +221,7 @@ pub fn verify_realm_actor_control_successor(
     current_method: &arkret_wire::DidUrl,
     payload: &arkret_models_applet::RealmActorControlUpdatePayload,
     accepted_at: DateTime<Utc>,
-) -> Result<crate::DidDocument> {
+) -> Result<crate::W3cDidDocument> {
     let invalid = |message: &str| rejected(ErrorCode::SignatureInvalid, message);
     payload.method_history_evidence.validate_shape()?;
     let (receipt, entries, witnesses) = payload.method_history_evidence.webvh_material();
@@ -248,7 +248,7 @@ pub fn verify_realm_actor_control_successor(
             "control successor anchor or possession signature differs",
         ));
     }
-    let previous: crate::DidDocument = serde_json::from_value(anchor["state"].clone())?;
+    let previous: crate::W3cDidDocument = serde_json::from_value(anchor["state"].clone())?;
     if previous.id != current.did {
         return Err(invalid("accepted native anchor DID differs"));
     }
@@ -317,9 +317,9 @@ pub fn verify_realm_actor_manager_successor(
     current_control: &arkret_models_applet::RealmActorControlValue,
     previous_control_method: &arkret_wire::DidUrl,
     payload: &arkret_models_applet::RealmActorManagerChangePayload,
-    service_document: &crate::DidDocument,
+    service_document: &crate::W3cDidDocument,
     accepted_at: DateTime<Utc>,
-) -> Result<crate::DidDocument> {
+) -> Result<crate::W3cDidDocument> {
     let invalid = |message: &str| rejected(ErrorCode::SignatureInvalid, message);
     payload.method_history_evidence.validate_shape()?;
     let (receipt, entries, witnesses) = payload.method_history_evidence.webvh_material();
@@ -360,10 +360,10 @@ pub fn verify_realm_actor_manager_successor(
             "manager handover anchor, generations or Service differ",
         ));
     }
-    let binding_document: crate::DidDocument =
+    let binding_document: crate::W3cDidDocument =
         serde_json::from_value(binding_anchor["state"].clone())?;
-    let current_document: crate::DidDocument = serde_json::from_value(anchor["state"].clone())?;
-    let key_bytes = |doc: &crate::DidDocument, method: &arkret_wire::DidUrl| {
+    let current_document: crate::W3cDidDocument = serde_json::from_value(anchor["state"].clone())?;
+    let key_bytes = |doc: &crate::W3cDidDocument, method: &arkret_wire::DidUrl| {
         crate::public_key_material_from_document(doc, method)
             .map_err(|error| invalid(&error.to_string()))
             .and_then(|key| key.ed25519_bytes().map_err(crate::IdentityError::from))
@@ -465,7 +465,7 @@ pub fn verify_realm_actor_manager_successor(
 /// Bind a public archive recipient to an independently authenticated original DID document.
 /// This checks no current manager, authorization, inventory or private-key custody.
 pub fn validate_realm_actor_content_backup_recipient(
-    document: &crate::DidDocument,
+    document: &crate::W3cDidDocument,
     recipient: &arkret_models_crypto::RealmActorContentBackupRecipient,
 ) -> Result<()> {
     crate::realm_actor_content_backup::validate_recipient_document(recipient, document)
@@ -473,7 +473,7 @@ pub fn validate_realm_actor_content_backup_recipient(
 
 /// Read only the named X25519 agreement from an independently authenticated original.
 pub fn realm_actor_content_backup_recipient_from_document(
-    document: &crate::DidDocument,
+    document: &crate::W3cDidDocument,
     key_agreement_ref: &arkret_wire::DidUrl,
 ) -> Result<arkret_models_crypto::RealmActorContentBackupRecipient> {
     let encoded = document

@@ -78,7 +78,7 @@ impl HumanPcrOriginalsFixture {
             registration_did_operation: Box::new(inception.submit_body),
             log_entries: vec![serde_json::from_value(inception.log_entry.clone())?],
             witness_records: vec![],
-            normalized_did_document: normalized,
+            normalized_did_document: normalized.try_into()?,
         };
         let validated = arkret_identity::validate_principal_registration_anchor(&anchor)?;
         let account = AccountId::new(validated.principal_id.clone(), input.station_id.clone());

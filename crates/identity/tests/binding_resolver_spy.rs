@@ -23,7 +23,7 @@ use arkret_identity::verifier::{
     BindingResolveRequest, resolve_and_verify_binding, verify_jws_with_binding,
     verify_jws_with_document,
 };
-use arkret_identity::{DidDocument, DidResolver, ResolvedDid, document_canonical_digest};
+use arkret_identity::{DidResolver, ResolvedDid, W3cDidDocument, document_canonical_digest};
 use arkret_signatures::jws::sign_jws_ed25519;
 use arkret_wire::{Did, DidUrl, Hash, TrustDomainId};
 use chrono::{DateTime, Duration, Utc};
@@ -66,11 +66,11 @@ fn trust_domain() -> TrustDomainId {
     TrustDomainId::new("ak:trust_domain:local".to_owned()).expect("valid trust domain")
 }
 
-fn document() -> DidDocument {
+fn document() -> W3cDidDocument {
     let multibase = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
         signing_key().verifying_key().as_bytes(),
     );
-    DidDocument {
+    W3cDidDocument {
         id: did(),
         verification_methods: BTreeMap::from([(verification_method().to_string(), multibase)]),
         also_known_as: Vec::new(),

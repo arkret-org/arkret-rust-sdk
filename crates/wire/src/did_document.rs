@@ -101,7 +101,7 @@ pub struct HandleAttestation {
 /// equal to a projectable document.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct DidDocument {
+pub struct W3cDidDocument {
     pub id: Did,
     pub verification_methods: BTreeMap<String, String>,
     pub also_known_as: Vec<String>,
@@ -557,7 +557,7 @@ fn normalized_metadata(value: Option<&Value>) -> Result<Value> {
     Ok(Value::Object(object.clone()))
 }
 
-fn convenience_verification_methods(document: &DidDocument) -> Result<BTreeMap<String, Value>> {
+fn convenience_verification_methods(document: &W3cDidDocument) -> Result<BTreeMap<String, Value>> {
     let mut methods = BTreeMap::new();
     for (key_id, public_key) in &document.verification_methods {
         let verification_method = if key_id.starts_with("did:") && key_id.contains('#') {
@@ -579,7 +579,7 @@ fn convenience_verification_methods(document: &DidDocument) -> Result<BTreeMap<S
     Ok(methods)
 }
 
-fn normalize_w3c_document(document: &DidDocument) -> Result<Value> {
+fn normalize_w3c_document(document: &W3cDidDocument) -> Result<Value> {
     let properties = document
         .raw_properties
         .clone()
@@ -662,7 +662,6 @@ fn normalize_w3c_document(document: &DidDocument) -> Result<Value> {
                 }
                 methods
             }
-            Value::Object(_) => convenience_verification_methods(document)?,
             _ => return Err(protocol_error("verificationMethod must be an array")),
         }
     } else {
@@ -709,7 +708,7 @@ fn normalize_w3c_document(document: &DidDocument) -> Result<Value> {
     }))
 }
 
-fn normalize_projection_document(document: &DidDocument) -> Result<Value> {
+fn normalize_projection_document(document: &W3cDidDocument) -> Result<Value> {
     let properties = document
         .raw_properties
         .clone()
@@ -834,7 +833,7 @@ fn normalize_projection_document(document: &DidDocument) -> Result<Value> {
 /// `document_digest`. Resolver/convenience metadata such as `updated` is
 /// deliberately outside this preimage; unknown DID Document extensions remain
 /// losslessly bound through sorted extension rows.
-pub fn normalized_did_document(document: &DidDocument) -> Result<Value> {
+pub fn normalized_did_document(document: &W3cDidDocument) -> Result<Value> {
     document.validate()?;
     let normalized = if document.raw_properties.contains_key("did") {
         normalize_projection_document(document)?
@@ -845,48 +844,161 @@ pub fn normalized_did_document(document: &DidDocument) -> Result<Value> {
     Ok(normalized)
 }
 
-/// Serde adapter for a wire member that carries the canonical normalized DID
-/// Document projection. Both directions go through
-/// [`normalized_did_document`], so a producer cannot ship a raw resolver
-/// document and a consumer cannot accept one that is not already normalized.
-pub mod normalized_document_wire {
-    use serde::{Deserialize, Serialize};
+/// The closed canonical Arkret projection, decoded independently of the
+/// external W3C DID document format.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct NormalizedDidDocument(W3cDidDocument);
 
-    use super::{DidDocument, normalized_did_document};
-
-    pub fn serialize<S: serde::Serializer>(
-        document: &DidDocument,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        normalized_did_document(document)
-            .map_err(serde::ser::Error::custom)?
-            .serialize(serializer)
+impl std::ops::Deref for NormalizedDidDocument {
+    type Target = W3cDidDocument;
+    fn deref(&self) -> &Self::Target {
+        &self.0
     }
+}
 
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<DidDocument, D::Error> {
-        let value = serde_json::Value::deserialize(deserializer)?;
-        if value.get("did").is_none() {
-            return Err(serde::de::Error::custom(
-                "this member requires the canonical normalized DID projection",
-            ));
+impl NormalizedDidDocument {
+    /// Explicitly expand the canonical projection for W3C method consumers.
+    /// Check the round trip so extension names cannot overwrite W3C members.
+    pub fn to_w3c(&self) -> Result<W3cDidDocument> {
+        fn extensions(target: &mut serde_json::Map<String, Value>, source: &Value) -> Result<()> {
+            for row in source
+                .as_array()
+                .ok_or_else(|| protocol_error("invalid extension rows"))?
+            {
+                let name = row["name"]
+                    .as_str()
+                    .ok_or_else(|| protocol_error("invalid extension name"))?;
+                if target
+                    .insert(name.to_owned(), row["value"].clone())
+                    .is_some()
+                {
+                    return Err(protocol_error("extension collides with W3C member"));
+                }
+            }
+            Ok(())
         }
-        let document: DidDocument =
-            serde_json::from_value(value.clone()).map_err(serde::de::Error::custom)?;
-        if normalized_did_document(&document).map_err(serde::de::Error::custom)? != value {
-            return Err(serde::de::Error::custom(
-                "DID projection member is not normalized",
+        let projection = normalized_did_document(&self.0)?;
+        let mut methods = Vec::new();
+        for method in projection["verification_methods"]
+            .as_array()
+            .expect("validated projection")
+        {
+            let mut raw = serde_json::json!({"id":method["verification_method"],"controller":method["controller_did"],"type":method["verification_method_suite"]}).as_object().expect("object").clone();
+            for (name, value) in method["public_key_material"]
+                .as_object()
+                .expect("validated key material")
+            {
+                if raw.insert(name.clone(), value.clone()).is_some() {
+                    return Err(protocol_error("key material collides with W3C member"));
+                }
+            }
+            extensions(&mut raw, &method["extensions"])?;
+            methods.push(Value::Object(raw));
+        }
+        let mut services = Vec::new();
+        for service in projection["services"]
+            .as_array()
+            .expect("validated projection")
+        {
+            let mut raw = serde_json::json!({"id":service["uri"],"type":service["protocol_names"],"serviceEndpoint":service["endpoint"]}).as_object().expect("object").clone();
+            extensions(&mut raw, &service["extensions"])?;
+            services.push(Value::Object(raw));
+        }
+        let mut raw = serde_json::json!({"id":projection["did"],"@context":projection["contexts"],"controller":projection["controller_dids"],"alsoKnownAs":projection["also_known_as"],"verificationMethod":methods,"service":services,"metadata":projection["metadata"]}).as_object().expect("object").clone();
+        for (normalized, w3c) in [
+            ("authentication", "authentication"),
+            ("assertion_methods", "assertionMethod"),
+            ("key_agreements", "keyAgreement"),
+            ("capability_invocations", "capabilityInvocation"),
+            ("capability_delegations", "capabilityDelegation"),
+        ] {
+            let values = projection[normalized]
+                .as_array()
+                .expect("validated relationship")
+                .iter()
+                .map(|entry| entry["verification_method"].clone())
+                .collect();
+            raw.insert(w3c.to_owned(), Value::Array(values));
+        }
+        extensions(&mut raw, &projection["extensions"])?;
+        let document: W3cDidDocument = serde_json::from_value(Value::Object(raw))?;
+        if normalized_did_document(&document)? != projection {
+            return Err(protocol_error(
+                "normalized DID cannot be expanded without changing its projection",
             ));
         }
         Ok(document)
     }
 }
 
+impl TryFrom<&W3cDidDocument> for NormalizedDidDocument {
+    type Error = WireError;
+    fn try_from(document: &W3cDidDocument) -> Result<Self> {
+        let value = normalized_did_document(document)?;
+        serde_json::from_value(value).map_err(Into::into)
+    }
+}
+
+impl TryFrom<W3cDidDocument> for NormalizedDidDocument {
+    type Error = WireError;
+    fn try_from(document: W3cDidDocument) -> Result<Self> {
+        Self::try_from(&document)
+    }
+}
+
+impl Serialize for NormalizedDidDocument {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        normalized_did_document(&self.0)
+            .map_err(serde::ser::Error::custom)?
+            .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for NormalizedDidDocument {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        let raw_properties: BTreeMap<String, Value> =
+            serde_json::from_value(value.clone()).map_err(serde::de::Error::custom)?;
+        let id = raw_properties
+            .get("did")
+            .cloned()
+            .ok_or_else(|| serde::de::Error::custom("normalized DID projection requires did"))?;
+        let verification_methods = raw_properties.get("verification_methods").ok_or_else(|| {
+            serde::de::Error::custom("normalized DID projection requires verification_methods")
+        })?;
+        let aliases = raw_properties
+            .get("also_known_as")
+            .cloned()
+            .ok_or_else(|| {
+                serde::de::Error::custom("normalized DID projection requires also_known_as")
+            })?;
+        let document = W3cDidDocument {
+            id: serde_json::from_value(id).map_err(serde::de::Error::custom)?,
+            verification_methods: normalized_verification_method_index(verification_methods)
+                .map_err(serde::de::Error::custom)?,
+            also_known_as: serde_json::from_value(aliases).map_err(serde::de::Error::custom)?,
+            updated_at: None,
+            raw_properties,
+        };
+        if normalized_did_document(&document).map_err(serde::de::Error::custom)? != value {
+            return Err(serde::de::Error::custom(
+                "DID projection member is not normalized",
+            ));
+        }
+        Ok(Self(document))
+    }
+}
+
 /// Compute the only Arkret v1 `document_digest`: SHA-256 over RFC 8785 JCS of
 /// [`normalized_did_document`]. Raw resolver bytes, when retained as internal
 /// evidence, use the separately named `raw_document_digest` contract.
-pub fn normalized_did_document_digest(document: &DidDocument) -> Result<crate::Hash> {
+pub fn normalized_did_document_digest(document: &W3cDidDocument) -> Result<crate::Hash> {
     Ok(crate::Hash::new(arkret_canonical::canonical_sha256(
         &normalized_did_document(document)?,
     )?)?)
@@ -895,48 +1007,38 @@ pub fn normalized_did_document_digest(document: &DidDocument) -> Result<crate::H
 fn verification_method_index(
     value: &Value,
 ) -> std::result::Result<BTreeMap<String, String>, String> {
-    match value {
-        Value::Object(methods) => Ok(methods
-            .iter()
-            .map(|(key_id, key_value)| {
-                let public_key = key_value
-                    .as_str()
-                    .map(ToOwned::to_owned)
-                    .unwrap_or_else(|| key_value.to_string());
-                (key_id.clone(), public_key)
-            })
-            .collect()),
-        Value::Array(methods) => {
-            let mut out = BTreeMap::new();
-            for method in methods {
-                if let Value::Object(object) = method {
-                    let Some(key_id) = object
-                        .get("id")
-                        .and_then(|value| value.as_str())
-                        .map(ToOwned::to_owned)
-                    else {
-                        continue;
-                    };
-                    let public_key = object
-                        .get("publicKeyMultibase")
-                        .or_else(|| object.get("publicKeyJwk"))
-                        .map(|value| {
-                            value
-                                .as_str()
-                                .map(ToOwned::to_owned)
-                                .unwrap_or_else(|| value.to_string())
-                        })
-                        .unwrap_or_default();
-                    out.insert(key_id, public_key);
-                }
-            }
-            Ok(out)
+    let Some(methods) = value.as_array() else {
+        return Err("verificationMethod must be an array".into());
+    };
+    let mut index = BTreeMap::new();
+    for method in methods {
+        let object = method
+            .as_object()
+            .ok_or("verificationMethod entry must be an object")?;
+        let key_id = object
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or("verificationMethod entry omits id")?;
+        let normalized =
+            normalize_w3c_verification_method(method).map_err(|error| error.to_string())?;
+        let material = normalized
+            .get("public_key_material")
+            .and_then(Value::as_object)
+            .ok_or("verificationMethod has no key material")?;
+        let key = material
+            .get("publicKeyMultibase")
+            .or_else(|| material.get("publicKeyJwk"))
+            .or_else(|| material.values().next())
+            .ok_or("verificationMethod has no key material")?;
+        let key = key
+            .as_str()
+            .map(ToOwned::to_owned)
+            .unwrap_or_else(|| key.to_string());
+        if index.insert(key_id.to_owned(), key).is_some() {
+            return Err("duplicate verificationMethod id".into());
         }
-        Value::Null => Ok(BTreeMap::new()),
-        other => Err(format!(
-            "verificationMethod must be an object or array, got {other}"
-        )),
     }
+    Ok(index)
 }
 
 fn normalized_verification_method_index(
@@ -978,15 +1080,16 @@ fn normalized_verification_method_index(
     Ok(out)
 }
 
-impl Serialize for DidDocument {
+impl Serialize for W3cDidDocument {
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
     {
         let mut properties = self.raw_properties.clone();
-        if properties.contains_key("did") && !properties.contains_key("id") {
-            properties.insert("did".to_owned(), Value::String(self.id.to_string()));
-            return properties.serialize(serializer);
+        if properties.contains_key("did") {
+            return Err(serde::ser::Error::custom(
+                "normalized DID projections require NormalizedDidDocument",
+            ));
         }
         properties.insert("id".to_owned(), Value::String(self.id.to_string()));
 
@@ -1000,8 +1103,10 @@ impl Serialize for DidDocument {
             } else {
                 properties.insert(
                     "verificationMethod".to_owned(),
-                    serde_json::to_value(&self.verification_methods)
-                        .map_err(serde::ser::Error::custom)?,
+                    Value::Array(self.verification_methods.iter().map(|(id, key)| serde_json::json!({
+                        "id": if id.starts_with("did:") { id.clone() } else { format!("{}#{}", self.id, id.trim_start_matches('#')) },
+                        "controller": self.id, "type": "Multikey", "publicKeyMultibase": key
+                    })).collect()),
                 );
             }
         }
@@ -1046,32 +1151,33 @@ impl Serialize for DidDocument {
     }
 }
 
-impl<'de> Deserialize<'de> for DidDocument {
+impl<'de> Deserialize<'de> for W3cDidDocument {
     fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
     {
         let raw_properties = BTreeMap::<String, Value>::deserialize(deserializer)?;
+        if raw_properties.keys().any(|key| {
+            NORMALIZED_DOCUMENT_MEMBERS.contains(&key.as_str())
+                && !W3C_DOCUMENT_MEMBERS.contains(&key.as_str())
+        }) {
+            return Err(serde::de::Error::custom(
+                "W3C DID document contains normalized projection members",
+            ));
+        }
         let id = raw_properties
             .get("id")
-            .or_else(|| raw_properties.get("did"))
             .cloned()
-            .ok_or_else(|| serde::de::Error::custom("missing field `id` or `did`"))
+            .ok_or_else(|| serde::de::Error::custom("W3C DID document requires id"))
             .and_then(|value| serde_json::from_value(value).map_err(serde::de::Error::custom))?;
         let verification_methods = raw_properties
             .get("verificationMethod")
             .map(verification_method_index)
-            .or_else(|| {
-                raw_properties
-                    .get("verification_methods")
-                    .map(normalized_verification_method_index)
-            })
             .transpose()
             .map_err(serde::de::Error::custom)?
             .unwrap_or_default();
         let also_known_as = raw_properties
             .get("alsoKnownAs")
-            .or_else(|| raw_properties.get("also_known_as"))
             .cloned()
             .map(serde_json::from_value)
             .transpose()
@@ -1093,7 +1199,7 @@ impl<'de> Deserialize<'de> for DidDocument {
     }
 }
 
-impl PartialEq for DidDocument {
+impl PartialEq for W3cDidDocument {
     fn eq(&self, other: &Self) -> bool {
         match (
             normalized_did_document(self),
@@ -1112,13 +1218,19 @@ impl PartialEq for DidDocument {
     }
 }
 
-impl Eq for DidDocument {}
+impl Eq for W3cDidDocument {}
 
-impl DidDocument {
+impl W3cDidDocument {
     pub fn new(id: Did, key_id: impl Into<String>, public_key: impl Into<String>) -> Self {
+        let key_id = key_id.into();
+        let key_id = if key_id.starts_with("did:") {
+            key_id
+        } else {
+            format!("{id}#{}", key_id.trim_start_matches('#'))
+        };
         Self {
             id,
-            verification_methods: BTreeMap::from([(key_id.into(), public_key.into())]),
+            verification_methods: BTreeMap::from([(key_id, public_key.into())]),
             also_known_as: Vec::new(),
             updated_at: Some(Utc::now()),
             raw_properties: BTreeMap::new(),
@@ -1174,6 +1286,27 @@ mod tests {
     }
 
     #[test]
+    fn w3c_and_normalized_boundaries_reject_other_representations() {
+        let raw = w3c_alice_value();
+        let document: W3cDidDocument = serde_json::from_value(raw.clone()).unwrap();
+        let projection = normalized_did_document(&document).unwrap();
+        let canonical: NormalizedDidDocument = serde_json::from_value(projection.clone()).unwrap();
+        assert_eq!(
+            normalized_did_document(&canonical.to_w3c().unwrap()).unwrap(),
+            projection
+        );
+        assert!(serde_json::from_value::<W3cDidDocument>(projection).is_err());
+        assert!(serde_json::from_value::<NormalizedDidDocument>(raw.clone()).is_err());
+        for invalid in [serde_json::json!({"#key-1":"z6Mkfixture"}), Value::Null] {
+            let mut mixed = raw.clone();
+            mixed["verificationMethod"] = invalid;
+            assert!(serde_json::from_value::<W3cDidDocument>(mixed).is_err());
+        }
+        let constructed = W3cDidDocument::new(did("alice"), "key-1", "z6Mkfixture");
+        assert!(serde_json::to_value(constructed).unwrap()["verificationMethod"].is_array());
+    }
+
+    #[test]
     fn did_document_preserves_relationships_and_allows_empty_verification_methods() {
         let value = serde_json::json!({
             "@context": ["https://www.w3.org/ns/did/v1"],
@@ -1189,7 +1322,7 @@ mod tests {
             }],
             "x-vendor": {"preserve": true}
         });
-        let document: DidDocument = serde_json::from_value(value.clone()).unwrap();
+        let document: W3cDidDocument = serde_json::from_value(value.clone()).unwrap();
         assert!(document.verification_methods.is_empty());
         document.validate().unwrap();
         assert_eq!(serde_json::to_value(document).unwrap(), value);
@@ -1220,7 +1353,7 @@ mod tests {
             "metadata": {},
             "extensions": []
         });
-        let document: DidDocument = serde_json::from_value(value.clone()).unwrap();
+        let document: NormalizedDidDocument = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(document.id.as_str(), "did:webvh:z6mkfixture:alice.example");
         assert_eq!(
             document
@@ -1267,19 +1400,12 @@ mod tests {
             "metadata": {"primary_handle": "alice:example.com"},
             "extensions": []
         });
-        let mut document: DidDocument = serde_json::from_value(value).unwrap();
+        let document: NormalizedDidDocument = serde_json::from_value(value).unwrap();
         let digest = normalized_did_document_digest(&document).unwrap();
         assert_eq!(
             digest.as_ref(),
             "sha256:68a4ea500665b1c0cccd8b2d84efc0952751576024c3f574cc8e4622ae517a7e"
         );
-
-        document.updated_at = Some(
-            DateTime::parse_from_rfc3339("2030-01-01T00:00:00Z")
-                .unwrap()
-                .with_timezone(&Utc),
-        );
-        assert_eq!(normalized_did_document_digest(&document).unwrap(), digest);
 
         let mut without_alias = normalized_did_document(&document).unwrap();
         without_alias
@@ -1304,7 +1430,7 @@ mod tests {
 
     #[test]
     fn raw_w3c_document_projects_to_the_same_registered_preimage() {
-        let document: DidDocument = serde_json::from_value(serde_json::json!({
+        let document: W3cDidDocument = serde_json::from_value(serde_json::json!({
             "@context": ["https://www.w3.org/ns/did/v1"],
             "id": "did:web:alice.example",
             "alsoKnownAs": ["acct:alice@example.com"],
@@ -1358,8 +1484,8 @@ mod tests {
 
     #[test]
     fn constructed_document_equals_itself_after_serde_round_trip() {
-        let original = DidDocument::new(did("alice"), "key-1", "z6MkfixtureAlice");
-        let restored: DidDocument =
+        let original = W3cDidDocument::new(did("alice"), "key-1", "z6MkfixtureAlice");
+        let restored: W3cDidDocument =
             serde_json::from_value(serde_json::to_value(&original).unwrap()).unwrap();
         // Deserialization re-materializes the wire members as retained raw
         // input; that representational difference is not a semantic one.
@@ -1370,19 +1496,19 @@ mod tests {
 
     #[test]
     fn raw_w3c_document_equals_itself_after_serde_round_trip() {
-        let original: DidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
-        let restored: DidDocument =
+        let original: W3cDidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
+        let restored: W3cDidDocument =
             serde_json::from_value(serde_json::to_value(&original).unwrap()).unwrap();
         assert_eq!(restored, original);
     }
 
     #[test]
     fn raw_w3c_and_normalized_projection_forms_of_one_document_are_equal() {
-        let raw: DidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
-        let projection: DidDocument =
+        let raw: W3cDidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
+        let projection: NormalizedDidDocument =
             serde_json::from_value(normalized_did_document(&raw).unwrap()).unwrap();
         assert_ne!(projection.raw_properties, raw.raw_properties);
-        assert_eq!(projection, raw);
+        assert_eq!(&*projection, &raw);
         assert_eq!(
             normalized_did_document_digest(&projection).unwrap(),
             normalized_did_document_digest(&raw).unwrap()
@@ -1391,18 +1517,18 @@ mod tests {
 
     #[test]
     fn documents_with_different_projection_members_are_not_equal() {
-        let base: DidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
+        let base: W3cDidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
 
         let mut other_key = w3c_alice_value();
         other_key["verificationMethod"][0]["publicKeyMultibase"] =
             serde_json::json!("z6MkfixtureAttackerPublicKey22222222222222222");
-        let other_key: DidDocument = serde_json::from_value(other_key).unwrap();
+        let other_key: W3cDidDocument = serde_json::from_value(other_key).unwrap();
         assert_ne!(other_key, base);
 
         let mut other_service = w3c_alice_value();
         other_service["service"][0]["serviceEndpoint"] =
             serde_json::json!("https://attacker.example/");
-        let other_service: DidDocument = serde_json::from_value(other_service).unwrap();
+        let other_service: W3cDidDocument = serde_json::from_value(other_service).unwrap();
         assert_ne!(other_service, base);
 
         let mut fewer_relationships = w3c_alice_value();
@@ -1410,23 +1536,24 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("authentication");
-        let fewer_relationships: DidDocument = serde_json::from_value(fewer_relationships).unwrap();
+        let fewer_relationships: W3cDidDocument =
+            serde_json::from_value(fewer_relationships).unwrap();
         assert_ne!(fewer_relationships, base);
 
         // Unknown extensions are bound losslessly by the projection.
         let mut extension = w3c_alice_value();
         extension["x-vendor"] = serde_json::json!({"preserve": true});
-        let extension: DidDocument = serde_json::from_value(extension).unwrap();
+        let extension: W3cDidDocument = serde_json::from_value(extension).unwrap();
         assert_ne!(extension, base);
 
         let mut other_primary_handle = w3c_alice_value();
         other_primary_handle["metadata"]["primary_handle"] =
             serde_json::json!("mallory:example.com");
-        let other_primary_handle: DidDocument =
+        let other_primary_handle: W3cDidDocument =
             serde_json::from_value(other_primary_handle).unwrap();
         assert_ne!(other_primary_handle, base);
 
-        let constructed = DidDocument::new(did("alice"), "key-1", "z6MkfixtureAlice");
+        let constructed = W3cDidDocument::new(did("alice"), "key-1", "z6MkfixtureAlice");
         let mut rotated = constructed.clone();
         rotated
             .verification_methods
@@ -1436,10 +1563,10 @@ mod tests {
 
     #[test]
     fn resolver_convenience_update_time_is_outside_document_equality() {
-        let base: DidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
+        let base: W3cDidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
         let mut later = w3c_alice_value();
         later["updated"] = serde_json::json!("2030-01-01T00:00:00Z");
-        let later: DidDocument = serde_json::from_value(later).unwrap();
+        let later: W3cDidDocument = serde_json::from_value(later).unwrap();
         assert_ne!(later.updated_at, base.updated_at);
         assert_eq!(later, base);
     }
@@ -1448,11 +1575,11 @@ mod tests {
     fn unprojectable_document_is_only_equal_to_an_identical_unprojectable_document() {
         let mut invalid = w3c_alice_value();
         invalid["authentication"] = serde_json::json!(["did:web:alice.example#missing"]);
-        let invalid: DidDocument = serde_json::from_value(invalid).unwrap();
+        let invalid: W3cDidDocument = serde_json::from_value(invalid).unwrap();
         assert!(normalized_did_document(&invalid).is_err());
         assert_eq!(invalid, invalid.clone());
 
-        let valid: DidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
+        let valid: W3cDidDocument = serde_json::from_value(w3c_alice_value()).unwrap();
         assert_ne!(invalid, valid);
         assert_ne!(valid, invalid);
 
@@ -1463,7 +1590,7 @@ mod tests {
 
     #[test]
     fn did_document_helpers_cover_sdk_usage() {
-        let mut document = DidDocument::new(did("alice"), "key-1", "pub");
+        let mut document = W3cDidDocument::new(did("alice"), "key-1", "pub");
         document.also_known_as = vec![
             "@alice:example".to_owned(),
             "https://example.test/users/alice".to_owned(),
@@ -1471,7 +1598,9 @@ mod tests {
 
         assert_eq!(document.method(), "webvh");
         assert_eq!(
-            document.verification_methods.get("key-1"),
+            document
+                .verification_methods
+                .get(&format!("{}#key-1", document.id)),
             Some(&"pub".to_owned())
         );
         assert_eq!(document.handles(), vec!["@alice:example"]);

@@ -22,7 +22,7 @@ fn assertion_document(
     authority: &Did,
     verification_method: &DidUrl,
     signing_key: &SigningKey,
-) -> DidDocument {
+) -> W3cDidDocument {
     serde_json::from_value(json!({
         "id": authority,
         "verificationMethod": [{
@@ -319,7 +319,7 @@ fn webvh_service_closure_round_trip_preserves_historical_assertion_method() {
     let entry = vector_sign_entry(entry_body, &key);
     let station = project_did_to_core_id(&did).unwrap();
     let at = "2026-05-06T00:00:00Z".parse().unwrap();
-    let document: DidDocument = serde_json::from_value(state).unwrap();
+    let document: W3cDidDocument = serde_json::from_value(state).unwrap();
     let resolution = build_authenticated_webvh_service_resolution(
         station.clone(),
         "station".to_owned(),
@@ -686,11 +686,11 @@ fn did_resolver_adapters_resolve_web_key_and_keri() {
 
     let mut web_resolver = DidWebResolver::new();
     web_resolver
-        .insert(DidDocument::new(web.clone(), "owner", "web-key"))
+        .insert(W3cDidDocument::new(web.clone(), "owner", "web-key"))
         .unwrap();
     let mut keri_resolver = DidKeriResolver::new();
     keri_resolver
-        .insert(DidDocument::new(keri.clone(), "inception", "keri-key"))
+        .insert(W3cDidDocument::new(keri.clone(), "inception", "keri-key"))
         .unwrap();
 
     assert_eq!(
@@ -702,7 +702,8 @@ fn did_resolver_adapters_resolve_web_key_and_keri() {
         "https://example.com/users/alice/did.json"
     );
     let mut web_https_resolver = DidWebResolver::new();
-    let web_body = serde_json::to_vec(&DidDocument::new(web.clone(), "owner", "web-key")).unwrap();
+    let web_body =
+        serde_json::to_vec(&W3cDidDocument::new(web.clone(), "owner", "web-key")).unwrap();
     let web_json: Value = serde_json::from_slice(&web_body).unwrap();
     assert!(web_json.get("verificationMethod").is_some());
     assert!(web_json.get("alsoKnownAs").is_none());
@@ -759,14 +760,14 @@ fn did_resolver_adapters_resolve_web_key_and_keri() {
         resolver
             .resolve_did_document(&web)
             .unwrap()
-            .verification_methods["owner"],
+            .verification_methods[&format!("{web}#owner")],
         "web-key"
     );
     assert_eq!(
         resolver
             .resolve_did_document(&keri)
             .unwrap()
-            .verification_methods["inception"],
+            .verification_methods[&format!("{keri}#inception")],
         "keri-key"
     );
 
@@ -792,7 +793,7 @@ fn did_resolver_verifies_event_proof_from_did_document_key() {
     let verification_method = DidUrl::new(format!("{actor_did}#key-1")).unwrap();
     let mut resolver = DidWebResolver::new();
     resolver
-        .insert(DidDocument::new(
+        .insert(W3cDidDocument::new(
             actor_did,
             verification_method.as_str(),
             vector_update_key(&signing_key),
@@ -847,7 +848,7 @@ fn did_resolver_binds_event_proof_to_executed_by_when_present() {
     let verification_method = DidUrl::new(format!("{bridge_did}#key-1")).unwrap();
     let mut resolver = DidWebResolver::new();
     resolver
-        .insert(DidDocument::new(
+        .insert(W3cDidDocument::new(
             bridge_did,
             verification_method.as_str(),
             vector_update_key(&signing_key),
@@ -982,7 +983,7 @@ fn identity_receipt_requires_registry_did_component_and_current_assertion_contro
         &method,
     )
     .unwrap();
-    let document: DidDocument = serde_json::from_value(json!({
+    let document: W3cDidDocument = serde_json::from_value(json!({
         "id": registry,
         "verificationMethod": [{"id": method, "type": "Multikey", "controller": registry,
             "publicKeyMultibase": vector_update_key(&key)}],
@@ -994,7 +995,7 @@ fn identity_receipt_requires_registry_did_component_and_current_assertion_contro
         .expect("registry-owned current assertion method");
     let mut host_controlled = serde_json::to_value(&document).unwrap();
     host_controlled["verificationMethod"][0]["controller"] = json!(host);
-    let host_controlled: DidDocument = serde_json::from_value(host_controlled).unwrap();
+    let host_controlled: W3cDidDocument = serde_json::from_value(host_controlled).unwrap();
     receipt
         .verify_with_document(&host_controlled)
         .expect_err("host controller is not registry authority");

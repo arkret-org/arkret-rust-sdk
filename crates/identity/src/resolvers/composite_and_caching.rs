@@ -10,7 +10,7 @@ use crate::*;
 /// Limited `did:keri` resolver backed by explicitly registered documents.
 #[derive(Clone, Debug, Default)]
 pub struct DidKeriResolver {
-    documents: BTreeMap<Did, DidDocument>,
+    documents: BTreeMap<Did, W3cDidDocument>,
 }
 
 impl DidKeriResolver {
@@ -20,7 +20,7 @@ impl DidKeriResolver {
     }
 
     /// Register a `did:keri` document.
-    pub fn insert(&mut self, document: DidDocument) -> Result<()> {
+    pub fn insert(&mut self, document: W3cDidDocument) -> Result<()> {
         if document.id.method() != "keri" {
             return Err(IdentityError::Protocol(
                 "did:keri resolver only accepts did:keri".to_owned(),
@@ -74,7 +74,7 @@ impl DidResolver for DidKeyResolver {
         // nothing to prove beyond the identifier, so the receipt degrades to an
         // empty proof array rather than to an invented placeholder.
         let verification_method = format!("{}#{key}", did.as_str());
-        let mut document = DidDocument::new(did.clone(), &verification_method, key);
+        let mut document = W3cDidDocument::new(did.clone(), &verification_method, key);
         document.raw_properties.insert(
             "assertionMethod".to_owned(),
             serde_json::json!([verification_method]),
@@ -175,7 +175,7 @@ pub enum Freshness {
 #[derive(Clone, Debug)]
 pub struct CachedResolution {
     /// Cached DID document.
-    pub document: DidDocument,
+    pub document: W3cDidDocument,
     /// What the method proved about that document.
     pub method_evidence: MethodEvidence,
     /// Time when the entry was stored.
@@ -189,7 +189,7 @@ pub struct CachedResolution {
 impl CachedResolution {
     /// Build a cache entry and compute its canonical document hash.
     pub fn new(
-        document: DidDocument,
+        document: W3cDidDocument,
         cached_at: DateTime<Utc>,
         expires_at: DateTime<Utc>,
     ) -> Result<Self> {
@@ -230,7 +230,7 @@ impl CachedResolution {
 }
 
 /// Compute the sole normalized document digest with the `sha256:` prefix.
-fn document_canonical_hash(document: &DidDocument) -> Result<String> {
+fn document_canonical_hash(document: &W3cDidDocument) -> Result<String> {
     document_canonical_digest(document)
         .map(|digest| digest.as_ref().to_owned())
         .map_err(|error| IdentityError::Protocol(error.to_string()))

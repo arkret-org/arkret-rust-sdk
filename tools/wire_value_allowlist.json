@@ -2607,7 +2607,7 @@
       "spec_pointer": "realm-authority-bundle.schema.json#/properties/producer_signer_fact"
     },
     {
-      "finding": "crates/wire/src/did_document.rs::DidDocument.raw_properties",
+      "finding": "crates/wire/src/did_document.rs::W3cDidDocument.raw_properties",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",

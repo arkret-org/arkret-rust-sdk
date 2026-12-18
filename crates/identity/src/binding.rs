@@ -20,7 +20,7 @@ use arkret_wire::{Did, DidFreshnessProfileId, DidUrl, Hash, TrustDomainId};
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::DidDocument;
+use crate::W3cDidDocument;
 use crate::binding_digest::EvidenceDependencies;
 
 // ============================================================================
@@ -443,7 +443,7 @@ pub enum BindingError {
 /// Resolver/convenience metadata is never part of this preimage; raw resolver
 /// bytes, when retained as internal evidence, use the separately named
 /// `raw_document_digest` contract.
-pub fn document_canonical_digest(document: &DidDocument) -> Result<Hash, BindingError> {
+pub fn document_canonical_digest(document: &W3cDidDocument) -> Result<Hash, BindingError> {
     arkret_models_identity::normalized_did_document_digest(document)
         .map_err(|error| BindingError::Canonicalization(error.to_string()))
 }
@@ -671,7 +671,7 @@ impl VerifiedDidBinding {
     ///
     /// `did` and `method` are taken from `document.id`.
     pub fn from_verified_document(
-        document: &DidDocument,
+        document: &W3cDidDocument,
         input: VerifiedDidBindingDocumentInput,
     ) -> Result<Self, BindingError> {
         let document_digest = document_canonical_digest(document)?;
@@ -1153,7 +1153,7 @@ mod tests {
     fn from_verified_document_computes_the_digest_itself() {
         let did = Did::new("did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH".to_owned())
             .expect("valid did");
-        let document = DidDocument::new(
+        let document = W3cDidDocument::new(
             did.clone(),
             format!("{did}#k1"),
             "z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
@@ -1191,7 +1191,7 @@ mod tests {
         // stores in `CachedResolution::document_hash`.
         let did = Did::new("did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH".to_owned())
             .expect("valid did");
-        let document = DidDocument::new(
+        let document = W3cDidDocument::new(
             did.clone(),
             format!("{did}#k1"),
             "z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",

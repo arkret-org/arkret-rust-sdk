@@ -20,7 +20,7 @@ use crate::*;
 ///   the whole log is rejected (fail-closed).
 #[derive(Clone, Debug, Default)]
 pub struct DidWebvhResolver {
-    documents: BTreeMap<Did, DidDocument>,
+    documents: BTreeMap<Did, W3cDidDocument>,
     logs: BTreeMap<Did, Vec<DidWebvhLogEntry>>,
     raw_logs: BTreeMap<Did, Vec<Value>>,
     raw_log_bytes: BTreeMap<Did, Vec<u8>>,
@@ -162,7 +162,7 @@ impl DidWebvhResolver {
         &mut self,
         did: &Did,
         response: DidWebvhDocumentHttpResponse,
-    ) -> Result<DidDocument> {
+    ) -> Result<W3cDidDocument> {
         if self.conflicted.contains(did) {
             return Err(IdentityError::Protocol(
                 "did:webvh history is conflicted; current state is unavailable".to_owned(),
@@ -185,7 +185,7 @@ impl DidWebvhResolver {
                 "did:webvh document exceeds size limit".to_owned(),
             ));
         }
-        let document: DidDocument = serde_json::from_slice(&response.body)?;
+        let document: W3cDidDocument = serde_json::from_slice(&response.body)?;
         if &document.id != did {
             return Err(IdentityError::Protocol(
                 "did:webvh document id mismatch".to_owned(),
@@ -769,7 +769,7 @@ pub fn verify_did_webvh_document_and_log_bytes(
     did: &Did,
     document_bytes: &[u8],
     log_bytes: &[u8],
-) -> Result<DidDocument> {
+) -> Result<W3cDidDocument> {
     if document_bytes.len() > DID_WEB_MAX_DOCUMENT_BYTES {
         return Err(IdentityError::Protocol(
             "did:webvh document exceeds size limit".to_owned(),
@@ -780,7 +780,7 @@ pub fn verify_did_webvh_document_and_log_bytes(
             "did:webvh log exceeds maximum size".to_owned(),
         ));
     }
-    let document: DidDocument = serde_json::from_slice(document_bytes)?;
+    let document: W3cDidDocument = serde_json::from_slice(document_bytes)?;
     if document.id != *did {
         return Err(IdentityError::Protocol(
             "did:webvh document id mismatch".to_owned(),
@@ -1178,7 +1178,7 @@ fn project_webvh_history(
     Ok(log)
 }
 
-fn verify_document_matches_webvh_head(document: &DidDocument, head_state: &Value) -> Result<()> {
+fn verify_document_matches_webvh_head(document: &W3cDidDocument, head_state: &Value) -> Result<()> {
     let document_value = serde_json::to_value(document)?;
     let document_bytes = arkret_canonical::canonical::canonical_json_bytes(&document_value)
         .map_err(|error| {

@@ -8,7 +8,7 @@
 //! fixture that was never valid in the first place.
 
 use arkret_canonical::canonical;
-use arkret_models_identity::DidDocument;
+use arkret_models_identity::W3cDidDocument;
 use arkret_signatures::PublicKeyMaterial;
 use arkret_signatures::detached_object::sign_detached_object;
 use arkret_wire::{
@@ -275,7 +275,7 @@ fn seal_handoff_for_stations(
     handoff
 }
 
-fn route_document(did: &str, key: &SigningKey) -> DidDocument {
+fn route_document(did: &str, key: &SigningKey) -> W3cDidDocument {
     serde_json::from_value(json!({
         "@context": ["https://www.w3.org/ns/did/v1"],
         "id": did,

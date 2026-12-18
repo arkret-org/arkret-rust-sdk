@@ -82,7 +82,7 @@ pub fn validate_principal_registration_anchor(
             // The anchor's normalized document is a restatement, never an
             // authority: recompute the projection from the verified terminal
             // state and require byte equality.
-            let derived_document: arkret_models_identity::DidDocument =
+            let derived_document: arkret_models_identity::W3cDidDocument =
                 serde_json::from_value(verified.log.head_state.clone())?;
             if arkret_models_identity::normalized_did_document(&derived_document)?
                 != arkret_models_identity::normalized_did_document(normalized_did_document)?
@@ -186,12 +186,13 @@ pub fn recover_principal_registration_anchor(
         .last()
         .ok_or_else(|| protocol("historical registration prefix is empty"))?
         .clone();
-    let normalized_did_document = serde_json::from_value(
+    let normalized_did_document = serde_json::from_value::<arkret_wire::W3cDidDocument>(
         terminal
             .get("state")
             .ok_or_else(|| protocol("historical registration entry has no document"))?
             .clone(),
-    )?;
+    )?
+    .try_into()?;
     let anchor = PrincipalRegistrationAnchor::WebvhRegistration {
         registration_did_operation: Box::new(
             arkret_models_identity::DidOperationSubmitRequestBody {
@@ -232,7 +233,7 @@ fn control_key_digest(root_public_key_multibase: &str) -> Result<Hash> {
 
 #[cfg(test)]
 mod tests {
-    use arkret_models_identity::{DidDocument, DidOperationSubmitRequestBody};
+    use arkret_models_identity::{DidOperationSubmitRequestBody, W3cDidDocument};
     use arkret_signatures::webvh::{PrincipalInceptionInput, prepare_principal_inception};
     use chrono::{TimeZone, Utc};
     use ed25519_dalek::{SECRET_KEY_LENGTH, SigningKey};
@@ -268,13 +269,13 @@ mod tests {
             witness_policy: None,
         })
         .unwrap();
-        let document: DidDocument =
+        let document: W3cDidDocument =
             serde_json::from_value(prepared.log_entry["state"].clone()).unwrap();
         let anchor = PrincipalRegistrationAnchor::WebvhRegistration {
             registration_did_operation: Box::new(prepared.submit_body.clone()),
             log_entries: vec![entry_map(&prepared.log_entry)],
             witness_records: Vec::new(),
-            normalized_did_document: document,
+            normalized_did_document: document.try_into().unwrap(),
         };
         (
             anchor,
@@ -353,7 +354,10 @@ mod tests {
             registration_did_operation,
             log_entries,
             witness_records,
-            normalized_did_document: serde_json::from_value(state).unwrap(),
+            normalized_did_document: serde_json::from_value::<arkret_wire::W3cDidDocument>(state)
+                .unwrap()
+                .try_into()
+                .unwrap(),
         })
         .unwrap_err();
     }

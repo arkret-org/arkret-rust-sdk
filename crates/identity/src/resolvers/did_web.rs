@@ -7,7 +7,7 @@ use crate::*;
 /// Limited `did:web` resolver backed by explicitly registered documents.
 #[derive(Clone, Debug, Default)]
 pub struct DidWebResolver {
-    documents: BTreeMap<Did, DidDocument>,
+    documents: BTreeMap<Did, W3cDidDocument>,
 }
 
 /// Host-fetched `did:web` document response validated by the SDK.
@@ -25,7 +25,7 @@ impl DidWebResolver {
     }
 
     /// Register a limited `did:web` document.
-    pub fn insert(&mut self, document: DidDocument) -> Result<()> {
+    pub fn insert(&mut self, document: W3cDidDocument) -> Result<()> {
         if document.id.method() != "web" || did_web_document_url(&document.id).is_none() {
             return Err(IdentityError::Protocol(
                 "unsupported did:web form".to_owned(),
@@ -47,7 +47,7 @@ impl DidWebResolver {
         &mut self,
         did: &Did,
         response: DidWebDocumentHttpResponse,
-    ) -> Result<DidDocument> {
+    ) -> Result<W3cDidDocument> {
         let expected_url = Self::document_url(did)?;
         if response.url != expected_url {
             return Err(IdentityError::Protocol(
@@ -64,7 +64,7 @@ impl DidWebResolver {
                 "did:web document exceeds size limit".to_owned(),
             ));
         }
-        let document: DidDocument = serde_json::from_slice(&response.body)?;
+        let document: W3cDidDocument = serde_json::from_slice(&response.body)?;
         if &document.id != did {
             return Err(IdentityError::Protocol(
                 "did:web document id mismatch".to_owned(),

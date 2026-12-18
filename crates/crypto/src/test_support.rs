@@ -160,7 +160,7 @@ fn codec_anchor(
         },
     )
     .map_err(protocol)?;
-    let doc: arkret_wire::DidDocument =
+    let doc: arkret_wire::W3cDidDocument =
         serde_json::from_value(log.log_entry["state"].clone()).map_err(protocol)?;
     let account = match account {
         Some(account) => account,

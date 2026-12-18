@@ -149,11 +149,10 @@ fn current_transport_window_history_and_original_signature_are_independent_gates
     wrong.origin_resolution.service_kind = "push_gateway".into();
     assert!(verify(&wrong).is_err());
     let mut wrong = source;
-    wrong
-        .origin_resolution
-        .normalized_did_document
-        .raw_properties
-        .insert("assertionMethod".into(), serde_json::json!([]));
+    let mut projection =
+        serde_json::to_value(&wrong.origin_resolution.normalized_did_document).unwrap();
+    projection["assertion_methods"] = serde_json::json!([]);
+    wrong.origin_resolution.normalized_did_document = serde_json::from_value(projection).unwrap();
     assert!(verify(&wrong).is_err());
 }
 

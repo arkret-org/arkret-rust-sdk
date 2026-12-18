@@ -14,9 +14,9 @@ use arkret_models_crypto::{
     ForwardDeviceProjectionAttestationCore,
 };
 use arkret_models_identity::{
-    AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt, DidDocument,
+    AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
     ForwardAccountDeviceSignerEvidence, ResolutionMethodEvidenceBoundary,
-    ResolutionMethodHistoryEvidence, normalized_did_document_digest,
+    ResolutionMethodHistoryEvidence, W3cDidDocument, normalized_did_document_digest,
 };
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
@@ -453,7 +453,7 @@ fn evidence_and_resolution() -> (
     AuthenticatedServiceResolution,
 ) {
     let did = Did::new("did:web:station.example").unwrap();
-    let document: DidDocument = serde_json::from_value(json!({
+    let document: W3cDidDocument = serde_json::from_value(json!({
         "id": did,
         "verificationMethod": [],
         "service": [{
@@ -567,7 +567,7 @@ fn evidence_and_resolution() -> (
                     method_proofs: vec![],
                 },
             },
-            normalized_did_document: document,
+            normalized_did_document: document.try_into().unwrap(),
         },
     )
 }

@@ -4,14 +4,14 @@
 use arkret_models_crypto::RealmActorContentBackupRecipient;
 use arkret_wire::ActorId;
 
-use crate::{DidDocument, IdentityError, Result};
+use crate::{IdentityError, Result, W3cDidDocument};
 
 /// Check both the full target Actor and its independently accepted original
 /// document. This stronger contract is distinct from the document-only API.
 pub fn validate_realm_actor_content_backup_recipient_for_actor(
     actor: &ActorId,
     recipient: &RealmActorContentBackupRecipient,
-    accepted_document: &DidDocument,
+    accepted_document: &W3cDidDocument,
 ) -> Result<()> {
     let actor = actor.as_realm_actor_id().ok_or_else(|| {
         IdentityError::Protocol("native archive recipient requires a Realm actor".into())
@@ -26,7 +26,7 @@ pub fn validate_realm_actor_content_backup_recipient_for_actor(
 
 pub(crate) fn validate_recipient_document(
     recipient: &RealmActorContentBackupRecipient,
-    accepted_document: &DidDocument,
+    accepted_document: &W3cDidDocument,
 ) -> Result<()> {
     let invalid = || {
         IdentityError::Protocol(
@@ -504,7 +504,7 @@ pub fn verify_realm_actor_archive_inventory(
                                 "archive recipient native history terminal differs",
                             ));
                         }
-                        let document: DidDocument =
+                        let document: W3cDidDocument =
                             serde_json::from_value(verified.log.head_state)?;
                         if arkret_models_identity::normalized_did_document_digest(&document)?
                             != receipt.document_digest

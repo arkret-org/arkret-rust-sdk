@@ -86,7 +86,7 @@ impl OrganizationGovernance {
     }
 
     /// Read the same retained normalized extension, never a current service row.
-    pub fn from_document(document: &crate::DidDocument) -> Result<Option<Self>> {
+    pub fn from_document(document: &crate::W3cDidDocument) -> Result<Option<Self>> {
         Self::from_normalized(&crate::normalized_did_document(document)?)
     }
 
@@ -118,7 +118,7 @@ mod tests {
         let raw = json!({"id":"did:web:organization.example",
             "arkret_governance":{"delegations":[]},
             "vendorMetadata":{"opaque":["preserved", 7]}});
-        let document: crate::DidDocument = serde_json::from_value(raw.clone()).unwrap();
+        let document: crate::W3cDidDocument = serde_json::from_value(raw.clone()).unwrap();
         let normalized = crate::normalized_did_document(&document).unwrap();
         assert_eq!(
             normalized["extensions"],
@@ -127,14 +127,15 @@ mod tests {
                 {"name":"vendorMetadata", "value":raw["vendorMetadata"]}
             ])
         );
-        let projection: crate::DidDocument = serde_json::from_value(normalized.clone()).unwrap();
+        let projection: crate::NormalizedDidDocument =
+            serde_json::from_value(normalized.clone()).unwrap();
         assert_eq!(
             crate::normalized_did_document(&projection).unwrap(),
             normalized
         );
         let mut unknown = raw;
         unknown["arkret_governance"]["scope"] = json!("all");
-        let document: crate::DidDocument = serde_json::from_value(unknown).unwrap();
+        let document: crate::W3cDidDocument = serde_json::from_value(unknown).unwrap();
         assert!(crate::normalized_did_document(&document).is_err());
     }
 

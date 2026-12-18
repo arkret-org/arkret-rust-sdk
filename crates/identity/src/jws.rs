@@ -22,7 +22,7 @@ use arkret_signatures::PublicKeyMaterial;
 use arkret_wire::Did;
 use ed25519_dalek::VerifyingKey;
 
-use crate::{DidDocument, DidResolver};
+use crate::{DidResolver, W3cDidDocument};
 
 /// Typed failure reasons for the DID-resolution half of the detached-JWS
 /// verify pipeline ([`resolve_ed25519_pubkey`]).
@@ -115,7 +115,7 @@ pub fn resolve_ed25519_pubkey(
 /// exists so downstream services do not need to wrap a pinned document in a
 /// private one-shot [`DidResolver`] merely to reuse canonical key lookup.
 pub fn resolve_ed25519_pubkey_from_document(
-    document: &DidDocument,
+    document: &W3cDidDocument,
     verification_method: &str,
 ) -> Result<VerifyingKey, JwsVerifyError> {
     let did_str = document.id.as_str();
@@ -129,7 +129,7 @@ pub fn resolve_ed25519_pubkey_from_document(
     decode_ed25519_public_key_material(material)
 }
 
-/// Decode the Ed25519 verification material stored by [`crate::DidDocument`].
+/// Decode the Ed25519 verification material stored by [`crate::W3cDidDocument`].
 ///
 /// DID resolvers normalize `publicKeyMultibase` to the multibase string and
 /// `publicKeyJwk` to a JSON string. This helper accepts both forms so all SDK
@@ -189,7 +189,7 @@ mod tests {
     use ed25519_dalek::SigningKey;
 
     use super::*;
-    use crate::{DidDocument, IdentityError};
+    use crate::{IdentityError, W3cDidDocument};
 
     /// Minimal in-memory resolver used by the key-resolution tests. Holds a
     /// single `(did, public_key_material)` pair and surfaces it as a one-key
@@ -212,7 +212,7 @@ mod tests {
             }
             let mut verification_methods = BTreeMap::new();
             verification_methods.insert(format!("{}#k1", self.did), self.material.clone());
-            Ok(crate::ResolvedDid::proofless(DidDocument {
+            Ok(crate::ResolvedDid::proofless(W3cDidDocument {
                 id: self.did.clone(),
                 verification_methods,
                 also_known_as: Vec::new(),

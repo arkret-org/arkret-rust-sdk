@@ -10,7 +10,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::{DidDocument, IdentityError, Result};
+use crate::{IdentityError, Result, W3cDidDocument};
 
 const TRANSFER_DOMAIN: &[u8] = b"ak.realm_actor_content_backup_handover.v1\n";
 const CONFIRMATION_DOMAIN: &[u8] = b"ak.realm_actor_content_backup_handover_confirmation.v1\n";
@@ -53,7 +53,7 @@ pub fn sign_realm_actor_backup_handover_offer(
 
 fn verify_handover_offer_original(
     offer: &RealmActorContentBackupHandoverOffer,
-    accepted_new_service_document: &DidDocument,
+    accepted_new_service_document: &W3cDidDocument,
 ) -> Result<()> {
     offer.realm_actor_id.validate()?;
     offer.next_content_backup_recipient.validate()?;
@@ -88,7 +88,7 @@ fn verify_handover_offer_original(
 
 pub fn verify_realm_actor_backup_handover_offer(
     offer: &RealmActorContentBackupHandoverOffer,
-    accepted_original_service_document: &DidDocument,
+    accepted_original_service_document: &W3cDidDocument,
     evaluated_at: chrono::DateTime<chrono::Utc>,
 ) -> Result<()> {
     verify_handover_offer_original(offer, accepted_original_service_document)?;
@@ -331,7 +331,7 @@ impl PendingRealmActorBackupHandover {
     pub fn verify_confirmation(
         &self,
         confirmation: &RealmActorContentBackupHandoverConfirmation,
-        accepted_new_service_document: &DidDocument,
+        accepted_new_service_document: &W3cDidDocument,
     ) -> Result<()> {
         if confirmation.offer_digest != self.expected.offer_digest
             || confirmation.inventory_digest != self.expected.inventory_digest
@@ -374,7 +374,7 @@ impl PendingRealmActorBackupHandover {
 
 pub fn seal_realm_actor_backup_handover(
     offer: RealmActorContentBackupHandoverOffer,
-    accepted_new_service_document: &DidDocument,
+    accepted_new_service_document: &W3cDidDocument,
     manifest: RealmActorArchiveInventoryManifest,
     recipient_keys: Vec<RealmActorContentBackupPrivateRecipientKey>,
     evaluated_at: chrono::DateTime<chrono::Utc>,
@@ -416,8 +416,8 @@ pub fn seal_realm_actor_backup_handover(
 /// Trusted runtime inputs from two independent Service-document cuts. This is
 /// neither a wire carrier nor deserializable current authority.
 pub struct RealmActorBackupHandoverImportContext<'a> {
-    pub offer_original_document: &'a DidDocument,
-    pub confirmation_current_document: &'a DidDocument,
+    pub offer_original_document: &'a W3cDidDocument,
+    pub confirmation_current_document: &'a W3cDidDocument,
     pub confirmation_method: DidUrl,
     pub confirmation_signing_key: &'a SigningKey,
     pub confirmed_at: chrono::DateTime<chrono::Utc>,
@@ -655,7 +655,7 @@ mod tests {
         )
         .unwrap();
         let public: [u8; 32] = public.as_slice().try_into().unwrap();
-        let document: DidDocument = serde_json::from_value(serde_json::json!({
+        let document: W3cDidDocument = serde_json::from_value(serde_json::json!({
             "id":did,"verificationMethod":[{"id":method,"type":"Multikey","controller":did,
                 "publicKeyMultibase":arkret_canonical::ed25519_pubkey_to_did_key_multibase(&public)}],"assertionMethod":[method]
         })).unwrap();
@@ -698,7 +698,7 @@ mod tests {
     fn formal_offer_document() -> (
         serde_json::Value,
         RealmActorContentBackupSealedHandover,
-        DidDocument,
+        W3cDidDocument,
     ) {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../arkret/spec/v1/artifacts/fixtures/realm-actor-content-backup-fixture.json"
@@ -737,7 +737,7 @@ mod tests {
         verify_handover_offer_original(&sealed.offer, &original_document).unwrap();
         let current_key = SigningKey::from_bytes(&[93; 32]);
         let method = DidUrl::new(format!("{}#rotated-current", original_document.id)).unwrap();
-        let current_document: DidDocument = serde_json::from_value(serde_json::json!({
+        let current_document: W3cDidDocument = serde_json::from_value(serde_json::json!({
             "id":original_document.id,"verificationMethod":[{"id":method,"type":"Multikey","controller":original_document.id,
             "publicKeyMultibase":arkret_canonical::ed25519_pubkey_to_did_key_multibase(current_key.verifying_key().as_bytes())}],
             "assertionMethod":[method]

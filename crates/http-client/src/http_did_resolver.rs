@@ -25,9 +25,9 @@ use std::time::Duration;
 use arkret_egress_policy::OutboundPolicy;
 use arkret_egress_reqwest::EgressGuard;
 use arkret_identity::{
-    DID_WEB_MAX_DOCUMENT_BYTES, DidDocument, DidResolver, DidWebDocumentHttpResponse,
-    DidWebResolver, DidWebvhDocumentHttpResponse, DidWebvhLogHttpResponse, DidWebvhResolver,
-    ResolvedDid, ResolverFailMode, ResolverPolicy, verify_did_webvh_v1_chain_and_witness_bytes,
+    DID_WEB_MAX_DOCUMENT_BYTES, DidResolver, DidWebDocumentHttpResponse, DidWebResolver,
+    DidWebvhDocumentHttpResponse, DidWebvhLogHttpResponse, DidWebvhResolver, ResolvedDid,
+    ResolverFailMode, ResolverPolicy, W3cDidDocument, verify_did_webvh_v1_chain_and_witness_bytes,
 };
 use arkret_wire::Did;
 use chrono::{DateTime, Utc};
@@ -384,7 +384,7 @@ impl HttpDidResolver {
         Ok((content_type, body))
     }
 
-    async fn resolve_did_web(&self, did: &Did) -> Result<DidDocument> {
+    async fn resolve_did_web(&self, did: &Did) -> Result<W3cDidDocument> {
         let url = DidWebResolver::document_url(did)?;
         let (content_type, body) = self.fetch_bytes(&url, DID_WEB_MAX_DOCUMENT_BYTES).await?;
         let mut resolver = DidWebResolver::new();
@@ -635,8 +635,8 @@ impl DidResolver for HttpDidResolver {
 mod tests {
     use super::*;
 
-    fn document(did: Did) -> DidDocument {
-        DidDocument {
+    fn document(did: Did) -> W3cDidDocument {
+        W3cDidDocument {
             id: did,
             verification_methods: BTreeMap::new(),
             also_known_as: Vec::new(),

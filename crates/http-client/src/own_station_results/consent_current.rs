@@ -8,7 +8,7 @@ use arkret_models_collaboration::consent_operations::{
     ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody,
     HumanSelfConsentCurrentReadResponseBody, SelfConsentCurrentReadResponseBody,
 };
-use arkret_models_identity::{AuthenticatedServiceResolution, DidDocument};
+use arkret_models_identity::{AuthenticatedServiceResolution, W3cDidDocument};
 use arkret_wire::{
     AccountId, CommitStreamHead, CommittedEventView, Did, DidCoreId, EventId, GenesisGovernance,
     RealmId, ScopeRef, ServiceKind, StreamCommitAuthorityRef, StreamRef,
@@ -161,7 +161,7 @@ impl ConsentCurrentReadAuthority {
         Ok(())
     }
 
-    async fn current_document(&self, client: &OwnStationStateClient) -> Result<DidDocument> {
+    async fn current_document(&self, client: &OwnStationStateClient) -> Result<W3cDidDocument> {
         let locator = if let Some(did) = &self.service_did {
             did.clone()
         } else {
@@ -175,7 +175,7 @@ impl ConsentCurrentReadAuthority {
             if advertised.service_kind != "station" {
                 return Err(protocol("Consent authority locator is not a Station"));
             }
-            advertised.normalized_did_document.id
+            advertised.normalized_did_document.id.clone()
         };
         if arkret_wire::project_did_to_core_id(&locator)? != self.service_id {
             return Err(protocol("Consent authority locator names another service"));
@@ -190,7 +190,7 @@ impl ConsentCurrentReadAuthority {
                 "Consent authority current method state is not a Station",
             ));
         }
-        Ok(current.normalized_did_document)
+        Ok(current.normalized_did_document.to_w3c()?)
     }
 
     fn verify_human_self_outcome(
@@ -223,7 +223,7 @@ impl ConsentCurrentReadAuthority {
         &self,
         request: &ConsentCurrentReadRequestBody,
         outcome: &ConsentCurrentReadResponseBody,
-        current_document: &DidDocument,
+        current_document: &W3cDidDocument,
         now: DateTime<Utc>,
     ) -> Result<()> {
         if self
@@ -340,7 +340,7 @@ impl OwnStationStateClient {
         request: &ConsentCurrentReadRequestBody,
         registered_pcr: &RealmId,
         authority: &ConsentCurrentReadAuthority,
-        document: &DidDocument,
+        document: &W3cDidDocument,
     ) -> Result<
         BoundOwnStationResponse<ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody>,
     > {

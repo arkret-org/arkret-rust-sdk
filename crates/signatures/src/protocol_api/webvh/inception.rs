@@ -36,8 +36,8 @@ use arkret_models_identity::service_identity::{
     ServiceWebvhInceptionOperation, service_registration_local_id,
 };
 use arkret_models_identity::{
-    DidDocument, IdentityCreationControlProof, UnsignedIdentityCreationControlProof,
-    ValidatedRegistrationAnchor, normalized_did_document_digest,
+    IdentityCreationControlProof, UnsignedIdentityCreationControlProof,
+    ValidatedRegistrationAnchor, W3cDidDocument, normalized_did_document_digest,
 };
 use arkret_wire::{
     Base64UrlString, Did, DidBindingEvidenceKind, DidBindingEvidenceReceipt, DidBindingMethodProof,
@@ -515,7 +515,7 @@ pub fn verify_registration_did_evidence_draft(
             "registration evidence operation has no DID document state".to_owned(),
         )
     })?;
-    let document: DidDocument = serde_json::from_value(document.clone())
+    let document: W3cDidDocument = serde_json::from_value(document.clone())
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
     let document_digest = normalized_did_document_digest(&document)
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
@@ -574,7 +574,7 @@ pub fn sign_registration_did_evidence_draft(
             "registration evidence operation has no DID document state".to_owned(),
         )
     })?;
-    let document: DidDocument = serde_json::from_value(document.clone())
+    let document: W3cDidDocument = serde_json::from_value(document.clone())
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
     let document_digest = normalized_did_document_digest(&document)
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
@@ -1318,7 +1318,7 @@ pub fn prepare_principal_rotation(
 pub fn prepare_organization_rotation(
     input: &PrincipalRotationInput<'_>,
 ) -> Result<PreparedPrincipalRotation, WebvhInceptionError> {
-    let document: DidDocument = serde_json::from_value(input.state.clone())
+    let document: W3cDidDocument = serde_json::from_value(input.state.clone())
         .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
     document
         .validate()

@@ -35,7 +35,7 @@ pub trait IdentityReceiptExt {
     where
         Self: Sized;
     fn verify(&self, resolver: &dyn DidResolver) -> Result<()>;
-    fn verify_with_document(&self, document: &DidDocument) -> Result<()>;
+    fn verify_with_document(&self, document: &W3cDidDocument) -> Result<()>;
 }
 
 impl IdentityReceiptExt for IdentityReceipt {
@@ -104,14 +104,14 @@ impl IdentityReceiptExt for IdentityReceipt {
         verify_receipt_with_document(self, &document, &registry_did)
     }
 
-    fn verify_with_document(&self, document: &DidDocument) -> Result<()> {
+    fn verify_with_document(&self, document: &W3cDidDocument) -> Result<()> {
         verify_receipt_with_document(self, document, &document.id)
     }
 }
 
 fn verify_receipt_with_document(
     receipt: &IdentityReceipt,
-    document: &DidDocument,
+    document: &W3cDidDocument,
     registry_did: &Did,
 ) -> Result<()> {
     receipt.validate_proof_binding()?;

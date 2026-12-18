@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use arkret_models_identity::did_document::DidDocument;
+use arkret_models_identity::did_document::W3cDidDocument;
 use arkret_models_identity::{
     DidBindingEvidenceReceipt, ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence,
 };
@@ -758,7 +758,7 @@ impl AppletRegistrationEpochEvidence {
     }
 
     pub fn from_did_document(
-        document: &DidDocument,
+        document: &W3cDidDocument,
         method_version_evidence: AppletDidMethodVersionEvidence,
     ) -> Result<Self> {
         method_version_evidence.validate_for_did(&document.id)?;
@@ -798,7 +798,7 @@ impl AppletRegistrationEpochEvidence {
 
     pub fn validate_against_did_document(
         &self,
-        document: &DidDocument,
+        document: &W3cDidDocument,
     ) -> std::result::Result<(), AppletEpochEvidenceError> {
         if self.did != document.id {
             return Err(AppletEpochEvidenceError::DidCoreIdMismatch);
@@ -1235,7 +1235,7 @@ fn verification_method_controller_core(verification_method: &str) -> Result<DidC
     arkret_wire::project_did_to_core_id(&Did::new(controller)?).map_err(Into::into)
 }
 
-pub fn applet_document_digest(document: &DidDocument) -> Result<Hash> {
+pub fn applet_document_digest(document: &W3cDidDocument) -> Result<Hash> {
     arkret_models_identity::normalized_did_document_digest(document)
 }
 

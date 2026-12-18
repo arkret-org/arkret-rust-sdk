@@ -486,7 +486,7 @@ fn consent_production_verifier_rejects_bad_proof_nonce_method_key_pcr_and_genera
             .verify_outcome(&replay, &signed, document, now())
             .is_err()
     );
-    let mut without_relationship = document.clone();
+    let mut without_relationship = document.to_w3c().unwrap();
     without_relationship
         .raw_properties
         .remove("assertionMethod");

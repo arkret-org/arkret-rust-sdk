@@ -2,9 +2,9 @@
 
 use arkret_models_identity::{
     AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
-    DidBindingMethodProof, DidBindingMethodProofKind, DidBindingWitness, DidDocument,
-    PublicPrincipalResolution, ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence,
-    ServiceMethodState, ServiceResolutionProjection,
+    DidBindingMethodProof, DidBindingMethodProofKind, DidBindingWitness, PublicPrincipalResolution,
+    ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence, ServiceMethodState,
+    ServiceResolutionProjection, W3cDidDocument,
 };
 use arkret_wire::{Did, DidCoreId, Hash, WireError, project_did_to_core_id};
 use chrono::{DateTime, Utc};
@@ -92,7 +92,7 @@ pub fn verify_principal_locator(
 pub fn build_authenticated_webvh_service_resolution(
     service_id: DidCoreId,
     service_kind: String,
-    normalized_did_document: DidDocument,
+    normalized_did_document: W3cDidDocument,
     log_entries: Vec<Value>,
     witness_records: Vec<Value>,
     now: DateTime<Utc>,
@@ -106,7 +106,7 @@ pub fn build_authenticated_webvh_service_resolution(
         service_id,
         service_kind,
         method_history_evidence,
-        normalized_did_document,
+        normalized_did_document: normalized_did_document.try_into()?,
     };
     let expected_service_id = resolution.service_id.clone();
     verify_authenticated_service_resolution_history(&resolution, &expected_service_id, now)?;
@@ -117,7 +117,7 @@ pub fn build_authenticated_webvh_service_resolution(
 /// originals. This projection is not current authorization: callers must
 /// verify the history and independently establish their current source.
 pub fn build_webvh_method_history_evidence(
-    normalized_did_document: &DidDocument,
+    normalized_did_document: &W3cDidDocument,
     log_entries: Vec<Value>,
     witness_records: Vec<Value>,
 ) -> Result<ResolutionMethodHistoryEvidence> {
@@ -212,7 +212,7 @@ pub fn build_authenticated_did_key_service_resolution(
                 method_proofs: Vec::new(),
             },
         },
-        normalized_did_document: document,
+        normalized_did_document: document.try_into()?,
     };
     verify_authenticated_service_resolution_history(&resolution, &resolution.service_id, now)?;
     Ok(resolution)
@@ -222,7 +222,7 @@ pub fn build_authenticated_did_key_service_resolution(
 pub fn build_authenticated_did_web_service_resolution(
     service_id: DidCoreId,
     service_kind: String,
-    normalized_did_document: DidDocument,
+    normalized_did_document: W3cDidDocument,
     now: DateTime<Utc>,
 ) -> Result<AuthenticatedServiceResolution> {
     if normalized_did_document.id.method() != "web" {
@@ -253,7 +253,7 @@ pub fn build_authenticated_did_web_service_resolution(
                 method_proofs: Vec::new(),
             },
         },
-        normalized_did_document,
+        normalized_did_document: normalized_did_document.try_into()?,
     };
     resolution
         .validate_shape(&resolution.service_id, now)
@@ -333,7 +333,7 @@ pub fn verify_authenticated_service_resolution_history(
 pub fn verify_public_principal_resolution_history(
     resolution: &PublicPrincipalResolution,
     station_resolution: &AuthenticatedServiceResolution,
-    principal_document: &DidDocument,
+    principal_document: &W3cDidDocument,
     now: DateTime<Utc>,
 ) -> Result<arkret_models_identity::PrincipalResolutionProjection> {
     verify_authenticated_service_resolution_history(
@@ -460,7 +460,7 @@ pub fn verify_embedded_public_principal_resolution_history(
     now: DateTime<Utc>,
 ) -> Result<(
     arkret_models_identity::PrincipalResolutionProjection,
-    DidDocument,
+    W3cDidDocument,
 )> {
     let projection = &resolution.resolution_projection;
     let document = match &resolution.method_history_evidence {
@@ -525,7 +525,7 @@ pub fn authenticated_service_document_at(
     resolution: &AuthenticatedServiceResolution,
     expected_service_id: &DidCoreId,
     at: DateTime<Utc>,
-) -> Result<DidDocument> {
+) -> Result<W3cDidDocument> {
     verify_authenticated_service_resolution_history(resolution, expected_service_id, at)?;
     let did = &resolution.normalized_did_document.id;
     match &resolution.method_history_evidence {
@@ -553,7 +553,7 @@ pub fn authenticated_service_document_at(
 
 pub(crate) fn verify_webvh_history(
     did: &Did,
-    document: &DidDocument,
+    document: &W3cDidDocument,
     boundary: &ResolutionMethodEvidenceBoundary,
     evidence: &DidBindingEvidenceReceipt,
     log_entries: &[Value],
@@ -593,7 +593,7 @@ pub fn verify_endpoint_control_history(
     let last = log_entries
         .last()
         .ok_or_else(|| IdentityError::Protocol("empty endpoint history".into()))?;
-    let document: DidDocument = serde_json::from_value(last["state"].clone())?;
+    let document: W3cDidDocument = serde_json::from_value(last["state"].clone())?;
     if project_did_to_core_id(&document.id).map_err(|e| IdentityError::Protocol(e.to_string()))?
         != account.principal_id
     {
@@ -663,7 +663,7 @@ pub fn endpoint_update_key_at(
 
 fn verify_account_webvh_log(
     did: &Did,
-    document: &DidDocument,
+    document: &W3cDidDocument,
     boundary: &ResolutionMethodEvidenceBoundary,
     evidence: &DidBindingEvidenceReceipt,
     log_entries: &[Value],
@@ -742,7 +742,7 @@ fn verify_account_webvh_log(
             "WebVH signer evidence boundary or head mismatch".to_owned(),
         ));
     }
-    let head_document: DidDocument = serde_json::from_value(verified.log.head_state.clone())
+    let head_document: W3cDidDocument = serde_json::from_value(verified.log.head_state.clone())
         .map_err(|error| {
             IdentityError::Protocol(format!("invalid WebVH head document: {error}"))
         })?;
@@ -806,7 +806,7 @@ fn history_head(entry: &Value) -> Result<String> {
         .map_err(|error| IdentityError::Protocol(error.to_string()))
 }
 
-fn require_same_document(expected: &DidDocument, actual: &DidDocument) -> Result<()> {
+fn require_same_document(expected: &W3cDidDocument, actual: &W3cDidDocument) -> Result<()> {
     let expected = arkret_canonical::canonical_json_bytes(
         &arkret_models_identity::normalized_did_document(expected).map_err(wire)?,
     )

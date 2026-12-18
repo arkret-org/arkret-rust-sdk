@@ -1,8 +1,8 @@
 //! Principal projection attestation signing and verification.
 
 use arkret_models_identity::{
-    DidDocument, PrincipalResolutionProjectionAttestation,
-    PrincipalResolutionProjectionAttestationCore, PublicPrincipalResolution,
+    PrincipalResolutionProjectionAttestation, PrincipalResolutionProjectionAttestationCore,
+    PublicPrincipalResolution, W3cDidDocument,
 };
 use arkret_wire::{Did, DidCoreId, DidUrl, ProtocolSignature};
 use chrono::{DateTime, Utc};
@@ -39,7 +39,7 @@ pub fn sign_principal_resolution_projection_attestation(
 /// verifies under some other key is not evidence about this account.
 pub fn verify_public_principal_resolution(
     resolution: &PublicPrincipalResolution,
-    station_document: &DidDocument,
+    station_document: &W3cDidDocument,
     now: DateTime<Utc>,
 ) -> arkret_wire::Result<VerifyingKey> {
     resolution.validate_attestation_binding()?;
@@ -88,7 +88,7 @@ pub fn verify_full_to_core_binding(
 /// service DID document. This does not resolve or establish that document's trust.
 pub fn verify_service_payload_proof(
     expected_service_id: &DidCoreId,
-    document: &DidDocument,
+    document: &W3cDidDocument,
     proof: &arkret_wire::PayloadProof,
     binding_bytes: &[u8],
 ) -> arkret_wire::Result<VerifyingKey> {
@@ -130,7 +130,7 @@ fn placeholder_proof(
 }
 
 fn verify_document_signature(
-    document: &DidDocument,
+    document: &W3cDidDocument,
     proof: &ProtocolSignature,
     signing_bytes: &[u8],
     invalid_message: &str,
@@ -154,7 +154,7 @@ fn verify_document_signature(
     Ok(key)
 }
 
-fn lookup_key_material(document: &DidDocument, method: &DidUrl) -> arkret_wire::Result<String> {
+fn lookup_key_material(document: &W3cDidDocument, method: &DidUrl) -> arkret_wire::Result<String> {
     let full = method.as_str();
     let fragment = full
         .split_once('#')
@@ -182,7 +182,7 @@ fn lookup_key_material(document: &DidDocument, method: &DidUrl) -> arkret_wire::
         })
 }
 
-fn require_assertion_method(document: &DidDocument, method: &DidUrl) -> arkret_wire::Result<()> {
+fn require_assertion_method(document: &W3cDidDocument, method: &DidUrl) -> arkret_wire::Result<()> {
     let methods = document
         .raw_properties
         .get("assertionMethod")

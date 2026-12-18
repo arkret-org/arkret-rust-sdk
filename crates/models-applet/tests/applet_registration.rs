@@ -11,7 +11,7 @@ use arkret_models_applet::{
     AppletTransactionResponseBody, AppletWireNamespaces, DetachedProof, E2eeEffect,
     HttpMessageSignatureAlgorithm, WebhookSignaturePolicy, WidgetEffect,
 };
-use arkret_models_identity::DidDocument;
+use arkret_models_identity::W3cDidDocument;
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_wire::{
     ActorId, AppletId, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId, Hash,
@@ -116,7 +116,7 @@ fn committed_ref(stream_ref: StreamRef, seed: u8, stream_position: u64) -> Commi
 }
 
 fn sample_epoch_evidence(service_id: &DidCoreId) -> AppletRegistrationEpochEvidence {
-    let document = DidDocument::new(
+    let document = W3cDidDocument::new(
         did(service_id.as_str().rsplit(':').next().unwrap()),
         "key-1",
         "z6MkrJVnaZkeF7EsnJQ9xQY4bqG9tbeFqTzL7uTVs11FwUjT",
@@ -456,7 +456,7 @@ fn registration_epoch_evidence_rejects_rotation_swap_and_empty_key_set() {
     let mut package = package_with_required_fields();
     let did = did("slackbridge");
     let key_ref = package.webhook_signature_policy.key_ref.to_string();
-    let old_document = DidDocument::new(
+    let old_document = W3cDidDocument::new(
         did.clone(),
         key_ref.clone(),
         r#"{"crv":"Ed25519","kty":"OKP","x":"old"}"#,
@@ -478,7 +478,7 @@ fn registration_epoch_evidence_rejects_rotation_swap_and_empty_key_set() {
     package.validate_with_epoch_evidence(&old_evidence).unwrap();
     let old_epoch = package.registration_epoch.clone();
 
-    let rotated_document = DidDocument::new(
+    let rotated_document = W3cDidDocument::new(
         did,
         key_ref,
         r#"{"crv":"Ed25519","kty":"OKP","x":"rotated"}"#,
@@ -529,7 +529,7 @@ fn registration_epoch_evidence_rejects_rotation_swap_and_empty_key_set() {
 #[test]
 fn registration_epoch_evidence_rejects_deactivated_and_swapped_did() {
     let package = package_with_required_fields();
-    let mut document = DidDocument::new(
+    let mut document = W3cDidDocument::new(
         did("slackbridge"),
         package.webhook_signature_policy.key_ref.to_string(),
         r#"{"crv":"Ed25519","kty":"OKP","x":"active"}"#,
@@ -553,7 +553,7 @@ fn registration_epoch_evidence_rejects_deactivated_and_swapped_did() {
     );
     assert!(AppletRegistrationEpochEvidence::from_did_document(&document, method_version).is_err());
 
-    let other_document = DidDocument::new(
+    let other_document = W3cDidDocument::new(
         did("other-service"),
         "#key-1",
         r#"{"crv":"Ed25519","kty":"OKP","x":"other"}"#,

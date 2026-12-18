@@ -37,7 +37,7 @@ pub mod applet_revoke_mode;
 pub mod authored_event;
 pub mod authority_commit;
 pub mod did_document;
-pub use did_document::{DidDocument, normalized_did_document};
+pub use did_document::{NormalizedDidDocument, W3cDidDocument, normalized_did_document};
 pub mod organization_governance;
 pub use organization_governance::OrganizationGovernance;
 pub mod endpoint_auth;

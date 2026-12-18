@@ -71,7 +71,7 @@ fn candidate() -> (RealmActorCreatePayload, Ed25519PayloadSigner) {
         content_backup_public_key: &[9; 32],
     })
     .unwrap();
-    let document: DidDocument =
+    let document: W3cDidDocument =
         serde_json::from_value(inception.log_entry["state"].clone()).unwrap();
     let head = canonical_sha256(&inception.log_entry).unwrap();
     let evidence = ResolutionMethodHistoryEvidence::WebvhLog {
@@ -222,7 +222,7 @@ fn manager_handover_requires_two_native_rotations_new_control_and_service_accept
     append(&mut entries, &state, 47, 48, 3);
     let service_did = Did::new("did:web:receiving.example").unwrap();
     let service_method = DidUrl::new(format!("{service_did}#service")).unwrap();
-    let service: DidDocument = serde_json::from_value(json!({
+    let service: W3cDidDocument = serde_json::from_value(json!({
         "id":service_did,"verificationMethod":[{"id":service_method,"type":"Multikey",
         "controller":service_did,"publicKeyMultibase":multibase(56)}],
         "assertionMethod":[service_method],
@@ -230,7 +230,7 @@ fn manager_handover_requires_two_native_rotations_new_control_and_service_accept
     .unwrap();
     let payload_for = |entries: &[serde_json::Value]| {
         let terminal = entries.last().unwrap();
-        let document: DidDocument = serde_json::from_value(terminal["state"].clone()).unwrap();
+        let document: W3cDidDocument = serde_json::from_value(terminal["state"].clone()).unwrap();
         let head = canonical_sha256(terminal).unwrap();
         let evidence = ResolutionMethodHistoryEvidence::WebvhLog {
             boundary: ResolutionMethodEvidenceBoundary {
@@ -342,7 +342,7 @@ fn creation_recipient_requires_original_key_agreement_even_with_valid_control_si
     let (candidate, _) = candidate();
     let at = candidate.control_signature.created_at;
     arkret_identity::verify_realm_actor_initial_resolution(&candidate, at).unwrap();
-    let document: DidDocument = serde_json::from_value(
+    let document: W3cDidDocument = serde_json::from_value(
         candidate.method_history_evidence.webvh_material().1[0]["state"].clone(),
     )
     .unwrap();
@@ -667,7 +667,7 @@ fn recovery_plan() -> (
         )
         .unwrap()
     );
-    let document: DidDocument = serde_json::from_value(state).unwrap();
+    let document: W3cDidDocument = serde_json::from_value(state).unwrap();
     let published = ResolutionMethodHistoryEvidence::WebvhLog {
         boundary: ResolutionMethodEvidenceBoundary {
             from_method_history_head: creation.initial_resolution.method_history_head.clone(),

@@ -64,7 +64,9 @@ pub use arkret_models_identity::primary_handle::{
     claim_digest, render_mention, render_subject, select_primary_handle,
     select_primary_handle_string,
 };
-pub use arkret_models_identity::{DID_WEB_MAX_DOCUMENT_BYTES, DidDocument, HandleAttestation};
+pub use arkret_models_identity::{
+    DID_WEB_MAX_DOCUMENT_BYTES, HandleAttestation, NormalizedDidDocument, W3cDidDocument,
+};
 pub(crate) use arkret_wire::{DidUrl, Event, Hash, ProducerEventProof};
 // DID-P0-B: flat re-exports of the verified-binding surface, so downstream
 // repos consume one shared model (`arkret_identity::VerifiedDidBinding`, or

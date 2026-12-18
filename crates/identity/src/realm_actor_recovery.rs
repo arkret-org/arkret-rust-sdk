@@ -8,7 +8,7 @@ use arkret_wire::{ActorId, AppletId, DetachedSignatureContext, DidCoreId, DidUrl
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use crate::{DidDocument, DidVerificationRelationship, IdentityError, Result};
+use crate::{DidVerificationRelationship, IdentityError, Result, W3cDidDocument};
 
 fn invalid(message: impl std::fmt::Display) -> IdentityError {
     IdentityError::Protocol(format!("signature_invalid: {message}"))
@@ -23,7 +23,7 @@ pub fn verify_realm_actor_native_history(
     entries: &[Value],
     control_method: &DidUrl,
     at: DateTime<Utc>,
-) -> Result<DidDocument> {
+) -> Result<W3cDidDocument> {
     let subject = actor
         .as_realm_actor_id()
         .ok_or_else(|| invalid("Realm actor required"))?;
@@ -86,7 +86,7 @@ pub fn verify_realm_actor_native_history(
         all_commitments.extend(next.iter().cloned());
     }
     for entry in &log.entries {
-        let document: DidDocument = serde_json::from_value(entry.state.clone())?;
+        let document: W3cDidDocument = serde_json::from_value(entry.state.clone())?;
         document.validate()?;
         // Decode every operational key, including JWK representations. A textual
         // search for multibase would miss the same native key encoded as a JWK.
@@ -108,7 +108,7 @@ pub fn verify_realm_actor_native_history(
             }
         }
     }
-    let document: DidDocument = serde_json::from_value(log.head_state)?;
+    let document: W3cDidDocument = serde_json::from_value(log.head_state)?;
     crate::validate_verification_method_relationship(
         &document,
         control_method,
@@ -178,7 +178,7 @@ pub fn verify_realm_actor_recovery_plan(
     payload: &RealmActorRecoveryBeginPayload,
     created_at: DateTime<Utc>,
     accepted_at: DateTime<Utc>,
-) -> Result<DidDocument> {
+) -> Result<W3cDidDocument> {
     if current.did != payload.next_resolution.did
         || payload.next_control_method_kid == *current_method
         || payload.expires_at <= accepted_at
@@ -220,7 +220,7 @@ pub fn verify_realm_actor_recovery_plan(
         &payload.method_history_evidence.witness_records,
         anchor,
     )?;
-    let old_document: DidDocument = serde_json::from_value(entries[anchor]["state"].clone())?;
+    let old_document: W3cDidDocument = serde_json::from_value(entries[anchor]["state"].clone())?;
     let old_key =
         crate::public_key_material_from_document(&old_document, current_method).map_err(invalid)?;
     let new_key =
@@ -266,7 +266,7 @@ pub fn verify_realm_actor_recovery_publication(
     begin: &RealmActorRecoveryBeginPayload,
     published: &AppletManagedActorMethodHistoryEvidence,
     accepted_at: DateTime<Utc>,
-) -> Result<DidDocument> {
+) -> Result<W3cDidDocument> {
     published.validate_shape()?;
     let (receipt, entries, records) = published.webvh_material();
     if entries != begin.method_history_evidence.log_entries {

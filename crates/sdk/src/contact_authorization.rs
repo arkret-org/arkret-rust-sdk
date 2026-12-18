@@ -14,7 +14,7 @@ use arkret_models_collaboration::contact_operations::{
     ContactScope, PeerContactSubmitRequestBody, RequestAcceptanceReceipt,
 };
 use arkret_models_collaboration::events_payloads::contact::ContactRequestedPayload;
-use arkret_models_identity::{DidDocument, DidMethodUri};
+use arkret_models_identity::{DidMethodUri, W3cDidDocument};
 use arkret_wire::{DetachedObjectSignature, DidCoreId, Event, EventId, EventKind, Hash};
 use chrono::{DateTime, Utc};
 
@@ -878,7 +878,7 @@ fn verify_source_signature_at(
     let point =
         arkret_signatures::webvh::validate_webvh_history_at(&did, &history.entries, effective_at)
             .map_err(invalid)?;
-    let document: DidDocument = serde_json::from_value(point.document).map_err(invalid)?;
+    let document: W3cDidDocument = serde_json::from_value(point.document).map_err(invalid)?;
     arkret_identity::validate_verification_method_relationship(
         &document,
         &signature.verification_method,

@@ -32,7 +32,7 @@ use arkret_wire::{Did, DidUrl, Hash, TrustDomainId};
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::DidDocument;
+use crate::W3cDidDocument;
 use crate::binding::{
     DidBindingPurpose, DidBindingStatus, VerifiedDidBinding, VerifiedDidBindingKey,
     document_canonical_digest,
@@ -81,7 +81,7 @@ pub enum BindingStoreError {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AcceptedDidBinding {
     binding: VerifiedDidBinding,
-    document: DidDocument,
+    document: W3cDidDocument,
     evidence_receipt: DidBindingEvidenceReceipt,
 }
 
@@ -91,7 +91,7 @@ pub struct AcceptedDidBinding {
 #[serde(deny_unknown_fields)]
 struct AcceptedDidBindingWire {
     binding: VerifiedDidBinding,
-    document: DidDocument,
+    document: W3cDidDocument,
     evidence_receipt: DidBindingEvidenceReceipt,
 }
 
@@ -121,7 +121,7 @@ impl AcceptedDidBinding {
     /// canonical receipt exists to prevent.
     pub fn new(
         binding: VerifiedDidBinding,
-        document: DidDocument,
+        document: W3cDidDocument,
         evidence_receipt: DidBindingEvidenceReceipt,
     ) -> Result<Self, BindingStoreError> {
         if &document.id != binding.did() {
@@ -160,7 +160,7 @@ impl AcceptedDidBinding {
     }
 
     /// The pinned DID document the binding was accepted against.
-    pub fn document(&self) -> &DidDocument {
+    pub fn document(&self) -> &W3cDidDocument {
         &self.document
     }
 
@@ -586,8 +586,8 @@ mod tests {
         Did::new("did:webvh:z6mkfixture:store.example".to_owned()).expect("valid did")
     }
 
-    fn document_for(did: &Did, fragment: &str) -> DidDocument {
-        DidDocument {
+    fn document_for(did: &Did, fragment: &str) -> W3cDidDocument {
+        W3cDidDocument {
             id: did.clone(),
             verification_methods: BTreeMap::from([(
                 format!("{did}#{fragment}"),
@@ -726,7 +726,7 @@ mod tests {
         let json = serde_json::to_string(&accepted).expect("serialize");
         let restored: AcceptedDidBinding = serde_json::from_str(&json).expect("deserialize");
 
-        // `DidDocument` re-materializes `raw_properties` on the way back in;
+        // `W3cDidDocument` re-materializes `raw_properties` on the way back in;
         // equality is over the normalized projection, so the round trip is
         // `==` and the pairing invariant survives: the restored document still
         // hashes to the pinned digest — which `AcceptedDidBinding::new` just
@@ -748,9 +748,8 @@ mod tests {
         let fixture = Fixture::new();
         let accepted = fixture.accepted();
         let mut value = serde_json::to_value(&accepted).expect("serialize");
-        value["document"]["verification_methods"] = serde_json::json!({
-            format!("{}#key-1", fixture.did): "z6MkAttackerControlledKeyMaterialValue00000000",
-        });
+        value["document"]["verificationMethod"][0]["publicKeyMultibase"] =
+            serde_json::json!("z6MkAttackerControlledKeyMaterialValue00000000");
 
         let error = serde_json::from_value::<AcceptedDidBinding>(value).unwrap_err();
         assert!(

@@ -5,8 +5,8 @@
 use arkret_models_applet::applet_installation_authority::AppletCommittedEvent;
 use arkret_models_identity::{
     AccountDeviceSignerEvidence, AuthenticatedServiceResolution, DidBindingEvidenceKind,
-    DidBindingEvidenceReceipt, DidDocument, ResolutionMethodEvidenceBoundary,
-    ResolutionMethodHistoryEvidence, normalized_did_document_digest,
+    DidBindingEvidenceReceipt, ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence,
+    W3cDidDocument, normalized_did_document_digest,
 };
 use arkret_wire::{ActorId, DeviceId, Did, DidCoreId};
 use serde_json::{Value, json};
@@ -65,7 +65,7 @@ fn original_device_pair() -> AppletCommittedEvent {
         .unwrap()
         .0;
     let did = Did::new(controller).unwrap();
-    let document: DidDocument = serde_json::from_value(json!({
+    let document: W3cDidDocument = serde_json::from_value(json!({
         "id":did, "verificationMethod":[],
         "service":[{"id":format!("{controller}#service"),"type":"ArkretService",
             "service_kind":"station","serviceEndpoint":"https://station.example/"}]
@@ -92,7 +92,7 @@ fn original_device_pair() -> AppletCommittedEvent {
             log_entries: vec![],
             witness_records: vec![],
         },
-        normalized_did_document: document,
+        normalized_did_document: document.try_into().unwrap(),
     };
     // Event and Commit remain the exact formal transcript bytes, including
     // its signer-fact digest. The regular root is independently signed above;

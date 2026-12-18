@@ -12,7 +12,7 @@ use arkret_wire::{
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use crate::{DidDocument, IdentityError, Result};
+use crate::{IdentityError, Result, W3cDidDocument};
 
 /// Process-local verified authority, never a caller-selected or serialized flag.
 #[derive(Clone, Debug)]
@@ -53,7 +53,7 @@ fn control_key(
     holder: &AccountId,
     method: &DidUrl,
 ) -> Result<PublicKeyMaterial> {
-    let document: DidDocument = serde_json::from_value(point.document.clone())?;
+    let document: W3cDidDocument = serde_json::from_value(point.document.clone())?;
     if arkret_wire::project_did_to_core_id(&document.id)? != holder.principal_id {
         return Err(signature("control state names another organization"));
     }
@@ -201,7 +201,7 @@ pub fn verify_organization_pcr_genesis_authority(
             "initial resolution does not bind Event-time native history",
         ));
     }
-    let document: DidDocument = serde_json::from_value(point.document.clone())?;
+    let document: W3cDidDocument = serde_json::from_value(point.document.clone())?;
     let governance = OrganizationGovernance::from_document(&document)?;
     let authorization_ref = DidUrl::new(
         event
@@ -211,7 +211,7 @@ pub fn verify_organization_pcr_genesis_authority(
             .as_str(),
     )
     .map_err(signature)?;
-    let accepting_document: DidDocument = serde_json::from_value(accepting_point.document)?;
+    let accepting_document: W3cDidDocument = serde_json::from_value(accepting_point.document)?;
     let accepting_governance = OrganizationGovernance::from_document(&accepting_document)?;
     let threshold = accepting_governance
         .as_ref()
@@ -381,7 +381,7 @@ pub fn verify_organization_genesis_signer_fact(
     else {
         return Err(signature("Org source has no complete native history"));
     };
-    let terminal: DidDocument = serde_json::from_value(
+    let terminal: W3cDidDocument = serde_json::from_value(
         log_entries
             .last()
             .and_then(|entry| entry.get("state"))
@@ -552,7 +552,7 @@ pub fn verify_organization_pcr_genesis_source(
                 ));
             }
         };
-    let terminal: DidDocument = serde_json::from_value(
+    let terminal: W3cDidDocument = serde_json::from_value(
         entries
             .last()
             .and_then(|entry| entry.get("state"))
@@ -687,7 +687,7 @@ pub fn verify_organization_pcr_governance_change_authority(
     }
     let current = arkret_signatures::webvh::validate_webvh_history_at(&did, entries, accepted_at)
         .map_err(signature)?;
-    let document: DidDocument = serde_json::from_value(current.document)?;
+    let document: W3cDidDocument = serde_json::from_value(current.document)?;
     let policy = OrganizationGovernance::from_document(&document)?;
     let FiniteVotes { methods, eligible } = finite_votes(
         submission,
