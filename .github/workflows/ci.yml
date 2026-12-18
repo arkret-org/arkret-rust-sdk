@@ -283,7 +283,10 @@ jobs:
           toolchain: "1.99"
       - uses: Swatinem/rust-cache@v2
       - run: python tools/check-publish-order.py
-      - run: cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked --no-verify
+      - name: Verify normalized packages in a fresh Cargo registry
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/sdk-package-${{ github.run_id }}-${{ github.run_attempt }}
+        run: cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
 
   spec-drift:
     name: spec artifact drift report

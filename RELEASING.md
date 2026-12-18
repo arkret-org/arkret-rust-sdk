@@ -90,7 +90,7 @@ cargo check --workspace --all-features
 cargo clippy --all-features --all-targets -- -D warnings
 cargo test --all-features
 python tools/check-publish-order.py
-cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked --no-verify
+CARGO_TARGET_DIR="$(mktemp -d)" cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
 cargo doc --no-deps --all-features --workspace
 cargo deny check --config .deny.toml
 cargo audit --deny warnings --ignore RUSTSEC-2026-0124
@@ -105,21 +105,18 @@ package that is present in `Cargo.lock` but has no current upstream upgrade
 path: `RUSTSEC-2026-0124` is the optional `hpke-rs-libcrux` backend recorded in
 the lockfile while Arkret uses the RustCrypto HPKE backend.
 
-Local package checks produce source archives without a release lockfile. The
-private conformance crates are not packaged, and schema/model test dependencies
-form a development-only cycle. Cargo cannot resolve that cycle against crates.io
-before the workspace has been published. This check still validates normalized
-manifests and archive contents; native checks and tests validate the locked
-workspace dependency graph separately.
+Local package checks build each normalized archive against Cargo's temporary
+workspace registry, excluding the two private conformance packages and the
+workspace lockfile. Use a new package target directory for each verification:
+Cargo may otherwise reuse a cached first-party package with the same version
+from an earlier temporary registry. The release job archives the verified
+crates together with the exact, locked SDK workspace and matching specification.
 
-The existing pinned OpenMLS Git dependency also provides historical
-KeyPackage and accepted-tree validation APIs that the crates.io OpenMLS
-0.9.2 release does not expose. Cargo normalizes Git dependencies to registry
-versions when packaging, so `cargo package` with verification enabled fails
-when it reaches `arkret-mls`. A standalone crates.io release requires
-compatible published OpenMLS APIs before it can preserve historical MLS
-validation. The source-package workflow uses the locked Git dependency
-graph for its separately enforced build and test gates.
+OpenMLS 0.10.0-rc.3 exposes explicit historical-time and accepted-tree lifetime
+policies in its published API. The SDK uses those APIs to retain authenticated
+historical validation while resolving the same OpenMLS dependencies from the
+registry during package verification. The locked source archive is verified
+separately with the complete workspace and all features.
 
 ## Compatibility notes
 
