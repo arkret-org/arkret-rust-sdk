@@ -350,11 +350,6 @@ impl StreamCommit {
         Ok(crate::canonical::canonical_json_bytes(&body)?)
     }
 
-    /// Compatibility name for the one canonical content-address verifier.
-    pub fn verify_commit_id_matches_content(&self) -> Result<()> {
-        self.validate_content_address()
-    }
-
     pub fn validate_shape(&self) -> Result<()> {
         if self.stream_position > 9_007_199_254_740_991 {
             return Err(WireError::Protocol(

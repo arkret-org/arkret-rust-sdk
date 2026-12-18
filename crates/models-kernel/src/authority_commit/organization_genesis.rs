@@ -127,7 +127,7 @@ impl OrganizationGenesisSignerFact {
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         full.validate_shape()?;
-        full.commit.verify_commit_id_matches_content()?;
+        full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
         let genesis: crate::events_payloads::realm::RealmCreatePayload =
             serde_json::from_value(serde_json::to_value(&full.event.payload)?)?;

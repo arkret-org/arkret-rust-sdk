@@ -1,5 +1,5 @@
 use arkret_wire::{
-    AccountId, ActorId, Audience, CriticalExtension, DidCoreId, DidUrl, Hash, ProducerEventProof,
+    AccountId, ActorId, Audience, DidCoreId, DidUrl, Hash, ProducerEventProof,
     ProofBindingRequirements, RealmId,
 };
 use chrono::Utc;
@@ -291,34 +291,6 @@ fn event_validate_proof_bindings_with_context_requires_cross_domain_binding() {
             )
             .is_ok()
     );
-}
-
-#[test]
-fn critical_extension_uses_spec_extension_scope_field() {
-    let extension: CriticalExtension = serde_json::from_value(json!({
-        "id": "ak.feature.policy_gate.v1",
-        "extension_scope": "payload",
-        "schema_ref": "ak.schema.policy.v1",
-        "profile_ref": "ak.profile.policy.v1",
-        "parameters": {"mode": "strict"},
-        "material_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "evidence_ref": "ak:event:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9",
-        "fail_closed": true
-    }))
-    .unwrap();
-
-    assert_eq!(extension.extension_scope, "payload");
-    let value = serde_json::to_value(extension).unwrap();
-    assert_eq!(value["extension_scope"], "payload");
-    assert!(value.get("scope").is_none());
-
-    let error = serde_json::from_value::<CriticalExtension>(json!({
-        "id": "ak.feature.policy_gate.v1",
-        "scope": "payload",
-        "fail_closed": true
-    }))
-    .unwrap_err();
-    assert!(error.to_string().contains("scope"), "{error}");
 }
 
 #[test]

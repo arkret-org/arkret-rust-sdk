@@ -1,6 +1,6 @@
 {
   "summary": {
-    "total": 456,
+    "total": 453,
     "scope": {
       "repositories": [
         "arkret-rust-sdk",
@@ -58,7 +58,7 @@
       "identity": 6,
       "inkson": 18,
       "models-applet": 4,
-      "models-collaboration": 24,
+      "models-collaboration": 23,
       "models-crypto": 3,
       "models-discovery": 3,
       "models-identity": 11,
@@ -71,38 +71,35 @@
       "signatures": 18,
       "storage": 57,
       "storage-postgres": 1,
-      "wire": 12
+      "wire": 11
     },
     "by_category": {
       "closed_dispatch": 2,
-      "json_authoring": 103,
+      "json_authoring": 102,
       "json_path_mutation": 77,
       "paired_api": 12,
-      "public_value_field": 262
+      "public_value_field": 260
     },
     "by_classification": {
-      "closed_discriminated": 1,
       "independent": 11,
       "internal_or_fixture": 20,
       "open_json": 43,
-      "polymorphic_boundary": 381
+      "polymorphic_boundary": 379
     },
     "by_lifecycle": {
-      "pending_migration": 1,
-      "retained_boundary": 455
+      "retained_boundary": 453
     },
     "by_decision": {
-      "closed": 1,
       "independent": 13,
       "open": 43,
-      "raw": 399
+      "raw": 397
     },
     "by_owner_repository": {
-      "arkret-rust-sdk": 160,
+      "arkret-rust-sdk": 158,
       "bridges": 4,
       "coauth": 35,
       "codmin": 1,
-      "coland": 199,
+      "coland": 198,
       "flagon": 1,
       "floria": 9,
       "garth": 3,
@@ -113,7 +110,7 @@
       "open_json": 3,
       "open_json_container": 4,
       "open_map": 37,
-      "unknown": 407
+      "unknown": 404
     }
   },
   "entries": [
@@ -3868,31 +3865,6 @@
       "evidence": "public Vec<Value> field"
     },
     {
-      "finding": "crates/models-collaboration/src/event_query.rs::EventsQueryPostRequestBody.filters",
-      "category": "public_value_field",
-      "rust_field": "crates/models-collaboration/src/event_query.rs::EventsQueryPostRequestBody.filters",
-      "crate": "models-collaboration",
-      "file": "crates/models-collaboration/src/event_query.rs",
-      "path": "crates/models-collaboration/src/event_query.rs",
-      "owner": "EventsQueryPostRequestBody",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "EventsQueryPostRequestBody.filters",
-      "field": "filters",
-      "discriminator": null,
-      "data_field": "filters",
-      "rust_type": "Option<BTreeMap<String, Value>>",
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<BTreeMap<String, Value>>",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public Option<BTreeMap<String, Value>> field"
-    },
-    {
       "finding": "crates/models-collaboration/src/events_payloads/generated/account_data_contracts.rs::AccountDataSetPayload.encrypted_payload",
       "category": "public_value_field",
       "rust_field": "crates/models-collaboration/src/events_payloads/generated/account_data_contracts.rs::AccountDataSetPayload.encrypted_payload",
@@ -6018,31 +5990,6 @@
       "evidence": "public BTreeMap<String, Value> field"
     },
     {
-      "finding": "crates/wire/src/primitives.rs::CriticalExtension.parameters",
-      "category": "public_value_field",
-      "rust_field": "crates/wire/src/primitives.rs::CriticalExtension.parameters",
-      "crate": "wire",
-      "file": "crates/wire/src/primitives.rs",
-      "path": "crates/wire/src/primitives.rs",
-      "owner": "CriticalExtension",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "CriticalExtension.parameters",
-      "field": "parameters",
-      "discriminator": null,
-      "data_field": "parameters",
-      "rust_type": "Option<BTreeMap<String, Value>>",
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<BTreeMap<String, Value>>",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public Option<BTreeMap<String, Value>> field"
-    },
-    {
       "finding": "crates/wire/src/problem_details.rs::Problem.extensions",
       "category": "public_value_field",
       "rust_field": "crates/wire/src/problem_details.rs::Problem.extensions",
@@ -7191,31 +7138,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary.",
       "evidence": "json!({ \"principal_id\": \"ak:did_core:web:alice.example\", \"device_id\": \"ak:device:01904100-0000-7000-8000-000000000001\", \"proof\": { \"proof_kind\": \"did_bound_signature\", \"challenge\": \"challenge-01js0000000000000000000000\", \"request_canonical_digest\": \"sha256:7e4f3a0b6f0d0f3d9f8c..."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/state/authority_forward/capture_host.rs::forward:aa77bc35d72bc54a",
-      "category": "json_authoring",
-      "rust_field": null,
-      "crate": null,
-      "file": "coland/crates/http/src/state/authority_forward/capture_host.rs",
-      "path": "coland/crates/http/src/state/authority_forward/capture_host.rs",
-      "owner": "forward",
-      "owner_repository": "coland",
-      "symbol": "forward",
-      "field": "response",
-      "discriminator": "status",
-      "data_field": "response",
-      "rust_type": null,
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by status",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing.",
-      "evidence": "serde_json::json!({\"event_id\":event.event_id,\"status\":response.status,\"response\":reply})"
     },
     {
       "finding": "json_authoring:coland/crates/storage-postgres/src/account_content_delivery/agent_membership.rs::acquire:1e0875352f2c35dc",

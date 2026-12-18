@@ -1684,17 +1684,6 @@
       "spec_pointer": "agent-operations.schema.json#/$defs/agent_controller_view/properties/grants"
     },
     {
-      "finding": "crates/models-collaboration/src/event_query.rs::EventsQueryPostRequestBody.filters",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<BTreeMap<String, Value>>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/models-collaboration/src/events_payloads/generated/account_data_contracts.rs::AccountDataSetPayload.encrypted_payload",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
@@ -2676,17 +2665,6 @@
       "spec_pointer": "relation.schema.json#/$defs/relation_definition/properties/fields"
     },
     {
-      "finding": "crates/wire/src/primitives.rs::CriticalExtension.parameters",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<BTreeMap<String, Value>>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/wire/src/problem_details.rs::Problem.extensions",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -3195,17 +3173,6 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/http/src/state/authority_forward/capture_host.rs::forward:aa77bc35d72bc54a",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by status",
-      "owner_repository": "coland",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
     },
     {
       "finding": "json_authoring:coland/crates/storage-postgres/src/account_content_delivery/agent_membership.rs::acquire:1e0875352f2c35dc",

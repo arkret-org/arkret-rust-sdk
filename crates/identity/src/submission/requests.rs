@@ -17,8 +17,6 @@ use arkret_models_collaboration::contact_operations::{
     ContactAcceptRequestBody, ContactOperationRequestBody, ContactRejectRequestBody,
     ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
 };
-#[cfg(feature = "extension-submission")]
-use arkret_models_collaboration::message_authoring::MessageSubmitRequestBody;
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 use arkret_models_collaboration::sidecar_operations::SidecarEnsureJournalEntry;
 use arkret_models_kernel::account_operations::AccountRegisterRequestBody;
@@ -108,13 +106,6 @@ request!(
     ActorPrivateEventSubmitRequestBody,
     self,
     vec![&self.event],
-    self.validate()
-);
-#[cfg(feature = "extension-submission")]
-request!(
-    MessageSubmitRequestBody,
-    self,
-    vec![&self.submission.event],
     self.validate()
 );
 request!(

@@ -160,7 +160,7 @@ impl AccountDeviceHistoricalSignerFact {
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         full.validate_shape()?;
-        full.commit.verify_commit_id_matches_content()?;
+        full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
         if full.commit.producer_signer_fact_digest.as_ref() != Some(&self.digest()?) {
             return Err(WireError::Protocol(
@@ -306,7 +306,7 @@ impl ServiceHistoricalSignerFact {
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         full.validate_shape()?;
-        full.commit.verify_commit_id_matches_content()?;
+        full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
         if full.commit.producer_signer_fact_digest.as_ref() != Some(&self.digest()?)
             || self.accepted_at != full.commit.committed_at
@@ -481,7 +481,7 @@ impl CallServiceHistoricalSignerFact {
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         full.validate_shape()?;
-        full.commit.verify_commit_id_matches_content()?;
+        full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
         if full.commit.committed_at != self.accepted_at
             || full.commit.governance_generation != self.key.governance_generation
@@ -688,7 +688,7 @@ impl AgentRuntimeHistoricalSignerFact {
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         full.validate_shape()?;
-        full.commit.verify_commit_id_matches_content()?;
+        full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
         if full.commit.producer_signer_fact_digest.as_ref() != Some(&self.digest()?)
             || full.commit.committed_at != self.accepted_at

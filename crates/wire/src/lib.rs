@@ -171,10 +171,3 @@ pub use webvh_parameters::{
 };
 pub use wire_presence::WirePresence;
 pub use wire_strings::*;
-
-// Keep this pre-existing policy-facing string while its registry removal is
-// handled independently from the committed-event protocol migration.
-impl ReasonCode {
-    pub const MINIMAL_METADATA_AUTHOR_CREDENTIAL_INVALID: &'static str =
-        "minimal_metadata_author_credential_invalid";
-}

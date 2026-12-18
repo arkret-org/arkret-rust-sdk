@@ -3,11 +3,8 @@
 //!
 //! The `arkret` umbrella re-exports these owner-defined shapes at its root.
 
-use std::collections::BTreeMap;
-
-use arkret_wire::{ActorId, Cursor, DidCoreId, RealmId, WireError};
+use arkret_wire::{DidCoreId, WireError};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 /// Ordering for event query scans.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -28,79 +25,6 @@ impl EventsQueryOrder {
             Self::Descending => "descending",
         }
     }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EventsQueryPostRequestBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_nonempty_selectors"
-    )]
-    pub realm_ids: Vec<RealmId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_actor_selectors",
-        serialize_with = "serialize_actor_selectors"
-    )]
-    pub actor_ids: Vec<ActorId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub before: Option<Cursor>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub after: Option<Cursor>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub order: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit: Option<u32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<BTreeMap<String, Value>>,
-}
-
-pub(crate) fn deserialize_nonempty_selectors<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    let values = Vec::<T>::deserialize(deserializer)?;
-    if values.is_empty() {
-        return Err(serde::de::Error::custom(
-            "a present event selector must not be empty",
-        ));
-    }
-    Ok(values)
-}
-
-fn validate_actor_selectors(values: &[ActorId]) -> Result<(), &'static str> {
-    if values.len() > 256
-        || values
-            .iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            != values.len()
-    {
-        return Err("actor selectors must contain at most 256 unique identities");
-    }
-    Ok(())
-}
-
-fn deserialize_actor_selectors<'de, D>(deserializer: D) -> Result<Vec<ActorId>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let values = deserialize_nonempty_selectors(deserializer)?;
-    validate_actor_selectors(&values).map_err(serde::de::Error::custom)?;
-    Ok(values)
-}
-
-fn serialize_actor_selectors<S>(values: &[ActorId], serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    validate_actor_selectors(values).map_err(serde::ser::Error::custom)?;
-    values.serialize(serializer)
 }
 
 /// Caller-scoped, non-durable view of one authority-committed shared Event.
@@ -250,7 +174,7 @@ impl EventDeliveryStatusResponseBody {
 
 #[cfg(test)]
 mod event_delivery_status_tests {
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::*;
 

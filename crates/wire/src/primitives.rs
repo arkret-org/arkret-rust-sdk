@@ -1543,24 +1543,6 @@ pub mod proof_kind {
     pub const DETACHED_JWS: &str = "detached_jws";
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CriticalExtension {
-    pub id: String,
-    pub extension_scope: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub schema_ref: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub profile_ref: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub parameters: Option<BTreeMap<String, Value>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub material_digest: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub evidence_ref: Option<String>,
-    pub fail_closed: bool,
-}
-
 /// Allowed proof algorithms for production use — the single source of truth
 /// for the SDK's proof-algorithm gate (`arkret-signatures` re-exports it).
 ///

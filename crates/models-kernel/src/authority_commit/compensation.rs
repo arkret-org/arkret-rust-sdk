@@ -91,7 +91,7 @@ impl MembershipCompensationSignerFact {
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         full.validate_shape()?;
-        full.commit.verify_commit_id_matches_content()?;
+        full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
         if matches!(&self.executor_signer_fact, CompensationExecutorSignerFact::Station(f)
             if f.accepted_at != full.commit.committed_at)

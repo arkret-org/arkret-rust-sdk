@@ -2493,7 +2493,6 @@ fn contains_raw_object_ref(value: &str) -> bool {
         "ak:realm:",
         "ak:space:",
         "ak:relation:",
-        "ak:circle:",
         "ak:event:",
     ]
     .iter()

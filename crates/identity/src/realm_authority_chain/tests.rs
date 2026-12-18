@@ -1363,7 +1363,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         )
         .is_err()
     );
-    assert!(altered.commit.verify_commit_id_matches_content().is_err());
+    assert!(altered.commit.validate_content_address().is_err());
     let mut wrong = fact.clone();
     wrong.key.public_key_base64url = Base64UrlString::new(arkret_canonical::base64url_encode(
         signing_key(22).verifying_key().as_bytes(),
@@ -1568,7 +1568,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     let wire = serde_json::to_value(&legacy.commit).unwrap();
     assert!(wire.get("producer_signer_fact_digest").is_none());
     let reopened: StreamCommit = serde_json::from_value(wire).unwrap();
-    reopened.verify_commit_id_matches_content().unwrap();
+    reopened.validate_content_address().unwrap();
 }
 
 fn bind_handoff_to_successor(chain: &mut Chain) {

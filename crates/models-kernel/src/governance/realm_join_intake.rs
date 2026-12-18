@@ -393,7 +393,7 @@ pub fn validate_bootstrap_genesis_original(
     fact: Option<&crate::authority_commit::HistoricalProducerSignerFact>,
 ) -> Result<()> {
     original.validate_shape()?;
-    original.commit.verify_commit_id_matches_content()?;
+    original.commit.validate_content_address()?;
     let event = &original.event;
     let suite = event.event_id.digest_suite_code().digest_suite();
     event.verify_event_id_matches_content_with_digest_suite(suite)?;

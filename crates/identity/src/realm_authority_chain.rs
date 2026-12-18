@@ -1081,7 +1081,7 @@ fn verify_commit_signature(
     keys: &dyn RealmAuthorityKeyDirectory,
 ) -> ChainResult<()> {
     commit
-        .verify_commit_id_matches_content()
+        .validate_content_address()
         .map_err(|error| E::ChainBroken(error.to_string()))?;
     let unsigned = canonical::unsigned_value(commit, &["signature"])
         .map_err(|error| E::ChainBroken(error.to_string()))?;

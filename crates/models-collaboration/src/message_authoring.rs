@@ -5,8 +5,7 @@ use arkret_models_crypto::{
     ContentEndpoint, EncryptedEnvelope, EncryptedEnvelopeEncryptionContext, EventContentMaterial,
 };
 use arkret_wire::{
-    EncryptedPayloadScheme, Event, EventAdmissionSubmission, EventKind, Hash, Result, ScopeRef,
-    StrandId, WireError,
+    EncryptedPayloadScheme, Event, EventKind, Hash, Result, ScopeRef, StrandId, WireError,
 };
 use serde::{Deserialize, Serialize};
 
@@ -312,25 +311,5 @@ impl MessageAuthoringIntent {
             }
         }
         payload
-    }
-}
-
-/// A producer-authored Message Event submitted to the governance Station.
-/// The response is `AuthoritySubmitResponseBody`; no actor checkpoint is returned or
-/// signed because producer Events no longer form a causal predecessor graph.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MessageSubmitRequestBody {
-    pub submission: EventAdmissionSubmission,
-}
-
-impl MessageSubmitRequestBody {
-    pub fn validate(&self) -> Result<()> {
-        if self.submission.event.kind != EventKind::MessageCreate {
-            return Err(WireError::Protocol(
-                "message submission requires ak.message.create".to_owned(),
-            ));
-        }
-        Ok(())
     }
 }

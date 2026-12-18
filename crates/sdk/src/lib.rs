@@ -178,7 +178,6 @@ pub use arkret_models_collaboration::governance::peer_contact::*;
 pub use arkret_models_collaboration::mention_composer::*;
 pub use arkret_models_collaboration::message_authoring::{
     MessageAuthoringContent, MessageAuthoringIntent, MessageEncryptionContext,
-    MessageSubmitRequestBody,
 };
 pub use arkret_models_collaboration::mimi_operations::*;
 pub use arkret_models_collaboration::object_lifecycle::*;
@@ -282,7 +281,6 @@ pub use arkret_models_identity::claim_presentation::{
     AgentSelectorClaimValue, agent_selector_matches_known_account, validate_agent_slug,
 };
 pub use arkret_models_identity::device_push_route::*;
-pub use arkret_models_identity::device_verification::*;
 pub use arkret_models_identity::did_webvh::*;
 pub use arkret_models_identity::handle::*;
 pub use arkret_models_identity::handle_claim::*;

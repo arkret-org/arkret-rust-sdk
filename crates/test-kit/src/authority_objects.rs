@@ -126,7 +126,7 @@ pub fn signed_commit(
         signing_key,
     )?;
     value.validate_shape()?;
-    value.verify_commit_id_matches_content()?;
+    value.validate_content_address()?;
     arkret_signatures::detached_object::verify_detached_object_signature(
         &value.signature,
         &arkret_canonical::unsigned_value(&value, &["signature"])?,
