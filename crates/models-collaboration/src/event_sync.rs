@@ -4,7 +4,6 @@
 //! Events do not form a predecessor graph; ordering and finality are carried
 //! exclusively by the governance Station's [`StreamCommit`] records.
 
-use arkret_models_kernel::authority_commit::AuthorityRealmAuthorityHandoffRequestBody;
 pub use arkret_wire::{
     AuthorityCommitStatus, AuthorityRejectionStatus, AuthoritySubmitRequestBody,
     AuthoritySubmitResponseBody, CommitStreamHead, CommittedEventFullView, CommittedEventRef,

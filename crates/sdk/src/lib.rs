@@ -195,6 +195,11 @@ pub use arkret_models_collaboration::event_sync::*;
 pub use arkret_models_collaboration::events_payloads::agent::*;
 pub use arkret_models_collaboration::events_payloads::call::*;
 pub use arkret_models_collaboration::events_payloads::event_wire::*;
+/// Event wire and message projection types grouped for SDK consumers.
+pub mod event_wire {
+    pub use arkret_models_collaboration::events_payloads::event_wire::*;
+    pub use arkret_models_kernel::events_payloads::event_wire::*;
+}
 pub use arkret_models_collaboration::events_payloads::mention::*;
 pub use arkret_models_collaboration::events_payloads::message::MessageTrackName;
 pub use arkret_models_collaboration::events_payloads::*;
