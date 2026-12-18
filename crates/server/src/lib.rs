@@ -9,7 +9,6 @@ pub use arkret_models_collaboration::sync_frames::account_subscribe::{
 pub use arkret_signatures as signatures;
 
 pub mod applet;
-pub mod authorization;
 pub mod cursor_authority;
 pub mod idempotency;
 mod registry;
@@ -19,7 +18,7 @@ mod tests;
 
 pub use applet::AppletHandler;
 pub use arkret_rate_limit::{FixedWindowConfig, MemoryFixedWindowRateLimiter, RateLimitRejection};
-pub use authorization::{
+pub use arkret_signatures::authorization::{
     AuthorizationCredential, AuthorizationHeaderError, AuthorizationScheme,
     authorization_credential, parse_authorization,
 };

@@ -1921,3 +1921,14 @@ pub enum ManagementOperation {
     CreateBot,
     MapGhost,
 }
+
+/// Registered per-strand watch preference shared by push and collaboration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum StrandWatchLevel {
+    MentionsOnly,
+    Participating,
+    All,
+    Muted,
+}

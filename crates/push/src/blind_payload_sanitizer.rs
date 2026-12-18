@@ -54,13 +54,14 @@
 //! except inside `push_target_id` (which has its own opaque-pseudonym
 //! contract — see [`PushTargetId`]).
 
-pub use arkret_models_integration::push_vocab::{
+use serde_json::Value;
+use thiserror::Error;
+
+pub use crate::push_vocab::{
     ALLOWED_PUSH_HINTS, ALLOWED_WAKEUP_KINDS, MAX_COUNT_VALUE, is_valid_custom_wakeup_kind,
     is_valid_push_hint, is_valid_push_hint_l10n_key, is_valid_wakeup_kind,
 };
-use arkret_models_integration::{PushCounts, PushTargetId};
-use serde_json::Value;
-use thiserror::Error;
+use crate::{PushCounts, PushTargetId};
 
 /// Fields allowed by the blind wakeup contract.
 ///

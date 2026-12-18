@@ -1292,42 +1292,6 @@
       "classification": "internal"
     },
     {
-      "file": "crates/models-integration/src/models_push.rs",
-      "line": 397,
-      "struct_name": "PushRegistrationRecord",
-      "field_name": "expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": null,
-      "schema_source": "none",
-      "classification": "internal"
-    },
-    {
-      "file": "crates/models-integration/src/models_push.rs",
-      "line": 440,
-      "struct_name": "PushRegisterDeviceResponseBody",
-      "field_name": "expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "push-operations.schema.json#/$defs/push_register_device_response_body",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-integration/src/models_push.rs",
-      "line": 513,
-      "struct_name": "PushRegistrationHandoffRequestBody",
-      "field_name": "expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": null,
-      "schema_source": "none",
-      "classification": "internal"
-    },
-    {
       "file": "crates/models-kernel/src/account_status.rs",
       "line": 42,
       "struct_name": "UnsignedAccountStatusRecord",
@@ -1746,6 +1710,42 @@
       "schema_pointer": "grant-constraint.schema.json",
       "schema_source": "def-index",
       "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/push/src/models_push.rs",
+      "line": 397,
+      "struct_name": "PushRegistrationRecord",
+      "field_name": "expires_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
+    },
+    {
+      "file": "crates/push/src/models_push.rs",
+      "line": 440,
+      "struct_name": "PushRegisterDeviceResponseBody",
+      "field_name": "expires_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "push-operations.schema.json#/$defs/push_register_device_response_body",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/push/src/models_push.rs",
+      "line": 513,
+      "struct_name": "PushRegistrationHandoffRequestBody",
+      "field_name": "expires_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
     },
     {
       "file": "crates/wire/src/authority_commit.rs",

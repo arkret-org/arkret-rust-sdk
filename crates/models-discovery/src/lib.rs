@@ -28,3 +28,6 @@ pub use verified_profiles::*;
 pub use websocket_binding::{
     select_websocket_binding, validate_websocket_transport, websocket_operations_reachable,
 };
+
+pub mod integration;
+pub use integration::*;

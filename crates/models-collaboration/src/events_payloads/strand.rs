@@ -490,22 +490,6 @@ impl StrandReorderPayload {
     }
 }
 
-/// Watch level for `ak.strand.watch.set`
-/// (`event-payload.schema.json#/$defs/strand_watch_set_payload/properties/expected_value/oneOf/1`
-/// `level`).
-///
-/// `null` on the wire (a cleared cell) is modeled as `None` on the
-/// [`StrandWatchSetPayload::level`] field rather than a variant here.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum StrandWatchLevel {
-    MentionsOnly,
-    Participating,
-    All,
-    Muted,
-}
-
 fn deserialize_required_watch_level<'de, D>(
     deserializer: D,
 ) -> std::result::Result<Option<StrandWatchLevel>, D::Error>

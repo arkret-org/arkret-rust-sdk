@@ -106,7 +106,7 @@ fn hint(service_id: &str, source: &str) -> Value {
     json!({"service_kind": "station", "service_id": service_id, "source": source})
 }
 
-fn delivery_body() -> Value {
+fn delivery_body_seed() -> Value {
     let event = invite_event();
     let commit = invite_commit_for(&event);
     json!({
@@ -155,19 +155,12 @@ fn delivery_body_matches_the_published_schema_member_for_member() {
     let serialized: OrderedKeys =
         serde_json::from_str(&serde_json::to_string(&body).unwrap()).unwrap();
     assert_eq!(
-        serialized.0,
-        published
-            .properties
-            .0
-            .iter()
-            .filter(|name| name.as_str() != "producer_signer_fact")
-            .cloned()
-            .collect::<Vec<_>>(),
+        serialized.0, published.properties.0,
         "SDK member order must be the schema properties order"
     );
     assert_eq!(
         published.required, serialized.0,
-        "the exact legacy original omits only the optional new signer fact"
+        "all required members must be present"
     );
 }
 
@@ -287,18 +280,23 @@ fn idempotency_is_an_http_header_and_cannot_appear_in_the_body() {
     assert!(sdk_parse(&legacy).is_err());
 }
 
-#[test]
-fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
+fn delivery_body() -> Value {
     use arkret_models_collaboration::authority_commit::AccountDeviceHistoricalSignerFact;
     use arkret_models_identity::ResolvedSignerKey;
     use arkret_wire::{CommittedEventRef, CurrentRevision, StreamCommitId};
-    let mut body = sdk_parse(&delivery_body()).unwrap();
+    let mut value = delivery_body_seed();
+    let mut event: arkret_wire::Event =
+        serde_json::from_value(value["invite_event"].clone()).unwrap();
+    let mut commit: arkret_wire::StreamCommit =
+        serde_json::from_value(value["invite_commit"].clone()).unwrap();
+    let address: arkret_models_collaboration::governance::invite_addressing::InviteAddress =
+        serde_json::from_value(value["invite_address"].clone()).unwrap();
+    let evidence: arkret_models_collaboration::governance::invite_addressing::InviteDeliveryEvidence = serde_json::from_value(value["introduction_evidence"].clone()).unwrap();
     // This schema case uses an actual device-produced Invite, not the principal-key approval KAT.
     use ed25519_dalek::{Signer as _, SigningKey};
     let device =
         arkret_wire::DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
-    let controller = body
-        .invite_event
+    let controller = event
         .producer_proof
         .as_ref()
         .unwrap()
@@ -312,11 +310,11 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
     let raw = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.invite.create",
         arkret_wire::ScopeRef::Realm {
-            realm_id: body.invite_event.require_realm_id().unwrap(),
+            realm_id: event.require_realm_id().unwrap(),
         },
-        body.invite_event.actor_id.clone(),
-        crate_payload(&body),
-        body.invite_event.created_at,
+        event.actor_id.clone(),
+        crate_payload(&event, &address, &evidence),
+        event.created_at,
     )
     .unwrap();
     let mut authored = arkret_wire::AuthoredEvent::finalize_with_digest_suite(
@@ -355,24 +353,19 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
         arkret_canonical::base64url_encode(signature.to_bytes())
     ));
     authored.attach_proof(proof);
-    body.invite_event = authored.into_event();
-    body.invite_commit.event_ref = body.invite_event.event_id.clone();
-    let producer = body
-        .invite_event
-        .account_device_producer()
-        .unwrap()
-        .unwrap();
+    event = authored.into_event();
+    commit.event_ref = event.event_id.clone();
+    let producer = event.account_device_producer().unwrap().unwrap();
     let fact = AccountDeviceHistoricalSignerFact {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "c".repeat(64)
         ))
         .unwrap(),
-        event_id: body.invite_event.event_id.clone(),
-        actor: body.invite_event.actual_signer().clone(),
+        event_id: event.event_id.clone(),
+        actor: event.actual_signer().clone(),
         device_id: producer.device_id,
-        verification_method: body
-            .invite_event
+        verification_method: event
             .producer_proof
             .as_ref()
             .unwrap()
@@ -389,7 +382,7 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
                     [8; 32],
                 ),
                 commit_id: StreamCommitId::from_digest([9; 32]),
-                stream_ref: body.invite_commit.stream_ref.clone(),
+                stream_ref: commit.stream_ref.clone(),
                 stream_position: 2,
             },
             revision: CurrentRevision {
@@ -398,31 +391,30 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
             },
             governance_generation: 4,
         },
-        accepted_at: body.invite_commit.committed_at,
+        accepted_at: commit.committed_at,
     };
-    body.invite_commit.producer_signer_fact_digest = Some(fact.digest().unwrap());
-    let unsigned = arkret_canonical::canonical::unsigned_value(
-        &body.invite_commit,
-        &["commit_id", "signature"],
-    )
-    .unwrap();
-    body.invite_commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
+    commit.producer_signer_fact_digest = Some(fact.digest().unwrap());
+    let unsigned =
+        arkret_canonical::canonical::unsigned_value(&commit, &["commit_id", "signature"]).unwrap();
+    commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
         arkret_canonical::canonical_json_bytes(&unsigned).unwrap(),
     ));
-    body.producer_signer_fact = Some(fact);
+    value["invite_event"] = serde_json::to_value(event).unwrap();
+    value["invite_commit"] = serde_json::to_value(commit).unwrap();
+    value["producer_signer_fact"] = serde_json::to_value(fact).unwrap();
+    value
+}
+
+#[test]
+fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
+    let body = sdk_parse(&delivery_body()).unwrap();
     body.validate_minimal().unwrap();
     let mut mismatched = body.clone();
-    mismatched
-        .producer_signer_fact
-        .as_mut()
-        .unwrap()
-        .accepted_at += chrono::Duration::seconds(1);
+    mismatched.producer_signer_fact.accepted_at += chrono::Duration::seconds(1);
     mismatched.validate_minimal().unwrap();
     assert!(
         mismatched
             .producer_signer_fact
-            .as_ref()
-            .unwrap()
             .validate_commit_binding(
                 &arkret_wire::CommittedEventFullView {
                     event: mismatched.invite_event.clone(),
@@ -466,14 +458,15 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
     assert!(sdk_parse(&target).is_err());
 }
 
-fn crate_payload(body: &InviteDeliveryRequestBody) -> Value {
+fn crate_payload(
+    event: &arkret_wire::Event,
+    address: &arkret_models_collaboration::governance::invite_addressing::InviteAddress,
+    evidence: &arkret_models_collaboration::governance::invite_addressing::InviteDeliveryEvidence,
+) -> Value {
     arkret_models_collaboration::governance::membership_invite::InviteCreatePayload::new(
-        body.invite_address.account_id.clone(),
-        arkret_wire::Hash::new(
-            arkret_canonical::canonical_sha256(&body.introduction_evidence).unwrap(),
-        )
-        .unwrap(),
-        body.invite_event.created_at + chrono::Duration::hours(1),
+        address.account_id.clone(),
+        arkret_wire::Hash::new(arkret_canonical::canonical_sha256(evidence).unwrap()).unwrap(),
+        event.created_at + chrono::Duration::hours(1),
     )
     .to_value()
     .unwrap()

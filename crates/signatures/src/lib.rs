@@ -3,6 +3,7 @@
 // The single `eddsa-jcs-2022` Data Integrity cryptosuite. Unconditional: the
 // did:webvh builders, the resolver, starid and the joint conformance harness
 // all sign or verify with it, and only some of them enable `webvh`.
+pub mod authorization;
 pub mod eddsa_jcs_2022;
 pub mod http_signature;
 pub mod generated {

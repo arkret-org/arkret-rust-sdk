@@ -1,6 +1,6 @@
 //! Push gateway endpoint methods on [`Client`].
 
-use arkret_models_integration::{
+use arkret_push::{
     PushNotifyRequestBody, PushNotifyResponseBody, PushRegisterDeviceRequestBody,
     PushRegisterDeviceResponseBody, PushRegistrationHandoffRequestBody,
     PushRegistrationHandoffResponseBody, validate_push_notify_contract_shape,
@@ -48,7 +48,7 @@ impl Client {
     /// Unregister one exact installation, including a retry after a lost 204.
     pub async fn push_unregister_device(
         &self,
-        request: &arkret_models_integration::PushUnregisterDeviceRequestBody,
+        request: &arkret_push::PushUnregisterDeviceRequestBody,
     ) -> Result<()> {
         self.require_push_holder()?;
         request.validate()?;
@@ -136,9 +136,7 @@ impl Client {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
-    use arkret_models_integration::{
-        PushRegistrationHandoffState, PushRegistrationInstallationReceipt,
-    };
+    use arkret_push::{PushRegistrationHandoffState, PushRegistrationInstallationReceipt};
     use arkret_signatures::http_signature::{
         SignatureVerificationPolicy, verify_signed_http_message,
     };
@@ -242,7 +240,7 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let base = Url::parse(&format!("http://{addr}/")).unwrap();
-        let intent = arkret_models_integration::models_push::PushUnregisterDeviceIntent {
+        let intent = arkret_push::models_push::PushUnregisterDeviceIntent {
             registration_id: active_request().registration_id().clone(),
         };
         let digest = intent.registration_intent_digest().unwrap();
@@ -429,9 +427,7 @@ mod tests {
         let device = request.notification.devices[0].device_id.clone();
         let response_body = serde_json::to_string(&PushNotifyResponseBody {
             push_target_id: target.clone(),
-            outcomes: vec![
-                arkret_models_integration::PushGatewaySubmissionOutcome::accepted(device),
-            ],
+            outcomes: vec![arkret_push::PushGatewaySubmissionOutcome::accepted(device)],
         })
         .unwrap();
         let capture = tokio::spawn(async move {

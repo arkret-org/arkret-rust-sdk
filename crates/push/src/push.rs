@@ -120,7 +120,7 @@ pub enum PushWatchPattern {
     Many(Vec<StrandWatchLevel>),
 }
 
-use arkret_models_collaboration::events_payloads::StrandWatchLevel;
+use arkret_wire::StrandWatchLevel;
 
 impl PushWatchPattern {
     pub fn matches(&self, state: &str) -> bool {
