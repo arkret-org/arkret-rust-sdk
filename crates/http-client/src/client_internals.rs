@@ -74,13 +74,32 @@ impl Client {
     /// DPoP proofs are generated for the new request URL; the grant, signer,
     /// refresh reader, and transport settings are retained.
     pub fn with_base_url(&self, base_url: Url) -> Result<Self> {
-        validate_base_url(&base_url, self.allow_insecure_localhost)?;
+        self.validate_egress_url(&base_url)?;
         let mut client = self.clone();
         if client.base_url != base_url {
             client.retry_identity = None;
         }
         client.base_url = base_url;
         Ok(client)
+    }
+
+    pub(crate) fn validate_egress_url(&self, url: &Url) -> Result<()> {
+        validate_client_egress_url(
+            url,
+            self.allow_insecure_localhost,
+            self.loopback_method_scope.as_ref(),
+        )
+    }
+
+    /// Start a fresh, credential-free client for a separately resolved target.
+    /// Preserve the explicit development scope without carrying Account grants,
+    /// signers, cookies, or a caller-owned transport to the new origin.
+    pub fn unauthenticated_builder(&self, base_url: Url) -> Result<ClientBuilder> {
+        self.validate_egress_url(&base_url)?;
+        Ok(ClientBuilder::new(base_url).with_development_scope(
+            self.allow_insecure_localhost,
+            self.loopback_method_scope.clone(),
+        ))
     }
 
     /// Rebase only on an already authenticated Account Authority descriptor.
@@ -224,6 +243,7 @@ impl Client {
         url: Url,
         include_auth: bool,
     ) -> Result<RequestBuilder> {
+        self.validate_egress_url(&url)?;
         let method_for_auth = method.clone();
         let url_for_auth = url.clone();
         let mut builder = self
@@ -701,6 +721,7 @@ impl Client {
         retry: bool,
     ) -> Result<reqwest::Request> {
         let mut request = builder.build().map_err(transport_error)?;
+        self.validate_egress_url(request.url())?;
         // The inner operation proof and canonical body remain immutable across
         // exact replay. DPoP is an outer per-HTTP-attempt proof and may carry a
         // fresh jti/iat while binding the same method, target and access token.
@@ -903,8 +924,33 @@ fn request_authority(url: &Url) -> Result<String> {
     })
 }
 
+pub(crate) fn validate_client_egress_url(
+    url: &Url,
+    allow_insecure_localhost: bool,
+    scope: Option<&crate::service_method_resolution::LoopbackMethodScope>,
+) -> Result<()> {
+    validate_base_url(url, allow_insecure_localhost)?;
+    let scoped = scope
+        .map(|scope| scope.permits(url))
+        .transpose()?
+        .unwrap_or(false);
+    let policy = if scoped || (allow_insecure_localhost && is_localhost(url)) {
+        arkret_egress_policy::OutboundPolicy::local_development()
+    } else {
+        arkret_egress_policy::OutboundPolicy::public_https()
+    };
+    policy
+        .validate_url(url)
+        .map_err(|error| Error::Protocol(format!("SDK egress: {error}")))
+}
+
 pub(crate) fn validate_base_url(url: &Url, allow_insecure_localhost: bool) -> Result<()> {
     reject_query_auth_in_url(url)?;
+    if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
+        return Err(Error::Protocol(
+            "request URL contains credentials or a fragment".to_owned(),
+        ));
+    }
     if url.scheme() == "https" {
         return Ok(());
     }

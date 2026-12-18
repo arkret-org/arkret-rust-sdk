@@ -41,7 +41,12 @@ impl LoopbackMethodScope {
         })
     }
 
-    fn permits(&self, url: &Url) -> Result<bool> {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn namespace(&self) -> &str {
+        &self.namespace
+    }
+
+    pub(crate) fn permits(&self, url: &Url) -> Result<bool> {
         let host = url.host_str().unwrap_or_default();
         let matches_namespace = host == self.namespace
             || self.namespace != "127.0.0.1"
@@ -509,7 +514,7 @@ mod tests {
     fn local_method_discovery_requires_explicit_scope_and_retains_it_after_relocation() {
         let source = Url::parse("https://coland-server1.localhost:24630/").unwrap();
         let target = Url::parse("https://coland-server2.localhost:24630/did.json").unwrap();
-        let default = crate::ClientBuilder::new(source.clone())
+        let default = crate::ClientBuilder::new(Url::parse("https://public.example/").unwrap())
             .allow_insecure_localhost()
             .build()
             .unwrap();

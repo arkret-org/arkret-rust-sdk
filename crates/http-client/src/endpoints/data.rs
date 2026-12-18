@@ -1018,7 +1018,6 @@ mod tests {
         });
         let client = ClientBuilder::new(Url::parse(&base).unwrap())
             .allow_insecure_localhost()
-            .redirect(crate::RedirectPolicy::Limited(2))
             .retry(crate::RetryConfig::disabled())
             .build()
             .unwrap();
@@ -1070,7 +1069,7 @@ mod tests {
     #[tokio::test]
     async fn ciphertext_uploads_reject_plaintext_metadata_before_transport() {
         use arkret_models_collaboration::objects::blob::BlobStorageEncryptionScheme;
-        let client = ClientBuilder::new(Url::parse("https://server.local/").unwrap())
+        let client = ClientBuilder::new(Url::parse("https://server.example/").unwrap())
             .build()
             .unwrap();
         let encryption = Some(BlobStorageEncryption {
@@ -1097,7 +1096,7 @@ mod tests {
             assert!(matches!(
                 client
                     .blob_upload_resumable(
-                        Url::parse("https://server.local/uploads").unwrap(),
+                        Url::parse("https://server.example/uploads").unwrap(),
                         &[0],
                         &options
                     )
@@ -1129,7 +1128,7 @@ mod tests {
                 "extension_profile_required": null
             }, {
                 "kind": "tus",
-                "base_url": "https://server.local/uploads/",
+                "base_url": "https://server.example/uploads/",
                 "extension_profile_required": null,
                 "tus_version": ["1.0.0"],
                 "tus_extensions": ["creation"]
@@ -1149,7 +1148,7 @@ mod tests {
             blob_resumable_upload_base_url(&description)
                 .map(|url| url.to_string())
                 .as_deref(),
-            Some("https://server.local/uploads/")
+            Some("https://server.example/uploads/")
         );
 
         description.supported_features.clear();
@@ -1158,7 +1157,7 @@ mod tests {
 
     #[test]
     fn resumable_requests_reject_cross_origin_and_unapproved_plaintext_localhost() {
-        let client = ClientBuilder::new(Url::parse("https://server.local/").unwrap())
+        let client = ClientBuilder::new(Url::parse("https://server.example/").unwrap())
             .build()
             .unwrap();
         assert!(

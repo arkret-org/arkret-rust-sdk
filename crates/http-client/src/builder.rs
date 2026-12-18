@@ -10,7 +10,7 @@ use std::time::Duration;
 use url::Url;
 
 use crate::client_internals::{
-    transport_error, validate_auth, validate_base_url, validate_header_value,
+    transport_error, validate_auth, validate_client_egress_url, validate_header_value,
 };
 use crate::{Auth, Client, Error, HttpMessageSigner, Result, RetryConfig};
 #[cfg(not(target_arch = "wasm32"))]
@@ -242,6 +242,16 @@ impl ClientBuilder {
         self
     }
 
+    pub(crate) fn with_development_scope(
+        mut self,
+        allow_insecure_localhost: bool,
+        scope: Option<crate::service_method_resolution::LoopbackMethodScope>,
+    ) -> Self {
+        self.allow_insecure_localhost = allow_insecure_localhost;
+        self.loopback_method_scope = scope;
+        self
+    }
+
     /// Allow credential-free HTTPS DID method discovery in one local development
     /// DNS namespace or exact IPv4 loopback address and port. Only `localhost`,
     /// `local.host`, `arkret_local` and exact `127.0.0.1` are supported.
@@ -439,35 +449,36 @@ impl ClientBuilder {
     // intentionally unused there.
     #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
     pub fn build(mut self) -> Result<Client> {
-        validate_base_url(&self.base_url, self.allow_insecure_localhost)?;
+        validate_client_egress_url(
+            &self.base_url,
+            self.allow_insecure_localhost,
+            self.loopback_method_scope.as_ref(),
+        )?;
         if let Some(auth) = &self.auth {
             validate_auth(auth)?;
         }
         if let Some(user_agent) = &self.user_agent {
             validate_header_value("user agent", user_agent)?;
         }
-        // DeviceProof / ServiceSignature credentials ride in custom headers
-        // (`X-Arkret-Device-Proof`, `Signature` / `X-Arkret-Service-Signature`)
-        // that reqwest does NOT strip across a cross-host redirect (its
-        // sensitive-header allowlist only covers `Authorization` / `Cookie` /
-        // `Proxy-Authorization`). Following a 3xx to an attacker-controlled
-        // host would replay these device / service credentials to a third
-        // party. Default such clients to never follow redirects unless the
-        // caller explicitly chose a policy (Bearer is safe — reqwest strips
-        // `Authorization` itself — so it keeps reqwest's default).
+        // Automatic redirects and proxies bypass the connect-time DNS guard.
         #[cfg(not(target_arch = "wasm32"))]
-        if self.http.is_none()
-            && (self.http_message_signer.is_some()
-                || (self.transport.redirect.is_none()
-                    && matches!(
-                        self.auth,
-                        Some(Auth::DeviceProof(_))
-                            | Some(Auth::ServiceSignature(_))
-                            | Some(Auth::Dpop(_))
-                    )))
-        {
+        if self.http.is_none() {
+            if !self.transport.proxies.is_empty()
+                || matches!(self.transport.redirect, Some(RedirectPolicy::Limited(_)))
+            {
+                return Err(Error::Protocol(
+                    "guarded SDK transports do not support proxies or automatic redirects".into(),
+                ));
+            }
             self.transport.redirect = Some(RedirectPolicy::None);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let egress_guard = arkret_egress_reqwest::EgressGuard::scoped_development(
+            self.allow_insecure_localhost,
+            self.loopback_method_scope
+                .as_ref()
+                .map(|scope| scope.namespace()),
+        );
         // Pre-built clients own their transport configuration end to end;
         // the per-request default timeout only kicks in when this builder
         // owns the transport and no explicit timeout was configured.
@@ -486,7 +497,8 @@ impl ClientBuilder {
         let use_pq_hybrid_tls = self.transport.pq_hybrid_tls;
         #[cfg(not(target_arch = "wasm32"))]
         if self.http.is_none() && !native_blob_transport_is_primary {
-            let builder = self.transport.clone().apply(reqwest::Client::builder());
+            let builder = egress_guard
+                .apply_to_client_builder(self.transport.clone().apply(reqwest::Client::builder()));
             #[cfg(feature = "tls-rustls")]
             let builder = if use_pq_hybrid_tls {
                 builder.use_preconfigured_tls(crate::tls_roots::pq_hybrid_rustls_client_config()?)
@@ -514,6 +526,8 @@ impl ClientBuilder {
             }
             None => {
                 let builder = self.transport.apply(reqwest::Client::builder());
+                #[cfg(not(target_arch = "wasm32"))]
+                let builder = egress_guard.apply_to_client_builder(builder);
                 #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
                 let builder = if use_pq_hybrid_tls {
                     builder

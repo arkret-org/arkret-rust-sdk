@@ -56,6 +56,12 @@ pub enum LoopbackHostScope {
     /// Only explicit loopback hosts plus the named deployment hosts are
     /// reachable, and every named host must resolve wholly to loopback.
     LoopbackOnlyTrusted(Arc<HashSet<String>>),
+    /// A client explicitly permits loopback endpoints or a development DNS
+    /// namespace. Other targets keep the production public-address policy.
+    ScopedDevelopment {
+        allow_loopback: bool,
+        namespace: Option<String>,
+    },
 }
 
 /// Structured, auditable egress rejection carrying the caller's purpose.
@@ -190,6 +196,57 @@ impl EgressGuard {
     #[must_use]
     pub const fn policy(&self) -> OutboundPolicy {
         self.policy
+    }
+
+    /// Public HTTPS by default, with explicit development host exceptions.
+    /// A matching local name must always resolve wholly to loopback.
+    #[must_use]
+    pub fn scoped_development(allow_loopback: bool, namespace: Option<&str>) -> Self {
+        Self {
+            policy: if allow_loopback {
+                OutboundPolicy::local_development()
+            } else {
+                OutboundPolicy::public_https()
+            },
+            loopback_hosts: LoopbackHostScope::ScopedDevelopment {
+                allow_loopback,
+                namespace: namespace.map(normalize_host),
+            },
+        }
+    }
+
+    fn is_scoped_local_host(&self, host: &str) -> bool {
+        let LoopbackHostScope::ScopedDevelopment {
+            allow_loopback,
+            namespace,
+        } = &self.loopback_hosts
+        else {
+            return false;
+        };
+        let host = normalize_host(host);
+        (*allow_loopback && is_explicit_loopback_host(&host))
+            || namespace.as_ref().is_some_and(|namespace| {
+                host == *namespace
+                    || (namespace != "127.0.0.1"
+                        && host
+                            .strip_suffix(namespace)
+                            .is_some_and(|prefix| prefix.ends_with('.')))
+            })
+    }
+
+    fn policy_for_host(&self, host: &str) -> OutboundPolicy {
+        if matches!(
+            self.loopback_hosts,
+            LoopbackHostScope::ScopedDevelopment { .. }
+        ) {
+            if self.is_scoped_local_host(host) {
+                OutboundPolicy::local_development()
+            } else {
+                OutboundPolicy::public_https()
+            }
+        } else {
+            self.policy
+        }
     }
 
     /// Judge a URL's scheme and host before any lookup.
@@ -349,7 +406,7 @@ impl EgressGuard {
                 host: host.to_owned(),
             });
         }
-        self.policy.validate_url(url)?;
+        self.policy_for_host(host).validate_url(url)?;
         Ok(())
     }
 
@@ -359,7 +416,7 @@ impl EgressGuard {
                 host: host.to_owned(),
             });
         }
-        self.policy.validate_host(host)?;
+        self.policy_for_host(host).validate_host(host)?;
         Ok(())
     }
 
@@ -389,7 +446,15 @@ impl EgressGuard {
             }
             _ => {}
         }
-        self.policy.validate_resolved_addresses(addresses)?;
+        if self.is_scoped_local_host(host)
+            && (addresses.is_empty() || addresses.iter().any(|address| !address.ip().is_loopback()))
+        {
+            return Err(EgressErrorKind::LoopbackBinding {
+                host: host.to_owned(),
+            });
+        }
+        self.policy_for_host(host)
+            .validate_resolved_addresses(addresses)?;
         Ok(())
     }
 
@@ -399,7 +464,9 @@ impl EgressGuard {
             LoopbackHostScope::LoopbackOnlyTrusted(hosts) => {
                 !is_explicit_loopback_host(host) && !hosts.contains(&normalize_host(host))
             }
-            LoopbackHostScope::PolicyOnly | LoopbackHostScope::Trusted(_) => false,
+            LoopbackHostScope::PolicyOnly
+            | LoopbackHostScope::Trusted(_)
+            | LoopbackHostScope::ScopedDevelopment { .. } => false,
         }
     }
 
@@ -733,6 +800,38 @@ mod tests {
             EgressGuard::public_https().with_trusted_loopback_https_hosts(Vec::<String>::new());
         let url = Url::parse("http://127.0.0.1:8080/").unwrap();
         assert!(guard.validate_url(&url, "test").is_err());
+    }
+
+    #[test]
+    fn sdk_development_scope_restricts_local_dns_without_weakening_public_targets() {
+        let guard = EgressGuard::scoped_development(true, Some("local.host"));
+        let loopback = [addr("127.0.0.1:443")];
+        let public = [addr("8.8.8.8:443")];
+        assert!(
+            guard
+                .validate_addresses("station.local.host", &loopback, "test")
+                .is_ok()
+        );
+        assert!(
+            guard
+                .validate_addresses("station.local.host", &public, "test")
+                .is_err()
+        );
+        assert!(
+            guard
+                .validate_addresses("attacker.example", &loopback, "test")
+                .is_err()
+        );
+        assert!(
+            guard
+                .validate_addresses("attacker.example", &public, "test")
+                .is_ok()
+        );
+        assert!(
+            guard
+                .validate_url(&Url::parse("https://169.254.169.254/").unwrap(), "test")
+                .is_err()
+        );
     }
 
     #[test]

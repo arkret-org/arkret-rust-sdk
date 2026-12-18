@@ -449,13 +449,14 @@ fn transport_options_apply_without_panic() {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn proxy_can_be_added_via_builder() {
+fn proxy_is_refused_by_guarded_builder() {
     let proxy = reqwest::Proxy::http("http://proxy.example:3128").unwrap();
-    let client = Client::builder(Url::parse("https://alice.example/arkret/").unwrap())
-        .proxy(proxy)
-        .build()
-        .unwrap();
-    assert_eq!(client.base_url().as_str(), "https://alice.example/arkret/");
+    assert!(
+        Client::builder(Url::parse("https://alice.example/arkret/").unwrap())
+            .proxy(proxy)
+            .build()
+            .is_err()
+    );
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -468,6 +469,31 @@ fn transport_options_conflict_with_pre_built_http_client() {
         .build()
         .unwrap_err();
     assert!(matches!(error, Error::Protocol(message) if message.contains("transport options")));
+}
+
+#[test]
+fn sdk_base_and_rebase_fail_closed_on_untrusted_private_targets() {
+    let client = Client::new(Url::parse("https://station.example/").unwrap()).unwrap();
+    for target in [
+        "https://127.0.0.1/",
+        "https://169.254.169.254/",
+        "https://10.1.2.3/",
+        "https://user:secret@station.example/",
+    ] {
+        let target = Url::parse(target).unwrap();
+        assert!(Client::new(target.clone()).is_err());
+        assert!(client.with_base_url(target).is_err());
+    }
+    let local = Client::builder(Url::parse("https://station.local.host:8443/").unwrap())
+        .loopback_service_discovery("local.host", 8443)
+        .unwrap()
+        .build()
+        .unwrap();
+    assert!(
+        local
+            .with_base_url(Url::parse("https://station.local.host:8444/").unwrap())
+            .is_err()
+    );
 }
 
 #[test]
