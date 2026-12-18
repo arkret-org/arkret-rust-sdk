@@ -6,9 +6,9 @@
       "B": 1389,
       "deployment_private_contract": 18,
       "internal_test_fixture": 20,
-      "needs_review": 128,
+      "needs_review": 125,
       "normative_preimage": 5,
-      "sdk_local_contract": 77
+      "sdk_local_contract": 80
     },
     "by_openness": {
       "closed": 1404,
@@ -7624,7 +7624,7 @@
       "value_kind": "BlobUploadMetadata",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -9847,7 +9847,7 @@
       "value_kind": "WebSocketConnectionLimits",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -11797,7 +11797,7 @@
       "value_kind": "KeyBackupDomainSeparation",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },

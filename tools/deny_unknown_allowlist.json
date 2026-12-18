@@ -1486,6 +1486,21 @@
       "rust_type": "crates/models-collaboration/src/objects/direct_conversation.rs::DirectConversationPairKeyParticipant",
       "classification": "sdk_local_contract",
       "rationale": "Local input to direct_conversation_pair_key; stable subjects are selected and sorted before generating the actual two-field canonical preimage with trust_domain_id."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/blob.rs::BlobUploadMetadata",
+      "classification": "sdk_local_contract",
+      "rationale": "SDK local multipart upload input, projected into individual registered form fields by native and browser upload builders, never sent as a JSON metadata object."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sync_frames/websocket.rs::WebSocketConnectionLimits",
+      "classification": "sdk_local_contract",
+      "rationale": "Typed local projection of limits flattened into the registered welcome frame; server serializer and validating decoder carry these seven fields directly, not a nested limits wire object."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup.rs::KeyBackupDomainSeparation",
+      "classification": "sdk_local_contract",
+      "rationale": "Derived local KeyBackup metadata; KeyBackupEnvelopeWire omits domain_separation and KeyBackup deserializer reconstructs fixed key_backup subdomain. validate enforces empty extension map, consistent with key-management.md."
     }
   ]
 }
