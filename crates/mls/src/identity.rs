@@ -631,9 +631,7 @@ impl ArkretMlsIdentity {
     pub fn last_resort_key_package_record(&self) -> Result<MlsKeyPackageRecord> {
         let mut extensions = arkret_openmls_capabilities().extensions().to_vec();
         extensions.push(openmls::prelude::ExtensionType::LastResort);
-        let capabilities = openmls::prelude::Capabilities::builder()
-            .extensions(extensions)
-            .build();
+        let capabilities = crate::group::arkret_openmls_capabilities_with_extensions(extensions);
         self.build_key_package_record(
             KeyPackage::builder()
                 .mark_as_last_resort()
@@ -649,9 +647,7 @@ impl ArkretMlsIdentity {
         &self,
         data: Vec<u8>,
     ) -> Result<MlsKeyPackageRecord> {
-        use openmls::prelude::{
-            Capabilities, Extension, ExtensionType, Extensions, UnknownExtension,
-        };
+        use openmls::prelude::{Extension, ExtensionType, Extensions, UnknownExtension};
 
         const TEST_EXTENSION: u16 = 0xffea;
         let mut supported = arkret_openmls_capabilities().extensions().to_vec();
@@ -661,7 +657,9 @@ impl ArkretMlsIdentity {
                 .map_err(mls_error)?;
         self.build_key_package_record(
             KeyPackage::builder()
-                .leaf_node_capabilities(Capabilities::builder().extensions(supported).build())
+                .leaf_node_capabilities(crate::group::arkret_openmls_capabilities_with_extensions(
+                    supported,
+                ))
                 .key_package_extensions(extensions),
         )
     }
@@ -1180,12 +1178,12 @@ fn parse_key_package_at(
 ) -> Result<KeyPackage> {
     let key_package_in = KeyPackageIn::tls_deserialize_exact(bytes).map_err(mls_error)?;
     let keypackage = match at {
-        Some(at) => key_package_in.validate_at_unix_seconds(
+        Some(at) => key_package_in.validate_with_lifetime_policy(
             provider.crypto(),
             ProtocolVersion::Mls10,
-            at.as_second().try_into().map_err(|_| {
-                Error::Protocol("KeyPackage verification predates Unix epoch".to_owned())
-            })?,
+            openmls::group::LeafNodeLifetimePolicy::VerifyAt(at.as_second().try_into().map_err(
+                |_| Error::Protocol("KeyPackage verification predates Unix epoch".to_owned()),
+            )?),
         ),
         None => key_package_in.validate(provider.crypto(), ProtocolVersion::Mls10),
     }
@@ -1323,10 +1321,12 @@ mod write_transcript_tests {
             }
             let package = KeyPackageIn::tls_deserialize_exact(&bytes)
                 .map_err(|_| "tls")?
-                .validate_at_unix_seconds(
+                .validate_with_lifetime_policy(
                     OpenMlsRustCrypto::default().crypto(),
                     ProtocolVersion::Mls10,
-                    entry.created_at.as_second().try_into().unwrap(),
+                    openmls::group::LeafNodeLifetimePolicy::VerifyAt(
+                        entry.created_at.as_second().try_into().unwrap(),
+                    ),
                 )
                 .map_err(|error| match error {
                     KeyPackageVerifyError::InvalidSignature

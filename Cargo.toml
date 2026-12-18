@@ -125,11 +125,11 @@ jiff = { version = "1.1.1", default-features = false, features = ["std", "serde"
 jiff-diesel = { version = "1.0.1", default-features = false }
 # Calendar and DND signed schedules require the exact bundled 2025b IANA release.
 jiff-tzdb = "=0.1.4"
-# Use the mutually compatible OpenMLS fork with historical validation and current RustCrypto.
-openmls = { version = "0.9.1", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
-openmls_basic_credential = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
-openmls_rust_crypto = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
-openmls_traits = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
+# Use matching published OpenMLS releases with explicit historical lifetime policies.
+openmls = { version = "=0.10.0-rc.3", default-features = false }
+openmls_basic_credential = { version = "=0.7.0-rc.3", default-features = false }
+openmls_rust_crypto = { version = "=0.7.0-rc.3", default-features = false }
+openmls_traits = { version = "=0.7.0-rc.3", default-features = false }
 precis-profiles = { version = "0.2.0", default-features = false }
 proptest = { version = "1.12.0", default-features = false }
 rand_chacha = { version = "0.10.0", default-features = false }

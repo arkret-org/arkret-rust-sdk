@@ -283,17 +283,18 @@ fn build_public_tracker(
     let ratchet_tree =
         RatchetTreeIn::tls_deserialize_exact(ratchet_tree_bytes).map_err(mls_error)?;
     let provider = OpenMlsRustCrypto::default();
-    let open_tree = if accepted_snapshot {
-        PublicGroup::from_accepted_external
+    let lifetime_policy = if accepted_snapshot {
+        openmls::group::LeafNodeLifetimePolicy::Skip
     } else {
-        PublicGroup::from_external
+        openmls::group::LeafNodeLifetimePolicy::Verify
     };
-    let (public_group, _) = open_tree(
+    let (public_group, _) = PublicGroup::from_external_with_lifetime_policy(
         provider.crypto(),
         provider.storage(),
         ratchet_tree,
         group_info,
         ProposalStore::new(),
+        lifetime_policy,
     )
     .map_err(mls_error)?;
     Ok(MlsPublicGroupTracker {

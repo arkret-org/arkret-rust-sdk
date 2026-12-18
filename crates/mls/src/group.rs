@@ -734,7 +734,7 @@ impl ArkretMlsGroup {
     ) -> Result<Zeroizing<Vec<u8>>> {
         self.group
             .export_secret(self.identity.provider.crypto(), label, context, length)
-            .map(Zeroizing::new)
+            .map(|secret| Zeroizing::new(secret.as_slice().to_vec()))
             .map_err(mls_error)
     }
 
@@ -1822,9 +1822,12 @@ impl ArkretMlsGroup {
             .as_second()
             .try_into()
             .map_err(|_| Error::Protocol("Welcome admission predates Unix epoch".into()))?;
+        let accepted_time = std::time::UNIX_EPOCH
+            .checked_add(std::time::Duration::from_secs(accepted_at))
+            .ok_or_else(|| Error::Protocol("Welcome admission time is out of range".into()))?;
         package
             .life_time()
-            .validate_at_unix_seconds(accepted_at)
+            .validate_with_time(accepted_time)
             .map_err(mls_error)?;
         // Existing members' leaf lifetimes were checked on their own Add.
         let staged_welcome = builder
@@ -2646,12 +2649,20 @@ pub(super) fn arkret_required_capabilities_extension() -> Extension {
 }
 
 pub(super) fn arkret_openmls_capabilities() -> Capabilities {
+    arkret_openmls_capabilities_with_extensions(vec![
+        ExtensionType::Unknown(MLS_GOVERNANCE_BINDING_EXTENSION_TYPE),
+        ExtensionType::Unknown(MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE),
+        ExtensionType::Unknown(MLS_REQUIRED_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE),
+    ])
+}
+
+pub(super) fn arkret_openmls_capabilities_with_extensions(
+    extensions: Vec<ExtensionType>,
+) -> Capabilities {
     Capabilities::builder()
-        .extensions(vec![
-            ExtensionType::Unknown(MLS_GOVERNANCE_BINDING_EXTENSION_TYPE),
-            ExtensionType::Unknown(MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE),
-            ExtensionType::Unknown(MLS_REQUIRED_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE),
-        ])
+        .ciphersuites(vec![crate::ARKRET_MLS_CIPHERSUITE])
+        .credentials(vec![openmls::prelude::CredentialType::Basic])
+        .extensions(extensions)
         .build()
 }
 
