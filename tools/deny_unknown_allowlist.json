@@ -1380,6 +1380,66 @@
         "event-payload.schema.json#/$defs/chat_scope_ref"
       ],
       "rationale": "Dedicated ScopeRef::deserialize_chat decoder; current registered chat scope is the single realm-tagged branch, which covers independent Sidecar Realms as specified."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/delivery_authentication.rs::AppletDeliveryAuthenticationRecord",
+      "classification": "sdk_local_contract",
+      "rationale": "Receiver-derived verified HTTP signature audit record; stable_digest binds accepted components and intentionally omits per-request signature times. This is durable receiver evidence, not request input."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/ghost.rs::AppletDelegatedEventAuthorization",
+      "classification": "sdk_local_contract",
+      "rationale": "Local authoring argument passed to accountability_grant_intent, which expands executed_by, authorization_ref and applet_id into the corresponding signed Event fields."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/ghost.rs::GhostActorProfileFields",
+      "classification": "sdk_local_contract",
+      "rationale": "Projection of two reserved identity members from an independently validated extensible ActorProfile; from_profile_fields deliberately extracts reserved managed_by_applet and external_ref only."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_operations/current_state.rs::ContactPrivateState",
+      "classification": "sdk_local_contract",
+      "rationale": "Explicitly documented private durable Contact projection, holding local observations, glare attestations and direction history outside the public wire result."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/contact_operations/current_state.rs::ContactDirectionCurrent",
+      "classification": "sdk_local_contract",
+      "rationale": "Nested member of ContactPrivateState::directions; lookup and mutation use this durable projection of current operation, scope grants and closed round."
+    },
+    {
+      "rust_type": "crates/models-identity/src/identity_resolution.rs::ServiceMethodState",
+      "classification": "sdk_local_contract",
+      "rationale": "Explicitly documented local durable anti-rollback state, validated on continuous native method successor and never sent over a process boundary."
+    },
+    {
+      "rust_type": "crates/models-identity/src/identity_resolution.rs::VerifiedServiceRoute",
+      "classification": "sdk_local_contract",
+      "rationale": "Explicitly documented local replaceable verified route performance cache, distinct from authenticated transferable route projection."
+    },
+    {
+      "rust_type": "crates/models-identity/src/agent_signer_evidence.rs::ControllerAccountGateIssuanceInput",
+      "classification": "deployment_private_contract",
+      "rationale": "Source documents private Account Authority controller-gate request. Authenticated deployment relationship supplies caller identity; body carries request_id, principal_id and agent_authority_id."
+    },
+    {
+      "rust_type": "crates/wire/src/authored_event.rs::AuthoredEventRecordRef",
+      "classification": "sdk_local_contract",
+      "rationale": "Local serialized wrapper adding digest_suite to the signed Event for replay and storage; separate from canonical Event transmission."
+    },
+    {
+      "rust_type": "crates/wire/src/authored_event.rs::AuthoredEventRecord",
+      "classification": "sdk_local_contract",
+      "rationale": "Private deserializer of the SDK AuthoredEvent local record, verifies event content-bound identity using stored digest_suite."
+    },
+    {
+      "rust_type": "crates/wire/src/endpoint_auth.rs::EndpointAuthPins",
+      "classification": "sdk_local_contract",
+      "rationale": "Durable per-account anti-rollback pins, persisted alongside successful local endpoint verification and never advanced by historical reads."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsCommitJournalEntry",
+      "classification": "sdk_local_contract",
+      "rationale": "Frozen local operation including idempotency_key; dedicated HTTP projection strips header identity and serializes canonical request entity."
     }
   ]
 }

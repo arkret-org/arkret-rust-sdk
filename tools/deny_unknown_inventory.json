@@ -4,11 +4,11 @@
     "by_classification": {
       "A": 15,
       "B": 1386,
-      "deployment_private_contract": 17,
+      "deployment_private_contract": 18,
       "internal_test_fixture": 20,
-      "needs_review": 148,
+      "needs_review": 136,
       "normative_preimage": 2,
-      "sdk_local_contract": 64
+      "sdk_local_contract": 75
     },
     "by_openness": {
       "closed": 1401,
@@ -903,7 +903,7 @@
       "value_kind": "AppletDeliveryAuthenticationRecord",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -1241,7 +1241,7 @@
       "value_kind": "AppletDelegatedEventAuthorization",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -1254,7 +1254,7 @@
       "value_kind": "GhostActorProfileFields",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -4166,7 +4166,7 @@
       "value_kind": "ContactPrivateState",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -4179,7 +4179,7 @@
       "value_kind": "ContactDirectionCurrent",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -13474,7 +13474,7 @@
       "value_kind": "ControllerAccountGateIssuanceInput",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "deployment_private_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -14098,7 +14098,7 @@
       "value_kind": "ServiceMethodState",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -14111,7 +14111,7 @@
       "value_kind": "VerifiedServiceRoute",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -19259,7 +19259,7 @@
       "value_kind": "AuthoredEventRecordRef",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -19272,7 +19272,7 @@
       "value_kind": "AuthoredEventRecord",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -19441,7 +19441,7 @@
       "value_kind": "MlsCommitJournalEntry",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -20130,7 +20130,7 @@
       "value_kind": "EndpointAuthPins",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
