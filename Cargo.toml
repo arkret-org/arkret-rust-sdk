@@ -126,7 +126,7 @@ chrono-tz = { version = "0.10.4", default-features = false }
 # Dev-only microbenchmark harness (SDK-SOTA-03). Excluded from cargo-deny via
 # `.deny.toml`; benches compile under `--all-targets` but are never run in CI.
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
-curve25519-dalek = { version = "5.0.0", default-features = false, features = ["alloc", "zeroize"] }
+curve25519-dalek = { version = "5.1.0", default-features = false, features = ["alloc", "zeroize"] }
 diesel = { version = "2.3.14", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 futures-util = { version = "0.3.34", default-features = false }
@@ -163,7 +163,7 @@ secret-service = { version = "5.2.0", git = "https://github.com/arkret-org/secre
 # macOS KeyStore backend, enabled only by the keystore crate target cfg.
 security-framework = { version = "3.7.0", default-features = false }
 serde = { version = "1.0.229", default-features = false, features = ["std", "derive"] }
-serde_json = { version = "1.0.154", default-features = false, features = ["std"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 serde_path_to_error = { version = "0.1.20", default-features = false }
 sha2 = { version = "0.11.1", default-features = false }
 subtle = { version = "2.6.1", default-features = false }
@@ -173,7 +173,7 @@ tokio = { version = "1.53.3", default-features = false, features = ["sync"] }
 tracing = { version = "0.1.44", default-features = false, features = ["std", "attributes"] }
 unicode-normalization = { version = "0.1.26", default-features = false, features = ["std"] }
 unicode-security = { version = "0.1.2", default-features = false }
-url = { version = "2.5.8", default-features = false }
+url = { version = "2.5.9", default-features = false }
 uuid = { version = "1.28.0", default-features = false, features = ["std", "v7", "serde"] }
 web-time = "1.1.0"
 # Windows KeyStore backend, enabled only by the keystore crate target cfg.

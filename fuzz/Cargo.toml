@@ -64,7 +64,7 @@ arkret-models-crypto = { path = "../crates/models-crypto", default-features = fa
 arkret-signatures = { path = "../crates/signatures", default-features = false }
 arkret-wire = { path = "../crates/wire", default-features = false }
 libfuzzer-sys = "0.4.13"
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 
 [profile.release]
 debug = 1
