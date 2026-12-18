@@ -9,6 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Wire-breaking, no compatibility shim
 
+- Strand create drafts omit the derived `id` and business `stage`; the stage
+  can be initialized through the dedicated stage-set Event. The create draft
+  carries the optional registered schema references and state-change time.
 - The SFrame MLS exporter context uses the registered `frame_key_kind`
   discriminator for the direct and focus branches. The corrected canonical
   context changes the derived frame key and requires peers to use the same SDK.

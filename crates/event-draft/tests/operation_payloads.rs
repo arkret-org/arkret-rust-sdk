@@ -21,7 +21,11 @@ fn object_create_payload_wraps_strand_draft() {
     let payload = ObjectCreatePayload::new(strand).to_value().unwrap();
     assert!(payload["object"].get("id").is_none());
     assert_eq!(payload["object"]["schema"], SchemaId::STRAND_V1);
-    assert_eq!(payload["object"]["stage"], "draft");
+    assert!(payload["object"].get("stage").is_none());
+    event_payload_validator_catalog()
+        .unwrap()
+        .validate_payload("ak.strand.create", &payload)
+        .unwrap();
     assert_eq!(payload["object"]["metadata"]["title"], "Incident");
     canonical::validate_timestamp_canonical(payload["object"]["created_at"].as_str().unwrap())
         .unwrap();

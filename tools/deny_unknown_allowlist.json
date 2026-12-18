@@ -1229,6 +1229,143 @@
       "rust_type": "crates/wire/src/websocket_binding.rs::WebSocketChallengeRecord",
       "classification": "sdk_local_contract",
       "rationale": "Server-side single-use challenge persistence record; connection identity and origin explicitly stored outside the transmitted JWT proof, consumed bit is local state."
+    },
+    {
+      "rust_type": "crates/event-draft/src/payloads.rs::StrandCreateObject",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/strand_create_payload/properties/object"
+      ],
+      "rationale": "Exact closed create object: subtract id, stage, stage_changed_at, topic and synthesis_revision forbidden by the create payload from the Strand object schema. The SDK declares the remaining serialized member set only."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sync_frames/committed_event_subscribe.rs::QuarantinedPayload",
+      "schema_owners": [
+        "committed-event-subscribe-frame.schema.json#/oneOf/7/properties/payload"
+      ],
+      "rationale": "Closed quarantined payload of the committed-event subscribe frame, exact error_code and affected_stream_refs members."
+    },
+    {
+      "rust_type": "crates/models-identity/src/agent_signer_evidence.rs::AgentSigningPublicKey",
+      "classification": "sdk_local_contract",
+      "rationale": "In-memory projection used by AgentAuthorizedSigningKey::from_event; independently extracts kty, algorithm and key after checking complete four-member authorized Event key including verification_method."
+    },
+    {
+      "rust_type": "crates/mls/src/identity.rs::ArkretMlsIdentityProfile",
+      "classification": "sdk_local_contract",
+      "rationale": "Typed local MLS identity and group snapshot profile; credential_bytes validates actor kind, and validate_endpoint cross-checks member endpoint. The actual TLS BasicCredential carries the canonical ActorId, not this profile enum."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet_installation_authority.rs::Wire",
+      "schema_owners": [
+        "applet-authority-material.schema.json#/$defs/current_binding/oneOf/0"
+      ],
+      "rationale": "Private decoder of AppletInstallationCurrentBinding. Active branch has exact complete field set; constructor checks inactive branch omits active fields."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/call_invitation.rs::Wire",
+      "schema_owners": [
+        "consent-operations.schema.json#/$defs/consent_current_read_state/oneOf/0"
+      ],
+      "rationale": "Private decoder of consent current read state; custom match rejects present without current_state and never_written with current_state."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::Wire",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/call_recording_start_payload/properties/capture_metadata"
+      ],
+      "rationale": "Private RecordingStartMetadata decoder checks exact key_ref and retention carrier and consent_confirmed assertion."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/media.rs::CallMediaTokenExchangeOutcomeWire",
+      "schema_owners": [
+        "service-operation-dtos.schema.json#/$defs/CallMediaTokenExchangeResponseBody"
+      ],
+      "rationale": "Private validating deserializer of the registered CallMediaTokenExchangeResponseBody."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/http_bodies.rs::UploadBodyWire",
+      "schema_owners": [
+        "keypackage-operations.schema.json#/$defs/keypackages_upload_request_body"
+      ],
+      "rationale": "Private deserializer of registered KeyPackage upload HTTP body; constructor checks endpoint and key package constraints."
+    },
+    {
+      "rust_type": "crates/models-identity/src/session_credential.rs::RawSessionGrantMetadata",
+      "schema_owners": [
+        "service-operation-dtos.schema.json#/$defs/SessionGrantMetadata"
+      ],
+      "rationale": "Private decoder of public SessionGrantMetadata provider metadata; exact registered DTO properties."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit.rs::CallStateServiceRoleProbe",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/call_state_payload"
+      ],
+      "rationale": "Closed top-level decoder used by CallServiceHistoricalSignerFact to identify accepted Service role from complete call state payload."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/content_slots.rs::CalendarLocationShape",
+      "schema_owners": [
+        "calendar-event.schema.json#/$defs/calendar_location"
+      ],
+      "rationale": "Plaintext branch of calendar location slot probe, with exact registered location members."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantineEntryWire",
+      "schema_owners": [
+        "holder-quarantine.schema.json#/$defs/quarantine_entry"
+      ],
+      "rationale": "Private validating deserializer of the holder-quarantine entry."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::Raw",
+      "schema_owners": [
+        "authority-commit-operations.schema.json#/$defs/stream_scan_request_body"
+      ],
+      "rationale": "Private decoder of the stream scan request, exact closed member set."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/reads.rs::CommittedEventWithheldView",
+      "schema_owners": [
+        "service-operation-dtos.schema.json#/$defs/CommittedEventView/oneOf/1"
+      ],
+      "rationale": "Withheld branch of the registered CommittedEventView union."
+    },
+    {
+      "rust_type": "crates/wire/src/cursor.rs::PageQuery",
+      "schema_owners": [
+        "consent-private-operations.schema.json#/$defs/list_command/properties/body"
+      ],
+      "rationale": "Reusable closed cursor/limit pagination query, exact member set of private consent list body; operation-specific limits validated by caller."
+    },
+    {
+      "rust_type": "crates/wire/src/endpoint_auth.rs::TrustedRecoveryServiceEntry",
+      "schema_owners": [
+        "recovery-policy.schema.json#/$defs/recovery_method/oneOf/3/properties/services/items"
+      ],
+      "rationale": "Exact recovery policy trusted service branch item; source documents this specific schema projection."
+    },
+    {
+      "rust_type": "crates/wire/src/event_envelope.rs::EventWire",
+      "schema_owners": [
+        "event-envelope.schema.json"
+      ],
+      "rationale": "Private validating Event decoder with all registered shared envelope fields."
+    },
+    {
+      "rust_type": "crates/wire/src/operation_types.rs::WireSignature",
+      "schema_owners": [
+        "principal-operations.schema.json#/$defs/signature",
+        "agent-requested-scope-disclosure.schema.json#/$defs/disclosure_proof"
+      ],
+      "rationale": "ProtocolSignature decoder with exact verification_method, created_at, jws and compact detached JWS validation."
+    },
+    {
+      "rust_type": "crates/wire/src/primitives.rs::PayloadProof",
+      "schema_owners": [
+        "event-envelope.schema.json#/$defs/proof"
+      ],
+      "rationale": "Shared closed producer proof carrier, exact fields of registered Event proof; caller-specific semantic validation remains separate."
     }
   ]
 }

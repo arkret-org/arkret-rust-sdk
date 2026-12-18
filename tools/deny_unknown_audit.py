@@ -378,6 +378,9 @@ def forbidden_conjunct_members(resolver: SchemaResolver, path: Path, node: Any,
     result = set()
     negated = node.get("not")
     if isinstance(negated, dict):
+        # JSON Schema annotations do not alter the required-member negation.
+        negated = {key: value for key, value in negated.items()
+                   if key not in {"$comment", "description", "title"}}
         if set(negated) == {"required"} and isinstance(negated["required"], list) and len(negated["required"]) == 1:
             result.add(negated["required"][0])
         if set(negated) == {"anyOf"}:

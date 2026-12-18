@@ -8,7 +8,7 @@ use arkret_models_collaboration::objects::profiles::StrandTrack;
 use arkret_models_collaboration::objects::strand::StrandMetadata;
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy;
-use arkret_wire::{ActorId, ObjectStage, ObjectState, RealmId, SchemaId, StrandId};
+use arkret_wire::{ActorId, ObjectState, RealmId, SchemaId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -16,17 +16,15 @@ fn now_utc_canonical() -> Timestamp {
     arkret_canonical::normalize_timestamp_canonical(Timestamp::now())
 }
 
-/// Current wire object carried by `ak.strand.create`.
+/// Closed create object carried by `ak.strand.create`. The Strand id is derived
+/// from the create Event, and stage can be initialized only by `ak.strand.stage.set`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StrandCreateObject {
-    /// Absent by contract: `ak.strand.create` is an `event_derived` kind, so
-    /// the Strand id is `StrandId::from_event_id(&event_id)` and the payload
-    /// MUST omit it (spec `zh/models/common-fields.md` section 6.0).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<StrandId>,
     pub schema: String,
     pub realm_id: RealmId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_refs: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_participation: Option<AgentParticipationPolicy>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -39,11 +37,15 @@ pub struct StrandCreateObject {
     pub content: Option<ContentBlock>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encrypted_content: Option<EncryptedEnvelope>,
-    #[serde(default)]
     pub tracks: BTreeMap<String, StrandTrack>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<ObjectState>,
-    pub stage: ObjectStage,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+    )]
+    pub state_changed_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
@@ -57,12 +59,12 @@ pub struct StrandCreateObject {
 impl arkret_models_kernel::events_payloads::object::ProtocolCreateObject for StrandCreateObject {}
 
 impl StrandCreateObject {
-    /// Build a create input. There is no id parameter — see [`Self::id`].
+    /// Build a create input with no derived id or business stage.
     pub fn new(realm_id: RealmId, created_by: ActorId) -> Self {
         Self {
-            id: None,
             schema: SchemaId::STRAND_V1.to_owned(),
             realm_id,
+            schema_refs: None,
             agent_participation: None,
             metadata: None,
             encrypted_metadata: None,
@@ -71,7 +73,7 @@ impl StrandCreateObject {
             encrypted_content: None,
             tracks: BTreeMap::new(),
             state: None,
-            stage: ObjectStage::Draft,
+            state_changed_at: None,
             created_by,
             created_at: now_utc_canonical(),
             updated_by: None,
