@@ -19,8 +19,11 @@ outputs. Pre-release versions are not introduced to replace stable dependencies.
   feature-unification alias has been removed. The native TLS graph can still
   resolve old getrandom through ring.
 - Calendar and authorization use Jiff with the exact embedded IANA 2025b data;
-  the signed TZDB release remains executable and the runtime no longer depends
-  on chrono-tz.
+  the signed TZDB release remains executable. First-party Cargo manifests must
+  use Jiff or standard-library/runtime time utilities and must not directly
+  declare `chrono`, `chrono-tz`, or `time`, including renamed dependencies.
+  Third-party crates may retain their transitive time dependencies. The SDK
+  dependency matrix checks this with `--fail-on-direct-legacy-time`.
 - `voprf` stays at 0.6.0-pre.1, the newest published pre-release already in use.
   The latest stable 0.5.0 would be a downgrade and uses an older crypto stack.
 - `zbus` and `secret-service` migrate together to zbus 6. The Secret Service

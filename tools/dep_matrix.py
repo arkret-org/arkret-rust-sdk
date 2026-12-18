@@ -31,6 +31,7 @@ Usage:
     python dep_matrix.py --format text        # summary on stdout only
     python dep_matrix.py --focus-only         # restrict summary to focus crates
     python dep_matrix.py --fail-on-divergence # non-zero exit when majors split
+    python dep_matrix.py --fail-on-direct-legacy-time # reject first-party chrono/time declarations
     python dep_matrix.py --require-repository coland
                                               # exit 2 when a repository the
                                               # caller expects is absent
@@ -855,6 +856,11 @@ def _main(argv: list[str] | None = None) -> int:
         help="exit 1 when an actionable core-repo resolved or declared major split has no exemption entry",
     )
     parser.add_argument(
+        "--fail-on-direct-legacy-time",
+        action="store_true",
+        help="reject direct chrono, chrono-tz and time declarations; allow transitive versions",
+    )
+    parser.add_argument(
         "--require-repository",
         action="append",
         default=[],
@@ -923,6 +929,22 @@ def _main(argv: list[str] | None = None) -> int:
     if args.why:
         print(explain(repos, args.why))
         return 0
+
+    if args.fail_on_direct_legacy_time:
+        forbidden = {"chrono", "chrono-tz", "time"}
+        direct_legacy_time = [
+            record for repo in repos for record in repo["direct"]
+            if record["package"] in forbidden
+        ]
+        if direct_legacy_time:
+            for record in direct_legacy_time:
+                print(
+                    f"error: {record['manifest']} [{record['kind']}] "
+                    f"{record['name']} directly depends on {record['package']}",
+                    file=sys.stderr,
+                )
+            return 1
+        print("First-party direct Chrono/time dependency check passed.")
 
     crates = build_matrix(repos)
     payload = {

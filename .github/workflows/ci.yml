@@ -75,7 +75,7 @@ jobs:
         run: |
           python tools/wire_type_ownership_audit.py --workspace-root ..
           python tools/test_kit_production_gate.py --workspace-root ..
-          python tools/dep_matrix.py --workspace-root .. --format text --fail-on-divergence --require-repository arkret-rust-sdk
+          python tools/dep_matrix.py --workspace-root .. --format text --fail-on-divergence --fail-on-direct-legacy-time --require-repository arkret-rust-sdk
           python tools/optional_timestamp_audit.py --check
       - name: Preserve SDK type boundary results
         if: always()

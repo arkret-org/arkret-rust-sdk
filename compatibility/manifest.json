@@ -602,6 +602,7 @@
         "--format",
         "text",
         "--fail-on-divergence",
+        "--fail-on-direct-legacy-time",
         "--require-repository",
         "arkret-rust-sdk",
         "--require-repository",

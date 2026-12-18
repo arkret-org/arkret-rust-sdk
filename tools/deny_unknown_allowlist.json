@@ -1366,6 +1366,20 @@
         "event-envelope.schema.json#/$defs/proof"
       ],
       "rationale": "Shared closed producer proof carrier, exact fields of registered Event proof; caller-specific semantic validation remains separate."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_actor_material.rs::RealmActorMaterialCurrentEntry",
+      "schema_owners": [
+        "realm-actor-material.schema.json#/$defs/current_entry"
+      ],
+      "rationale": "Exact registered current entry status branches, present contains current_state and source_ref, never_written contains selector."
+    },
+    {
+      "rust_type": "crates/wire/src/event_envelope.rs::ChatScope",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/chat_scope_ref"
+      ],
+      "rationale": "Dedicated ScopeRef::deserialize_chat decoder; current registered chat scope is the single realm-tagged branch, which covers independent Sidecar Realms as specified."
     }
   ]
 }

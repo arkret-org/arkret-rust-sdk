@@ -333,6 +333,25 @@ def test_runtime_artifacts_cannot_manufacture_dependency_divergences() -> None:
         assert divergences(build_matrix([analysed])) == []
 
 
+def test_direct_legacy_time_policy_allows_transitive_dependencies_and_rejects_aliases() -> None:
+    with tempfile.TemporaryDirectory() as temporary:
+        workspace = Path(temporary)
+        repo = workspace / "arkret-rust-sdk"
+        repo.mkdir()
+        manifest = repo / "Cargo.toml"
+        base = '[package]\nname = "fixture"\nversion = "0.1.0"\n[dependencies]\njiff = "1"\n'
+        manifest.write_text(base, encoding="utf-8")
+        (repo / "Cargo.lock").write_text(
+            '[[package]]\nname = "chrono"\nversion = "0.4.0"\n'
+            '[[package]]\nname = "time"\nversion = "0.3.0"\n',
+            encoding="utf-8",
+        )
+        args = ["--workspace-root", str(workspace), "--format", "text", "--fail-on-direct-legacy-time"]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            assert dep_matrix.main(args) == 0
+            manifest.write_text(base + 'time_alias = { package = "time", version = "0.3" }\n', encoding="utf-8")
+            assert dep_matrix.main(args) == 1
+
 def main() -> None:
     tests = [value for key, value in sorted(globals().items()) if key.startswith("test_")]
     for test in tests:

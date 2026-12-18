@@ -3,16 +3,16 @@
     "total": 1652,
     "by_classification": {
       "A": 15,
-      "B": 1384,
+      "B": 1386,
       "deployment_private_contract": 17,
       "internal_test_fixture": 20,
-      "needs_review": 150,
+      "needs_review": 148,
       "normative_preimage": 2,
       "sdk_local_contract": 64
     },
     "by_openness": {
-      "closed": 1399,
-      "unresolved": 253
+      "closed": 1401,
+      "unresolved": 251
     },
     "by_crate": {
       "crypto": 5,
@@ -1291,9 +1291,9 @@
       "line": 60,
       "kind": "enum",
       "value_kind": "RealmActorMaterialCurrentEntry",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "realm-actor-material.schema.json#/$defs/current_entry",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -20245,9 +20245,9 @@
       "line": 659,
       "kind": "enum",
       "value_kind": "ChatScope",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "event-payload.schema.json#/$defs/chat_scope_ref",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },
