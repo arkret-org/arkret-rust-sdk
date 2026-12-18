@@ -14,17 +14,10 @@ version.workspace = true
 
 [features]
 default = []
-openapi = [
-    "dep:salvo-oapi",
-    "arkret-identifiers/openapi",
-    "arkret-wire/openapi",
-    "salvo-oapi/chrono",
-]
 
 [dependencies]
 arkret-identifiers = { workspace = true }
 arkret-wire = { workspace = true }
-salvo-oapi = { workspace = true, optional = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]

@@ -138,6 +138,8 @@ pub enum IdempotencyClaim<T> {
     /// `delivery_authentication_record_digest`. The caller MUST fail closed with
     /// `duplicate_conflict` (`applet-integration.md` §7.3).
     DuplicateConflict { first_seen: Instant },
+    /// The window is full of retained records. Retry after capacity becomes available.
+    CapacityExhausted,
 }
 
 #[derive(Clone, Debug)]
@@ -159,6 +161,7 @@ struct IdempotencyEntry<T> {
 #[derive(Debug)]
 pub struct IdempotencyWindow<T> {
     window: Duration,
+    max_entries: usize,
     inner: Mutex<HashMap<IdempotencyIdentity, IdempotencyEntry<T>>>,
 }
 
@@ -169,8 +172,14 @@ impl<T: Clone> IdempotencyWindow<T> {
     /// window MUST be no shorter than the signature replay window plus
     /// the maximum allowed clock skew.
     pub fn new(window: Duration) -> Self {
+        Self::with_capacity(window, 100_000)
+    }
+
+    /// Set the maximum number of records retained by this in-memory store.
+    pub fn with_capacity(window: Duration, max_entries: usize) -> Self {
         Self {
             window,
+            max_entries: max_entries.max(1),
             inner: Mutex::new(HashMap::new()),
         }
     }
@@ -213,6 +222,14 @@ impl<T: Clone> IdempotencyWindow<T> {
                     first_seen: entry.first_seen,
                 },
             };
+        }
+        // Reclaim expired records before rejecting a new identity at capacity.
+        // Retained claims and outcomes may not be evicted to admit a new key.
+        if inner.len() >= self.max_entries {
+            inner.retain(|_, entry| now.saturating_duration_since(entry.first_seen) <= self.window);
+            if inner.len() >= self.max_entries {
+                return IdempotencyClaim::CapacityExhausted;
+            }
         }
         // Unseen or aged out: (re)claim by overwriting the slot.
         inner.insert(
@@ -315,6 +332,12 @@ impl<T: Clone + Send + 'static> TransactionIdempotencyStore<T> for IdempotencyWi
                 IdempotencyClaim::InFlight { .. } => TransactionClaim::Pending,
                 IdempotencyClaim::Duplicate { outcome, .. } => TransactionClaim::Duplicate(outcome),
                 IdempotencyClaim::DuplicateConflict { .. } => TransactionClaim::Conflict,
+                IdempotencyClaim::CapacityExhausted => {
+                    return Err(WireError::ProtocolCode {
+                        code: arkret_wire::ErrorCode::ServiceUnavailable,
+                        message: "idempotency window capacity exhausted".into(),
+                    });
+                }
             },
         )
     }
@@ -535,6 +558,55 @@ mod tests {
     }
 
     #[test]
+    fn capacity_rejects_new_claims_but_preserves_retained_outcomes() {
+        let win = IdempotencyWindow::with_capacity(Duration::from_secs(60), 2);
+        let body = hash_of(b"hello");
+        assert_eq!(
+            win.claim(&identity("done"), &body, "anchor"),
+            IdempotencyClaim::Fresh
+        );
+        assert!(win.complete(&identity("done"), 7));
+        assert_eq!(
+            win.claim(&identity("pending"), &body, "anchor"),
+            IdempotencyClaim::Fresh
+        );
+        assert_eq!(
+            win.claim(&identity("new"), &body, "anchor"),
+            IdempotencyClaim::CapacityExhausted
+        );
+        assert!(matches!(
+            win.claim(&identity("done"), &body, "anchor"),
+            IdempotencyClaim::Duplicate { outcome: 7, .. }
+        ));
+        assert!(matches!(
+            win.claim(&identity("pending"), &body, "anchor"),
+            IdempotencyClaim::InFlight { .. }
+        ));
+        assert!(win.release(&identity("pending")));
+        assert_eq!(
+            win.claim(&identity("new"), &body, "anchor"),
+            IdempotencyClaim::Fresh
+        );
+    }
+
+    #[test]
+    fn expired_records_are_reclaimed_automatically_at_capacity() {
+        let win = IdempotencyWindow::with_capacity(Duration::from_millis(1), 1);
+        let body = hash_of(b"hello");
+        assert_eq!(
+            win.claim(&identity("old"), &body, "anchor"),
+            IdempotencyClaim::Fresh
+        );
+        assert!(win.complete(&identity("old"), 7));
+        std::thread::sleep(Duration::from_millis(10));
+        assert_eq!(
+            win.claim(&identity("new"), &body, "anchor"),
+            IdempotencyClaim::Fresh
+        );
+        assert_eq!(win.len(), 1);
+    }
+
+    #[test]
     fn concurrent_claims_of_same_identity_yield_exactly_one_fresh() {
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::sync::{Arc, Barrier};
@@ -558,6 +630,9 @@ mod tests {
                     IdempotencyClaim::InFlight { .. } | IdempotencyClaim::Duplicate { .. } => {}
                     IdempotencyClaim::DuplicateConflict { .. } => {
                         panic!("matching body/anchor must never conflict")
+                    }
+                    IdempotencyClaim::CapacityExhausted => {
+                        panic!("one key cannot exhaust the window")
                     }
                 }
             }));

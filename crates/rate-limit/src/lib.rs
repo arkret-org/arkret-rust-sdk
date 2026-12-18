@@ -34,6 +34,7 @@ pub struct RateLimitRejection<K> {
 struct FixedWindow {
     count: u64,
     started_at: Instant,
+    duration: Duration,
 }
 
 struct FixedWindowState<K> {
@@ -187,6 +188,7 @@ impl<K: Clone + Eq + Hash> FixedWindowState<K> {
                 .unwrap_or(FixedWindow {
                     count: 0,
                     started_at: now,
+                    duration: config.window,
                 });
             if now.duration_since(window.started_at) >= config.window {
                 window.count = 0;
@@ -205,25 +207,67 @@ impl<K: Clone + Eq + Hash> FixedWindowState<K> {
                 });
             };
             window.count = total;
+            window.duration = config.window;
             staged.insert(key, (window, config.max_entries));
         }
 
-        // Charge existing keys first. Capacity eviction must not reinsert an
-        // older active window behind newly created windows from the same batch.
-        staged.retain(|key, (window, _)| {
-            if let Some(existing) = self.windows.get_mut(key) {
-                *existing = *window;
-                false
+        let new_count = staged
+            .keys()
+            .filter(|key| !self.windows.contains_key(*key))
+            .count();
+        if new_count > 0 {
+            let capacity = staged.values().map(|(_, cap)| *cap).min().unwrap_or(1);
+            if self.windows.len().saturating_add(new_count) > capacity {
+                // A new key cannot evict an active quota. Use the greater of
+                // the previously observed duration and this request's window
+                // to preserve counters across operator duration changes.
+                let current_duration = staged
+                    .values()
+                    .map(|(window, _)| window.duration)
+                    .max()
+                    .unwrap_or_default();
+                self.windows.retain(|key, window| {
+                    staged.contains_key(key)
+                        || now.duration_since(window.started_at)
+                            < window.duration.max(current_duration)
+                });
+                self.insertion_order
+                    .retain(|key| self.windows.contains_key(key));
+                if self.windows.len().saturating_add(new_count) > capacity {
+                    let key = staged
+                        .keys()
+                        .find(|key| !self.windows.contains_key(*key))
+                        .unwrap()
+                        .clone();
+                    let retry_after = self
+                        .windows
+                        .values()
+                        .map(|window| {
+                            window
+                                .duration
+                                .max(current_duration)
+                                .saturating_sub(now.duration_since(window.started_at))
+                        })
+                        .filter(|remaining| !remaining.is_zero())
+                        .min()
+                        .unwrap_or(current_duration);
+                    return Err(RateLimitRejection { key, retry_after });
+                }
+            }
+        }
+
+        // Update the expiry order when a key enters a new window. This is
+        // needed by the uniform limiter's front-of-queue expiry sweep.
+        for (key, (window, _)) in staged {
+            if let Some(old) = self.windows.get(&key) {
+                if old.started_at != window.started_at {
+                    self.insertion_order.retain(|existing| existing != &key);
+                    self.insertion_order.push_back(key.clone());
+                }
             } else {
-                true
+                self.insertion_order.push_back(key.clone());
             }
-        });
-        for (key, (window, max_entries)) in staged {
-            if self.windows.len() >= max_entries {
-                self.evict_oldest();
-            }
-            self.windows.insert(key.clone(), window);
-            self.insertion_order.push_back(key);
+            self.windows.insert(key, window);
         }
         Ok(())
     }
@@ -264,7 +308,7 @@ mod tests {
     }
 
     #[test]
-    fn uniform_capacity_preserves_expiration_order_when_a_batch_also_charges_the_oldest() {
+    fn uniform_capacity_preserves_active_quotas_and_atomic_charges() {
         let limiter = MemoryUniformWindowRateLimiter::new(Duration::from_secs(10), 2);
         let start = Instant::now();
         let at = |seconds| start + Duration::from_secs(seconds);
@@ -274,19 +318,32 @@ mod tests {
         limiter
             .check_many_with_clock([("middle", 1, 1)], || at(2))
             .unwrap();
-        limiter
+        let denied = limiter
             .check_many_with_clock([("old", 1, 2), ("new", 1, 1)], || at(4))
+            .unwrap_err();
+        assert_eq!(denied.key, "new");
+        assert_eq!(denied.retry_after, Duration::from_secs(6));
+        // The rejected batch did not charge the existing key.
+        limiter
+            .check_many_with_clock([("old", 1, 2)], || at(5))
             .unwrap();
-        assert_eq!(limiter.entry_count(), 2);
+        assert!(
+            limiter
+                .check_many_with_clock([("old", 1, 2)], || at(6))
+                .is_err()
+        );
+        limiter
+            .check_many_with_clock([("new", 1, 1)], || at(10))
+            .unwrap();
         let denied = limiter
             .check_many_with_clock([("middle", 1, 1)], || at(11))
             .unwrap_err();
         assert_eq!(denied.retry_after, Duration::from_secs(1));
-        let denied = limiter
-            .check_many_with_clock([("new", 1, 1)], || at(12))
-            .unwrap_err();
-        assert_eq!(denied.retry_after, Duration::from_secs(2));
-        assert_eq!(limiter.entry_count(), 1);
+        assert!(
+            limiter
+                .check_many_with_clock([("new", 1, 1)], || at(12))
+                .is_err()
+        );
     }
 
     #[test]
@@ -322,7 +379,8 @@ mod tests {
         assert!(limiter.check("a").is_ok());
         let rejection = limiter.check("a").unwrap_err();
         assert!(rejection.retry_after > Duration::ZERO);
-        assert!(limiter.check("b").is_ok());
+        assert!(limiter.check("b").is_err());
+        assert!(limiter.check("a").is_err());
         assert_eq!(limiter.entry_count(), 1);
     }
 

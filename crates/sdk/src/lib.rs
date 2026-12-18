@@ -353,9 +353,6 @@ pub use arkret_policy::authz::*;
 pub use arkret_policy::profile_claim::{
     ClaimedProfile, ProfileClaim, ProfileClaimError, ProfileClaimKind, ProfileValidator,
 };
-pub use arkret_policy::profile_feature_guard::{
-    ProfileFeatureGap, implied_features_for_profiles, verify_declared_profiles_against_features,
-};
 pub use arkret_policy::profile_semantics::{
     ProfileSemanticCoverageError, ProfileSemanticCoverageReport, ProfileSemanticRequirements,
     ProfileSemanticSurface, collect_profile_semantic_requirements,
@@ -396,7 +393,6 @@ pub use arkret_signatures::detached_object::{
 pub use arkret_signatures::device_pairing::{
     sign_device_pairing_target_proof, verify_device_pairing_target_proof,
 };
-pub use arkret_signatures::federation::*;
 pub use arkret_signatures::keypackages::{
     KeyPackageSignatureError, KeyPackageSignatureResult, keypackage_signature_from_bytes,
     sign_keypackage_signing_input, sign_keypackages_consume_request,
@@ -427,7 +423,6 @@ pub use arkret_wire::operation_types::*;
 pub use arkret_wire::patch::*;
 pub use arkret_wire::peer_operation_paths::*;
 pub use arkret_wire::plaintext::PlaintextDataClassKind;
-pub use arkret_wire::platform::{WasmHttpRequest, WasmHttpResponse};
 pub use arkret_wire::primitives::*;
 pub use arkret_wire::problem_details::*;
 pub use arkret_wire::realm_authority_signer::{
@@ -593,5 +588,3 @@ pub use identity::{
 };
 #[cfg(feature = "mls")]
 pub use mls::*;
-#[cfg(feature = "server")]
-pub use server::reject_query_auth;

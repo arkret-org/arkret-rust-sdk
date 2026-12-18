@@ -65,7 +65,6 @@ pub mod patch;
 pub mod payload_signer;
 pub mod peer_operation_paths;
 pub mod plaintext;
-pub mod platform;
 pub mod primitives;
 pub mod problem_details;
 pub mod query_auth;
@@ -127,7 +126,6 @@ pub use payload_signer::{PayloadSignature, PayloadSigner};
 mod realm_join_locator;
 pub use peer_operation_paths::*;
 pub use plaintext::PlaintextDataClassKind;
-pub use platform::{WasmHttpRequest, WasmHttpResponse};
 pub use primitives::{proof_kind, *};
 pub use problem_details::*;
 pub use query_auth::{

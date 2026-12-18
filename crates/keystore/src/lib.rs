@@ -114,25 +114,36 @@ pub use windows_stub::WindowsProtectedKeyStore;
 /// feature set, or host service cannot provide one.
 pub fn durable_platform_keystore(application_id: &str) -> Result<Box<dyn KeyStore>, KeyStoreError> {
     #[cfg(all(target_os = "macos", feature = "keystore-macos"))]
-    {
-        if let Ok(store) = MacOsKeychainKeyStore::new(application_id) {
-            return Ok(Box::new(store));
-        }
-    }
+    return Ok(Box::new(MacOsKeychainKeyStore::new(application_id)?));
     #[cfg(all(target_os = "linux", feature = "keystore-linux"))]
-    {
-        if let Ok(store) = LinuxSecretServiceKeyStore::new(application_id) {
-            return Ok(Box::new(store));
-        }
-    }
+    return Ok(Box::new(LinuxSecretServiceKeyStore::new(application_id)?));
     #[cfg(all(target_os = "windows", feature = "keystore-windows"))]
+    return Ok(Box::new(WindowsProtectedKeyStore::new(application_id)?));
+    #[cfg(not(any(
+        all(target_os = "macos", feature = "keystore-macos"),
+        all(target_os = "linux", feature = "keystore-linux"),
+        all(target_os = "windows", feature = "keystore-windows"),
+    )))]
     {
-        if let Ok(store) = WindowsProtectedKeyStore::new(application_id) {
-            return Ok(Box::new(store));
-        }
+        let _ = application_id;
+        Err(KeyStoreError::unsupported(
+            "no durable platform key-store backend is available",
+        ))
     }
-    let _ = application_id;
-    Err(KeyStoreError::unsupported(
-        "no durable platform key-store backend is available",
-    ))
+}
+
+#[cfg(all(
+    test,
+    any(
+        all(target_os = "macos", feature = "keystore-macos"),
+        all(target_os = "linux", feature = "keystore-linux"),
+        all(target_os = "windows", feature = "keystore-windows"),
+    )
+))]
+#[test]
+fn durable_backend_preserves_invalid_application_id() {
+    assert!(matches!(
+        durable_platform_keystore(""),
+        Err(KeyStoreError::InvalidId { .. })
+    ));
 }

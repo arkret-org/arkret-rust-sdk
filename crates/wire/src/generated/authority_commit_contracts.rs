@@ -119,7 +119,7 @@ pub struct StreamCommit {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,
     pub authority_ref: StreamCommitAuthorityRef,
-    #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub committed_at: DateTime<Utc>,
     #[serde(
         default,

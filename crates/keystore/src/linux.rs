@@ -160,7 +160,13 @@ impl LinuxSecretServiceKeyStore {
             }
             let label = format!("{}/{}", self.service, id);
             collection
-                .create_item(&label, self.attrs(id), key, replace, "text/plain")
+                .create_item(
+                    &label,
+                    self.attrs(id),
+                    key,
+                    replace,
+                    "application/octet-stream",
+                )
                 .await
                 .map_err(|error| KeyStoreError::backend(format!("create item: {error}")))?;
             Ok(())
@@ -229,9 +235,10 @@ impl KeyStore for LinuxSecretServiceKeyStore {
                 .map_err(|error| KeyStoreError::backend(format!("search items: {error}")))?;
             let mut ids = Vec::new();
             for item in items.unlocked.iter().chain(items.locked.iter()) {
-                if let Ok(item_attrs) = item.get_attributes().await
-                    && let Some(id) = item_attrs.get("account")
-                {
+                let item_attrs = item.get_attributes().await.map_err(|error| {
+                    KeyStoreError::backend(format!("get item attributes: {error}"))
+                })?;
+                if let Some(id) = item_attrs.get("account") {
                     ids.push(id.clone());
                 }
             }

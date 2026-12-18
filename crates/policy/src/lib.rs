@@ -19,7 +19,6 @@ pub mod history_access;
 pub mod mls_group_state;
 pub mod ordinary_agent_mls;
 pub mod profile_claim;
-pub mod profile_feature_guard;
 pub mod profile_semantics;
 pub mod realm_bootstrap;
 pub mod realm_organization;
@@ -36,6 +35,5 @@ pub use ordinary_agent_mls::*;
 pub use profile_claim::{
     ClaimedProfile, ProfileClaim, ProfileClaimError, ProfileClaimKind, ProfileValidator,
 };
-pub use profile_feature_guard::*;
 pub use profile_semantics::*;
 pub use realm_organization::*;

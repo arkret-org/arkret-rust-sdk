@@ -8,6 +8,11 @@ use arkret_wire::{Cursor, RealmId, ServiceOperationId as Operation};
 use crate::request::bind;
 use crate::{Client, Error, Result};
 
+// Bound the aggregate convenience methods independently of the server cursor.
+// Callers needing larger enumerations can consume individually validated pages.
+const MAX_AGGREGATE_PAGES: usize = 1024;
+const MAX_AGGREGATE_ENTRIES: usize = 100_000;
+
 impl Client {
     pub async fn realm_links_list(
         &self,
@@ -23,7 +28,17 @@ impl Client {
         let mut links = Vec::new();
         let mut seen = std::collections::BTreeSet::new();
         loop {
+            if seen.len() == MAX_AGGREGATE_PAGES {
+                return Err(Error::Protocol(
+                    "Realm link pagination page budget exceeded".into(),
+                ));
+            }
             let page = self.realm_links_page(realm, &query).await?;
+            if links.len().saturating_add(page.links.len()) > MAX_AGGREGATE_ENTRIES {
+                return Err(Error::Protocol(
+                    "Realm link pagination entry budget exceeded".into(),
+                ));
+            }
             links.extend(page.links);
             let Some(cursor) = page.next_cursor else {
                 break;
@@ -74,6 +89,11 @@ impl Client {
         let mut seen = std::collections::BTreeSet::new();
         let mut cursor: Option<Cursor> = None;
         loop {
+            if seen.len() == MAX_AGGREGATE_PAGES {
+                return Err(Error::Protocol(
+                    "Realm Organization pagination page budget exceeded".into(),
+                ));
+            }
             let mut builder = self
                 .operation_request(bind(Operation::SelfRealmOrganizationReadListV1, realm_id)?)?;
             if let Some(cursor) = &cursor {
@@ -81,6 +101,18 @@ impl Client {
             }
             let page: RealmOrganizationRelationshipPage = self.send_json(builder).await?;
             page.validate()?;
+            if result
+                .relationships
+                .len()
+                .saturating_add(page.relationships.len())
+                .saturating_add(result.declared_organization_hint_ids.len())
+                .saturating_add(page.declared_organization_hint_ids.len())
+                > MAX_AGGREGATE_ENTRIES
+            {
+                return Err(Error::Protocol(
+                    "Realm Organization pagination entry budget exceeded".into(),
+                ));
+            }
             // The authenticated path is the sole Realm binding for this page.
             result.relationships.extend(page.relationships);
             result

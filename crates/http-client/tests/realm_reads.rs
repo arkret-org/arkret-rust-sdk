@@ -105,3 +105,59 @@ async fn links_canonicalize_filters_and_bind_direction_endpoints_and_uniqueness(
         assert_eq!(result.is_ok(), expected, "{result:?}");
     }
 }
+
+#[tokio::test]
+async fn unending_unique_cursors_stop_at_aggregate_page_budget() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        for index in 0u64..1024 {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut bytes = Vec::new();
+            while !bytes.windows(4).any(|part| part == b"\r\n\r\n") {
+                let mut buffer = [0; 4096];
+                let count = socket.read(&mut buffer).await.unwrap();
+                assert!(count > 0);
+                bytes.extend_from_slice(&buffer[..count]);
+            }
+            let next = format!(
+                "ak:cursor:{}",
+                arkret_canonical::base64url_encode(index.to_be_bytes())
+            );
+            let body = json!({
+                "has_more": true,
+                "next_cursor": next,
+                "links": [{"realm_id": REALM, "target_realm_id": OTHER,
+                    "link_kind": "governed_by", "status": "active",
+                    "created_at": "2026-10-20T00:00:00.000Z", "updated_at": "2026-10-20T00:00:00.000Z"}],
+            }).to_string();
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+        }
+    });
+    let client = Client::builder(url::Url::parse(&format!("http://{address}")).unwrap())
+        .allow_insecure_localhost()
+        .auth(Auth::Dpop(DpopAuth::with_dpop_token(
+            "session-token",
+            |_| Ok("request-proof".into()),
+        )))
+        .build()
+        .unwrap();
+    let result = client
+        .realm_links_list(
+            &RealmId::new(REALM).unwrap(),
+            RealmLinkDirection::Outbound,
+            None,
+        )
+        .await;
+    assert!(
+        matches!(result, Err(arkret_http_client::Error::Protocol(message)) if message.contains("page budget exceeded"))
+    );
+    server.await.unwrap();
+}
