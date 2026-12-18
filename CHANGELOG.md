@@ -9,6 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Wire-breaking, no compatibility shim
 
+- The SFrame MLS exporter context uses the registered `frame_key_kind`
+  discriminator for the direct and focus branches. The corrected canonical
+  context changes the derived frame key and requires peers to use the same SDK.
 - Session grants use opaque 32-byte credentials and issuer-allocated UUIDv7
   records; portable references and local session snapshots bind the issuer.
   Recovery submits one signed receipt containing the complete native PCR pair,

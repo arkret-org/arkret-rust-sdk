@@ -105,6 +105,15 @@ before the workspace has been published. This check still validates normalized
 manifests and archive contents; native checks and tests validate the locked
 workspace dependency graph separately.
 
+The existing pinned OpenMLS Git dependency also provides historical
+KeyPackage and accepted-tree validation APIs that the crates.io OpenMLS
+0.9.2 release does not expose. Cargo normalizes Git dependencies to registry
+versions when packaging, so `cargo package` with verification enabled fails
+when it reaches `arkret-mls`. A standalone crates.io release requires
+compatible published OpenMLS APIs before it can preserve historical MLS
+validation. The source-package workflow uses the locked Git dependency
+graph for its separately enforced build and test gates.
+
 ## Compatibility notes
 
 Canonical digest behavior (`canonical` JSON encoder, signed payload shape,
