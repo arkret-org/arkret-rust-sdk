@@ -237,7 +237,10 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
                 results = gate.run_checks({"checks": checks}, Path(temporary),
                                           {"static"}, set(), report, {checks[1]["id"]})
                 expected_command = list(checks[1]["command"])
-                expected_command[0] = gate.shutil.which(expected_command[0]) or expected_command[0]
+                expected_command[0] = (
+                    sys.executable if expected_command[0] == "python"
+                    else gate.shutil.which(expected_command[0]) or expected_command[0]
+                )
                 execute.assert_called_once_with(expected_command, cwd=Path(temporary), check=False)
             self.assertEqual(results, json.loads(report.read_text(encoding="utf-8"))["checks"])
         self.assertEqual([row["status"] for row in results], ["not_run", "passed"])

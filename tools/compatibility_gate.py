@@ -485,7 +485,10 @@ def run_checks(
         print(f"==> {check['id']}: {' '.join(check['command'])}", flush=True)
         try:
             command = list(check["command"])
-            command[0] = shutil.which(command[0]) or command[0]
+            if command[0] == "python":
+                command[0] = sys.executable
+            else:
+                command[0] = shutil.which(command[0]) or command[0]
             completed = subprocess.run(command, cwd=working_directory, check=False)
         except OSError as error:
             completed_code = 127
