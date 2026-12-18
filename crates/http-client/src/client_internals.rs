@@ -26,7 +26,7 @@ use url::Url;
 
 use crate::{
     Auth, Client, ClientBuilder, ClientRequestOptions, Error, HEADER_IDEMPOTENCY_KEY,
-    HEADER_REQUEST_ID, HEADER_WAIT_FOR, Result, RetryConfig, retry_after_ms,
+    HEADER_REQUEST_ID, HEADER_WAIT_FOR, Result, RetryConfig,
 };
 
 /// Wrap a reqwest transport error into the crate [`Error::Http`] variant at
@@ -399,13 +399,7 @@ impl Client {
             .await?;
         let status = response.status();
         if !status.is_success() {
-            let retry_after = crate::RetryAfterHint::from_headers(response.headers());
-            let error = error_envelope_from_response(response).await;
-            return Err(Error::Api {
-                status: status.as_u16(),
-                error: Box::new(error),
-                retry_after,
-            });
+            return Err(api_error_from_response(response).await);
         }
         let body = read_body_limited(response, limit).await?;
         serde_json::from_slice(&body).map_err(Error::from)
@@ -468,13 +462,7 @@ impl Client {
             .await?;
         let status = response.status();
         if !status.is_success() {
-            let retry_after = crate::RetryAfterHint::from_headers(response.headers());
-            let error = error_envelope_from_response(response).await;
-            return Err(Error::Api {
-                status: status.as_u16(),
-                error: Box::new(error),
-                retry_after,
-            });
+            return Err(api_error_from_response(response).await);
         }
 
         let headers = response.headers().clone();
@@ -492,13 +480,7 @@ impl Client {
     pub(crate) async fn require_success(response: Response) -> Result<Response> {
         let status = response.status();
         if !status.is_success() {
-            let retry_after = crate::RetryAfterHint::from_headers(response.headers());
-            let error = error_envelope_from_response(response).await;
-            return Err(Error::Api {
-                status: status.as_u16(),
-                error: Box::new(error),
-                retry_after,
-            });
+            return Err(api_error_from_response(response).await);
         }
 
         Ok(response)
@@ -1028,32 +1010,40 @@ pub(crate) fn validate_request_builder(builder: &PlannedRequest) -> Result<()> {
     Ok(())
 }
 
-async fn error_envelope_from_response(response: Response) -> Problem {
-    let status = response.status();
-    let retry_after_ms = retry_after_ms(response.headers());
-    let error = match read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await {
-        Ok(body) => serde_json::from_slice::<Problem>(&body)
-            .ok()
-            .filter(|problem| problem.status == status.as_u16())
-            .unwrap_or_else(|| {
-                Problem::new(
-                    "internal_error",
-                    status.as_u16(),
-                    format!("HTTP request failed with status {status}"),
-                )
-            }),
-        Err(_) => Problem::new(
-            "internal_error",
-            status.as_u16(),
-            format!("HTTP request failed with status {status}"),
-        ),
-    };
-    // api-conventions.md §9: when both the `Retry-After` header and the body
-    // `retry_after_ms` are present, the header wins. The body value is only
-    // kept when no header was sent.
-    match retry_after_ms {
-        Some(_) => error.with_retry_after_ms(retry_after_ms),
-        None => error,
+async fn api_error_from_response(response: Response) -> Error {
+    let status = response.status().as_u16();
+    let headers = response.headers().clone();
+    let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES)
+        .await
+        .unwrap_or_default();
+    api_error(status, &headers, &body)
+}
+
+/// Apply header precedence once, including to non-Problem and empty responses.
+pub(crate) fn api_error(status: u16, headers: &HeaderMap, body: &[u8]) -> Error {
+    let retry_after = crate::RetryAfterHint::from_headers(headers);
+    let mut error = serde_json::from_slice::<Problem>(body)
+        .ok()
+        .filter(|problem| problem.status == status)
+        .unwrap_or_else(|| {
+            Problem::new(
+                "internal_error",
+                status,
+                format!("HTTP request failed with status {status}"),
+            )
+        });
+    if headers.contains_key(RETRY_AFTER) {
+        // Invalid or unrepresentable explicit hints must also suppress the body.
+        error = error.with_retry_after_ms(
+            retry_after
+                .as_ref()
+                .and_then(crate::RetryAfterHint::delay_ms),
+        );
+    }
+    Error::Api {
+        status,
+        error: Box::new(error),
+        retry_after,
     }
 }
 

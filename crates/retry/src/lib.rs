@@ -11,12 +11,11 @@
 //! `arkret/spec/v1/zh/sync/api-conventions.md` §9 is the truth source for
 //! the default curve. Two clauses are normative:
 //!
-//! * §9 (`api-conventions.md:554`) — clients and peer services MUST apply exponential backoff per
+//! * `api-conventions.md` §9 — clients and peer services MUST apply exponential backoff per
 //!   `(actor, service DID, endpoint)` combination, so a retry cannot amplify.
-//! * §9 (`api-conventions.md:556`, restated at `:533` for `rate_limit_policy`) — the default curve:
-//!   first wait **at least 1,000 ms**, **factor 2**, per-attempt ceiling **at least 60,000 ms**,
-//!   **0–20% jitter**, and **at most 5 automatic retries within 5 minutes** for the same
-//!   combination.
+//! * §9 (`rate_limit_policy`) — the default curve: first wait **at least 1,000 ms**, **factor 2**,
+//!   per-attempt ceiling **at least 60,000 ms**, **0–20% jitter**, and **at most 5 automatic
+//!   retries within 5 minutes** for the same combination.
 //!
 //! Those five numbers are [`SPEC_INITIAL_DELAY`], [`SPEC_FACTOR`],
 //! [`SPEC_MAX_DELAY`], [`SPEC_JITTER_RATIO`], [`SPEC_MAX_RETRIES`] and
@@ -32,8 +31,8 @@
 //!
 //! # `Retry-After` is a floor, never a clamp
 //!
-//! `api-conventions.md:545` gives the `Retry-After` header priority over a body
-//! `retry_after_ms`, and `:547` forbids truncating a long server value into an
+//! `api-conventions.md` §9 gives the `Retry-After` header priority over a body
+//! `retry_after_ms`, and forbids truncating a long server value into an
 //! earlier retry — fixed by the conformance vector `ak.vector.sdk.retry_after.v1`
 //! (`long_value_clamped: false`) and registered as SDK clause 20. Therefore
 //! [`RetrySchedule::next_delay_with_hint`] takes the server hint as a hard
@@ -70,10 +69,6 @@ pub const SPEC_MAX_RETRIES: u32 = 5;
 
 /// `api-conventions.md` §9 — the retry-budget window.
 pub const SPEC_RETRY_WINDOW: Duration = Duration::from_secs(300);
-
-/// Highest ladder step computed by doubling, so a bogus retry counter cannot
-/// turn [`RetryPolicy::base_delay`] into a long loop.
-const MAX_LADDER_STEPS: u32 = 32;
 
 /// An exponential backoff curve and its retry budget.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -143,10 +138,12 @@ impl RetryPolicy {
     }
 
     /// Set the jitter span as a fraction of the computed delay, clamped to
-    /// `[0.0, 1.0]`.
+    /// `[0.0, 1.0]`. Non-finite overrides are ignored.
     #[must_use]
     pub fn with_jitter_ratio(mut self, jitter_ratio: f64) -> Self {
-        self.jitter_ratio = jitter_ratio.clamp(0.0, 1.0);
+        if jitter_ratio.is_finite() {
+            self.jitter_ratio = jitter_ratio.clamp(0.0, 1.0);
+        }
         self
     }
 
@@ -192,7 +189,15 @@ impl RetryPolicy {
     pub fn base_delay(&self, retry: u32) -> Duration {
         let ceiling = self.max_delay.max(self.initial_delay);
         let mut delay = self.initial_delay;
-        for _ in 0..retry.min(MAX_LADDER_STEPS) {
+        // Every nonconstant step at least doubles. Even 1 ns reaches
+        // Duration::MAX within 94 steps.
+        if delay.is_zero() || self.factor == 1 || retry == 0 || delay == ceiling {
+            return delay;
+        }
+        if self.factor == 0 {
+            return Duration::ZERO;
+        }
+        for _ in 0..retry {
             if delay >= ceiling {
                 return ceiling;
             }
@@ -296,7 +301,7 @@ impl RetrySchedule {
     ///
     /// The ladder advances from its own base regardless of the hint, so one
     /// long hint does not permanently inflate the following steps — and the
-    /// hint is never truncated downwards (`api-conventions.md:547`).
+    /// hint is never truncated downwards (`api-conventions.md §9`).
     pub fn next_delay_with_hint(&mut self, retry_after: Option<Duration>) -> Duration {
         let delay = self
             .policy
@@ -379,7 +384,7 @@ impl Jitter {
 /// (the first wait is at least 1,000 ms), so shaving the delay would breach them.
 #[must_use]
 pub fn apply_jitter(base: Duration, ratio: f64, jitter: &mut Jitter) -> Duration {
-    if ratio <= 0.0 || base.is_zero() {
+    if !ratio.is_finite() || ratio <= 0.0 || base.is_zero() {
         return base;
     }
     Duration::try_from_secs_f64(
@@ -395,9 +400,21 @@ mod tests {
     const S: fn(u64) -> Duration = Duration::from_secs;
 
     #[test]
+    fn invalid_jitter_ratios_never_produce_unbounded_waits() {
+        let mut jitter = Jitter::from_seed(1);
+        for ratio in [f64::NAN, f64::NEG_INFINITY, f64::INFINITY] {
+            let policy = RetryPolicy::arkret_default();
+            assert_eq!(policy.with_jitter_ratio(ratio), policy);
+            for base in [Duration::ZERO, S(1), Duration::MAX] {
+                assert_eq!(apply_jitter(base, ratio, &mut jitter), base);
+            }
+        }
+    }
+
+    #[test]
     fn spec_default_meets_every_normative_bound() {
         let policy = RetryPolicy::arkret_default();
-        // api-conventions.md:556 — base >= 1000 ms, factor 2, cap >= 60000 ms,
+        // api-conventions.md §9 — base >= 1000 ms, factor 2, cap >= 60000 ms,
         // 0-20% jitter, at most 5 retries per 5 minutes.
         assert!(policy.initial_delay() >= Duration::from_millis(1_000));
         assert_eq!(policy.factor(), 2);
@@ -455,6 +472,14 @@ mod tests {
         let mut schedule = RetrySchedule::new(S(1), S(8));
         let delays: Vec<_> = (0..6).map(|_| schedule.next_delay()).collect();
         assert_eq!(delays, vec![S(1), S(2), S(4), S(8), S(8), S(8)]);
+    }
+
+    #[test]
+    fn nanosecond_ladder_reaches_ceiling_beyond_step_32() {
+        let policy = RetryPolicy::exponential(Duration::from_nanos(1), Duration::from_secs(60));
+        assert_eq!(policy.base_delay(33), Duration::from_nanos(1u64 << 33));
+        assert_eq!(policy.base_delay(36), Duration::from_secs(60));
+        assert_eq!(policy.base_delay(u32::MAX), Duration::from_secs(60));
     }
 
     #[test]

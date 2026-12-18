@@ -607,3 +607,45 @@ fn guarded_transport_refuses_redirect_opt_in() {
         .build();
     assert!(matches!(result, Err(Error::Protocol(reason)) if reason.contains("redirect")));
 }
+
+#[test]
+fn response_retry_hints_are_consistent_across_transports() {
+    use reqwest::header::{HeaderMap, RETRY_AFTER};
+    for status in [429, 503] {
+        let problem = arkret_wire::Problem::new("internal_error", status, "wait")
+            .with_retry_after_ms(Some(200));
+        let body = serde_json::to_vec(&problem).unwrap();
+        for (raw, expected) in [
+            (None, Some(200)),
+            (Some("8"), Some(8000)),
+            (Some("0"), None),
+            (Some("18446744073709551616"), None),
+            (Some("bad"), None),
+        ] {
+            let mut headers = HeaderMap::new();
+            if let Some(raw) = raw {
+                headers.insert(RETRY_AFTER, HeaderValue::from_static(raw));
+            }
+            for payload in [body.as_slice(), b"", b"invalid"] {
+                let Error::Api {
+                    error, retry_after, ..
+                } = client_internals::api_error(status, &headers, payload)
+                else {
+                    panic!("lost API status")
+                };
+                assert_eq!(
+                    retry_after.as_ref().map(|h| h.as_bytes()),
+                    raw.map(str::as_bytes)
+                );
+                assert_eq!(
+                    error.retry_after_ms(),
+                    if raw.is_none() && payload != body {
+                        None
+                    } else {
+                        expected
+                    }
+                );
+            }
+        }
+    }
+}

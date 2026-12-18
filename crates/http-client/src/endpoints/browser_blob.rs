@@ -81,19 +81,12 @@ impl BlobDownloadResponse {
 
     pub(super) async fn into_api_error(self) -> Error {
         let status = self.status.as_u16();
-        let retry_after = crate::RetryAfterHint::from_headers(&self.headers);
+        let headers = self.headers.clone();
         match self
             .read_body_limited(crate::client_internals::MAX_RESPONSE_BODY_BYTES)
             .await
         {
-            Ok(bytes) => match serde_json::from_slice::<arkret_wire::Problem>(&bytes) {
-                Ok(error) => Error::Api {
-                    status,
-                    error: Box::new(error),
-                    retry_after,
-                },
-                Err(_) => Error::Http(format!("Blob GET returned HTTP {status}")),
-            },
+            Ok(bytes) => crate::client_internals::api_error(status, &headers, &bytes),
             Err(error) => error,
         }
     }
@@ -317,17 +310,15 @@ impl Client {
             .dyn_into()
             .map_err(js)?;
         let status = response.status();
-        let retry_after = response
-            .headers()
-            .get("retry-after")
-            .ok()
-            .flatten()
-            .and_then(|raw| {
-                let value = reqwest::header::HeaderValue::from_str(&raw).ok()?;
-                let mut headers = HeaderMap::new();
-                headers.insert(reqwest::header::RETRY_AFTER, value);
-                crate::RetryAfterHint::from_headers(&headers)
-            });
+        let mut headers = HeaderMap::new();
+        if let Some(value) = response.headers().get("retry-after").ok().flatten() {
+            let value = reqwest::header::HeaderValue::from_str(&value)
+                .map_err(|_| Error::Protocol("invalid Retry-After".into()))?;
+            headers.insert(reqwest::header::RETRY_AFTER, value);
+        }
+        if response.body().is_none() && !(200..300).contains(&status) {
+            return Err(crate::client_internals::api_error(status, &headers, &[]));
+        }
         let reader: web_sys::ReadableStreamDefaultReader = response
             .body()
             .ok_or_else(|| Error::Protocol("upload outcome is empty".into()))?
@@ -355,14 +346,7 @@ impl Client {
             bytes.extend(part.to_vec());
         }
         if !(200..300).contains(&status) {
-            return match serde_json::from_slice::<arkret_wire::Problem>(&bytes) {
-                Ok(error) => Err(Error::Api {
-                    status,
-                    error: Box::new(error),
-                    retry_after,
-                }),
-                Err(_) => Err(Error::Http(format!("Blob upload returned {status}"))),
-            };
+            return Err(crate::client_internals::api_error(status, &headers, &bytes));
         }
         Ok(serde_json::from_slice(&bytes)?)
     }
