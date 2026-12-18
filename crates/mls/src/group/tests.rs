@@ -182,7 +182,7 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
     {
         let mut fresh = identity();
         fresh.endpoint = MlsEndpointIdentity::human_device(
-            fresh.actor_id.signing_principal_id().clone(),
+            fresh.actor_id.signing_principal_id().unwrap().clone(),
             DeviceId::new("ak:device:01904100-0000-7000-8000-000000000099").unwrap(),
         );
         let MlsMessageBodyIn::GroupInfo(info) = MlsMessageIn::tls_deserialize_exact(&info_bytes)
@@ -1285,7 +1285,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         sender_leaf
             .unwrap()
             .actor_id
-            .signing_principal_id()
+            .signing_principal_id().unwrap()
             .as_str(),
         "ak:did_core:web:mls.example"
     );
@@ -1358,7 +1358,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         added_leaves.first()
     );
     assert_eq!(
-        added_leaves[0].actor_id.signing_principal_id().as_str(),
+        added_leaves[0].actor_id.signing_principal_id().unwrap().as_str(),
         "ak:did_core:web:mls-member.example"
     );
 }

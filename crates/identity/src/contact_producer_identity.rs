@@ -146,7 +146,7 @@ pub fn agent_contact_identity_did(
 
     let _birth_pubkey = decode_ed25519_did_key_birth_pubkey(&did)?;
     if did.method() != "key"
-        || project_did_to_core_id(&did).map_err(invalid)? != *actor_id.signing_principal_id()
+        || Some(&project_did_to_core_id(&did).map_err(invalid)?) != actor_id.signing_principal_id()
     {
         return Err(invalid(
             "birth did:key does not bind the complete Agent actor",

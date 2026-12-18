@@ -1897,7 +1897,7 @@ fn authority_source_evaluation_keeps_the_original_service_quota_key() {
     assert!(
         satisfied[0].reservations[0]
             .counter_key
-            .contains(service.signing_principal_id().as_str())
+            .contains(service.signing_principal_id().unwrap().as_str())
     );
     assert!(matches!(
         evaluate_grants(&operation, [&parent]),
@@ -1961,7 +1961,7 @@ fn managed_sources_split_resources_without_joining_unrelated_current_fences() {
     ));
     let mut wrong = a;
     wrong.subject = CapabilitySubject::Actor(ActorId::account(arkret_wire::AccountId::new(
-        actor().signing_principal_id().clone(),
+        actor().signing_principal_id().unwrap().clone(),
         "ak:did_core:web:other-station.example".parse().unwrap(),
     )));
     let mut ordinary = grant(

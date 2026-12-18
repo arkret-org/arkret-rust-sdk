@@ -6,8 +6,6 @@ use arkret_models_applet::{
 };
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 use arkret_models_collaboration::agent_operations::AgentProvisionRequestBody;
-#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
-use arkret_models_collaboration::agent_scope::AgentKeyPairRequestBody;
 #[cfg(feature = "extension-submission")]
 use arkret_models_collaboration::authority_commit::{
     PeerAuthoritySubmitRequestBody, PeerRegisteredAtomicUnit,
@@ -127,14 +125,6 @@ request!(
         Ok(())
     }
 );
-#[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
-request!(
-    AgentKeyPairRequestBody,
-    self,
-    vec![&self.authorize_event.event],
-    canonical_shape(self)
-);
-
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 request!(
     AgentProvisionRequestBody,

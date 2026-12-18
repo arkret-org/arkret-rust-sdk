@@ -239,7 +239,7 @@ pub fn verify_realm_actor_control_successor(
                 == Some(current.version_id.as_str())
         })
         .ok_or_else(|| invalid("control successor omits the accepted native anchor"))?;
-    if arkret_wire::project_did_to_core_id(&current.did)? != *actor.signing_principal_id()
+    if Some(&arkret_wire::project_did_to_core_id(&current.did)?) != actor.signing_principal_id()
         || arkret_canonical::canonical_sha256(anchor)? != current.method_history_head
         || payload.next_method_signature.verification_method != payload.next_control_method_kid
         || payload.next_method_signature.created_at > accepted_at
@@ -354,7 +354,7 @@ pub fn verify_realm_actor_manager_successor(
         || payload.expected_generation.checked_add(1) != Some(payload.new_generation)
         || payload.new_service_signature.created_at > accepted_at
         || arkret_wire::project_did_to_core_id(&service_document.id)? != payload.new_service_id
-        || &payload.new_service_id == actor.signing_principal_id()
+        || Some(&payload.new_service_id) == actor.signing_principal_id()
     {
         return Err(invalid(
             "manager handover anchor, generations or Service differ",

@@ -570,7 +570,7 @@ impl ArkretMlsIdentity {
     ) -> Result<Self> {
         actor_id.validate()?;
         profile.validate_endpoint(&endpoint)?;
-        if endpoint.principal_id() != actor_id.signing_principal_id() {
+        if Some(endpoint.principal_id()) != actor_id.signing_principal_id() {
             return Err(Error::Protocol(
                 "MLS endpoint selector differs from complete ActorId".to_owned(),
             ));
@@ -742,7 +742,7 @@ impl ArkretMlsIdentity {
                     ));
                 }
             };
-        if self.actor_id.signing_principal_id() != &principal_id {
+        if self.actor_id.signing_principal_id() != Some(&principal_id) {
             return Err(Error::Protocol("upload signer differs from actor".into()));
         }
         let body = KeyPackagesUploadRequestBody {
@@ -793,7 +793,7 @@ impl ArkretMlsIdentity {
                 },
             ) if &self.actor_id == recipient_actor_id
                 && recipient_actor_id.as_realm_actor_id().is_some()
-                && recipient_actor_id.signing_principal_id() == principal_id
+                && recipient_actor_id.signing_principal_id() == Some(principal_id)
                 && recipient_device_id == device_id =>
             {
                 device_verification_method
@@ -998,7 +998,7 @@ impl ArkretMlsIdentity {
             ARKRET_MLS_CIPHERSUITE.signature_algorithm(),
         )
         .ok_or_else(|| Error::Protocol("OpenMLS signer is missing from snapshot".to_owned()))?;
-        if snapshot.endpoint.principal_id() != snapshot.actor_id.signing_principal_id() {
+        if Some(snapshot.endpoint.principal_id()) != snapshot.actor_id.signing_principal_id() {
             return Err(Error::Protocol(
                 "OpenMLS identity state ActorId differs from endpoint selector".to_owned(),
             ));

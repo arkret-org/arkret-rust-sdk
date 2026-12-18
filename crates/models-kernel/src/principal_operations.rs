@@ -86,9 +86,9 @@ impl PcrGenesisAdmissionInput {
                     .as_str()
             || self.registration_did_evidence.control_key_digest != self.control_key_digest
             || proof.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
-            || create.actor_id.signing_principal_id() != &self.principal_id
+            || create.actor_id.signing_principal_id() != Some(&self.principal_id)
             || create.realm_id().as_ref() != Some(&self.pcr_realm_id)
-            || authorize.actor_id.signing_principal_id() != &self.principal_id
+            || authorize.actor_id.signing_principal_id() != Some(&self.principal_id)
             || authorize.realm_id().as_ref() != Some(&self.pcr_realm_id)
         {
             return Err(WireError::Protocol(

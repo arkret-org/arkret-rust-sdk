@@ -1038,7 +1038,8 @@ impl Event {
                 )
             })?;
         let signer = self.actual_signer();
-        if project_did_to_core_id(&controller).ok().as_ref() != Some(signer.signing_principal_id())
+        if signer.signing_principal_id().is_none()
+            || project_did_to_core_id(&controller).ok().as_ref() != signer.signing_principal_id()
         {
             return Err(rejected(
                 crate::ErrorCode::SignatureInvalid,
@@ -1386,6 +1387,19 @@ impl Event {
     /// `event-envelope.schema.json`: Applet business writes cite their grant;
     /// the closed Realm control and recovery branches use independent authority.
     fn validate_applet_provenance_invariants(&self) -> std::result::Result<(), String> {
+        if self.executed_by.as_ref().is_some_and(|actor| actor.as_realm_ghost_id().is_some()) {
+            return Err("keyless Ghost cannot execute an Event".to_owned());
+        }
+        if let Some(ghost) = self.actor_id.as_realm_ghost_id() {
+            let gateway = self.executed_by.as_ref().and_then(ActorId::as_realm_actor_id);
+            if gateway.is_none_or(|actor| actor.realm_id != ghost.realm_id)
+                || self.scope_ref.realm_id() != Some(&ghost.realm_id)
+                || self.applet_id.is_none()
+                || self.authorization_ref.is_none()
+            {
+                return Err("Ghost Event requires a same-Realm gateway, Applet and authorization".to_owned());
+            }
+        }
         if self.external_ref.is_some() && self.applet_id.is_none() {
             return Err(
                 "event external_ref requires a signed applet_id (event-envelope allOf)".to_owned(),
@@ -1619,6 +1633,28 @@ mod event_wire_surface_tests {
     }
 
     const SHA256: arkret_canonical::DigestSuite = arkret_canonical::DigestSuite::Sha256;
+
+    #[test]
+    fn ghost_event_requires_a_same_realm_gateway_and_binds_its_key() {
+        let mut event = base_event();
+        event.actor_id = ActorId::ghost(crate::RealmGhostId::from_creation(
+            realm(), &EventId::from_digest(SHA256, [18; 32]),
+        ));
+        assert!(serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).is_err());
+        event.executed_by = Some(ActorId::realm(crate::RealmActorId {
+            realm_id: realm(),
+            principal_id: DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+        }));
+        event.applet_id = Some(crate::AppletId::new("ak:applet:01904100-0000-7000-8000-cccccccccccc").unwrap());
+        event.authorization_ref = Some(AuthorizationRef::new("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM").unwrap());
+        let signed = with_consistent_proof(event, "did:webvh:z6mkfixture:gateway.example#key-1");
+        let decoded: Event = serde_json::from_value(serde_json::to_value(&signed).unwrap()).unwrap();
+        assert!(decoded.actor_id.signing_principal_id().is_none());
+        assert!(decoded.verify_producer_proof_self_consistency(SHA256).is_ok());
+        let mut wrong = decoded.clone();
+        wrong.executed_by = Some(ActorId::service(DidCoreId::new("ak:did_core:web:gateway.example").unwrap()));
+        assert!(serde_json::from_value::<Event>(serde_json::to_value(&wrong).unwrap()).is_err());
+    }
 
     #[test]
     fn call_event_scope_is_closed_in_wire_and_authoring() {
@@ -1969,7 +2005,7 @@ mod event_wire_surface_tests {
             Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
         event.actor_id = ActorId::realm(crate::RealmActorId {
             realm_id: event.require_realm_id().unwrap(),
-            principal_id: event.actor_id.signing_principal_id().clone(),
+            principal_id: event.actor_id.signing_principal_id().unwrap().clone(),
         });
         event.scope_ref = ScopeRef::RealmControl {
             realm_id: event.require_realm_id().unwrap(),
@@ -1999,7 +2035,7 @@ mod event_wire_surface_tests {
         event.actor_id = base_event().actor_id;
         assert!(serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).is_err());
         event = control;
-        event.actor_id = ActorId::service(event.actor_id.signing_principal_id().clone());
+        event.actor_id = ActorId::service(event.actor_id.signing_principal_id().unwrap().clone());
         for kind in [
             EventKind::RealmActorRecoveryBegin,
             EventKind::RealmActorControlReset,
@@ -2023,10 +2059,10 @@ mod event_wire_surface_tests {
         let mut event = base_event();
         let subject = ActorId::realm(crate::RealmActorId {
             realm_id: event.require_realm_id().unwrap(),
-            principal_id: event.actor_id.signing_principal_id().clone(),
+            principal_id: event.actor_id.signing_principal_id().unwrap().clone(),
         });
         event.kind = EventKind::KeyBackupActiveSeries;
-        event.actor_id = ActorId::service(subject.signing_principal_id().clone());
+        event.actor_id = ActorId::service(subject.signing_principal_id().unwrap().clone());
         event.scope_ref = ScopeRef::RealmControl {
             realm_id: event.require_realm_id().unwrap(),
         };

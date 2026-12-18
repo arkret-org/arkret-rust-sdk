@@ -427,7 +427,7 @@ impl<'de> Deserialize<'de> for KeyPackageClaimRecord {
         let wire = KeyPackageClaimRecordWire::deserialize(deserializer)?;
         let principal_id = match (&wire.actor_id, wire.principal_id) {
             (ActorId::Account { .. }, Some(id)) => id,
-            (ActorId::Realm { .. }, None) => wire.actor_id.signing_principal_id().clone(),
+            (ActorId::Realm { realm_actor_id }, None) => realm_actor_id.principal_id.clone(),
             _ => {
                 return Err(serde::de::Error::custom(
                     "claim principal_id is required exclusively for Account actors",
@@ -468,7 +468,7 @@ impl KeyPackageClaimRecord {
         if matches!(self.actor_id, ActorId::Service { .. }) {
             return Err("KeyPackage claim actor_id must be an Account or Realm ActorId");
         }
-        if self.actor_id.signing_principal_id() != &self.principal_id {
+        if self.actor_id.signing_principal_id() != Some(&self.principal_id) {
             return Err("KeyPackage claim actor_id principal differs from principal_id");
         }
         let capabilities = self.capabilities.iter().collect::<BTreeSet<_>>();
@@ -663,7 +663,7 @@ mod realm_claim_record_tests {
             keypackage_ref:
                 "sha256:1111111111111111111111111111111111111111111111111111111111111111".into(),
             actor_id: actor.clone(),
-            principal_id: actor.signing_principal_id().clone(),
+            principal_id: actor.signing_principal_id().unwrap().clone(),
             device_id: Some(device),
             agent_id: None,
             agent_verification_method: None,

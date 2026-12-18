@@ -13,7 +13,7 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
     let (device, method) = match endpoint.endpoint {
         EndpointId::Device { device_id } => {
             let principal = actor
-                .signing_principal_id()
+                .signing_principal_id().unwrap()
                 .as_str()
                 .strip_prefix("ak:did_core:web:")
                 .unwrap();
@@ -145,7 +145,7 @@ fn signal_native_proof_key_is_independent_and_bad_authority_does_not_poison_repl
 #[test]
 fn signal_same_principal_device_other_station_is_not_an_ambiguous_sender() {
     let actor = ActorId::account(arkret_wire::AccountId::new(
-        identity().actor_id.signing_principal_id().clone(),
+        identity().actor_id.signing_principal_id().unwrap().clone(),
         DidCoreId::new("ak:did_core:web:other-station.example").unwrap(),
     ));
     let member = ArkretMlsIdentity::new_test_human_device(

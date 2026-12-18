@@ -116,7 +116,7 @@ pub fn validate_self_principal_pcr_create(
         .as_ref()
         .is_some_and(|resolution| {
             project_did_to_core_id(&resolution.did)
-                .is_ok_and(|principal_id| principal_id == *event.actor_id.signing_principal_id())
+                .is_ok_and(|principal_id| Some(&principal_id) == event.actor_id.signing_principal_id())
         });
     if payload.object.purpose != RealmPurpose::PrincipalControl
         || Some(&payload.object.governance_station_id) != event.actor_id.fixed_route_service_id()

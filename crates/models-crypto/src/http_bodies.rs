@@ -1321,7 +1321,7 @@ impl PeerKeyPackagesClaimFields {
             .or_else(|| {
                 self.target_actor_id
                     .as_ref()
-                    .map(|actor| actor.signing_principal_id().clone())
+                    .and_then(|actor| actor.signing_principal_id().cloned())
             })
             .or_else(|| self.target_agent_id.clone())
     }
@@ -1338,7 +1338,7 @@ impl PeerKeyPackagesClaimFields {
             PeerKeyPackageRequesterAuthorization::RealmDevice { .. } => self
                 .requester_actor_id
                 .as_ref()
-                .map(|actor| actor.signing_principal_id().clone()),
+                .and_then(|actor| actor.signing_principal_id().cloned()),
             PeerKeyPackageRequesterAuthorization::Agent {
                 requester_agent_id, ..
             } => Some(requester_agent_id.clone()),
@@ -1713,7 +1713,7 @@ impl RecipientMlsDurableReceipt {
         match &self.recipient {
             RecipientMlsDurableSigner::RealmDevice {
                 recipient_actor_id, ..
-            } => Some(recipient_actor_id.signing_principal_id().clone()),
+            } => recipient_actor_id.signing_principal_id().cloned(),
             RecipientMlsDurableSigner::Device {
                 recipient_account_id,
                 ..

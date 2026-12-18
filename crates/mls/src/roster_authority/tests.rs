@@ -185,7 +185,7 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     );
     receipt.recipient_durable_receipt.recipient = RecipientMlsDurableSigner::Device {
         recipient_account_id: arkret_wire::AccountId::new(
-            actor.signing_principal_id().clone(),
+            actor.signing_principal_id().unwrap().clone(),
             old,
         ),
         recipient_device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001")

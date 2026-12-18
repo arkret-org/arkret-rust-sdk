@@ -194,7 +194,7 @@ where
 
     let method = resolver.resolve_verification_method(&proof.verification_method)?;
     let controller = method.controller.as_ref().unwrap_or(&method.did);
-    if arkret_wire::project_did_to_core_id(controller)? != *context.actor_id.signing_principal_id()
+    if Some(&arkret_wire::project_did_to_core_id(controller)?) != context.actor_id.signing_principal_id()
     {
         return Err(Error::Protocol(
             "proof verification method controller mismatch".to_owned(),

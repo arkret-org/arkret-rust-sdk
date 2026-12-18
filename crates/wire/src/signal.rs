@@ -525,7 +525,7 @@ impl SignalEnvelope {
                 )
             })?;
         let proof_controller = project_did_to_core_id(&Did::new(proof_controller)?)?;
-        if &proof_controller != self.sender_actor_id.signing_principal_id()
+        if Some(&proof_controller) != self.sender_actor_id.signing_principal_id()
             || self
                 .sender_device_id
                 .as_ref()
@@ -565,7 +565,7 @@ impl StationSigningKey {
                 )
             })?;
         let did = Did::new(did.to_owned())?;
-        if project_did_to_core_id(&did)? != *self.actor.signing_principal_id() {
+        if project_did_to_core_id(&did)? != *self.actor.require_signing_principal_id()? {
             return Err(station_key_error(
                 ErrorCode::SchemaViolation,
                 "signing method principal mismatch",

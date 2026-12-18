@@ -171,11 +171,7 @@ pub use arkret_models_collaboration::actor_profile_resolution::*;
 pub use arkret_models_collaboration::agent_interaction::*;
 pub use arkret_models_collaboration::agent_operations::*;
 pub use arkret_models_collaboration::agent_scope::{
-    AGENT_RUNTIME_KEY_BINDING_KIND, AGENT_RUNTIME_KEY_POSSESSION_PROOF_CONTEXT,
-    AgentKeyPairRequestBody, AgentRequestedScopeDisclosure, AgentRequestedScopeDisclosureProof,
-    AgentRuntimeApprovalRequestBody, AgentRuntimeKeyAlgorithm, AgentRuntimeKeyPossessionProof,
-    AgentRuntimeKeyPossessionProofKind, agent_requested_scope_digest,
-    agent_runtime_key_binding_digest,
+    AgentRequestedScopeDisclosure, AgentRequestedScopeDisclosureProof, agent_requested_scope_digest,
 };
 pub use arkret_models_collaboration::call_invitation::*;
 pub use arkret_models_collaboration::call_signal::{

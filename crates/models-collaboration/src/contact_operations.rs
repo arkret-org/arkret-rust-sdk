@@ -180,8 +180,8 @@ impl ContactProducerSigner {
         self.validate()?;
         if let Some(did) = self.delegated_actor_did()
             && (!matches!(holder, ContactPeer::Agent { .. })
-                || arkret_wire::project_did_to_core_id(did)?
-                    != *holder.contact_actor_id().signing_principal_id())
+                || Some(&arkret_wire::project_did_to_core_id(did)?)
+                    != holder.contact_actor_id().signing_principal_id())
         {
             return Err(arkret_wire::WireError::Protocol(
                 "delegated Contact producer does not bind the Agent holder".into(),

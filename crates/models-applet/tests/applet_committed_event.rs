@@ -150,7 +150,7 @@ fn missing_surplus_null_and_forward_sibling_evidence_fail_closed() {
     assert!(serde_json::from_value::<AppletCommittedEvent>(extra).is_err());
     let mut surplus = pair.clone();
     surplus.event.actor_id =
-        ActorId::service(surplus.event.actual_signer().signing_principal_id().clone());
+        ActorId::service(surplus.event.actual_signer().signing_principal_id().unwrap().clone());
     assert!(surplus.validate_shape().is_err());
     assert!(serde_json::to_value(surplus).is_err());
     let mut absent = pair;

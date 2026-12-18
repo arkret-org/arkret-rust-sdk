@@ -194,6 +194,8 @@ fn exported_key(endpoint: &Endpoint, group: &MlsGroup) -> Vec<u8> {
     group
         .export_secret(endpoint.provider.crypto(), EXPORT_LABEL, EXPORT_CONTEXT, 16)
         .unwrap()
+        .as_slice()
+        .to_vec()
 }
 
 fn welcome_join(endpoint: &Endpoint, welcome: MlsMessageOut, tree: RatchetTreeIn) -> MlsGroup {

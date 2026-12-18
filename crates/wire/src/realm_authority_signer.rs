@@ -68,7 +68,7 @@ impl RealmAuthoritySignerDescriptor {
                 )
             })?;
         let controller = Did::new(controller.to_owned())?;
-        if crate::project_did_to_core_id(&controller)? != *self.actor_id.signing_principal_id() {
+        if crate::project_did_to_core_id(&controller)? != *self.actor_id.require_signing_principal_id()? {
             return Err(WireError::Protocol(
                 "realm-authority signer verification_method controller does not match actor_id"
                     .to_owned(),

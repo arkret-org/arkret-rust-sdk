@@ -150,7 +150,7 @@ pub fn verify_pcr_genesis_events(
     let root = unit.create();
     let authorize = unit.founding_authorize();
     if expected_actor.as_account_id().is_none()
-        || expected_actor.signing_principal_id() != &validated.principal_id
+        || expected_actor.signing_principal_id() != Some(&validated.principal_id)
         || root.actor_id != *expected_actor
         || root.actual_signer() != expected_actor
         || authorize.actor_id != *expected_actor

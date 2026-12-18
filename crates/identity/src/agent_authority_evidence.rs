@@ -527,7 +527,7 @@ fn verify_dependency(
             let signer = authenticated_signer_evidence;
             if event.actual_signer().as_account_id().is_some()
                 || signer.signer_kind != AuthenticatedSignerKind::Service
-                || &signer.subject_id != event.actual_signer().signing_principal_id()
+                || Some(&signer.subject_id) != event.actual_signer().signing_principal_id()
                 || signer.verification_method != proof.verification_method
             {
                 return Err(rejected(

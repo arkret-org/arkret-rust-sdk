@@ -229,8 +229,8 @@ fn verify_agent_holder_did_only(
     }
     crate::contact_producer_identity::decode_ed25519_did_key_birth_pubkey(did).map_err(invalid)?;
     if did.method() != "key"
-        || arkret_wire::project_did_to_core_id(did).map_err(invalid)?
-            != *actor.signing_principal_id()
+        || Some(&arkret_wire::project_did_to_core_id(did).map_err(invalid)?)
+            != actor.signing_principal_id()
     {
         return Err(invalid(
             "Agent birth did:key does not bind the expected full account principal",
@@ -317,8 +317,8 @@ fn verify_holder(
     }
     let did =
         crate::verification_method_did(signer.verification_method().as_str()).map_err(invalid)?;
-    if arkret_wire::project_did_to_core_id(&did).map_err(invalid)?
-        != *producer.signing_principal_id()
+    if Some(&arkret_wire::project_did_to_core_id(&did).map_err(invalid)?)
+        != producer.signing_principal_id()
     {
         return Err(invalid(
             "source-projected method does not belong to the actual Event producer",

@@ -176,7 +176,7 @@ fn producer_device_id(event: &Event) -> Option<DeviceId> {
         .split_once('#')?;
     let controller = Did::new(controller.to_owned()).ok()?;
     let signer_id = event.executed_by.as_ref().unwrap_or(&event.actor_id);
-    if &project_did_to_core_id(&controller).ok()? != signer_id.signing_principal_id() {
+    if Some(&project_did_to_core_id(&controller).ok()?) != signer_id.signing_principal_id() {
         return None;
     }
     DeviceId::new(fragment.to_owned()).ok()

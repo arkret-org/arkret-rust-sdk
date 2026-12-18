@@ -212,6 +212,7 @@ pub enum ActorId {
     Account { account_id: AccountId },
     Service { service_id: DidCoreId },
     Realm { realm_actor_id: RealmActorId },
+    Ghost { realm_ghost_id: RealmGhostId },
 }
 
 impl ActorId {
@@ -227,12 +228,24 @@ impl ActorId {
         Self::Realm { realm_actor_id }
     }
 
-    pub fn signing_principal_id(&self) -> &DidCoreId {
+    pub fn ghost(realm_ghost_id: RealmGhostId) -> Self {
+        Self::Ghost { realm_ghost_id }
+    }
+
+    /// Ghosts are represented by an authorized gateway and have no signing key.
+    pub fn signing_principal_id(&self) -> Option<&DidCoreId> {
         match self {
-            Self::Account { account_id } => &account_id.principal_id,
-            Self::Service { service_id } => service_id,
-            Self::Realm { realm_actor_id } => &realm_actor_id.principal_id,
+            Self::Account { account_id } => Some(&account_id.principal_id),
+            Self::Service { service_id } => Some(service_id),
+            Self::Realm { realm_actor_id } => Some(&realm_actor_id.principal_id),
+            Self::Ghost { .. } => None,
         }
+    }
+
+    pub fn require_signing_principal_id(&self) -> Result<&DidCoreId> {
+        self.signing_principal_id().ok_or_else(|| {
+            WireError::Protocol("keyless Ghost has no signing principal".to_owned())
+        })
     }
 
     /// A fixed identity route, if the identity carries one. Realm actors must
@@ -241,21 +254,28 @@ impl ActorId {
         match self {
             Self::Account { account_id } => Some(&account_id.station_id),
             Self::Service { service_id } => Some(service_id),
-            Self::Realm { .. } => None,
+            Self::Realm { .. } | Self::Ghost { .. } => None,
         }
     }
 
     pub fn as_account_id(&self) -> Option<&AccountId> {
         match self {
             Self::Account { account_id } => Some(account_id),
-            Self::Service { .. } | Self::Realm { .. } => None,
+            _ => None,
         }
     }
 
     pub fn as_realm_actor_id(&self) -> Option<&RealmActorId> {
         match self {
             Self::Realm { realm_actor_id } => Some(realm_actor_id),
-            Self::Account { .. } | Self::Service { .. } => None,
+            _ => None,
+        }
+    }
+
+    pub fn as_realm_ghost_id(&self) -> Option<&RealmGhostId> {
+        match self {
+            Self::Ghost { realm_ghost_id } => Some(realm_ghost_id),
+            _ => None,
         }
     }
 
@@ -266,7 +286,7 @@ impl ActorId {
             Self::Service { service_id } if service_id.as_str().is_empty() => Err(
                 WireError::Protocol("service actor id must be non-empty".to_owned()),
             ),
-            Self::Service { .. } => Ok(()),
+            Self::Service { .. } | Self::Ghost { .. } => Ok(()),
         }
     }
 
@@ -1853,6 +1873,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ghost_actor_is_a_closed_keyless_identity() {
+        let event_id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [17; 32]);
+        let realm_id = RealmId::from_event_id(&event_id);
+        let ghost_id = RealmGhostId::from_creation(realm_id, &event_id);
+        let actor = ActorId::ghost(ghost_id.clone());
+        let wire = serde_json::to_value(&actor).unwrap();
+        assert_eq!(wire, serde_json::to_value(GhostActorId::new(ghost_id)).unwrap());
+        assert_eq!(serde_json::from_value::<ActorId>(wire.clone()).unwrap(), actor);
+        assert!(actor.signing_principal_id().is_none());
+        assert!(actor.require_signing_principal_id().is_err());
+        assert!(actor.fixed_route_service_id().is_none());
+        let mut forged = wire;
+        forged["realm_ghost_id"]["principal_id"] = serde_json::json!("ak:did_core:web:forged.example");
+        assert!(serde_json::from_value::<ActorId>(forged).is_err());
+    }
+
+    #[test]
     fn realm_actor_is_bound_to_realm_and_has_no_fixed_station_route() {
         let input = serde_json::json!({
             "kind": "realm",
@@ -1868,7 +1905,7 @@ mod tests {
         assert!(actor.as_account_id().is_none());
         assert_eq!(
             actor.signing_principal_id(),
-            &actor.as_realm_actor_id().unwrap().principal_id
+            Some(&actor.as_realm_actor_id().unwrap().principal_id)
         );
         let mut other = actor.as_realm_actor_id().unwrap().clone();
         other.realm_id =
@@ -1898,7 +1935,7 @@ mod tests {
         assert_eq!(serde_json::to_value(&actor).unwrap(), value);
         assert_eq!(serde_json::from_value::<ActorId>(value).unwrap(), actor);
         assert_eq!(actor.as_account_id(), Some(&account));
-        assert_eq!(actor.signing_principal_id(), &principal);
+        assert_eq!(actor.signing_principal_id(), Some(&principal));
         assert_eq!(actor.fixed_route_service_id(), Some(&station));
         assert_ne!(actor, ActorId::service(principal.clone()));
         assert_ne!(

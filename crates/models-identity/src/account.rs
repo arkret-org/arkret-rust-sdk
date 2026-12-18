@@ -1323,7 +1323,7 @@ impl IdentityCreationRegistration {
                 .create()
                 .actor_id
                 .signing_principal_id()
-                != &self.control_proof.principal_id
+                != Some(&self.control_proof.principal_id)
             || self.pcr_genesis_unit.create().require_realm_id()? != self.control_proof.pcr_realm_id
             || Hash::new(canonical::canonical_sha256(
                 &self.pcr_genesis_unit.create().payload,
@@ -1404,7 +1404,7 @@ impl PublishedIdentityRegistration {
                 .create()
                 .actor_id
                 .signing_principal_id()
-                != &proof.principal_id
+                != Some(&proof.principal_id)
             || self.pcr_genesis_unit.create().require_realm_id()? != proof.pcr_realm_id
             || Hash::new(canonical::canonical_sha256(
                 &self.pcr_genesis_unit.create().payload,

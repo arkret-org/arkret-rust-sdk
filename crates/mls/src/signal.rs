@@ -428,11 +428,11 @@ impl ArkretMlsGroup {
                 device_id,
             } => {
                 binding.sender_actor_id.as_account_id().is_some()
-                    && binding.sender_actor_id.signing_principal_id() == principal_id
+                    && binding.sender_actor_id.signing_principal_id() == Some(principal_id)
                     && binding.sender_device_id == Some(device_id)
             }
             MlsEndpointIdentity::AgentRuntime { agent_id, .. } => {
-                binding.sender_actor_id.signing_principal_id() == agent_id
+                binding.sender_actor_id.signing_principal_id() == Some(agent_id)
                     && binding.sender_device_id.is_none()
             }
         }
@@ -485,7 +485,7 @@ impl ArkretMlsGroup {
                             Some(sender_device_id),
                         ) => device_id == sender_device_id,
                         (MlsEndpointIdentity::AgentRuntime { agent_id, .. }, None) => {
-                            agent_id == binding.sender_actor_id.signing_principal_id()
+                            Some(agent_id) == binding.sender_actor_id.signing_principal_id()
                         }
                         _ => false,
                     }

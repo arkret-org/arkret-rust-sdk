@@ -113,7 +113,7 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
             arkret_canonical::DigestSuite::Sha256,
             [102; 32],
         )),
-        actor.signing_principal_id().clone(),
+        actor.signing_principal_id().unwrap().clone(),
     ));
     assert!(
         ArkretMlsIdentity::restore_from_private_state(foreign.clone(), endpoint, &saved).is_err()

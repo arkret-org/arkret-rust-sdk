@@ -1489,7 +1489,7 @@ mod roster_bindings {
         let (endpoint, device_authorize_event_id) = match endpoint {
             EndpointId::Device { device_id } => (
                 MlsEndpointIdentity::human_device(
-                    actor_id.signing_principal_id().clone(),
+                    actor_id.signing_principal_id().unwrap().clone(),
                     device_id.clone(),
                 ),
                 Some(authorization_event_ref.clone()),
@@ -1498,7 +1498,7 @@ mod roster_bindings {
                 verification_method,
             } => (
                 MlsEndpointIdentity::agent_runtime(
-                    actor_id.signing_principal_id().clone(),
+                    actor_id.signing_principal_id().unwrap().clone(),
                     verification_method.clone(),
                     authorization_event_ref.clone(),
                 )
@@ -1638,7 +1638,7 @@ mod roster_bindings {
                 leaf_index: 0,
                 actor_id: actor(),
                 endpoint: MlsEndpointIdentity::human_device(
-                    actor().signing_principal_id().clone(),
+                    actor().signing_principal_id().unwrap().clone(),
                     arkret_wire::DeviceId::new(device_id).unwrap(),
                 ),
                 signature_key: arkret_wire::Base64UrlString::new(key).unwrap(),

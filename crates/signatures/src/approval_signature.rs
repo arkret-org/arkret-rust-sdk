@@ -188,7 +188,7 @@ fn validate_management_binding(
     ]
     .into_iter()
     .chain(binding.target_actor_id)
-    .any(|v| v.signing_principal_id() == &approver)
+    .any(|v| v.signing_principal_id() == Some(&approver))
     {
         return Err(ApprovalEventVerificationError::Binding);
     }

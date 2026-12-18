@@ -851,7 +851,7 @@ mod tests {
             "ak:did_core:web:station-b.example",
         ] {
             let account_executor = ActorId::account(AccountId::new(
-                executor.signing_principal_id().clone(),
+                executor.signing_principal_id().unwrap().clone(),
                 DidCoreId::new(station).unwrap(),
             ));
             assert_eq!(
@@ -1227,7 +1227,7 @@ mod managed_service_child_tests {
                 5 => *registration_epoch = None,
                 _ => {
                     *executed_by = Some(ActorId::account(AccountId::new(
-                        child.subject_id.signing_principal_id().clone(),
+                        child.subject_id.signing_principal_id().unwrap().clone(),
                         DidCoreId::new("ak:did_core:web:another-station.example").unwrap(),
                     )))
                 }

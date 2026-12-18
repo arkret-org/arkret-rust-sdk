@@ -598,12 +598,8 @@ fn walk<'g, 'a>(
     Ok(())
 }
 
-fn issuer_did(actor: &ActorId) -> &arkret_wire::DidCoreId {
-    match actor {
-        ActorId::Account { account_id } => &account_id.principal_id,
-        ActorId::Service { service_id } => service_id,
-        ActorId::Realm { realm_actor_id } => &realm_actor_id.principal_id,
-    }
+fn issuer_did(actor: &ActorId) -> Result<&arkret_wire::DidCoreId, AuthorityError> {
+    actor.signing_principal_id().ok_or(AuthorityError::UnprovedPath)
 }
 
 // The walk collects one verified branch from terminal to root. Each rule sees
@@ -615,7 +611,7 @@ fn check_route(
     let mut branch = route.iter().rev().peekable();
     let mut issuers = Vec::with_capacity(route.len() + 1);
     while let Some((parent, _)) = branch.next() {
-        issuers.push(issuer_did(&parent.issuer_id));
+        issuers.push(issuer_did(&parent.issuer_id)?);
         let Some(next) = branch.peek().map(|(child, _)| &child.issuer_id) else {
             break;
         };
@@ -625,7 +621,7 @@ fn check_route(
             && !required.iter().eq(issuers
                 .iter()
                 .copied()
-                .chain(std::iter::once(issuer_did(next))))
+                .chain(std::iter::once(issuer_did(next)?)))
         {
             return Err(AuthorityError::PathMismatch);
         }

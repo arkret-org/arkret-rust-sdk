@@ -521,8 +521,8 @@ fn complete_issuer_routes_keep_repeated_dids_and_check_each_original_edge() {
     *parent.constraints.last_mut().unwrap() = GrantConstraint::authority_control(2, true);
     *child.constraints.last_mut().unwrap() = GrantConstraint::authority_control(1, true);
     let target = WireResourceSelector::realm(realm());
-    let owner = issuer_did(&parent.issuer_id).clone();
-    let issuer = issuer_did(&child.issuer_id).clone();
+    let owner = issuer_did(&parent.issuer_id).unwrap().clone();
+    let issuer = issuer_did(&child.issuer_id).unwrap().clone();
     let mut terminal = child.clone();
     terminal.id = GrantId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [17; 32]));
     let CapabilitySubject::Actor(next) = &child.subject else {
@@ -537,7 +537,7 @@ fn complete_issuer_routes_keep_repeated_dids_and_check_each_original_edge() {
         (parent.id.clone(), vec![owner.clone(), issuer.clone()]),
         (
             child.id.clone(),
-            vec![owner, issuer, issuer_did(next).clone()],
+            vec![owner, issuer, issuer_did(next).unwrap().clone()],
         ),
     ]);
     let mut rows = BTreeMap::from([

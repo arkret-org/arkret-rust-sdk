@@ -420,7 +420,7 @@ impl ArkretMlsGroup {
                 ));
             }
             binding.actor_id.validate()?;
-            if binding.endpoint.principal_id() != binding.actor_id.signing_principal_id() {
+            if Some(binding.endpoint.principal_id()) != binding.actor_id.signing_principal_id() {
                 return Err(Error::Protocol(
                     "verified MLS binding principal differs from endpoint actor".to_owned(),
                 ));
@@ -504,10 +504,10 @@ impl ArkretMlsGroup {
                 .iter()
                 .position(|endpoint| match endpoint {
                     MlsEndpointIdentity::HumanDevice { principal_id, .. } => {
-                        actor_id.signing_principal_id() == principal_id
+                        actor_id.signing_principal_id() == Some(principal_id)
                     }
                     MlsEndpointIdentity::AgentRuntime { agent_id, .. } => {
-                        actor_id.signing_principal_id() == agent_id
+                        actor_id.signing_principal_id() == Some(agent_id)
                     }
                 })
                 .ok_or_else(|| {
@@ -878,8 +878,8 @@ impl ArkretMlsGroup {
         Ok(self
             .leaf_bindings
             .values()
-            .map(|binding| binding.actor_id.signing_principal_id().clone())
-            .collect::<std::collections::BTreeSet<_>>()
+            .map(|binding| binding.actor_id.require_signing_principal_id().cloned())
+            .collect::<arkret_wire::Result<std::collections::BTreeSet<_>>>()?
             .into_iter()
             .collect())
     }
@@ -1775,7 +1775,7 @@ impl ArkretMlsGroup {
                 },
             ) => {
                 device_id == delivered_device
-                    && delivery.recipient_actor_id.signing_principal_id() == principal_id
+                    && delivery.recipient_actor_id.signing_principal_id() == Some(principal_id)
             }
             (
                 MlsEndpointIdentity::AgentRuntime {
@@ -1788,7 +1788,7 @@ impl ArkretMlsGroup {
                 },
             ) => {
                 verification_method == delivered_method
-                    && delivery.recipient_actor_id.signing_principal_id() == agent_id
+                    && delivery.recipient_actor_id.signing_principal_id() == Some(agent_id)
             }
             _ => false,
         };

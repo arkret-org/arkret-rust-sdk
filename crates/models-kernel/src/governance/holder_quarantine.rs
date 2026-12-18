@@ -254,7 +254,7 @@ impl<'de> Deserialize<'de> for HolderQuarantineEntry {
         wire.source_peer_actor_id
             .validate()
             .map_err(serde::de::Error::custom)?;
-        if wire.source_peer_actor_id.signing_principal_id() != &wire.source_peer_principal_id {
+        if wire.source_peer_actor_id.signing_principal_id() != Some(&wire.source_peer_principal_id) {
             return Err(serde::de::Error::custom(
                 "quarantine source Actor and quota principal differ",
             ));
@@ -358,7 +358,7 @@ impl HolderQuarantine {
             entry.source_peer_actor_id.validate()?;
             if &entry.account_id != account_id
                 || entry.source_peer_actor_id.signing_principal_id()
-                    != &entry.source_peer_principal_id
+                    != Some(&entry.source_peer_principal_id)
                 || entry.received_at >= entry.expires_at
                 || entry.received_at > self.updated_at
                 || entry.expires_at <= self.updated_at
