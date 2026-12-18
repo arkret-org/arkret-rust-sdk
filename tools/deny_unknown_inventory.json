@@ -3,16 +3,16 @@
     "total": 1652,
     "by_classification": {
       "A": 15,
-      "B": 1386,
+      "B": 1389,
       "deployment_private_contract": 18,
       "internal_test_fixture": 20,
-      "needs_review": 136,
-      "normative_preimage": 2,
-      "sdk_local_contract": 75
+      "needs_review": 128,
+      "normative_preimage": 5,
+      "sdk_local_contract": 77
     },
     "by_openness": {
-      "closed": 1401,
-      "unresolved": 251
+      "closed": 1404,
+      "unresolved": 248
     },
     "by_crate": {
       "crypto": 5,
@@ -7741,7 +7741,7 @@
       "value_kind": "DirectConversationPairKeyParticipant",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -9166,12 +9166,12 @@
       "rust_type": "crates/models-collaboration/src/signal_message_stream.rs::MessageStreamKeyframe",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/signal_message_stream.rs",
-      "line": 88,
+      "line": 81,
       "kind": "struct",
       "value_kind": "MessageStreamKeyframe",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "signal-message-stream.schema.json#/$defs/keyframe",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -9179,12 +9179,12 @@
       "rust_type": "crates/models-collaboration/src/signal_message_stream.rs::MessageStreamDelta",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/signal_message_stream.rs",
-      "line": 146,
+      "line": 137,
       "kind": "struct",
       "value_kind": "MessageStreamDelta",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "signal-message-stream.schema.json#/$defs/delta",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -9192,12 +9192,12 @@
       "rust_type": "crates/models-collaboration/src/signal_message_stream.rs::MessageStreamAbort",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/signal_message_stream.rs",
-      "line": 208,
+      "line": 197,
       "kind": "struct",
       "value_kind": "MessageStreamAbort",
-      "spec_pointer": null,
-      "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "spec_pointer": "signal-message-stream.schema.json#/$defs/abort",
+      "schema_openness": "closed",
+      "classification": "B",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -10068,7 +10068,7 @@
       "value_kind": "AttachmentContentKeyContext",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "normative_preimage",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -12798,7 +12798,7 @@
       "value_kind": "StationConnectionBinding",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -14891,7 +14891,7 @@
       "value_kind": "UnsignedAccountStatusRecord",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "normative_preimage",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -16113,7 +16113,7 @@
       "value_kind": "UnsignedKeyBackupActiveSeriesAuthData",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "normative_preimage",
       "cfg_gated": false,
       "flatten_extra": false
     },

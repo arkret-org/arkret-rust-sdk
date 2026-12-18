@@ -41,13 +41,6 @@ pub enum MessageStreamPayloadKind {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum MessageStreamTrackName {
-    Discussion,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
 pub enum MessageStreamFormat {
     Plain,
     Markdown,
@@ -92,7 +85,6 @@ pub struct MessageStreamKeyframe {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub payload_sequence: u64,
     pub target_ref: SignalTargetRef,
-    pub track_name: MessageStreamTrackName,
     pub message_id: MessageId,
     pub attempt: u32,
     pub stream_id: MessageStreamId,
@@ -122,7 +114,6 @@ impl MessageStreamKeyframe {
             kind: MessageStreamPayloadKind::MessageStream,
             payload_sequence,
             target_ref,
-            track_name: MessageStreamTrackName::Discussion,
             message_id,
             attempt,
             stream_id,
@@ -150,7 +141,6 @@ pub struct MessageStreamDelta {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub payload_sequence: u64,
     pub target_ref: SignalTargetRef,
-    pub track_name: MessageStreamTrackName,
     pub message_id: MessageId,
     pub attempt: u32,
     pub stream_id: MessageStreamId,
@@ -180,7 +170,6 @@ impl MessageStreamDelta {
             kind: MessageStreamPayloadKind::MessageStream,
             payload_sequence,
             target_ref,
-            track_name: MessageStreamTrackName::Discussion,
             message_id,
             attempt,
             stream_id,
@@ -212,7 +201,6 @@ pub struct MessageStreamAbort {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub payload_sequence: u64,
     pub target_ref: SignalTargetRef,
-    pub track_name: MessageStreamTrackName,
     pub message_id: MessageId,
     pub attempt: u32,
     pub stream_id: MessageStreamId,
@@ -238,7 +226,6 @@ impl MessageStreamAbort {
             kind: MessageStreamPayloadKind::MessageStream,
             payload_sequence,
             target_ref,
-            track_name: MessageStreamTrackName::Discussion,
             message_id,
             attempt,
             stream_id,

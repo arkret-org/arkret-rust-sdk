@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Wire-breaking, no compatibility shim
 
+- Message-stream preview Signal frames follow closed keyframe, delta and abort
+  branches without the retired `track_name` field.
 - Strand create drafts omit the derived `id` and business `stage`; the stage
   can be initialized through the dedicated stage-set Event. The create draft
   carries the optional registered schema references and state-change time.

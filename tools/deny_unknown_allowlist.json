@@ -1440,6 +1440,52 @@
       "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsCommitJournalEntry",
       "classification": "sdk_local_contract",
       "rationale": "Frozen local operation including idempotency_key; dedicated HTTP projection strips header identity and serializes canonical request entity."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_message_stream.rs::MessageStreamKeyframe",
+      "schema_owners": [
+        "signal-message-stream.schema.json#/$defs/keyframe"
+      ],
+      "rationale": "Exact registered closed preview Signal branch; track_name was retired from the normative schema and is no longer emitted or accepted."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_message_stream.rs::MessageStreamDelta",
+      "schema_owners": [
+        "signal-message-stream.schema.json#/$defs/delta"
+      ],
+      "rationale": "Exact registered closed preview Signal branch; track_name was retired from the normative schema and is no longer emitted or accepted."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_message_stream.rs::MessageStreamAbort",
+      "schema_owners": [
+        "signal-message-stream.schema.json#/$defs/abort"
+      ],
+      "rationale": "Exact registered closed preview Signal branch; track_name was retired from the normative schema and is no longer emitted or accepted."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/account_status.rs::UnsignedAccountStatusRecord",
+      "classification": "normative_preimage",
+      "rationale": "zh/identity/account-lifecycle.md §5.4 specifies unsigned core as every record field except account_status_record_id and proof. AccountStatusRecord::unsigned projects exactly the remaining account-operations account_status_record properties."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/key_backup.rs::UnsignedKeyBackupActiveSeriesAuthData",
+      "classification": "normative_preimage",
+      "rationale": "zh/identity/key-management.md defines active-series signature input as JCS(record with signature_proof.signature omitted). This authoring-only private object contains the three remaining signature_proof members."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/encrypted_attachment.rs::AttachmentContentKeyContext",
+      "classification": "normative_preimage",
+      "rationale": "zh/crypto-media/media-and-blob.md §3.0 pins seven-member JCS Context effective_scope, genesis_event_id, epoch, encryption_profile, encryption_algorithm, content_key_salt, producer; source carries exactly these names."
+    },
+    {
+      "rust_type": "crates/models-discovery/src/station_connection.rs::StationConnectionBinding",
+      "classification": "sdk_local_contract",
+      "rationale": "Module explicitly documents local Station connection trust and operator-selected durable identity/authentication pins, not a wire credential or DID-history proof."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/direct_conversation.rs::DirectConversationPairKeyParticipant",
+      "classification": "sdk_local_contract",
+      "rationale": "Local input to direct_conversation_pair_key; stable subjects are selected and sorted before generating the actual two-field canonical preimage with trust_domain_id."
     }
   ]
 }
