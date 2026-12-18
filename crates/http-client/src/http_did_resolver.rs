@@ -460,7 +460,14 @@ impl HttpDidResolver {
             None
         };
         verify_did_webvh_v1_chain_and_witness_bytes(did, &log_body, witness_body.as_deref())
-            .map_err(|error| Error::Protocol(error.to_string()))?;
+            .map_err(|error| match error {
+                arkret_identity::DidWebvhWitnessValidationError::Log(identity)
+                    if identity.error_code() == Some(arkret_wire::ErrorCode::DidRevoked) =>
+                {
+                    Error::Identity(identity)
+                }
+                other => Error::Protocol(other.to_string()),
+            })?;
         let mut resolver = DidWebvhResolver::new();
         let document = resolver.insert_from_https_response(
             did,

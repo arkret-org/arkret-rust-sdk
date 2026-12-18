@@ -435,10 +435,8 @@ pub struct CommitStreamHead {
 
 impl RealmAuthorityHandoff {
     pub fn validate_shape(&self) -> Result<()> {
-        if self
-            .private_state_digest
-            .as_ref()
-            .is_some_and(|digest| !digest.starts_with("sha256:"))
+        if Hash::new(&self.private_state_digest).is_err()
+            || !self.private_state_digest.starts_with("sha256:")
         {
             return Err(WireError::Protocol(
                 "handoff private_state_digest requires fixed SHA256".into(),
@@ -810,14 +808,8 @@ impl RealmAuthorityBundle {
             &self.genesis_commit.signature,
         )?);
         let mut last_handoff = None;
-        let private_control = governance.is_principal_control();
         for transition in &self.authority_transitions {
             transition.validate_shape()?;
-            if private_control && transition.handoff.private_state_digest.is_none() {
-                return Err(WireError::Protocol(
-                    "PCR handoff requires private_state_digest commitment".into(),
-                ));
-            }
             if transition.handoff.realm_id != self.realm_id
                 || transition.handoff.from_generation != expected_generation
                 || expected_service.as_ref() != Some(&transition.handoff.from_service_id)

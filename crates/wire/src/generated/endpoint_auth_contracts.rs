@@ -112,6 +112,22 @@ pub struct RecoveryPolicyCert {
     pub previous_policy_digest: Hash,
     pub policy: EndpointRecoveryPolicyCore,
     pub authority_proof: EndpointAuthorityProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub republication_device_approval: Option<RepublicationDeviceApproval>,
+}
+
+/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/republication_device_approval`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RepublicationDeviceApproval {
+    pub approver_device_id: DeviceId,
+    pub capability_path: Vec<EndpointCapabilityCert>,
+    pub signature: Base64UrlString,
 }
 
 /// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/account_generation_cert`.

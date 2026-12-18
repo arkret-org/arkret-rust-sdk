@@ -2563,6 +2563,7 @@
         "EndpointRecoveryPolicyCore",
         "EndpointAuthorityProof",
         "RecoveryPolicyCert",
+        "RepublicationDeviceApproval",
         "AccountGenerationCert",
         "EndpointGenerationEntry",
         "EndpointAuthBundle",

@@ -334,7 +334,9 @@ dependencies = [
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-wire",
+ "hmac 0.13.0",
  "serde_json",
+ "sha2 0.11.1",
  "thiserror",
  "web-time",
 ]

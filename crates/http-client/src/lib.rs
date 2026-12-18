@@ -72,7 +72,7 @@ pub use endpoints::{
     RESUMABLE_UPLOAD_THRESHOLD_BYTES, STREAM_SCAN_MAX_LIMIT, SessionGrantRevokeAttempt,
     SignalSendTransportObservation, SignalSubscribeFrameStream, blob_resumable_upload_base_url,
 };
-pub use error::{Error, Result};
+pub use error::{Error, Result, RetryAfterHint};
 pub use key_backup_client::{KeyBackupClient, verify_sidecar_deposit};
 #[cfg(not(target_arch = "wasm32"))]
 pub use service_resolution_fetcher::{MaterializedServiceResolution, ServiceResolutionFetcher};

@@ -2310,26 +2310,13 @@ pub fn validate_reason_code(value: &str) -> Result<()> {
 impl AuthorityRealmAuthorityHandoffRequestBody {
     pub fn validate_shape(&self) -> Result<()> {
         self.handoff.validate_shape()?;
-        let private_purpose =
-            arkret_wire::GenesisGovernance::from_genesis(&self.authority_bundle.genesis_event)?
-                .is_principal_control();
-        match (&self.private_state, &self.handoff.private_state_digest) {
-            (Some(manifest), Some(digest)) => {
-                manifest.validate_handoff(&self.handoff)?;
-                if digest.as_str() != arkret_canonical::canonical_sha256(manifest)? {
-                    return Err(WireError::Protocol(
-                        "handoff private_state manifest does not match signed private_state_digest"
-                            .into(),
-                    ));
-                }
-            }
-            (None, None) if !private_purpose => {}
-            _ => {
-                return Err(WireError::Protocol(
-                    "handoff requires matching private_state manifest and private_state_digest"
-                        .into(),
-                ));
-            }
+        self.private_state.validate_handoff(&self.handoff)?;
+        if self.handoff.private_state_digest
+            != arkret_canonical::canonical_sha256(&self.private_state)?
+        {
+            return Err(WireError::Protocol(
+                "handoff private_state manifest does not match signed private_state_digest".into(),
+            ));
         }
         let unsigned_snapshot = arkret_canonical::canonical::unsigned_value(
             &self.snapshot,
@@ -2445,7 +2432,7 @@ impl PrivateHandoffManifest {
         if self.realm_id != handoff.realm_id
             || self.governance_generation != handoff.from_generation
             || self.final_stream_heads_digest != handoff.final_stream_heads_digest
-            || handoff.private_state_digest.as_deref() != Some(self.digest()?.as_str())
+            || handoff.private_state_digest != self.digest()?.as_str()
         {
             return Err(WireError::Protocol(
                 "private handoff manifest differs from the signed frozen cut".into(),
@@ -2497,7 +2484,7 @@ impl ManagementPrivateHandoffManifest {
         if self.realm_id != handoff.realm_id
             || self.governance_generation != handoff.from_generation
             || self.final_stream_heads_digest != handoff.final_stream_heads_digest
-            || handoff.private_state_digest.as_deref() != Some(self.digest()?.as_str())
+            || handoff.private_state_digest != self.digest()?.as_str()
         {
             return Err(WireError::Protocol(
                 "private handoff manifest differs from the signed frozen cut".into(),
@@ -2812,17 +2799,6 @@ pub fn validate_new_producer_admission_fact(
             "new ordinary admission requires the immutable fact of its actual Account Device or Applet Service producer"
                 .into(),
         )),
-    }
-}
-
-impl AuthorityRealmAuthorityHandoffRequestBody {
-    pub fn validate_new_handoff(&self) -> Result<()> {
-        if self.handoff.private_state_digest.is_none() || self.private_state.is_none() {
-            return Err(WireError::Protocol(
-                "new authority handoff requires private_state manifest and signed private_state_digest".into(),
-            ));
-        }
-        self.validate_shape()
     }
 }
 

@@ -411,6 +411,7 @@ impl Client {
             return Err(Error::HeadStatus {
                 status,
                 retry_after_ms: crate::retry_after_ms(response.headers()),
+                retry_after: crate::RetryAfterHint::from_headers(response.headers()),
             });
         }
         Ok(response.headers().clone())
@@ -475,8 +476,8 @@ impl Client {
     }
 
     /// Drive one payload through a describe-discovered tus binding:
-    /// create -> PATCH loop -> finalize. Any caller-level fallback to the
-    /// canonical multipart upload should remain outside this primitive.
+    /// create -> PATCH loop, with HEAD recovery after ambiguous completion. Any caller-level
+    /// fallback to the canonical multipart upload should remain outside this primitive.
     pub async fn blob_upload_resumable(
         &self,
         base_url: Url,
@@ -550,6 +551,9 @@ impl Client {
             ));
         }
 
+        if payload.is_empty() {
+            return tus_blob_result(create.headers());
+        }
         let mut offset: usize = 0;
         let mut retries = 0usize;
         while offset < payload.len() {
@@ -564,59 +568,56 @@ impl Client {
                         .body(chunk),
                 )
                 .await;
-            let committed = match patch {
-                Ok(response) if response.status() == reqwest::StatusCode::NO_CONTENT => response
-                    .headers()
-                    .get("upload-offset")
-                    .and_then(|value| value.to_str().ok())
-                    .and_then(|value| value.parse::<usize>().ok()),
-                Ok(response)
-                    if response.status() == reqwest::StatusCode::CONFLICT
-                        || response.status() == reqwest::StatusCode::NOT_FOUND =>
-                {
-                    None
+            match patch {
+                Ok(response) if response.status() == reqwest::StatusCode::NO_CONTENT => {
+                    let committed = tus_offset(response.headers())?;
+                    if committed != end {
+                        return Err(Error::Protocol("unexpected PATCH Upload-Offset".to_owned()));
+                    }
+                    if committed == payload.len() {
+                        return tus_blob_result(response.headers());
+                    }
+                    offset = committed;
+                    retries = 0;
                 }
-                Ok(response) => {
+                Ok(response) if response.status() != reqwest::StatusCode::CONFLICT => {
                     return Err(Error::Protocol(format!(
                         "resumable chunk failed with status {}",
                         response.status()
                     )));
                 }
-                Err(_) => None,
-            };
-            match committed {
-                Some(new_offset) if new_offset > offset => {
-                    offset = new_offset;
-                    retries = 0;
-                }
-                Some(_) => {
-                    retries += 1;
-                    if retries > options.max_chunk_retries {
+                _ => {
+                    let recovery = self.resumable_probe(&upload_url).await?;
+                    let committed = tus_offset(recovery.headers())?;
+                    if committed == payload.len() {
+                        return tus_blob_result(recovery.headers());
+                    }
+                    if committed > end || committed < offset {
                         return Err(Error::Protocol(
-                            "resumable upload offset did not advance (server returned non-monotonic Upload-Offset)"
-                                .to_owned(),
+                            "invalid recovered Upload-Offset".to_owned(),
                         ));
                     }
-                    offset = self.resumable_committed_offset(&upload_url).await?;
-                }
-                None => {
-                    retries += 1;
-                    if retries > options.max_chunk_retries {
-                        return Err(Error::Protocol(
-                            "resumable upload exceeded chunk retry budget".to_owned(),
-                        ));
+                    if committed > offset {
+                        retries = 0;
+                    } else {
+                        retries += 1;
+                        if retries > options.max_chunk_retries {
+                            return Err(Error::Protocol(
+                                "resumable upload exceeded chunk retry budget".to_owned(),
+                            ));
+                        }
                     }
-                    offset = self.resumable_committed_offset(&upload_url).await?;
+                    offset = committed;
                 }
             }
         }
 
-        let finalize_url = finalize_url_for(&upload_url)?;
-        self.send_json(self.tus_request(Method::POST, finalize_url)?)
-            .await
+        Err(Error::Protocol(
+            "resumable upload has no completion result".to_owned(),
+        ))
     }
 
-    async fn resumable_committed_offset(&self, upload_url: &Url) -> Result<usize> {
+    async fn resumable_probe(&self, upload_url: &Url) -> Result<reqwest::Response> {
         let response = self
             .execute(
                 self.tus_request(Method::HEAD, upload_url.clone())?
@@ -629,14 +630,8 @@ impl Client {
                 response.status()
             )));
         }
-        response
-            .headers()
-            .get("upload-offset")
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.parse::<usize>().ok())
-            .ok_or_else(|| Error::Protocol("resume probe returned no Upload-Offset".to_owned()))
+        Ok(response)
     }
-
     pub async fn keys_query(
         &self,
         request: &KeysQueryRequestBody,
@@ -769,12 +764,38 @@ impl Client {
     }
 }
 
-fn finalize_url_for(upload_url: &Url) -> Result<Url> {
-    let mut finalize_url = upload_url.clone();
-    let path = format!("{}/finalize", finalize_url.path().trim_end_matches('/'));
-    finalize_url.set_path(&path);
-    finalize_url.set_query(None);
-    Ok(finalize_url)
+fn tus_offset(headers: &reqwest::header::HeaderMap) -> Result<usize> {
+    headers
+        .get("upload-offset")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse().ok())
+        .ok_or_else(|| Error::Protocol("missing or invalid Upload-Offset".to_owned()))
+}
+
+fn tus_blob_result(headers: &reqwest::header::HeaderMap) -> Result<BlobUploadResponseBody> {
+    let mut values = headers.get_all("arkret-blob-result").iter();
+    let value = values
+        .next()
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| value.len() <= 4096)
+        .ok_or_else(|| Error::Protocol("missing or invalid Arkret-Blob-Result".to_owned()))?;
+    if values.next().is_some() {
+        return Err(Error::Protocol("duplicate Arkret-Blob-Result".to_owned()));
+    }
+    let decoded = arkret_canonical::base64url_decode(value)?;
+    if arkret_canonical::base64url_encode(&decoded) != value {
+        return Err(Error::Protocol(
+            "noncanonical Arkret-Blob-Result encoding".to_owned(),
+        ));
+    }
+    let result: BlobUploadResponseBody = serde_json::from_slice(&decoded)
+        .map_err(|err| Error::Protocol(format!("invalid Arkret-Blob-Result: {err}")))?;
+    if arkret_canonical::canonical::canonical_json_bytes(&result)? != decoded {
+        return Err(Error::Protocol(
+            "noncanonical Arkret-Blob-Result JSON".to_owned(),
+        ));
+    }
+    Ok(result)
 }
 
 // The response key is authenticated only for this single submission.
@@ -956,7 +977,8 @@ mod tests {
             client.blob_head(&blob, None, &options).await,
             Err(Error::HeadStatus {
                 status: 429,
-                retry_after_ms: Some(5000)
+                retry_after_ms: Some(5000),
+                ..
             })
         ));
         for status in [307, 308] {
@@ -1076,15 +1098,6 @@ mod tests {
 
         description.supported_features.clear();
         assert!(blob_resumable_upload_base_url(&description).is_none());
-    }
-
-    #[test]
-    fn finalize_url_appends_path_segment_and_drops_query() {
-        let upload_url = Url::parse("https://server.local/uploads/abc?token=bad").unwrap();
-        assert_eq!(
-            finalize_url_for(&upload_url).unwrap().as_str(),
-            "https://server.local/uploads/abc/finalize"
-        );
     }
 
     #[test]

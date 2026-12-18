@@ -717,6 +717,37 @@ impl EndpointAuthBundle {
                 for path in &update.authority_proof.device_witnesses {
                     cert.validate_path(path)?;
                 }
+                match (
+                    current.methods.is_empty(),
+                    update.policy.methods.is_empty(),
+                    &update.republication_device_approval,
+                ) {
+                    (true, true, _) => {
+                        return Err(invalid("empty policy cannot supersede an empty policy"));
+                    }
+                    (true, false, Some(approval)) => {
+                        cert.validate_path(&approval.capability_path)?;
+                        let expected = match approval
+                            .capability_path
+                            .last()
+                            .map(|hop| &hop.endpoint_subject)
+                        {
+                            None => &cert.anchor_device_id,
+                            Some(EndpointSubject::HumanDevice { device_id, .. }) => device_id,
+                            _ => return Err(invalid("republication approver is not human")),
+                        };
+                        if expected != &approval.approver_device_id {
+                            return Err(invalid("wrong republication approver device"));
+                        }
+                    }
+                    (true, false, None) => {
+                        return Err(invalid("missing independent republication approval"));
+                    }
+                    (false, _, Some(_)) => {
+                        return Err(invalid("unexpected independent republication approval"));
+                    }
+                    (false, _, None) => {}
+                }
                 current = &update.policy;
             }
             policy = Some(current);

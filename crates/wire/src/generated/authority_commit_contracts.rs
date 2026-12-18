@@ -97,8 +97,7 @@ pub struct RealmAuthorityHandoff {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub mls_admission_floor_at: Option<DateTime<Utc>>,
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub private_state_digest: Option<String>,
+    pub private_state_digest: String,
     pub old_authority_signature: DetachedObjectSignature,
     pub new_authority_acceptance_signature: DetachedObjectSignature,
 }

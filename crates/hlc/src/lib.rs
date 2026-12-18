@@ -15,7 +15,7 @@ pub mod generator;
 pub use arkret_wire::cursor::{
     CURSOR_HANDLE_MIN_LEN, Cursor, CursorPurpose, generate_cursor_handle,
 };
-pub use generator::HlcGenerator;
+pub use generator::{HlcGenerator, HlcScope};
 
 /// Result alias for this crate's fallible generator and cursor operations.
 pub type Result<T> = std::result::Result<T, HlcError>;

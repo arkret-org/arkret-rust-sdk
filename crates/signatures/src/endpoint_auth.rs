@@ -82,6 +82,27 @@ pub fn recovery_policy_certificate_input(cert: &RecoveryPolicyCert) -> Result<Ve
     )
 }
 
+pub fn republication_device_approval_input(cert: &RecoveryPolicyCert) -> Result<Vec<u8>> {
+    let mut projection = arkret_canonical::unsigned_value(cert, &[])?;
+    for (carrier, member) in [
+        ("authority_proof", "signatures"),
+        ("republication_device_approval", "signature"),
+    ] {
+        projection
+            .get_mut(carrier)
+            .and_then(serde_json::Value::as_object_mut)
+            .and_then(|object| object.remove(member))
+            .ok_or_else(|| invalid("missing republication transcript member"))?;
+    }
+    let mut input =
+        DomainSeparationId::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1
+            .as_bytes()
+            .to_vec();
+    input.push(b'\n');
+    input.extend(arkret_canonical::canonical_json_bytes(&projection)?);
+    Ok(input)
+}
+
 pub fn capability_candidate_pop_input(cert: &EndpointCapabilityCert) -> Result<Vec<u8>> {
     transcript(
         DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
@@ -207,11 +228,8 @@ fn verify_previous_authority(
     policy: &EndpointRecoveryPolicyCore,
     proof: &EndpointAuthorityProof,
     at: DateTime<Utc>,
-    allow_policy_republication: bool,
 ) -> Result<()> {
-    if policy.not_before > at
-        || (!allow_policy_republication && policy.expires_at.is_some_and(|expiry| expiry <= at))
-    {
+    if policy.not_before > at || policy.expires_at.is_some_and(|expiry| expiry <= at) {
         return Err(invalid("prior policy inactive at authorization cut"));
     }
     let selected = policy.methods.iter().find(|method| {
@@ -232,7 +250,7 @@ fn verify_previous_authority(
                 )
         )
     });
-    if selected.is_none() && !(allow_policy_republication && policy.methods.is_empty()) {
+    if selected.is_none() {
         return Err(invalid(
             "authority method not enabled by previous recovery policy",
         ));
@@ -295,7 +313,6 @@ pub fn verify_endpoint_auth_bundle(
                 policy,
                 &cert.authority_proof,
                 cert.issued_at,
-                false,
             )?;
         }
         verify_authority(
@@ -308,23 +325,64 @@ pub fn verify_endpoint_auth_bundle(
         )?;
         let mut current = &cert.initial_recovery_policy;
         verifier.verify_policy_fence(account, current)?;
+        let mut last_nonempty = (!current.methods.is_empty()).then_some(current);
         for update in &generation.policy_updates {
+            let republication = current.methods.is_empty() && !update.policy.methods.is_empty();
+            let source = if republication {
+                let prior =
+                    last_nonempty.ok_or_else(|| invalid("no prior nonempty recovery policy"))?;
+                let approval = update
+                    .republication_device_approval
+                    .as_ref()
+                    .ok_or_else(|| invalid("missing independent republication approval"))?;
+                let id = match approval
+                    .capability_path
+                    .last()
+                    .map(|leaf| &leaf.endpoint_subject)
+                {
+                    None => &cert.anchor_device_id,
+                    Some(EndpointSubject::HumanDevice { device_id, .. }) => device_id,
+                    _ => return Err(invalid("republication approver is not human")),
+                };
+                if id != &approval.approver_device_id {
+                    return Err(invalid("wrong republication approver device"));
+                }
+                let key = verify_path(
+                    cert,
+                    &approval.capability_path,
+                    update.policy.not_before,
+                    verifier,
+                )?;
+                require_signature(
+                    &republication_device_approval_input(update)?,
+                    &approval.signature,
+                    &key,
+                )?;
+                prior
+            } else {
+                if update.republication_device_approval.is_some() {
+                    return Err(invalid("unexpected independent republication approval"));
+                }
+                current
+            };
             verify_previous_authority(
                 verifier,
                 cert,
-                current,
+                source,
                 &update.authority_proof,
                 update.policy.not_before,
-                true,
             )?;
             verify_authority(
                 verifier,
                 account,
                 AuthorityStatement::Policy(update),
-                Some(current),
+                Some(source),
                 &update.authority_proof,
                 &recovery_policy_certificate_input(update)?,
             )?;
+            if !update.policy.methods.is_empty() {
+                last_nonempty = Some(&update.policy);
+            }
             current = &update.policy;
             verifier.verify_policy_fence(account, current)?;
         }
@@ -387,7 +445,7 @@ pub fn sign_generation_anchor_pop(cert: &mut AccountGenerationCert, seed: &[u8; 
 mod tests {
     use super::*;
     #[test]
-    fn all_five_user_authority_transcripts_match_registered_signatures() {
+    fn all_user_authority_transcripts_match_registered_signatures() {
         let fixture =
             arkret_schema_conformance::spec_json_artifact("fixtures/crypto-signature-fixture.json")
                 .unwrap();
@@ -395,6 +453,7 @@ mod tests {
             DomainSeparationId::ENDPOINT_AUTH_GENERATION_ANCHOR_POP_V1,
             DomainSeparationId::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1,
             DomainSeparationId::ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1,
+            DomainSeparationId::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1,
             DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
             DomainSeparationId::ENDPOINT_AUTH_ENDPOINT_CAPABILITY_CERT_V1,
         ] {
@@ -409,6 +468,9 @@ mod tests {
                 }
                 DomainSeparationId::ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1 => {
                     recovery_policy_certificate_input(&serde_json::from_value(carrier).unwrap())
+                }
+                DomainSeparationId::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1 => {
+                    republication_device_approval_input(&serde_json::from_value(carrier).unwrap())
                 }
                 DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1 => {
                     capability_candidate_pop_input(&serde_json::from_value(carrier).unwrap())

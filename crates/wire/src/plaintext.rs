@@ -19,4 +19,5 @@ pub enum PlaintextDataClassKind {
     DerivedPlaintext,
     AccountPrivateState,
     ProfilePrivateField,
+    RsvpResponse,
 }

@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=188
+// Entries: operations=189
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -54,6 +54,14 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::QueueFull),
         OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
         OperationSpecificError::Code(ErrorCode::AppletRevoked),
+    ],
+    // ak.edge.capture_blob.command.upload.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::MediaPermissionDenied),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::BlobQuotaExceeded),
+        OperationSpecificError::Code(ErrorCode::BlobDigestMismatch),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     // ak.edge.push.command.notify.v1
     &[

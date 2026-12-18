@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/authority-set-policy-registry.json
-// Entries: track_names=2, binding_kinds=3, authority_policy_kinds=3, authority_source_kinds=2
+// Entries: track_names=2, binding_kinds=3, authority_policy_kinds=2, authority_source_kinds=2
 
 use serde::{Deserialize, Serialize};
 
@@ -79,21 +79,15 @@ impl std::fmt::Display for BindingKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AuthoritySetPolicyKind {
-    AccountAuthority,
     PrincipalControl,
     RealmAdmission,
 }
 
 impl AuthoritySetPolicyKind {
-    pub const ALL: &'static [Self] = &[
-        Self::AccountAuthority,
-        Self::PrincipalControl,
-        Self::RealmAdmission,
-    ];
+    pub const ALL: &'static [Self] = &[Self::PrincipalControl, Self::RealmAdmission];
 
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::AccountAuthority => "account_authority",
             Self::PrincipalControl => "principal_control",
             Self::RealmAdmission => "realm_admission",
         }
@@ -101,7 +95,6 @@ impl AuthoritySetPolicyKind {
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
-            "account_authority" => Some(Self::AccountAuthority),
             "principal_control" => Some(Self::PrincipalControl),
             "realm_admission" => Some(Self::RealmAdmission),
             _ => None,

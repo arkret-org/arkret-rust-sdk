@@ -1279,18 +1279,31 @@ impl EgressProtectedPurpose {
 #[serde(deny_unknown_fields)]
 pub struct EgressPrivateException {
     pub purpose: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub service_id: Option<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub trust_domain: Option<TrustDomainId>,
+    pub service_id: DidCoreId,
+    pub trust_domain: TrustDomainId,
     pub cidrs: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "deserialize_egress_private_exception_ports")]
     pub ports: Vec<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "development_only")]
     pub development_mode_only: Option<bool>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
+}
+
+fn deserialize_egress_private_exception_ports<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<u16>, D::Error> {
+    let ports = Vec::<u16>::deserialize(deserializer)?;
+    if ports.is_empty()
+        || ports.contains(&0)
+        || ports.iter().collect::<BTreeSet<_>>().len() != ports.len()
+    {
+        return Err(serde::de::Error::custom(
+            "private egress exception requires unique nonzero ports",
+        ));
+    }
+    Ok(ports)
 }
 
 /// Wire-level entry in

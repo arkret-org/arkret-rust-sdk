@@ -50,8 +50,7 @@ pub struct AuthorityRealmAuthorityHandoffRequestBody {
     pub final_stream_heads: Vec<CommitStreamHead>,
     pub snapshot: RealmStateSnapshot,
     pub authority_bundle: RealmAuthorityBundle,
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub private_state: Option<PrivateHandoffManifest>,
+    pub private_state: PrivateHandoffManifest,
 }
 
 /// Counterpart: `authority-commit-operations.schema.json#/$defs/committed_event_submission`.

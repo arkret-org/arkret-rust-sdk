@@ -20,39 +20,42 @@ pub fn rank_between(before: Option<&str>, after: Option<&str>) -> Result<String>
     }
 
     let mut prefix = String::new();
-    let mut index = 0;
+    let mut right_bounded = !right.is_empty();
     while prefix.len() < RANK_MAX_LEN {
-        let low = left
-            .as_bytes()
-            .get(index)
-            .map(|byte| rank_value(*byte).expect("validated rank boundary"))
-            .unwrap_or(-1);
-        let high = if right.is_empty() {
-            RANK_ALPHABET.len() as i16
+        let index = prefix.len();
+        let left_digit = left.as_bytes().get(index).copied();
+        let low = left_digit.map_or(-1, |byte| {
+            rank_value(byte).expect("validated rank boundary")
+        });
+        let high = if right_bounded {
+            rank_value(right.as_bytes()[index]).expect("validated rank boundary")
         } else {
-            right
-                .as_bytes()
-                .get(index)
-                .map(|byte| rank_value(*byte).expect("validated rank boundary"))
-                .unwrap_or(RANK_ALPHABET.len() as i16)
+            RANK_ALPHABET.len() as i16
         };
+
         if high - low > 1 {
             let midpoint = ((low + high) / 2) as usize;
             prefix.push(RANK_ALPHABET[midpoint] as char);
-            return Ok(prefix);
-        }
-        if let Some(byte) = left.as_bytes().get(index) {
-            prefix.push(*byte as char);
-        } else {
-            prefix.push(RANK_ALPHABET[0] as char);
-            if !right.is_empty() && prefix == right {
-                return Err(EventDraftError::Protocol(
-                    "rank interval is exhausted".to_owned(),
-                ));
+            if midpoint != 0 {
+                return Ok(prefix);
             }
-            return Ok(prefix);
+            // A zero midpoint lies strictly below this digit of the right
+            // bound. Prefer extending it with a non-zero digit.
+            right_bounded = false;
+        } else if let Some(byte) = left_digit {
+            prefix.push(byte as char);
+            if right_bounded && low < high {
+                right_bounded = false;
+            }
+        } else if right_bounded && index + 1 < right.len() {
+            prefix.push(RANK_ALPHABET[0] as char);
+        } else {
+            break;
         }
-        index += 1;
+    }
+    if !prefix.is_empty() && prefix.as_str() > left && (right.is_empty() || prefix.as_str() < right)
+    {
+        return Ok(prefix);
     }
     // A full-length key can still have a successor across an earlier digit.
     if let Some(index) = left.bytes().rposition(|byte| byte != b'z') {
@@ -220,6 +223,40 @@ pub fn apply_rank_rebalance(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rank_interval_regressions() {
+        for (left, right, expected) in [
+            ("01", "100", Some("0V")),
+            ("", "0", None),
+            ("", "00", Some("0")),
+            ("A", "A000", Some("A00")),
+            ("", "01", Some("00U")),
+            ("0", "01", Some("00U")),
+        ] {
+            assert_eq!(
+                rank_between(Some(left), Some(right)).ok().as_deref(),
+                expected
+            );
+        }
+        let full = format!("A{}", "z".repeat(127));
+        assert_eq!(rank_between(Some(&full), Some("B0")).unwrap(), "B");
+        assert!(rank_exhausted(Some(&"z".repeat(128)), None).unwrap());
+        let prefix = "A".repeat(127);
+        assert_eq!(
+            rank_between(Some(&format!("{prefix}0")), Some(&format!("{prefix}2"))).unwrap(),
+            format!("{prefix}1"),
+        );
+        for (left, right) in [("", "U"), ("01", "100")] {
+            let mut right = right.to_owned();
+            for _ in 0..80 {
+                let next = rank_between(Some(left), Some(&right)).unwrap();
+                assert!(left < next.as_str() && next < right);
+                assert!(!next.ends_with('0'));
+                right = next;
+            }
+        }
+    }
 
     #[test]
     fn authority_rebalance_preserves_total_order_across_snapshot_read_orders() {

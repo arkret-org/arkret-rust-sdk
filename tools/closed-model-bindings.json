@@ -4245,10 +4245,8 @@
               "producer_signer_fact": {
                 "name": "producer_signer_fact",
                 "visibility": "pub",
-                "type": "Option<crate::authority_commit::AccountDeviceHistoricalSignerFact>",
-                "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"deserialize_non_null_optional\"\n    )]"
-                ]
+                "type": "crate::authority_commit::AccountDeviceHistoricalSignerFact",
+                "attributes": []
               },
               "authority_locator_hints": {
                 "name": "authority_locator_hints",
@@ -8729,8 +8727,8 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "source_checkpoint_anchor_id": {
-                "name": "source_checkpoint_anchor_id",
+              "source_event_id": {
+                "name": "source_event_id",
                 "visibility": "pub",
                 "type": "Option<EventId>",
                 "attributes": [
@@ -11248,7 +11246,7 @@
               "private_state_digest": {
                 "name": "private_state_digest",
                 "visibility": "pub",
-                "type": "Option<String>",
+                "type": "String",
                 "attributes": []
               },
               "change_event_id": {
@@ -12197,7 +12195,7 @@
               "private_state": {
                 "name": "private_state",
                 "visibility": "pub",
-                "type": "Option<PrivateHandoffManifest>",
+                "type": "PrivateHandoffManifest",
                 "attributes": []
               }
             }
@@ -20975,6 +20973,46 @@
                 "name": "authority_proof",
                 "visibility": "pub",
                 "type": "EndpointAuthorityProof",
+                "attributes": []
+              },
+              "republication_device_approval": {
+                "name": "republication_device_approval",
+                "visibility": "pub",
+                "type": "Option<RepublicationDeviceApproval>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "RepublicationDeviceApproval",
+          "schema": "endpoint-auth-bundle.schema.json#/$defs/republication_device_approval",
+          "rust": {
+            "signature": "pub struct RepublicationDeviceApproval",
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "approver_device_id": {
+                "name": "approver_device_id",
+                "visibility": "pub",
+                "type": "DeviceId",
+                "attributes": []
+              },
+              "capability_path": {
+                "name": "capability_path",
+                "visibility": "pub",
+                "type": "Vec<EndpointCapabilityCert>",
+                "attributes": []
+              },
+              "signature": {
+                "name": "signature",
+                "visibility": "pub",
+                "type": "Base64UrlString",
                 "attributes": []
               }
             }

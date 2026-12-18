@@ -26,6 +26,7 @@ pub struct DidWebvhResolver {
     raw_log_bytes: BTreeMap<Did, Vec<u8>>,
     witness_records: BTreeMap<Did, Vec<Value>>,
     conflicted: std::collections::BTreeSet<Did>,
+    terminal: BTreeMap<Did, bool>,
 }
 
 /// A single line from a `did.jsonl` log file. The shape is permissive
@@ -167,6 +168,7 @@ impl DidWebvhResolver {
                 "did:webvh history is conflicted; current state is unavailable".to_owned(),
             ));
         }
+        self.check_current_terminal(did)?;
         let expected_url = Self::document_url(did)?;
         if response.url != expected_url {
             return Err(IdentityError::Protocol(
@@ -227,7 +229,8 @@ impl DidWebvhResolver {
                 "did:webvh log exceeds maximum size".to_owned(),
             ));
         }
-        let verified = verify_did_webvh_v1_chain_bytes(did, &response.body)?;
+        let raw = parse_did_webvh_json_lines(&response.body)?;
+        let verified = verify_did_webvh_v1_internal(did, &raw, false, None, true)?;
         if let Some(existing) = self.raw_logs.get(did) {
             let shared_length = existing.len().min(verified.raw_entries.len());
             if existing[..shared_length] != verified.raw_entries[..shared_length] {
@@ -249,12 +252,27 @@ impl DidWebvhResolver {
                 "did:webvh log rolls back to an earlier version".to_owned(),
             ));
         }
-        if let Some(document) = self.documents.get(did) {
+        let terminal = verified.entries.last().is_some_and(webvh_is_terminal);
+        if terminal {
+            let witness_required = verified
+                .entries
+                .iter()
+                .try_fold(false, |required, entry| {
+                    parse_did_webvh_witness_policy(&entry.parameters)
+                        .map(|policy| required || policy.is_some())
+                })
+                .map_err(|error| IdentityError::Protocol(error.to_string()))?;
+            self.terminal
+                .entry(did.clone())
+                .or_insert(!witness_required);
+            self.documents.remove(did);
+        } else if let Some(document) = self.documents.get(did) {
             verify_document_matches_webvh_head(document, &verified.head_state)?;
         }
         self.raw_logs.insert(did.clone(), verified.raw_entries);
         self.raw_log_bytes.insert(did.clone(), response.body);
         self.logs.insert(did.clone(), entries.clone());
+        self.check_current_terminal(did)?;
         Ok(entries)
     }
 
@@ -269,11 +287,14 @@ impl DidWebvhResolver {
         let log_bytes = self.raw_log_bytes.get(did).ok_or_else(|| {
             IdentityError::Protocol("did:webvh witness records require an ingested log".to_owned())
         })?;
-        verify_did_webvh_v1_chain_and_witness_bytes(did, log_bytes, Some(witness_bytes))
+        verify_native_witness_bytes(did, log_bytes, Some(witness_bytes))
             .map_err(|error| IdentityError::Protocol(error.to_string()))?;
         let records: Vec<Value> = serde_json::from_slice(witness_bytes)?;
         self.witness_records.insert(did.clone(), records);
-        Ok(())
+        if let Some(verified) = self.terminal.get_mut(did) {
+            *verified = true;
+        }
+        self.check_current_terminal(did)
     }
 
     /// The §5.2 method evidence this resolver can surface for `did`.
@@ -328,6 +349,16 @@ impl DidWebvhResolver {
         })
     }
 
+    fn check_current_terminal(&self, did: &Did) -> Result<()> {
+        match self.terminal.get(did) {
+            Some(true) => Err(webvh_revoked()),
+            Some(false) => Err(IdentityError::Protocol(
+                "terminal WebVH witness proof has not been verified".into(),
+            )),
+            None => Ok(()),
+        }
+    }
+
     pub fn is_conflicted(&self, did: &Did) -> bool {
         self.conflicted.contains(did)
     }
@@ -358,6 +389,7 @@ impl DidResolver for DidWebvhResolver {
                 "did:webvh history is conflicted; current state is unavailable".to_owned(),
             ));
         }
+        self.check_current_terminal(did)?;
         let document =
             self.documents.get(did).cloned().ok_or_else(|| {
                 IdentityError::Protocol("did:webvh document not cached".to_owned())
@@ -582,7 +614,20 @@ pub fn verify_did_webvh_v1_chain_and_witness_bytes(
     log_bytes: &[u8],
     witness_bytes: Option<&[u8]>,
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
-    let log = verify_did_webvh_v1_chain_bytes(did, log_bytes)?;
+    let verified = verify_native_witness_bytes(did, log_bytes, witness_bytes)?;
+    if verified.log.entries.last().is_some_and(webvh_is_terminal) {
+        return Err(webvh_revoked().into());
+    }
+    Ok(verified)
+}
+
+fn verify_native_witness_bytes(
+    did: &Did,
+    log_bytes: &[u8],
+    witness_bytes: Option<&[u8]>,
+) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
+    let raw = parse_did_webvh_json_lines(log_bytes)?;
+    let log = verify_did_webvh_v1_internal(did, &raw, false, None, true)?;
     verify_witness_sets_for_log(log, || match witness_bytes {
         None => Ok(None),
         Some(bytes) => serde_json::from_slice::<Vec<Value>>(bytes)
@@ -608,8 +653,34 @@ pub fn verify_did_webvh_v1_log_and_witness_records(
     raw_entries: &[Value],
     witness_records: &[Value],
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
-    let log = verify_did_webvh_v1_log(did, raw_entries)?;
-    verify_witness_sets_for_log(log, || Ok(Some(witness_records.to_vec())))
+    let log = verify_did_webvh_v1_internal(did, raw_entries, true, None, true)?;
+    let verified = verify_witness_sets_for_log(log, || Ok(Some(witness_records.to_vec())))?;
+    if verified.log.entries.last().is_some_and(webvh_is_terminal) {
+        return Err(webvh_revoked().into());
+    }
+    Ok(verified)
+}
+
+/// Select historical state only after verifying the full original controller
+/// and applicable witness histories, including any signed terminal entry.
+pub fn verify_did_webvh_v1_history_and_witness_records_at(
+    did: &Did,
+    raw_entries: &[Value],
+    witness_records: &[Value],
+    at: DateTime<Utc>,
+    principal_profile: bool,
+) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
+    let native = verify_did_webvh_v1_internal(did, raw_entries, principal_profile, None, true)?;
+    let mut verified = verify_witness_sets_for_log(native, || Ok(Some(witness_records.to_vec())))?;
+    verified.log = project_webvh_history(verified.log, at)?;
+    verified.witness_sets.retain(|proof| {
+        verified
+            .log
+            .entries
+            .iter()
+            .any(|entry| entry.version_id == proof.version_id)
+    });
+    Ok(verified)
 }
 
 /// Apply the method-native witness rail to an already verified log. A witness
@@ -630,11 +701,18 @@ fn verify_witness_sets_for_log(
                 "log entry parameters must be an object".to_owned(),
             ));
         }
-        if let Some(policy) = parse_did_webvh_witness_policy(&entry.parameters)? {
-            active_policy = Some(policy);
-        }
-        if let Some(policy) = &active_policy {
-            required_versions.push((entry.version_id.clone(), policy.clone()));
+        let declared = parse_did_webvh_witness_policy(&entry.parameters)?;
+        if webvh_is_terminal(entry) {
+            if let Some(policy) = &active_policy {
+                required_versions.push((entry.version_id.clone(), policy.clone()));
+            }
+        } else {
+            if let Some(policy) = declared {
+                active_policy = Some(policy);
+            }
+            if let Some(policy) = &active_policy {
+                required_versions.push((entry.version_id.clone(), policy.clone()));
+            }
         }
     }
 
@@ -732,20 +810,45 @@ fn parse_did_webvh_json_lines(bytes: &[u8]) -> Result<Vec<Value>> {
 /// key; after inception that key must match the previous entry's commitment,
 /// and a previously activated root key can never become active again.
 pub fn verify_did_webvh_v1_log(did: &Did, raw_entries: &[Value]) -> Result<VerifiedDidWebvhLog> {
-    verify_did_webvh_v1_internal(did, raw_entries, true)
+    verify_did_webvh_v1_internal(did, raw_entries, true, None, false)
 }
 
 /// Verify generic WebVH SCID/hash-chain/proof/current-key integrity. Rotation
 /// requires the previous entry's pre-rotation commitment, while a single-head
 /// service or organization DID need not advertise a future key.
 pub fn verify_did_webvh_v1_chain(did: &Did, raw_entries: &[Value]) -> Result<VerifiedDidWebvhLog> {
-    verify_did_webvh_v1_internal(did, raw_entries, false)
+    verify_did_webvh_v1_internal(did, raw_entries, false, None, false)
+}
+
+/// Resolve the verified native log state at an explicit historical cut. Callers
+/// must still validate all applicable witness material for their role.
+pub fn verify_did_webvh_v1_history_at(
+    did: &Did,
+    raw_entries: &[Value],
+    at: DateTime<Utc>,
+    principal_profile: bool,
+) -> Result<VerifiedDidWebvhLog> {
+    verify_did_webvh_v1_internal(did, raw_entries, principal_profile, Some(at), false)
+}
+
+fn webvh_is_terminal(entry: &DidWebvhLogEntry) -> bool {
+    entry.parameters.get("deactivated").and_then(Value::as_bool) == Some(true)
+}
+
+fn webvh_revoked() -> IdentityError {
+    arkret_wire::WireError::ProtocolCode {
+        code: arkret_wire::ErrorCode::DidRevoked,
+        message: "did:webvh is deactivated".into(),
+    }
+    .into()
 }
 
 fn verify_did_webvh_v1_internal(
     did: &Did,
     raw_entries: &[Value],
     principal_profile: bool,
+    historical_at: Option<DateTime<Utc>>,
+    allow_terminal_result: bool,
 ) -> Result<VerifiedDidWebvhLog> {
     if did.method() != "webvh" {
         return Err(IdentityError::Protocol("DID is not did:webvh".to_owned()));
@@ -855,8 +958,43 @@ fn verify_did_webvh_v1_internal(
         let previous_anchor = previous_version_id.unwrap_or(scid.as_str());
         verify_webvh_entry_hash(&entry.version_id, previous_anchor, raw)?;
 
-        let current_keys = webvh_update_keys(&entry.parameters)?;
-        if current_keys.is_empty() {
+        let deactivated = match parameters.get("deactivated") {
+            None | Some(Value::Bool(false)) => false,
+            Some(Value::Bool(true)) => true,
+            _ => {
+                return Err(IdentityError::Protocol(
+                    "param_invalid: WebVH deactivated must be boolean".into(),
+                ));
+            }
+        };
+        if deactivated {
+            if index == 0
+                || index + 1 != entries.len()
+                || entry.version_created_at <= entries[index - 1].version_created_at
+            {
+                return Err(IdentityError::Protocol(
+                    "invalid terminal WebVH deactivation entry".into(),
+                ));
+            }
+        }
+        let prerotation = previous_next_hashes
+            .as_ref()
+            .is_some_and(|keys| !keys.is_empty());
+        let current_keys = if deactivated && !prerotation && !parameters.contains_key("updateKeys")
+        {
+            active_update_keys.clone()
+        } else {
+            webvh_update_keys(&entry.parameters)?
+        };
+        if prerotation
+            && deactivated
+            && (current_keys.is_empty() || !parameters.contains_key("nextKeyHashes"))
+        {
+            return Err(IdentityError::Protocol(
+                "terminal WebVH entry requires explicit committed update keys while pre-rotation is active".into(),
+            ));
+        }
+        if current_keys.is_empty() && !deactivated {
             return Err(IdentityError::Protocol(
                 "did:webvh entry must explicitly declare updateKeys".to_owned(),
             ));
@@ -866,7 +1004,9 @@ fn verify_did_webvh_v1_internal(
             arkret_canonical::decode_ed25519_multibase(key).map_err(|error| {
                 IdentityError::Protocol(format!("did:webvh update key is not Ed25519: {error}"))
             })?;
-            if spent_keys.contains(key) {
+            if spent_keys.contains(key)
+                && !(deactivated && !prerotation && active_update_keys.contains(key))
+            {
                 return Err(IdentityError::Protocol(
                     "did:webvh spent update key cannot become active again".to_owned(),
                 ));
@@ -877,7 +1017,9 @@ fn verify_did_webvh_v1_internal(
                 "did:webvh rotation has no previous nextKeyHashes authorization".to_owned(),
             ));
         }
-        if let Some(committed_hashes) = &previous_next_hashes {
+        if let Some(committed_hashes) = &previous_next_hashes
+            && (!deactivated || prerotation)
+        {
             for key in &current_keys {
                 let commitment = webvh_multihash_base58(key.as_bytes());
                 if !committed_hashes.contains(&commitment) {
@@ -888,7 +1030,7 @@ fn verify_did_webvh_v1_internal(
                 }
             }
         }
-        if principal_profile {
+        if principal_profile && !deactivated {
             let forbidden_roots = spent_keys
                 .iter()
                 .chain(current_keys.iter())
@@ -923,7 +1065,12 @@ fn verify_did_webvh_v1_internal(
                     "did:webvh proof verificationMethod is not canonical did:key form".to_owned(),
                 ));
             }
-            if !current_keys.contains(&key_multibase) {
+            let signing_keys = if deactivated && !prerotation {
+                &active_update_keys
+            } else {
+                &current_keys
+            };
+            if !signing_keys.contains(&key_multibase) {
                 return Err(IdentityError::Protocol(
                     "did:webvh proof key is not active in the current entry".to_owned(),
                 ));
@@ -932,7 +1079,22 @@ fn verify_did_webvh_v1_internal(
         }
 
         let next_hashes = webvh_next_key_hashes(&entry.parameters)?;
-        if principal_profile && next_hashes.is_empty() {
+        let prerotation_exit_for_terminal = prerotation
+            && parameters
+                .get("nextKeyHashes")
+                .and_then(Value::as_array)
+                .is_some_and(Vec::is_empty)
+            && index + 2 == entries.len()
+            && entries[index + 1]
+                .parameters
+                .get("deactivated")
+                .and_then(Value::as_bool)
+                == Some(true);
+        if principal_profile
+            && !deactivated
+            && next_hashes.is_empty()
+            && !prerotation_exit_for_terminal
+        {
             return Err(IdentityError::Protocol(
                 "did:webvh principal entry must declare nextKeyHashes".to_owned(),
             ));
@@ -962,13 +1124,50 @@ fn verify_did_webvh_v1_internal(
             "did:webvh resolved DID does not match the current log head id".to_owned(),
         ));
     }
-    Ok(VerifiedDidWebvhLog {
+    if webvh_is_terminal(head)
+        && !allow_terminal_result
+        && historical_at.is_none_or(|at| at >= head.version_created_at)
+    {
+        return Err(webvh_revoked());
+    }
+    let log = VerifiedDidWebvhLog {
         raw_entries: raw_entries.to_vec(),
         entries: entries.clone(),
         head_version_id: head.version_id.clone(),
         head_state: head.state.clone(),
         active_update_keys,
-    })
+    };
+    match historical_at {
+        Some(at) => project_webvh_history(log, at),
+        None => Ok(log),
+    }
+}
+
+fn project_webvh_history(
+    mut log: VerifiedDidWebvhLog,
+    at: DateTime<Utc>,
+) -> Result<VerifiedDidWebvhLog> {
+    if log
+        .entries
+        .last()
+        .is_some_and(|head| webvh_is_terminal(head) && at >= head.version_created_at)
+    {
+        return Err(webvh_revoked());
+    }
+    let index = log
+        .entries
+        .iter()
+        .rposition(|entry| entry.version_created_at <= at)
+        .ok_or_else(|| {
+            IdentityError::Protocol("no accepted WebVH history at requested time".into())
+        })?;
+    let selected = &log.entries[index];
+    log.head_version_id = selected.version_id.clone();
+    log.head_state = selected.state.clone();
+    log.active_update_keys = webvh_update_keys(&selected.parameters)?;
+    log.raw_entries.truncate(index + 1);
+    log.entries.truncate(index + 1);
+    Ok(log)
 }
 
 fn verify_document_matches_webvh_head(document: &DidDocument, head_state: &Value) -> Result<()> {
@@ -1201,4 +1400,122 @@ fn webvh_next_key_hashes(parameters: &Value) -> Result<Vec<String>> {
             Ok(hash.to_owned())
         })
         .collect()
+}
+
+#[cfg(test)]
+mod deactivation_contract_tests {
+    use super::*;
+
+    #[test]
+    fn native_webvh_deactivation_contract_cases() {
+        let fixture =
+            arkret_schema_conformance::spec_json_artifact("fixtures/did-webvh-v1-fixture.json")
+                .unwrap();
+        let cases = fixture["deactivation_kats"].as_array().unwrap();
+        assert_eq!(cases.len(), 4);
+        for case in cases {
+            let name = case["name"].as_str().unwrap();
+            let did = Did::new(case["did"].as_str().unwrap().to_owned()).unwrap();
+            let entries = case["entries"].as_array().unwrap();
+            let error = verify_did_webvh_v1_chain(&did, entries).unwrap_err();
+            match case["expected"].as_str().unwrap() {
+                "deactivated" => {
+                    assert_eq!(
+                        error.error_code(),
+                        Some(arkret_wire::ErrorCode::DidRevoked),
+                        "{name}"
+                    );
+                    let before: DateTime<Utc> =
+                        serde_json::from_value(case["historical_before"].clone()).unwrap();
+                    let prefix =
+                        verify_did_webvh_v1_history_at(&did, entries, before, false).unwrap();
+                    assert_eq!(prefix.entries.len(), entries.len() - 1, "{name}");
+                    let witnessed = verify_did_webvh_v1_history_and_witness_records_at(
+                        &did,
+                        entries,
+                        &[],
+                        before,
+                        false,
+                    )
+                    .unwrap();
+                    assert_eq!(witnessed.log, prefix, "{name}");
+                    let bytes = |rows: &[Value]| {
+                        rows.iter()
+                            .map(Value::to_string)
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                            .into_bytes()
+                    };
+                    let log_url = DidWebvhResolver::log_url(&did).unwrap();
+                    let response = |rows: &[Value]| DidWebvhLogHttpResponse {
+                        url: log_url.clone(),
+                        content_type: "application/jsonl".into(),
+                        body: bytes(rows),
+                    };
+                    let mut resolver = DidWebvhResolver::new();
+                    resolver.ingest_log(&did, response(&entries[..1])).unwrap();
+                    assert_eq!(
+                        resolver
+                            .ingest_log(&did, response(entries))
+                            .unwrap_err()
+                            .error_code(),
+                        Some(arkret_wire::ErrorCode::DidRevoked),
+                        "{name}"
+                    );
+                    assert!(
+                        resolver.ingest_log(&did, response(&entries[..1])).is_err(),
+                        "{name}"
+                    );
+                    assert_eq!(
+                        resolver.resolve_did(&did).unwrap_err().error_code(),
+                        Some(arkret_wire::ErrorCode::DidRevoked),
+                        "{name}"
+                    );
+                    assert_eq!(
+                        Some(prefix.head_version_id.as_str()),
+                        entries[entries.len() - 2]["versionId"].as_str(),
+                        "{name}"
+                    );
+                    for boundary in ["terminal_at", "historical_after"] {
+                        let at: DateTime<Utc> =
+                            serde_json::from_value(case[boundary].clone()).unwrap();
+                        assert_eq!(
+                            verify_did_webvh_v1_history_at(&did, entries, at, false)
+                                .unwrap_err()
+                                .error_code(),
+                            Some(arkret_wire::ErrorCode::DidRevoked),
+                            "{name}: {boundary}"
+                        );
+                    }
+                }
+                "invalid_under_arkret_active_key_profile" => {
+                    assert_ne!(
+                        error.error_code(),
+                        Some(arkret_wire::ErrorCode::DidRevoked),
+                        "{name}"
+                    );
+                    assert!(
+                        error
+                            .to_string()
+                            .contains("entry must explicitly declare updateKeys"),
+                        "{error}"
+                    );
+                }
+                "terminal_not_final" => {
+                    assert_ne!(
+                        error.error_code(),
+                        Some(arkret_wire::ErrorCode::DidRevoked),
+                        "{name}"
+                    );
+                    assert!(
+                        error
+                            .to_string()
+                            .contains("invalid terminal WebVH deactivation entry"),
+                        "{error}"
+                    );
+                }
+                other => panic!("unknown WebVH conformance case {other}"),
+            }
+        }
+    }
 }

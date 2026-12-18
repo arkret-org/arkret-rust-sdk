@@ -406,8 +406,7 @@ fn chain_with_station_sources(
             from_service_id: core_id(station_a),
             to_service_id: core_id(station_b),
             final_stream_heads_digest: hash('a'),
-            private_state_digest: (purpose == "principal_control")
-                .then(|| hash('b').as_str().to_owned()),
+            private_state_digest: hash('b').as_str().to_owned(),
             snapshot_ref: RealmSnapshotId::from_digest([0x44; 32]),
             change_event_ref: change_event.event_id.clone(),
             change_commit_id: change_commit.commit_id.clone(),
@@ -689,7 +688,7 @@ fn mutually_exclusive_verified_chains_fail_closed() {
     let first_chain = chain();
     let mut conflicting_chain = chain();
     let transition = &mut conflicting_chain.bundle.authority_transitions[0];
-    transition.handoff.private_state_digest = Some(hash('c').as_str().to_owned());
+    transition.handoff.private_state_digest = hash('c').as_str().to_owned();
     transition.handoff = seal_handoff(
         transition.handoff.clone(),
         DetachedSignatureContext::RealmAuthorityHandoffOld,
@@ -1473,7 +1472,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     assert!(wrong_source.validate_for_request(&scan_request).is_err());
     use arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody;
     let delivery = InviteDeliveryRequestBody::new(
-        accepted.event.clone(), accepted.commit.clone(), Some(fact.clone()),
+        accepted.event.clone(), accepted.commit.clone(), fact.clone(),
         vec![serde_json::from_value(json!({"service_kind":"station", "service_id":core_id(STATION_B), "source":"invite"})).unwrap()],
         serde_json::from_value(json!({
             "account_id": {"principal_id": project_did_to_core_id(&principal).unwrap(), "station_id":core_id(STATION_B)},
@@ -1497,9 +1496,12 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         &chain.keys,
     )
     .unwrap();
-    let mut missing_source = delivery.clone();
-    missing_source.producer_signer_fact = None;
-    assert!(missing_source.validate_minimal().is_err());
+    let mut missing_source = serde_json::to_value(&delivery).unwrap();
+    missing_source
+        .as_object_mut()
+        .unwrap()
+        .remove("producer_signer_fact");
+    assert!(serde_json::from_value::<InviteDeliveryRequestBody>(missing_source).is_err());
     let mut sibling_target = delivery.clone();
     sibling_target.invite_commit.event_ref =
         EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [99; 32]);
@@ -1515,8 +1517,6 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     let mut wrong_source = delivery.clone();
     wrong_source
         .producer_signer_fact
-        .as_mut()
-        .unwrap()
         .key
         .revision
         .stream_position += 1;
@@ -1529,7 +1529,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         .is_err()
     );
     let mut wrong_invite_key = delivery.clone();
-    wrong_invite_key.producer_signer_fact = Some(wrong.clone());
+    wrong_invite_key.producer_signer_fact = wrong.clone();
     wrong_invite_key.invite_commit.producer_signer_fact_digest = Some(wrong.digest().unwrap());
     wrong_invite_key.invite_commit = seal_fact(wrong_invite_key.invite_commit);
     wrong_invite_key.validate_minimal().unwrap();
@@ -1554,10 +1554,9 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         .is_err()
     );
     let mut exact_legacy = delivery;
-    exact_legacy.producer_signer_fact = None;
     exact_legacy.invite_commit.producer_signer_fact_digest = None;
     exact_legacy.invite_commit = seal_fact(exact_legacy.invite_commit);
-    exact_legacy.validate_minimal().unwrap();
+    assert!(exact_legacy.validate_minimal().is_err());
     assert!(exact_legacy.validate_for_submission().is_err());
 
     let mut legacy = accepted;
@@ -1597,7 +1596,7 @@ fn bind_handoff_to_successor(chain: &mut Chain) {
 fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
     let mut chain = chain();
     let transition = &mut chain.bundle.authority_transitions[0];
-    transition.handoff.private_state_digest = Some(hash('c').as_str().to_owned());
+    transition.handoff.private_state_digest = hash('c').as_str().to_owned();
     transition.handoff = seal_handoff(
         transition.handoff.clone(),
         DetachedSignatureContext::RealmAuthorityHandoffOld,
@@ -1610,7 +1609,7 @@ fn handoff_inventory_digest_is_bound_by_both_real_station_signatures() {
     let original = chain.bundle.authority_transitions[0].handoff.clone();
     chain.bundle.authority_transitions[0]
         .handoff
-        .private_state_digest = Some(hash('d').as_str().to_owned());
+        .private_state_digest = hash('d').as_str().to_owned();
     assert!(verify(&chain).is_err());
     let handoff = &mut chain.bundle.authority_transitions[0].handoff;
     *handoff = seal_handoff(
@@ -1806,13 +1805,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
             state_digest: Hash::new(arkret_canonical::canonical_sha256(&json!({})).unwrap())
                 .unwrap(),
         };
-    handoff.private_state_digest = Some(
-        private_handoff_manifest
-            .digest()
-            .unwrap()
-            .as_str()
-            .to_owned(),
-    );
+    handoff.private_state_digest = private_handoff_manifest.digest().unwrap().to_string();
     handoff = seal_handoff(
         handoff,
         DetachedSignatureContext::RealmAuthorityHandoffOld,
@@ -1833,13 +1826,13 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     .unwrap();
     verify(&chain).unwrap();
     let request = AuthorityRealmAuthorityHandoffRequestBody {
-        private_state: Some(private_handoff_manifest.into()),
+        private_state: private_handoff_manifest.into(),
         handoff,
         final_stream_heads: heads,
         snapshot,
         authority_bundle: chain.bundle.clone(),
     };
-    request.validate_new_handoff().unwrap();
+    request.validate_shape().unwrap();
     request.validate_imported_signer_facts(&[], &[]).unwrap();
     chain.item.validate_shape().unwrap();
     chain.item.commit.validate_content_address().unwrap();
@@ -1850,13 +1843,13 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     );
     let reopened: AuthorityRealmAuthorityHandoffRequestBody =
         serde_json::from_value(serde_json::to_value(&request).unwrap()).unwrap();
-    reopened.validate_new_handoff().unwrap();
-    let mut missing = request.clone();
-    missing.private_state = None;
-    assert!(missing.validate_new_handoff().is_err());
+    reopened.validate_shape().unwrap();
+    let mut missing = serde_json::to_value(&request).unwrap();
+    missing.as_object_mut().unwrap().remove("private_state");
+    assert!(serde_json::from_value::<AuthorityRealmAuthorityHandoffRequestBody>(missing).is_err());
     let mut altered = request;
     altered.snapshot.retention_and_history_floor.history_access = HistoryAccess::SinceJoin;
-    assert!(altered.validate_new_handoff().is_err());
+    assert!(altered.validate_shape().is_err());
 }
 
 #[test]

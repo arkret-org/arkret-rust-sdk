@@ -52,7 +52,12 @@ pub enum Error {
     Mls(String),
 
     #[error("Arkret API returned {status}: {error}")]
-    Api { status: u16, error: Box<Problem> },
+    Api {
+        status: u16,
+        error: Box<Problem>,
+        #[cfg(feature = "client")]
+        retry_after: Option<arkret_http_client::RetryAfterHint>,
+    },
 
     #[error("account stream interrupted: {0:?}")]
     AccountStreamInterrupt(AccountStreamInterrupt),
@@ -65,6 +70,14 @@ pub enum Error {
 }
 
 impl Error {
+    #[cfg(feature = "client")]
+    pub fn retry_after_hint(&self) -> Option<&arkret_http_client::RetryAfterHint> {
+        match self {
+            Self::Api { retry_after, .. } => retry_after.as_ref(),
+            _ => None,
+        }
+    }
+
     pub fn is_invalid_cursor(&self) -> bool {
         let Self::Api { error, .. } = self else {
             return false;
@@ -264,7 +277,15 @@ impl From<arkret_schema::SchemaError> for Error {
 impl From<arkret_http_client::Error> for Error {
     fn from(error: arkret_http_client::Error) -> Self {
         match error {
-            arkret_http_client::Error::Api { status, error } => Self::Api { status, error },
+            arkret_http_client::Error::Api {
+                status,
+                error,
+                retry_after,
+            } => Self::Api {
+                status,
+                error,
+                retry_after,
+            },
             arkret_http_client::Error::Http(message) => Self::Http(message),
             arkret_http_client::Error::InsecureUrl(message) => Self::InsecureUrl(message),
             arkret_http_client::Error::AccountStreamInterrupt(interrupt) => {

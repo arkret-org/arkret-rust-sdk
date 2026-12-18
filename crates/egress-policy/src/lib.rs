@@ -165,6 +165,17 @@ impl OutboundPolicy {
 
     /// Validate one address selected by a connector.
     pub fn validate_ip(self, ip: IpAddr) -> Result<(), PolicyError> {
+        if let IpAddr::V6(v6) = ip
+            && let Some((server, client)) = teredo_ipv4(v6)
+        {
+            let classes = [classify_ipv4(server), classify_ipv4(client)];
+            for class in classes.into_iter().flatten() {
+                if !self.address_exceptions.permits(class) {
+                    return Err(PolicyError::AddressDenied { ip, class });
+                }
+            }
+            return Ok(());
+        }
         if let Some(class) = classify_ip(ip)
             && !self.address_exceptions.permits(class)
         {
@@ -282,8 +293,8 @@ fn classify_ipv6(ip: Ipv6Addr) -> Option<AddressClass> {
     if segments[0] == 0x2001 && segments[1] == 0x0db8 {
         return Some(AddressClass::Documentation);
     }
-    if let Some(v4) = compatible_ipv4(ip) {
-        return classify_ipv4(v4);
+    if segments[..6] == [0; 6] {
+        return Some(AddressClass::Reserved);
     }
     if let Some(v4) = mapped_ipv4(ip) {
         return classify_ipv4(v4);
@@ -295,14 +306,27 @@ fn classify_ipv6(ip: Ipv6Addr) -> Option<AddressClass> {
         return classify_ipv4(v4);
     }
     if let Some((server, client)) = teredo_ipv4(ip) {
-        return classify_ipv4(server).or_else(|| classify_ipv4(client));
+        let server_class = classify_ipv4(server);
+        let client_class = classify_ipv4(client);
+        return server_class.or(client_class);
+    }
+    // More-specific entries take precedence within the IETF allocation.
+    if segments[0] == 0x2001 && segments[1] < 0x0200 {
+        let public = matches!(segments[1], 0x0003 | 0x0004)
+            && (segments[1] != 0x0004 || segments[2] == 0x0112)
+            || (0x0030..=0x003f).contains(&segments[1])
+            || (0x0040..=0x004f).contains(&segments[1])
+            || (segments[1] == 1 && segments[2..7] == [0; 5] && matches!(segments[7], 1..=3));
+        return (!public).then_some(AddressClass::ProtocolAssignment);
+    }
+    if (segments[0] == 0x0064 && segments[1] == 0xff9b && segments[2] == 1)
+        || (segments[0] == 0x0100 && segments[1..3] == [0, 0] && segments[3] <= 1)
+        || segments[0] == 0x5f00
+        || (segments[0] == 0x3fff && segments[1] < 0x1000)
+    {
+        return Some(AddressClass::Reserved);
     }
     None
-}
-
-fn compatible_ipv4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
-    let segments = ip.segments();
-    (segments[..6] == [0; 6]).then(|| words_to_ipv4(segments[6], segments[7]))
 }
 
 fn mapped_ipv4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
@@ -438,7 +462,13 @@ mod tests {
 
     #[test]
     fn transition_addresses_with_public_embedded_ips_are_public() {
-        for raw in ["::8.8.8.8", "64:ff9b::808:808", "2002:0808:0808::"] {
+        // Arkret 1244 rejects deprecated IPv4-compatible IPv6 even when its
+        // embedded address would be public through a supported transition.
+        assert_eq!(
+            classify_ip("::8.8.8.8".parse().unwrap()),
+            Some(AddressClass::Reserved),
+        );
+        for raw in ["64:ff9b::808:808", "2002:0808:0808::"] {
             assert!(classify_ip(raw.parse().unwrap()).is_none(), "{raw}");
         }
     }

@@ -477,7 +477,7 @@ pub fn verify_handoff_account_device_signer_inventory(
     authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
     keys: &dyn crate::realm_authority_chain::RealmAuthorityKeyDirectory,
 ) -> Result<Vec<VerifiedAccountDeviceHistoricalSignerFact>> {
-    request.validate_new_handoff()?;
+    request.validate_shape()?;
     request.validate_imported_signer_facts(entries, imported)?;
     let mut verified = Vec::new();
     for entry in entries {
@@ -525,9 +525,7 @@ pub fn verify_invite_delivery_account_device_signer(
             "delivery is not the original Invite create Event",
         ));
     }
-    let fact = request.producer_signer_fact.as_ref().ok_or_else(|| {
-        signature_invalid("Invite Full original lacks its immutable Account Device signer source")
-    })?;
+    let fact = &request.producer_signer_fact;
     let suite = arkret_canonical::canonical::digest_suite(
         request.invite_event.event_id.digest_suite_code().as_str(),
     )

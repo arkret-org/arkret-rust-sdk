@@ -20,7 +20,14 @@ use web_time::{SystemTime, UNIX_EPOCH};
 use crate::{HlcError, Result};
 
 /// Domain separator for the §7 `node_id_hash` derivation.
-const NODE_ID_DOMAIN_SEPARATOR: &str = "arkret-hlc-v1";
+const NODE_ID_DOMAIN_SEPARATOR: &[u8] = b"ak.hlc.node_id.v1\n";
+
+/// Explicit scope of a persisted local producer secret.
+#[derive(Clone, Copy, Debug)]
+pub enum HlcScope<'a> {
+    Realm(&'a str),
+    Deployment(&'a str),
+}
 
 /// Hybrid Logical Clock generator.
 ///
@@ -37,43 +44,27 @@ pub struct HlcGenerator {
 }
 
 impl HlcGenerator {
-    /// Create a new HLC generator with a Realm-scoped pseudonymous node id.
-    ///
-    /// Per `encoding.md` §7 the `node_id_hash` MUST be derived from a
-    /// Realm-scoped (or deployment-scoped) local node secret:
-    /// `SHA256("arkret-hlc-v1" || realm_id || device_id ||
-    /// local_node_secret)[0:8]`. Principal DIDs, public handles, long-term
-    /// device ids, or any cross-Realm stable identifier MUST NOT be used
-    /// directly as the hash input — doing so would make the node id
-    /// linkable across Realms.
-    pub fn new(realm_id: &str, device_id: &str, local_node_secret: &[u8]) -> Self {
-        let node_id = Self::compute_node_id(realm_id, device_id, local_node_secret);
-        let physical = Self::current_time_ms();
-
-        Self {
-            physical,
-            logical: 0,
-            node_id,
-        }
+    /// Initialize with the independent secret persisted by this producer.
+    pub fn new(scope: HlcScope<'_>, local_node_secret: &[u8]) -> Result<Self> {
+        Self::with_initial_time(scope, local_node_secret, Self::current_time_ms())
     }
 
-    /// Create a new HLC generator with a custom initial time.
-    ///
-    /// Useful for testing or reproducible HLC generation. The node id is
-    /// derived exactly as in [`HlcGenerator::new`].
+    /// Initialize at a supplied timestamp, with the same secret checks.
     pub fn with_initial_time(
-        realm_id: &str,
-        device_id: &str,
+        scope: HlcScope<'_>,
         local_node_secret: &[u8],
         initial_time_ms: u64,
-    ) -> Self {
-        let node_id = Self::compute_node_id(realm_id, device_id, local_node_secret);
-
-        Self {
+    ) -> Result<Self> {
+        if initial_time_ms > HLC_MAX_PHYSICAL_MS {
+            return Err(HlcError::Protocol(
+                "HLC physical time exceeds its wire limit".to_owned(),
+            ));
+        }
+        Ok(Self {
             physical: initial_time_ms,
             logical: 0,
-            node_id,
-        }
+            node_id: Self::compute_node_id(scope, local_node_secret)?,
+        })
     }
 
     /// Generate the next HLC value.
@@ -82,17 +73,26 @@ impl HlcGenerator {
     /// monotonicity. If the 16-bit logical counter is exhausted within the
     /// current millisecond, this synchronous API waits until physical time
     /// advances instead of wrapping the counter.
-    pub fn generate(&mut self) -> Hlc {
-        if self
-            .advance_for_now_or_error(Self::current_time_ms())
-            .is_err()
-        {
-            self.advance_logical_or_wait();
+    pub fn generate(&mut self) -> Result<Hlc> {
+        match self.try_generate() {
+            #[cfg(not(target_arch = "wasm32"))]
+            Err(error)
+                if self.physical < HLC_MAX_PHYSICAL_MS && self.logical == HLC_MAX_LOGICAL =>
+            {
+                let _ = error;
+                self.advance_logical_or_wait();
+                self.current_checked()
+            }
+            other => other,
         }
-        self.clamp_physical();
+    }
 
-        Hlc::from_components(self.physical, self.logical, &self.node_id)
-            .expect("HLC generator components are valid")
+    fn current_checked(&self) -> Result<Hlc> {
+        Ok(Hlc::from_components(
+            self.physical,
+            self.logical,
+            &self.node_id,
+        )?)
     }
 
     /// Generate the next HLC value without blocking.
@@ -102,12 +102,7 @@ impl HlcGenerator {
     /// logical counter is already saturated.
     pub fn try_generate(&mut self) -> Result<Hlc> {
         self.advance_for_now_or_error(Self::current_time_ms())?;
-        self.clamp_physical();
-        Ok(Hlc::from_components(
-            self.physical,
-            self.logical,
-            &self.node_id,
-        )?)
+        self.current_checked()
     }
 
     /// Get current HLC value without advancing.
@@ -116,17 +111,30 @@ impl HlcGenerator {
             .expect("HLC generator components are valid")
     }
 
-    /// Derive the 8-hex-char `node_id_hash` per `encoding.md` §7:
-    /// `SHA256("arkret-hlc-v1" || realm_id || device_id ||
-    /// local_node_secret)[0:8]`.
-    fn compute_node_id(realm_id: &str, device_id: &str, local_node_secret: &[u8]) -> String {
-        let hash = arkret_canonical::canonical::sha256_bytes_from_slices(&[
-            NODE_ID_DOMAIN_SEPARATOR.as_bytes(),
-            realm_id.as_bytes(),
-            device_id.as_bytes(),
-            local_node_secret,
-        ]);
-        hash[0..4].iter().map(|b| format!("{:02x}", b)).collect()
+    fn compute_node_id(scope: HlcScope<'_>, local_node_secret: &[u8]) -> Result<String> {
+        use hmac::{Hmac, KeyInit, Mac};
+        use sha2::Sha256;
+        if local_node_secret.len() < 32 || local_node_secret.iter().all(|byte| *byte == 0) {
+            return Err(HlcError::Protocol(
+                "HLC secret must contain at least 32 bytes and not be all zero".to_owned(),
+            ));
+        }
+        let (prefix, id) = match scope {
+            HlcScope::Realm(id) => (b"realm:".as_slice(), id),
+            HlcScope::Deployment(id) => (b"deployment:".as_slice(), id),
+        };
+        if id.is_empty() {
+            return Err(HlcError::Protocol(
+                "HLC scope identifier must not be empty".to_owned(),
+            ));
+        }
+        let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(local_node_secret)
+            .map_err(|_| HlcError::Protocol("invalid HLC secret".to_owned()))?;
+        mac.update(NODE_ID_DOMAIN_SEPARATOR);
+        mac.update(prefix);
+        mac.update(id.as_bytes());
+        let hash = mac.finalize().into_bytes();
+        Ok(hash[..4].iter().map(|byte| format!("{byte:02x}")).collect())
     }
 
     /// Get current physical time in milliseconds since Unix epoch.
@@ -147,8 +155,10 @@ impl HlcGenerator {
     /// imminent and a short spin wins; the rare trigger is a clock
     /// rollback, where sleeping avoids burning a full core for the whole
     /// rollback window.
+    #[cfg(not(target_arch = "wasm32"))]
     const OVERFLOW_SPIN_LIMIT: u32 = 1_000;
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn advance_logical_or_wait(&mut self) {
         if self.logical < HLC_MAX_LOGICAL {
             self.logical += 1;
@@ -163,7 +173,7 @@ impl HlcGenerator {
         // would not benefit from sleeping anyway).
         let mut spins = 0u32;
         loop {
-            let now = Self::current_time_ms();
+            let now = Self::current_time_ms().min(HLC_MAX_PHYSICAL_MS);
             if now > self.physical {
                 self.physical = now;
                 self.logical = 0;
@@ -173,10 +183,7 @@ impl HlcGenerator {
             if spins < Self::OVERFLOW_SPIN_LIMIT {
                 std::thread::yield_now();
             } else {
-                #[cfg(not(target_arch = "wasm32"))]
                 std::thread::sleep(Duration::from_millis(1));
-                #[cfg(target_arch = "wasm32")]
-                std::thread::yield_now();
             }
         }
     }
@@ -193,6 +200,7 @@ impl HlcGenerator {
     }
 
     fn advance_for_now_or_error(&mut self, now: u64) -> Result<()> {
+        let now = now.min(HLC_MAX_PHYSICAL_MS);
         if now > self.physical {
             self.physical = now;
             self.logical = 0;
@@ -200,13 +208,6 @@ impl HlcGenerator {
             self.advance_logical_or_error()?;
         }
         Ok(())
-    }
-
-    fn clamp_physical(&mut self) {
-        if self.physical > HLC_MAX_PHYSICAL_MS {
-            self.physical = HLC_MAX_PHYSICAL_MS;
-            self.logical = HLC_MAX_LOGICAL;
-        }
     }
 }
 
@@ -219,15 +220,15 @@ mod tests {
     #[test]
     fn hlc_generator_creates_monotonic_sequence() {
         let mut hlc_gen = HlcGenerator::with_initial_time(
-            "ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs",
-            "device-1",
-            b"test-secret",
+            HlcScope::Realm("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs"),
+            &[1; 32],
             0x01970e589d21,
-        );
+        )
+        .unwrap();
 
-        let hlc1 = hlc_gen.generate();
-        let hlc2 = hlc_gen.generate();
-        let hlc3 = hlc_gen.generate();
+        let hlc1 = hlc_gen.generate().unwrap();
+        let hlc2 = hlc_gen.generate().unwrap();
+        let hlc3 = hlc_gen.generate().unwrap();
 
         assert!(compare_hlc(hlc1.as_str(), hlc2.as_str()).unwrap() == std::cmp::Ordering::Less);
         assert!(compare_hlc(hlc2.as_str(), hlc3.as_str()).unwrap() == std::cmp::Ordering::Less);
@@ -236,16 +237,16 @@ mod tests {
     #[test]
     fn hlc_generator_handles_clock_rollback() {
         let mut hlc_gen = HlcGenerator::with_initial_time(
-            "ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs",
-            "device-1",
-            b"test-secret",
+            HlcScope::Realm("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs"),
+            &[1; 32],
             0x01970e589d21,
-        );
+        )
+        .unwrap();
 
         // Generate several HLCs - they should be monotonically increasing
-        let hlc1 = hlc_gen.generate();
-        let hlc2 = hlc_gen.generate();
-        let hlc3 = hlc_gen.generate();
+        let hlc1 = hlc_gen.generate().unwrap();
+        let hlc2 = hlc_gen.generate().unwrap();
+        let hlc3 = hlc_gen.generate().unwrap();
 
         assert!(compare_hlc(hlc1.as_str(), hlc2.as_str()).unwrap() == std::cmp::Ordering::Less);
         assert!(compare_hlc(hlc2.as_str(), hlc3.as_str()).unwrap() == std::cmp::Ordering::Less);
@@ -254,11 +255,11 @@ mod tests {
     #[test]
     fn hlc_generator_try_generate_reports_logical_overflow_without_waiting() {
         let mut hlc_gen = HlcGenerator::with_initial_time(
-            "ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs",
-            "device-1",
-            b"test-secret",
+            HlcScope::Realm("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs"),
+            &[1; 32],
             HlcGenerator::current_time_ms() + 60_000,
-        );
+        )
+        .unwrap();
         hlc_gen.logical = HLC_MAX_LOGICAL;
 
         let err = hlc_gen.try_generate().unwrap_err();
@@ -268,11 +269,11 @@ mod tests {
     #[test]
     fn hlc_generator_try_generate_advances_logical_when_not_saturated() {
         let mut hlc_gen = HlcGenerator::with_initial_time(
-            "ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs",
-            "device-1",
-            b"test-secret",
+            HlcScope::Realm("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs"),
+            &[1; 32],
             HlcGenerator::current_time_ms() + 60_000,
-        );
+        )
+        .unwrap();
         hlc_gen.logical = HLC_MAX_LOGICAL - 1;
 
         let hlc = hlc_gen.try_generate().unwrap();
@@ -284,11 +285,11 @@ mod tests {
     fn node_id_computation_is_deterministic_and_realm_scoped() {
         let realm_a = "ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs";
         let realm_b = "ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI";
-        let id1 = HlcGenerator::compute_node_id(realm_a, "device-1", b"secret");
-        let id2 = HlcGenerator::compute_node_id(realm_a, "device-1", b"secret");
+        let id1 = HlcGenerator::compute_node_id(HlcScope::Realm(realm_a), &[1; 32]).unwrap();
+        let id2 = HlcGenerator::compute_node_id(HlcScope::Realm(realm_a), &[1; 32]).unwrap();
         // Same device + secret in another Realm must yield an unlinkable id.
-        let id3 = HlcGenerator::compute_node_id(realm_b, "device-1", b"secret");
-        let id4 = HlcGenerator::compute_node_id(realm_a, "device-1", b"other-secret");
+        let id3 = HlcGenerator::compute_node_id(HlcScope::Realm(realm_b), &[1; 32]).unwrap();
+        let id4 = HlcGenerator::compute_node_id(HlcScope::Realm(realm_a), &[2; 32]).unwrap();
 
         assert_eq!(id1, id2);
         assert_eq!(id1.len(), 8);
@@ -299,13 +300,13 @@ mod tests {
     #[test]
     fn hlc_formats_with_fixed_width() {
         let mut hlc_gen = HlcGenerator::with_initial_time(
-            "ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs",
-            "device-1",
-            b"test-secret",
+            HlcScope::Realm("ak:realm:AVxu7KCm9qmiOqakDKBXUia9rbZ3NBurP875XbqG1rbs"),
+            &[1; 32],
             1,
-        );
+        )
+        .unwrap();
 
-        let hlc = hlc_gen.generate();
+        let hlc = hlc_gen.generate().unwrap();
         assert_eq!(hlc.as_str().len(), 26); // 12 + 1 + 4 + 1 + 8
         // All characters should be hex digits (0-9, a-f) or dash (-)
         assert!(

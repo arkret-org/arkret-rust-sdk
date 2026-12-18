@@ -165,7 +165,7 @@ impl Client {
         request: &AuthorityRealmAuthorityHandoffRequestBody,
         options: &ClientRequestOptions,
     ) -> Result<RealmAuthorityHandoff> {
-        request.validate_new_handoff()?;
+        request.validate_shape()?;
         let outcome: RealmAuthorityHandoff = self
             .send_operation_with_options(
                 Operation::PeerRealmAuthorityCommandHandoffV1,

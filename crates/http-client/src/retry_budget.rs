@@ -196,6 +196,58 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn retry_after_outside_the_call_budget_returns_original_response() {
+        for hint in ["301", "18446744073709551616"] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let base = format!("http://{}/mount/", listener.local_addr().unwrap());
+            let server = tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut buf = [0; 2048];
+                let n = stream.read(&mut buf).await.unwrap();
+                assert!(buf[..n].starts_with(b"GET /mount/_arkret/self/account-data/"));
+                let body = r#"{"type":"https://arkret.org/problems/rate_limited","title":"rate limited","status":429,"detail":"original rate limit"}"#;
+                let response = format!(
+                    "HTTP/1.1 429 Too Many Requests\r\nContent-Length: {}\r\nContent-Type: application/problem+json\r\nRetry-After: {hint}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).await.unwrap();
+                assert!(
+                    tokio::time::timeout(Duration::from_millis(100), listener.accept())
+                        .await
+                        .is_err(),
+                    "SDK resent a request after it should have returned"
+                );
+            });
+            let client = Client::builder(base.parse().unwrap())
+                .allow_insecure_localhost()
+                .retry(RetryConfig {
+                    base_delay: Duration::ZERO,
+                    ..RetryConfig::standard(1).with_jitter(false)
+                })
+                .retry_identity(
+                    ActorId::service(did("bounded-client")),
+                    did("bounded-service"),
+                )
+                .build()
+                .unwrap();
+            let response = tokio::time::timeout(
+                Duration::from_secs(2),
+                client.get::<serde_json::Value>("/_arkret/self/account-data/bounded?view=bounded"),
+            )
+            .await
+            .expect("out-of-budget hint must return without waiting");
+            assert!(matches!(response, Err(Error::Api { status: 429, .. })));
+            let error = response.unwrap_err();
+            assert!(error.to_string().contains("original rate limit"));
+            let retained = error.retry_after_hint().expect("raw hint retained");
+            assert!(retained.as_bytes() == hint.as_bytes());
+            assert_eq!(retained.delay_ms(), (hint == "301").then_some(301_000));
+            assert!(!format!("{retained:?}").contains(hint));
+            server.await.unwrap();
+        }
+    }
+
+    #[tokio::test]
     async fn only_resends_count_across_resources_clones_and_rebuilt_clients() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}/mount/", listener.local_addr().unwrap());

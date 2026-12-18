@@ -7,7 +7,7 @@ use crate::{Result, WireError};
 /// The complete parameter-name allowlist defined by `did:webvh` v1.0.
 /// Arkret governance is carried by DID Document overlays and is intentionally
 /// absent from this method-native registry.
-const DID_WEBVH_V1_PARAMETER_NAMES: [&str; 7] = [
+const DID_WEBVH_V1_PARAMETER_NAMES: [&str; 8] = [
     "method",
     "scid",
     "updateKeys",
@@ -15,6 +15,7 @@ const DID_WEBVH_V1_PARAMETER_NAMES: [&str; 7] = [
     "witness",
     "watchers",
     "portable",
+    "deactivated",
 ];
 
 /// Fail closed on any parameter name outside the v1.0 method registry.

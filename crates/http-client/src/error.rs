@@ -8,6 +8,35 @@ use thiserror::Error;
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// Original single Retry-After value, never printed by Debug or Display.
+pub struct RetryAfterHint {
+    raw: reqwest::header::HeaderValue,
+    delay_ms: Option<u64>,
+}
+impl RetryAfterHint {
+    pub(crate) fn from_headers(headers: &reqwest::header::HeaderMap) -> Option<Self> {
+        let mut values = headers.get_all(reqwest::header::RETRY_AFTER).iter();
+        let mut raw = values.next()?.clone();
+        if values.next().is_some() {
+            return None;
+        }
+        let delay_ms = crate::retry_after_ms(headers);
+        raw.set_sensitive(true);
+        Some(Self { raw, delay_ms })
+    }
+    pub fn as_bytes(&self) -> &[u8] {
+        self.raw.as_bytes()
+    }
+    pub fn delay_ms(&self) -> Option<u64> {
+        self.delay_ms
+    }
+}
+impl std::fmt::Debug for RetryAfterHint {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("RetryAfterHint([REDACTED])")
+    }
+}
+
 /// Unified transport error for the Arkret v1 HTTP client.
 ///
 /// `#[non_exhaustive]`: transport / protocol evolution adds variants in minor
@@ -21,6 +50,7 @@ pub enum Error {
     Api {
         status: u16,
         error: Box<arkret_wire::Problem>,
+        retry_after: Option<RetryAfterHint>,
     },
 
     /// HEAD has no Problem body. The response status and retry hint are authoritative.
@@ -28,6 +58,7 @@ pub enum Error {
     HeadStatus {
         status: u16,
         retry_after_ms: Option<u64>,
+        retry_after: Option<RetryAfterHint>,
     },
 
     /// The shared five-minute automatic retry window is full.
@@ -103,6 +134,14 @@ pub enum Error {
 }
 
 impl Error {
+    pub fn retry_after_hint(&self) -> Option<&RetryAfterHint> {
+        match self {
+            Self::Api { retry_after, .. } | Self::HeadStatus { retry_after, .. } => {
+                retry_after.as_ref()
+            }
+            _ => None,
+        }
+    }
     /// The registered error code of a service problem envelope.
     ///
     /// Callers branch on [`arkret_wire::ErrorCode`] rather than comparing
@@ -114,6 +153,11 @@ impl Error {
             Self::Api { error, .. } => error.error_code(),
             Self::SignalRejected { error_code, .. } => {
                 arkret_wire::ErrorCode::from_wire(error_code)
+            }
+            Self::Identity(error)
+                if error.error_code() == Some(arkret_wire::ErrorCode::DidRevoked) =>
+            {
+                Some(arkret_wire::ErrorCode::DidRevoked)
             }
             _ => None,
         }

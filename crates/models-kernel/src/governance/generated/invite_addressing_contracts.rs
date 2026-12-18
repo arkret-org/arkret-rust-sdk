@@ -1,6 +1,5 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
-// Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/invite-delivery-request.schema.json
 // Input: schemas/invite-delivery.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -60,12 +59,7 @@ pub struct InviteDeliveryRequestBody {
     pub schema: String,
     pub invite_event: Event,
     pub invite_commit: StreamCommit,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_non_null_optional"
-    )]
-    pub producer_signer_fact: Option<crate::authority_commit::AccountDeviceHistoricalSignerFact>,
+    pub producer_signer_fact: crate::authority_commit::AccountDeviceHistoricalSignerFact,
     pub authority_locator_hints: Vec<RealmJoinCandidate>,
     pub invite_address: InviteAddress,
     pub introduction_evidence: InviteDeliveryEvidence,

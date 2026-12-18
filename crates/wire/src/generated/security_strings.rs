@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=79, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=80, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -287,6 +287,7 @@ pub enum DomainSeparationId {
     EndpointAuthGenerationAnchorPopV1,
     EndpointAuthReconfirmationHolderV1,
     EndpointAuthRecoveryPolicyCertV1,
+    EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1,
     HttpMessageSignatureV1,
     IdentityInlineRecoveryProofV1,
     IdentityRecoveryDevicePossessionV1,
@@ -370,6 +371,7 @@ impl DomainSeparationId {
         Self::EndpointAuthGenerationAnchorPopV1,
         Self::EndpointAuthReconfirmationHolderV1,
         Self::EndpointAuthRecoveryPolicyCertV1,
+        Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1,
         Self::HttpMessageSignatureV1,
         Self::IdentityInlineRecoveryProofV1,
         Self::IdentityRecoveryDevicePossessionV1,
@@ -473,6 +475,8 @@ impl DomainSeparationId {
         "ak.endpoint_auth.reconfirmation_holder.v1";
     pub const ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1: &'static str =
         "ak.endpoint_auth.recovery_policy_cert.v1";
+    pub const ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1: &'static str =
+        "ak.endpoint_auth.recovery_policy_republication_device_approval.v1";
     pub const HTTP_MESSAGE_SIGNATURE_V1: &'static str = "ak.http_message_signature.v1";
     pub const IDENTITY_INLINE_RECOVERY_PROOF_V1: &'static str =
         "ak.identity.inline_recovery_proof.v1";
@@ -604,6 +608,9 @@ impl DomainSeparationId {
                 Self::ENDPOINT_AUTH_RECONFIRMATION_HOLDER_V1
             }
             Self::EndpointAuthRecoveryPolicyCertV1 => Self::ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1,
+            Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1 => {
+                Self::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1
+            }
             Self::HttpMessageSignatureV1 => Self::HTTP_MESSAGE_SIGNATURE_V1,
             Self::IdentityInlineRecoveryProofV1 => Self::IDENTITY_INLINE_RECOVERY_PROOF_V1,
             Self::IdentityRecoveryDevicePossessionV1 => {
@@ -747,6 +754,9 @@ impl DomainSeparationId {
             }
             Self::ENDPOINT_AUTH_RECOVERY_POLICY_CERT_V1 => {
                 Some(Self::EndpointAuthRecoveryPolicyCertV1)
+            }
+            Self::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1 => {
+                Some(Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1)
             }
             Self::HTTP_MESSAGE_SIGNATURE_V1 => Some(Self::HttpMessageSignatureV1),
             Self::IDENTITY_INLINE_RECOVERY_PROOF_V1 => Some(Self::IdentityInlineRecoveryProofV1),

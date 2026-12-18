@@ -587,7 +587,7 @@ impl InviteDeliveryRequestBody {
     pub fn new(
         invite_event: Event,
         invite_commit: StreamCommit,
-        producer_signer_fact: Option<crate::authority_commit::AccountDeviceHistoricalSignerFact>,
+        producer_signer_fact: crate::authority_commit::AccountDeviceHistoricalSignerFact,
         authority_locator_hints: Vec<RealmJoinCandidate>,
         invite_address: InviteAddress,
         introduction_evidence: InviteDeliveryEvidence,
@@ -605,7 +605,7 @@ impl InviteDeliveryRequestBody {
         Ok(request)
     }
 
-    /// Validate a new ordinary notification, separately from exact legacy original decoding.
+    /// Validate the exact directed Human invite notification.
     /// This does not verify the Event signature or authenticate governance authority.
     pub fn validate_for_submission(&self) -> Result<()> {
         self.validate_minimal()?;
@@ -633,7 +633,7 @@ impl InviteDeliveryRequestBody {
         )?;
         crate::authority_commit::validate_new_account_device_admission_fact(
             &self.invite_event,
-            self.producer_signer_fact.as_ref(),
+            Some(&self.producer_signer_fact),
             suite,
         )
     }
@@ -650,23 +650,12 @@ impl InviteDeliveryRequestBody {
             ));
         }
         self.invite_commit.validate_shape()?;
-        match (
-            &self.invite_commit.producer_signer_fact_digest,
-            &self.producer_signer_fact,
-        ) {
-            (Some(_), Some(fact)) => {
-                // Only closed shape belongs to this stage. Exact fact/Commit
-                // digest and producer proof binding are signature checks at
-                // the receiver, with signature_invalid on failure.
-                fact.key.validate()?;
-            }
-            (None, None) => {}
-            _ => {
-                return Err(WireError::Protocol(
-                    "invite signer fact and original Commit digest must be present together".into(),
-                ));
-            }
+        if self.invite_commit.producer_signer_fact_digest.is_none() {
+            return Err(WireError::Protocol(
+                "invite Commit requires the original signer-fact digest".into(),
+            ));
         }
+        self.producer_signer_fact.key.validate()?;
         if self.invite_commit.event_ref != self.invite_event.event_id {
             return Err(WireError::Protocol(
                 "invite_delivery_request.invite_commit.event_ref MUST equal invite_event.event_id"

@@ -16,12 +16,12 @@ use crate::request::{PlannedRequest, Target};
 
 #[cfg(test)]
 thread_local! { pub(crate) static REVERSE_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
-use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue, USER_AGENT};
+use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue, RETRY_AFTER, USER_AGENT};
 use reqwest::{Method, RequestBuilder, Response};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 #[cfg(not(target_arch = "wasm32"))]
-use tokio::time::sleep;
+use tokio::time::{Instant, sleep};
 use url::Url;
 
 use crate::{
@@ -376,10 +376,12 @@ impl Client {
             .await?;
         let status = response.status();
         if !status.is_success() {
+            let retry_after = crate::RetryAfterHint::from_headers(response.headers());
             let error = error_envelope_from_response(response).await;
             return Err(Error::Api {
                 status: status.as_u16(),
                 error: Box::new(error),
+                retry_after,
             });
         }
         let body = read_body_limited(response, limit).await?;
@@ -443,10 +445,12 @@ impl Client {
             .await?;
         let status = response.status();
         if !status.is_success() {
+            let retry_after = crate::RetryAfterHint::from_headers(response.headers());
             let error = error_envelope_from_response(response).await;
             return Err(Error::Api {
                 status: status.as_u16(),
                 error: Box::new(error),
+                retry_after,
             });
         }
 
@@ -465,10 +469,12 @@ impl Client {
     pub(crate) async fn require_success(response: Response) -> Result<Response> {
         let status = response.status();
         if !status.is_success() {
+            let retry_after = crate::RetryAfterHint::from_headers(response.headers());
             let error = error_envelope_from_response(response).await;
             return Err(Error::Api {
                 status: status.as_u16(),
                 error: Box::new(error),
+                retry_after,
             });
         }
 
@@ -798,6 +804,7 @@ impl Client {
                 .await;
         };
 
+        let started = Instant::now();
         let mut attempts = 0usize;
         loop {
             let attempt = builder.builder.try_clone().ok_or_else(|| {
@@ -812,15 +819,32 @@ impl Client {
                 return result.map_err(transport_error);
             }
             attempts += 1;
+            let remaining = arkret_retry::SPEC_RETRY_WINDOW.saturating_sub(started.elapsed());
             let delay = match result {
-                Ok(response) if self.retry.should_retry_status(response.status()) => self
-                    .retry
-                    .retry_delay_from_headers(response.headers(), attempts),
+                Ok(response) if self.retry.should_retry_status(response.status()) => {
+                    let headers = response.headers();
+                    if headers.contains_key(RETRY_AFTER)
+                        && crate::RetryAfterHint::from_headers(headers)
+                            .and_then(|hint| hint.delay_ms())
+                            .is_none()
+                    {
+                        return Ok(response);
+                    }
+                    let delay = self.retry.retry_delay_from_headers(headers, attempts);
+                    if delay > remaining {
+                        return Ok(response);
+                    }
+                    delay
+                }
                 Err(error)
                     if self.retry.retry_network_errors
                         && (error.is_connect() || error.is_timeout()) =>
                 {
-                    self.retry.retry_delay(attempts)
+                    let delay = self.retry.retry_delay(attempts);
+                    if delay > remaining {
+                        return Err(transport_error(error));
+                    }
+                    delay
                 }
                 other => return other.map_err(transport_error),
             };
